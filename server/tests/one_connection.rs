@@ -59,6 +59,7 @@ impl TestApp {
         let dir = common::private_tempdir();
         let mut config = Config::default();
         config.sessions.idle_timeout_hours = 0;
+        config.server.public_url = Some("http://kalzit.test".into());
         config.paths.data_dir = dir.path().to_path_buf();
         let schema = common::database().await;
         config.database.url = schema.as_ref().map(|s| s.url.clone());
@@ -117,6 +118,22 @@ impl TestApp {
         self.ask(Method::POST, path, body).await["id"].as_str().unwrap_or("missing").to_string()
     }
 
+    /// Stores a row as the server would, where making one takes a mail or a sign-in provider.
+    async fn insert(&self, table: &str, row: Value) {
+        let row = row.as_object().unwrap();
+        let columns: Vec<&str> = row.keys().map(String::as_str).collect();
+        let marks: Vec<String> = (1..=columns.len()).map(|i| format!("${i}")).collect();
+        let sql = format!("INSERT INTO {table} ({}) VALUES ({})", columns.join(", "), marks.join(", "));
+        let mut query = sqlx::query(sqlx::AssertSqlSafe(sql));
+        for value in row.values() {
+            query = match value.as_i64() {
+                Some(number) => query.bind(number),
+                None => query.bind(value.as_str().unwrap().to_string()),
+            };
+        }
+        query.execute(&self.state.db).await.unwrap();
+    }
+
     async fn finish(mut self) {
         let failed = std::mem::take(&mut self.failed);
         let finish = common::Finish::new(self.state.clone(), self.dir.clone()).with_schema(self.schema.take());
@@ -152,7 +169,23 @@ async fn content_gets_by_with_one_connection() {
     for action in ["delete", "restore"] {
         t.ask(Method::POST, "~/datasources/bulk", json!({ "action": action, "ids": [source, sample] })).await;
     }
+    let graph = json!({ "name": "Kunden", "kind": "neo4j", "settings": { "host": "127.0.0.1", "port": 9 },
+                        "secrets": { "password": "geheim" } });
+    let graph = t.add("~/datasources", graph).await;
+    let exploration = json!({ "folderId": null, "model": {
+        "schemaVersion": 1, "title": "Kunden",
+        "targets": [{ "refId": "A", "datasourceId": graph, "query": { "cypher": "MATCH (k) RETURN k" } }],
+        "visualization": { "type": "network", "options": {} },
+        "exploration": { "datasourceId": graph, "keys": {}, "steps": [], "view": { "positions": [], "pinned": [] },
+                         "nodes": [{ "id": "4:a:1", "label": "Kunde", "caption": "Anna Weber" }] }
+    } });
+    let id = t.add("~/analyses", exploration).await;
+    t.ask(Method::DELETE, &format!("~/analyses/{id}"), Value::Null).await;
+    t.ask(Method::POST, &format!("~/analyses/{id}/restore"), Value::Null).await;
+
     t.ask(Method::DELETE, "/admin/query-cache", Value::Null).await;
+    let direct = json!({ "name": "Standard", "mode": "direct" });
+    t.ask(Method::PUT, "/admin/network/profiles/standard", direct).await;
     t.finish().await;
 }
 
@@ -178,6 +211,58 @@ async fn people_and_limits_get_by_with_one_connection() {
     t.ask(Method::PUT, "/admin/sign-in/unmapped", unmapped).await;
     let local = json!({ "localPassword": "on", "passwordForm": "collapsed" });
     t.ask(Method::PUT, "/admin/sign-in/local", local).await;
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn joining_gets_by_with_one_connection() {
+    let mut t = TestApp::new(1).await;
+    let password = "Lang und sicher 2026";
+    // By invitation, with the link an admin copies.
+    let invited = json!({ "emails": ["nora@example.de"], "role": "viewer" });
+    let invited = t.ask(Method::POST, "~/invitations", invited).await;
+    let id = invited["items"][0]["invitation"]["id"].as_str().unwrap_or("missing").to_string();
+    let link = t.ask(Method::GET, &format!("~/invitations/{id}/link"), Value::Null).await;
+    let token = link.to_string().split("token=").nth(1).map(|rest| rest[..43].to_string());
+    let token = token.unwrap_or_else(|| panic!("no token in {link}"));
+    let owner = std::mem::take(&mut t.cookie);
+    let accept = json!({ "token": token, "name": "Nora", "password": password });
+    t.ask(Method::POST, "/auth/invitation/accept", accept).await;
+
+    // By registering, with and without an admin's approval.
+    for (key, value) in [
+        ("registration.enabled", json!(true)),
+        ("registration.allowed_domains", json!(["example.de"])),
+        ("registration.default_org", json!(t.org)),
+        ("registration.require_approval", json!(false)),
+        ("mail.smtp", json!({ "host": "127.0.0.1", "port": 9, "security": "none", "fromAddress": "kalzit@example.de" })),
+    ] {
+        let row = json!({ "key": key, "value": value.to_string(), "version": 1, "updated_at": 0 });
+        t.insert("server_settings", row).await;
+    }
+    let token = kalzit::mail::links::new_token();
+    for (id, status, hash) in [
+        ("reg-1", "unconfirmed", kalzit::mail::links::hash(&token)),
+        ("reg-2", "pending", kalzit::mail::links::hash("another")),
+    ] {
+        let email = format!("{id}@example.de");
+        let row = json!({ "id": id, "email": email, "email_key": email, "name": "Neu", "password_hash": "x",
+                          "token_hash": hash, "status": status, "client_address": "10.0.0.1", "created_at": 0,
+                          "expires_at": i64::MAX });
+        t.insert("registrations", row).await;
+    }
+    let confirm = json!({ "token": token, "name": "Neu", "password": password });
+    t.ask(Method::POST, "/auth/registration/confirm", confirm).await;
+    t.cookie = owner;
+    t.ask(Method::POST, "/admin/registrations/reg-2/approve", json!({})).await;
+
+    // Back in after an admin's removal, which holds against the groups of a provider.
+    let person = json!({ "name": "Ada", "email": "ada@example.de", "password": PASSWORD });
+    let person = t.add("/admin/users", person).await;
+    let hold = json!({ "user_id": person, "org_id": t.org, "team_id": "", "kind": "removed", "group_key": "gruppe",
+                       "group_role": "viewer", "created_at": 0 });
+    t.insert("membership_holds", hold).await;
+    t.ask(Method::POST, &format!("~/members-removed/{person}"), json!({})).await;
     t.finish().await;
 }
 
