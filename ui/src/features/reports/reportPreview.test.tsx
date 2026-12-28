@@ -137,9 +137,9 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(server.calls.filter((call) => call.path.endsWith("/preview/f1"))).toHaveLength(1);
     expect(server.areas.reports.previews).toHaveLength(1);
     // "Öffnen" is the page's copy in any case: it lives as long as the page.
-    expect(
-      screen.getByRole("link", { name: t("reports.preview.open") }).getAttribute("href"),
-    ).toBe("blob:kalzit-preview");
+    expect(screen.getByRole("link", { name: t("reports.preview.open") }).getAttribute("href")).toBe(
+      "blob:kalzit-preview",
+    );
   });
 
   it("sends a test only to oneself, and says on the page when the dashboard is not readable (D6)", async () => {
