@@ -754,6 +754,15 @@ export function dashboardsFake(areas: FakeAreaStates): FakeArea<FakeDashboardsSt
         for (const d of contained) d.deletedAt ??= now;
         return new Response(null, { status: 204 });
       }
+      if (parts[2] === "owner" && method === "PUT") {
+        if (!can("folders:permissions")) return error(403, "forbidden");
+        const extra = unknownField(body, ["ownerTeamId", "visibility", "version"]);
+        if (extra !== undefined) return validation(extra);
+        folder.ownerTeamId = body.ownerTeamId as string | null;
+        folder.restricted = body.visibility === "team";
+        folder.version++;
+        return json(200, folderAnswer(folder));
+      }
       if (parts[2] === "restore" && method === "POST") {
         if (trashedChain(folder.parentId)) return error(409, "conflict");
         const at = folder.deletedAt;
