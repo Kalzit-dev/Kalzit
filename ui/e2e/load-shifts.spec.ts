@@ -63,10 +63,10 @@ const BACKUPS: BackupsView = {
   lastRun: RUN,
 };
 
-/** More tables than Explore's schema list shows without scrolling, as most databases have. */
+/** More tables than Explore's schema list shows at all, so it ends in "n more". */
 const TABLES = {
   kind: "tables",
-  tables: Array.from({ length: 12 }, (_, index) => ({
+  tables: Array.from({ length: 70 }, (_, index) => ({
     name: `table_${index + 1}`,
     columns: [{ name: "amount", type: "REAL" }],
   })),
@@ -157,6 +157,7 @@ async function shiftsOf(
 
 let owner: Api;
 let ruleId = "";
+let teamId = "";
 let viewer: { id: string; email: string; password: string };
 /** What this file made on the shared server, to delete in this order. */
 const made: string[] = [];
@@ -167,6 +168,8 @@ test.beforeAll(async ({ world }) => {
   viewer = await owner.createMember(unique("Vera Viewer"), "viewer");
   // Out of the organization: deleting the account itself takes an admin with a second factor.
   made.unshift(`${org}/members/${viewer.id}`);
+  teamId = await owner.createTeam(unique("Vertrieb"), [viewer.id]);
+  made.unshift(`${org}/teams/${teamId}`);
   // A source of its own: opting in the shared one would change what other specs see.
   const watched = await owner.createSqliteSource(
     unique("Überwacht"),
@@ -283,6 +286,39 @@ const CASES: readonly Case[] = [
     name: "network and HTTPS",
     path: () => "/admin/server/network",
     ready: heading("settings.acme.title"),
+  },
+  {
+    name: "updates",
+    path: () => "/admin/server/updates",
+    ready: async (page) => {
+      await expect(page.locator(".updates")).toBeVisible();
+      await expect(page.locator(".settings-row").first()).toBeVisible();
+    },
+  },
+  {
+    name: "plugins",
+    path: () => "/admin/server/plugins",
+    ready: (page) => expect(page.getByText(t("plugins.allOrgs"), { exact: true })).toBeVisible(),
+  },
+  {
+    name: "members",
+    path: () => "/admin/org/members",
+    ready: heading("admin.members.cardTitle"),
+  },
+  {
+    name: "team",
+    path: () => `/admin/org/teams/${teamId}`,
+    ready: heading("admin.teams.settings.title"),
+  },
+  {
+    name: "organization's members",
+    path: () => `/admin/server/organizations/${owner.orgId}?tab=members`,
+    ready: heading("admin.members.cardTitle"),
+  },
+  {
+    name: "organization's team",
+    path: () => `/admin/server/organizations/${owner.orgId}/teams/${teamId}`,
+    ready: heading("admin.teams.settings.title"),
   },
 ];
 

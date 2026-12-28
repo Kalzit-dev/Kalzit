@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { holdBack } from "../../test/holdBack";
 import { pickOption } from "../../test/select";
 import { ALL_PERMISSIONS, openAdmin, sent } from "./test/openAdmin";
 
@@ -91,6 +92,25 @@ describe("teams", () => {
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(await screen.findByText("Alan Turing was removed from the team.")).toBeTruthy();
     expect(admin.teams[0]?.members.map((member) => member.userId)).toEqual(["u2"]);
+  });
+
+  it.each([
+    ["members", /\/teams\/t1\/members(\?|$)/],
+    ["sign-in groups", /\/teams\/t1\/groups(\?|$)/],
+    ["roles", /\/roles(\?|$)/],
+  ])("draws a team's cards once, together with its %s", async (_, address) => {
+    let part = { answer: (_status?: number) => {} };
+    await openAdmin("/admin/org/teams/t1", {
+      setup: () => {
+        part = holdBack(address);
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Analysts" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+    // A part that fails says so in its card and holds nothing back.
+    part.answer(500);
+    expect(await settingsCard()).toBeTruthy();
   });
 
   it("gives the team roles at once, with undo", async () => {

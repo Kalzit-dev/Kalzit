@@ -1,32 +1,8 @@
 import { act, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
+import { holdBack } from "../test/holdBack";
 import { renderApp } from "../test/renderApp";
-
-/** Holds every read whose address matches back until `answer`, then answers it or fails it. */
-function holdBack(address: RegExp): { answer: (status?: number) => void } {
-  let release: (status: number | undefined) => void = () => undefined;
-  const released = new Promise<number | undefined>((resolve) => {
-    release = resolve;
-  });
-  const answered = globalThis.fetch;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if ((init?.method ?? "GET") === "GET" && address.test(String(input))) {
-        const status = await released;
-        if (status !== undefined) {
-          return new Response(JSON.stringify({ error: { code: "internal", message: "no" } }), {
-            status,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-      }
-      return answered(input, init);
-    }),
-  );
-  return { answer: (status) => act(() => release(status)) };
-}
 
 const owner = {
   signedIn: true,

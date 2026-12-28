@@ -13,6 +13,7 @@ import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import {
   adminKeys,
@@ -41,7 +42,7 @@ import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
 import { type AdminTo, allowedWhen, useAdminAccess } from "../sections";
 import { groupsText, holdsRole, useRoles } from "./shared";
-import { TeamGroupsCard } from "./TeamGroups";
+import { TeamGroupsCard, teamGroupsQuery } from "./TeamGroups";
 import { TeamSettingsCard } from "./TeamSettings";
 
 const TEAM_ROLE_TEXT = {
@@ -88,6 +89,13 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
     canRead && orgId !== "" && team.data !== undefined && seesMembers,
   );
   const roles = useRoles(access.orgId, access.has("roles:read"));
+  // The cards stand above each other and are drawn once, whole: one that grows as its own answer
+  // arrives pushes down what a person already reads below it. A part that fails holds nothing back.
+  const groups = useQuery({
+    ...teamGroupsQuery(orgId, teamId),
+    enabled: team.data !== undefined,
+  });
+  const waiting = [members.query, roles, groups].some(awaitsFirstAnswer);
   const notice = useNotice();
   const [adding, setAdding] = useState(false);
   const [changingRoles, setChangingRoles] = useState(false);
@@ -262,7 +270,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
       }
     >
       {changingRoles ? null : <Notice notice={notice.notice} onDismiss={notice.clear} />}
-      {team.data === undefined ? (
+      {team.data === undefined || waiting ? (
         <LoadState error={team.error} onRetry={() => void team.refetch()} />
       ) : (
         <>
