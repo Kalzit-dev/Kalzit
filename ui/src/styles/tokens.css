@@ -290,7 +290,10 @@
      * overlap.
      */
     --space-tag-lines: calc(
-      var(--size-touch-target) - var(--font-size-2xs) * var(--line-height) - 2 *
+      var(--size-touch-target) -
+      var(--font-size-2xs) *
+      var(--line-height) -
+      2 *
       var(--border-width)
     );
     /*
