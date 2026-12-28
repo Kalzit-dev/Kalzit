@@ -1311,7 +1311,8 @@ is only a variable with a list value becomes one argument per value (`MGET $keys
 name never comes from a variable (`redis.variable_in_command`); inside single quotes `$` is text.
 
 The result follows from the command: a `value` column for one value or a list
-(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one); `key`/`field`/`member` and
+(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one, `int64` when all are integers
+and one is beyond 2^53); `key`/`field`/`member` and
 `value` for `MGET`, `HMGET`, `SMISMEMBER`, `ZMSCORE` and `GEOPOS`; `field` and `value` for
 `HGETALL` and the info commands; `member` and `score` with `WITHSCORES`; `key` (or
 `field`/`member` and their values) for the `SCAN` family, with a `redis.scan_more` notice naming
@@ -1320,7 +1321,8 @@ the next cursor; `section`, `key` and `value` for `INFO`; `time` and the key's v
 `TS.MRANGE`; `key`, `time` and `value` for `TS.MGET`. Documents: stream entries (`_id`, `_time`
 from the id, then the fields), `JSON.GET` (a JSONPath answer `$...` gives one document per match;
 `JSON.MGET` adds `_key`), `FT.SEARCH` hits (`_id`, `_score` with `WITHSCORES`, the fields, a JSON
-index's `$` merged in; a `redis.search_total` notice) and `FT.AGGREGATE` rows. Binary values that
+index's `$` merged in; a `redis.search_total` notice; integers beyond 2^53 in JSON are typed
+`int64` values) and `FT.AGGREGATE` rows. Binary values that
 are not UTF-8 are empty with a `frame.binary_hidden` notice. The answer is read whole within the
 response size limit (`redis.reply_too_large` beyond it).
 
