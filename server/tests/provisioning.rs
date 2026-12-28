@@ -411,10 +411,10 @@ async fn managed_resources_are_read_only_until_unlocked() {
     t.finish().await;
 }
 
-/// The upgrade that switches the cache on for Jira sources (`0074_jira_cache_existing.sql`) leaves
+/// The correction that switches the cache on for Jira sources (`datasources::stored_cache`) leaves
 /// managed ones to their files: no drift, no change in a plan, and a file's "off" stays off.
 #[tokio::test]
-async fn the_jira_cache_upgrade_leaves_managed_sources_to_their_files() {
+async fn the_jira_cache_correction_leaves_managed_sources_to_their_files() {
     let mut t = TestApp::new().await;
     let admin = t.token("ci", "admin").await;
     let settings =
@@ -444,11 +444,7 @@ async fn the_jira_cache_upgrade_leaves_managed_sources_to_their_files() {
     assert!(made.status.is_success(), "{}", made.body);
     let by_hand = made.body["id"].as_str().unwrap().to_string();
 
-    // The database as before the upgrade, then the upgrade.
-    let done = sqlx::query("DELETE FROM _sqlx_migrations WHERE version = 74").execute(&t.state.db).await.unwrap();
-    assert_eq!(done.rows_affected(), 1);
-    let url = t.state.config.database_url();
-    kalzit::db::connect(&url, 1).await.unwrap().close().await;
+    assert_eq!(kalzit::datasources::stored_cache::run(&t.state.db, 1).await.unwrap(), 1);
 
     let read = |settings: &Value| (settings["cacheEnabled"].clone(), settings["cacheTtlSecs"].clone());
     let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{by_hand}"), None).await;

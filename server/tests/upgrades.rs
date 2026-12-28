@@ -411,8 +411,8 @@ async fn every_release_upgrades_on_postgres() {
     assert!(changed.is_empty(), "{} answers changed:\n{}", changed.len(), changed.join("\n"));
 }
 
-/// Jira sources as earlier releases left them (`0074_jira_cache_existing.sql`): name, kind,
-/// settings before and after the upgrade, and for how many seconds the source then keeps answers.
+/// Jira sources as earlier releases left them (`datasources::stored_cache`): name, kind,
+/// settings before and after the correction, and for how many seconds the source then keeps answers.
 const JIRA_CACHES: &[(&str, &str, &str, &str, Option<i64>)] = &[
     (
         "off, as the form stored it",
@@ -450,6 +450,13 @@ const JIRA_CACHES: &[(&str, &str, &str, &str, Option<i64>)] = &[
         r#"{"cacheEnabled":true,"cacheTtlSecs":300}"#,
         r#"{"cacheEnabled":true,"cacheTtlSecs":300}"#,
         Some(300),
+    ),
+    (
+        "saved",
+        "jira",
+        r#"{"cacheEnabled":false,"cacheTtlSecs":60}"#,
+        r#"{"cacheEnabled":true,"cacheTtlSecs":5}"#,
+        Some(5),
     ),
     ("trash", "jira", r#"{"cacheEnabled":false}"#, r#"{"cacheEnabled":true}"#, Some(60)),
     (
@@ -491,7 +498,32 @@ async fn jira_sources_keep_answers(url: &str) {
         }
     }
     state.write(url).await;
-    kalzit::db::connect(url, 2).await.unwrap_or_else(|e| panic!("upgrading: {e:#}")).close().await;
+    let pool = kalzit::db::connect(url, 4).await.unwrap_or_else(|e| panic!("upgrading: {e:#}"));
+
+    // Someone is saving a source on another server while this one starts: what is saved counts.
+    let mut saving = Db::open(url).await;
+    saving.execute("BEGIN").await;
+    saving
+        .execute(r#"UPDATE datasources SET settings = '{"cacheEnabled":true,"cacheTtlSecs":5}' WHERE id = 'saved'"#)
+        .await;
+    // Several servers start together, and one of them does the work.
+    let runs: Vec<_> = (0..3)
+        .map(|_| {
+            let pool = pool.clone();
+            tokio::spawn(async move { kalzit::datasources::stored_cache::run(&pool, 7).await.unwrap() })
+        })
+        .collect();
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    saving.execute("COMMIT").await;
+    saving.close().await;
+    let mut switched_on = Vec::new();
+    for run in runs {
+        switched_on.push(run.await.unwrap());
+    }
+    switched_on.sort_unstable();
+    let expected = JIRA_CACHES.iter().filter(|(_, _, before, after, _)| before != after).count() as u64;
+    // "saved" is the one that somebody else changed.
+    assert_eq!(switched_on, [0, 0, expected - 1]);
 
     let mut db = Db::open(url).await;
     let now = db.rows("datasources").await;
@@ -513,7 +545,8 @@ async fn jira_sources_keep_answers(url: &str) {
     let mut db = Db::open(url).await;
     db.execute(r#"UPDATE datasources SET settings = '{"cacheEnabled":false}' WHERE id = 'not set'"#).await;
     db.close().await;
-    kalzit::db::connect(url, 2).await.unwrap().close().await;
+    assert_eq!(kalzit::datasources::stored_cache::run(&pool, 8).await.unwrap(), 0);
+    pool.close().await;
     let mut db = Db::open(url).await;
     let row = db.rows("datasources").await.into_iter().find(|r| text(&r["id"]) == "not set").unwrap();
     assert_eq!(text(&row["settings"]), r#"{"cacheEnabled":false}"#);
@@ -524,6 +557,36 @@ async fn jira_sources_keep_answers(url: &str) {
 async fn jira_sources_keep_answers_after_the_upgrade_on_sqlite() {
     let dir = data_dir();
     jira_sources_keep_answers(&sqlite_url(&dir.path().join("kalzit.db"))).await;
+    common::remove_dir(dir);
+}
+
+/// The server itself does it at its start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_switches_the_cache_of_jira_sources_on() {
+    let dir = data_dir();
+    let url = sqlite_url(&dir.path().join("kalzit.db"));
+    load("0.8.9").write(&url).await;
+    let mut db = Db::open(&url).await;
+    db.execute(
+        r#"UPDATE datasources SET kind = 'jira', settings = '{"cacheEnabled":false}' WHERE id IN (SELECT id FROM
+           datasources WHERE id NOT IN (SELECT resource_id FROM provisioned_resources) ORDER BY id LIMIT 1)"#,
+    )
+    .await;
+    db.close().await;
+
+    let mut config = Config::default();
+    config.paths.data_dir = dir.path().to_path_buf();
+    config.database.url = Some(url.clone());
+    config.server.http_addr = "127.0.0.1:0".into();
+    let server = kalzit::server::start(config, None).await.unwrap();
+    server.shutdown();
+    server.wait().await.unwrap();
+
+    let mut db = Db::open(&url).await;
+    let sources = db.rows("datasources").await;
+    db.close().await;
+    let on = sources.iter().filter(|r| text(&r["settings"]) == r#"{"cacheEnabled":true}"#).count();
+    assert_eq!(on, 1);
     common::remove_dir(dir);
 }
 
