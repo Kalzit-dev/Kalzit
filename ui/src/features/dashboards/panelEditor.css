@@ -356,8 +356,9 @@
     border-radius: var(--radius-md);
   }
 
+  /* As wide as its word, the rest shared: thirds of a phone are less than "Abweichungen". */
   .options-pane__view {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     padding: var(--space-1) var(--space-2);
     border: 0;

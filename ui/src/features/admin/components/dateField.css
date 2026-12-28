@@ -23,4 +23,14 @@
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
   }
+
+  /* On touch seven days of 44 px need the dialog's whole width: no frame of its own around them. */
+  @media (pointer: coarse) {
+    .admin-date-field__calendar {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+  }
 }

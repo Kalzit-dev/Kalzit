@@ -18,6 +18,13 @@
     gap: var(--space-1);
   }
 
+  /* On a phone the tags' touch areas are larger than the tags: their lines stand further apart. */
+  @media (width < 48rem) {
+    .rule-list__filters {
+      gap: var(--space-3) var(--space-2);
+    }
+  }
+
   .rule-list__count,
   .rule-list__sub,
   .rule-list__none,
