@@ -368,6 +368,13 @@
     cursor: pointer;
   }
 
+  /* As wide as its word, the rest shared: a third of a phone is less than "Abweichungen". */
+  @media (width < 48rem) {
+    .options-pane__view {
+      flex: 1 1 auto;
+    }
+  }
+
   /* The chosen view: a neutral tint and weight. */
   .options-pane__view[aria-selected="true"] {
     background: var(--bg-active);
