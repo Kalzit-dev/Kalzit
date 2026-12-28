@@ -26,6 +26,9 @@ aus dem Speicher statt aus der Datenbank.
   Dashboards), Exporte, Anmerkungen und Feldverteilungen fragen immer die Quelle.
 - **Nur Antworten.** Fehler und Zeitüberschreitungen werden nie behalten: Das nächste Laden
   versucht es erneut.
+- **Gleiche Abfragen laufen einmal.** Fragen zwei deiner Panels oder Tabs gleichzeitig genau
+  dasselbe ab, teilen sie sich einen Lauf, auch bei Quellen, die keine Antworten behalten.
+  **Aktualisieren** startet immer einen eigenen.
 
 ### Pro Datenquelle
 
@@ -34,8 +37,10 @@ Jede Datenquelle hat in ihren Einstellungen einen Abschnitt **Cache**:
 - **Antworten auf dem Server zwischenspeichern**: standardmäßig an für SQL-Datenbanken
   (PostgreSQL, MySQL und MariaDB, SQL Server, Oracle, SQLite), die Data Warehouses (BigQuery,
   Snowflake, Databricks), Elasticsearch und OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB,
-  Gremlin-Quellen und Couchbase; standardmäßig aus für alle anderen, etwa Prometheus, MongoDB,
-  Dateien, HTTP-APIs, Trace-Quellen und Plugins, deren Werte oft live sind.
+  Gremlin-Quellen, Couchbase und Jira; standardmäßig aus für alle anderen, etwa Prometheus,
+  MongoDB, Dateien, andere HTTP-APIs, Trace-Quellen und Plugins, deren Werte oft live sind.
+  Jira-Datenquellen, die vor Version 0.9.0 angelegt wurden, behalten ihre Einstellung, meist aus:
+  Schalte den Cache hier ein.
 - **Antworten behalten für (Sekunden)**: standardmäßig 60, bis zu einem Tag. Nimm ein paar Sekunden
   für Daten, die sich oft ändern, Minuten für aufwendige Auswertungen über Daten, die sich langsam
   ändern. Schalte den Cache für Werte aus, die immer aktuell sein müssen.
@@ -72,4 +77,8 @@ Quellen direkt ([API](../../api/datasources.md#query-cache)).
 - Jede Abfrage hat ein Zeitlimit (standardmäßig 30 s) und ein Zeilenlimit (100.000), je Quelle
   innerhalb des Maximums des Servers ([Datenquellen](data-sources.md#grenzen-für-jede-quelle)).
 - Höchstens 8 Abfragen je Person und 64 auf dem ganzen Server laufen gleichzeitig; weitere warten.
+  Das Warten verbraucht nichts vom Zeitlimit der Abfrage, endet aber standardmäßig nach 30 s (dem
+  Zeitlimit des Servers für Abfragen). Das Panel sagt dann, dass die Abfrage gewartet hat und nie
+  gestartet ist, und ob deine eigenen Abfragen oder der ganze Server im Weg waren; „lief länger
+  als“ heißt dagegen, dass die Datenquelle zu langsam war.
 - Die Antworten einer Anfrage dürfen 128 MiB Speicher belegen, die aller laufenden Anfragen 1 GiB.

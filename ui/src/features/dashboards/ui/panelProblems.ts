@@ -226,6 +226,14 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
   other: "dashboards.panelError.kind.other",
 };
 
+/** Busy answers whose own text says more than that the server is busy. */
+const BUSY_IN_WORDS = new Set([
+  "graph.hold_busy",
+  "query.queued",
+  "query.queued_server",
+  "query.queued_shared",
+]);
+
 /**
  * The plain sentence of an error. For "rejected" and "other", the translated reason when it is
  * plain words of this UI (a function that is not allowed, a missing field), else one general
@@ -234,7 +242,8 @@ const PLAIN: Record<ProblemKind, MessageKey> = {
 function plainText(t: Translate, kind: ProblemKind, facts: ErrorFacts, known: string): string {
   // A full memory for large graph results says so, not only that the server is busy (Graph087,
   // frame 9): waiting a little does not help, fewer open results do.
-  if (kind === "busy" && facts.reason === "graph.hold_busy" && known !== "") return known;
+  // So does a query that never got a free slot: it says what it waited for and what helps.
+  if (kind === "busy" && BUSY_IN_WORDS.has(facts.reason ?? "") && known !== "") return known;
   if (kind !== "other" && kind !== "rejected") return t(PLAIN[kind]);
   const reason = facts.reason;
   if (

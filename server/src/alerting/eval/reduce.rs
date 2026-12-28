@@ -24,6 +24,8 @@ pub use graph::{EDGE_TYPE_LABEL, MeasureStep, NODE_LABEL, StepsRan};
 /// The label that names the field of a series when the field has no labels of its own (a SQL
 /// column), so two columns of one row stay two instances.
 pub const FIELD_LABEL: &str = "__field__";
+/// The notice of a Zabbix answer that the row limit cut.
+const ZABBIX_CUT: &str = "zabbix.newest_rows";
 
 /// Labels one series may carry from the data, and the longest name and value of one (in
 /// characters). A series beyond them puts the rule in the error state `alerting.label_too_long`:
@@ -297,7 +299,12 @@ fn reduce_frame(function: FrameFunction, frame: &Frame, max_instances: usize) ->
     let truncated = frame
         .meta()
         .filter(|m| m.rows_truncated)
-        .map(|_| EvalError::Truncated { limit: None, reason: Some("rows_truncated".into()) });
+        .map(|m| {
+            // Zabbix has a way out that other sources do not have: hourly values.
+            let zabbix = m.notices.iter().any(|n| n.code == ZABBIX_CUT);
+            let reason = if zabbix { ZABBIX_CUT } else { "rows_truncated" };
+            EvalError::Truncated { limit: None, reason: Some(reason.into()) }
+        });
     let mut reduction = Reduction {
         value_fields: values.iter().map(|&f| fields[f].name.clone()).collect(),
         label_fields: label_fields.iter().map(|&f| fields[f].name.clone()).collect(),

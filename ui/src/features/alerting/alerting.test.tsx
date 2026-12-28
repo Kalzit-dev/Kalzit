@@ -375,8 +375,12 @@ describe("rule editor logic", () => {
       evalErrorText(t, { code: "alerting.truncated", params: { reason: "graph.node_limit" } }),
     ).toBe("The source cut the result (node limit), so the count is not certain.");
     expect(
+      evalErrorText(t, { code: "alerting.truncated", params: { reason: "zabbix.newest_rows" } }),
+    ).toContain("hourly values");
+    // Other sources have limits of their own: no advice that may not fit.
+    expect(
       evalErrorText(t, { code: "alerting.truncated", params: { reason: "rows_truncated" } }),
-    ).toContain("Choose a shorter time range");
+    ).toBe("The source cut the result (row limit), so the count is not certain.");
     // An unknown code never shows the server's own words.
     expect(evalErrorText(t, { code: "alerting.something_new", params: {} })).toBe(
       "The evaluation failed.",
