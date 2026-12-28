@@ -105,7 +105,8 @@ Schlüssel; siehe die [README](../../../README.md#configuration)).
   wiederherzustellen, betreibe Kalzit von Anfang an mit `KALZIT_SECRETS_KEY` und bewahre diesen
   Schlüssel auf.
 - Kalzit erzeugt nur dann selbst einen Schlüssel, wenn keine Secrets gespeichert sind. Sind welche
-  gespeichert und der Schlüssel fehlt, startet es nicht und sagt, welche Secrets ihn brauchen.
+  gespeichert und der Schlüssel fehlt, startet es nicht und sagt, welche Secrets ihn brauchen. Eine offene
+  Einladung zählt nicht: Sie lässt sich weiter annehmen, nur ihr Link lässt sich nicht mehr anzeigen.
 
 ## SQLite
 

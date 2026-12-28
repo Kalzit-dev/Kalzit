@@ -387,7 +387,9 @@ type QueryResult =
     machine scope; otherwise `secrets.key` in the data folder with mode 0600 and a warning in
     the log. Backups of the database need the key; without it secrets are unrecoverable and must
     be entered again. The server creates a key only while nothing is stored that needs one: every
-    column in `db_copy::ENCRYPTED` and the ACME files count (`Keyring::load_for_server`).
+    column in `db_copy::ENCRYPTED` and the ACME files count (`Keyring::load_for_server`), except
+    short-lived values nobody has to enter again (`spare`). An ACME file that cannot be read stops
+    a new key, but not a server that has its key.
   - `kalzit secrets rotate` re-encrypts every blob with a new key.
   - Settings fields that decide where secrets are sent (host, port, database, user, TLS checks,
     URL, path) are marked `target` in the kind's settings schema. A change to one requires every
