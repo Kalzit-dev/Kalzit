@@ -1,7 +1,7 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog, Dialog } from "./Dialog";
 import { Popover } from "./Popover";
 
@@ -95,6 +95,42 @@ function SaveOnce() {
           onClose={() => {
             setOpen(false);
             setTimeout(() => setSaved(true), 20);
+          }}
+        >
+          <p>Text</p>
+        </Dialog>
+      ) : null}
+    </main>
+  );
+}
+
+/** A button that opens a dialog first and does its work, busy meanwhile, once `ready`. */
+function Run({ busy: given = false }: { busy?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <main tabIndex={-1}>
+      <h1>Umsatz</h1>
+      <button
+        type="button"
+        disabled={given || busy}
+        onClick={() => {
+          if (ready) {
+            setBusy(true);
+          } else {
+            setOpen(true);
+          }
+        }}
+      >
+        Ausführen
+      </button>
+      {open ? (
+        <Dialog
+          title="Hinweis"
+          onClose={() => {
+            setOpen(false);
+            setReady(true);
           }}
         >
           <p>Text</p>
@@ -243,7 +279,56 @@ describe("focus in a dialog that stays open", () => {
   }
 });
 
+describe("the end of the watch after a dialog closed", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves the focus on a button that turns busy when it is pressed again", async () => {
+    const user = userEvent.setup();
+    render(<Run />);
+    const button = screen.getByRole("button", { name: "Ausführen" });
+    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(button);
+    await user.keyboard("{Enter}");
+    expect(button).toHaveProperty("disabled", true);
+    await act(async () => {});
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("ends by itself, so a much later change does not move the focus", async () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<Run />);
+    const button = screen.getByRole("button", { name: "Ausführen" });
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await act(async () => {});
+    expect(document.activeElement).toBe(button);
+    await act(async () => vi.advanceTimersByTime(6000));
+    rerender(<Run busy />);
+    await act(async () => {});
+    expect(document.activeElement).toBe(button);
+  });
+});
+
 describe("focus after a popover closes", () => {
+  it("does not scroll the page to its button when a press outside closes it", async () => {
+    const user = userEvent.setup();
+    render(<Filter />);
+    const button = screen.getByRole("button", { name: "Status" });
+    await user.click(button);
+    const focus = vi.spyOn(button, "focus");
+    fireEvent.pointerDown(document.body);
+    await act(async () => {});
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(focus).toHaveBeenCalled();
+    for (const [options] of focus.mock.calls) {
+      expect(options).toEqual({ preventScroll: true });
+    }
+  });
+
   it("goes back to its button when a choice inside closes it", async () => {
     const user = userEvent.setup();
     render(<Filter />);

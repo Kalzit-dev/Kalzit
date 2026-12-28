@@ -5,23 +5,38 @@ export interface ScrollStop {
   ref: RefCallback<HTMLElement>;
   /** Whether its content is larger than the box now. */
   overflows: boolean;
-  /** To spread on the box: in the tab order while it scrolls, its focus ring drawn inside. */
-  stop: { tabIndex?: 0; "data-scroll-stop"?: "" };
+  /**
+   * To spread on the box: in the tab order while it scrolls, its focus ring drawn inside, and
+   * with `name` a named group.
+   */
+  stop: {
+    tabIndex?: 0;
+    "data-scroll-stop"?: "";
+    role?: "group";
+    "aria-label"?: string;
+    "aria-labelledby"?: string;
+  };
 }
+
+/** What a screen reader calls the box: words, or the id of the element that shows them. */
+export type ScrollStopName = { label: string } | { labelledBy: string };
+
+type ScrollStopOptions =
+  /** A block of text (`pre`), which has no role or name of its own: it needs one to be a stop. */
+  | { text: true; name: ScrollStopName; sideways?: boolean }
+  | { text?: false; name?: undefined; sideways?: boolean };
 
 /**
  * Lets the keyboard scroll a box that scrolls on its own (WCAG 2.1.1): while its content is
  * larger than the box, Tab reaches it and the arrow keys move it. The box needs a name (a label
- * or its heading). `text` also watches text that changes in place, as in a block of code;
+ * or its heading), given as `name` for `text`. `text` also watches text that changes in place;
  * `sideways` counts only the width, for a box that grows with its content's height.
  */
 export function useScrollStop({
   text = false,
+  name,
   sideways = false,
-}: {
-  text?: boolean;
-  sideways?: boolean;
-} = {}): ScrollStop {
+}: ScrollStopOptions = {}): ScrollStop {
   const [overflows, setOverflows] = useState(false);
   const ref = useCallback(
     (box: HTMLElement | null) => {
@@ -54,5 +69,14 @@ export function useScrollStop({
     },
     [text, sideways],
   );
-  return { ref, overflows, stop: overflows ? { tabIndex: 0, "data-scroll-stop": "" } : {} };
+  if (!overflows) {
+    return { ref, overflows, stop: {} };
+  }
+  const named =
+    name === undefined
+      ? {}
+      : "label" in name
+        ? ({ role: "group", "aria-label": name.label } as const)
+        : ({ role: "group", "aria-labelledby": name.labelledBy } as const);
+  return { ref, overflows, stop: { tabIndex: 0, "data-scroll-stop": "", ...named } };
 }

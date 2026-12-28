@@ -331,9 +331,12 @@ export function AlertingLayout({
   );
 }
 
-/** A block of code (a request, a query): long lines scroll inside it, from the keyboard too. */
-export function CodeSample({ children }: { children: string }) {
-  const { ref, stop } = useScrollStop({ text: true });
+/**
+ * A block of code (a request, a query): long lines scroll inside it, from the keyboard too, and
+ * `label` names it there.
+ */
+export function CodeSample({ label, children }: { label: string; children: string }) {
+  const { ref, stop } = useScrollStop({ text: true, name: { label } });
   return (
     <pre ref={ref} className="alert-code" translate="no" {...stop}>
       {children}

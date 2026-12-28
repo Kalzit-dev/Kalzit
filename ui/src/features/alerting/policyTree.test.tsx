@@ -206,8 +206,8 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
       .split(" ")
       .map((id) => document.getElementById(id)?.textContent)
       .join(" ");
-    expect(read).toContain("team = lager");
-    expect(read).toContain("#lager-alerts");
+    expect(read).toContain(`${t("alerting.policyTree.matches")}: team = lager`);
+    expect(read).toContain(`${t("alerting.policyTree.notifies")}: #lager-alerts`);
     // Vertrieb sets no contact point: it takes the root's, and says so.
     expect(within(vertrieb).getByText("Bereitschaft")).toBeTruthy();
     expect(within(vertrieb).getByText(t("alerting.policies.inherited"))).toBeTruthy();
@@ -236,7 +236,9 @@ describe("the policies with the alerting switch (board Redesign089, frame 16)", 
     ]);
     const lager = within(tree).getByRole("treeitem", { name: "Lager" });
     expect(lager.getAttribute("data-way")).toBe("end");
-    expect(within(lager).getByText(t("alerting.policyTree.end"))).toBeTruthy();
+    const end = within(lager).getByText(t("alerting.policyTree.end"));
+    expect((lager.getAttribute("aria-describedby") ?? "").split(" ")).toContain(end.id);
+    expect(end.id).not.toBe("");
     expect(within(tree).getByRole("treeitem", { name: "Standard" }).getAttribute("data-way")).toBe(
       "on",
     );

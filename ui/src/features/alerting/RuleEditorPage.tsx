@@ -458,7 +458,9 @@ function RuleEditor({
       {source === undefined ? null : (
         <div className={fieldError("query") === undefined ? undefined : "alert-invalid"}>
           {readOnly ? (
-            <CodeSample>{JSON.stringify(draft.query, null, 2)}</CodeSample>
+            <CodeSample label={t("alerting.editor.query")}>
+              {JSON.stringify(draft.query, null, 2)}
+            </CodeSample>
           ) : (
             <QueryEditor
               orgId={orgId}

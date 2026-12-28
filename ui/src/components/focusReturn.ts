@@ -9,6 +9,8 @@ export interface FocusOrigin {
 const AREAS =
   'section, article, form, aside, main, [role="region"], [role="dialog"], [role="alertdialog"]';
 const HEADINGS = "h1, h2, h3, h4, h5, h6";
+/** How long the answer to what a dialog did may still take the focused element away. */
+const ANSWER_MS = 5000;
 
 // The origin of something that closed in the commit still running: a dialog that opens in the
 // same commit (a question answered, then its result) takes it over when its own opener is gone.
@@ -82,7 +84,8 @@ function landNearby(origin: FocusOrigin): HTMLElement | null {
 /**
  * `element` has the focus, but the answer to what was done is still on its way: the list comes
  * back without its row, the button turns unavailable, or the next page takes this one's place,
- * and the focus would fall to the page. Watches until the focus moves on.
+ * and the focus would fall to the page. Watches until the focus moves on, a key is pressed on the
+ * element (what it does then is no answer to the dialog), or the answer is long overdue.
  */
 function keepWhileAnswerArrives(origin: FocusOrigin, element: HTMLElement): void {
   const usable = () => element.isConnected && !element.matches(":disabled");
@@ -100,8 +103,16 @@ function keepWhileAnswerArrives(origin: FocusOrigin, element: HTMLElement): void
       stop();
     }
   };
+  const pressed = (event: KeyboardEvent) => {
+    if (event.target === element) {
+      stop();
+    }
+  };
+  const overdue = setTimeout(() => stop(), ANSWER_MS);
   const stop = () => {
+    clearTimeout(overdue);
     observer.disconnect();
+    document.removeEventListener("keydown", pressed, true);
     document.removeEventListener("focusin", moved, true);
     document.removeEventListener("pointerdown", moved, true);
   };
@@ -113,6 +124,7 @@ function keepWhileAnswerArrives(origin: FocusOrigin, element: HTMLElement): void
   });
   document.addEventListener("focusin", moved, true);
   document.addEventListener("pointerdown", moved, true);
+  document.addEventListener("keydown", pressed, true);
 }
 
 function settle(origin: FocusOrigin, element: HTMLElement | null): void {

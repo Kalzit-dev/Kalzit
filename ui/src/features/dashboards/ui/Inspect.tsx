@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { CacheInfo, Notice } from "../../../api/generated/shapes";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece } from "../../../components/LazyPiece";
@@ -180,11 +181,14 @@ function Notices({ notices }: { notices: readonly Notice[] }) {
 
 function Executed({ query }: { query: string | undefined }) {
   const { t } = useI18n();
-  const { ref, stop } = useScrollStop({ text: true });
+  const id = useId();
+  const { ref, stop } = useScrollStop({ text: true, name: { labelledBy: id } });
   if (query === undefined) return null;
   return (
     <>
-      <h4 className="inspect__label">{t("dashboards.inspect.executed")}</h4>
+      <h4 className="inspect__label" id={id}>
+        {t("dashboards.inspect.executed")}
+      </h4>
       <pre ref={ref} className="inspect__code" {...stop}>
         {query}
       </pre>

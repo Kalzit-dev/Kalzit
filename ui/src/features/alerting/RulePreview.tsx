@@ -381,7 +381,7 @@ function MessagePreview({
           </div>
         )
       ) : (
-        <CodeSample>
+        <CodeSample label={t("alerting.preview.message")}>
           {JSON.stringify(
             message?.webhook ?? {
               version: 1,

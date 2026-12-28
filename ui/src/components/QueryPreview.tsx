@@ -26,7 +26,7 @@ export function fullQueryText(query: unknown): string {
 /** The query a dialog is about to save, in full and read-only, with its label above it. */
 export function QueryPreview({ label, query }: { label: string; query: unknown }) {
   const id = useId();
-  const { ref, stop } = useScrollStop({ text: true });
+  const { ref, stop } = useScrollStop({ text: true, name: { labelledBy: id } });
   return (
     <div className="field">
       <span className="field__label" id={id}>

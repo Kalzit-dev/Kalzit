@@ -162,8 +162,11 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
   const line = timingSentence(t, node, points);
   const path = pathLine(node);
   const id = useId();
-  // The row is named by the name it shows; its lines and cells follow as its description.
+  // The row is named by the name it shows; its tags, lines and cells follow as its description.
+  const ends = props.way === "end";
   const details = [
+    ends ? `${id}-end` : null,
+    policy.continue ? `${id}-continue` : null,
     path === null ? null : `${id}-path`,
     line === "" ? null : `${id}-line`,
     `${id}-matches`,
@@ -225,8 +228,10 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
             >
               {policy.name}
             </Link>
-            {props.way === "end" ? <Tag>{t("alerting.policyTree.end")}</Tag> : null}
-            {policy.continue ? <Tag>{t("alerting.policies.continue")}</Tag> : null}
+            {ends ? <Tag id={`${id}-end`}>{t("alerting.policyTree.end")}</Tag> : null}
+            {policy.continue ? (
+              <Tag id={`${id}-continue`}>{t("alerting.policies.continue")}</Tag>
+            ) : null}
           </span>
           {path === null ? null : (
             <span id={`${id}-path`} className="policy-tree__path">
@@ -245,6 +250,7 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
         className="policy-tree__cell"
         data-label={t("alerting.policyTree.matches")}
       >
+        <span className="visually-hidden">{`${t("alerting.policyTree.matches")}: `}</span>
         {isRoot ? (
           <span className="policy-tree__sub">{t("alerting.policyTree.rootMatches")}</span>
         ) : (
@@ -262,6 +268,7 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
         className="policy-tree__cell"
         data-label={t("alerting.policyTree.notifies")}
       >
+        <span className="visually-hidden">{`${t("alerting.policyTree.notifies")}: `}</span>
         {contacts.value.length === 0 ? (
           <span className="policy-tree__nobody">{t("alerting.policyTree.nobody")}</span>
         ) : (

@@ -707,7 +707,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
                 label={t("alerting.contact.verify")}
                 hint={t("alerting.contact.verifyHint")}
               >
-                <CodeSample>
+                <CodeSample label={t("alerting.contact.verify")}>
                   {[
                     "POST /… HTTP/1.1",
                     "Content-Type: application/json",

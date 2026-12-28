@@ -72,7 +72,10 @@ export function PanelProblemMarker({
   const headId = useId();
   const popoverId = useId();
   const [copied, setCopied] = useState<string | null>(null);
-  const { ref: detailRef, stop: detailStop } = useScrollStop({ text: true });
+  const { ref: detailRef, stop: detailStop } = useScrollStop({
+    text: true,
+    name: { label: t("dashboards.panelError.details") },
+  });
 
   const clearTimer = () => {
     if (timer.current !== undefined) window.clearTimeout(timer.current);
