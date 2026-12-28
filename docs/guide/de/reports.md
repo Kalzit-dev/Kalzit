@@ -102,6 +102,7 @@ Farbschemata):
 | Trace | Ein Wasserfall mit bis zu 40 Spans in Baumreihenfolge: Dienst und Operation, Start und Dauer im Trace, Fehler in Rot |
 | Text-Panel | Sein Text, wie ihn das Panel zeigt: Überschriften, Listen, fett und kursiv, Code, Zitate und Tabellen, mit den Werten der Variablen; von einem Link steht nur die Beschriftung da. Ein langer Text geht auf den nächsten Seiten weiter, bis zu 300 Zeilen |
 
+Tabellen, Dokumente und Traces, die nicht auf eine Seite passen, gehen auf der nächsten weiter.
 Was fehlt (weitere Zeilen, Reihen, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
 den die PDF noch nicht zeichnet (Heatmap, Histogramm, Zustandsverlauf,
 Statusverlauf, Plugin-Panels), zeigt einen Hinweis und seine Werte als Tabelle. Ein Panel, dessen

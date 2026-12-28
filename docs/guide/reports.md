@@ -96,8 +96,8 @@ schemes):
 | Trace | A waterfall of up to 40 spans in tree order: service and operation, start and duration within the trace, errors in red |
 | Text panel | Its text as the panel shows it: headings, lists, bold and italic, code, quotes and tables, with the variables' values; a link is its label only. A long text goes on over the next pages, up to 300 lines |
 
-What is left out (more rows, series, documents or nodes) is said under the panel. A panel type the
-PDF does not draw yet (heatmap, histogram, state timeline, status history, plugin
+A table, documents or a trace that a page does not hold go on on the next one. What is left out
+(more rows, series, documents or nodes) is said under the panel. A panel type the PDF does not draw yet (heatmap, histogram, state timeline, status history, plugin
 panels) shows a note and its values as a table. A panel whose result does not fit its type (a
 documents result in a time series panel) shows a placeholder with the reason; Kalzit never turns
 documents or graphs into a table on its own.

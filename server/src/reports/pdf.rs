@@ -1290,21 +1290,19 @@ fn body_height(body: &Body<'_>, fonts: &Fonts, w: f32) -> f32 {
         Body::Bars(b) => 190.0 + legend_height(fonts, b.drawn().iter().map(|s| s.name.as_str()), w) + bar_notes_h(b),
         Body::Pie { slices, .. } => pie_height(slices.len()),
         Body::Stats(stats) => 58.0 * stats.len().div_ceil(4) as f32,
+        // Placed by their lines (`place_lines`), over several pages when they are long.
+        Body::Text(_) | Body::Documents { .. } | Body::Trace { .. } => LINE_H,
         Body::Table { tables, more, note } => {
             tables.iter().map(|t| table_height(t, tables.len())).sum::<f32>()
                 + note_h(*more)
                 + if note.is_some() { 18.0 } else { 0.0 }
         }
-        Body::Documents { lines, more } => LINE_H * lines.len() as f32 + note_h(*more),
-        Body::Trace { rows, more, .. } => 14.0 + ROW_H * rows.len() as f32 + note_h(*more),
         Body::Graph { groups: Some(_), .. } => 250.0 + 16.0,
         Body::Graph { graph, nodes, edges, .. } => {
             let cut = nodes.saturating_sub(graph.nodes.len().min(MAX_GRAPH_NODES))
                 + edges.saturating_sub(graph.edges.len().min(MAX_GRAPH_EDGES));
             250.0 + note_h(cut) + 16.0
         }
-        // Placed by its lines (`place_text`), over several pages when it is long.
-        Body::Text(_) => LINE_H,
         Body::Placeholder { .. } => 40.0,
     }
 }
@@ -1342,7 +1340,7 @@ struct Placed {
     card: usize,
     y: f32,
     h: f32,
-    /// The lines of a text panel this card shows; empty for every other panel.
+    /// The lines of its body this card shows (`Lines`); empty for a body placed as a whole.
     lines: Range<usize>,
 }
 
@@ -1352,9 +1350,84 @@ struct Room {
     bottom: f32,
 }
 
-/// Places text panel `card` at `y`, on the last page or a new one: whole where a page holds it,
-/// otherwise in parts, each a card of its own. Returns where the next card may start.
-fn place_text(pages: &mut Vec<Vec<Placed>>, card: usize, text: &TextLayout, mut y: f32, room: &Room) -> f32 {
+/// A body that is a list of lines, so that a card may hold a part of it.
+trait Lines {
+    fn len(&self) -> usize;
+    /// The height of a card's body that shows the lines of `range`.
+    fn height(&self, range: Range<usize>) -> f32;
+    /// Where a card with `room` for lines has to end when it begins at `start`; after `start`,
+    /// so that every card shows something.
+    fn split(&self, start: usize, room: f32) -> usize;
+}
+
+impl Lines for TextLayout {
+    fn len(&self) -> usize {
+        self.len()
+    }
+
+    fn height(&self, range: Range<usize>) -> f32 {
+        self.height(range)
+    }
+
+    fn split(&self, start: usize, room: f32) -> usize {
+        self.split(start, room)
+    }
+}
+
+/// The rows of a table, a document tree or a waterfall: all of one height, under a head that
+/// every part repeats and over the note about what is left out, which only the last one has.
+struct Rows {
+    head: f32,
+    row: f32,
+    count: usize,
+    note: f32,
+}
+
+impl Rows {
+    /// The rows of `body`, when it is one list of them. Several tables share one card.
+    fn of(body: &Body<'_>) -> Option<Rows> {
+        match body {
+            Body::Table { tables, more, note } if tables.len() == 1 => {
+                let count = tables[0].frame.rows().min(table_rows(1));
+                Some(Rows {
+                    head: ROW_H + if note.is_some() { 18.0 } else { 0.0 },
+                    row: ROW_H,
+                    count,
+                    note: note_h(usize::from(tables[0].total > count)) + note_h(*more),
+                })
+            }
+            Body::Documents { lines, more } => {
+                Some(Rows { head: 0.0, row: LINE_H, count: lines.len(), note: note_h(*more) })
+            }
+            Body::Trace { rows, more, .. } => {
+                Some(Rows { head: 14.0, row: ROW_H, count: rows.len(), note: note_h(*more) })
+            }
+            _ => None,
+        }
+    }
+}
+
+impl Lines for Rows {
+    fn len(&self) -> usize {
+        self.count
+    }
+
+    fn height(&self, range: Range<usize>) -> f32 {
+        let note = if range.end >= self.count { self.note } else { 0.0 };
+        self.head + self.row * range.len() as f32 + note
+    }
+
+    fn split(&self, start: usize, room: f32) -> usize {
+        let fit = ((room - self.head + 0.01) / self.row).floor().max(1.0) as usize;
+        let end = (start + fit).min(self.count);
+        // The last rows and the note under them stay together.
+        if end == self.count && end > start + 1 && self.height(start..end) > room + 0.01 { end - 1 } else { end }
+    }
+}
+
+/// Places `card`, whose body is `text`, at `y`, on the last page or a new one: whole where a page
+/// holds it, otherwise in parts, each a card of its own. Returns where the next card may start.
+fn place_lines(pages: &mut Vec<Vec<Placed>>, card: usize, text: &dyn Lines, mut y: f32, room: &Room) -> f32 {
     let frame = CARD_HEAD + 2.0 * CARD_PAD;
     let height = |lines: Range<usize>| text.height(lines).max(LINE_H) + frame;
     let whole = height(0..text.len());
@@ -1362,7 +1435,7 @@ fn place_text(pages: &mut Vec<Vec<Placed>>, card: usize, text: &TextLayout, mut 
     loop {
         let page = pages.last_mut().expect("one page at least");
         let left = room.bottom - y;
-        // Behind another card a text that fits on a page of its own goes there whole, and a long
+        // Behind another card a body that fits on a page of its own goes there whole, and a long
         // one does not start in the last few lines of a page.
         let fits = whole <= left;
         let better_below = whole <= room.bottom - room.top || left < frame + 5.0 * LINE_H;
@@ -1477,7 +1550,8 @@ pub fn render_until(
     ));
     let cover_h = 26.0 + 14.0 * (cover_lines.len() - 1) as f32 + 8.0;
 
-    // Pages: the cover on the first, then the cards, each whole on one page but for long texts.
+    // Pages: the cover on the first, then the cards, each whole on one page but for those made of
+    // lines, which go on over the next pages where one does not hold them.
     let top = MARGIN;
     let bottom = PAGE_H - MARGIN - FOOTER;
     let max_card = bottom - top;
@@ -1487,12 +1561,15 @@ pub fn render_until(
         if let Some(e) = late() {
             return Err(e);
         }
-        if let Some(text) = &texts[i] {
-            y = place_text(&mut pages, i, text, y, &Room { top, bottom });
+        let rows = Rows::of(b);
+        let lines = texts[i].as_ref().map(|t| t as &dyn Lines).or(rows.as_ref().map(|r| r as &dyn Lines));
+        if let Some(lines) = lines {
+            y = place_lines(&mut pages, i, lines, y, &Room { top, bottom });
             continue;
         }
         let h = (body_height(b, &fonts, body_w) + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
-        if y + h > bottom && !(pages.len() == 1 && pages[0].is_empty() && y <= top + cover_h + GAP) {
+        // Also when the cover alone leaves too little room: no card reaches into the footer.
+        if y + h > bottom {
             pages.push(Vec::new());
             y = top;
         }
@@ -1527,9 +1604,9 @@ pub fn render_until(
                 if let Some(e) = late() {
                     return Err(e);
                 }
-                let text = texts[p.card].as_ref().map(|t| (t, p.lines.clone()));
+                let text = texts[p.card].as_ref();
                 let (panel, body) = (&g.panels[p.card], &bodies[p.card]);
-                draw_card(&mut pen, panel, body, text, MARGIN, p.y, content_w, p.h, g.zone, lang, w);
+                draw_card(&mut pen, panel, body, text, p.lines.clone(), MARGIN, p.y, content_w, p.h, g.zone, lang, w);
             }
             let footer = format!("Kalzit · {} · {} {} {} {}", cover.title, w.page, n + 1, w.of, total);
             let footer = fonts.fit(&footer, content_w, 8.0, Weight::Regular);
@@ -1547,7 +1624,8 @@ fn draw_card(
     pen: &mut Pen<'_, '_>,
     panel: &PanelOut,
     body: &Body<'_>,
-    text: Option<(&TextLayout, Range<usize>)>,
+    text: Option<&TextLayout>,
+    lines: Range<usize>,
     x: f32,
     y: f32,
     w: f32,
@@ -1560,10 +1638,7 @@ fn draw_card(
     pen.stroke_path(rect_path(x, y, w, h, 6.0), BORDER, 0.75, false);
     let title = if panel.title.trim().is_empty() { panel.kind.clone() } else { panel.title.clone() };
     // A card that goes on from the page before says so, also behind a title that is cut.
-    let continued = match &text {
-        Some((_, lines)) if lines.start > 0 => format!(" ({})", words.continued),
-        _ => String::new(),
-    };
+    let continued = if lines.start > 0 { format!(" ({})", words.continued) } else { String::new() };
     let suffix_w = pen.fonts.width(&continued, 11.0, Weight::Semibold);
     let fitted = pen.fonts.fit(&title, w - 2.0 * CARD_PAD - suffix_w, 11.0, Weight::Semibold);
     pen.text(x + CARD_PAD, y + CARD_PAD + 10.0, 11.0, Weight::Semibold, TEXT, &(fitted + &continued));
@@ -1583,17 +1658,25 @@ fn draw_card(
         Body::Bars(b) => draw_bars(pen, b, bx, by, bw, bh, lang, words, panel.unit.as_deref()),
         Body::Pie { slices, donut } => draw_pie(pen, slices, *donut, bx, by, bw, lang, panel.unit.as_deref()),
         Body::Stats(stats) => draw_stats(pen, stats, bx, by, bw, lang, panel.unit.as_deref()),
-        Body::Table { tables, more, note } => draw_tables(pen, tables, *more, *note, bx, by, bw, bh, zone, lang, words),
-        Body::Documents { lines, more } => draw_documents(pen, lines, *more, bx, by, bw, words),
+        Body::Table { tables, more, note } => {
+            draw_tables(pen, tables, lines, *more, *note, bx, by, bw, bh, zone, lang, words)
+        }
+        Body::Documents { lines: all, more } => {
+            let more = if lines.end >= all.len() { *more } else { 0 };
+            draw_documents(pen, &all[lines], more, bx, by, bw, words)
+        }
         Body::Graph { graph, groups: Some(summary), .. } => {
             draw_groups(pen, graph, summary, bx, by, bw, bh, lang, words)
         }
         Body::Graph { graph, nodes, edges, groups: None } => {
             draw_graph(pen, graph, *nodes, *edges, bx, by, bw, bh, words)
         }
-        Body::Trace { rows, from, to, more } => draw_trace(pen, rows, *from, *to, *more, bx, by, bw, lang, words),
+        Body::Trace { rows, from, to, more } => {
+            let more = if lines.end >= rows.len() { *more } else { 0 };
+            draw_trace(pen, &rows[lines], *from, *to, more, bx, by, bw, lang, words)
+        }
         Body::Text(_) => {
-            if let Some((layout, lines)) = text {
+            if let Some(layout) = text {
                 layout.draw(pen, lines, bx, by);
             }
         }
@@ -2069,11 +2152,13 @@ fn draw_stats(pen: &mut Pen<'_, '_>, stats: &[Stat], x: f32, y: f32, w: f32, lan
     }
 }
 
-/// The card's tables one below the other, each with its result's name when there are several.
+/// The card's tables one below the other, each with its result's name when there are several; of
+/// a single one the rows `lines`.
 #[expect(clippy::too_many_arguments, reason = "the tables' place and what they need to draw")]
 fn draw_tables(
     pen: &mut Pen<'_, '_>,
     tables: &[TablePart<'_>],
+    lines: Range<usize>,
     more: usize,
     lead: Option<&str>,
     x: f32,
@@ -2111,7 +2196,12 @@ fn draw_tables(
             y += 16.0;
             th -= 16.0;
         }
-        draw_table(pen, part.frame, part.total, max_rows, x, y, w, th.max(ROW_H * 2.0), zone, lang, words);
+        // Several tables: as many rows as the card holds.
+        let fit = (((th - 16.0) / ROW_H).floor().max(0.0) as usize).saturating_sub(1).max(1);
+        let limit = part.frame.rows().min(max_rows);
+        let rows = if tables.len() == 1 { lines.clone() } else { 0..limit.min(fit) };
+        let last = tables.len() > 1 || rows.end >= limit;
+        draw_table(pen, part.frame, part.total, rows, last, x, y, w, zone, lang, words);
         y += th;
     }
     let more = more + tables.len() - shown;
@@ -2120,16 +2210,17 @@ fn draw_tables(
     }
 }
 
+/// The rows `rows` of `frame` under its header; the `last` part says what is left out.
 #[expect(clippy::too_many_arguments, reason = "a table's place and what it needs to draw")]
 fn draw_table(
     pen: &mut Pen<'_, '_>,
     frame: &Frame,
     total: usize,
-    max_rows: usize,
+    rows: Range<usize>,
+    last: bool,
     x: f32,
     y: f32,
     w: f32,
-    h: f32,
     zone: Tz,
     lang: ReportLanguage,
     words: &Words,
@@ -2143,9 +2234,6 @@ fn draw_table(
         return;
     }
     let col_w = w / cols.len() as f32;
-    let avail = h - 16.0;
-    let fit_rows = ((avail / ROW_H).floor() as usize).saturating_sub(1);
-    let rows = frame.rows().min(max_rows).min(fit_rows.max(1));
     for (c, f) in cols.iter().enumerate() {
         let cx = x + col_w * c as f32 + 4.0;
         let name = pen.fonts.fit(&f.name, col_w - 8.0, 8.0, Weight::Semibold);
@@ -2156,8 +2244,8 @@ fn draw_table(
         }
     }
     pen.line(x, y + ROW_H, x + w, y + ROW_H, BORDER, 0.75);
-    for r in 0..rows {
-        let ry = y + ROW_H * (r as f32 + 1.0);
+    for (n, r) in rows.clone().enumerate() {
+        let ry = y + ROW_H * (n as f32 + 1.0);
         if r % 2 == 1 {
             pen.rect(x, ry, w, ROW_H, BG);
         }
@@ -2172,9 +2260,12 @@ fn draw_table(
             }
         }
     }
+    if !last {
+        return;
+    }
     let hidden_cols = fields.len() - cols.len();
-    let more = total.max(frame.rows()) - rows;
-    let ny = y + ROW_H * (rows as f32 + 1.0) + 11.0;
+    let more = total.max(frame.rows()) - rows.end;
+    let ny = y + ROW_H * (rows.len() as f32 + 1.0) + 11.0;
     if more > 0 {
         note(pen, x, ny, more, words.more_rows);
     } else if hidden_cols > 0 {
@@ -3213,6 +3304,122 @@ mod tests {
         out.options = json!({ "showValues": true });
         let (_, text) = render_all(vec![out], ReportLanguage::En);
         assert!(text.contains(&format!("{}valuesdonotfitattheirbars", 2 * MAX_BARS)), "{text}");
+    }
+
+    /// How far down each page its cards, lines and texts reach, in points from its lower edge: the
+    /// background and the footer's own line left out.
+    fn lowest_marks(bytes: &[u8]) -> Vec<f32> {
+        type Matrix = [f32; 6];
+        fn times(a: Matrix, b: Matrix) -> Matrix {
+            [
+                a[0] * b[0] + a[1] * b[2],
+                a[0] * b[1] + a[1] * b[3],
+                a[2] * b[0] + a[3] * b[2],
+                a[2] * b[1] + a[3] * b[3],
+                a[4] * b[0] + a[5] * b[2] + b[4],
+                a[4] * b[1] + a[5] * b[3] + b[5],
+            ]
+        }
+        const ONE: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+        let doc = lopdf::Document::load_mem(bytes).expect("a valid PDF file");
+        let mut out = Vec::new();
+        for page in doc.get_pages().values() {
+            let (mut ctm, mut kept, mut marks) = (ONE, Vec::new(), Vec::new());
+            for op in doc.get_and_decode_page_content(*page).expect("the page's content").operations {
+                let n: Vec<f32> = op.operands.iter().filter_map(|o| o.as_float().ok()).collect();
+                let at = |x: f32, y: f32| ctm[1] * x + ctm[3] * y + ctm[5];
+                match (op.operator.as_str(), &n[..]) {
+                    ("q", _) => kept.push(ctm),
+                    ("Q", _) => ctm = kept.pop().expect("a kept state"),
+                    ("cm", &[a, b, c, d, e, f]) => ctm = times([a, b, c, d, e, f], ctm),
+                    ("m" | "l", &[x, y]) => marks.push(at(x, y)),
+                    ("c", &[.., x, y]) => marks.push(at(x, y)),
+                    ("re", &[x, y, w, h]) => marks.extend([at(x, y), at(x + w, y + h)]),
+                    ("Tm", &[.., x, y]) => marks.push(at(x, y)),
+                    _ => {}
+                }
+            }
+            let footer = MARGIN - 6.0;
+            assert!(marks.iter().any(|y| (y - footer).abs() < 0.5), "the footer's line: {marks:?}");
+            let cards = marks.into_iter().filter(|y| *y > 0.5 && (y - footer).abs() >= 0.5);
+            out.push(cards.fold(PAGE_H, f32::min));
+        }
+        out
+    }
+
+    fn wide_frame(rows: usize) -> Results {
+        frame(vec![
+            field("Region", FieldType::String, (0..rows).map(|i| json!(format!("Region{i:02}"))).collect()),
+            field("Umsatz", FieldType::Number, (0..rows).map(|i| json!(i)).collect()),
+        ])
+    }
+
+    /// The first card of a report stands under the cover, where a full table does not fit: it goes
+    /// on over the page, with every row, and nothing reaches into the footer.
+    #[test]
+    fn a_full_table_under_the_cover_goes_on_on_the_next_page() {
+        let table = || panel("p", "table", "Umsatztabelle", Content::Results(wide_frame(40)));
+        let (rendered, text) = render_all(vec![table()], ReportLanguage::De);
+        assert_eq!(rendered.pages, 2);
+        for i in 0..MAX_TABLE_ROWS {
+            assert_eq!(text.matches(&format!("Region{i:02}")).count(), 1, "row {i} once in {text}");
+        }
+        assert!(!text.contains("Region25"), "{text}");
+        assert_eq!(text.matches("15weitereZeilen").count(), 1, "{text}");
+        assert!(text.contains("Umsatztabelle(Fortsetzung)"), "{text}");
+        assert_eq!(text.matches("RegionUmsatz").count(), 2, "a header on both pages: {text}");
+
+        // Behind another card it goes to a page of its own, whole.
+        let short = panel("a", "table", "Kurz", Content::Results(wide_frame(2)));
+        let (rendered, text) = render_all(vec![short, table()], ReportLanguage::De);
+        assert_eq!(rendered.pages, 2);
+        assert!(!text.contains("Fortsetzung"), "{text}");
+    }
+
+    #[test]
+    fn no_card_reaches_into_the_footer() {
+        let documents = |count: usize| {
+            let mut out = documents();
+            out.documents[0].1.documents = (0..count)
+                .map(|i| OrderedJson::from_text(format!(r#"{{"nummer": {i}, "ort": "Köln"}}"#)).unwrap())
+                .collect();
+            out
+        };
+        let several = || queries(vec![("A", many(30)), ("B", many(30)), ("C", many(30))]);
+        fn many(rows: usize) -> Vec<Field> {
+            vec![numbers("n", &(0..rows).map(|i| i as f64).collect::<Vec<_>>())]
+        }
+        type Case = (&'static str, Box<dyn Fn() -> PanelOut>);
+        let mut cases: Vec<Case> = vec![
+            ("several tables", Box::new(move || panel("p", "table", "Drei", Content::Results(several())))),
+            ("documents", Box::new(move || panel("p", "documents", "Bestellungen", Content::Results(documents(20))))),
+            ("a type drawn as a table", Box::new(|| panel("p", "heatmap", "Karte", Content::Results(wide_frame(40))))),
+            ("a graph", Box::new(|| panel("p", "network", "Lieferkette", Content::Results(graph())))),
+            ("lines", Box::new(|| panel("p", "timeseries", "Bestand", Content::Results(series())))),
+        ];
+        // Around the number of rows that just fits under the cover.
+        for rows in 14..=MAX_TABLE_ROWS + 1 {
+            cases.push((
+                "a table",
+                Box::new(move || panel("p", "table", "Umsatztabelle", Content::Results(wide_frame(rows)))),
+            ));
+        }
+        for (what, first) in cases {
+            for before in [0, 1, 6] {
+                let mut panels: Vec<PanelOut> = (0..before)
+                    .map(|_| panel("a", "text", "Notiz", Content::Text("Kurz.".into())))
+                    .collect();
+                panels.push(first());
+                let (rendered, _) = render_all(panels, ReportLanguage::De);
+                for (page, y) in lowest_marks(&rendered.bytes).into_iter().enumerate() {
+                    assert!(
+                        y >= MARGIN + FOOTER - 0.5,
+                        "{what} behind {before} cards reaches down to {y} on page {}",
+                        page + 1
+                    );
+                }
+            }
+        }
     }
 
     #[test]
