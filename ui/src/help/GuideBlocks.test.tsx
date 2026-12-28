@@ -1,8 +1,45 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GuideBlocks } from "./GuideBlocks";
 
 describe("a guide page on the help route", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("lets the keyboard reach a command or a table wider than its place, by name (S-12)", () => {
+    const checks: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(check: () => void) {
+          checks.push(check);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(
+      <GuideBlocks
+        source={"```sh\nsudo kalzit setup-code\n```\n\n| A | B |\n|---|---|\n| 1 | 2 |"}
+      />,
+    );
+    const code = screen.getByText("sudo kalzit setup-code").parentElement as HTMLElement;
+    const table = screen.getByRole("table", { name: "Table: A, B" });
+    expect(code.hasAttribute("tabindex")).toBe(false);
+    for (const box of [code, table]) {
+      Object.defineProperty(box, "scrollWidth", { configurable: true, value: 600 });
+      Object.defineProperty(box, "clientWidth", { configurable: true, value: 200 });
+    }
+    act(() => {
+      for (const check of checks) check();
+    });
+    expect(screen.getByRole("group", { name: "Code" })).toBe(code);
+    expect(code.tabIndex).toBe(0);
+    expect(table.tabIndex).toBe(0);
+    expect(screen.getByRole("table", { name: "Table: A, B" })).toBe(table);
+  });
+
   it("keeps an item's indented lines, nested list and later paragraph in the item (UIP-34)", () => {
     const source = [
       "1. **Setup code**: where it is:",

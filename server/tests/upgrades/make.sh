@@ -25,7 +25,8 @@ for version in "$@"; do
   chmod +x "$work/$asset"
   database=upgrade_${version//./_}
   psql "$UPGRADE_POSTGRES/postgres" -qc "DROP DATABASE IF EXISTS $database" -c "CREATE DATABASE $database"
-  node --disable-warning=ExperimentalWarning "$here/make.mjs" --binary "$work/$asset" --version "$version" \
+  # The release gets no token: only the download above needs one.
+  env -u GH_TOKEN -u GITHUB_TOKEN node --disable-warning=ExperimentalWarning "$here/make.mjs" --binary "$work/$asset" --version "$version" \
     --out "$out" --postgres "$UPGRADE_POSTGRES/$database" || failed+=("$version")
   psql "$UPGRADE_POSTGRES/postgres" -qc "DROP DATABASE IF EXISTS $database WITH (FORCE)"
   rm "$work/$asset"

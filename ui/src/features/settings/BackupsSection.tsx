@@ -11,6 +11,7 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { HandbookLink } from "../../help/handbook";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { adminKeys } from "../admin/api";
 import { ConfirmDialog } from "../admin/components/Dialog";
 import { formatDateTime } from "../admin/components/format";
@@ -116,6 +117,10 @@ function Backups({ view }: { view: BackupsView }) {
   if (seenAt !== settingsAt) {
     setSeenAt(settingsAt);
     void queryClient.invalidateQueries({ queryKey: backupsKey, exact: true });
+  }
+  // The settings stand above the runs: the page is drawn once, with both in their places.
+  if (awaitsFirstAnswer(settings)) {
+    return <LoadState error={null} onRetry={() => void settings.refetch()} />;
   }
   const last = view.lastRun;
   const { target, schedule } = view;

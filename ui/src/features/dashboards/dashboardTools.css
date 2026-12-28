@@ -158,6 +158,11 @@
     list-style: none;
   }
 
+  /* Room for the notice's icon and text side by side; its list is as narrow as its titles. */
+  .dash-links__failed {
+    width: min(var(--size-menu-max), 100vw - 2 * var(--space-4) - 2 * var(--space-3));
+  }
+
   .tool-menu__list {
     inset-inline-end: 0;
   }
@@ -196,6 +201,16 @@
     padding: var(--space-4);
     overflow: auto;
     background: var(--bg);
+  }
+
+  /*
+   * The app under it is out of sight, so it is out of the tab order and of a screen reader's way
+   * too. Hidden, not removed: it keeps its place and its state for the way back. Named one by one:
+   * the dashboard's own menus and popovers are drawn at the end of the main landmark as well.
+   */
+  .shell:has(.dashboard--kiosk) > :is(.skip-link, .shell__edge, .shell__sidebar),
+  .shell:has(.dashboard--kiosk) > .shell__main > :is(.top-bar, .server-admin-band) {
+    visibility: hidden;
   }
 
   /* Kiosk mode keeps a strip at the top for its way out, so it never covers a panel's header. */
