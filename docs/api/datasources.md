@@ -3609,6 +3609,8 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `variables.value_type` | `name` | not a value or a list of values |
 | `variables.list_too_long` | `name`, `max` | a list of more than `max` values (1,000); give "All" a custom value |
 | `variables.all_options_failed` | `name`, `detail` | a shared, saved or sent "All" (`$__all`) of a query variable without a custom value needed its options query, and that failed; the code is the query's (`datasource_error`, `query_timeout`, ...), `detail` its message (no `field`) |
+| `variables.no_options` | `name` | an AI tool ran a panel whose query variable has no saved value, and its options query found nothing to choose from |
+| `variables.options_failed` | `name`, `detail` | that options query failed; code and `detail` as for `variables.all_options_failed` |
 | `variables.all_unresolved` | `name` | the preview got "All" (`$__all`) for a variable that the saved dashboard named by `dashboardId` cannot fill in (none named, or not a saved variable offering "All") |
 | `variables.self_dependency` | `name` | the options request sends the variable's own value |
 | `variables.invalid` | `detail` | the preview's `variable` breaks the model's rules (`field: variable`) |

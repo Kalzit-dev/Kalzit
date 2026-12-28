@@ -27,7 +27,8 @@ pub fn is_all(value: &Value) -> bool {
 }
 
 /// The value a variable was saved with (`current`, or its `value`), as stored queries run with it
-/// when nobody picked one: share links without values, reports, AI tools. A saved "All" becomes
+/// when nobody picked one: share links without values, and first of all where a run opens as the
+/// dashboard does (`opening_value`). A saved "All" becomes
 /// what the browser would send: the custom value for "All", else a custom variable's options. A
 /// query variable's "All" without a custom value stays the marker: the run fills it in from the
 /// variable's options query, with the rights of whoever the run belongs to

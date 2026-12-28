@@ -817,6 +817,116 @@ async fn the_panel_tool_keeps_source_errors_for_who_may_read_the_source() {
     t.finish().await;
 }
 
+/// A panel whose query variables have no saved value runs with what the dashboard opens with: their
+/// first options, read as the asker. The source of an options query passes the same checks as the
+/// panel's own, and its words reach only people who may read it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_panel_tool_opens_variables_as_the_dashboard_does() {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let editor = t.member(&owner, &org, "ede@example.de", "editor").await;
+    let viewer = t.member(&owner, &org, "vera@example.de", "viewer").await;
+    let ds = t.source(&owner, &org, "Kunden").await;
+    let lists = t.source(&owner, &org, "Listen").await;
+    let closed = t.source(&owner, &org, "Intern").await;
+    let mock = mock().await;
+    t.enable(&owner, &mock, "openai").await;
+    t.ack(&org, &editor).await;
+    t.ack(&org, &viewer).await;
+    t.access(&org, &ds, true, &[], &owner).await;
+    t.access(&org, &lists, true, &["kunden.email"], &owner).await;
+
+    let variable = |name: &str, source: &str, sql: &str| {
+        json!({ "name": name, "type": "query", "datasourceId": source, "query": { "sql": sql } })
+    };
+    let panel = |id: &str, y: u32, value: &str| {
+        json!({ "id": id, "type": "table", "title": id, "grid": { "x": 0, "y": y, "w": 12, "h": 8 },
+                "targets": [ { "refId": "A", "datasourceId": ds,
+                               "query": { "sql": format!("SELECT name, umsatz FROM kunden WHERE {value}") } } ] })
+    };
+    let model = json!({
+        "schemaVersion": SCHEMA_VERSION,
+        "title": "Offen",
+        "timeRange": { "from": "now-6h", "to": "now" },
+        "variables": [
+            // Its query names a variable that stands after it.
+            variable("folge", &lists, "SELECT name FROM kunden WHERE name > $kunde ORDER BY name"),
+            variable("kunde", &lists, "SELECT name FROM kunden ORDER BY name"),
+            variable("leer", &lists, "SELECT name FROM kunden WHERE name = 'niemand'"),
+            variable("kaputt", &lists, "SELECT name FROM geheim_liste"),
+            variable("post", &lists, "SELECT email FROM kunden"),
+            // Refused before it runs: running it would fail with another error.
+            variable("intern", &closed, "SELECT name FROM geheim_intern")
+        ],
+        "panels": [
+            panel("first", 0, "name = $kunde"),
+            panel("chained", 8, "name = $folge"),
+            panel("empty", 16, "name = $leer"),
+            panel("broken", 24, "name = $kaputt"),
+            panel("excluded", 32, "name = $post"),
+            panel("closed", 40, "name = $intern")
+        ]
+    });
+    let r = t.post(&format!("/api/orgs/{org}/dashboards"), json!({ "folderId": null, "model": model }), &owner).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let run = |id: &str| tool("run_panel", json!({ "dashboardId": dashboard, "panelId": id }));
+    let script = || {
+        let mut calls: Vec<Answer> =
+            ["first", "chained", "empty", "broken", "excluded", "closed"].into_iter().map(run).collect();
+        calls.push(text("Fertig."));
+        calls
+    };
+
+    // A viewer may read the dashboard, but none of the sources.
+    let r = t.get(&format!("/api/orgs/{org}/datasources/{lists}"), &viewer).await;
+    assert!(matches!(r.status, StatusCode::FORBIDDEN | StatusCode::NOT_FOUND), "{}", r.body);
+    let chat = t.new_chat(&org, &viewer, &[]).await;
+    mock.script(script());
+    let r = t.ask(&org, &chat, "Zeig die Panels", &viewer).await;
+    let records = r.records();
+    assert_eq!(records.len(), 6, "{}", r.text);
+    let results: Vec<String> = mock.requests().iter().flat_map(tool_results).collect();
+    for (i, name, others) in [(0, "Ana", ["Bo", "Cem"]), (1, "Bo", ["Ana", "Cem"])] {
+        assert_eq!(records[i]["status"], "ok", "{}", records[i]);
+        assert_eq!(records[i]["results"][0]["rows"], 1, "{}", records[i]);
+        let shown = results.iter().any(|t| t.contains(name) && !others.iter().any(|o| t.contains(o)));
+        assert!(shown, "{name} alone: {results:?}");
+    }
+    assert_eq!(records[2]["error"]["reason"], "variables.no_options", "{}", records[2]);
+    assert_eq!(records[2]["error"]["params"]["name"], "leer", "{}", records[2]);
+    assert_eq!(records[3]["error"]["message"], "the query failed", "{}", records[3]);
+    assert!(records[3]["error"].get("reason").is_none(), "{}", records[3]);
+    assert_eq!(records[4]["error"]["reason"], "ai.query_names_excluded_field", "{}", records[4]);
+    assert_eq!(records[5]["error"]["reason"], "ai.datasource_not_readable", "{}", records[5]);
+    assert!(records[5]["error"].get("params").is_none(), "a viewer is not told which source: {}", records[5]);
+    for text in results.iter().map(String::as_str).chain([r.text.as_str()]) {
+        for leak in ["geheim_liste", "geheim_intern", "no such table", "Intern"] {
+            assert!(!text.contains(leak), "{leak} in {text}");
+        }
+    }
+
+    // An editor may read the sources, so the reasons name them.
+    let chat = t.new_chat(&org, &editor, &[]).await;
+    mock.script(script());
+    let r = t.ask(&org, &chat, "Zeig die Panels", &editor).await;
+    let records = r.records();
+    assert_eq!(records[0]["status"], "ok", "{}", records[0]);
+    assert_eq!(records[3]["error"]["reason"], "variables.options_failed", "{}", records[3]);
+    assert_eq!(records[3]["error"]["params"]["name"], "kaputt", "{}", records[3]);
+    assert_eq!(records[5]["error"]["reason"], "ai.datasource_not_readable", "{}", records[5]);
+    assert_eq!(records[5]["error"]["params"]["name"], "Intern", "{}", records[5]);
+
+    // A chat narrowed to the panel's own source does not read the list from another one.
+    let chat = t.new_chat(&org, &editor, &[&ds]).await;
+    mock.script(vec![run("first"), text("Fertig.")]);
+    let r = t.ask(&org, &chat, "Nur Kunden", &editor).await;
+    let records = r.records();
+    assert_eq!(records[0]["error"]["reason"], "ai.chat_source_not_selected", "{}", records[0]);
+    assert_eq!(records[0]["error"]["params"]["name"], "Listen", "{}", records[0]);
+    t.finish().await;
+}
+
 /// Two messages added to one chat at once are both stored, one after the other (on PostgreSQL too
 /// when `KALZIT_TEST_POSTGRES_URL` is set, where two transactions could take the same number).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

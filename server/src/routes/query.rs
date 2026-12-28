@@ -778,6 +778,27 @@ pub(crate) async fn expand_all(
     Ok(out)
 }
 
+/// `given`, and for the variables it says nothing about the values the dashboard opens with
+/// (`variables::opening_value`). Those the dashboard would no longer accept are left out, the
+/// given ones never. An "All" (`$__all`) stays as it is, and a query variable without a saved
+/// value stays open: `expand_all` and `fill_open` fill them in.
+pub(crate) fn opening_values(model: &DashboardModel, given: &BTreeMap<String, Value>) -> BTreeMap<String, Value> {
+    let mut merged = given.clone();
+    for v in &model.variables {
+        if v.kind == VariableType::Constant || merged.contains_key(&v.name) {
+            continue;
+        }
+        if let Some(value) = crate::dashboards::variables::opening_value(v) {
+            let mut tried = merged.clone();
+            tried.insert(v.name.clone(), value);
+            if resolve_variables(model, &without_all(model, &tried)).is_ok() {
+                merged = tried;
+            }
+        }
+    }
+    merged
+}
+
 /// The values a run starts with where a dashboard would fill them in once its variables' options
 /// load (`fill_open`).
 pub(crate) struct Opened {
@@ -789,9 +810,9 @@ pub(crate) struct Opened {
 
 /// Gives each query variable of `model` that `values` says nothing about the value the dashboard
 /// opens with: the first option of its stored options query (every one, for a variable that starts
-/// with all picked), after its regex, order and fixed options. The query runs as `ctx`, who must
-/// also hold `datasources:query` on its source (`AllRights::Query`), over `range`, the
-/// dashboard's or report's own.
+/// with all picked), after its regex, order and fixed options. The query runs as `ctx` over
+/// `range`, the dashboard's or report's own. With `AllRights::Query` `ctx` must also hold
+/// `datasources:query` on its source, as in `expand_all`.
 ///
 /// Only the variables that `uses` mentions are read, and those their own queries mention in turn;
 /// each after the ones its query mentions, wherever they stand on the dashboard. A variable that
@@ -805,6 +826,7 @@ pub(crate) async fn fill_open(
     values: &BTreeMap<String, Value>,
     range: crate::shapes::TimeRange,
     uses: &Value,
+    rights: AllRights,
 ) -> Opened {
     let mut opened = Opened { values: values.clone(), failed: BTreeMap::new() };
     let needed = needed_variables(model, uses);
@@ -812,7 +834,7 @@ pub(crate) async fn fill_open(
         if v.kind != VariableType::Query || !needed.contains(&v.name) || values.contains_key(&v.name) {
             continue;
         }
-        match opening_options(state, ctx, model, v, &opened, range).await {
+        match opening_options(state, ctx, model, v, &opened, range, rights).await {
             Ok(value) => {
                 opened.values.insert(v.name.clone(), value);
             }
@@ -832,6 +854,7 @@ async fn opening_options(
     v: &model::Variable,
     opened: &Opened,
     range: crate::shapes::TimeRange,
+    rights: AllRights,
 ) -> ApiResult<Value> {
     let query = v.query.clone().unwrap_or(Value::Null);
     // Without the variable it depends on, its own query cannot run: that one's reason counts.
@@ -839,7 +862,7 @@ async fn opening_options(
     if let Some((_, e)) = opened.failed.iter().find(|(name, _)| waits_for.contains(*name)) {
         return Err(e.clone());
     }
-    if let Some(source) = v.datasource_id.as_deref() {
+    if let (AllRights::Query, Some(source)) = (rights, v.datasource_id.as_deref()) {
         check_resource(&state.db, ctx, Permission::DatasourcesQuery, Resource::Datasource(source)).await.map_err(
             |e| match e.code {
                 "forbidden" | "not_found" => options_forbidden(&v.name),
@@ -847,7 +870,7 @@ async fn opening_options(
             },
         )?;
     }
-    let inputs = expand_all(state, ctx, model, &opened.values, range, &query, AllRights::Query).await?;
+    let inputs = expand_all(state, ctx, model, &opened.values, range, &query, rights).await?;
     let inputs = without_all(model, &inputs);
     let answer = options_of(state, ctx, model, v, &inputs, range, &CacheUse::read(false), false)
         .await
@@ -1124,9 +1147,10 @@ pub(crate) async fn withhold_unreadable(
     Ok(())
 }
 
-/// An error on a whole stored run as `ctx` may see it: an "All" whose options query failed
-/// (`variables.all_options_failed`) keeps the source's words only for people who may read or
-/// query the variable's source; any other error is the request's own and stays.
+/// An error on a whole stored run as `ctx` may see it: an "All" or an open variable whose options
+/// query failed (`variables.all_options_failed`, `variables.options_failed`) keeps the source's
+/// words only for people who may read or query the variable's source; any other error is the
+/// request's own and stays.
 pub(crate) async fn reader_request_error(
     state: &AppState,
     ctx: &OrgCtx,
@@ -1136,7 +1160,7 @@ pub(crate) async fn reader_request_error(
     let source = e
         .reason
         .as_ref()
-        .filter(|r| r.code == "variables.all_options_failed")
+        .filter(|r| matches!(r.code.as_str(), "variables.all_options_failed" | "variables.options_failed"))
         .and_then(|r| r.params.get("name"))
         .and_then(|name| model.variables.iter().find(|v| &v.name == name))
         .and_then(|v| v.datasource_id.clone());

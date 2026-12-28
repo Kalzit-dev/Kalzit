@@ -798,15 +798,29 @@ async fn find_panels(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecor
     Ok(ToolRecord { status: "ok".into(), items: Some(Value::Array(found)), ..Default::default() })
 }
 
-/// The saved current value of every variable a request may set (constants come from the
-/// dashboard itself), as the dashboard sends them when it opens.
-fn current_values(model: &crate::dashboards::model::DashboardModel) -> BTreeMap<String, Value> {
+/// The options queries a panel run with `values` needs, each with its source: those of the query
+/// variables the panel uses (and that their queries use) which stand at "All" without a custom
+/// value, or which `values` leaves open so that the first option counts (`query::fill_open`).
+fn options_queries(
+    model: &crate::dashboards::model::DashboardModel,
+    panel: &crate::dashboards::model::Panel,
+    values: &BTreeMap<String, Value>,
+) -> Vec<(String, Value)> {
     use crate::dashboards::model::VariableType;
+    let needed = crate::routes::query::needed_variables(model, &crate::routes::query::panel_uses(panel));
     model
         .variables
         .iter()
-        .filter(|v| !matches!(v.kind, VariableType::Constant))
-        .filter_map(|v| crate::dashboards::variables::saved_value(v).map(|value| (v.name.clone(), value)))
+        .filter(|v| v.kind == VariableType::Query && needed.contains(&v.name))
+        .filter(|v| match values.get(&v.name) {
+            None => true,
+            Some(value) => {
+                v.include_all
+                    && crate::dashboards::variables::is_all(value)
+                    && crate::dashboards::variables::all_without_query(v).is_none()
+            }
+        })
+        .filter_map(|v| Some((v.datasource_id.clone()?, v.query.clone()?)))
         .collect()
 }
 
@@ -819,17 +833,19 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
     let panel_title = stored.title.clone();
     let linked = crate::dashboards::linked_content(&scope.state.db, &scope.ctx.org_id, stored).await?;
     let panel = linked.as_ref().unwrap_or(stored);
-    // The values the dashboard opens with: each variable's current value as it was saved.
-    let current = current_values(&model);
+    // The values the dashboard opens with; a query variable without a saved value stays open
+    // until its source has passed the checks below.
     let (state, ctx) = (scope.state, scope.ctx);
     let (no_values, no_cursors) = (BTreeMap::new(), BTreeMap::new());
-    let (run, saved) = match crate::routes::query::stored_items(state, ctx, &model, panel, &current, None, &no_cursors)
-        .await
-    {
-        Ok(run) => (run, true),
+    let opening = crate::routes::query::opening_values(&model, &no_values);
+    let first = crate::routes::query::stored_items(state, ctx, &model, panel, &opening, None, &no_cursors).await;
+    let (run, values) = match first {
+        Ok(run) => (run, opening),
         // A saved value that is no longer an option: the dashboard's own defaults then.
         Err(_) => {
-            (crate::routes::query::stored_items(state, ctx, &model, panel, &no_values, None, &no_cursors).await?, false)
+            let run =
+                crate::routes::query::stored_items(state, ctx, &model, panel, &no_values, None, &no_cursors).await?;
+            (run, no_values)
         }
     };
     // Hidden queries stay out, unless a step reads them (`stored_items` keeps only those).
@@ -850,30 +866,15 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         return Err(ApiError::validation("the panel has no query to run").because("ai.query_empty"));
     }
     crate::datasources::check_items(&items)?;
-    // A saved "All" of a query variable without a custom value is read from the variable's
-    // options query, as the signed-in person: its source passes the same checks as the panel's.
-    // Only the variables the panel uses (and those their queries use) are read; each options
-    // query passes the checks of the panel's own queries below.
-    let all_queries: Vec<(String, Value)> = if saved {
-        let sources = crate::routes::query::all_sources(&model, &current, &crate::routes::query::panel_uses(panel));
-        let needed = crate::routes::query::needed_variables(&model, &crate::routes::query::panel_uses(panel));
-        model
-            .variables
-            .iter()
-            .filter(|v| needed.contains(&v.name) && v.include_all)
-            .filter(|v| current.get(&v.name).is_some_and(crate::dashboards::variables::is_all))
-            .filter(|v| crate::dashboards::variables::all_without_query(v).is_none())
-            .filter_map(|v| Some((v.datasource_id.clone()?, v.query.clone()?)))
-            .filter(|(ds, _)| sources.contains(ds))
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let all_sources: BTreeSet<String> = all_queries.iter().map(|(ds, _)| ds.clone()).collect();
+    // "All" of a query variable without a custom value, and the first option of one without a
+    // saved value, are read from the variable's options query, as the signed-in person: its
+    // source passes the same checks as the panel's, and the query those of the panel's own
+    // queries below. Only the variables the panel uses (and those their queries use) are read.
+    let options = options_queries(&model, panel, &values);
     let datasource_ids: Vec<String> = items
         .iter()
         .map(|i| i.datasource_id.clone())
-        .chain(all_sources.iter().cloned())
+        .chain(options.iter().map(|(ds, _)| ds.clone()))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
@@ -923,7 +924,7 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         .because("ai.query_names_excluded_field")
         .param("field", field));
     }
-    let checked = items.iter().map(|i| (&i.datasource_id, &i.query)).chain(all_queries.iter().map(|(d, q)| (d, q)));
+    let checked = items.iter().map(|i| (&i.datasource_id, &i.query)).chain(options.iter().map(|(d, q)| (d, q)));
     for (datasource_id, query) in checked {
         if let Some(field) = names_excluded(&policies[datasource_id], query) {
             return Err(ApiError::new(
@@ -950,26 +951,22 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
     let queries: BTreeMap<String, (String, Value)> =
         items.iter().map(|i| (i.ref_id.clone(), (i.datasource_id.clone(), i.query.clone()))).collect();
     let order: Vec<String> = items.iter().map(|i| i.ref_id.clone()).collect();
-    let (variables, identifiers) = if all_sources.is_empty() {
+    let (variables, identifiers) = if options.is_empty() {
         (run.variables, run.identifiers)
     } else {
-        // A failed options query is the answer, never a run with an empty list; its source's own
-        // words only for people who may read or query that source (`query::for_reader`).
-        let filled = match crate::routes::query::expand_all(
-            scope.state,
-            scope.ctx,
-            &model,
-            &current,
-            range,
-            &crate::routes::query::panel_uses(panel),
-            crate::routes::query::AllRights::Reader,
-        )
-        .await
-        {
+        // A failed options query is the answer, never a run without the value or with an empty
+        // list; its source's own words only for people who may read or query that source
+        // (`query::reader_request_error`).
+        let uses = crate::routes::query::panel_uses(panel);
+        let rights = crate::routes::query::AllRights::Reader;
+        let opened = crate::routes::query::fill_open(state, ctx, &model, &values, range, &uses, rights).await;
+        let filled = match opened.failed.into_values().next() {
+            Some(e) => Err(e),
+            None => crate::routes::query::expand_all(state, ctx, &model, &opened.values, range, &uses, rights).await,
+        };
+        let filled = match filled {
             Ok(filled) => filled,
-            Err(e) => {
-                return Err(crate::routes::query::reader_request_error(scope.state, scope.ctx, &model, e).await?);
-            }
+            Err(e) => return Err(crate::routes::query::reader_request_error(state, ctx, &model, e).await?),
         };
         let again =
             crate::routes::query::stored_items(scope.state, scope.ctx, &model, panel, &filled, None, &BTreeMap::new())
