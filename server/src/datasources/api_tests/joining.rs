@@ -331,13 +331,73 @@ async fn a_fault_of_kalzit_is_never_handed_on() {
     let (ds, runs) = told(&t).await;
     t.set("datasources.query_timeout_secs", json!(2));
     let ask =
-        || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "fault": true, "ms": 1_500 } }]));
+        || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "faultFrom": 1, "ms": 1_500 } }]));
     let (a, b, c) = tokio::join!(ask(), ask(), ask());
     let mut reasons = [&a, &b, &c].map(|r| r.body["results"]["A"]["error"]["reason"].as_str().unwrap().to_string());
     reasons.sort();
     // The first two ran it; the third had its turn after 3 s and no more than 4 s in all.
     assert_eq!(reasons, ["internal", "internal", "query.timeout"], "{} {} {}", a.text, b.text, c.text);
     assert_eq!(runs.load(SeqCst), 3);
+    t.finish().await;
+}
+
+/// A fault of Kalzit in the last run does not hide what the source said in the run before.
+#[tokio::test]
+async fn a_fault_of_kalzit_keeps_the_sources_last_error() {
+    let t = T::new().await;
+    let (ds, _) = told(&t).await;
+    t.set("datasources.query_timeout_secs", json!(2));
+    // As above none of the errors is handed on. The first run of A and the three of B start at
+    // once; the next run of A, the fifth in all, has the fault.
+    let answers = futures_util::future::join_all((0..3).map(|i| {
+        let queries = json!([
+            { "refId": "A", "datasourceId": ds, "query": { "short": true, "faultFrom": 5, "ms": 1_500 } },
+            { "refId": "B", "datasourceId": ds, "query": { "ms": 0, "n": i } }
+        ]);
+        t.query(&t.owner, queries)
+    }))
+    .await;
+    let errors: Vec<Value> = answers.iter().map(|r| r.body["results"]["A"]["error"].clone()).collect();
+    let (faults, said): (Vec<&Value>, Vec<&Value>) = errors.iter().partition(|e| e["reason"] == "internal");
+    assert_eq!((faults.len(), said.len()), (1, 2), "{errors:?}");
+    assert_eq!(said[0]["reason"], "source.error", "{errors:?}");
+    assert_eq!(said[0], said[1], "the third gets the error of the first run");
+    t.finish().await;
+}
+
+/// Secrets that Kalzit's database does not give out are its fault, not the source's: everyone
+/// reads them again.
+#[tokio::test]
+async fn unreadable_secrets_are_not_handed_on() {
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
+    sqlx::query("ALTER TABLE datasource_secrets RENAME TO secrets_gone").execute(&t.state.db).await.unwrap();
+    // All three wait for a slot, so they share the run that starts with it.
+    let slots = t.state.datasources.take_all_user_slots(&user_id(&t, "joerg").await);
+    let before = t.state.datasources.connection_builds.load(SeqCst);
+    let ask = || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": {} }]));
+    let (a, b, c, ()) = tokio::join!(ask(), ask(), ask(), after(1_500, async move { drop(slots) }));
+    for r in [&a, &b, &c] {
+        assert_eq!(r.body["results"]["A"]["error"]["reason"], "secrets.unreadable", "{}", r.text);
+    }
+    assert_eq!(t.state.datasources.connection_builds.load(SeqCst) - before, 3, "each tried it");
+    assert_eq!(runs.load(SeqCst), 0);
+    t.finish().await;
+}
+
+/// A network profile Kalzit cannot read is its fault (`internal`, never handed on); one that does
+/// not exist is the source's settings.
+#[tokio::test]
+async fn an_unread_network_profile_is_a_fault_of_kalzit() {
+    let t = T::new().await;
+    let settings = json!({ "networkProfile": "weg" });
+    let reason = async || {
+        let proxy = crate::datasources::source_proxy(&t.state, &t.org, "prometheus", &settings).await;
+        proxy.err().expect("no such profile").detail().reason
+    };
+    assert_eq!(reason().await, "network.profile_unavailable");
+    sqlx::query("ALTER TABLE server_settings RENAME TO settings_gone").execute(&t.state.db).await.unwrap();
+    assert_eq!(reason().await, "internal");
     t.finish().await;
 }
 
@@ -408,8 +468,8 @@ async fn everyone_waits_their_own_time_for_a_slot() {
 }
 
 /// A plugin kind that takes its time (`ms`, 600 by default) and answers with the reference id it
-/// was told. Asked for `panik` it panics on its first query, asked for `fault` it fails by a fault
-/// of Kalzit, asked for `short` it finds too little memory for its answer, as it does when its
+/// was told. Asked for `panik` it panics on its first query, from run `faultFrom` on it fails by
+/// a fault of Kalzit, asked for `short` it finds too little memory for its answer, as it does when its
 /// answer takes more `bytes` than there are, and fails with the number of its run.
 struct Told(Arc<std::sync::atomic::AtomicUsize>);
 
@@ -440,7 +500,7 @@ impl crate::datasources::DataSourcePlugin for Told {
     ) -> Result<QueryResult, crate::datasources::SourceError> {
         let run = self.0.fetch_add(1, SeqCst) + 1;
         tokio::time::sleep(Duration::from_millis(req.query["ms"].as_u64().unwrap_or(600))).await;
-        if req.query["fault"] == true {
+        if req.query["faultFrom"].as_u64().is_some_and(|from| run as u64 >= from) {
             return Err(crate::datasources::SourceError::failed("internal", "a helper task stopped"));
         }
         let bytes = req.query["bytes"].as_u64().unwrap_or(0) as usize;
