@@ -109,8 +109,8 @@ limits (default 30 s and 100,000 rows) are the maximum. A result cut off at the 
 
 **Cache answers on the server** and **Keep answers for (seconds)** (60 by default): answers are
 kept per person and shown again instead of asking the database; **Refresh** always asks it. On by
-default for SQL databases, Elasticsearch and the graph databases, off for Prometheus, MongoDB,
-files, HTTP APIs and plugins. See [Performance and caching](performance.md).
+default for SQL databases, Elasticsearch, the graph databases and Jira, off for Prometheus, MongoDB,
+files, other HTTP APIs and plugins. See [Performance and caching](performance.md).
 
 ## Supported kinds
 

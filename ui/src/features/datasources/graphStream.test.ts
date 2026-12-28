@@ -230,6 +230,10 @@ describe("streamed graph queries", () => {
     });
     expect(STREAM_RETRY.retry(0, full)).toBe(false);
     expect(STREAM_RETRY.retry(0, busy)).toBe(true);
+    const waited = new ApiError("busy", 503, "waited", undefined, {
+      error: { code: "busy", message: "waited", reason: "query.queued_server" },
+    });
+    expect(STREAM_RETRY.retry(0, waited)).toBe(false);
   });
 
   it("shows the reading of a view with its counts and lets it stop", () => {

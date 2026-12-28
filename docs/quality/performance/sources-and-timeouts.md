@@ -18,10 +18,10 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | Id | Area | Severity | Status |
 |---|---|---|---|
 | PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
-| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | waiting and running separated for 0.9.0; progress of Jira and Zabbix in the error still open |
 | PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | fixed for 0.9.0; Zabbix still starts without the cache |
 | PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
@@ -159,7 +159,7 @@ Checked and not a cause: see "Checked without findings" at the end.
      for Jira "raise the time limit of this source or lower its issue limit").
   4. Kind-aware advice in `errors.query_timeout`: time range only for kinds whose queries are
      bound by it.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the wait for a free slot still counts against the query's timeout (`datasources/mod.rs:2470`) and the timeout error text is unchanged.
+- **Status:** steps 1 and 4 fixed for 0.9.0: the wait has its own limit and error (`query.queued`, `query.queued_server`), the time limit starts with the slot, and the texts say what helps. Steps 2 and 3 are open: they change the Jira and Zabbix sources (one deadline, and what they had read so far in the error).
 
 ## PERF-U1 Six panel requests at once for the whole UI
 
@@ -218,7 +218,10 @@ Checked and not a cause: see "Checked without findings" at the end.
      `cache.rs:1-30`, so nothing crosses people). Applies with the cache on or off.
   2. Jira (and Zabbix item lists) on by default with a short TTL (60 s); the source form already
      lets an admin change it. Owner decision: the board for the defaults.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `cache.rs` is unchanged since the audit; Jira and the other HTTP sources are still not in the default-on list and equal in-flight queries are not joined.
+- **Status:** fixed for 0.9.0, except the default for Zabbix. Step 1: `datasources/flight.rs`;
+  equal queries of one person in flight run once, with the cache on or off. Step 2: Jira keeps
+  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`). Zabbix and
+  the other HTTP sources still start without.
 
 ## PERF-U3 Every variable change reruns every panel
 
