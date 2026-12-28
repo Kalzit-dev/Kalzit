@@ -117,6 +117,11 @@ async function shiftsOf(
   await expect
     .poll(() => open === 0 && Date.now() - last > QUIET_MS, { timeout: 30_000 })
     .toBe(true);
+  return movedOn(page);
+}
+
+/** What moved on the page since it opened. */
+function movedOn(page: Page): Promise<Load> {
   return page.evaluate(
     () =>
       new Promise<Load>((resolve) => {
@@ -371,3 +376,25 @@ test("Explore's steps wait for a slow schema only where they stand below it", as
   await page.setViewportSize(WIDTHS[1]);
   await expect.poll(async () => (await steps.boundingBox())?.y).toBe(before?.y);
 });
+
+for (const size of WIDTHS) {
+  test(`the answer to a run in Explore moves nothing at ${size.width} px`, async ({
+    pageAs,
+    world,
+  }) => {
+    const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
+    // Slower than the half second in which the browser takes a shift for the answer to a click.
+    await page.route(/\/query$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_200));
+      await route.continue();
+    });
+    await page.goto(`/explore?source=${world.sourceId}`);
+    await page.locator(".help-start").getByRole("button").first().click();
+    await expect(page.locator(".help-start")).toBeHidden();
+    await expect(page.getByRole("table", { name: t("explore.result") })).toBeVisible();
+    await expect(page.locator(".explore__result")).toHaveAttribute("aria-busy", "false");
+    const load = await movedOn(page);
+    test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
+    expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
+  });
+}
