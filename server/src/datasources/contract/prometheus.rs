@@ -10,10 +10,10 @@ use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
-use reqwest::Url;
+use reqwest::{Method, Url};
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Source, T, WrongLogin};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Source, T, WrongLogin, http};
 use crate::shapes::Shape;
 
 pub(super) struct Prometheus;
@@ -80,11 +80,12 @@ async fn fake() -> SocketAddr {
 
 /// Waits until the server has scraped itself once, so its schema has names.
 async fn scraped(url: &str) {
-    crate::http::ensure_crypto_provider();
-    let client = reqwest::Client::new();
+    let client = http();
+    let up = Url::parse(&format!("{url}/api/v1/query?query=up")).unwrap();
     let asked = async {
         loop {
-            let text = client.get(format!("{url}/api/v1/query?query=up")).send().await.unwrap().text().await.unwrap();
+            let answer = client.send(Method::GET, up.clone(), HeaderMap::new()).await.unwrap();
+            let text = answer.text().await.unwrap();
             let answer: Value = serde_json::from_str(&text).unwrap();
             if answer["data"]["result"].as_array().is_some_and(|series| !series.is_empty()) {
                 break;
