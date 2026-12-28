@@ -272,7 +272,10 @@ async fn a_copy_that_breaks_off_can_run_again() {
     db.execute("UPDATE explore_history SET id = id || char(0)").await;
     let error = copy_file(&file, &target.url, || Ok(keyring(&KEY))).await.unwrap_err();
     let error = format!("{error:#}");
-    assert!(error.contains("explore_history") && error.contains("column id"), "{error}");
+    // The message names the row by its key, with the character visible.
+    for part in ["explore_history", "column id of the row with id = \"", "\\0\" holds a NUL character"] {
+        assert!(error.contains(part), "{part} is not in: {error}");
+    }
     assert_eq!(tables_in(&target.url).await, 0, "the failed copy left tables behind");
     db.execute("UPDATE explore_history SET id = substr(id, 1, 36)").await;
     db.close().await;

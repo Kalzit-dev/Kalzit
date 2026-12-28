@@ -513,6 +513,19 @@ async fn key_columns(tx: &mut PgConnection, table: &str) -> Result<BTreeSet<Stri
     Ok(columns.into_iter().collect())
 }
 
+/// The columns of the target's primary key of `table`, which name a row in a message.
+async fn primary_key(tx: &mut PgConnection, table: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT a.attname::text FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid \
+         JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY(i.indkey) \
+         WHERE t.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) \
+         AND t.relname::text = $1 AND i.indisprimary ORDER BY a.attnum",
+    )
+    .bind(table)
+    .fetch_all(&mut *tx)
+    .await?)
+}
+
 /// Copies every row of `table` in batches. PostgreSQL takes no NUL character in a text: they are
 /// left out, and the answer says from how many texts of which column. In a column of
 /// `key_columns` they fail the copy, since two rows could become one.
@@ -559,6 +572,7 @@ async fn copy_table(src: &mut SqliteConnection, tx: &mut PgConnection, table: &s
         columns.iter().map(|(c, _)| ident(c)).collect::<Vec<_>>().join(", ")
     );
     let keys = key_columns(tx, table).await?;
+    let primary = primary_key(tx, table).await?;
     let batch_rows = (MAX_BINDS / columns.len().max(1)).clamp(1, 1000);
     let mut rows = sqlx::query(AssertSqlSafe(select)).fetch(&mut *src);
     let mut batch: Vec<Vec<Value>> = Vec::with_capacity(batch_rows);
@@ -572,9 +586,19 @@ async fn copy_table(src: &mut SqliteConnection, tx: &mut PgConnection, table: &s
                 && text.contains('\0')
             {
                 if keys.contains(column) {
+                    // Written as in Rust: the NUL character shows as \0.
+                    let mut key = Vec::new();
+                    for (i, (name, _)) in columns.iter().enumerate().filter(|(_, (name, _))| primary.contains(name)) {
+                        key.push(match read(&row, i, kinds[i])? {
+                            Value::Text(Some(text)) => format!("{name} = {text:?}"),
+                            Value::Int(Some(number)) => format!("{name} = {number}"),
+                            _ => format!("{name} without a readable value"),
+                        });
+                    }
                     bail!(
-                        "column {column} holds a NUL character, which PostgreSQL cannot store, in a value that names \
-                         a row; rename that row in Kalzit or remove it, then copy again"
+                        "column {column} of the row with {} holds a NUL character, which PostgreSQL cannot store, in a \
+                         value that tells rows apart; change that value or remove the row, then copy again",
+                        key.join(", ")
                     );
                 }
                 *text = crate::text::without_nul(text).into_owned();

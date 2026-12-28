@@ -74,6 +74,14 @@ Wiederherstellung unterbrochen, etwa durch einen Stromausfall, führe denselben 
 aus. Solange die Datenbank der Sicherung nicht an ihrem Platz ist, behält der nächste Start die alte
 mit allen Änderungen.
 
+Bis zu diesem Start liegen die letzten Änderungen der alten Datenbank in Dateien neben ihr, nicht in
+`kalzit.db` selbst. Kopierst du den Ordner vorher, kopiere ihn ganz: `kalzit.db` und jede Datei,
+deren Name mit `kalzit.db` beginnt. Neue Dateizeiten schaden nicht, denn Kalzit erkennt die
+Datenbank an ihrem Inhalt. Wurde `kalzit.db` inzwischen ersetzt oder geändert, oder fehlt eine dieser
+Dateien, während andere da sind, rät Kalzit nicht: Es startet nicht, ändert nichts und sagt, um
+welche Dateien es geht und was du tun kannst. Kopierst du nur `kalzit.db`, kann Kalzit nicht
+bemerken, dass die letzten Änderungen fehlen.
+
 ## Was du sichern solltest
 
 | Was | Wo | Warum |

@@ -268,7 +268,7 @@ async fn list(
         }
     }
     if let Some(t) = text {
-        query = query.bind(contains_pattern(&crate::text::without_nul(t).to_lowercase()));
+        query = query.bind(contains_pattern(&t.to_lowercase()));
     }
     if let Some((time, id)) = &after {
         query = query.bind(*time).bind(id);
