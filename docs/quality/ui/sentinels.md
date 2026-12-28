@@ -54,7 +54,7 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 | SEN-2 | layout shift | Audit log (`/admin/audit`, `/admin/server/audit`): filters, pager | medium | fixed (#805) |
 | SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | fixed (#805) |
 | SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | not fixed |
-| SEN-5 | layout shift | Explore (`/explore`): help start section | medium | partly fixed (#805): loading moves nothing any more; left: the answer to a run takes the place of the start help, up to 0.473 on a phone |
+| SEN-5 | layout shift | Explore (`/explore`): help start section | medium | fixed (#805, #878): the start help waits for the editor and the AI row, and for the query form a source loads on first use, which pushed it off a phone (0.473) |
 | SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
 | SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | not fixed |
 | SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | not fixed |
