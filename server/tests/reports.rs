@@ -300,6 +300,15 @@ impl TestApp {
         (id, Who::Cookie(cookie))
     }
 
+    /// Someone who writes reports without seeing the members' addresses.
+    async fn report_writer(&mut self) -> Who {
+        let body = json!({ "name": "Berichte", "permissions": ["dashboards:read", "reports:read", "reports:write"] });
+        let r = self.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        let role = r.body["id"].as_str().unwrap().to_string();
+        self.person("Rita Bericht", "rita@example.de", &role).await.1
+    }
+
     async fn set_role(&mut self, user_id: &str, role: &str) {
         let r =
             self.call(&Who::Owner, Method::PATCH, &format!("/members/{user_id}"), Some(json!({ "role": role }))).await;
@@ -1112,7 +1121,7 @@ async fn only_recipients_with_export_rights_get_the_csv_files() {
     assert_eq!(files("partner@example.com"), ["Lager-t-glich.pdf"], "outside addresses never get CSV files");
     let run = &t.runs(&id).await[0];
     assert_eq!((run["status"].as_str(), run["csvWithheld"].as_i64()), (Some("ok"), Some(2)), "{run}");
-    // An outside address that becomes an account later is left out at runs.
+    // An outside address stays one when it gets an account elsewhere on the server.
     let r = t
         .raw(
             Method::POST,
@@ -1125,8 +1134,9 @@ async fn only_recipients_with_export_rights_get_the_csv_files() {
     t.advance(24 * HOUR);
     t.run(&fake).await;
     let mails = fake.take();
-    assert!(mails.iter().all(|m| m.to != "partner@example.com"));
-    assert_eq!(t.runs(&id).await[0]["skippedRecipients"], 1);
+    let partner = mails.iter().find(|m| m.to == "partner@example.com").expect("the outside address got it");
+    assert!(partner.unsubscribe.is_some() && partner.files.len() == 1, "the PDF, as before");
+    assert_eq!(t.runs(&id).await[0]["skippedRecipients"], 0);
     t.finish().await;
 }
 
@@ -2332,7 +2342,7 @@ async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outs
     let dashboard = t.dashboard(None).await;
     let body = json!({ "name": "Ohne Dashboards", "permissions": ["reports:read"] });
     let blind = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await.body["id"].as_str().unwrap().to_string();
-    let (_, editor) = t.person("Rita Bericht", "rita@example.de", "editor").await;
+    let writer = t.report_writer().await;
     t.person("Ole Viewer", "ole@example.de", "viewer").await;
     t.person("Nils Ohne", "nils@example.de", &blind).await;
     let elsewhere = json!({ "name": "Eva Extern", "email": "eva@example.de", "password": PASSWORD });
@@ -2346,15 +2356,15 @@ async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outs
         let mut body = t.report_body(&dashboard, json!([{ "email": address }]));
         body["formats"] = json!(["pdf"]);
         // The database is the only place that knows whose address it is.
-        let r = t.create(&editor, body).await;
+        let r = t.create(&writer, body).await;
         assert_eq!(r.status, StatusCode::CREATED, "{address}: {}", r.body);
         assert!(!r.body.to_string().contains("memberId"), "{address}: {}", r.body);
         let id = r.body["id"].as_str().unwrap().to_string();
-        let r = t.call(&editor, Method::POST, &format!("/reports/{id}/send"), None).await;
+        let r = t.call(&writer, Method::POST, &format!("/reports/{id}/send"), None).await;
         assert!(r.status.is_success(), "{address}: {}", r.body);
         t.run(&fake).await;
         let mails: Vec<_> = fake.take().into_iter().map(|m| (m.to, m.unsubscribe.is_some())).collect();
-        let r = t.call(&editor, Method::GET, &format!("/reports/{id}/runs"), None).await;
+        let r = t.call(&writer, Method::GET, &format!("/reports/{id}/runs"), None).await;
         assert!(!r.body.to_string().contains("memberId"), "{address}: {}", r.body);
         let run = &r.body["items"][0];
         let said = ["status", "error", "recipients", "sent", "skippedRecipients"].map(|k| run[k].clone());
@@ -2379,7 +2389,7 @@ async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outs
 async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itself() {
     let mut t = TestApp::new().await;
     let dashboard = t.dashboard(None).await;
-    let (_, editor) = t.person("Rita Bericht", "rita@example.de", "editor").await;
+    let writer = t.report_writer().await;
     let (gone, _) = t.person("Gero Weg", "gero@example.de", "viewer").await;
     let (left, _) = t.person("Lina Raus", "lina@example.de", "viewer").await;
     let (renamed, _) = t.person("Nora Neu", "nora@example.de", "viewer").await;
@@ -2389,13 +2399,13 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
     let list: Vec<_> = addresses.iter().map(|a| json!({ "email": a })).collect();
     let mut body = t.report_body(&dashboard, json!(list));
     body["formats"] = json!(["pdf"]);
-    let r = t.create(&editor, body.clone()).await;
+    let r = t.create(&writer, body.clone()).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_string();
     // One of them becomes a member after the save; the run notices.
     let (later, _) = t.person("Sina Später", "spaeter@example.de", "viewer").await;
     let fake = Fake::default();
-    let r = t.call(&editor, Method::POST, &format!("/reports/{id}/send"), None).await;
+    let r = t.call(&writer, Method::POST, &format!("/reports/{id}/send"), None).await;
     assert!(r.status.is_success(), "{}", r.body);
     t.run(&fake).await;
     assert_eq!(fake.take().len(), 5);
@@ -2422,8 +2432,8 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
     only_partner(&mut t, HOUR).await;
     // A save that keeps the addresses does not change that.
     let path = format!("/reports/{id}");
-    body["version"] = t.call(&editor, Method::GET, &path, None).await.body["version"].clone();
-    let r = t.call(&editor, Method::PUT, &path, Some(body)).await;
+    body["version"] = t.call(&writer, Method::GET, &path, None).await.body["version"].clone();
+    let r = t.call(&writer, Method::PUT, &path, Some(body)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     only_partner(&mut t, 24 * HOUR).await;
     t.finish().await;
@@ -2435,13 +2445,13 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
 async fn an_admin_changes_and_resumes_a_report_that_has_a_members_address() {
     let mut t = TestApp::new().await;
     let dashboard = t.dashboard(None).await;
-    let (_, editor) = t.person("Rita Bericht", "rita@example.de", "editor").await;
+    let writer = t.report_writer().await;
     t.person("Ole Viewer", "ole@example.de", "viewer").await;
     t.person("Pia Viewer", "pia@example.de", "viewer").await;
     t.org_setting("reports.allow_external_recipients", json!(true)).await;
     let mut body = t.report_body(&dashboard, json!([{ "email": "ole@example.de" }]));
     body["formats"] = json!(["pdf"]);
-    let r = t.create(&editor, body.clone()).await;
+    let r = t.create(&writer, body.clone()).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let path = format!("/reports/{}", r.body["id"].as_str().unwrap());
 
