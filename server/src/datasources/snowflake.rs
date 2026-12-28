@@ -272,7 +272,7 @@ impl Client {
         }
     }
 
-    /// One more result partition; Snowflake sends those compressed, and the client unpacks them.
+    /// One more result partition; Snowflake sends those compressed, and `http::Body` unpacks them.
     async fn partition(&self, handle: &str, n: usize) -> Result<Vec<Vec<Value>>, SourceError> {
         let answer = self
             .send(Method::GET, &format!("/api/v2/statements/{handle}?partition={n}"), None, warehouse::MAX_PAGE_BYTES)

@@ -3,16 +3,12 @@
 
 use std::io::Write as _;
 use std::net::SocketAddr;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use axum::Router;
-use axum::body::{Body, Bytes};
+use axum::body::Bytes;
 use axum::extract::Path;
-use axum::http::header::{ACCEPT_ENCODING, CONTENT_ENCODING};
 use axum::response::{IntoResponse, Response};
-use reqwest::header::HeaderMap;
-use reqwest::{Method, StatusCode, Url};
 
 use super::*;
 
@@ -52,7 +48,7 @@ pub(crate) async fn server() -> SocketAddr {
             "bomb" => {
                 let part = Bytes::from(gzip(&vec![0; MIB]));
                 let parts = (0..BOMB_PARTS).map(move |_| Ok::<_, std::convert::Infallible>(part.clone()));
-                let body = Body::from_stream(futures_util::stream::iter(parts));
+                let body = axum::body::Body::from_stream(futures_util::stream::iter(parts));
                 ([(CONTENT_ENCODING, "gzip")], body).into_response()
             }
             _ => StatusCode::NOT_FOUND.into_response(),
@@ -93,9 +89,8 @@ async fn a_source_is_asked_for_gzip_and_read_unpacked() {
     let c = for_source();
     assert_eq!(read_limited(get(&c, addr, "asked").await, 100).await.unwrap(), b"gzip");
     for path in ["data", "unasked", "members"] {
-        let r = get(&c, addr, path).await;
-        assert!(r.headers().get(CONTENT_ENCODING).is_none(), "{path}");
-        assert_eq!(read_limited(r, 1000).await.unwrap(), DOCUMENT.as_bytes(), "{path}");
+        let body = read_limited(get(&c, addr, path).await, 1000).await.unwrap();
+        assert_eq!(String::from_utf8_lossy(&body), DOCUMENT, "{path}");
     }
     let r = get(&c, addr, "failed").await;
     assert_eq!(r.status(), StatusCode::BAD_REQUEST);
@@ -117,10 +112,38 @@ async fn a_wrong_gzip_answer_is_an_error() {
     let c = for_source();
     for path in ["lie", "cut", "trailing"] {
         let e = read_limited(get(&c, addr, path).await, 1000).await.expect_err(path);
-        assert!(matches!(e, HttpError::Other(_) | HttpError::Connection(_)), "{path}: {e}");
+        assert_eq!(e.detail().reason, "http.failed", "{path}");
+        assert!(e.to_string().starts_with("the answer says it is gzip"), "{path}: {e}");
     }
-    let e = read_limited(get(&c, addr, "lie").await, 1000).await.unwrap_err();
-    assert!(e.to_string().to_lowercase().contains("gzip"), "it says what is wrong: {e}");
+}
+
+/// However an answer is cut into pieces on its way, it is read whole or not at all.
+#[test]
+fn an_answer_in_any_pieces_is_unpacked_whole() {
+    let (head, tail) = DOCUMENT.as_bytes().split_at(20);
+    let packed = [gzip(head), gzip(b""), gzip(tail)].concat();
+    let unpack = |packed: &[u8], size: usize| -> std::io::Result<Vec<u8>> {
+        let mut unpacker = Unpacker::default();
+        let mut out = Vec::new();
+        for piece in packed.chunks(size) {
+            out.extend(unpacker.push(piece)?);
+        }
+        out.extend(unpacker.end()?);
+        Ok(out)
+    };
+    for size in 1..=packed.len() {
+        assert_eq!(unpack(&packed, size).unwrap(), DOCUMENT.as_bytes(), "pieces of {size}");
+    }
+    let ends = [gzip(head).len(), gzip(head).len() + gzip(b"").len()];
+    for cut in (1..packed.len()).filter(|cut| !ends.contains(cut)) {
+        for size in [1, 7, 1024] {
+            assert!(unpack(&packed[..cut], size).is_err(), "cut at {cut}, pieces of {size}");
+        }
+    }
+    let mut broken = packed.clone();
+    let last = broken.len() - 8;
+    broken[last] ^= 1;
+    assert!(unpack(&broken, 1024).is_err(), "the check sum is wrong");
 }
 
 /// The limit counts what the answer unpacks to, while it is read.
@@ -137,7 +160,7 @@ async fn a_gzip_bomb_ends_at_the_limit() {
     .unwrap_err();
     assert!(matches!(e, HttpError::TooLarge(max) if max == 8 * MIB), "{e}");
     assert!((7 * MIB..=8 * MIB).contains(&kept), "{kept}");
-    // A budget that runs out sooner ends it there.
+    // A budget that runs out sooner ends it there; at most one step is unpacked for nothing.
     let (mut asked, mut left) = (0, MIB);
     let e = read_counted(get(&c, addr, "bomb").await, 8 * MIB, |n| {
         asked += n;
@@ -146,7 +169,7 @@ async fn a_gzip_bomb_ends_at_the_limit() {
     .await
     .unwrap_err();
     assert!(matches!(e, HttpError::TooLarge(_)), "{e}");
-    assert!(asked < MIB + MIB / 4, "{asked}");
+    assert!(asked < 3 * MIB, "{asked}");
 }
 
 /// Everything else (webhooks, updates, the plugin catalog, sign-in, backups, AI) asks for nothing
@@ -217,7 +240,7 @@ async fn perf_h1_gzip() {
                     Ok::<_, std::convert::Infallible>(piece)
                 },
             );
-            let mut r: Response = Body::from_stream(sent).into_response();
+            let mut r: Response = axum::body::Body::from_stream(sent).into_response();
             if headers.contains_key(ACCEPT_ENCODING) {
                 r.headers_mut().insert(CONTENT_ENCODING, "gzip".parse().unwrap());
             }
