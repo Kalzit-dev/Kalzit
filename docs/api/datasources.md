@@ -1378,7 +1378,8 @@ over time (Flux tables with `_time` and `_value`, InfluxQL series starting with 
 `time` field and one value field per series, named like `cpu.usage {host="a"}` with the series'
 group key or tags as `labels`; other answers (`SHOW ...`, Flux tables without `_time`) are a table
 of their columns. SQL answers are read as JSON lines; columns named `time` and RFC 3339 texts
-become `time`.
+become `time`. Flux's `long` and `unsignedLong` are `int64`. InfluxQL and SQL answers name no
+types: numbers are `number`, and a column of whole numbers with one beyond 2^53 is `int64`.
 
 - Flux is sent to `POST /api/v2/query?org=<organization>`. Macros: `v.timeRangeStart`,
   `v.timeRangeStop` (RFC 3339 times), `v.windowPeriod` (the interval as a duration),
