@@ -26,203 +26,15 @@
 //! TigerGraph against a fake server in `src/datasources/tigergraph/tests.rs`.
 
 mod common;
+mod source_harness;
 
-use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::Router;
-use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::{Method, StatusCode};
 use futures_util::TryStreamExt;
-use http_body_util::BodyExt;
-use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
-use kalzit::config::Config;
 use kalzit::datasources::sql::Engine;
 use serde_json::{Value, json};
-use tower::ServiceExt;
-
-const SETUP_CODE: &str = "test-setup-code-0123456789";
-
-struct T {
-    app: Router,
-    org: String,
-    cookie: String,
-    state: AppState,
-    dir: Arc<tempfile::TempDir>,
-}
-
-impl T {
-    /// Stops the app and deletes its data directory (`common::Finish`).
-    async fn finish(self) {
-        let finish = self.finisher();
-        drop(self);
-        finish.finish().await;
-    }
-
-    /// What `finish` does, for a test that hands the app on by value.
-    fn finisher(&self) -> common::Finish {
-        common::Finish::new(self.state.clone(), self.dir.clone())
-    }
-}
-
-fn env(name: &str) -> Option<String> {
-    match std::env::var(name) {
-        Ok(v) if !v.trim().is_empty() => Some(v),
-        _ if std::env::var("KALZIT_TEST_REQUIRE_DATABASES").is_ok_and(|v| v == "1") => {
-            panic!("{name} is not set, but KALZIT_TEST_REQUIRE_DATABASES=1 requires every database")
-        }
-        _ => {
-            eprintln!("{name} not set, test not run");
-            None
-        }
-    }
-}
-
-/// Host, port, user, password and database of a test URL.
-fn parts(url: &str) -> (String, u16, String, Option<String>, String) {
-    let u = reqwest::Url::parse(url).expect("a URL like scheme://user:password@host:port/database");
-    let decode = |s: &str| {
-        // Percent-decoding by hand keeps the dependency list short; test URLs are simple.
-        let mut out = Vec::new();
-        let b = s.as_bytes();
-        let mut i = 0;
-        while i < b.len() {
-            if b[i] == b'%' && i + 2 < b.len() {
-                out.push(u8::from_str_radix(&s[i + 1..i + 3], 16).unwrap());
-                i += 3;
-            } else {
-                out.push(b[i]);
-                i += 1;
-            }
-        }
-        String::from_utf8(out).unwrap()
-    };
-    (
-        u.host_str().unwrap().trim_matches(['[', ']']).to_string(),
-        u.port().expect("the URL names the port"),
-        decode(u.username()),
-        u.password().map(decode),
-        u.path().trim_start_matches('/').to_string(),
-    )
-}
-
-impl T {
-    async fn new(db_url: Option<String>) -> T {
-        let dir = common::private_tempdir();
-        let mut config = Config::default();
-        config.paths.data_dir = dir.path().to_path_buf();
-        config.database.url = db_url;
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
-        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
-        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
-        let mut t = T {
-            app: router(state.clone()).layer(MockConnectInfo(peer)),
-            org: String::new(),
-            cookie: String::new(),
-            state,
-            dir: Arc::new(dir),
-        };
-        let body = json!({ "token": SETUP_CODE, "orgName": "Test", "name": "Jörg", "email": "joerg@example.de",
-                           "password": "Grün und sicher 2026" });
-        let req = Request::builder()
-            .method(Method::POST)
-            .uri("/api/setup")
-            .header(header::HOST, "kalzit.test")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let res = t.app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let cookie =
-            res.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        let me: Value = serde_json::from_slice(&bytes).unwrap();
-        t.org = me["orgs"][0]["id"].as_str().unwrap().to_string();
-        t.cookie = cookie;
-        t
-    }
-
-    async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
-        // A data source PATCH names the version it changes, as the edit page does; these tests
-        // change the stored one unless they name a version themselves.
-        let body = match body {
-            Some(Value::Object(mut fields)) if method == Method::PATCH && !fields.contains_key("expectedUpdatedAt") => {
-                let id = rest.split_once("/datasources/").map(|(_, id)| id).filter(|id| !id.contains(['/', '?']));
-                if let Some(id) = id {
-                    let row: Option<(i64,)> = sqlx::query_as("SELECT updated_at FROM datasources WHERE id = $1")
-                        .bind(id)
-                        .fetch_optional(&self.state.db)
-                        .await
-                        .unwrap();
-                    if let Some((at,)) = row {
-                        fields.insert("expectedUpdatedAt".into(), json!(at));
-                    }
-                }
-                Some(Value::Object(fields))
-            }
-            other => other,
-        };
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("/api/orgs/{}{rest}", self.org))
-            .header(header::HOST, "kalzit.test")
-            .header(header::COOKIE, &self.cookie)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
-        let res = self.app.clone().oneshot(req).await.unwrap();
-        let status = res.status();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
-    }
-
-    async fn create(&self, kind: &str, settings: Value, secrets: Value) -> String {
-        self.create_named(kind, kind, settings, secrets).await
-    }
-
-    async fn create_named(&self, name: &str, kind: &str, settings: Value, secrets: Value) -> String {
-        let (status, body) = self
-            .send(
-                Method::POST,
-                "/datasources",
-                Some(json!({ "name": name, "kind": kind, "settings": settings, "secrets": secrets })),
-            )
-            .await;
-        assert_eq!(status, StatusCode::CREATED, "{body}");
-        body["id"].as_str().unwrap().to_string()
-    }
-
-    async fn query(&self, id: &str, query: Value) -> Value {
-        self.query_with(id, query, json!({ "land": "Österreich" })).await
-    }
-
-    async fn query_with(&self, id: &str, query: Value, variables: Value) -> Value {
-        let body = json!({
-            "queries": [{ "refId": "A", "datasourceId": id, "query": query }],
-            "timeRange": { "from": 1_700_000_000_000_i64, "to": 1_800_000_000_000_i64 },
-            "variables": variables
-        });
-        let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        body["results"]["A"].clone()
-    }
-
-    async fn health(&self, id: &str) -> Value {
-        self.send(Method::POST, &format!("/datasources/{id}/health"), Some(json!({}))).await.1
-    }
-}
-
-fn types(result: &Value) -> Vec<String> {
-    result["result"]["frame"]["fields"]
-        .as_array()
-        .unwrap_or(&Vec::new())
-        .iter()
-        .map(|f| f["type"].as_str().unwrap().to_string())
-        .collect()
-}
+use source_harness::{T, env, parts, types};
 
 fn secrets(password: Option<String>) -> Value {
     password.map_or(json!({}), |p| json!({ "password": p }))
@@ -232,7 +44,7 @@ fn secrets(password: Option<String>) -> Value {
 async fn postgres_reads_in_a_read_only_transaction() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -298,7 +110,7 @@ async fn postgres_reads_in_a_read_only_transaction() {
 async fn postgres_shows_special_dates_and_times() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let settings = json!({ "host": host, "port": port, "database": database, "user": user });
     let id = t.create("postgres", settings, secrets(password)).await;
     let r = t
@@ -349,7 +161,7 @@ async fn postgres_refuses_kalzits_own_database() {
     let admin = sqlx::AnyPool::connect(&url).await.unwrap();
     sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}"))).execute(&admin).await.unwrap();
     let sep = if url.contains('?') { '&' } else { '?' };
-    let t = T::new(Some(format!("{url}{sep}options=-csearch_path%3D{schema}"))).await;
+    let t = T::on(Some(format!("{url}{sep}options=-csearch_path%3D{schema}"))).await;
     for alias in [host.as_str(), "127.0.0.1"] {
         let settings = json!({ "host": alias, "port": port, "database": database, "user": user });
         let (status, body) = t
@@ -378,7 +190,7 @@ async fn postgres_queries_go_on_after_the_connections_were_killed() {
     sqlx::any::install_default_drivers();
     let admin = sqlx::AnyPool::connect(&url).await.unwrap();
     sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {database}"))).execute(&admin).await.unwrap();
-    let t = T::new(None).await;
+    let t = T::new().await;
     let settings = json!({ "host": host, "port": port, "database": database, "user": user });
     let id = t.create("postgres", settings, secrets(password)).await;
     // The pool holds four connections; each query keeps one for a moment, so all four open.
@@ -419,7 +231,7 @@ async fn postgres_queries_go_on_after_the_connections_were_killed() {
 async fn postgres_panels_bind_mixed_variables() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -469,7 +281,7 @@ async fn postgres_panels_bind_mixed_variables() {
 async fn postgres_time_macros_and_interval_variables() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -561,7 +373,7 @@ async fn postgres_time_macros_and_interval_variables() {
 async fn postgres_stops_reading_at_the_row_limit() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -611,7 +423,7 @@ async fn postgres_errors_never_show_the_password() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
     let secret = password.expect("the CI database uses a password, so scrubbing is exercised");
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -659,7 +471,7 @@ async fn mariadb_reads_read_only_and_never_sends_local_files() {
 async fn mysql_like(url: &str) {
     let url = url.to_string();
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "mysql",
@@ -794,7 +606,7 @@ async fn mysql_like(url: &str) {
 async fn mssql_reads_and_rolls_back() {
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let settings =
         json!({ "host": host, "port": port, "database": database, "user": user, "trustServerCertificate": true });
     let id = t.create("mssql", settings, secrets(password.clone())).await;
@@ -1286,7 +1098,7 @@ async fn comments_end_where_the_check_ends_them() {
 #[tokio::test]
 async fn prometheus_range_and_instant_queries() {
     let Some(url) = env("KALZIT_TEST_PROMETHEUS_URL") else { return };
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("prometheus", json!({ "url": url }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -1683,7 +1495,7 @@ async fn graph_variables(t: &T, id: &str) {
 async fn neo4j_reads_graphs_in_read_transactions() {
     let Some(url) = env("KALZIT_TEST_NEO4J_URL") else { return };
     bolt_setup(&url, GRAPH_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings.clone(), secrets).await;
     let h = t.health(&id).await;
@@ -1717,7 +1529,7 @@ async fn neo4j_reads_graphs_in_read_transactions() {
 async fn memgraph_refuses_users_who_may_write_unless_allowed() {
     let Some(url) = env("KALZIT_TEST_MEMGRAPH_URL") else { return };
     bolt_setup(&url, GRAPH_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     // The CI container has no users, so anyone may write: refused by default.
     let (settings, secrets) = graph_settings(&url, json!({}));
     let strict = t.create("memgraph", settings, secrets).await;
@@ -1906,7 +1718,7 @@ async fn graph_steps(t: &T, id: &str) {
 async fn neo4j_runs_graph_steps_in_the_database() {
     let Some(url) = env("KALZIT_TEST_NEO4J_URL") else { return };
     bolt_setup(&url, STEPS_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings, secrets).await;
     graph_steps(&t, &id).await;
@@ -1917,7 +1729,7 @@ async fn neo4j_runs_graph_steps_in_the_database() {
 async fn memgraph_runs_graph_steps_in_the_database() {
     let Some(url) = env("KALZIT_TEST_MEMGRAPH_URL") else { return };
     bolt_setup(&url, STEPS_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({ "allowWriteCapableUser": true }));
     let id = t.create("memgraph", settings, secrets).await;
     graph_steps(&t, &id).await;
@@ -2067,7 +1879,7 @@ async fn neo4j_runs_graph_algorithms() {
     let cases: Value = serde_json::from_str(include_str!("../src/analysis/conformance.json")).unwrap();
     let setup = algorithm_setup(&cases);
     bolt_setup(&url, &setup.iter().map(String::as_str).collect::<Vec<_>>()).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings, secrets).await;
     graph_algorithms(&t, &id, kalzit::analysis::algo::library::Library::Gds, MIN_IN_GDS).await;
@@ -2080,7 +1892,7 @@ async fn memgraph_runs_graph_algorithms() {
     let cases: Value = serde_json::from_str(include_str!("../src/analysis/conformance.json")).unwrap();
     let setup = algorithm_setup(&cases);
     bolt_setup(&url, &setup.iter().map(String::as_str).collect::<Vec<_>>()).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({ "allowWriteCapableUser": true }));
     let id = t.create("memgraph", settings, secrets).await;
     graph_algorithms(&t, &id, kalzit::analysis::algo::library::Library::Mage, MIN_IN_MAGE).await;
@@ -2117,7 +1929,7 @@ async fn bolt_explains(url: &str, query: &str) -> bool {
 #[tokio::test]
 async fn neo4j_reads_glued_numbers_as_number_and_word() {
     let Some(url) = env("KALZIT_TEST_NEO4J_URL") else { return };
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings, secrets).await;
     for (glued, spaced) in [
@@ -2211,7 +2023,7 @@ async fn search_cluster(env_name: &str, engine: &str) {
     .await;
     assert_eq!(r["errors"], false, "{r}");
 
-    let t = T::new(None).await;
+    let t = T::new().await;
     let mut settings = json!({ "url": base, "index": index });
     if !user.is_empty() {
         settings["basicAuthUser"] = json!(user);
@@ -2363,7 +2175,7 @@ async fn clickhouse_reads_with_parameters_and_refuses_writes() {
     ] {
         setup_request(Method::POST, &format!("{base}?database={database}"), &auth, statement).await;
     }
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create("clickhouse", json!({ "url": base, "database": database, "user": user }), secrets(password.clone()))
         .await;
@@ -2431,7 +2243,7 @@ async fn influxdb2_flux_and_influxql() {
         ),
     )
     .await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "influxdb",
@@ -2485,7 +2297,7 @@ async fn influxdb3_sql_and_influxql() {
         format!("cpu,host=a usage=1.5 {}\ncpu,host=b usage=7 {}", now - 120_000, now - 60_000),
     )
     .await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("influxdb", json!({ "url": base, "version": "v3", "database": database }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -2531,7 +2343,7 @@ async fn loki_logs_metrics_and_labels() {
         push.to_string(),
     )
     .await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("loki", json!({ "url": base }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -2732,7 +2544,7 @@ async fn tempo_traces_searches_and_projections() {
     let Some(otlp) = env("KALZIT_TEST_TEMPO_OTLP_URL") else { return };
     let (trace_id, prefix) = trace_run();
     send_spans(&otlp, &otlp_trace(&trace_id, &prefix, now_ms() - 60_000)).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("tempo", json!({ "url": url.trim_end_matches('/') }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -2798,7 +2610,7 @@ async fn jaeger_v2_traces_searches_and_lists() {
 async fn check_jaeger(url: &str, otlp: &str) {
     let (trace_id, prefix) = trace_run();
     send_spans(otlp, &otlp_trace(&trace_id, &prefix, now_ms() - 60_000)).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("jaeger", json!({ "url": url.trim_end_matches('/') }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
