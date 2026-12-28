@@ -259,11 +259,11 @@ describe("report editor logic", () => {
   it("names the variable that has no value, in the reader's language", () => {
     const problem = {
       code: "variables.no_options",
-      message: "variable region has no value: its query found no options",
+      message: "variable region has no value: it has no options",
       params: { name: "region" },
     };
     expect(codeText((key, params) => translate("de", key, params ?? {}), problem)).toBe(
-      "Die Variable region hat keinen Wert: Die Abfrage für ihre Auswahl findet nichts.",
+      "Die Variable region hat keinen Wert: Für sie gibt es nichts zur Auswahl.",
     );
     // A run stored before the server named the variable keeps its text.
     expect(codeText(t, { code: "variables.all_options_failed", message: "the query failed" })).toBe(

@@ -2134,6 +2134,14 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
     assert_eq!(mails.len(), 1);
     assert!(mails[0].text.contains("Grund: Die Variable region hat keinen Wert"), "{}", mails[0].text);
 
+    // Its query waits for a variable that has nothing to choose from: that one is named.
+    let mut waits = options("SELECT region FROM umsatz WHERE region <> $art").as_array().unwrap().clone();
+    waits.push(json!({ "name": "art", "type": "custom", "options": [] }));
+    t.with_variables(&dashboard, &json!(waits), panels).await;
+    let r = t.call(&Who::Owner, Method::POST, preview, Some(body.clone())).await;
+    let reason = &r.body["outcome"]["panels"][0]["reason"];
+    assert_eq!((&reason["code"], &reason["params"]["name"]), (&json!("variables.no_options"), &json!("art")));
+
     // A failing options query: a log id, not the source's words.
     t.with_variables(&dashboard, &options("SELECT region FROM geheim_regionen"), panels).await;
     let r = t.call(&Who::Owner, Method::POST, preview, Some(body.clone())).await;

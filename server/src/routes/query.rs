@@ -862,6 +862,16 @@ async fn opening_options(
     if let Some((_, e)) = opened.failed.iter().find(|(name, _)| waits_for.contains(*name)) {
         return Err(e.clone());
     }
+    // So does one without a query of its own that has nothing to choose from.
+    let empty = |o: &&model::Variable| {
+        matches!(o.kind, VariableType::Custom | VariableType::Interval)
+            && waits_for.contains(&o.name)
+            && !opened.values.contains_key(&o.name)
+            && crate::dashboards::variables::opening_value(o).is_none()
+    };
+    if let Some(other) = model.variables.iter().find(empty) {
+        return Err(no_options(&other.name));
+    }
     if let (AllRights::Query, Some(source)) = (rights, v.datasource_id.as_deref()) {
         check_resource(&state.db, ctx, Permission::DatasourcesQuery, Resource::Datasource(source)).await.map_err(
             |e| match e.code {
@@ -994,7 +1004,7 @@ fn all_failed(name: &str, e: ApiError) -> ApiError {
 
 /// An open variable whose options query gave no option: nothing to start with.
 fn no_options(name: &str) -> ApiError {
-    ApiError::validation(format!("variable {name} has no value: its query found no options"))
+    ApiError::validation(format!("variable {name} has no value: it has no options"))
         .because("variables.no_options")
         .param("name", name)
 }

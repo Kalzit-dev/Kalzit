@@ -191,7 +191,7 @@
   "reports.reason.time_range_reversed": "The time range ends before it starts.",
   "reports.reason.results_too_large": "The results are too large for a report.",
   "reports.reason.panel_link_missing": "A library panel or a saved analysis is missing.",
-  "reports.reason.variables.no_options": "The variable {name} has no value: its query finds nothing to choose from.",
+  "reports.reason.variables.no_options": "The variable {name} has no value: there is nothing to choose from.",
   "reports.reason.variables.options_failed": "The values of the variable {name} could not be read. The server log names the cause under {id}.",
   "reports.reason.variables.all_options_failed": "The values of the variable {name} could not be read. The server log names the cause under {id}.",
   "reports.reason.variables.options_forbidden": "The variable {name} has no value: the report’s creator may not query its data source.",
