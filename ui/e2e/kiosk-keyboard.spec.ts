@@ -117,7 +117,7 @@ test("kiosk mode in a narrow window: F6 reaches the Undo of a notification", asy
   const page = await pageAs(member.email, member.password);
   await page.setViewportSize({ width: 700, height: 900 });
   await page.goto("/account/profile");
-  const name = page.getByLabel(t("admin.account.name"));
+  const name = page.getByRole("textbox", { name: t("admin.account.name"), exact: true });
   await name.fill(`${member.name} B.`);
   await name.press("Enter");
   const undo = page
