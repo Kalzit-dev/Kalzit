@@ -601,6 +601,9 @@ mod tests {
             db.close().await;
         }
         assert!(restore_file(&config, &zipped(&locked), 3, true).await.unwrap().database);
+        // The way back: what was kept is a backup like any other.
+        assert!(restore(&config, &kept(1), 4).await.unwrap().database);
+        assert_eq!(std::fs::read(&database).unwrap(), later);
 
         config.database.url = Some("postgres://localhost/kalzit".into());
         let Err(e) = restore(&config, &backup, 1).await else { panic!("the restore went through") };
