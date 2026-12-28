@@ -702,7 +702,7 @@
   "admin.auditAction.invitation.resent": "Invitation sent again",
   "admin.auditAction.invitation.revoked": "Invitation withdrawn",
   "admin.auditAction.invitation.accepted": "Invitation accepted",
-  "admin.auditAction.team_space.moved_out": "Moved out of a team's space",
+  "admin.auditAction.team_space.moved_out": "Moved out of a team’s space",
   "admin.auditAction.member.readmitted": "Member readmitted",
   "admin.auditAction.auth.registration_started": "Registration started",
   "admin.auditAction.auth.registration_confirmed": "Registration confirmed",
