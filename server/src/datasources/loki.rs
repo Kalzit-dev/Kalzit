@@ -362,24 +362,27 @@ impl DataSourcePlugin for Loki {
         let c = client(conn).await?;
         let max_bytes = req.limits.budget.remaining();
         let mut charge = req.limits.budget.charge();
-        let answer = if q.instant {
-            let params = [
-                ("query", expr.clone()),
-                ("time", nanos(req.range.to)),
-                ("limit", limit.to_string()),
-                ("direction", direction.as_str().to_string()),
-            ];
-            c.get(Endpoint::Query, &params, max_bytes, Some(&mut charge)).await?
-        } else {
-            let params = [
-                ("query", expr.clone()),
-                ("start", nanos(prometheus::aligned_start(req.range.from, req.range.to, step_ms))),
-                ("end", nanos(req.range.to)),
-                ("step", prometheus::seconds(step_ms)),
-                ("limit", limit.to_string()),
-                ("direction", direction.as_str().to_string()),
-            ];
-            c.get(Endpoint::QueryRange, &params, max_bytes, Some(&mut charge)).await?
+        // One line more than the answer shows tells whether the range holds more.
+        let mut asked = (limit + 1).min(MAX_LINES);
+        let answer = loop {
+            let mut params = vec![("query", expr.clone())];
+            let endpoint = if q.instant {
+                params.push(("time", nanos(req.range.to)));
+                Endpoint::Query
+            } else {
+                params.extend([
+                    ("start", nanos(prometheus::aligned_start(req.range.from, req.range.to, step_ms))),
+                    ("end", nanos(req.range.to)),
+                    ("step", prometheus::seconds(step_ms)),
+                ]);
+                Endpoint::QueryRange
+            };
+            params.extend([("limit", asked.to_string()), ("direction", direction.as_str().to_string())]);
+            match c.get(endpoint, &params, max_bytes, Some(&mut charge)).await {
+                // The server's own maximum is the limit asked for: without the line more.
+                Err(e) if asked > limit && over_server_maximum(&e) => asked = limit,
+                answer => break answer?,
+            }
         };
         if answer["status"] != "success" {
             let message = c.scrub(answer["error"].as_str().unwrap_or("unknown error"));
@@ -393,7 +396,7 @@ impl DataSourcePlugin for Loki {
             .unwrap_or_default();
         let data = &answer["data"];
         let result = if data["resultType"] == "streams" {
-            let mut docs = to_documents(data, &req, limit as usize, direction);
+            let mut docs = to_documents(data, &req, limit as usize, asked as usize, direction);
             docs.executed_query(expr);
             for w in warnings {
                 docs.notice(NoticeSeverity::Info, Detail::new("loki.warning", w.clone()).with("detail", w));
@@ -418,6 +421,14 @@ fn line_limit(asked: Option<u64>, max_rows: usize) -> u64 {
     asked.unwrap_or(DEFAULT_LINES).clamp(1, MAX_LINES.min(max_rows as u64).max(1))
 }
 
+/// Whether Loki refused a query because it asks for more lines than the server allows
+/// (`max_entries_limit_per_query`).
+fn over_server_maximum(e: &SourceError) -> bool {
+    let detail = e.detail();
+    detail.reason == "loki.error"
+        && detail.params.get("detail").is_some_and(|d| d.contains("max entries limit per query exceeded"))
+}
+
 /// The step of a metric query, as for Prometheus: the panel's interval, at least the query's
 /// minimum step, and wide enough to stay within Loki's point limit per series.
 fn step_ms(q: &LokiQuery, req: &SourceQuery) -> i64 {
@@ -431,8 +442,15 @@ fn step_ms(q: &LokiQuery, req: &SourceQuery) -> i64 {
 
 /// The log lines of all streams as documents, newest first (or oldest first going forward):
 /// `{"time": {"$type": "date", "value": ms}, "timestampNs": "...", "line": "...", "labels": {...}}`,
-/// with `metadata` where Loki has structured metadata for the line.
-fn to_documents(data: &Value, req: &SourceQuery, limit: usize, direction: Direction) -> DocumentsBuilder {
+/// with `metadata` where Loki has structured metadata for the line. At most `limit` of the lines
+/// Loki was `asked` for.
+fn to_documents(
+    data: &Value,
+    req: &SourceQuery,
+    limit: usize,
+    asked: usize,
+    direction: Direction,
+) -> DocumentsBuilder {
     let mut lines: Vec<(i128, &str, &Value, Option<&Value>)> = Vec::new();
     let empty = Vec::new();
     for stream in data["result"].as_array().unwrap_or(&empty) {
@@ -449,7 +467,7 @@ fn to_documents(data: &Value, req: &SourceQuery, limit: usize, direction: Direct
         Direction::Backward => lines.sort_by_key(|a| std::cmp::Reverse(a.0)),
         Direction::Forward => lines.sort_by_key(|a| a.0),
     }
-    let mut docs = DocumentsBuilder::new(req.limits.max_rows, req.limits.budget.clone());
+    let mut docs = DocumentsBuilder::new(limit, req.limits.budget.clone());
     let total = lines.len();
     for (ts, line, labels, metadata) in lines {
         let ms = ts.div_euclid(NS_PER_MS);
@@ -465,8 +483,8 @@ fn to_documents(data: &Value, req: &SourceQuery, limit: usize, direction: Direct
             break;
         }
     }
-    // Loki stopped at the line limit: there may be more lines in the range.
-    if total >= limit {
+    // Loki could not be asked for a line more and stopped at the limit: there may be more lines.
+    if asked <= limit && total >= limit {
         docs.mark_limit(limit);
     }
     docs
@@ -548,7 +566,7 @@ mod tests {
                 { "stream": { "app": "web" }, "values": [["1800000002000000000", "Hinweis B"]] }
             ]
         });
-        let set = to_documents(&data, &req(json!({})), 1000, Direction::Backward).finish();
+        let set = to_documents(&data, &req(json!({})), 1000, 1001, Direction::Backward).finish();
         let lines: Vec<Value> = set.documents.iter().map(|d| d.value()["line"].clone()).collect();
         assert_eq!(lines, [json!("Fehler C"), json!("Hinweis B"), json!("Fehler A")]);
         let first = set.documents[0].value();
@@ -557,9 +575,14 @@ mod tests {
         assert_eq!(first["metadata"]["trace_id"], "t1");
         assert_eq!(set.documents[2].value()["timestampNs"], "1800000001000000123");
         assert!(set.truncated.is_none());
-        // Exactly the asked number of lines: Loki may have more.
-        let set = to_documents(&data, &req(json!({})), 3, Direction::Forward).finish();
+        // Asked for one line more, three are all there are; for no more than three, Loki may have more.
+        let set = to_documents(&data, &req(json!({})), 3, 4, Direction::Forward).finish();
         assert_eq!(set.documents[0].value()["line"], "Fehler A");
-        assert_eq!(set.truncated.unwrap().reason.as_deref(), Some("documents.limit"));
+        assert!(set.documents.len() == 3 && set.truncated.is_none());
+        for (limit, asked) in [(3, 3), (2, 3)] {
+            let set = to_documents(&data, &req(json!({})), limit, asked, Direction::Forward).finish();
+            assert_eq!(set.documents.len(), limit);
+            assert_eq!(set.truncated.unwrap().reason.as_deref(), Some("documents.limit"));
+        }
     }
 }

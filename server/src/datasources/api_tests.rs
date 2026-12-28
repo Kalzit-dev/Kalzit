@@ -1818,6 +1818,77 @@ async fn prometheus_through_the_client_factory() {
 
 // ---- a dashboard's stored queries ----
 
+/// A Loki with `lines` log lines that answers at most `maximum` of them to one query, and the
+/// limits it was asked for.
+async fn fake_loki(lines: usize, maximum: usize) -> (SocketAddr, Arc<std::sync::Mutex<Vec<usize>>>) {
+    use axum::extract::Query;
+    use axum::response::IntoResponse;
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let limits = seen.clone();
+    let answer = move |Query(params): Query<std::collections::HashMap<String, String>>| {
+        let limit: usize = params["limit"].parse().unwrap();
+        limits.lock().unwrap().push(limit);
+        async move {
+            if limit > maximum {
+                let text = format!(
+                    "max entries limit per query exceeded, limit > max_entries_limit_per_query ({limit} > {maximum})"
+                );
+                return (StatusCode::BAD_REQUEST, text).into_response();
+            }
+            let values: Vec<Value> = (0..lines.min(limit))
+                .map(|i| json!([format!("{}", 1_800_000_000_000_000_000_i64 - i as i64), format!("Zeile {i}")]))
+                .collect();
+            axum::Json(json!({ "status": "success", "data": { "resultType": "streams",
+                "result": [{ "stream": { "app": "api" }, "values": values }] } }))
+            .into_response()
+        }
+    };
+    let app = Router::new().route("/loki/api/v1/query_range", axum::routing::get(answer));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (addr, seen)
+}
+
+#[tokio::test]
+async fn loki_says_that_lines_are_missing_only_when_they_are() {
+    let t = T::new().await;
+    // Lines the server holds, its maximum per query, the limits it is asked for, lines shown, cut.
+    for (lines, maximum, asked, shown, cut) in [
+        (0, 100, vec![4], 0, false),
+        (2, 100, vec![4], 2, false),
+        (3, 100, vec![4], 3, false),
+        (4, 100, vec![4], 3, true),
+        // The server allows no line more than the limit: asked again as it allows.
+        (2, 3, vec![4, 3], 2, false),
+        (3, 3, vec![4, 3], 3, true),
+        (9, 3, vec![4, 3], 3, true),
+    ] {
+        let (addr, seen) = fake_loki(lines, maximum).await;
+        let what = format!("{lines} lines, at most {maximum}");
+        let source = json!({ "name": what, "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+        let r = t.post("/datasources", source).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        let query = json!({ "logql": "{app=\"api\"}", "limit": 3 });
+        let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": r.body["id"], "query": query }])).await;
+        let set = &r.body["results"]["A"]["result"]["documents"];
+        assert_eq!(set["documents"].as_array().unwrap().len(), shown, "{what}: {}", r.text);
+        assert_eq!(set["truncated"]["reason"] == "documents.limit", cut, "{what}: {}", r.text);
+        assert_eq!(*seen.lock().unwrap(), asked, "{what}");
+    }
+    // A maximum below the limit stays the server's own error.
+    let (addr, seen) = fake_loki(9, 2).await;
+    let source = json!({ "name": "Enger", "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+    let id = t.post("/datasources", source).await.body["id"].clone();
+    let query = json!({ "logql": "{app=\"api\"}", "limit": 3 });
+    let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": query }])).await;
+    let error = &r.body["results"]["A"]["error"];
+    assert_eq!(error["reason"], "loki.error", "{}", r.text);
+    assert!(error["message"].as_str().unwrap().contains("(3 > 2)"), "{}", r.text);
+    assert_eq!(*seen.lock().unwrap(), [4, 3]);
+    t.finish().await;
+}
+
 fn dashboard_model(ds: &str) -> Value {
     json!({
         "schemaVersion": 1,
