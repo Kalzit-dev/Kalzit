@@ -130,8 +130,9 @@ test("the image of a large chart that still loads shows the chart", async ({ pag
   await page
     .getByRole("menuitem", { name: t("dashboards.panel.imageNamed", { title: "Dense" }) })
     .click();
-  release();
+  // The code stays away until the picture is there: it waits for the chart drawn as SVG.
   const png = await readFile(await (await download).path());
+  release();
   // Pixels in the middle of the picture, inside the plot, that are not the panel's own colour.
   const drawn = await page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
