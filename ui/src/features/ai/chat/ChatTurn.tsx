@@ -6,9 +6,9 @@ import { markdown } from "../../../panels/text/markdown";
 import { newPanelId, type PanelModel } from "../../dashboards/model";
 import { AddToDashboardDialog } from "../../explore/AddToDashboardDialog";
 import { handOffToExplore } from "../../explore/handoff";
-import { aiReasonText } from "../reasons";
 import type { ChatError, ChatProvider, Feedback, Outcome, ToolCall, Usage } from "./api";
 import { ResultView } from "./ResultView";
+import { toolErrorText } from "./toolError";
 import { answerText, queriesRun, queryText, type Step, toolLabelKey } from "./turn";
 import "../ai-calls.css";
 import "./chat.css";
@@ -56,18 +56,22 @@ export function QuestionBubble({
   );
 }
 
-function errorText(t: ReturnType<typeof useI18n>["t"], error: ChatError | undefined): string {
-  if (error?.reason !== undefined) {
-    const text = aiReasonText(t, {
-      reason: error.reason,
-      params: error.params,
-      fallback: error.message,
-    });
-    if (text !== undefined) {
-      return text;
-    }
-  }
-  return error?.message ?? t("ai.call.error.generic");
+/** Why a call or the answer failed; the codes of a cause named in plain words stand below. */
+function ToolErrorNote({ error, alert = false }: { error: ChatError | undefined; alert?: boolean }) {
+  const { t } = useI18n();
+  const { text, codes } = toolErrorText(t, error);
+  return (
+    <>
+      <p className="ask-tool__error" role={alert ? "alert" : undefined}>
+        {text}
+      </p>
+      {codes === undefined ? null : (
+        <p className="ask-result__note">
+          {t("dashboards.panelError.details")}: <code>{codes}</code>
+        </p>
+      )}
+    </>
+  );
 }
 
 function useCopy() {
@@ -251,16 +255,10 @@ function ToolStep({ call, rights }: { call: ToolCall; rights: SourceRights }) {
           {record?.withheld === true ? (
             <p className="ask-result__note">{t("ai.chat.withheld")}</p>
           ) : null}
-          {failed ? (
-            <p className="ask-tool__error" role="alert">
-              {errorText(t, record?.error)}
-            </p>
-          ) : null}
+          {failed ? <ToolErrorNote error={record?.error} alert /> : null}
           {(record?.results ?? []).map((result) =>
             result.error !== undefined && !failed ? (
-              <p key={result.refId} className="ask-tool__error">
-                {errorText(t, result.error)}
-              </p>
+              <ToolErrorNote key={result.refId} error={result.error} />
             ) : null,
           )}
           {names.length === 0 ? null : <p className="ask-result__note">{names.join(", ")}</p>}
@@ -571,9 +569,7 @@ export function ChatAnswer({
         })}
         {waiting ? <p className="ask-result__note">{t("ai.chat.waiting")}</p> : null}
         {outcome === "failed" || error !== undefined ? (
-          <p className="ask-tool__error" role="alert">
-            {errorText(t, error)}
-          </p>
+          <ToolErrorNote error={error} alert />
         ) : null}
         {outcome === "stopped" ? <p className="ask-result__note">{t("ai.chat.stopped")}</p> : null}
         {outcome === "toolLimit" ? (

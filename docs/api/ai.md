@@ -545,7 +545,16 @@ Kalzit counted a line): its params hold only what Kalzit made itself, `cause` (t
 or, without one, the code), `line` and the `name` of the variable. This holds for every tool: free
 queries, panels (the rules of all their sources), their steps, the options queries of their
 variables and `get_schema`. The full error is on the panel and in Explore. Without excluded fields
-errors stay as they are.
+errors stay as they are. Of a plugin's error the `cause` is only the `code` or a `plugin.*` reason,
+since a plugin chooses its reasons and params itself. Where the rules of the source are not known
+(a call refused before a source was asked), an error that may hold a source's text loses its details
+as well, with the reason `ai.error_details_left_out`.
+
+A schema keeps the names of excluded fields and loses their values, wherever it lists some
+(`get_schema`, explain and draft, and the schemas of stored chats when they are read): label and tag
+values, the services and operations of a trace source, metric, item and key names where the field
+that holds them is excluded, and column types that spell out their values. Of a plugin's schema only
+the members of the known forms go on.
 
 The record of a call (`toolResult`, and in the stored answer) holds only what went to the
 provider: `status`, `datasource` or `dashboard` (`id`, `title`, `panelId`, `panelTitle`,
@@ -644,6 +653,7 @@ sources' own.
 | `ai.query_names_excluded_field` | `field`, `name` (a variable's options) | a chat query, or a stored query of a panel the chat runs, names a field excluded from AI, or a variable of the panel takes its options from one |
 | `ai.error_withheld` | `cause`, `name` (a variable's options) | a tool call of the chat failed on a source with fields excluded from AI; the source's own text is left out |
 | `ai.error_withheld_at_line` | `cause`, `line` | the same, at a line Kalzit counted (a file) |
+| `ai.error_details_left_out` | `cause`, `line`, `name` | a tool call of the chat failed and its error may hold a data source's text, while the rules of that source are not known |
 | `ai.panel_step_reads_excluded_field` | `field` | an enabled step of a panel the chat runs reads a field excluded from AI, or joins a frame that holds one |
 | `ai.outward_source_time_range` | | the chat ran a panel that reads an outward-facing source with a time range that is neither a preset nor the dashboard's own |
 | `ai.outward_source_free_query` | `name` | the model wrote a query for an outward-facing source (HTTP JSON, plugin kinds); only stored panel queries run there |
