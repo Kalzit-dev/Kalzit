@@ -54,10 +54,12 @@ impl Adapter for MsSql {
         admin.trust_cert();
         crate::http::ensure_crypto_provider();
         let numbers = (1..=20).map(|n| format!("({n})")).collect::<Vec<_>>().join(", ");
+        // The columns may be empty, so the server does not name their exact types and the first value
+        // decides.
         let sql = format!(
             "CREATE TABLE zahlen_{suffix} (n bigint);
              INSERT INTO zahlen_{suffix} VALUES {numbers};
-             CREATE TABLE orte_{suffix} (id bigint PRIMARY KEY, name nvarchar(40), hoehe float);
+             CREATE TABLE orte_{suffix} (id bigint, name nvarchar(40), hoehe float);
              INSERT INTO orte_{suffix} VALUES (9007199254740993, N'Österreich', 12.5), (2, NULL, 7.25);
              CREATE LOGIN leser_{suffix} WITH PASSWORD = '{PASSWORD}';
              CREATE USER leser_{suffix} FOR LOGIN leser_{suffix};
