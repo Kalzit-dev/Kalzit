@@ -15,7 +15,9 @@ import { SWEEP_PAGES } from "./sweep/pages";
  */
 
 test.use({ reducedMotion: "reduce", guardServer: true });
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async ({ context, consoleGuard }) => {
+  // WebKit says this of every document whose way there was held up by the test (page.route).
+  consoleGuard.allow(/^warning: This document is not cross-origin isolated/);
   await fixGuardClock(context);
 });
 

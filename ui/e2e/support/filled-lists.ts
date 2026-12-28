@@ -251,6 +251,7 @@ const member = (
   joinedAt: NOW - 900 * HOUR,
   signInProvider: null,
   lastActiveAt: NOW - 20 * HOUR,
+  secondFactor: { methods: [], required: false, lockedUntil: null },
   teams: [],
   joinedBy: "direct",
   ...fields,

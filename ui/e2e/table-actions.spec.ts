@@ -188,12 +188,14 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await signInAs(page, language);
       await openMembers(page, readRouteSeed().world, language);
-      const said = page.locator(".admin-members__folded .security-status--missing");
-      await expect(said.filter({ visible: true }).first()).toBeVisible();
+      const said = page.locator(".admin-members__folded .security-status");
+      await expect(said.first()).toBeVisible();
+      await expect(said.first()).toContainText(t("security.admin.none", {}, language));
       const lines = await said.evaluateAll((all) =>
         all.map((one) => {
+          // The text itself, without the hidden label before it.
           const range = document.createRange();
-          range.selectNodeContents(one);
+          range.selectNodeContents(one.lastChild ?? one);
           return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
         }),
       );

@@ -24,9 +24,7 @@
    */
   @media (width < 48rem) {
     .rule-list__filters {
-      --tag-height: calc(var(--font-size-2xs) * var(--line-height) + 2 * var(--border-width));
-
-      gap: calc(var(--size-touch-target) - var(--tag-height)) var(--space-2);
+      gap: var(--space-tag-lines) var(--space-2);
     }
   }
 
