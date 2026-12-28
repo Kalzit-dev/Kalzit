@@ -201,7 +201,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
 }
 
 test.describe("a tablet", () => {
-  test.use({ viewport: { width: 900, height: 1180 } });
+  test.use({ viewport: { width: 950, height: 1180 } });
 
   test("a saved analysis without its Open button still shows the way in", async ({ page }) => {
     // One of the analyses as somebody sees it who may not query its source.

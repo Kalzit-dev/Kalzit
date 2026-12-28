@@ -272,7 +272,7 @@
    * cards, as on phones (.data-table--stack, shared.css), with "Open" and all the rest.
    */
   @media (width >= 48rem) {
-    @container analyses-layout (width >= 36rem) {
+    @container analyses-layout (width >= 40rem) {
       .data-table.analysis-table th {
         hyphens: manual;
       }
@@ -290,14 +290,14 @@
       }
     }
 
-    @container analyses-layout (36rem <= width < 48rem) {
+    @container analyses-layout (40rem <= width < 48rem) {
       .data-table.analysis-table th,
       .data-table.analysis-table td {
         padding-inline: var(--space-2);
       }
     }
 
-    @container analyses-layout (36rem <= width < 44rem) {
+    @container analyses-layout (40rem <= width < 44rem) {
       .analysis-table .analysis-row__owner {
         white-space: normal;
       }
@@ -309,7 +309,7 @@
       }
     }
 
-    @container analyses-layout (width < 36rem) {
+    @container analyses-layout (width < 40rem) {
       .analysis-table,
       .analysis-table tbody {
         display: block;
@@ -374,7 +374,7 @@
      * like a link.
      */
     @media (hover: none) {
-      @container analyses-layout (36rem <= width < 44rem) {
+      @container analyses-layout (40rem <= width < 44rem) {
         .analysis-table a.analysis-row__name {
           text-decoration: underline;
         }
