@@ -2814,6 +2814,23 @@ mod tests {
     }
 
     #[test]
+    fn every_part_of_a_table_has_room_for_the_notes_on_its_values() {
+        let rows = Rows { head: ROW_H, row: ROW_H, count: 60, note: 16.0 };
+        let room = Room { top: 36.0, bottom: 537.0 };
+        for notes_h in [0.0, LINE_H, 2.0 * LINE_H] {
+            let mut pages = vec![Vec::new()];
+            let end = place_lines(&mut pages, 0, &rows, notes_h, 130.0, &room);
+            assert!(pages.len() > 1 && end > room.top);
+            for card in pages.iter().flatten() {
+                let body = rows.height(card.lines.clone());
+                let left = card.h - CARD_HEAD - 2.0 * CARD_PAD - body;
+                assert!((left - notes_h).abs() < 0.01, "{left} for notes of {notes_h}");
+                assert!(card.y + card.h <= room.bottom + 0.01, "{} at {}", card.h, card.y);
+            }
+        }
+    }
+
+    #[test]
     fn every_part_of_a_table_says_that_its_values_are_not_raw() {
         let results = Results { value_notes: vec!["values.hourly_avg"], ..wide_frame(40) };
         let table = panel("p1", "table", "Last", Content::Results(results));
