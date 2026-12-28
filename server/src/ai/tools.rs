@@ -202,6 +202,10 @@ pub struct ToolRecord {
     /// its source was closed to AI since.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub withheld: bool,
+    /// The source of the options query a panel call failed on, for the audit entry only: neither
+    /// stored with the chat nor told to the person, who may not be allowed to know it.
+    #[serde(skip)]
+    pub failed_source: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -361,6 +365,9 @@ impl AuditEntry {
             Some((Some(ds), _)) => (Some("datasource"), Some(ds.id.clone())),
             Some((None, Some(d))) => {
                 summary["panelId"] = json!(d.panel_id);
+                if let Some(id) = record.and_then(|r| r.failed_source.as_ref()) {
+                    summary["datasourceId"] = json!(id);
+                }
                 (Some("dashboard"), Some(d.id.clone()))
             }
             Some(_) => (None, None),
@@ -485,7 +492,18 @@ fn source_ref(ds: &Datasource) -> SourceRef {
 async fn get_schema(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord> {
     let id = arg_str(args, "datasourceId")?;
     let (ds, policy) = queryable(scope, id, true).await?;
-    let schema = crate::datasources::read_schema(scope.state, &scope.ctx.user.id, &ds).await?;
+    let schema = match crate::datasources::read_schema(scope.state, &scope.ctx.user.id, &ds).await {
+        Ok(schema) => schema,
+        // The source's own words, as for a failed query.
+        Err(e) => {
+            return Ok(ToolRecord {
+                error: Some(policy.error_body(crate::datasources::api_error_body(e))),
+                datasource: Some(source_ref(&ds)),
+                status: "error".into(),
+                ..Default::default()
+            });
+        }
+    };
     let schema = redact::schema_for_model(&policy, &schema).unwrap_or(Value::Null);
     Ok(ToolRecord {
         status: "ok".into(),
@@ -599,7 +617,7 @@ fn result_record(
             Err(e) => record.error = Some(crate::datasources::api_error_body(e)),
         },
         Some(QueryOutcome::Err { error }) => {
-            record.error = Some(ErrorBody { message: policy.error_text(&error.message), ..error });
+            record.error = Some(policy.error_body(error));
         }
         None => {
             record.error =
@@ -798,14 +816,15 @@ async fn find_panels(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecor
     Ok(ToolRecord { status: "ok".into(), items: Some(Value::Array(found)), ..Default::default() })
 }
 
-/// The options queries a panel run with `values` needs, each with its source: those of the query
-/// variables the panel uses (and that their queries use) which stand at "All" without a custom
-/// value, or which `values` leaves open so that the first option counts (`query::fill_open`).
-fn options_queries(
-    model: &crate::dashboards::model::DashboardModel,
+/// The variables whose options queries a panel run with `values` needs, each with its source and
+/// query: the query variables the panel uses (and that their queries use) which stand at "All"
+/// without a custom value, or which `values` leaves open so that the first option counts
+/// (`query::fill_open`).
+fn options_queries<'m>(
+    model: &'m crate::dashboards::model::DashboardModel,
     panel: &crate::dashboards::model::Panel,
     values: &BTreeMap<String, Value>,
-) -> Vec<(String, Value)> {
+) -> Vec<(&'m crate::dashboards::model::Variable, &'m String, &'m Value)> {
     use crate::dashboards::model::VariableType;
     let needed = crate::routes::query::needed_variables(model, &crate::routes::query::panel_uses(panel));
     model
@@ -820,7 +839,7 @@ fn options_queries(
                     && crate::dashboards::variables::all_without_query(v).is_none()
             }
         })
-        .filter_map(|v| Some((v.datasource_id.clone()?, v.query.clone()?)))
+        .filter_map(|v| Some((v, v.datasource_id.as_ref()?, v.query.as_ref()?)))
         .collect()
 }
 
@@ -841,11 +860,21 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
     let first = crate::routes::query::stored_items(state, ctx, &model, panel, &opening, None, &no_cursors).await;
     let (run, values) = match first {
         Ok(run) => (run, opening),
-        // A saved value that is no longer an option: the dashboard's own defaults then.
+        // A saved value the run does not take: the others stay as saved, that one is left out.
         Err(_) => {
-            let run =
+            let mut run =
                 crate::routes::query::stored_items(state, ctx, &model, panel, &no_values, None, &no_cursors).await?;
-            (run, no_values)
+            let mut kept = no_values;
+            for (name, value) in opening {
+                let mut tried = kept.clone();
+                tried.insert(name, value);
+                let with =
+                    crate::routes::query::stored_items(state, ctx, &model, panel, &tried, None, &no_cursors).await;
+                if let Ok(with) = with {
+                    (run, kept) = (with, tried);
+                }
+            }
+            (run, kept)
         }
     };
     // Hidden queries stay out, unless a step reads them (`stored_items` keeps only those).
@@ -857,6 +886,7 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         crate::analysis::check_steps(&panel.transformations, &refs, "transformations")
             .map(|steps| steps.into_iter().filter(|s| !s.disabled).collect())
             .unwrap_or_default();
+    let (own_variables, own_identifiers, limits) = (run.variables, run.identifiers, run.limits);
     let items: Vec<QueryItem> = if steps.is_empty() {
         run.items.into_iter().filter(|i| !hidden.contains(&i.ref_id)).collect()
     } else {
@@ -874,7 +904,7 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
     let datasource_ids: Vec<String> = items
         .iter()
         .map(|i| i.datasource_id.clone())
-        .chain(options.iter().map(|(ds, _)| ds.clone()))
+        .chain(options.iter().map(|(_, ds, _)| (*ds).clone()))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
@@ -924,7 +954,7 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         .because("ai.query_names_excluded_field")
         .param("field", field));
     }
-    let checked = items.iter().map(|i| (&i.datasource_id, &i.query)).chain(options.iter().map(|(d, q)| (d, q)));
+    let checked = items.iter().map(|i| (&i.datasource_id, &i.query)).chain(options.iter().map(|(_, d, q)| (*d, *q)));
     for (datasource_id, query) in checked {
         if let Some(field) = names_excluded(&policies[datasource_id], query) {
             return Err(ApiError::new(
@@ -934,6 +964,13 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
             )
             .because("ai.query_names_excluded_field")
             .param("field", field));
+        }
+    }
+    // So does a variable that takes its values from such a field of a graph or documents.
+    for (variable, datasource_id, _) in &options {
+        let read = variable.values_from.as_ref().and_then(|v| policies[*datasource_id].excluded_in_values_from(v));
+        if let Some(field) = read {
+            return Err(crate::routes::query::options_excluded(&variable.name, &field));
         }
     }
     // One set of rules for every result of the panel, as its steps may combine the sources; a
@@ -951,70 +988,84 @@ async fn run_panel(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
     let queries: BTreeMap<String, (String, Value)> =
         items.iter().map(|i| (i.ref_id.clone(), (i.datasource_id.clone(), i.query.clone()))).collect();
     let order: Vec<String> = items.iter().map(|i| i.ref_id.clone()).collect();
-    let (variables, identifiers) = if options.is_empty() {
-        (run.variables, run.identifiers)
-    } else {
-        // A failed options query is the answer, never a run without the value or with an empty
-        // list; its source's own words only for people who may read or query that source
-        // (`query::reader_request_error`).
-        let uses = crate::routes::query::panel_uses(panel);
-        let rights = crate::routes::query::AllRights::Reader;
-        let opened = crate::routes::query::fill_open(state, ctx, &model, &values, range, &uses, rights).await;
-        let filled = match opened.failed.into_values().next() {
-            Some(e) => Err(e),
-            None => crate::routes::query::expand_all(state, ctx, &model, &opened.values, range, &uses, rights).await,
-        };
-        let filled = match filled {
-            Ok(filled) => filled,
-            Err(e) => return Err(crate::routes::query::reader_request_error(state, ctx, &model, e).await?),
-        };
-        let again =
-            crate::routes::query::stored_items(scope.state, scope.ctx, &model, panel, &filled, None, &BTreeMap::new())
-                .await?;
-        (again.variables, again.identifiers)
-    };
-    // The panel's query options bound the run as every run of the panel (`query::PanelLimits`).
-    let (interval_ms, max_data_points) = run.limits.apply(range, None, None);
-    let mut response = run_queries_cached(
-        scope.state,
-        scope.ctx,
-        items,
-        range,
-        interval_ms,
-        max_data_points,
-        &variables,
-        Some(&identifiers),
-        &ai_cache(&policies.values().collect::<Vec<_>>()).at_most(run.limits.cache_ttl_ms),
-    )
-    .await;
-    // The panel's reader may not read every source: a failure keeps the source's own words only
-    // for people who may read or query it, as on the panel route (`query::for_reader`), before
-    // it reaches the model or the chat.
     let sources: BTreeMap<String, String> = queries.iter().map(|(r, (ds, _))| (r.clone(), ds.clone())).collect();
-    crate::routes::query::withhold_unreadable(scope.state, scope.ctx, &mut response, &sources).await?;
-    let QueryResponse { mut results, .. } = response;
-    let records: Vec<ResultRecord> = if steps.is_empty() {
-        order
-            .iter()
-            .map(|ref_id| {
-                let (ds, query) = &queries[ref_id];
-                result_record(ref_id, Some(ds), Some(query), results.remove(ref_id), &all)
-            })
-            .collect()
-    } else {
-        stepped_records(scope, &steps, &order, &mut results, &queries, &all, &hidden).await?
+    let dashboard = PanelRef {
+        id: dashboard_id.to_string(),
+        title: model.title.clone(),
+        panel_id: panel_id.to_string(),
+        panel_title,
+        datasource_ids,
+    };
+    let ran = async {
+        let (variables, identifiers) = if options.is_empty() {
+            (own_variables, own_identifiers)
+        } else {
+            // A failed options query is the answer, never a run without the value or with an empty
+            // list.
+            let uses = crate::routes::query::panel_uses(panel);
+            let rights = crate::routes::query::AllRights::Chat;
+            let opened = crate::routes::query::fill_open(state, ctx, &model, &values, range, &uses, rights).await;
+            if let Some(e) = opened.failed.into_values().next() {
+                return Err(e);
+            }
+            let filled =
+                crate::routes::query::expand_all(state, ctx, &model, &opened.values, range, &uses, rights).await?;
+            let again =
+                crate::routes::query::stored_items(state, ctx, &model, panel, &filled, None, &no_cursors).await?;
+            (again.variables, again.identifiers)
+        };
+        // The panel's query options bound the run as every run of the panel (`query::PanelLimits`).
+        let (interval_ms, max_data_points) = limits.apply(range, None, None);
+        let mut response = run_queries_cached(
+            state,
+            ctx,
+            items,
+            range,
+            interval_ms,
+            max_data_points,
+            &variables,
+            Some(&identifiers),
+            &ai_cache(&policies.values().collect::<Vec<_>>()).at_most(limits.cache_ttl_ms),
+        )
+        .await;
+        // The panel's reader may not read every source: a failure keeps the source's own words
+        // only for people who may read or query it, as on the panel route (`query::for_reader`),
+        // before it reaches the model or the chat.
+        crate::routes::query::withhold_unreadable(state, ctx, &mut response, &sources).await?;
+        let QueryResponse { mut results, .. } = response;
+        if !steps.is_empty() {
+            return stepped_records(scope, &steps, &order, &mut results, &queries, &all, &hidden).await;
+        }
+        let record = |ref_id: &String| {
+            let (ds, query) = &queries[ref_id];
+            result_record(ref_id, Some(ds), Some(query), results.remove(ref_id), &all)
+        };
+        Ok(order.iter().map(record).collect())
+    };
+    let ran: ApiResult<Vec<ResultRecord>> = ran.await;
+    let records = match ran {
+        Ok(records) => records,
+        // An options query, a query the steps read or a step failed: the words of an options
+        // query's source only for people who may read or query it (`query::reader_request_error`),
+        // and all of it under the same rules as the results, since an error may quote a value.
+        Err(e) => {
+            let failed_source = crate::routes::query::options_source(&model, &e);
+            let e = crate::routes::query::reader_request_error(state, ctx, &model, e).await?;
+            return Ok(ToolRecord {
+                status: "error".into(),
+                error: Some(all.error_body(crate::datasources::api_error_body(e))),
+                dashboard: Some(dashboard),
+                time_range: Some(range),
+                failed_source,
+                ..Default::default()
+            });
+        }
     };
     let status = if records.iter().all(|r| r.error.is_some()) { "error" } else { "ok" };
     Ok(ToolRecord {
         status: status.into(),
         error: if status == "error" { records.first().and_then(|r| r.error.clone()) } else { None },
-        dashboard: Some(PanelRef {
-            id: dashboard_id.to_string(),
-            title: model.title.clone(),
-            panel_id: panel_id.to_string(),
-            panel_title,
-            datasource_ids,
-        }),
+        dashboard: Some(dashboard),
         time_range: Some(range),
         results: records,
         ..Default::default()
@@ -1164,9 +1215,9 @@ fn joined_excluded(
 /// The results of a panel after its steps, as the panel shows them: the steps read every query
 /// (one that failed fails the call, as for a summary), run off the request threads within the
 /// query timeout, and each frame or graph they leave goes through `ai::redact` with `all`, the
-/// rules of all the panel's sources (a step may combine them). Hidden queries stay out. Error
-/// messages of the queries and the steps go through the same rules, as a database error or a
-/// step's message may quote a value.
+/// rules of all the panel's sources (a step may combine them). Hidden queries stay out. The caller
+/// puts the errors of the queries and the steps through the same rules (`DataPolicy::error_body`),
+/// as a database error or a step's message may quote a value.
 async fn stepped_records(
     scope: &ToolScope<'_>,
     steps: &[crate::analysis::Step],
@@ -1185,10 +1236,7 @@ async fn stepped_records(
                 done.extend(ran.into_iter().flatten().filter(|p| p.error.is_none()).map(|p| p.id));
                 inputs.push((ref_id.clone(), Input::from(result)));
             }
-            Some(QueryOutcome::Err { error }) => {
-                let message = all.error_text(&error.message);
-                return Err(crate::routes::query::api_error(ErrorBody { message, ..error }));
-            }
+            Some(QueryOutcome::Err { error }) => return Err(crate::routes::query::api_error(error)),
             None => return Err(ApiError::internal("ai", format!("no outcome for {ref_id}"))),
         }
     }
@@ -1217,7 +1265,7 @@ async fn stepped_records(
     }
     let _stop = StopOnDrop(flag);
     let outputs = ran.await.map_err(|e| ApiError::internal("ai", e))?.map_err(|f| {
-        ApiError::validation(format!("step {}: {}", f.index + 1, all.error_text(&f.detail.message)))
+        ApiError::validation(format!("step {}: {}", f.index + 1, f.detail.message))
             .with_reason(f.detail.reason, f.detail.params)
     })?;
     // Frames, graphs and traces (a trace step that kept a trace); each is redacted below.
@@ -1444,13 +1492,9 @@ impl Visibility {
             record.schema = None;
             for result in &mut record.results {
                 result.data = None;
-                if let Some(error) = &mut result.error {
-                    error.message.clear();
-                }
+                result.error.iter_mut().for_each(withhold_error);
             }
-            if let Some(error) = &mut record.error {
-                error.message.clear();
-            }
+            record.error.iter_mut().for_each(withhold_error);
             record.withheld = true;
         }
         let hides = record.withheld || changed;
@@ -1471,14 +1515,23 @@ impl Visibility {
     }
 }
 
+/// An error of a withheld record: only its code stays. A reason without values says nothing of
+/// the source and stays too.
+fn withhold_error(error: &mut ErrorBody) {
+    error.message.clear();
+    if error.params.take().is_some() {
+        error.reason = None;
+    }
+}
+
 /// Applies `policy` to a stored record in place: its results' data (`redact::restrict_stored`)
-/// and its error messages (`DataPolicy::error_text`). Answers whether it now shows less.
+/// and its errors (`DataPolicy::error_body`). Answers whether it now shows less.
 fn restrict(policy: &redact::DataPolicy, record: &mut ToolRecord) -> bool {
     let mut changed = false;
     let mut restrict_error = |error: &mut ErrorBody| {
-        let text = policy.error_text(&error.message);
-        if text != error.message {
-            error.message = text;
+        let now = policy.error_body(error.clone());
+        if now != *error {
+            *error = now;
             changed = true;
         }
     };

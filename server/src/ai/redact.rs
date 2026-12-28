@@ -32,9 +32,10 @@ use serde_json::{Map, Value, json};
 
 use super::store::{self, DatasourceAccess};
 use crate::app::AppState;
+use crate::dashboards::model::ValuesFrom;
 use crate::datasources::SourceSchema;
 use crate::error::{ApiError, ApiResult};
-use crate::shapes::QueryResult;
+use crate::shapes::{ErrorBody, QueryResult};
 
 /// What replaces the value of an excluded field.
 pub const EXCLUDED: &str = "[excluded]";
@@ -193,6 +194,45 @@ impl DataPolicy {
             out.push_str(EXCLUDED);
         }
         out
+    }
+
+    /// `error_text` on a whole error: its message and the values of its reason, which can hold the
+    /// source's words too (`detail`).
+    pub fn error_body(&self, error: ErrorBody) -> ErrorBody {
+        let message = self.error_text(&error.message);
+        let params = error.params.map(|p| p.into_iter().map(|(k, v)| (k, self.error_text(&v))).collect());
+        ErrorBody { message, params, ..error }
+    }
+
+    /// The first of `values_from`'s paths that reads an excluded value, or one inside an excluded
+    /// object (`adresse.ort` with `adresse` excluded).
+    pub fn excluded_in_values_from(&self, values_from: &ValuesFrom) -> Option<String> {
+        let inside = |path: &str| path.match_indices('.').any(|(at, _)| self.excludes(&path[..at]));
+        [&values_from.value, &values_from.text]
+            .into_iter()
+            .flatten()
+            .find(|path| !path.is_empty() && (self.excludes(path) || inside(path)))
+            .cloned()
+    }
+
+    /// The excluded field a variable's options would come from: its first column gives the
+    /// values, the second the labels, whatever the query calls them (`SELECT *`). A JSON column
+    /// counts when it holds an excluded path.
+    pub fn excluded_in_options(&self, result: &QueryResult) -> Option<String> {
+        let QueryResult::Frame { frame } = result else { return None };
+        let holds = |name: &str, value: &Value| {
+            let mut hits = 0;
+            if value.is_object() || value.is_array() {
+                redact_value(self, name, &mut value.clone(), &mut hits);
+            }
+            hits > 0
+        };
+        frame
+            .fields()
+            .iter()
+            .take(2)
+            .find(|f| self.excludes(&f.name) || f.values.iter().any(|v| holds(&f.name, v)))
+            .map(|f| f.name.clone())
     }
 
     /// Whether the value at `path` (a field name or dotted path) is excluded. Besides the path
@@ -676,6 +716,43 @@ mod tests {
             "invalid input syntax for type integer: \"[excluded]\" near '[excluded]"
         );
         assert_eq!(policy(&[], 10).error_text("bad \"v\""), "bad \"v\"");
+        let error = crate::datasources::api_error_body(
+            ApiError::validation("bad 'ana'").because("x.y").param("name", "liste").param("detail", "bad 'ana'"),
+        );
+        let hidden = p.error_body(error.clone());
+        assert_eq!(hidden.message, "bad '[excluded]'");
+        let params = hidden.params.unwrap();
+        assert_eq!((params["name"].as_str(), params["detail"].as_str()), ("liste", "bad '[excluded]'"));
+        assert_eq!(policy(&[], 10).error_body(error.clone()), error);
+    }
+
+    #[test]
+    fn options_from_excluded_fields_are_found() {
+        let from = |value: &str, text: &str| -> ValuesFrom {
+            serde_json::from_value(json!({ "from": "documents", "value": value, "text": text })).unwrap()
+        };
+        let p = policy(&["kunden.email", "adresse"], 10);
+        assert_eq!(p.excluded_in_values_from(&from("email", "")).as_deref(), Some("email"));
+        assert_eq!(p.excluded_in_values_from(&from("kontakte.0.email", "")).as_deref(), Some("kontakte.0.email"));
+        assert_eq!(p.excluded_in_values_from(&from("name", "email")).as_deref(), Some("email"));
+        assert_eq!(p.excluded_in_values_from(&from("adresse.ort", "")).as_deref(), Some("adresse.ort"));
+        assert_eq!(p.excluded_in_values_from(&from("name", "")), None);
+
+        let column = |name: &str, value: Value| Field {
+            name: name.into(),
+            field_type: FieldType::Json,
+            unit: None,
+            values: vec![value],
+            labels: None,
+        };
+        let frame = |fields: Vec<Field>| QueryResult::Frame { frame: Frame::new(fields).unwrap() };
+        let named = frame(vec![column("name", json!("Ana")), column("Email", json!("x"))]);
+        assert_eq!(p.excluded_in_options(&named).as_deref(), Some("Email"));
+        let inside = frame(vec![column("daten", json!({ "email": "x" }))]);
+        assert_eq!(p.excluded_in_options(&inside).as_deref(), Some("daten"));
+        let third =
+            frame(vec![column("name", json!("Ana")), column("umsatz", json!(1)), column("email", json!("x"))]);
+        assert_eq!(p.excluded_in_options(&third), None, "a third column gives no options");
     }
 
     #[test]
