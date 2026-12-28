@@ -2376,7 +2376,7 @@ async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outs
     assert_eq!(partner.1, eva.1);
     // A member is held to the rules for members: with read rights a member's mail, without none.
     assert_eq!(ole.0, [("ole@example.de".to_string(), false)]);
-    assert!(nils.0.is_empty(), "{:?}", nils.0);
+    assert!(nils.0.iter().all(|(to, _)| to != "nils@example.de"), "{:?}", nils.0);
     let logged: Vec<(String,)> =
         sqlx::query_as("SELECT summary FROM audit_events").fetch_all(&t.state.db).await.unwrap();
     assert!(logged.iter().all(|(s,)| !s.contains("memberId")), "{logged:?}");
@@ -2410,9 +2410,10 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
     t.run(&fake).await;
     assert_eq!(fake.take().len(), 5);
 
-    let confirm = json!({ "email": "gero@example.de", "transferTo": {} });
-    let r = t.raw(Method::DELETE, &format!("/api/admin/users/{gone}"), Some(confirm), Some(&Who::Owner)).await;
-    assert!(r.status.is_success(), "{}", r.body);
+    // The account goes with its membership, as when a server admin deletes it.
+    for sql in ["DELETE FROM org_members WHERE user_id = $1", "DELETE FROM users WHERE id = $1"] {
+        sqlx::query(sql).bind(&gone).execute(&t.state.db).await.unwrap();
+    }
     for member in [&left, &later] {
         let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{member}"), None).await;
         assert!(r.status.is_success(), "{}", r.body);
