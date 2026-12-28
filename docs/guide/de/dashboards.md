@@ -242,7 +242,9 @@ direkt darunter eine Kopie unter einem freien Namen ein. Namen bestehen aus Buch
 und Unterstrichen. Abfragen nutzen eine Variable als `$name` (MongoDB-Pipelines schreiben
 `"${name}"`); sie ändert nie den Aufbau der Abfrage: SQL, Cypher und MongoDB bekommen sie als
 Parameter, PromQL, LogQL, InfluxQL und Lucene als maskierten Text. Die Variablen erscheinen als
-Filterleiste in der Werkzeugzeile. Eine Variable mit mehreren Werten ist ein Listenfeld, in dem
+Filterleiste in der Werkzeugzeile. Ein neuer Wert führt die Panels aus, die die Variable nutzen,
+und lässt die anderen, wie sie sind; Bibliothekspanels, gespeicherte Analysen und Panels auf
+TigerGraph oder Plugin-Quellen laufen immer. Eine Variable mit mehreren Werten ist ein Listenfeld, in dem
 Strg oder Umschalt mit einem Klick, oder die Leertaste, weitere auswählen. Panels und Zeilen
 können sich je ausgewähltem Wert wiederholen.
 
@@ -284,7 +286,15 @@ Die Schaltfläche für den Zeitraum öffnet die Zeitauswahl.
   zoomen auf die doppelte Länge heraus. Relative Zeiträume bleiben relativ, wo es geht.
 - **Aktualisieren** führt alle Abfragen jetzt aus; sein Menü stellt automatisches Aktualisieren
   ein (alle 5 Sekunden bis einmal am Tag, aus der Liste der Intervalle des Dashboards) oder
-  **Live**, siehe unten.
+  **Live**, siehe unten. Laufen die Abfragen eines Panels noch, wenn die nächste automatische
+  Aktualisierung kommt, wird das Panel dabei ausgelassen: Die Abfragen laufen zu Ende, die
+  Kopfzeile des Panels sagt, von wann seine Daten sind („Stand 09:41“), und die nächste
+  Aktualisierung führt sie wieder aus. Ein anderer Zeitraum, ein anderer Variablenwert und
+  **Aktualisieren** selbst ersetzen laufende Abfragen sofort.
+- Panels laden nacheinander in kleinen Gruppen, zuerst die sichtbaren und die schneller
+  Datenquellen: fünf gleichzeitig über HTTP/1.1, damit das Speichern nicht hinter ihnen wartet, und
+  acht über HTTPS mit HTTP/2 (siehe [HTTPS](https.md)). Ein Dashboard mit vielen langsamen Panels
+  lädt über HTTP/2 schneller.
 - **Teilen** > **Link mit Zeitraum kopieren** kopiert einen Link, der das Dashboard mit dem
   Zeitraum öffnet.
 

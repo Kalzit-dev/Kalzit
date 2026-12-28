@@ -839,6 +839,23 @@ export function SettingsForm({
     (field === "connectionString" ? connStringError : undefined) ??
     (server?.field === field ? server.text : undefined);
 
+  /**
+   * Whether a new source keeps no value for a field, so it follows the kind's default, also when
+   * that changes later: the field is at its default and was not set in a source it is copied
+   * from. Where and how securely the source connects is always kept as the form showed it, and so
+   * is a plugin's own field, whose default its author may count on being sent.
+   */
+  function leftToTheDefault(spec: SettingSpec): boolean {
+    const copied = prefill?.settings[spec.name];
+    return (
+      !spec.required &&
+      !spec.target &&
+      spec.labels === undefined &&
+      (copied === undefined || copied === null) &&
+      values[spec.name] === initialValue(spec, undefined)
+    );
+  }
+
   function validate(): FormOutput | null {
     const found: Record<string, string> = {};
     if (name.trim() === "") {
@@ -879,7 +896,10 @@ export function SettingsForm({
     const stored = initial?.settings;
     let settings: Record<string, unknown> | undefined;
     if (stored === undefined) {
-      settings = Object.fromEntries(Object.entries(parsed).filter(([, v]) => v !== undefined));
+      const left = new Set(plain.filter(leftToTheDefault).map((spec) => spec.name));
+      settings = Object.fromEntries(
+        Object.entries(parsed).filter(([field, v]) => v !== undefined && !left.has(field)),
+      );
     } else {
       // Only what the user changed: a default the form filled in for a field that is not stored
       // is no change, so a rename never touches the settings (or the stored secrets).

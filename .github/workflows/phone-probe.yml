@@ -1,0 +1,172 @@
+name: phone dashboards probe
+on:
+  push:
+    branches: ["probe/phone-dashboards-090"]
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+  KALZIT_KIT_BASE: origin/main
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - name: Generated files and format
+        working-directory: ui
+        run: |
+          node scripts/i18n-split.mjs
+          npx biome check --write . || true
+          git diff > "$RUNNER_TEMP/generated.patch"
+          git diff --stat
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-patch
+          path: ${{ runner.temp }}/generated.patch
+      - run: npm run check
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: npm run typecheck
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: npm test
+        if: ${{ !cancelled() }}
+        working-directory: ui
+      - run: npm run build && npm run budget
+        if: ${{ !cancelled() }}
+        working-directory: ui
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      KALZIT_E2E_BINARY: ${{ github.workspace }}/target/e2e/kalzit
+      KALZIT_E2E_BROWSERS: chromium
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: e2e-profile
+          save-if: false
+      - run: npm ci
+        working-directory: ui
+      - name: Build the UI
+        working-directory: ui
+        run: node scripts/i18n-split.mjs && npm run build
+        env:
+          KALZIT_KIT_GALLERY: "1"
+      - run: cargo build --profile e2e --locked -p kalzit
+      - name: Playwright version
+        id: playwright
+        working-directory: ui
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright browsers
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .playwright-browsers
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        working-directory: ui
+        run: npx playwright install chromium
+      - name: Install browser system packages
+        timeout-minutes: 12
+        working-directory: ui
+        run: |
+          DEPS_CACHE="$HOME/.cache/kalzit-browser-debs" ../.github/scripts/browser-deps.sh \
+            node node_modules/@playwright/test/cli.js install-deps chromium
+      - name: E2e of the other phone specs
+        if: ${{ !cancelled() }}
+        working-directory: ui
+        run: npm run e2e -- phone-dashboards phone-toolbar shell flows toolbar viewer variables-all variables-filters data dashboard-sticky grid-reflow conflict reports row-menus folder-access sharing layout.spec dashboard-edit-glitches panel-clipping panel-errors panel-menu panels.spec provisioning scrollbars time-picker-viewport touch-tablet ui-kit-086 ui-pass-086-admin ui-sweep-findings view-panel xy-trend redesign-common
+        env:
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
+      - name: Page guards
+        if: ${{ !cancelled() }}
+        working-directory: ui
+        run: npm run e2e -- layout-rules glitch-rules frames focus-rings a11y -g "dashboard|every known|share dialog"
+        env:
+          KALZIT_E2E_OUTPUT: ${{ github.workspace }}/ui/e2e/.output-guards
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e2
+      - name: Shots
+        if: ${{ !cancelled() }}
+        working-directory: ui
+        run: npm run e2e -- probe-shots
+        env:
+          KALZIT_E2E_OUTPUT: ${{ github.workspace }}/ui/e2e/.output-shots
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e3
+      - name: Baselines that change
+        if: ${{ !cancelled() }}
+        working-directory: ui
+        run: |
+          repo="$(sed -n 's/^repo=//p' e2e/visual/baselines.lock)"
+          git init -q "$RUNNER_TEMP/kalzit-visual"
+          git -C "$RUNNER_TEMP/kalzit-visual" fetch -q --depth 1 "$repo" "$VISUAL_COMMIT"
+          git -C "$RUNNER_TEMP/kalzit-visual" -c advice.detachedHead=false checkout -q FETCH_HEAD
+          npm run visual:update
+          cd "$RUNNER_TEMP/kalzit-visual"
+          git status --porcelain | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/changed"
+          git ls-files -m -o --exclude-standard | xargs -r -I{} cp --parents {} "$RUNNER_TEMP/changed"
+        env:
+          VISUAL_COMMIT: 7a5986a8fe1b360eeb4b3cfa9449a1199af0907d
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual-run
+          KALZIT_VISUAL_BASELINES: ${{ runner.temp }}/kalzit-visual
+      - name: The new tests on the old pages (they must fail)
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch -q --depth 1 origin 06f2046b3b5ba7cd254dca67531cbc7f4c542e7a
+          cp ui/src/features/dashboards/phoneToolbar.test.tsx "$RUNNER_TEMP/"
+          rm -rf ui/src && git checkout -q FETCH_HEAD -- ui/src
+          cp "$RUNNER_TEMP/phoneToolbar.test.tsx" ui/src/features/dashboards/
+          cd ui && node scripts/i18n-split.mjs
+          npx vitest run src/features/dashboards/phoneToolbar.test.tsx --reporter=verbose || true
+          npm run build && (cd .. && cargo build --profile e2e --locked -p kalzit)
+          npm run e2e -- phone-dashboards phone-toolbar || true
+        env:
+          KALZIT_E2E_OUTPUT: ${{ github.workspace }}/ui/e2e/.output-old
+          KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: pictures
+          path: |
+            ui/e2e/.output/shots
+            ui/e2e/.output-shots
+            ui/e2e/.output*/glitches.md
+            ${{ runner.temp }}/changed
+          include-hidden-files: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: e2e-results
+          path: |
+            ui/e2e/.output/results/**/*.png
+            ui/e2e/.output/results/**/*.md
+            ui/e2e/.output-guards/results/**/*.png
+            ui/e2e/.output-guards/results/**/*.md
+          include-hidden-files: true

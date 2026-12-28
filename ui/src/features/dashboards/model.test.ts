@@ -214,9 +214,11 @@ describe("query limiter", () => {
     const results = [
       limiter.run(task(1)),
       limiter.run(task(2)),
-      limiter.run(task(3), cancel.signal),
+      limiter.run(task(3), { signal: cancel.signal }),
       limiter.run(task(4)),
     ];
+    // The queue looks at what one turn added together, right after it.
+    await Promise.resolve();
     expect(started).toEqual([1, 2]);
     expect(limiter.stats()).toEqual({ active: 2, waiting: 2 });
 

@@ -220,7 +220,9 @@ move it up or down (the filter bar shows them in this order), and **Duplicate** 
 below it under a free name. Names use letters, digits and underscores. Queries use a variable as
 `$name` (MongoDB pipelines write `"${name}"`); it never changes the query's structure: SQL, Cypher
 and MongoDB get it as a parameter, PromQL, LogQL, InfluxQL and Lucene as escaped text. The
-variables appear as the filter bar in the toolbar. A multi-value variable is a list box where Ctrl
+variables appear as the filter bar in the toolbar. Changing a value runs the panels that use the
+variable and leaves the others as they are; library panels, saved analyses and panels on TigerGraph
+or plugin sources always run. A multi-value variable is a list box where Ctrl
 or Shift with a click, or Space, picks more. Panels and rows can repeat per selected value.
 
 ### Variables across result shapes
@@ -257,7 +259,13 @@ The time range button opens the picker.
 - Buttons beside the range move it back and forward by its own length and zoom out to twice its
   length. Relative ranges stay relative where they can.
 - **Refresh** runs all queries now; its menu sets automatic refresh (every 5 seconds up to every
-  day, from the dashboard's list of intervals) or **Live**, see below.
+  day, from the dashboard's list of intervals) or **Live**, see below. A panel whose queries still
+  run when the next automatic refresh comes is left out of it: the queries finish, the panel's
+  header says from when its data is ("As of 09:41"), and the next refresh runs them again. Another
+  time range or variable value and **Refresh** itself replace running queries at once.
+- Panels load a few at a time, those on screen and those of quick data sources first: five at once
+  over HTTP/1.1, so saving does not wait behind them, and eight over HTTPS with HTTP/2 (see
+  [HTTPS](https.md)). A dashboard of many slow panels loads faster over HTTP/2.
 - **Share** > **Copy link with time range** copies a link that opens the dashboard with the range.
 
 Keyboard shortcuts (not in text fields): `t` then Left or Right moves the range, `t` then `z`

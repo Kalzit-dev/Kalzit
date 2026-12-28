@@ -117,9 +117,9 @@ Zeilenlimit abgeschnitten wurde, sagt das.
 
 **Antworten auf dem Server zwischenspeichern** und **Antworten behalten für (Sekunden)**
 (standardmäßig 60): Antworten werden pro Person behalten und erneut gezeigt, statt die Datenbank zu
-fragen; **Aktualisieren** fragt sie immer. Standardmäßig an für SQL-Datenbanken, Elasticsearch und
-die Graphdatenbanken, aus für Prometheus, MongoDB, Dateien, HTTP-APIs und Plugins. Siehe
-[Performance und Caching](performance.md).
+fragen; **Aktualisieren** fragt sie immer. Standardmäßig an für SQL-Datenbanken, Elasticsearch,
+die Graphdatenbanken und Jira, aus für Prometheus, MongoDB, Dateien, andere HTTP-APIs und Plugins.
+Siehe [Performance und Caching](performance.md).
 
 ## Unterstützte Arten
 
