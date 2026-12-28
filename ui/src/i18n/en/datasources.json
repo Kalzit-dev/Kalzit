@@ -249,6 +249,7 @@
   "datasources.drawer.close": "Close details",
   "datasources.drawer.explore": "Open in Explore",
   "datasources.drawer.test": "Test",
+  "datasources.drawer.testing": "Testing…",
   "datasources.drawer.edit": "Edit",
   "datasources.drawer.sections": "Details",
   "datasources.drawer.tab.overview": "Overview",

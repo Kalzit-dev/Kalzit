@@ -23,7 +23,7 @@ oder mehr), **Nicht erreichbar**, **Test fehlgeschlagen**, **Nicht getestet**, *
 
 - **Übersicht**: Art, Formen (**Tabelle**, **Dokumente**, **Graph**), die Teams, mit denen sie
   geteilt ist, wo sie genutzt wird, wann sie hinzugefügt, geändert und getestet wurde, und die
-  Aktionen **In Explore öffnen**, **Testen** und **Bearbeiten**. Eine schmale Liste lässt einen
+  Aktionen **Explore**, **Testen** und **Bearbeiten**. Eine schmale Liste lässt einen
   Teil davon weg; hier steht er immer.
 - **Zugriff**: dein eigener Zugriff (**Abfragen**, **Abfragen und bearbeiten**, **Abfragen,
   bearbeiten und Zugriff verwalten** oder **Gespeicherte Abfragen in Dashboards**) und wer über
@@ -32,7 +32,7 @@ oder mehr), **Nicht erreichbar**, **Test fehlgeschlagen**, **Nicht getestet**, *
   letzten Tages.
 - **Verlauf**: was mit der Quelle geschehen ist und wer es getan hat.
 
-![Das Seitenpanel einer SQLite-Quelle neben der Liste: In Explore öffnen, Testen und Bearbeiten, die Reiter Übersicht, Zugriff, Nutzung und Verlauf und die Übersicht mit Art, Adresse, Form, Datum des Hinzufügens, deinem Zugriff und dem letzten Verbindungstest](../../screenshots/data-source-details-light.png)
+![Das Seitenpanel einer SQLite-Quelle neben der Liste: Explore, Testen und Bearbeiten, die Reiter Übersicht, Zugriff, Nutzung und Verlauf und die Übersicht mit Art, Adresse, Form, Datum des Hinzufügens, deinem Zugriff und dem letzten Verbindungstest](../../screenshots/data-source-details-light.png)
 
 Bearbeiter und höher sehen und fragen jede Datenquelle ab; Betrachter sehen nur die Quellen, die
 ihnen gegeben sind. Der Server prüft den Zugriff bei jeder Anfrage.
@@ -48,7 +48,7 @@ hinzufügen** in der Liste oder im Menü **Neu**.
 2. **Verbindung**: ein Name und die Einstellungen, in Abschnitten (Verbindung, Authentifizierung,
    TLS, Grenzen, Verhalten).
 3. **Testen und speichern**: **Verbindung testen** prüft, was du eingegeben hast, ohne etwas zu
-   speichern; **Datenquelle hinzufügen** speichert sie. Du kannst so oft testen, wie du willst
+   speichern; **Hinzufügen** speichert sie. Du kannst so oft testen, wie du willst
    (20-mal pro Minute), und speichern, wenn das Ergebnis stimmt, oder zuerst speichern und später
    testen.
 

@@ -90,6 +90,11 @@
     inset-inline: 0 auto;
   }
 
+  /* The account menu is wide enough for "Sign out and forget this browser" on one line. */
+  .menu.menu--account {
+    width: max(100%, var(--size-menu-max));
+  }
+
   /* The rail keeps the mark alone; the name stays the button's accessible name. */
   .shell[data-sidebar="collapsed"] .org-switcher {
     justify-content: center;

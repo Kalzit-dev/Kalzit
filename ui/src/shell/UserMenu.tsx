@@ -146,6 +146,7 @@ export function UserMenu({
             ref={menuRef}
             id={menuId}
             label={t("userMenu.label")}
+            className="menu--account"
             onKeyDown={menu.onMenuKeyDown}
           >
             {/* Who is signed in; the button shows only the initial on small screens. */}
