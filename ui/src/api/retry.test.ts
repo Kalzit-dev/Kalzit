@@ -10,17 +10,18 @@ describe("retries of data source queries", () => {
     expect(BUSY_RETRY.retry(2, busy)).toBe(false);
   });
 
-  it.each([
-    "query.queued",
-    "query.queued_server",
-    "query.queued_shared",
-  ])("does not queue again by itself when no slot was free in time (%s)", (reason) => {
-    const body = { error: { code: "busy", message: "waited", reason, params: { seconds: "30" } } };
-    const waited = new ApiError("busy", 503, "waited", undefined, body, 1000);
-    expect(BUSY_RETRY.retry(0, waited)).toBe(false);
-    expect(shouldRetryQuery(0, waited)).toBe(false);
-    expect(shouldRetryMutation(0, waited)).toBe(false);
-  });
+  it.each(["query.queued", "query.queued_server", "query.queued_shared"])(
+    "does not queue again by itself when no slot was free in time (%s)",
+    (reason) => {
+      const body = {
+        error: { code: "busy", message: "waited", reason, params: { seconds: "30" } },
+      };
+      const waited = new ApiError("busy", 503, "waited", undefined, body, 1000);
+      expect(BUSY_RETRY.retry(0, waited)).toBe(false);
+      expect(shouldRetryQuery(0, waited)).toBe(false);
+      expect(shouldRetryMutation(0, waited)).toBe(false);
+    },
+  );
 
   it("does not ask a failing source again, nor repeat a bare 503", () => {
     const bare = new ApiError("busy", 503, "Service Unavailable", undefined, "<html>");
