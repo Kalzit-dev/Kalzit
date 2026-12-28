@@ -1,7 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
-import type { ApiToken, ServiceAccountDetail } from "../src/features/admin/api";
+import type { ApiToken, ServiceAccount } from "../src/features/admin/api";
 import { OWNER } from "./support/api";
-import { SWEEP_STATES } from "./support/glitch-states";
 import { fixGuardClock, GUARD_NOW } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
 import { type Language, t } from "./support/i18n";
@@ -43,6 +42,30 @@ const TOKEN: ApiToken = {
   revokedByName: null,
 };
 
+const ACCOUNT: ServiceAccount = {
+  id: "account-1",
+  name: "warehouse-export-nightly",
+  description: "Exports the figures of the warehouses every night",
+  role: "viewer",
+  disabled: false,
+  activeTokens: 1,
+  nextExpiry: TOKEN.expiresAt,
+  lastUsedAt: TOKEN.lastUsedAt,
+  createdByName: "Olga Owner",
+  createdAt: GUARD_NOW - 200 * DAY,
+};
+
+/** Answers with an account and a token that have everything to say; the guard world has neither. */
+async function openAccounts(page: Page, language: Language): Promise<void> {
+  await page.route(/\/service-accounts(\?.*)?$/, (route) =>
+    route.fulfill({ json: { items: [ACCOUNT], nextCursor: null } }),
+  );
+  await page.route(/\/service-accounts\/[^/?]+$/, (route) =>
+    route.fulfill({ json: { ...ACCOUNT, tokens: [TOKEN] } }),
+  );
+  await open(page, "service accounts", language);
+}
+
 /** Opens a page of the sweep as the guard's owner, with this language instead of the stored one. */
 async function open(page: Page, name: string, language: Language): Promise<void> {
   await page.route(/\/api\/me\/preferences$/, async (route) => {
@@ -75,21 +98,14 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     test.use({ locale: language === "de" ? "de-DE" : "en-GB" });
 
     test("service accounts and their tokens show every column", async ({ page }) => {
-      // The seeded account with a token that has everything to say (the guard world keeps none).
-      await page.route(/\/service-accounts\/[^/?]+$/, async (route) => {
-        if (route.request().method() !== "GET") return route.fallback();
-        const answer = await route.fetch();
-        const account = (await answer.json()) as ServiceAccountDetail;
-        return route.fulfill({ json: { ...account, tokens: [TOKEN] } });
-      });
-      await open(page, "service accounts", language);
+      await openAccounts(page, language);
       const list = page.locator(".admin-table-card .table-scroll");
       await expect(list.locator("tbody tr").first()).toBeVisible();
       expect(await past(list.first()), "the accounts").toBeLessThanOrEqual(1);
       const picks = await sizes(page.locator(".admin-table__pick"));
       expect(Math.min(...picks), "the height of a name").toBeGreaterThanOrEqual(44);
 
-      const name = readRouteSeed().extras.serviceAccount ?? "";
+      const { name } = ACCOUNT;
       await page.getByRole("button", { name, exact: true }).click();
       const detail = page.getByRole("region", { name, exact: true });
       const title = detail.getByRole("heading", { name, exact: true });
@@ -123,11 +139,33 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     });
 
     test("every day of a token's calendar is wide enough for a finger", async ({ page }) => {
-      await open(page, "service accounts", language);
-      const one = SWEEP_STATES.find((each) => each.name === "token dialog calendar");
-      if (one === undefined) throw new Error("no state with the token dialog's calendar");
-      await one.open(page, readRouteSeed().world, language);
-      const days = page.getByRole("dialog").locator("button.calendar__day");
+      await openAccounts(page, language);
+      const text = (key: string) => t(key, {}, language);
+      const { name } = ACCOUNT;
+      await page.getByRole("button", { name, exact: true }).click();
+      await page
+        .getByRole("region", { name, exact: true })
+        .getByRole("button", { name: text("admin.serviceAccounts.createToken") })
+        .click();
+      const dialog = page.getByRole("dialog");
+      // On a phone the choices that do not fit are one select.
+      const choice = text("admin.serviceAccounts.pickDate");
+      const radio = dialog.getByRole("radio", { name: choice });
+      const select = dialog.getByRole("combobox", {
+        name: text("admin.serviceAccounts.expiresAfter"),
+      });
+      await expect(radio.or(select).filter({ visible: true }).first()).toBeVisible();
+      if (await radio.isVisible()) {
+        await radio.click();
+      } else {
+        await select.click();
+        await page.getByRole("option", { name: choice }).click();
+      }
+      await dialog
+        .getByRole("button", { name: text("serverAdmin.serviceAccounts.pickExpiry") })
+        .click();
+      const days = dialog.locator("button.calendar__day");
+      await expect(days.first()).toBeVisible();
       expect(Math.min(...(await sizes(days)))).toBeGreaterThanOrEqual(44);
     });
   });
