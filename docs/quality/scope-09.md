@@ -101,7 +101,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PERF-U3 | same | Every variable change reruns every panel | medium | M | no | 0.9.0 |
 | PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 (gzip; HTTP/2 only after a measurement) |
 | PERF-Z1 | same | Zabbix asks once per item; long ranges read raw history | medium | M | yes | 0.9.0 |
-| PERF-H2 | same | Prometheus and Loki are not told the query deadline | low | S | yes | 0.9.0 |
+| PERF-H2 | same | Prometheus is not told the query deadline (Loki has no parameter for it) | low | S | yes | 0.9.0 |
 | PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
 | PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | after 0.9: a few ms per request, but it changes the check of allowed targets |
 | PERF-U4 | same | Large answers are sent uncompressed: the UI's own files are packed in 0.9.0, answers of the API later (performance/compressing-answers.md). Parsing them in a worker: measured, not built; copying the result back holds the page as long as parsing or longer in Chromium (20 MB of documents: 122 ms instead of 65 ms) | low | S | yes | 0.9.0 |

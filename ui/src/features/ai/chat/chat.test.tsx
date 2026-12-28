@@ -459,6 +459,43 @@ describe("Fragen", () => {
     expect(screen.queryByText(/Answer withheld/)).toBeNull();
   });
 
+  it("shows a failed call in plain words with the code as a technical detail", async () => {
+    const failed: Turn = {
+      rounds: [
+        {
+          text: "",
+          calls: [
+            {
+              id: "c1",
+              name: "run_query",
+              arguments: {},
+              record: {
+                status: "error",
+                error: {
+                  code: "datasource_error",
+                  message: "server text",
+                  reason: "ai.error_withheld",
+                  params: { cause: "postgres.query_failed" },
+                },
+              },
+            },
+          ],
+        },
+      ],
+      outcome: "ok",
+    };
+    const { server } = open("/ask?chat=c-e", USABLE);
+    server.areas.aiChat.chats = [
+      fakeChat({ id: "c-e", title: "Alt", messages: chatMessages("Alt?", failed) }),
+    ];
+    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+    const alert = within(answer).getByRole("alert");
+    expect(alert.textContent).toMatch(/^The data source reported an error\. /);
+    expect(alert.textContent).not.toContain("query_failed");
+    const code = within(answer).getByText("postgres.query_failed · datasource_error");
+    expect(code.parentElement?.textContent).toMatch(/^Technical details: /);
+  });
+
   it("says why the words of an answer are withheld and offers none of its queries", async () => {
     const withheld: Turn = {
       rounds: [
