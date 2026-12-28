@@ -1822,7 +1822,7 @@ fn as_text(value: &Value, field_type: FieldType) -> Option<String> {
             .and_then(chrono::DateTime::from_timestamp_millis)
             .map(|t| t.date_naive().format("%Y-%m-%d").to_string()),
         (_, Value::String(s)) => Some(s.clone()),
-        (_, other) => Some(other.to_string()),
+        (_, other) => Some(crate::shapes::json_cell_text(other)),
     }
 }
 
