@@ -2748,6 +2748,12 @@ pub fn public_response(response: QueryResponse) -> QueryResponse {
     QueryResponse { results, panel_options }
 }
 
+/// What visitors get when the server is too busy to run a shared dashboard: that alone, without
+/// what was waited for or which variable needed it.
+pub fn busy_for_visitors() -> ApiError {
+    ApiError::new(axum::http::StatusCode::SERVICE_UNAVAILABLE, "busy", "the server is busy; try again in a moment")
+}
+
 fn neutral_error(error: &ErrorBody) -> ErrorBody {
     // A panel that hides by a filter the server cannot work out says so with the filter's place
     // in its stored set (`hidden_on_canvas`), as for a held result: nothing of the source in it.

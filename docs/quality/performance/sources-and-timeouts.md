@@ -18,7 +18,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | Id | Area | Severity | Status |
 |---|---|---|---|
 | PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed in part (9063cabfe, #617); step 4: target 0.9 (owner decision 2026-12-20) |
-| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | waiting and running separated for 0.9.0; progress of Jira and Zabbix in the error still open |
 | PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | fixed (#811) |
 | PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | fixed (#811) |
 | PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | not fixed, target 0.9 (owner decision 2026-12-20) |
@@ -159,7 +159,7 @@ Checked and not a cause: see "Checked without findings" at the end.
      for Jira "raise the time limit of this source or lower its issue limit").
   4. Kind-aware advice in `errors.query_timeout`: time range only for kinds whose queries are
      bound by it.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: the wait for a free slot still counts against the query's timeout (`datasources/mod.rs:2470`) and the timeout error text is unchanged.
+- **Status:** steps 1 and 4 fixed for 0.9.0: the wait has its own limit and error (`query.queued`, `query.queued_server`), the time limit starts with the slot, and the texts say what helps. Steps 2 and 3 are open: they change the Jira and Zabbix sources (one deadline, and what they had read so far in the error).
 
 ## PERF-U1 Six panel requests at once for the whole UI
 
