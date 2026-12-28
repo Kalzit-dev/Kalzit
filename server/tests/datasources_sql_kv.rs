@@ -521,19 +521,36 @@ async fn oracle_refuses_what_it_cannot_read_and_says_how_to_convert_it() {
         ("CAST(NULL AS BINARY_DOUBLE)", "CAST(... AS NUMBER)", ""),
         ("INTERVAL '2' DAY", "TO_CHAR(...)", "+02 00:00:00"),
         ("INTERVAL '3' MONTH", "TO_CHAR(...)", "+00-03"),
-        ("ROWID", "ROWIDTOCHAR(ROWID)", ""),
+        ("ROWID", "ROWIDTOCHAR(...)", ""),
+        ("CAST(ROWID AS UROWID)", "ROWIDTOCHAR(...)", ""),
     ] {
         let r = ask(value).await;
-        assert_eq!(r["error"]["reason"], "oracle.column_unsupported", "{value}: {r}");
+        let float = conversion.starts_with("CAST");
+        let reason = if float { "oracle.float_unsupported" } else { "oracle.column_unsupported" };
+        assert_eq!(r["error"]["reason"], reason, "{value}: {r}");
         assert_eq!(r["error"]["params"]["conversion"], conversion, "{value}: {r}");
         let r = ask(&conversion.replace("...", value)).await;
         assert_eq!(field(&r, "REST"), &json!(["da"]), "{value}: {r}");
         let found = &field(&r, "WERT")[0];
         match value {
             "CAST(NULL AS BINARY_DOUBLE)" => assert_eq!(found, &Value::Null, "{r}"),
-            "ROWID" => assert_eq!(found.as_str().map(str::len), Some(18), "{r}"),
+            "ROWID" | "CAST(ROWID AS UROWID)" => assert_eq!(found.as_str().map(str::len), Some(18), "{r}"),
             _ => assert_eq!(found, expected, "{value}: {r}"),
         }
+    }
+    // Many rows, which the driver reads before it hands over the columns.
+    for columns in ["ROWID AS wert, 'da' AS rest", "LEVEL AS n, ROWID AS wert, 'Text ' || LEVEL AS rest", "ROWID"] {
+        let sql = format!("SELECT {columns} FROM dual CONNECT BY LEVEL <= 200");
+        let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+        assert_eq!(r["error"]["reason"], "oracle.column_unsupported", "{columns}: {r}");
+        assert_eq!(r["error"]["params"]["type"], "ROWID", "{columns}: {r}");
+    }
+    // A NUMBER does not hold these; as text they are read.
+    for value in ["BINARY_DOUBLE_INFINITY", "BINARY_DOUBLE_NAN", "1e300d"] {
+        let r = ask(&format!("CAST({value} AS NUMBER)")).await;
+        assert_eq!(r["error"]["reason"], "oracle.error", "{value}: {r}");
+        let r = ask(&format!("TO_CHAR({value})")).await;
+        assert!(field(&r, "WERT")[0].as_str().is_some_and(|text| !text.is_empty()), "{value}: {r}");
     }
     let r = t.recent(&id, json!({ "sql": "SELECT TRUE AS ja, FALSE AS nein FROM dual" }), json!({})).await;
     assert_eq!((field(&r, "JA"), field(&r, "NEIN")), (&json!([true]), &json!([false])), "{r}");

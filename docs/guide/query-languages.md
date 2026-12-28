@@ -864,6 +864,12 @@ Orders per hour within the selected range.
 UTC timestamps, `$__interval` as an interval of seconds. Database links (`table@link`),
 `q'...'` strings and packages that reach the network or files are refused.
 
+**Types to convert:** Kalzit cannot read `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID` and
+`UROWID`, and refuses a query with such a column, also through `SELECT *`. Write
+`CAST(column AS NUMBER)` for the first two, `TO_CHAR(column)` for an `INTERVAL` and
+`ROWIDTOCHAR(column)` for the others. `NUMBER` holds no Infinity and no NaN; use `TO_CHAR(column)`
+where a column has them.
+
 ## Graphite
 
 Graphite holds metrics in a tree of dotted paths, such as `servers.web01.cpu.load`, each a series

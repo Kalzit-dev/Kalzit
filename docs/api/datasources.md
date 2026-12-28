@@ -1276,10 +1276,12 @@ run SQL given as text, named anywhere in a dotted name (`UTL_HTTP`, `UTL_TCP`, `
 (`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits `number`,
 other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
 with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`. The
-driver does not decode `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID`: a result with such a
-column is refused (`oracle.column_unsupported`), and converted in the query it is read
-(`CAST(col AS NUMBER)`, `TO_CHAR(col)`, `ROWIDTOCHAR(ROWID)`). CLOB
-values sent inline are text, larger ones empty with an `oracle.lob_skipped` notice. The driver is
+driver does not decode `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID` and `UROWID`: a result with
+such a column is refused (`oracle.float_unsupported` for the first two, else
+`oracle.column_unsupported`), and converted in the query it is read (`CAST(col AS NUMBER)`,
+`TO_CHAR(col)`, `ROWIDTOCHAR(col)`). `NUMBER` holds no Infinity, no NaN and a smaller range, so such
+values need `TO_CHAR(col)`. CLOB values sent inline are text, larger ones say `(not read: CLOB)`, with an
+`oracle.lob_skipped` notice. The driver is
 pure Rust: no Oracle Client is installed or loaded. It speaks TNS directly and does not follow a
 listener's redirect (`oracle.redirect_refused`) or support Oracle native network encryption
 (`oracle.encryption_required`); use TLS (TCPS) for an encrypted connection, which is recommended:
@@ -3981,6 +3983,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
 | `oracle.lob_skipped` | | notice: CLOB or BLOB values that did not come inline are not shown |
 | `oracle.column_unsupported` | `column`, `type`, `conversion` | the result has a column of a type the driver does not decode; `conversion` is what to write in the query |
+| `oracle.float_unsupported` | `column`, `type`, `conversion` | the same for `BINARY_FLOAT` and `BINARY_DOUBLE`, whose values may not fit the `NUMBER` of `conversion`; `TO_CHAR` reads those |
 | `oracle.type_unsupported` | | notice: values of object, cursor and vector types are not shown |
 | `loki.warning` | `detail` | notice: a warning from Loki |
 | `elasticsearch.aggregation_skipped` | `name` | notice: an aggregation answers no numbers and is left out |

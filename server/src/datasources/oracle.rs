@@ -305,7 +305,8 @@ fn conversion(t: OracleType) -> Option<(&'static str, &'static str)> {
         OracleType::BinaryFloat => ("BINARY_FLOAT", "CAST(... AS NUMBER)"),
         OracleType::BinaryDouble => ("BINARY_DOUBLE", "CAST(... AS NUMBER)"),
         OracleType::IntervalYm | OracleType::IntervalDs => ("INTERVAL", "TO_CHAR(...)"),
-        OracleType::Rowid | OracleType::Urowid => ("ROWID", "ROWIDTOCHAR(ROWID)"),
+        OracleType::Rowid => ("ROWID", "ROWIDTOCHAR(...)"),
+        OracleType::Urowid => ("UROWID", "ROWIDTOCHAR(...)"),
         _ => return None,
     })
 }
@@ -315,15 +316,46 @@ fn conversion(t: OracleType) -> Option<(&'static str, &'static str)> {
 fn check_columns(columns: &[ColumnInfo]) -> Result<(), SourceError> {
     for c in columns {
         if let Some((type_name, conversion)) = conversion(c.oracle_type) {
-            let message =
+            let mut message =
                 format!("{} has the type {type_name}, which Kalzit cannot read; use {conversion} in the query", c.name);
-            return Err(SourceError::failed("oracle.column_unsupported", message)
+            // A NUMBER holds no Infinity and no NaN, and its range is smaller than a double's.
+            let float = matches!(c.oracle_type, OracleType::BinaryFloat | OracleType::BinaryDouble);
+            let reason = if float {
+                message.push_str(", or TO_CHAR(...) where it holds values NUMBER cannot (Infinity, NaN)");
+                "oracle.float_unsupported"
+            } else {
+                "oracle.column_unsupported"
+            };
+            return Err(SourceError::failed(reason, message)
                 .with("column", &c.name)
                 .with("type", type_name)
                 .with("conversion", conversion));
         }
     }
     Ok(())
+}
+
+/// Whether `check_columns` gave this reason.
+fn unread_reason(reason: &str) -> bool {
+    matches!(reason, "oracle.column_unsupported" | "oracle.float_unsupported")
+}
+
+/// The refusal of `check_columns` for a query the driver failed on. It reads the first rows before it
+/// hands over the columns, and a ROWID in them can end in an error of its own that says nothing. So
+/// the columns are asked for without rows, in a session of their own; `None` where they are not why.
+async fn unread_column(
+    conn: &Connection,
+    pool: &Arc<ConnPool<Conn>>,
+    sql: &str,
+    binds: &[OraValue],
+) -> Option<SourceError> {
+    let mut lease = lease(conn, pool).await.ok()?;
+    lease.begin_read_only().await.ok()?;
+    let described = format!("SELECT * FROM (\n{sql}\n) WHERE 1 = 0");
+    let found = lease.rows(&described, binds, 1, |_, _| true, &mut Notes::default()).await;
+    // Not released, so the session ends with the transaction it is in.
+    drop(lease);
+    found.err().filter(|e| unread_reason(e.detail().reason))
 }
 
 /// What a result needs to say about its values.
@@ -621,6 +653,13 @@ impl DataSourcePlugin for Oracle {
                 // Oracle refused the statement: end the transaction and keep the session.
                 if !lease.broken && lease.conn.rollback().await.is_ok() {
                     lease.release();
+                } else {
+                    drop(lease);
+                }
+                let reason = e.detail().reason;
+                let known = unread_reason(reason) || reason == "oracle.error" || super::connect::is_lost(&e);
+                if !known && let Some(refused) = unread_column(conn, &pool, &prepared.sql, &binds).await {
+                    return Err(refused);
                 }
                 return Err(e);
             }
@@ -801,11 +840,13 @@ mod tests {
             (OracleType::BinaryDouble, "CAST(... AS NUMBER)"),
             (OracleType::IntervalYm, "TO_CHAR(...)"),
             (OracleType::IntervalDs, "TO_CHAR(...)"),
-            (OracleType::Rowid, "ROWIDTOCHAR(ROWID)"),
-            (OracleType::Urowid, "ROWIDTOCHAR(ROWID)"),
+            (OracleType::Rowid, "ROWIDTOCHAR(...)"),
+            (OracleType::Urowid, "ROWIDTOCHAR(...)"),
         ] {
             let detail = check_columns(&[read.clone(), column(refused, 0, 0)]).unwrap_err().detail();
-            assert_eq!(detail.reason, "oracle.column_unsupported", "{refused:?}");
+            let float = conversion.starts_with("CAST");
+            assert_eq!(detail.reason == "oracle.float_unsupported", float, "{refused:?}");
+            assert!(unread_reason(detail.reason), "{refused:?}");
             assert_eq!(detail.params["conversion"], conversion, "{refused:?}");
         }
         // A BOOLEAN comes as its bytes.
