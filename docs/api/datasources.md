@@ -1071,8 +1071,9 @@ such as WAL switches, statistics resets, replication slots, backups, advisory lo
 sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped names and strings
 (`U&"..."`, `U&'...'`) are refused. SQL Server table hints other than `NOLOCK` and
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
-hints (`OPTION (...)`) are refused. Comments are not sent: spaces take their place and line breaks
-stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
+hints (`OPTION (...)`) are refused, and so are SQL Server table names with more than three parts:
+write `database.schema.table`, and add another server as a data source of its own. Comments are not
+sent: spaces take their place and line breaks stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
 the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks.
 Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
 (PostgreSQL, MySQL/MariaDB, SQL Server, Oracle), `E'...'` (PostgreSQL, InfluxDB 3),
@@ -3303,6 +3304,7 @@ at the end of the queue.
 | `sql.legacy_table_hint` | `alias` | the old `t (HINT)` form |
 | `sql.reserved_alias` | `name` | a reserved word of SQL Server used as a name without quotes (write `[name]`) |
 | `sql.not_tsql` | `name` | a clause, operator or value SQL Server does not have in a `SELECT` (such as `LIMIT`) |
+| `sql.table_name_parts` | `name` | a SQL Server table name with more than three parts; write `database.schema.table`, and add another server as a data source of its own |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
 | `sql.unicode_escape` | | PostgreSQL, InfluxDB 3: `U&"..."`, `U&'...'` |

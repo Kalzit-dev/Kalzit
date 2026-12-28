@@ -14,6 +14,8 @@ pub mod cache;
 pub mod clickhouse;
 pub mod clickhouse_native;
 pub mod connect;
+#[cfg(test)]
+mod contract;
 pub mod couchbase;
 pub mod csv;
 pub mod cursor;
