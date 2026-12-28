@@ -12,7 +12,7 @@ import { SWEEP_PAGES } from "./sweep/pages";
  * A phone 360 px wide, as a finger meets it (docs/quality/ui/glitch-triage-089.md, SW-14, SW-19,
  * SW-20 and SW-22): the tables of the service accounts stack instead of scrolling sideways, the
  * views of a panel's options stand whole in their row, and what is small to look at is large
- * enough to hit. And a tablet held upright, where the list of saved analyses leaves "Open" out.
+ * enough to hit. And a tablet, where the list of saved analyses leaves "Open" out.
  */
 
 test.use({
@@ -200,8 +200,8 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
   });
 }
 
-test.describe("a tablet held upright", () => {
-  test.use({ viewport: { width: 820, height: 1180 } });
+test.describe("a tablet", () => {
+  test.use({ viewport: { width: 900, height: 1180 } });
 
   test("a saved analysis without its Open button still shows the way in", async ({ page }) => {
     // One of the analyses as somebody sees it who may not query its source.
@@ -221,9 +221,11 @@ test.describe("a tablet held upright", () => {
     await expect(row.getByText(t("analyses.list.noQueryRight"))).toBeVisible();
     await expect(name).toHaveAttribute("title", /You cannot change it/);
 
-    // With room for the button the name looks as it does everywhere.
-    await page.setViewportSize({ width: 1180, height: 820 });
-    await expect(row.locator(".analysis-table__open")).toBeVisible();
-    await expect(name).toHaveCSS("text-decoration-line", "none");
+    // With the button, on a card (820 px) or in a wide list, the name looks as everywhere.
+    for (const width of [820, 1180]) {
+      await page.setViewportSize({ width, height: 1180 });
+      await expect(row.locator(".analysis-table__open"), `${width} px`).toBeVisible();
+      await expect(name).toHaveCSS("text-decoration-line", "none");
+    }
   });
 });
