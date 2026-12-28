@@ -256,7 +256,7 @@ export function DataSourceDrawer({
           >
             <Icon name="refresh" />
             {entry?.pending === true
-              ? t("datasources.health.testing")
+              ? t("datasources.drawer.testing")
               : t("datasources.drawer.test")}
           </button>
         ) : null}
