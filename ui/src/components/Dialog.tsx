@@ -18,7 +18,7 @@ import { usePhone } from "../styles/breakpoints";
 import { Button } from "./Button";
 import { FormAlert } from "./FormAlert";
 import { focusables } from "./focus";
-import { focusOrigin, returnFocus } from "./focusReturn";
+import { focusOrigin, keepFocusInside, returnFocus } from "./focusReturn";
 import { IconButton } from "./IconButton";
 
 /** 32rem for a question or a short form, 44rem for a longer form, 72rem for a workspace. */
@@ -123,7 +123,11 @@ export function Dialog({
         dialog;
       target.focus();
     }
-    return () => returnFocus(origin);
+    const release = dialog === null ? undefined : keepFocusInside(dialog);
+    return () => {
+      release?.();
+      returnFocus(origin);
+    };
   }, [open, initial, typed.reset]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

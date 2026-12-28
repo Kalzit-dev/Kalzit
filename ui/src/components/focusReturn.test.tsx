@@ -104,6 +104,22 @@ function SaveOnce() {
   );
 }
 
+/** A dialog whose button is replaced by its result, or turns unavailable, while it stays open. */
+function Create({ becomes }: { becomes: "gone" | "unavailable" }) {
+  const [made, setMade] = useState(false);
+  return (
+    <Dialog title="Link erstellen" onClose={() => undefined}>
+      {made && becomes === "gone" ? (
+        <a href="/link">Zum Link</a>
+      ) : (
+        <button type="button" disabled={made} onClick={() => setMade(true)}>
+          Erstellen
+        </button>
+      )}
+    </Dialog>
+  );
+}
+
 /** A popover that a choice inside it closes. */
 function Filter() {
   const [open, setOpen] = useState(false);
@@ -187,6 +203,17 @@ describe("focus after a dialog closes", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Nord löschen" })).toBeNull());
     expect(document.activeElement).toBe(other);
   });
+});
+
+describe("focus in a dialog that stays open", () => {
+  for (const becomes of ["gone", "unavailable"] as const) {
+    it(`stays in the dialog when the button that had it is ${becomes}`, async () => {
+      const user = userEvent.setup();
+      render(<Create becomes={becomes} />);
+      await user.click(screen.getByRole("button", { name: "Erstellen" }));
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog")));
+    });
+  }
 });
 
 describe("focus after a popover closes", () => {
