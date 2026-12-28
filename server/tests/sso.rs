@@ -279,7 +279,7 @@ async fn test_app_with(public_url: Option<&str>) -> TestApp {
     config.smtp.from_name = "Kalzit".into();
     config.smtp.from_address = "kalzit@example.com".into();
     config.file_keys.insert("smtp.host".into());
-    let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+    let pool = common::one_connection(&config.database_url()).await;
     let clock = Arc::new(ManualClock::new(START_MS));
     let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
     let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -303,6 +303,7 @@ impl TestApp {
             None => req.body(Body::empty()),
         }
         .unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();

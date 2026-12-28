@@ -30,6 +30,19 @@ A report runs and mails with its creator's rights, so only the creator and organ
 (`org:write`) change, resume, send or delete it; others with `reports:write` get `403 forbidden`,
 reason `reports.not_owner`, and may still pause it.
 
+## Recipients and their addresses
+
+Every answer that carries a report (list, detail, create, change, pause, resume, takeover, and the
+`current` report of a `409 version_conflict`) shows the recipients' addresses under the same rule as
+the lists of a team's members (docs/api/access.md): with `users:read`. Without it a member has the
+name and an empty `email`, and an outside address is shortened (`j…@example.com`) and carries a
+`key`. This holds for the report's creator too. The runs hold counts only, never an address.
+
+An update sends members by `userId` and a shortened address by its key (`{ "key": "…" }`), which
+keeps the address as stored and is checked like the address itself. A key counts only for an
+address on this report: another one is refused with `reports.recipient_unknown`, or with
+`409 version_conflict` when the update started from an older version.
+
 ## Takeover
 
 A suspended report stops until its creator's rights return. Someone else with `reports:write`
@@ -196,8 +209,8 @@ UI, with `message` as the English fallback.
 | `reports.takeover_no_export` | | `403 forbidden`: the report has CSV files and the caller lacks `data:export` |
 | `reports.recipients_required` | | the report has no recipient |
 | `reports.too_many_recipients` | `max` | more recipients than `reports.max_recipients` |
-| `reports.recipient_invalid` | `index` | a recipient has neither or both of `userId` and `email` |
-| `reports.recipient_unknown` | `index` | a `userId` is no active member of the organization |
+| `reports.recipient_invalid` | `index` | a recipient has neither or both of `userId` and `email`, and no `key` |
+| `reports.recipient_unknown` | `index` | a `userId` is no active member of the organization, or a `key` names no address of this report |
 | `reports.recipient_no_access` | `index`, `name` | a member cannot read the dashboard |
 | `reports.recipient_duplicate` | `index` | a recipient is listed twice |
 | `reports.recipient_technical` | `index` | a technical account that is not a recipient of this report already (docs/api/access.md, "Technical accounts") |

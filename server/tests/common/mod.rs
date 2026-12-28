@@ -305,6 +305,19 @@ pub async fn database() -> Option<PgSchema> {
     }
 }
 
+/// Kalzit's database at `url` through a single connection: a request uses one at a time, so every
+/// request works on it. One that asks for a second while it holds the first gets none and fails.
+/// Together with `cold_settings`: settings found in the cache need no connection.
+pub async fn one_connection(url: &str) -> sqlx::AnyPool {
+    kalzit::db::connect(url, 1).await.unwrap()
+}
+
+/// Forgets the settings `state` keeps in memory, so the next request reads them from the
+/// database, as the first one after a start or a change does.
+pub fn cold_settings(state: &AppState) {
+    kalzit::settings::cache(state).invalidate_all_here();
+}
+
 /// Line-end characters behind a `--` comment, each with a query whose second column stands behind
 /// it: the server answers two columns where the character ends the comment.
 pub fn line_end_queries(from: &str) -> Vec<(char, String)> {

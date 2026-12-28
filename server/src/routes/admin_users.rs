@@ -541,7 +541,7 @@ async fn joins_on_create(
         return Err(ApiError::validation("a new account cannot start as owner").with_field("role"));
     }
     if picked {
-        crate::orgs::ensure_room_with(defaults, conn, &org_id, crate::orgs::Quota::Members, 1).await?;
+        crate::orgs::ensure_room(defaults, conn, &org_id, crate::orgs::Quota::Members, 1).await?;
     } else if !crate::orgs::has_room(defaults, conn, &org_id, crate::orgs::Quota::Members).await? {
         return Ok(Join::Skipped(NotJoined { org_id, org_name, reason: "orgs.quota_full".to_string() }));
     }
@@ -677,6 +677,7 @@ async fn update(
     if confirmed {
         crate::auth::server_admin::require_fresh_for(&state, &admin.id, &headers, &info).await?;
     }
+    let break_glass = crate::sso::local_policy(&state).await?.break_glass;
     let mut tx = crate::db::begin(&state.db).await?;
     let admins = lock_server_admins(&mut tx).await?;
     let current = load(&mut *tx, &user_id).await?;
@@ -686,7 +687,7 @@ async fn update(
     if is_admin != current.is_server_admin.0 && !confirmed {
         return Err(crate::auth::server_admin::fresh_required());
     }
-    super::sso::ensure_break_glass_kept(&state, &user_id, disabled, is_admin).await?;
+    super::sso::ensure_break_glass_kept(break_glass.as_deref(), &user_id, disabled, is_admin)?;
     ensure_admin_remains(current.is_server_admin.0 && !current.disabled.0, is_admin && !disabled, admins)?;
     if disabled && !current.disabled.0 && lock_orgs_left_without_owner(&mut tx, &user_id).await? > 0 {
         return Err(conflict(

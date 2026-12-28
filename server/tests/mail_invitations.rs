@@ -195,7 +195,7 @@ async fn test_app(setup: Setup) -> TestApp {
         config.smtp.from_address = "kalzit@example.com".into();
         config.file_keys.insert("smtp.host".into());
     }
-    let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+    let pool = common::one_connection(&config.database_url()).await;
     let clock = Arc::new(ManualClock::new(1_800_000_000_000));
     let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
     let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -232,6 +232,7 @@ impl TestApp {
         .unwrap();
         let peer: SocketAddr = peer.parse().unwrap();
         req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();
@@ -585,6 +586,7 @@ impl TestApp {
             .header(header::CONTENT_TYPE, "application/scim+json")
             .body(Body::from(body.to_string()))
             .unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         assert_eq!(res.status(), StatusCode::CREATED);
         let bytes = res.into_body().collect().await.unwrap().to_bytes();

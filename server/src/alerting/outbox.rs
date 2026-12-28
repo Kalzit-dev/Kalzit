@@ -43,7 +43,7 @@
 //! Group messages ([`record_group`]) go through the same limits, worker and breakers; their
 //! resolves travel in a message of their own too.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::time::Duration;
 
 use futures_util::StreamExt;
@@ -898,24 +898,29 @@ struct Run {
 /// were made.
 ///
 /// Only the sends run side by side; claiming and storing how a send ended happen one after the
-/// other in this loop. A send that is not polled while the loop claims or stores therefore never
-/// holds a transaction, so the loop cannot wait for a lock its own sends keep.
+/// other in this loop. The sends go on meanwhile ([`alongside`]): one that has just asked the
+/// database gives its connection back, so the loop never waits for what its own sends keep.
 pub async fn deliver_due(state: &AppState, transport: &dyn Transport) -> ApiResult<usize> {
     let mut made = 0;
     let mut run = Run::default();
     let now = state.clock.now_ms();
     state.alerting.breakers.prune(now);
     state.alerting.sent.prune(now);
-    let mut running: FuturesUnordered<BoxFuture<'_, (Work, Attempt)>> = FuturesUnordered::new();
+    let mut running: Sends = FuturesUnordered::new();
+    let mut ended: VecDeque<(Work, Attempt)> = VecDeque::new();
     loop {
-        let claimed = match claim_fair(state, &mut run).await {
+        let claimed = match alongside(claim_fair(state, &mut run), &mut running, &mut ended).await {
             Ok(claimed) => claimed,
             Err(e) => {
                 // What is on its way finishes and is stored before the run gives up.
-                while let Some((work, outcome)) = running.next().await {
-                    store(state, &work, &outcome).await;
+                loop {
+                    let next = match ended.pop_front() {
+                        Some(next) => Some(next),
+                        None => running.next().await,
+                    };
+                    let Some((work, outcome)) = next else { return Err(e) };
+                    alongside(store(state, &work, &outcome), &mut running, &mut ended).await;
                 }
-                return Err(e);
             }
         };
         for work in claimed {
@@ -923,17 +928,36 @@ pub async fn deliver_due(state: &AppState, transport: &dyn Transport) -> ApiResu
             made += 1;
             running.push(Box::pin(send_one(transport, work)));
         }
-        if running.is_empty() {
-            return Ok(made);
+        if ended.is_empty() {
+            if running.is_empty() {
+                return Ok(made);
+            }
+            tokio::select! {
+                next = running.next() => ended.extend(next),
+                () = state.alerting.outbox.notified() => {}
+                () = tokio::time::sleep(TICK) => {}
+            }
         }
-        let ended = tokio::select! {
-            ended = running.next() => ended,
-            () = state.alerting.outbox.notified() => None,
-            () = tokio::time::sleep(TICK) => None,
-        };
-        if let Some((work, outcome)) = ended {
-            store(state, &work, &outcome).await;
+        if let Some((work, outcome)) = ended.pop_front() {
+            alongside(store(state, &work, &outcome), &mut running, &mut ended).await;
             run.in_flight.remove(&work.out.org_id, &work.out.contact_point_id);
+        }
+    }
+}
+
+type Sends<'a> = FuturesUnordered<BoxFuture<'a, (Work, Attempt)>>;
+
+/// Awaits `step` while the sends on their way go on; those that end meanwhile go to `ended`.
+async fn alongside<T>(
+    step: impl Future<Output = T>,
+    running: &mut Sends<'_>,
+    ended: &mut VecDeque<(Work, Attempt)>,
+) -> T {
+    let mut step = std::pin::pin!(step);
+    loop {
+        tokio::select! {
+            out = &mut step => return out,
+            Some(send) = running.next() => ended.push_back(send),
         }
     }
 }

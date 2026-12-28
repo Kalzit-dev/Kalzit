@@ -5,10 +5,19 @@ name: devgen proof
 # the UI typecheck and the affected UI tests, so generated code passes the repository's checks
 # out of the box. Called by ci.yml for pull requests that touch what the scaffolds depend on, and
 # weekly here, so drift on main shows up even without such a pull request.
+#
+# The weekly run also sends bad requests to every API route (server/tests/api_fuzz.rs), many more
+# than the server's tests do and from another seed; by hand it does with a seed. A failure names
+# the seed and the numbers of the requests, and the head of that file says how to see one.
 
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      fuzz_seed:
+        description: "A number: also run the long API fuzzing from this seed"
+        type: string
+        default: ""
   schedule:
     # Mondays, 03:17 UTC.
     - cron: "17 3 * * 1"
@@ -47,3 +56,23 @@ jobs:
         working-directory: tools/devgen
       - run: npm run proof -- --in-place
         working-directory: tools/devgen
+
+  fuzz:
+    name: API fuzzing
+    if: github.event_name == 'schedule' || inputs.fuzz_seed != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # As above.
+          shared-key: server
+          save-if: false
+      - run: cargo test --locked -p kalzit --test api_fuzz
+        env:
+          KALZIT_FUZZ_SEED: ${{ inputs.fuzz_seed || github.run_id }}
+          KALZIT_FUZZ_REQUESTS: "80000"
