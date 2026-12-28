@@ -139,3 +139,9 @@ gremlin_login c4_refused_targets
 gremlin_login c6_row_limit
 gremlin_login c16_shapes
 gremlin_login c17_schema
+zabbix c1_connection_test
+zabbix c2_wrong_login
+zabbix c4_refused_targets
+zabbix c6_row_limit
+zabbix c16_shapes
+zabbix c17_schema

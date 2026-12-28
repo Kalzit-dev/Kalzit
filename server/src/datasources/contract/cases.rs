@@ -415,6 +415,10 @@ impl Test<'_> {
                 Known::Key { name, key_type } => {
                     assert_eq!(named("keys", &name)["type"], key_type, "{}", r.text);
                 }
+                Known::MetricNames(names) => {
+                    assert_eq!(r.body["kind"], "metrics", "{}", r.text);
+                    assert_eq!(r.body["metrics"], json!(names), "{}", r.text);
+                }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
                     for (list, name) in [("metrics", metric), ("labels", label)] {

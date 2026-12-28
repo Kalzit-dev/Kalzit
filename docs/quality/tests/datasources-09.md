@@ -84,7 +84,7 @@ the row is covered.
 | gremlin | F gremlin-server 3.7.3, no sign-in | JanusGraph and others (not promised) |
 | couchbase | F community 7.6.2 | - |
 | jira | G fake only (a real one cannot run in CI) | Cloud and Data Center themselves |
-| zabbix | G fake only, although images exist | 6.4 and later |
+| zabbix | G, F 7.0 | 6.4 and later |
 
 ### Connection, sign-in and TLS
 
