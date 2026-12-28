@@ -2,10 +2,11 @@
 //! the full run, except the one that must not reach any. Each test makes indices of its own.
 
 use base64::Engine as _;
+use reqwest::header::{self, HeaderMap, HeaderValue};
 use reqwest::{Method, Url};
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, documents};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin, documents, http};
 use crate::shapes::Shape;
 
 pub(super) struct Elasticsearch;
@@ -24,6 +25,10 @@ struct Cluster {
 }
 
 const WRONG: &str = "Falsch-0815-geheim";
+
+fn basic(user: &str, password: &str) -> String {
+    format!("Basic {}", base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}")))
+}
 
 #[async_trait::async_trait(?Send)]
 impl Adapter for Elasticsearch {
@@ -66,17 +71,14 @@ impl Adapter for Elasticsearch {
 
 impl Cluster {
     async fn call(&self, method: Method, path: &str, body: Option<String>) -> Value {
-        crate::http::ensure_crypto_provider();
-        let mut request = reqwest::Client::new()
-            .request(method, format!("{}/{path}", self.url))
-            .header("content-type", if path.contains("_bulk") { "application/x-ndjson" } else { "application/json" });
+        let mut headers = HeaderMap::new();
+        let content = if path.contains("_bulk") { "application/x-ndjson" } else { "application/json" };
+        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(content));
         if let Some((user, password)) = &self.login {
-            request = request.basic_auth(user, Some(password));
+            headers.insert(header::AUTHORIZATION, basic(user, password).parse().unwrap());
         }
-        if let Some(body) = body {
-            request = request.body(body);
-        }
-        let answer = request.send().await.unwrap();
+        let url = Url::parse(&format!("{}/{path}", self.url)).unwrap();
+        let answer = http().send_with_body(method, url, headers, body.map(String::into_bytes)).await.unwrap();
         let status = answer.status();
         let text = answer.text().await.unwrap();
         assert!(status.is_success(), "{path}: {status}: {text}");
@@ -132,7 +134,7 @@ impl Endpoint for Cluster {
     fn wrong_login(&self) -> Option<WrongLogin> {
         let (user, _) = self.login.as_ref()?;
         assert_ne!((user.len() + 1) % 3, 0, "the encoded login would hold the encoded password");
-        let encoded = base64::engine::general_purpose::STANDARD.encode(format!("{user}:{WRONG}"));
+        let encoded = basic(user, WRONG).trim_start_matches("Basic ").to_string();
         Some(WrongLogin {
             source: self.with_password(Some(WRONG)),
             forms: vec![WRONG.into(), encoded],
