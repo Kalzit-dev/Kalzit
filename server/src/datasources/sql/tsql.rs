@@ -6,11 +6,12 @@ use std::fmt::Display;
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{
-    AccessExpr, BinaryOperator, CastKind, Distinct, Expr, GroupByExpr, GroupByWithModifier, Ident, InTarget, Join,
-    JoinConstraint, JoinOperator, LimitClause, NamedWindowDefinition, NamedWindowExpr, ObjectName, ObjectNamePart,
-    OffsetRows, OrderByKind, OrderBySort, Query, Select, SelectFlavor, SelectItem, SelectItemQualifiedWildcardKind,
-    SetExpr, SetOperator, SetQuantifier, TableAlias, TableFactor, TableSampleKind, TableSampleMethod,
-    TableSampleModifier, TableSampleSeedModifier, TableVersion, UnaryOperator, Value,
+    AccessExpr, BinaryOperator, CastKind, Distinct, Expr, FunctionArg, FunctionArgExpr, GroupByExpr,
+    GroupByWithModifier, Ident, InTarget, Join, JoinConstraint, JoinOperator, LimitClause, NamedWindowDefinition,
+    NamedWindowExpr, ObjectName, ObjectNamePart, OffsetRows, OrderByKind, OrderBySort, Query, Select, SelectFlavor,
+    SelectItem, SelectItemQualifiedWildcardKind, SetExpr, SetOperator, SetQuantifier, TableAlias, TableFactor,
+    TableFunctionArgs, TableSampleKind, TableSampleMethod, TableSampleModifier, TableSampleSeedModifier, TableVersion,
+    UnaryOperator, Value,
 };
 use sqlparser::tokenizer::{Token, Word};
 
@@ -291,6 +292,46 @@ fn object_name(object: &ObjectName, allowed: &[&str]) -> Check {
     })
 }
 
+/// A table is named by up to three parts: `database.schema.table`.
+fn too_many_parts(table: impl Display) -> Rejected {
+    let table = table.to_string();
+    let message = format!(
+        "{table} has more than three parts; write database.schema.table, and add another server as a data source of its own"
+    );
+    Rejected::new("sql.table_name_parts", message).with("name", table)
+}
+
+/// A name with too many parts and the schema left out (`a.b..c`), which the parser does not read.
+/// Two names and two periods in a row, or three periods, begin nothing else in Transact-SQL.
+pub(super) fn names_without_schema(tokens: &[Token]) -> Check {
+    let tokens: Vec<&Token> = tokens.iter().filter(|t| !matches!(t, Token::Whitespace(_))).collect();
+    let found = tokens.windows(5).find(|w| {
+        matches!(w, [Token::Word(_), Token::Period, Token::Word(_), Token::Period, Token::Period])
+            || matches!(w, [Token::Word(_), Token::Period, Token::Period, Token::Period, _])
+    });
+    match found {
+        Some(start) => {
+            let start: String = start.iter().map(|t| t.to_string()).collect();
+            ControlFlow::Break(too_many_parts(start))
+        }
+        None => FINE,
+    }
+}
+
+/// `column.nodes('/path')` reads the rows of an XML column; its name may have all the parts of a
+/// column. The argument is a string, so a table hint in parentheses is something else.
+fn is_xml_nodes(name: &ObjectName, args: Option<&TableFunctionArgs>) -> bool {
+    let nodes = name.0.last().and_then(ObjectNamePart::as_ident).is_some_and(|i| i.value.eq_ignore_ascii_case("nodes"));
+    nodes
+        && args.is_some_and(|args| {
+            matches!(
+                args.args.as_slice(),
+                [FunctionArg::Unnamed(FunctionArgExpr::Expr(Expr::Value(v)))]
+                    if matches!(v.value, Value::SingleQuotedString(_) | Value::NationalStringLiteral(_))
+            )
+        })
+}
+
 fn alias(alias: &TableAlias) -> Check {
     name(&alias.name, &[])?;
     only(alias.at.is_none() && alias.columns.iter().all(|c| c.data_type.is_none()), alias)
@@ -480,6 +521,9 @@ pub(super) fn table_factor(factor: &TableFactor) -> Check {
             index_directives,
             inheritance,
         } => {
+            if name.0.len() > 3 && !is_xml_nodes(name, args.as_ref()) {
+                return ControlFlow::Break(too_many_parts(name));
+            }
             object_name(name, if args.is_some() { FUNCTION_WORDS } else { &[] })?;
             let known = args.as_ref().is_none_or(|args| args.settings.is_none())
                 && matches!(version, None | Some(TableVersion::ForSystemTimeAsOf(_)))
@@ -892,6 +936,46 @@ mod tests {
         ] {
             assert!(reason(sql).is_some(), "{sql}");
         }
+    }
+
+    #[test]
+    fn a_table_name_has_up_to_three_parts() {
+        for sql in [
+            "SELECT * FROM lager.db.dbo.t",
+            "SELECT * FROM [lager].[db].[dbo].[t]",
+            "SELECT * FROM \"lager\".db.\"dbo\".t",
+            "SELECT * FROM lager . db /* x */ . dbo . t",
+            "SELECT * FROM lager.db..t",
+            "SELECT * FROM [lager].[db]..[t]",
+            "SELECT * FROM lager...t",
+            "SELECT * FROM lager..dbo.t",
+            "SELECT * FROM lager.db.dbo.t.x",
+            "SELECT * FROM lager.db.dbo.t AS a WITH (NOLOCK)",
+            "SELECT * FROM lager.db.dbo.t (NOLOCK)",
+            "SELECT * FROM lager.db.dbo.nodes (NOLOCK)",
+            "SELECT * FROM lager.db.dbo.f(1)",
+            "SELECT * FROM t JOIN lager.db.dbo.u ON u.id = t.id",
+            "SELECT * FROM t CROSS APPLY (SELECT a FROM lager.db.dbo.u) x",
+            "SELECT a FROM t WHERE a IN (SELECT a FROM lager.db.dbo.u)",
+            "SELECT (SELECT MAX(a) FROM lager.db.dbo.u) AS m",
+            "WITH c AS (SELECT a FROM lager.db.dbo.u) SELECT a FROM c",
+            "SELECT a FROM t UNION ALL SELECT a FROM lager.db.dbo.u",
+        ] {
+            assert_eq!(reason(sql), Some("sql.table_name_parts"), "{sql}");
+        }
+        for sql in [
+            "SELECT * FROM db.dbo.t",
+            "SELECT * FROM [db].[dbo].[t] AS a WITH (NOLOCK)",
+            "SELECT * FROM db..t",
+            "SELECT * FROM [a.b.c.d]",
+            "SELECT 'a.b..c' AS a FROM t -- a.b.c.d",
+            "SELECT db.dbo.t.a FROM db.dbo.t WHERE db.dbo.t.b = 1",
+            "SELECT n.x.value('.', 'int') AS a FROM dbo.t CROSS APPLY dbo.t.c.nodes('/a/b') AS n (x)",
+        ] {
+            assert_eq!(reason(sql), None, "{sql}");
+        }
+        let refused = check_statement("SELECT * FROM lager.db.dbo.t", Engine::MsSql).unwrap_err();
+        assert!(refused.message.contains("lager.db.dbo.t") && refused.message.contains("database.schema.table"));
     }
 
     #[test]
