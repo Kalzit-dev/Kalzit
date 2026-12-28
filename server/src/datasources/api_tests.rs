@@ -1843,7 +1843,7 @@ async fn fake_loki(lines: usize, maximum: usize) -> (SocketAddr, Arc<std::sync::
             .into_response()
         }
     };
-    let app = Router::new().route("/loki/api/v1/query_range", axum::routing::get(answer));
+    let app = Router::new().fallback(answer);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
