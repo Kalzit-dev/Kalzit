@@ -330,9 +330,8 @@ async fn a_fault_of_kalzit_is_never_handed_on() {
     let t = T::new().await;
     let (ds, runs) = told(&t).await;
     t.set("datasources.query_timeout_secs", json!(2));
-    let ask = || {
-        t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "fault": true, "ms": 1_500 } }]))
-    };
+    let ask =
+        || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "fault": true, "ms": 1_500 } }]));
     let (a, b, c) = tokio::join!(ask(), ask(), ask());
     let mut reasons = [&a, &b, &c].map(|r| r.body["results"]["A"]["error"]["reason"].as_str().unwrap().to_string());
     reasons.sort();
