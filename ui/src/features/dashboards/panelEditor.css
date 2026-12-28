@@ -356,9 +356,8 @@
     border-radius: var(--radius-md);
   }
 
-  /* As wide as its word, the rest shared: thirds of a phone are less than "Abweichungen". */
   .options-pane__view {
-    flex: 1 1 auto;
+    flex: 1;
     min-width: 0;
     padding: var(--space-1) var(--space-2);
     border: 0;
@@ -367,6 +366,13 @@
     font: inherit;
     font-size: var(--font-size-sm);
     cursor: pointer;
+  }
+
+  /* As wide as its word, the rest shared: a third of a phone is less than "Abweichungen". */
+  @media (width < 48rem) {
+    .options-pane__view {
+      flex: 1 1 auto;
+    }
   }
 
   /* The chosen view: a neutral tint and weight. */
