@@ -412,6 +412,9 @@ impl Test<'_> {
                     let values = r.body["values"][&label].as_array().unwrap();
                     assert!(values.contains(&json!(value)), "no {value}: {}", r.text);
                 }
+                Known::Key { name, key_type } => {
+                    assert_eq!(named("keys", &name)["type"], key_type, "{}", r.text);
+                }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
                     for (list, name) in [("metrics", metric), ("labels", label)] {
@@ -425,8 +428,17 @@ impl Test<'_> {
 
 /// Settings that decide where secrets go but hold no address. Every other text field marked as a
 /// target is one, so a new address field is tested without a change here.
-const NO_ADDRESS: &[&str] =
-    &["apiKeyHeader", "authSource", "basicAuthUser", "database", "replicaSet", "tenantId", "tlsPinSha256", "user"];
+const NO_ADDRESS: &[&str] = &[
+    "apiKeyHeader",
+    "authSource",
+    "basicAuthUser",
+    "database",
+    "replicaSet",
+    "serviceName",
+    "tenantId",
+    "tlsPinSha256",
+    "user",
+];
 
 fn address_fields(kind: &Kind) -> Vec<&'static str> {
     kind.all_settings()
