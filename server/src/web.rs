@@ -51,16 +51,15 @@ impl Unpacked {
         Self { files: BTreeMap::new(), bytes: 0, most }
     }
 
-    /// The unpacked form of `packed`. Unpacks without holding the lock, so nobody waits for a file
+    /// The unpacked form of `packed`, kept when `fixed`: only what is part of the program never
+    /// changes, a debug build reads the files from disk. Unpacks without holding the lock, so nobody waits for a file
     /// they did not ask for; two that ask for the same one at first both unpack it.
-    fn get(kept: &Mutex<Self>, path: &str, packed: &Cow<'static, [u8]>) -> std::io::Result<Bytes> {
-        // Only what is part of the program never changes; a debug build reads the files from disk.
-        let fixed = matches!(packed, Cow::Borrowed(_));
+    fn get(kept: &Mutex<Self>, path: &str, packed: &[u8], fixed: bool) -> std::io::Result<Bytes> {
         if fixed && let Some(plain) = kept.lock_or_recover().files.get(path) {
             return Ok(plain.clone());
         }
         let mut plain = Vec::new();
-        flate2::read::GzDecoder::new(packed.as_ref()).read_to_end(&mut plain)?;
+        flate2::read::GzDecoder::new(packed).read_to_end(&mut plain)?;
         // Without the spare room the vector grew into, which would be kept as well.
         let plain = Bytes::from(plain.into_boxed_slice());
         let mut kept = kept.lock_or_recover();
@@ -137,7 +136,7 @@ fn asset_response(path: &str, file: Asset, cache: &'static str, asked: &HeaderMa
     let mut res = if gzip {
         file_response(path, bytes(file.data), cache)
     } else {
-        match Unpacked::get(&UNPACKED, path, &file.data) {
+        match Unpacked::get(&UNPACKED, path, &file.data, matches!(file.data, Cow::Borrowed(_))) {
             Ok(plain) => file_response(path, plain, cache),
             Err(e) => {
                 tracing::error!(path, error = %e, "a file of the web UI cannot be unpacked");
@@ -233,29 +232,28 @@ mod tests {
 
     #[test]
     fn a_file_is_unpacked_once_as_long_as_there_is_room() {
-        let embedded = |text: &str| Cow::Borrowed(&*gzip(text).leak());
         let kept = Mutex::new(Unpacked::new(10));
-        let get = |path: &str, data: &Cow<'static, [u8]>| Unpacked::get(&kept, path, data).unwrap();
+        let get = |path: &str, data: &[u8]| Unpacked::get(&kept, path, data, true).unwrap();
         let same = |a: &Bytes, b: &Bytes| a.as_ptr() == b.as_ptr();
 
-        let a = embedded("123456");
+        let a = gzip("123456");
         let first = get("a.js", &a);
         assert_eq!(first, "123456");
         assert!(same(&first, &get("a.js", &a)), "the kept form, not another one");
 
         // Seven more bytes are too many, four are not.
-        let b = embedded("1234567");
+        let b = gzip("1234567");
         let first = get("b.js", &b);
         assert_eq!(first, "1234567");
         assert!(!same(&first, &get("b.js", &b)));
-        let c = embedded("1234");
+        let c = gzip("1234");
         assert!(same(&get("c.js", &c), &get("c.js", &c)));
         assert_eq!(kept.lock().unwrap().bytes, 10);
 
         // A file read from disk may be another one next time.
         let kept = Mutex::new(Unpacked::new(10));
         for text in ["old", "new"] {
-            assert_eq!(Unpacked::get(&kept, "d.js", &Cow::Owned(gzip(text))).unwrap(), text);
+            assert_eq!(Unpacked::get(&kept, "d.js", &gzip(text), false).unwrap(), text);
         }
         assert!(kept.lock().unwrap().files.is_empty());
     }
