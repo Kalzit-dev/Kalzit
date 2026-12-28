@@ -117,7 +117,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
 | 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.0 |
-| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows | low | S | no | 0.9.0 |
+| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows; fixed in #805 | low | S | no | 0.9.0 |
 
 ## UI
 
@@ -133,11 +133,11 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.0 |
 | KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.0 |
 | KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.0 |
-| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads | medium | M | partly | 0.9.0 |
-| SEN-2 | same, UT-10 | Audit log filters and pager move on load | medium | S | partly | 0.9.0 |
-| SEN-3 | same, UI-6 | Usage cards jump in (largest shift) | medium | S | partly | 0.9.0 |
+| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 |
+| SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 |
+| SEN-3 | same, UI-6 | Usage cards jump in (largest shift); fixed in #805 | medium | S | partly | 0.9.0 |
 | SEN-4 | same, UI-14 | Service account grid moves on load | low | S | partly | 0.9.0 |
-| SEN-5 | same, UT-6 | Explore jumps when the start help appears | medium | M | partly | 0.9.0 |
+| SEN-5 | same, UT-6 | Explore jumps when the start help appears; loading fixed in #805; left: the answer to a run takes the place of the start help | medium | M | partly | 0.9.0 |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
 | SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 |
 | M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.0 |
@@ -203,7 +203,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | RG-45 | same | Refusal screens do not link to "Why not?" | low | S | no | 0.9.0 |
 | FR-44 | ui/final-run-089 (SW-3) | Safari shows no PDF in the report preview, only a note above the frame: serve the PDF from an address of its own | medium | M | yes | 0.9.0 |
 | FR-47 | ui/final-run-089 | A failed panel's opened error details lie over the panel's own error text | medium | S | yes | 0.9.0 |
-| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder) | low | S | no | 0.9.0 |
+| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder); fixed in #805 | low | S | no | 0.9.0 |
 | FR-92 | same | A saved exploration that takes over a second to replay still moves the graph when it reopens | low | S | yes | 0.9.0 |
 | FR-97 | same | No German picture of the plugin page's tab row between 768 and 960 px, where it may wrap: add pictures, and a fix if it wraps badly | low | S | no | 0.9.0 |
 | PIC-1 | README pictures, 2026-12-22 | The graph's legend shows two size rules once PageRank sizes the nodes | low | S | yes | 0.9.0 |
