@@ -79,6 +79,41 @@ async function expectOneRow(page: Page): Promise<void> {
   expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(1);
 }
 
+/**
+ * Every dashboard is one calm row: the star before the title and "…" after it at the same height,
+ * nothing on a line of its own, and rows without tags and long texts all as tall as each other.
+ */
+async function expectCalmRows(page: Page): Promise<void> {
+  const rows = await page.locator(".dashboard-row").evaluateAll((all) =>
+    all.map((row) => {
+      const middle = (selector: string) => {
+        const box = row.querySelector(selector)?.getBoundingClientRect();
+        return box === undefined ? Number.NaN : box.top + box.height / 2;
+      };
+      const star = row.querySelector(".dashboard-star")?.getBoundingClientRect();
+      const title = row.querySelector(".dashboard-row__link")?.getBoundingClientRect();
+      return {
+        height: row.getBoundingClientRect().height,
+        apart: Math.abs(middle(".dashboard-star") - middle(".dashboard-more")),
+        starBefore: (star?.right ?? 1) <= (title?.left ?? 0),
+        plain:
+          row.querySelector(".dashboard-tag") === null &&
+          (row.querySelector(".dashboard-row__title")?.getBoundingClientRect().height ?? 0) < 30 &&
+          (row.querySelector(".dashboard-row__folder")?.textContent ?? "") === "",
+      };
+    }),
+  );
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    expect(row.apart).toBeLessThanOrEqual(1);
+    expect(row.starBefore).toBe(true);
+  }
+  const plain = rows.filter((row) => row.plain).map((row) => row.height);
+  expect(plain.length).toBeGreaterThan(1);
+  expect(Math.max(...plain)).toBeLessThanOrEqual(64);
+  expect(Math.max(...plain) - Math.min(...plain)).toBeLessThanOrEqual(2);
+}
+
 for (const viewport of PHONES) {
   for (const language of ["en", "de"] as const) {
     test.describe(language, () => {
@@ -94,6 +129,7 @@ for (const viewport of PHONES) {
         await page.goto("/dashboards");
         await expectFirstOnScreen(page);
         await expectOneRow(page);
+        await expectCalmRows(page);
         await expectPhoneClean(page, viewport.width);
 
         // The folder, by its path; its name stands in full above the list.

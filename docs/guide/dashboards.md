@@ -38,9 +38,10 @@ mode**, **TV mode** or **Full screen**.
 of panels, time zone), **Pin to sidebar**, Access..., Team and visibility, Save as..., Create
 report... (and the dashboard's reports once there are some) and Delete...; what you see depends on
 your rights. On a phone the toolbar is one row: the time range, **Filter** with the number of
-variables, which opens them from below, Refresh and More. More then also holds Edit, Share, the
-favorite, **Refresh automatically**, the steps of the time range, the dashboard's links and the
-entries of View.
+variables, which opens them from below, Refresh and More. Where the row is tight, the time range
+shows its shorter name ("6 hours"). More opens from below too, in groups: Edit, Share and the
+favorite first, then the dashboard's links, the time range with **Refresh automatically**, View,
+sharing and export, and the dashboard itself.
 
 A panel's actions sit in a menu button in its title bar and appear when you point at the panel or
 reach it with the keyboard: its links, view alone, **Annotate**, **Inspect**, export, **Save

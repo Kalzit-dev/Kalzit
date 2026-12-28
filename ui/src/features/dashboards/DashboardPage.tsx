@@ -30,6 +30,7 @@ import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { FilterSheet } from "../../components/ListToolbar";
 import { SaveBar } from "../../components/SaveBar";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { readPreference } from "../../lib/storage";
@@ -95,7 +96,7 @@ import { useHeldResults } from "../../api/resultCache";
 import { withBase } from "../../lib/basePath";
 import { AddButton } from "./AddPopover";
 import { decodeFilters } from "./adhoc";
-import { changedParts } from "./changedParts";
+import { changedDefaults, changedParts } from "./changedParts";
 import { DashboardGrid, resolvePanel } from "./DashboardGrid";
 import { DashboardInfo } from "./DashboardInfo";
 import { DashboardLinks, useLinkEntries } from "./DashboardLinks";
@@ -222,7 +223,6 @@ const TV_IDLE_MS = 4000;
 
 /** One empty list, so nothing is read again because of a new one. */
 const NO_LINKS: readonly DashboardLinkModel[] = [];
-const NO_CHANGES: readonly string[] = [];
 
 /** How the dashboard is shown: with the app around it, alone (kiosk), or alone with controls (TV). */
 export type ViewMode = "normal" | "kiosk" | "tv";
@@ -2622,7 +2622,7 @@ function DashboardView({
                       start: (
                         <>
                           <Button
-                            variant="ghost"
+                            variant={wideLayout ? "ghost" : "secondary"}
                             icon="arrowLeft"
                             className="dash-view__back"
                             aria-label={t("dashboardTools.view.backTo", { title: dashboardTitle })}
@@ -2740,9 +2740,21 @@ function DashboardView({
                   <Button className="dashboard__back" onClick={leaveView}>
                     {t("dashboardTools.view.back")}
                   </Button>
-                ) : (
+                ) : linkEntries.length === 0 ? (
                   // The dashboard's variables stay, under the row (board Panels, frame 7).
                   filters
+                ) : (
+                  // Its links too, on a phone as one menu; a wide screen's filters hold them.
+                  <div className="dash-filters">
+                    {filters}
+                    <ToolbarMenu
+                      appearance="button"
+                      icon="link"
+                      label={t("dashboardTools.links.menu")}
+                      text={t("dashboardTools.links.menu")}
+                      entries={linkEntries}
+                    />
+                  </div>
                 )}
                 {/* Alone too, a panel may set variables (a node click) and explore. */}
                 <PanelHostContext value={host}>
@@ -2752,7 +2764,11 @@ function DashboardView({
                     viewSlots={
                       mode === "kiosk"
                         ? undefined
-                        : { heading: viewHeading, actions: viewActionsSlot }
+                        : {
+                            heading: viewHeading,
+                            actions: viewActionsSlot,
+                            framed: !wideLayout,
+                          }
                     }
                     query={{
                       orgId,
@@ -2852,9 +2868,10 @@ function DashboardView({
             <SaveBar
               always
               saved
-              changes={
-                dirty ? changedParts(t, dashboard.model, draft, movingTo !== undefined) : NO_CHANGES
-              }
+              changes={[
+                ...(dirty ? changedParts(t, dashboard.model, draft, movingTo !== undefined) : []),
+                ...changedDefaults(t, rangeChanged, valuesChanged),
+              ]}
               saveDisabled={!(dirty || rangeChanged || valuesChanged)}
               onSave={toolbarActions.save}
               onDiscard={toolbarActions.leaveEdit}

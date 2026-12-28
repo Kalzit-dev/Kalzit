@@ -139,3 +139,64 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
     };
   }, [toolbarRef, wide]);
 }
+
+/**
+ * The steps of a phone's row (toolbar.css), each on top of the one before: 1 the range's shorter
+ * name, 2 no clock, 3 no text beside refresh (its name and the "…" sheet still say what runs),
+ * 4 the range in two small lines.
+ */
+const PHONE_FOLDS = 4;
+
+/** Whether the time range's text is wider than the room its button leaves it. */
+function rangeCut(label: Element): boolean {
+  const room = widthOf(label);
+  return Array.from(label.children).some((text) => widthOf(text) > room + 0.05);
+}
+
+/**
+ * Keeps the time range whole in a phone's row, whatever stands beside it: takes the first step of
+ * PHONE_FOLDS at which its text has room. The range's button always fills the room the others
+ * leave, so the steps never move the row.
+ */
+export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: boolean): void {
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!phone || toolbar === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    let frame = 0;
+    const layOut = () => {
+      const label = toolbar.querySelector(".time-picker__label");
+      delete toolbar.dataset.fold;
+      for (let fold = 1; fold <= PHONE_FOLDS && label !== null && rangeCut(label); fold += 1) {
+        toolbar.dataset.fold = String(fold);
+      }
+    };
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(layOut);
+    };
+    // The row's width, and its buttons' (a font that arrives late changes theirs).
+    const sizes = new ResizeObserver(later);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(toolbar);
+      for (const button of toolbar.querySelectorAll("button")) sizes.observe(button);
+    };
+    watch();
+    layOut();
+    // Another range, another count beside "Filter", a refresh that runs: laid out before the
+    // row is drawn again.
+    const texts = new MutationObserver(() => {
+      watch();
+      layOut();
+    });
+    texts.observe(toolbar, { childList: true, subtree: true, characterData: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      texts.disconnect();
+      delete toolbar.dataset.fold;
+    };
+  }, [toolbarRef, phone]);
+}

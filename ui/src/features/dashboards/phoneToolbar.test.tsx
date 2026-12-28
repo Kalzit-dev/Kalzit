@@ -141,6 +141,65 @@ describe("the dashboard toolbar on a phone", () => {
     expect(await within(menu).findByRole("menuitem", { name: "Other" })).toBeTruthy();
   });
 
+  it("keeps the links in TV mode and for a panel shown alone", async () => {
+    setup("viewer", {
+      variables,
+      links: [{ type: "url", title: "Runbook", url: "https://example.com/run" }],
+    });
+    const tv = renderApp("/dashboards/d-main?kiosk=tv");
+    await screen.findByRole("heading", { level: 1, name: "Main" });
+    const menu = await openMore(tv.user);
+    expect(within(menu).getByRole("menuitem", { name: "Refresh" })).toBeTruthy();
+    expect(within(menu).getByRole("menuitem", { name: "Runbook" })).toBeTruthy();
+    tv.view.unmount();
+
+    const alone = renderApp("/dashboards/d-main?viewPanel=p1");
+    await screen.findByRole("heading", { level: 1, name: "Orders" });
+    expect(screen.getByRole("button", { name: "Filter (2)" })).toBeTruthy();
+    await alone.user.click(screen.getByRole("button", { name: "Links" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Links" })).getByRole("menuitem", {
+        name: "Runbook",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("opens a sheet in groups, whose entries the arrow keys and Tab reach", async () => {
+    setup("editor");
+    const { user } = await open();
+    const menu = await openMore(user);
+    const sheet = screen.getByRole("dialog", { name: "More" });
+    expect(sheet.contains(menu)).toBe(true);
+    expect(within(menu).getAllByRole("group").map((group) => group.firstChild?.textContent)).toEqual(
+      ["Time range", "View", "Share and export", "Dashboard"],
+    );
+    // The most used first, outside any group, and the first one has the focus.
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.slice(0, 2).map((item) => item.textContent)).toEqual(["Edit", "Share"]);
+    expect(document.activeElement).toBe(items[0]);
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(items.at(-1));
+    await user.tab();
+    expect(document.activeElement).toBe(within(sheet).getByRole("button", { name: "Close" }));
+    await user.tab();
+    expect(document.activeElement).toBe(items[0]);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" }));
+  });
+
+  it("applies a text typed in the sheet when it closes from the keyboard", async () => {
+    const server = setup("viewer", { variables });
+    const { user } = await open();
+    await user.click(screen.getByRole("button", { name: "Filter (2)" }));
+    await user.type(screen.getByRole("textbox", { name: "Search text" }), "late");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      const call = server.calls.filter((c) => c.path.includes("/panels/")).at(-1);
+      expect(call?.body).toMatchObject({ variables: { text: "late" } });
+    });
+  });
+
   it("stars the dashboard from the menu", async () => {
     setup("viewer");
     const { user } = await open();
@@ -166,6 +225,25 @@ describe("the dashboard toolbar on a phone", () => {
     expect(
       screen.getByRole("button", { name: "Refresh, Refresh automatically: Every minute" }),
     ).toBeTruthy();
+  });
+
+  it("names a changed time range and changed values in the bar that saves them", async () => {
+    setup("editor", { variables });
+    const { user } = await open();
+    await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Edit" }));
+    const bar = await screen.findByRole("region", { name: "Save" });
+    expect(within(bar).getByText("No unsaved changes.")).toBeTruthy();
+    await user.click(
+      within(await openMore(user)).getByRole("menuitem", { name: "Move the time range back" }),
+    );
+    expect(within(bar).getByText("1 unsaved change: Time range.")).toBeTruthy();
+    expect(within(bar).getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(
+      false,
+    );
+    await user.click(screen.getByRole("button", { name: "Filter (2)" }));
+    await pickOption(user, screen.getByRole("combobox", { name: "Environment" }), "test");
+    await user.keyboard("{Escape}");
+    expect(within(bar).getByText("2 unsaved changes: Time range, Variable values.")).toBeTruthy();
   });
 
   it("edits from the menu, with Save and Discard in the bar and no badge beside the title", async () => {

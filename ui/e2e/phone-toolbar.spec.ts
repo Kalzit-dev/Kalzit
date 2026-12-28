@@ -54,11 +54,53 @@ async function dashboard(model: Record<string, unknown>): Promise<string> {
   return id;
 }
 
+/** The time range's text has its room: no word cut, no line below the button's edge. */
+async function expectRangeWhole(page: Page): Promise<void> {
+  const cut = () =>
+    page.locator(".time-picker__label").evaluate((label) => {
+      const room = label.getBoundingClientRect();
+      const button = label.closest("button")?.getBoundingClientRect() ?? room;
+      const text = document.createRange();
+      const shown = [label, ...label.children].filter(
+        (one) => one.children.length === 0 && one.getClientRects().length > 0,
+      );
+      return shown
+        .map((one) => {
+          text.selectNodeContents(one);
+          return text.getBoundingClientRect();
+        })
+        .filter(
+          (box) =>
+            box.width === 0 ||
+            box.width > room.width + 0.5 ||
+            box.top < button.top ||
+            box.bottom > button.bottom,
+        ).length;
+    });
+  await expect.poll(cut, { message: "the time range is cut" }).toBe(0);
+}
+
 const filterName = (count: number, language: Language) =>
   t("common.filter.count", { count }, language);
 
-/** Everything in the toolbar stands on one line, inside the window. */
+/**
+ * Everything in the toolbar stands on one line, inside the window, and looks like one kind of
+ * control: the same frame, corners and height, no corner cut; and the time range is whole.
+ */
 async function expectOneRow(page: Page): Promise<void> {
+  const looks = await page.locator(".dash-toolbar__tools button").evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const style = getComputedStyle(button);
+      return [
+        style.borderRadius,
+        style.borderWidth,
+        style.borderColor,
+        Math.round(button.getBoundingClientRect().height),
+      ].join(" / ");
+    }),
+  );
+  expect(new Set(looks).size, looks.join("; ")).toBe(1);
+  await expectRangeWhole(page);
   const boxes = await page
     .locator(".dash-toolbar button")
     .evaluateAll((buttons) =>
@@ -200,6 +242,108 @@ for (const viewport of PHONES) {
   }
 }
 
+for (const language of ["en", "de"] as const) {
+  test.describe(language, () => {
+    test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+    test(`every time range stands whole at 360 px beside a two-digit count in ${language}`, async ({
+      page,
+      world,
+    }) => {
+      const id = await dashboard({
+        ...regionDashboard(unique("Bestellungen"), world.sourceId),
+        variables: manyVariables(world.sourceId),
+        refreshSeconds: 1800,
+        refreshIntervals: [1800],
+      });
+      await page.setViewportSize(PHONES[0]);
+      await signInOwner(page, language);
+      const ranges = [
+        ["now-6h", "now"],
+        ["now-15m", "now"],
+        ["now-90d", "now"],
+        ["now/fQ", "now"],
+        ["now-1fQ/fQ", "now-1fQ/fQ"],
+        ["now-2d/d", "now-2d/d"],
+        ["now-36h", "now-12h"],
+        ["2026-10-20T08:00:00.000Z", "2026-12-21T22:30:00.000Z"],
+      ] as const;
+      for (const [from, to] of ranges) {
+        const range = new URLSearchParams({ from, to });
+        await page.goto(`/dashboards/${id}?${range.toString()}`);
+        await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: filterName(10, language), exact: true }),
+        ).toBeVisible();
+        await test.step(`${from} to ${to}`, () => expectOneRow(page));
+      }
+    });
+
+    test(`"…" is a sheet that stands whole at 360 x 640 in ${language}`, async ({
+      page,
+      world,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await signInOwner(page, language);
+      await page.goto(`/dashboards/${world.dashboardId}`);
+      await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+      const more = page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true });
+      await more.click();
+      const sheet = page.getByRole("dialog", { name: t("toolbar.more", {}, language) });
+      await expect(sheet).toBeVisible();
+      const box = await sheet.boundingBox();
+      expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+      expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(640);
+      expect(box?.width).toBe(360);
+      for (const key of ["toolbar.time.controls", "toolbar.view", "toolbar.share"] as const) {
+        await expect(sheet.getByRole("group", { name: t(key, {}, language) })).toHaveCount(1);
+      }
+      await expectPhoneClean(page, 360);
+
+      // The first entry is there at once, the last one a key away.
+      const items = sheet.locator('[role^="menuitem"]');
+      await expect(items.first()).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("End");
+      await expect(items.last()).toBeFocused();
+      await expect(items.last()).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Tab");
+      await expect(
+        sheet.getByRole("button", { name: t("common.dialog.close", {}, language), exact: true }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(items.first()).toBeFocused();
+      await page.goBack();
+      await expect(sheet).toHaveCount(0);
+      await expect(more).toBeFocused();
+      await expect(page).toHaveURL(new RegExp(`/dashboards/${world.dashboardId}`));
+    });
+  });
+}
+
+test("the dashboard's links are reachable in TV mode and for a panel shown alone", async ({
+  page,
+  world,
+}) => {
+  const id = await dashboard({
+    ...regionDashboard(unique("Bestellungen"), world.sourceId),
+    links: [{ type: "url", title: "Betriebshandbuch der Bestellannahme", url: "/explore" }],
+  });
+  await page.setViewportSize(PHONES[0]);
+  await signInOwner(page);
+  const link = page.getByRole("menuitem", { name: "Betriebshandbuch der Bestellannahme" });
+
+  await page.goto(`/dashboards/${id}?kiosk=tv`);
+  await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
+  await page.getByRole("button", { name: t("toolbar.more"), exact: true }).click();
+  await expect(link).toHaveAttribute("href", /\/explore$/);
+
+  await page.goto(`/dashboards/${id}?viewPanel=p1`);
+  await expectOneRow(page);
+  await page.getByRole("button", { name: t("dashboardTools.links.menu"), exact: true }).click();
+  await expect(link).toHaveAttribute("href", /\/explore$/);
+  await expectPhoneClean(page, PHONES[0].width);
+});
+
 test("everything in the row, the sheets and the menu works from the keyboard", async ({
   page,
   world,
@@ -268,8 +412,6 @@ test("a viewer without variables, TV mode and a panel alone keep their ways", as
   await page.goto(`/dashboards/${world.dashboardId}?kiosk=tv`);
   await expect(page.getByRole("button", { name: filterName(1, "en"), exact: true })).toBeVisible();
   await expectOneRow(page);
-  const range = page.locator(".time-picker__label");
-  expect(await range.evaluate((text) => text.scrollWidth - text.clientWidth)).toBe(0);
   await more.click();
   const again = page.waitForRequest((request) => request.url().includes("/panels/"));
   await menu.getByRole("menuitem", { name: t("dashboards.refresh"), exact: true }).click();

@@ -46,6 +46,8 @@ interface RefreshControlProps {
    * `AutoRefreshSheet`.
    */
   compact?: boolean;
+  /** The lone button with the frame of the secondary buttons beside it (a phone's row). */
+  framed?: boolean;
   /** While the queries run: the icon turns (aria-busy). */
   busy?: boolean;
 }
@@ -62,6 +64,7 @@ export function RefreshControl({
   live = "off",
   onLive,
   compact = false,
+  framed = false,
   busy = false,
 }: RefreshControlProps) {
   const { t } = useI18n();
@@ -99,36 +102,44 @@ export function RefreshControl({
       );
     }
   }
-  return (
+  const alone = entries.length === 0;
+  const word = compact ? undefined : (
+    <span className="dash-toolbar__text">{t("dashboards.refresh")}</span>
+  );
+  const button = (
+    <IconButton
+      icon="refresh"
+      framed={framed}
+      label={
+        // Without the menu beside it the button itself says what runs on its own.
+        alone && running !== null
+          ? `${t("dashboards.refresh")}, ${running.label}`
+          : t("dashboards.refresh")
+      }
+      text={
+        word ??
+        (alone && running !== null ? (
+          <span className="dash-toolbar__running">{running.text}</span>
+        ) : undefined)
+      }
+      aria-busy={busy || undefined}
+      onClick={onRefresh}
+    />
+  );
+  // One button is no split control: it has its own frame and corners.
+  return alone ? (
+    button
+  ) : (
     // biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields
     <div className="split-control" role="group" aria-label={t("dashboards.refresh")}>
-      <IconButton
-        icon="refresh"
-        label={
-          // Without the menu beside it the button itself says what runs on its own.
-          entries.length === 0 && running !== null
-            ? `${t("dashboards.refresh")}, ${running.label}`
-            : t("dashboards.refresh")
-        }
-        text={
-          !compact ? (
-            <span className="dash-toolbar__text">{t("dashboards.refresh")}</span>
-          ) : entries.length === 0 ? (
-            running?.text
-          ) : undefined
-        }
-        aria-busy={busy || undefined}
-        onClick={onRefresh}
+      {button}
+      <ToolbarMenu
+        icon="chevronDown"
+        label={running?.label ?? t("dashboards.refresh.auto")}
+        text={running?.text}
+        className="split-control__menu"
+        entries={entries}
       />
-      {entries.length === 0 ? null : (
-        <ToolbarMenu
-          icon="chevronDown"
-          label={running?.label ?? t("dashboards.refresh.auto")}
-          text={running?.text}
-          className="split-control__menu"
-          entries={entries}
-        />
-      )}
     </div>
   );
 }

@@ -326,6 +326,7 @@
   "dashboards.variables.type.interval": "Time intervals",
   "dashboards.variables.type.constant": "Constant",
   "dashboards.variables.values": "Values",
+  "dashboards.variables.current": "Variable values",
   "dashboards.variables.valuesHint": "Separate values with commas.",
   "dashboards.variables.intervalHint": "Intervals such as 1m, 10m, 1h or 1d, separated by commas.",
   "dashboards.variables.queryHint": "The first column of the result becomes the list of values. Save the dashboard to use a changed query.",

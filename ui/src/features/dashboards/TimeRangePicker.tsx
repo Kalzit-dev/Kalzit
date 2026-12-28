@@ -6,7 +6,7 @@ import { useI18n } from "../../i18n/i18n";
 import { useTimeSettings } from "../../lib/timeSettings";
 import type { RangePopover } from "./RangePopover";
 import { useRangeClipboard } from "./rangeClipboard";
-import { rangeLabel, zoneOffset } from "./rangeLabel";
+import { rangeLabel, shortRangeLabel, zoneOffset } from "./rangeLabel";
 import { rememberRange } from "./recentRanges";
 import { shiftRange, type TextRange, zoomOutRange } from "./timeRange";
 import { type TimeShortcut, useTimeShortcuts } from "./timeShortcuts";
@@ -77,8 +77,11 @@ interface TimeRangePickerProps {
    * analysis' toolbar): where the row wraps, its frame starts on the text's edge above it.
    */
   framed?: boolean;
-  /** Without the chevron the range's words have its room (a phone's row, board MobileNav). */
-  chevron?: boolean;
+  /**
+   * In a phone's row (board MobileNav): without the chevron, and with a shorter text that the row
+   * shows where the whole one has no room (toolbarFold.ts).
+   */
+  phoneRow?: boolean;
 }
 
 /**
@@ -95,14 +98,15 @@ export function TimeRangePicker({
   showZone = false,
   nowDelay,
   framed = false,
-  chevron = true,
+  phoneRow = false,
 }: TimeRangePickerProps) {
-  const { dateLocale, t, timeZone } = useI18n();
+  const { dateLocale, language, t, timeZone } = useI18n();
   const [open, setOpen] = useState(false);
   const Popover = usePopover(open);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const label = rangeLabel(t, dateLocale, value, timeZone);
+  const short = phoneRow ? shortRangeLabel(t, language, value) : undefined;
   const zone = showZone ? zoneOffset(dateLocale, timeZone) : "";
   // The name holds what the button shows, the zone included.
   const shown = zone === "" ? label : `${label} ${zone}`;
@@ -126,14 +130,15 @@ export function TimeRangePicker({
           aria-label={accessible}
           onClick={() => setOpen((o) => !o)}
         >
-          <Icon name="clock" />
+          <Icon name="clock" className="time-picker__clock" />
           <span className="time-picker__label truncate" title={label}>
-            {label}
+            <span className={short === undefined ? undefined : "time-picker__whole"}>{label}</span>
+            {short === undefined ? null : <span className="time-picker__short">{short}</span>}
           </span>
           {/* A space, so the text reads as the name does: "Last 6 hours GMT+2". */}
           {zone === "" ? null : " "}
           {zone === "" ? null : <span className="time-picker__zone-tag">{zone}</span>}
-          {chevron ? <Icon name="chevronDown" className="time-picker__chevron" /> : null}
+          {phoneRow ? null : <Icon name="chevronDown" className="time-picker__chevron" />}
         </button>
       </WithTooltip>
       {open && Popover !== null ? (
@@ -259,7 +264,7 @@ export function TimeControls({
         dashboardZone={dashboardZone}
         nowDelay={nowDelay}
         framed={framed}
-        chevron={!framed}
+        phoneRow={framed}
       />
     );
   }

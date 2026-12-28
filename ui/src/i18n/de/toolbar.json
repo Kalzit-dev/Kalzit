@@ -1,5 +1,6 @@
 {
   "toolbar.more": "Mehr",
+  "toolbar.sheet.dashboard": "Dashboard",
   "toolbar.add": "Hinzufügen",
   "toolbar.add.search": "Was möchtest du hinzufügen?",
   "toolbar.add.noMatch": "Nichts passt.",
@@ -94,6 +95,8 @@
   "toolbar.range.thisFiscalYear": "Dieses Geschäftsjahr",
   "toolbar.range.thisFiscalYearSoFar": "Dieses Geschäftsjahr bis jetzt",
   "toolbar.range.previousFiscalYear": "Voriges Geschäftsjahr",
+  "toolbar.range.short.fiscalQuarterSoFar": "Geschäftsquartal bis jetzt",
+  "toolbar.range.short.fiscalYearSoFar": "Geschäftsjahr bis jetzt",
   "toolbar.settings.time": "Zeitoptionen",
   "toolbar.settings.timeZone": "Zeitzone",
   "toolbar.settings.timeZoneViewer": "Je nach Betrachter",

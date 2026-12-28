@@ -3,6 +3,17 @@ import { diffModels } from "./diff";
 import type { DashboardModel } from "./model";
 
 /**
+ * What on screen would become the dashboard's default on save, by name: the time range and the
+ * variables' values. Changing them alone changes nothing in the draft.
+ */
+export function changedDefaults(t: Translate, range: boolean, values: boolean): string[] {
+  return [
+    ...(range ? [t("dashboards.time.title")] : []),
+    ...(values ? [t("dashboards.variables.current")] : []),
+  ];
+}
+
+/**
  * What of the dashboard is changed, by name, for the bar that saves it on a phone: the panels by
  * their titles, everything else (title, time range, variables, rows, the folder) as its settings.
  */

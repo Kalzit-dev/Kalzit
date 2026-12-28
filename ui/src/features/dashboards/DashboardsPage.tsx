@@ -493,6 +493,7 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
                     <ToolbarMenu
                       label={t("dashboards.folders.menu")}
                       icon="more"
+                      framed
                       entries={createEntries}
                     />
                   ))}
@@ -937,14 +938,14 @@ function DashboardList({
                     {/* Optional: a dashboard outside any folder leaves no empty line on a phone. */}
                     <td
                       {...STACK_ROLES.cell}
-                      className="data-table__muted data-table__optional"
+                      className="data-table__muted data-table__optional dashboard-row__folder"
                       data-label={t("dashboards.column.folder")}
                     >
                       {folderPath(folders, item.folderId)}
                     </td>
                     <td
                       {...STACK_ROLES.cell}
-                      className="data-table__optional"
+                      className="data-table__optional dashboard-row__tags"
                       data-label={t("dashboards.column.tags")}
                     >
                       {(item.tags ?? []).length === 0 ? null : (
@@ -1357,7 +1358,12 @@ function FolderActions({
     return (
       <>
         {entries.length === 0 ? null : (
-          <ToolbarMenu label={t("dashboards.folders.menu")} icon="more" entries={entries} />
+          <ToolbarMenu
+            framed
+            label={t("dashboards.folders.menu")}
+            icon="more"
+            entries={entries}
+          />
         )}
         <div className="dashboards-phone-bar__failed">{failed}</div>
         {dialogs}

@@ -154,7 +154,13 @@ export function FilterSheet({
         edge="bottom"
         title={t("common.filter.title")}
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          // Back and Escape leave a text field without a blur, and the filters apply on it.
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+          setOpen(false);
+        }}
       >
         {/* The focus starts on the group, not in a search field, whose on-screen keyboard would
             cover the other filters. */}

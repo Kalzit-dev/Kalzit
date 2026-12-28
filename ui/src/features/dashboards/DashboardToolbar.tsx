@@ -2,6 +2,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
+import { MenuSheet } from "../../components/MenuSheet";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import type { DashboardStar } from "../../shell/StarButton";
@@ -12,7 +13,7 @@ import { WIDE_QUERY } from "../../styles/breakpoints";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
-import { useToolbarFold } from "./toolbarFold";
+import { usePhoneFold, useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
 
 /** What the toolbar can start; the page decides what each does. */
@@ -174,6 +175,7 @@ export function DashboardToolbar({
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
   const wide = useWideLayout();
   useToolbarFold(toolbarRef, wide);
+  usePhoneFold(toolbarRef, !wide);
   const tv = mode === "tv";
   // A phone's row; a panel shown alone keeps a row of its own there (board Panels, frame 7).
   const phoneRow = !wide && panelView === undefined;
@@ -261,28 +263,26 @@ export function DashboardToolbar({
     },
   ];
 
-  const more: ToolbarMenuEntry[] = [];
+  // The first entries of a phone's sheet: what is done most, and what the row has no room for.
+  const first: ToolbarMenuEntry[] = [];
   if (!wide) {
-    // Edit and Add, sharing, the star, the range's steps, "View": a phone's row has no room.
     if (editing) {
-      more.push(
-        {
-          key: "leave",
-          label: t("dashboards.doneEditing"),
-          onSelect: actions.leaveEdit,
-        },
-        { key: "leave-sep", kind: "separator" },
-        { key: "add-heading", kind: "heading", label: t("toolbar.add") },
+      first.push(
         { key: "panel", label: t("dashboards.addPanel"), icon: "plus", onSelect: actions.addPanel },
         { key: "row", label: t("dashboardTools.rows.add"), onSelect: actions.addRow },
         { key: "library", label: t("libraryPanels.add"), onSelect: actions.addLibraryPanel },
-        { key: "add-sep", kind: "separator" },
+        { key: "leave", label: t("dashboards.doneEditing"), onSelect: actions.leaveEdit },
       );
     } else if (can.edit) {
-      more.push({ key: "edit", label: t("dashboards.edit"), icon: "edit", onSelect: actions.edit });
+      first.push({
+        key: "edit",
+        label: t("dashboards.edit"),
+        icon: "edit",
+        onSelect: actions.edit,
+      });
     } else if (lockedReason !== undefined) {
       // Managed by files: Edit stays in its place, locked, and says why.
-      more.push({
+      first.push({
         key: "edit",
         label: t("dashboards.edit"),
         description: lockedReason,
@@ -291,14 +291,14 @@ export function DashboardToolbar({
         onSelect: () => undefined,
       });
     }
-    more.push({
+    first.push({
       key: "share",
       label: t("toolbar.shareButton"),
       icon: "share",
       onSelect: actions.share,
     });
     if (star !== undefined) {
-      more.push({
+      first.push({
         key: "star",
         kind: "checkbox",
         label: t("shell.start.starToggle"),
@@ -307,21 +307,9 @@ export function DashboardToolbar({
         onSelect: star.toggle,
       });
     }
-    more.push(...shareEntries, { key: "share-sep", kind: "separator" }, ...phoneTime, {
-      key: "time-sep",
-      kind: "separator",
-    });
-    if (links.length > 0) {
-      more.push(...links, { key: "links-sep", kind: "separator" });
-    }
-    if (viewEntries.length > 0) {
-      more.push(
-        { key: "view-heading", kind: "heading", label: t("toolbar.view") },
-        ...viewEntries.filter((entry) => entry.key !== "show-heading"),
-        { key: "view-sep", kind: "separator" },
-      );
-    }
   }
+
+  const more: ToolbarMenuEntry[] = [];
   // While editing on a wide screen the settings are a button of their own, as on the board.
   if (can.edit && !(editing && wide)) {
     more.push({
@@ -332,28 +320,32 @@ export function DashboardToolbar({
     });
   }
   // Kiosk and TV are in "View"; while editing there is no "View", so they stay here.
-  if (view === undefined) {
-    more.push(
-      {
-        key: "kiosk",
-        label: t("dashboardTools.view.kiosk"),
-        icon: "expand",
-        onSelect: actions.kiosk,
-      },
-      { key: "tv", label: t("dashboardTools.view.tv"), icon: "screen", onSelect: actions.tv },
-    );
-  }
+  const editingView: ToolbarMenuEntry[] =
+    view !== undefined
+      ? []
+      : [
+          {
+            key: "kiosk",
+            label: t("dashboardTools.view.kiosk"),
+            icon: "expand",
+            onSelect: actions.kiosk,
+          },
+          { key: "tv", label: t("dashboardTools.view.tv"), icon: "screen", onSelect: actions.tv },
+        ];
   if (editing && snap !== undefined) {
-    more.push(
-      {
-        key: "snap",
-        kind: "checkbox",
-        label: t("toolbar.snap"),
-        checked: snap.on,
-        onSelect: snap.onToggle,
-      },
-      { key: "snap-sep", kind: "separator" },
-    );
+    editingView.push({
+      key: "snap",
+      kind: "checkbox",
+      label: t("toolbar.snap"),
+      checked: snap.on,
+      onSelect: snap.onToggle,
+    });
+  }
+  if (wide) {
+    more.push(...editingView);
+    if (editing && snap !== undefined) {
+      more.push({ key: "snap-sep", kind: "separator" });
+    }
   }
   more.push(
     { key: "history", label: t("dashboards.versions"), icon: "history", onSelect: actions.history },
@@ -430,11 +422,40 @@ export function DashboardToolbar({
     onSelect: onRefresh,
   };
 
-  const tvExit = tv ? (
+  // A phone's "…": a sheet in groups with their headings, the most used first (phone audit D4).
+  const group = (
+    key: string,
+    label: string,
+    entries: readonly ToolbarMenuEntry[],
+  ): ToolbarMenuEntry[] => (entries.length === 0 ? [] : [{ kind: "group", key, label, entries }]);
+  const sheet = (): ToolbarMenuEntry[] => [
+    ...(tv ? [refreshNow] : first),
+    ...group("links", t("dashboardTools.links.title"), links),
+    ...group("time", t("toolbar.time.controls"), phoneTime),
+    ...(tv
+      ? []
+      : [
+          ...group("view", t("toolbar.view"), [
+            ...viewEntries.filter((entry) => entry.kind !== "heading" && entry.kind !== "separator"),
+            ...editingView,
+          ]),
+          ...group("copy", t("toolbar.share"), shareEntries),
+          ...group("dashboard", t("toolbar.sheet.dashboard"), more),
+        ]),
+  ];
+
+  const tvExit = !tv ? null : !wide ? (
+    <IconButton
+      framed
+      icon="close"
+      label={t("dashboardTools.view.exit")}
+      onClick={actions.exitMode}
+    />
+  ) : (
     <button type="button" className="button button--secondary" onClick={actions.exitMode}>
       {t("dashboardTools.view.exit")}
     </button>
-  ) : null;
+  );
 
   const className = [
     "dash-toolbar",
@@ -472,20 +493,11 @@ export function DashboardToolbar({
               seconds={refreshSeconds}
               live={live}
               compact
+              framed
             />
           )}
-          <ToolbarMenu
-            label={t("toolbar.more")}
-            icon="more"
-            entries={tv ? [refreshNow, ...phoneTime] : more}
-          />
-          {tv ? (
-            <IconButton
-              icon="close"
-              label={t("dashboardTools.view.exit")}
-              onClick={actions.exitMode}
-            />
-          ) : null}
+          <MenuSheet label={t("toolbar.more")} icon="more" entries={sheet()} />
+          {tvExit}
         </div>
         {rangeError === undefined ? null : <FieldError announce={false}>{rangeError}</FieldError>}
         {controls}
@@ -526,11 +538,12 @@ export function DashboardToolbar({
           shortcuts={shortcuts}
           // On a phone the single view's row keeps only the range button (board Panels, 7).
           compact={panelView !== undefined && !wide}
+          framed={!wide}
         />
         {panelView !== undefined && !wide ? (
           // On a phone the single view's row keeps the refresh icon only; the automatic refresh
           // and live updates are chosen on the dashboard and keep running here.
-          <RefreshControl onRefresh={onRefresh} busy={refreshing} compact />
+          <RefreshControl onRefresh={onRefresh} busy={refreshing} compact framed />
         ) : (
           <RefreshControl
             onRefresh={onRefresh}

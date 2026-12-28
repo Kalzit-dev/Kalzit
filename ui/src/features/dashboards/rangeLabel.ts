@@ -37,6 +37,42 @@ export function rangeLabel(
   return `${endLabel(range.from, dateLocale, zone)} – ${endLabel(range.to, dateLocale, zone)}`;
 }
 
+const UNITS: Readonly<Record<string, string>> = {
+  s: "second",
+  m: "minute",
+  h: "hour",
+  d: "day",
+  w: "week",
+  M: "month",
+  y: "year",
+};
+
+/**
+ * A shorter name for a button too narrow for the whole one, kept in the words of the whole one
+ * where it can be: the last so much time by its length alone ("6 Stunden" for "Letzte 6 Stunden"),
+ * the fiscal ranges without their first word. Undefined where there is none.
+ */
+export function shortRangeLabel(
+  t: Translate,
+  language: string,
+  range: TextRange,
+): string | undefined {
+  const preset = presetOf(range)?.label;
+  if (preset === "toolbar.range.thisFiscalQuarterSoFar") {
+    return t("toolbar.range.short.fiscalQuarterSoFar");
+  }
+  if (preset === "toolbar.range.thisFiscalYearSoFar") {
+    return t("toolbar.range.short.fiscalYearSoFar");
+  }
+  const last = /^now-(\d+)([smhdwMy])$/.exec(range.from.trim());
+  const unit = UNITS[last?.[2] ?? ""];
+  return unit === undefined || range.to.trim() !== "now"
+    ? undefined
+    : new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "long" }).format(
+        Number(last?.[1]),
+      );
+}
+
 /** The zone's offset from UTC now, as the browser writes it: "GMT+2". */
 export function zoneOffset(dateLocale: DateLocale, zone: string | null): string {
   return (

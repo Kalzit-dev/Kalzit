@@ -27,6 +27,7 @@ import {
   ListToolbarEnd,
 } from "../components/ListToolbar";
 import { Menu, MenuEntries, type MenuEntry } from "../components/Menu";
+import { MenuSheet } from "../components/MenuSheet";
 import { Notice } from "../components/Notice";
 import { Pagination } from "../components/Pagination";
 import { Popover } from "../components/Popover";
@@ -358,6 +359,9 @@ function Menus() {
           appearance="button"
           entries={entries}
         />
+      </Case>
+      <Case name="MenuSheet (on a phone, for a long menu)">
+        <MenuSheet label={g("kitGallery.more")} icon="more" entries={entries} />
       </Case>
       <Case name="ContextMenu: right click the row">
         <List label={g("kitGallery.rowsWithAContext")}>

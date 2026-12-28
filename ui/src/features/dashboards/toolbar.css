@@ -101,6 +101,11 @@
     min-width: 0;
   }
 
+  /* The range's shorter name: only in a phone's row that has no room for the whole one. */
+  .time-picker__short {
+    display: none;
+  }
+
   .time-picker__zone-tag {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
@@ -149,9 +154,36 @@
       margin: 0;
     }
 
-    .dash-toolbar--phone .split-control,
-    .dash-toolbar--phone .menu-anchor {
-      flex: none;
+    /*
+     * What the range's text gives up, step by step, until it stands whole (usePhoneFold in
+     * toolbarFold.ts): "Letzte", the clock, the text beside refresh; then it takes two lines.
+     */
+    .dash-toolbar[data-fold] .time-picker__whole {
+      display: none;
+    }
+
+    .dash-toolbar[data-fold] .time-picker__short {
+      display: inline;
+    }
+
+    .dash-toolbar:is([data-fold="2"], [data-fold="3"], [data-fold="4"]) .time-picker__clock {
+      display: none;
+    }
+
+    .dash-toolbar:is([data-fold="3"], [data-fold="4"])
+      .icon-button__text:has(> .dash-toolbar__running) {
+      display: none;
+    }
+
+    .dash-toolbar[data-fold="4"] .time-picker__button {
+      padding-block: 0;
+    }
+
+    .dash-toolbar[data-fold="4"] .time-picker__label {
+      font-size: var(--font-size-xs);
+      line-height: var(--line-height-tight);
+      text-align: start;
+      white-space: normal;
     }
 
     .dash-toolbar--phone .tip-anchor:has(.time-picker__button) {

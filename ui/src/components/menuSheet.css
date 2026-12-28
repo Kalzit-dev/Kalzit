@@ -1,0 +1,13 @@
+/*
+ * A long menu as a sheet from below (MenuSheet.tsx): the kit's menu items (menu.css) in the
+ * drawer's body, in groups under their headings.
+ */
+@layer kit.composed {
+  .menu-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    /* Pulled out by the items' own padding, so their icons start on the title's edge. */
+    margin-inline: calc(var(--space-2) * -1);
+    font-size: var(--font-size-sm);
+  }
+}

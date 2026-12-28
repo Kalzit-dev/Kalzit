@@ -39,9 +39,10 @@ gespeichert, Schlagwörter, Anzahl der Panels, Zeitzone), **An Seitenleiste anhe
 Team und Sichtbarkeit, Speichern unter…, Bericht anlegen… (und die Berichte des Dashboards, sobald
 es welche gibt) und Löschen…; was du siehst, hängt von deinen Rechten ab. Auf dem Handy ist die
 Werkzeugzeile eine Zeile: der Zeitraum, **Filter** mit der Anzahl der Variablen, das sie von unten
-öffnet, Aktualisieren und Mehr. Mehr enthält dann auch Bearbeiten, Teilen, den Favoriten,
-**Automatisch aktualisieren**, die Schritte des Zeitraums, die Links des Dashboards und die
-Einträge von Ansicht.
+öffnet, Aktualisieren und Mehr. Wo die Zeile knapp ist, zeigt der Zeitraum seinen kürzeren Namen
+(„6 Stunden“). Auch Mehr öffnet sich von unten, in Gruppen: zuerst Bearbeiten, Teilen und der
+Favorit, dann die Links des Dashboards, der Zeitraum mit **Automatisch aktualisieren**, Ansicht,
+Teilen und Exportieren und das Dashboard selbst.
 
 Die Aktionen eines Panels liegen in einer Menüschaltfläche in seiner Titelleiste und erscheinen,
 wenn du auf das Panel zeigst oder es mit der Tastatur erreichst: seine Links, allein ansehen,
