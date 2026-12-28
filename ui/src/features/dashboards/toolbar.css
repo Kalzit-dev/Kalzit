@@ -166,7 +166,8 @@
 
     /*
      * What the range's text gives up, step by step, until it stands whole (usePhoneFold in
-     * toolbarFold.ts): "Letzte", the clock, the text beside refresh; then it takes two lines.
+     * toolbarFold.ts): "Letzte", the clock, the text beside refresh; then it takes two lines, and
+     * on the narrowest phones the refresh button's place.
      */
     .dash-toolbar[data-fold] .time-picker__whole {
       display: none;
@@ -176,27 +177,36 @@
       display: inline;
     }
 
-    .dash-toolbar:is([data-fold="2"], [data-fold="3"], [data-fold="4"]) .time-picker__clock {
+    .dash-toolbar[data-fold]:not([data-fold="1"]) .time-picker__clock {
       display: none;
     }
 
-    .dash-toolbar:is([data-fold="3"], [data-fold="4"]) .dash-toolbar__running {
+    .dash-toolbar[data-fold]:not([data-fold="1"], [data-fold="2"]) .dash-toolbar__running {
       display: none;
     }
 
     /* Without its text the button takes back the gap before it, so the icon stands in the middle. */
-    .dash-toolbar:is([data-fold="3"], [data-fold="4"])
+    .dash-toolbar[data-fold]:not([data-fold="1"], [data-fold="2"])
       .icon-button__text:has(> .dash-toolbar__running) {
       margin-inline-start: calc(var(--space-2) * -1);
     }
 
     /* The two lines take the button's padding too, so it stays as tall as the others. */
-    .dash-toolbar[data-fold="4"] .time-picker__label {
+    .dash-toolbar:is([data-fold="4"], [data-fold="5"]) .time-picker__label {
       margin-block: calc(var(--space-1) * -1);
       font-size: var(--font-size-xs);
       line-height: var(--line-height-tight);
       text-align: start;
       white-space: normal;
+    }
+
+    .dash-toolbar__refresh {
+      display: flex;
+      flex: none;
+    }
+
+    .dash-toolbar[data-fold="5"] .dash-toolbar__refresh {
+      display: none;
     }
 
     .dash-toolbar--phone .tip-anchor:has(.time-picker__button) {

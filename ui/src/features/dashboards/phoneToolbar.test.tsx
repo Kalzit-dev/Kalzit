@@ -122,6 +122,10 @@ describe("the dashboard toolbar on a phone", () => {
     expect(within(menu).queryByRole("menuitem", { name: "Edit" })).toBeNull();
     await user.click(within(menu).getByRole("menuitem", { name: "Move the time range back" }));
     expect(location().search).toMatchObject({ from: "now-12h", to: "now-6h" });
+    // The sheet stays for the next step, and its heading names the range.
+    await user.click(within(menu).getByRole("menuitem", { name: "Move the time range back" }));
+    expect(location().search).toMatchObject({ from: "now-18h", to: "now-12h" });
+    expect(within(menu).getByRole("group", { name: "Time range: now-18h – now-12h" })).toBeTruthy();
   });
 
   it("lists a tag's dashboards in the menu, and says when they could not be loaded", async () => {
@@ -180,7 +184,7 @@ describe("the dashboard toolbar on a phone", () => {
       within(menu)
         .getAllByRole("group")
         .map((group) => group.firstChild?.textContent),
-    ).toEqual(["Time range", "View", "Share and export", "Dashboard"]);
+    ).toEqual(["Time range: Last 6 hours", "View", "Share and export", "Dashboard"]);
     // The most used first, outside any group, and the first one has the focus.
     const items = within(menu).getAllByRole("menuitem");
     expect(items.slice(0, 2).map((item) => item.textContent)).toEqual(["Edit", "Share"]);
@@ -244,6 +248,7 @@ describe("the dashboard toolbar on a phone", () => {
     await user.click(
       within(await openMore(user)).getByRole("menuitem", { name: "Move the time range back" }),
     );
+    await user.keyboard("{Escape}");
     expect(within(bar).getByText("1 unsaved change: Time range.")).toBeTruthy();
     expect(within(bar).getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(
       false,
@@ -252,6 +257,50 @@ describe("the dashboard toolbar on a phone", () => {
     await pickOption(user, screen.getByRole("combobox", { name: "Environment" }), "test");
     await user.keyboard("{Escape}");
     expect(within(bar).getByText("2 unsaved changes: Time range, Variable values.")).toBeTruthy();
+  });
+
+  it("puts the time range and the values back on Discard, and stays in edit mode", async () => {
+    const server = setup("editor", { variables });
+    const { user, location } = await open();
+    await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Edit" }));
+    const bar = await screen.findByRole("region", { name: "Save" });
+    await user.click(
+      within(await openMore(user)).getByRole("menuitem", { name: "Move the time range back" }),
+    );
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter (2)" }));
+    await pickOption(user, screen.getByRole("combobox", { name: "Environment" }), "test");
+    await user.keyboard("{Escape}");
+    await user.click(within(bar).getByRole("button", { name: "Discard" }));
+    expect(screen.queryByRole("dialog", { name: /unsaved changes/ })).toBeNull();
+    await waitFor(() => expect(within(bar).getByText("No unsaved changes.")).toBeTruthy());
+    expect(location().search).not.toHaveProperty("from");
+    expect(screen.getByRole("button", { name: "Time range: Last 6 hours" })).toBeTruthy();
+    await waitFor(() => {
+      const call = server.calls.filter((c) => c.path.includes("/panels/")).at(-1);
+      expect(call?.body).toMatchObject({ variables: { env: "prod" } });
+    });
+  });
+
+  it("puts them back with the draft too, once the question is answered", async () => {
+    setup("editor", { variables });
+    const { user, location } = await open();
+    await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Edit" }));
+    const bar = await screen.findByRole("region", { name: "Save" });
+    await user.click(within(await openMore(user)).getByRole("menuitem", { name: "Add row" }));
+    await user.click(
+      within(await openMore(user)).getByRole("menuitem", { name: "Move the time range back" }),
+    );
+    await user.keyboard("{Escape}");
+    expect(within(bar).getByText("2 unsaved changes: Settings, Time range.")).toBeTruthy();
+    await user.click(within(bar).getByRole("button", { name: "Discard" }));
+    const question = await screen.findByRole("dialog", {
+      name: "Finish editing with unsaved changes?",
+    });
+    expect(location().search).toMatchObject({ from: "now-12h" });
+    await user.click(within(question).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Save" })).toBeNull());
+    expect(location().search).not.toHaveProperty("from");
   });
 
   it("edits from the menu, with Save and Discard in the bar and no badge beside the title", async () => {

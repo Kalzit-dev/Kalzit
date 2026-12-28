@@ -5,7 +5,8 @@
   and a control across the width. "..." opens from below as well and holds the rest in groups: Edit,
   Share and the favorite first, then the dashboard's links, the time range with the automatic
   refresh, View, export and the dashboard's own entries. The links are there in TV mode too, and
-  for a panel shown alone beside "Filter".
+  for a panel shown alone beside "Filter". The steps back and forward and the zoom leave the
+  sheet open, so several in a row take one tap each.
 - On phones the time range in the toolbar is always whole: where the row is tight it shows its
   shorter name ("6 hours").
 

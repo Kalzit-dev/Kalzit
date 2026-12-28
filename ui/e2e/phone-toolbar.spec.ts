@@ -4,7 +4,7 @@ import { type Language, t } from "./support/i18n";
 import { expectPhoneClean } from "./support/phoneClean";
 import { selectOption } from "./support/select";
 import { expect, signInOwner, test } from "./support/test";
-import { startEditing } from "./support/ui";
+import { dashboardSave, startEditing } from "./support/ui";
 
 /**
  * A dashboard on a phone (docs/quality/ui/mobile-2026-12, M-12 and D7; board MobileNav, frame 4):
@@ -303,6 +303,11 @@ for (const language of ["en", "de"] as const) {
       for (const key of ["toolbar.time.controls", "toolbar.view", "toolbar.share"] as const) {
         await expect(sheet.getByRole("group", { name: t(key, {}, language) })).toHaveCount(1);
       }
+      // A step leaves the sheet open for the next one; its heading names the new range.
+      const back = sheet.getByRole("menuitem", { name: t("toolbar.time.back", {}, language) });
+      await back.click();
+      await back.click();
+      await expect(sheet.getByText("now-18h – now-12h")).toBeVisible();
       await expectPhoneClean(page, 360);
 
       // The first entry is there at once, the last one a key away.
@@ -323,6 +328,93 @@ for (const language of ["en", "de"] as const) {
       await expect(page).toHaveURL(new RegExp(`/dashboards/${world.dashboardId}`));
     });
   });
+}
+
+/** Save stands whole in the window, and nothing lies over it. */
+async function expectSaveReachable(page: Page, language: Language): Promise<void> {
+  const save = dashboardSave(page, language);
+  await expect(save).toBeEnabled();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await save.click({ trial: true });
+}
+
+/** Two dates with their times: the longest name a range has. */
+const LONG_RANGE = "from=2026-10-20T08:00:00.000Z&to=2026-12-21T22:30:00.000Z";
+
+const SMALL_WINDOWS = [
+  { name: "320 px wide", width: 320, height: 568 },
+  { name: "a phone held sideways", width: 667, height: 375 },
+  { name: "a window shortened by the on-screen keyboard", width: 360, height: 380 },
+] as const;
+
+for (const { name, ...size } of SMALL_WINDOWS) {
+  for (const language of ["en", "de"] as const) {
+    test.describe(language, () => {
+      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+      test(`nothing is cut and Save is in reach: ${name}, in ${language}`, async ({
+        page,
+        world,
+      }) => {
+        const id = await dashboard({
+          ...regionDashboard(unique("Bestellungen"), world.sourceId),
+          variables: manyVariables(world.sourceId),
+        });
+        await page.setViewportSize(size);
+        await signInOwner(page, language);
+        await page.goto(`/dashboards/${id}?${LONG_RANGE}`);
+        await expect(page.getByRole("heading", { name: "Sales" })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: filterName(10, language), exact: true }),
+        ).toBeVisible();
+        await expectOneRow(page);
+        await expectPhoneClean(page, size.width);
+
+        // The range alone is something to save, so the bar has all its buttons.
+        await startEditing(page, language);
+        await expectOneRow(page);
+        await expectSaveReachable(page, language);
+        await expectPhoneClean(page, size.width);
+
+        const more = page.getByRole("button", {
+          name: t("toolbar.more", {}, language),
+          exact: true,
+        });
+        await more.click();
+        const menu = page.getByRole("dialog", { name: t("toolbar.more", {}, language) });
+        const items = menu.locator('[role^="menuitem"]');
+        await expect(items.first()).toBeInViewport({ ratio: 1 });
+        // Refresh has no button in the narrowest row; it is always in the sheet.
+        await expect(
+          menu.getByRole("menuitem", { name: t("dashboards.refresh", {}, language), exact: true }),
+        ).toHaveCount(1);
+        await expectPhoneClean(page, size.width);
+        await page.keyboard.press("End");
+        await expect(items.last()).toBeInViewport({ ratio: 1 });
+        await page.keyboard.press("Escape");
+
+        // The field someone types into stays in sight, and what was typed counts.
+        await page.getByRole("button", { name: filterName(10, language), exact: true }).click();
+        const sheet = page.getByRole("dialog", { name: t("common.filter.title", {}, language) });
+        const field = sheet.getByRole("textbox", { name: "Suchbegriff" });
+        await field.click();
+        await field.fill("Nord");
+        await expect(field).toBeInViewport({ ratio: 1 });
+        await expectPhoneClean(page, size.width);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        await expectSaveReachable(page, language);
+
+        // Discard puts the range and the value back and leaves nothing to save.
+        await page
+          .getByRole("button", { name: t("common.saveBar.discard", {}, language), exact: true })
+          .click();
+        await expect(page.getByText(t("common.saveBar.none", {}, language))).toBeVisible();
+        await expect(page).not.toHaveURL(/from=/);
+        await expectOneRow(page);
+      });
+    });
+  }
 }
 
 test("the dashboard's links are reachable in TV mode and for a panel shown alone", async ({

@@ -143,9 +143,9 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
 /**
  * The steps of a phone's row (toolbar.css), each on top of the one before: 1 the range's shorter
  * name, 2 no clock, 3 no text beside refresh (its name and the "…" sheet still say what runs),
- * 4 the range in two small lines.
+ * 4 the range in two small lines, 5 no refresh button (the narrowest phones; it is in "…" too).
  */
-const PHONE_FOLDS = 4;
+const PHONE_FOLDS = 5;
 
 /** Whether the time range's text is wider than the room its button leaves it. */
 function rangeCut(label: Element): boolean {
