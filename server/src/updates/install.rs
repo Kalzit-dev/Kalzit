@@ -1715,7 +1715,8 @@ mod tests {
         );
         for _ in 0..2 {
             let error = settle_restore(&database).unwrap_err().to_string();
-            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "`kalzit backup restore <file> --yes`"] {
+            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "`kalzit backup restore <file> --yes`"]
+            {
                 assert!(error.contains(part), "{part} is not in: {error}");
             }
             assert_eq!(left_over(dir.path()), before);
