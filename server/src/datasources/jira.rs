@@ -1071,10 +1071,9 @@ async fn series_issues(
     s: &Shared,
     jql: &str,
     fields: &[String],
-    plan: Result<&counts::Plan, Uncounted>,
+    mut plan: Result<&counts::Plan, Uncounted>,
     run: &Run<'_>,
 ) -> Result<Found, SourceError> {
-    let mut plan = plan;
     let max = MAX_SERIES_ISSUES;
     let size = page_size(fields);
     let (issues, more, total) = match s.api.deployment() {

@@ -57,12 +57,7 @@ fn date(ms: i64, tz: Tz) -> Option<String> {
 impl Plan {
     /// The counts for `from..=to` (milliseconds) in intervals that start at `times`, or why
     /// counting would not give what reading gives.
-    pub fn new(
-        (from, to): (i64, i64),
-        times: &[i64],
-        tz: Tz,
-        fields: Vec<&'static str>,
-    ) -> Result<Self, Uncounted> {
+    pub fn new((from, to): (i64, i64), times: &[i64], tz: Tz, fields: Vec<&'static str>) -> Result<Self, Uncounted> {
         if times.len() > MAX_COUNTS {
             return Err(Uncounted::Intervals);
         }
