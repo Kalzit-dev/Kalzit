@@ -593,8 +593,8 @@ export class FramedSigma extends Sigma {
   private filling = false;
   /** Set from the first of those edges until a drawing has given them their places. */
   private waiting = false;
-  /** Unset while Sigma's constructor runs, whose own refresh reads the graph the first time. */
-  private readonly built: boolean = true;
+  /** Set from the end of a drag of the picture until Sigma has asked for its redraw (dragEnds). */
+  private dragEnded = false;
 
   /**
    * Keeps every redraw asked for until `release`, which does them as one. Each redraw processes
@@ -654,12 +654,27 @@ export class FramedSigma extends Sigma {
   }
 
   /**
-   * Draws the next frame from what the renderer already knows of the graph, its labels anew. Sigma
-   * asks for a refresh without a request in one case only: when a drag of the picture ends, to
-   * bring back the edges and labels left out on the way. It processed every node and edge again
-   * for that, though none had changed. The canvas' own refreshes always name what they want.
+   * Called when the pointer is let go. After a drag of the picture Sigma asks, in a timer it has
+   * just set, for a refresh to bring back the edges and labels left out on the way; it processed
+   * every node and edge again for that, though none had changed. That one refresh is a drawing
+   * alone (drawAgain). It names no request, and neither do those that need everything processed:
+   * a restored WebGL context, whose buffers are empty, another graph, new glyphs, a layer's own.
+   * So only the first one until this timer, which runs right after Sigma's, is taken for it.
    */
+  dragEnds(): void {
+    const leftOut = this.getSetting("hideEdgesOnMove") || this.getSetting("hideLabelsOnMove");
+    if (this.getMouseCaptor().draggedEvents === 0 || !leftOut) return;
+    this.dragEnded = true;
+    setTimeout(() => {
+      this.dragEnded = false;
+    }, 0);
+  }
+
+  /** Draws the next frame from what the renderer already knows of the graph, its labels anew. */
   private drawAgain(): this {
+    // The next frame processes everything already, and until then no node can be drawn in place.
+    const { pendingProcess } = this as unknown as { pendingProcess?: string };
+    if (pendingProcess !== undefined && pendingProcess !== "none") return this.scheduleRender();
     const first = this.getGraph().findNode(() => true);
     return super.refresh({
       // One node, so that the labels are laid out again; without any they are left as they are.
@@ -671,7 +686,10 @@ export class FramedSigma extends Sigma {
 
   override refresh(...args: Parameters<Sigma["refresh"]>): this {
     if (this.quiet) return this;
-    if (this.built && args[0] === undefined) return this.drawAgain();
+    if (this.dragEnded && args[0] === undefined) {
+      this.dragEnded = false;
+      return this.drawAgain();
+    }
     if (this.held) {
       this.held.request = mergeRedraws(this.held.request, args[0] ?? {});
       return this;
@@ -815,6 +833,7 @@ export function createRenderer(
   });
   built = renderer;
   ignoreRendererStates(renderer);
+  renderer.getMouseCaptor().on("mouseup", () => renderer.dragEnds());
   // Badges of style rules, on a canvas of their own above the drawing (style/badges.ts).
   const removeBadges = installBadges(renderer, host, () => {
     const p = live.current.props;

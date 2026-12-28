@@ -17,6 +17,8 @@ A Chromium trace of the first drawing of 20,000 nodes and 60,000 edges: the page
 for 45.2 s. For 42.4 s of them (94 %) it waited for the graphics process
 (`CommandBufferProxyImpl::WaitForGetOffset`), which spent the same 42.4 s in the WebGL commands;
 the page's own scripts took 2.4 s (5 %). For a refreshed result it was 21.8 s of 24.7 s (88 %).
+The trace was recorded once, by a script that is not kept in the repository; the benchmark above
+does not print this split.
 
 So one drawing holds the page for as long as the graphics take, and the page is held once per
 drawing. What can be saved in the browser is the number of drawings, the renderers built and the
@@ -35,7 +37,7 @@ The scripts of that first drawing, with what they called: Sigma's `render` 854 m
 | GD-2 | A refreshed result with the same nodes and edges built a new renderer and compiled its shaders again | fixed, 0.9.0 |
 | GD-3 | The pointer coming to rest on a node, and the start and end of every movement, made the renderer evaluate every node and edge | fixed, 0.9.0 |
 | GD-4 | Large graphs add their edges in chunks and were drawn once per chunk | fixed, 0.9.0 |
-| GD-5 | A single drawing of a very large graph still holds the page without a graphics card: Sigma sends all edges in one frame | not fixed: needs drawing in slices or a canvas in a worker |
+| GD-5 | A single drawing of a very large graph still holds the page without a graphics card: Sigma sends all edges in one frame | not fixed, moved to a later release than 0.9.0 (decided 2026-12-28): needs drawing in slices or a canvas in a worker; the default grouping avoids it |
 
 ## Before and after
 
@@ -72,4 +74,4 @@ The panel draws at most 2,000 nodes one by one by default and groups larger grap
 size above needs grouping switched off and the node limit raised.
 
 The pictures were compared pixel by pixel with those of the code before, for all three sizes after
-each step: 8 of 9 are equal; in the ninth one pixel of a label differs by 1 of 255 (GD-2).
+each step, once and by a script that is not kept in the repository: 8 of 9 are equal; in the ninth one pixel of a label differs by 1 of 255 (GD-2).

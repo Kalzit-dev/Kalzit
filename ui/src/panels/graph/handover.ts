@@ -90,7 +90,7 @@ export function handOver<R>(
   positions: Float32Array,
   create: (graph: Graph) => R,
   scheduler: Scheduler = frames,
-  /** The view the later edges are taken from: a newer one with the same edges (sameStructure). */
+  /** The newest view: the later edges are taken from it while it has the same nodes and edges. */
   newest: () => GraphView = () => view,
   takeIn: TakeIn<R> = (_, add) => add(),
 ): Handover<R> {
@@ -113,8 +113,11 @@ export function handOver<R>(
     const chunk = Math.min(MAX_EDGE_CHUNK, Math.max(EDGE_CHUNK, added));
     const end = Math.min(added + chunk, view.edges.length);
     const from = added;
+    // One with other nodes or edges gets a renderer of its own; its edges do not belong here.
+    const newer = newest();
+    const source = sameStructure(view, newer) ? newer : view;
     added = end;
-    takeIn(renderer, () => addEdges(graph, newest(), from, end), end === view.edges.length);
+    takeIn(renderer, () => addEdges(graph, source, from, end), end === view.edges.length);
     if (added < view.edges.length) handle = scheduler.schedule(next);
   };
   if (added < view.edges.length) handle = scheduler.schedule(next);

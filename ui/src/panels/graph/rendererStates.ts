@@ -16,7 +16,8 @@ export function ignoreRendererStates(renderer: Sigma): boolean {
   };
   const nodes = own.internals?.nodeStyleAnalysis;
   const edges = own.edgeStyleAnalysis;
-  // Another Sigma: it evaluates everything, as before (rendererStates in sigmaCanvas.test.tsx).
+  // Another Sigma: it evaluates everything, as before ("moving the picture" in
+  // sigmaCanvas.test.tsx fails then).
   if (nodes?.dependency === undefined || edges?.dependency === undefined) return false;
   nodes.dependency = "static";
   edges.dependency = "static";
