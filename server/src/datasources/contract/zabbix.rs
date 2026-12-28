@@ -178,7 +178,7 @@ impl Endpoint for Server {
     }
 
     fn wrong_login(&self) -> Option<WrongLogin> {
-        Some(WrongLogin { source: self.with_token(WRONG), forms: vec![WRONG.into()], refusal: "Not authorized" })
+        Some(WrongLogin { source: self.with_token(WRONG), forms: vec![WRONG.into()], refusal: "Session terminated" })
     }
 
     fn rows(&self, n: usize) -> Vec<Asked> {
