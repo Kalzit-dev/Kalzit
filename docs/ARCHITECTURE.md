@@ -1901,7 +1901,9 @@ the ACME and plugin folders and a restore drill, is docs/guide/backup.md):
   the newest `backups.keep_count`. The target is the versioned setting `backups.target` with its
   secret in `server_secrets`, saved only after a test. Runs land in `backup_runs` and the audit
   log. Restoring is only `kalzit backup restore` on the stopped server (`backups::restore`, under
-  the data directory's exclusive lock).
+  the data directory's exclusive lock). While it replaces the database, `kalzit.db.restoring` holds
+  the SHA-256 of the old file and of the backup; after a cut the next opening compares them once
+  (`install::settle_restore`) and refuses when the file is neither.
 - Moving to PostgreSQL: `kalzit db copy` copies a stopped server's SQLite database into a new,
   empty PostgreSQL database, one way (`server/src/db_copy.rs`, operator steps in
   docs/operations/high-availability.md). It is not a backup: back up the SQLite files first.

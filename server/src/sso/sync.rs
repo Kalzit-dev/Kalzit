@@ -338,7 +338,7 @@ pub async fn run(state: &AppState, provider: &ProviderRow, trigger: Trigger) -> 
         let finished = state.clock.now_ms();
         let mut conn = state.db.acquire().await?;
         sqlx::query("UPDATE ldap_sync_runs SET status = 'failed', error = $1, finished_at = $2 WHERE id = $3")
-            .bind(e.to_string())
+            .bind(crate::text::without_nul(&e.to_string()).as_ref())
             .bind(finished)
             .bind(&run_id)
             .execute(&mut *conn)

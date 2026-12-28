@@ -12,7 +12,7 @@
 //! checks that the secrets key of this machine reads them, since the server on PostgreSQL needs
 //! the same key. Afterwards the row count of every table is compared with the source.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
 
@@ -201,6 +201,8 @@ pub struct Summary {
     pub tables: Vec<(&'static str, i64)>,
     /// Stored secrets, every one decrypted with this machine's key (0: none stored).
     pub secrets_checked: usize,
+    /// Texts copied without their NUL characters: table, column, how many.
+    pub without_nul: Vec<(&'static str, String, u64)>,
 }
 
 impl fmt::Display for Summary {
@@ -217,6 +219,13 @@ impl fmt::Display for Summary {
             self.target,
             self.schema_version
         )?;
+        for (table, column, texts) in &self.without_nul {
+            writeln!(
+                f,
+                "{table}: NUL characters left out of {texts} texts in {column}, PostgreSQL cannot store them; \
+                 everything else is copied as it is"
+            )?;
+        }
         if self.secrets_checked == 0 {
             write!(f, "no encrypted secrets are stored")
         } else {
@@ -242,6 +251,7 @@ pub async fn copy(config: &Config, target_url: &str) -> Result<Summary> {
     // A running server holds this lock; holding it keeps a server from starting during the copy.
     let _lock = crate::db::InstanceLock::acquire(&source_url, &config.paths.data_dir)
         .context("stop the Kalzit server before copying its database")?;
+    crate::db::settle_restore(&file)?;
     let data_dir = config.paths.data_dir.clone();
     copy_file(&file, target_url, move || Keyring::load(&data_dir)).await
 }
@@ -355,8 +365,10 @@ async fn copy_into(
     for table in TABLES.iter().rev() {
         sqlx::query(AssertSqlSafe(format!("DELETE FROM {}", ident(table)))).execute(&mut *tx).await?;
     }
+    let mut without_nul = Vec::new();
     for table in TABLES {
-        copy_table(src, &mut tx, table).await.with_context(|| format!("copying table {table}"))?;
+        let changed = copy_table(src, &mut tx, table).await.with_context(|| format!("copying table {table}"))?;
+        without_nul.extend(changed.into_iter().map(|(column, texts)| (*table, column, texts)));
     }
     reset_sequences(&mut tx).await?;
 
@@ -376,7 +388,7 @@ async fn copy_into(
         bail!("the row counts differ, nothing was written to the target: {}", mismatches.join("; "));
     }
     commit(tx).await.context("committing the copy")?;
-    Ok(Summary { target: target_name.to_string(), schema_version: latest, tables, secrets_checked })
+    Ok(Summary { target: target_name.to_string(), schema_version: latest, tables, secrets_checked, without_nul })
 }
 
 /// A read transaction on the source: its first read fixes the snapshot every later read sees.
@@ -509,8 +521,40 @@ fn read(row: &SqliteRow, i: usize, kind: Kind) -> Result<Value> {
     })
 }
 
-/// Copies every row of `table` in batches; returns how many.
-async fn copy_table(src: &mut SqliteConnection, tx: &mut PgConnection, table: &str) -> Result<u64> {
+/// The columns of the target's `table` that tell its rows apart or name rows of other tables:
+/// those of a primary key, a unique index or a foreign key.
+async fn key_columns(tx: &mut PgConnection, table: &str) -> Result<BTreeSet<String>> {
+    let columns: Vec<String> = sqlx::query_scalar(
+        "SELECT a.attname::text FROM pg_attribute a JOIN pg_class t ON t.oid = a.attrelid \
+         WHERE t.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) \
+         AND t.relname::text = $1 AND (\
+         EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = t.oid AND i.indisunique AND a.attnum = ANY(i.indkey)) \
+         OR EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conrelid = t.oid AND c.contype = 'f' \
+         AND a.attnum = ANY(c.conkey)))",
+    )
+    .bind(table)
+    .fetch_all(&mut *tx)
+    .await?;
+    Ok(columns.into_iter().collect())
+}
+
+/// The columns of the target's primary key of `table`, which name a row in a message.
+async fn primary_key(tx: &mut PgConnection, table: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar(
+        "SELECT a.attname::text FROM pg_index i JOIN pg_class t ON t.oid = i.indrelid \
+         JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY(i.indkey) \
+         WHERE t.relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema()) \
+         AND t.relname::text = $1 AND i.indisprimary ORDER BY a.attnum",
+    )
+    .bind(table)
+    .fetch_all(&mut *tx)
+    .await?)
+}
+
+/// Copies every row of `table` in batches. PostgreSQL takes no NUL character in a text: they are
+/// left out, and the answer says from how many texts of which column. In a column of
+/// `key_columns` they fail the copy, since two rows could become one.
+async fn copy_table(src: &mut SqliteConnection, tx: &mut PgConnection, table: &str) -> Result<BTreeMap<String, u64>> {
     let columns: Vec<(String, String)> = sqlx::query_as(
         "SELECT column_name::text, data_type::text FROM information_schema.columns \
          WHERE table_schema = current_schema() AND table_name::text = $1 ORDER BY ordinal_position",
@@ -552,27 +596,53 @@ async fn copy_table(src: &mut SqliteConnection, tx: &mut PgConnection, table: &s
         ident(table),
         columns.iter().map(|(c, _)| ident(c)).collect::<Vec<_>>().join(", ")
     );
+    let keys = key_columns(tx, table).await?;
+    let primary = primary_key(tx, table).await?;
     let batch_rows = (MAX_BINDS / columns.len().max(1)).clamp(1, 1000);
     let mut rows = sqlx::query(AssertSqlSafe(select)).fetch(&mut *src);
     let mut batch: Vec<Vec<Value>> = Vec::with_capacity(batch_rows);
-    let mut copied = 0;
+    let mut without_nul = BTreeMap::new();
     while let Some(row) = rows.try_next().await? {
         let mut values = Vec::with_capacity(kinds.len());
         for (i, kind) in kinds.iter().enumerate() {
-            values.push(read(&row, i, *kind).with_context(|| format!("column {}", columns[i].0))?);
+            let column = &columns[i].0;
+            let mut value = read(&row, i, *kind).with_context(|| format!("column {column}"))?;
+            if let Value::Text(Some(text)) = &mut value
+                && text.contains('\0')
+            {
+                if keys.contains(column) {
+                    // Written as in Rust: the NUL character shows as \0.
+                    let mut key = Vec::new();
+                    for (i, (name, _)) in columns.iter().enumerate().filter(|(_, (name, _))| primary.contains(name)) {
+                        key.push(match read(&row, i, kinds[i])? {
+                            Value::Text(Some(text)) => format!("{name} = {text:?}"),
+                            Value::Int(Some(number)) => format!("{name} = {number}"),
+                            _ => format!("{name} without a readable value"),
+                        });
+                    }
+                    bail!(
+                        "column {column} of the row with {} holds a NUL character, which PostgreSQL cannot store, in a \
+                         value that tells rows apart; change that value or remove the row, then copy again",
+                        key.join(", ")
+                    );
+                }
+                *text = crate::text::without_nul(text).into_owned();
+                *without_nul.entry(column.clone()).or_default() += 1;
+            }
+            values.push(value);
         }
         batch.push(values);
         if batch.len() == batch_rows {
-            copied += insert_batch(tx, &insert, std::mem::take(&mut batch)).await?;
+            insert_batch(tx, &insert, std::mem::take(&mut batch)).await?;
         }
     }
     if !batch.is_empty() {
-        copied += insert_batch(tx, &insert, batch).await?;
+        insert_batch(tx, &insert, batch).await?;
     }
-    Ok(copied)
+    Ok(without_nul)
 }
 
-async fn insert_batch(tx: &mut PgConnection, insert: &str, batch: Vec<Vec<Value>>) -> Result<u64> {
+async fn insert_batch(tx: &mut PgConnection, insert: &str, batch: Vec<Vec<Value>>) -> Result<()> {
     let mut query = QueryBuilder::<Postgres>::new(insert);
     query.push_values(batch, |mut row, values| {
         for value in values {
@@ -584,7 +654,8 @@ async fn insert_batch(tx: &mut PgConnection, insert: &str, batch: Vec<Vec<Value>
             };
         }
     });
-    Ok(query.build().execute(&mut *tx).await?.rows_affected())
+    query.build().execute(&mut *tx).await?;
+    Ok(())
 }
 
 /// Sets every sequence that fills a column of the target after the highest copied value, so new

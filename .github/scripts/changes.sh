@@ -17,6 +17,8 @@
 #              settings registry, the UI catalogs and settings pages, and the generators' code
 #   sdk        the client SDKs (sdk/typescript, sdk/go); also every server change, since the
 #              TypeScript SDK's types are generated from the server
+#   upgrades   the upgrade tests and the stored states of released versions: the fast gate, which
+#              leaves these tests to the full suite otherwise, then runs them
 #   roadmap    the README's milestone progress bars: docs/roadmap/, tools/roadmap/, README.md and
 #              the design tokens they take their colors from
 #
@@ -41,6 +43,7 @@ devgen=false
 devgen_proof=false
 roadmap=false
 sdk=false
+upgrades=false
 unknown=false
 count=0
 
@@ -56,6 +59,12 @@ classify() {
   case "$path" in
     docs/roadmap/* | tools/roadmap/* | README.md | ui/src/styles/tokens.css)
       roadmap=true ;;
+  esac
+  # In addition to the area below: the fast gate runs the upgrade tests for these.
+  case "$path" in
+    server/tests/upgrades.rs | server/tests/upgrades/* | server/tests/support/old_state.rs \
+      | server/tests/support/db_rows.rs)
+      upgrades=true ;;
   esac
   case "$path" in
     # The workflows and the local CI that runs them (tools/local-ci).
@@ -134,6 +143,7 @@ if [ "$workflows" = true ] || [ "$unknown" = true ] || [ "$count" -eq 0 ]; then
   devgen_proof=true
   roadmap=true
   sdk=true
+  upgrades=true
 fi
 [ "$server" = true ] && sdk=true
 [ "$server" = true ] && audit=true
@@ -163,3 +173,4 @@ echo "devgen=$devgen"
 echo "devgen_proof=$devgen_proof"
 echo "roadmap=$roadmap"
 echo "sdk=$sdk"
+echo "upgrades=$upgrades"

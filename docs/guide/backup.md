@@ -67,7 +67,17 @@ On Windows run `kalzit.exe backup restore <file> --yes` from an elevated prompt 
 stopped. The command replaces the database (SQLite) and the `acme/` and `plugins/` folders; the
 previous folders stay next to them as `<name>.before-restore-<time>`. The backup's `kalzit.toml`
 is written as `kalzit.toml.restored` in the data folder for you to compare; the configuration in
-force is never overwritten.
+force is never overwritten. When a restore is interrupted, by a power cut for example, run the same
+command again. Until the backup's database is in place, the next start keeps the old one with all
+its changes.
+
+Until that start, the latest changes of the old database are in files next to it, not in
+`kalzit.db` itself. If you copy the folder before, copy all of it: `kalzit.db` and every file whose
+name begins with `kalzit.db`. New file times do no harm, since Kalzit knows the database by its
+content. If `kalzit.db` was replaced or changed in between, or one of these files is missing while
+others are there, Kalzit does not guess: it does not start, changes nothing and says which files
+are involved and what you can do. If you copy only `kalzit.db`, Kalzit cannot notice that the
+latest changes are missing.
 
 ## What to back up
 
