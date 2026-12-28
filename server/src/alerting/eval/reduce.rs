@@ -296,15 +296,12 @@ fn reduce_frame(function: FrameFunction, frame: &Frame, max_instances: usize) ->
     // A long table: its text columns name the series of each row.
     let label_fields: Vec<usize> =
         fields.iter().enumerate().filter(|(_, f)| f.field_type == FieldType::String).map(|(i, _)| i).collect();
-    let truncated = frame
-        .meta()
-        .filter(|m| m.rows_truncated)
-        .map(|m| {
-            // Zabbix has a way out that other sources do not have: hourly values.
-            let zabbix = m.notices.iter().any(|n| n.code == ZABBIX_CUT);
-            let reason = if zabbix { ZABBIX_CUT } else { "rows_truncated" };
-            EvalError::Truncated { limit: None, reason: Some(reason.into()) }
-        });
+    let truncated = frame.meta().filter(|m| m.rows_truncated).map(|m| {
+        // Zabbix has a way out that other sources do not have: hourly values.
+        let zabbix = m.notices.iter().any(|n| n.code == ZABBIX_CUT);
+        let reason = if zabbix { ZABBIX_CUT } else { "rows_truncated" };
+        EvalError::Truncated { limit: None, reason: Some(reason.into()) }
+    });
     let mut reduction = Reduction {
         value_fields: values.iter().map(|&f| fields[f].name.clone()).collect(),
         label_fields: label_fields.iter().map(|&f| fields[f].name.clone()).collect(),
