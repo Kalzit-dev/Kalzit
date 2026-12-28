@@ -57,10 +57,10 @@ const ACCOUNT: ServiceAccount = {
 
 /** Answers with an account and a token that have everything to say; the guard world has neither. */
 async function openAccounts(page: Page, language: Language): Promise<void> {
-  await page.route(/\/service-accounts(\?.*)?$/, (route) =>
+  await page.route(/\/api\/orgs\/[^/]+\/service-accounts(\?.*)?$/, (route) =>
     route.fulfill({ json: { items: [ACCOUNT], nextCursor: null } }),
   );
-  await page.route(/\/service-accounts\/[^/?]+$/, (route) =>
+  await page.route(/\/api\/orgs\/[^/]+\/service-accounts\/[^/?]+$/, (route) =>
     route.fulfill({ json: { ...ACCOUNT, tokens: [TOKEN] } }),
   );
   await open(page, "service accounts", language);
