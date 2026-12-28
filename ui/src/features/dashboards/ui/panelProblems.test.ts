@@ -146,12 +146,15 @@ describe("queryProblem", () => {
       /30 s auf einen freien Platz.*gemeinsame Abfragen der Organisation/,
       /waited 30 s for a free slot.*shared queries of the organization/,
     ],
-  ])("says that a query waited for a slot, not that it ran too long: %s", (reason, params, inDe, inEn) => {
-    const facts: ErrorFacts = { code: "busy", reason, params, message: "waited" };
-    expect(queryProblem(de, "A", facts).kind).toBe("busy");
-    expect(queryProblem(de, "A", facts).plain).toMatch(inDe);
-    expect(queryProblem(en, "A", facts).plain).toMatch(inEn);
-  });
+  ])(
+    "says that a query waited for a slot, not that it ran too long: %s",
+    (reason, params, inDe, inEn) => {
+      const facts: ErrorFacts = { code: "busy", reason, params, message: "waited" };
+      expect(queryProblem(de, "A", facts).kind).toBe("busy");
+      expect(queryProblem(de, "A", facts).plain).toMatch(inDe);
+      expect(queryProblem(en, "A", facts).plain).toMatch(inEn);
+    },
+  );
 
   it("keeps only the general text and the code when the server sent no words of the source", () => {
     const problem = queryProblem(en, "A", { code: "datasource_error", message: "" });
