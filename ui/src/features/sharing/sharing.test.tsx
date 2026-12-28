@@ -608,7 +608,7 @@ describe("pages for visitors", () => {
       const server = installFakeServer();
       publicLink(server);
       const link = server.areas.sharing.publicLinks[FAKE_TOKEN];
-      if (link !== undefined) link.dashboard.refreshSeconds = 30;
+      if (link !== undefined) link.dashboard = fakePublicDashboard({ refreshSeconds: 30 });
       const answered = globalThis.fetch;
       const queries = { sent: 0, givenUp: 0 };
       vi.stubGlobal("fetch", (url: RequestInfo | URL, init?: RequestInit) => {
@@ -625,11 +625,16 @@ describe("pages for visitors", () => {
       await waitFor(() => expect(queries.sent).toBe(1));
       return { queries, user };
     }
-    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    /** In steps, so that the page draws after each of its refreshes. */
+    const pass = async (seconds: number) => {
+      for (let passed = 0; passed < seconds; passed += 5) {
+        await act(() => vi.advanceTimersByTimeAsync(5_000));
+      }
+    };
 
     it("leaves out a panel whose queries still run; the visitor's refresh does not", async () => {
       const { queries, user } = await slowLink();
-      await pass(65_000);
+      await pass(65);
       expect(queries).toEqual({ sent: 1, givenUp: 0 });
       await user.click(screen.getByRole("button", { name: t("sharing.viewer.refresh") }));
       await waitFor(() => expect(queries).toEqual({ sent: 2, givenUp: 1 }));
@@ -637,7 +642,7 @@ describe("pages for visitors", () => {
 
     it("runs a panel again whose answer no longer comes", async () => {
       const { queries } = await slowLink();
-      await pass(5 * 60_000 + 35_000);
+      await pass(5 * 60 + 35);
       expect(queries).toEqual({ sent: 2, givenUp: 1 });
     });
   });
