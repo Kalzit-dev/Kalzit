@@ -531,8 +531,25 @@ describe("the stamp of what the canvas drew", () => {
 });
 
 describe("one drawing for changes that come together", () => {
+  const { palette: light } = canvasProps(bigView(1), { current: null });
+  const THEMES = {
+    light,
+    dark: {
+      ...light,
+      series: ["#dddddd"],
+      dimmed: ["#222222"],
+      neutral: "#cccccc",
+      neutralDimmed: "#333333",
+      edge: "#bbbbbb",
+      edgeDimmed: "#444444",
+      text: "#ffffff",
+      background: "#000000",
+      selection: "#111111",
+    },
+  };
+
   /** A canvas of 400 x 300 px (jsdom has no layout) and how often its renderer processed. */
-  function drawnCanvas() {
+  function drawnCanvas(theme: keyof typeof THEMES = "light") {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       x: 0,
       y: 0,
@@ -546,6 +563,7 @@ describe("one drawing for changes that come together", () => {
     });
     const base = {
       ...canvasProps(bigView(10), { current: null }),
+      palette: THEMES[theme],
       draggable: true,
       suggested: [] as { source: number; target: number }[],
     };
@@ -582,6 +600,64 @@ describe("one drawing for changes that come together", () => {
       vi.restoreAllMocks();
     }
   });
+
+  it.each(["light", "dark"] as const)(
+    "draws a refreshed result in the %s theme as a renderer built for it does",
+    (theme) => {
+      // A laid out canvas: places and labels depend on its size.
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+      const { base, canvas, refresh } = drawnCanvas(theme === "light" ? "dark" : "light");
+      try {
+        const view = bigView(10);
+        Object.assign(view.nodes[4] as object, { size: 33, caption: "Renamed" });
+        Object.assign(view.edges[2] as object, { width: 7 });
+        const positions = seedPositions(view.nodes.length);
+        positions.set([...positions.slice(2, 4), ...positions.slice(0, 2)]);
+        const next = {
+          ...base,
+          view,
+          positions,
+          palette: THEMES[theme],
+          visibility: allVisible(view),
+          ranks: labelRanks(view),
+          selected: new Set([4]),
+          neighbours: new Set([5]),
+          selectedEdges: new Set([2]),
+        };
+        const copy = <T extends object>(data: T | undefined): T => {
+          if (data === undefined) throw new Error("not drawn");
+          return { ...data };
+        };
+        const drawn = (renderer: InstanceType<typeof SigmaClass>) => {
+          const graph = renderer.getGraph();
+          return {
+            nodes: graph.mapNodes((key) => copy(renderer.getNodeDisplayData(key))),
+            edges: graph.mapEdges((key) => copy(renderer.getEdgeDisplayData(key))),
+          };
+        };
+        const newest = () => refresh.mock.contexts.at(-1) as InstanceType<typeof SigmaClass>;
+        const kill = vi.spyOn(SigmaClass.prototype, "kill");
+        canvas.rerender(<SigmaCanvas {...next} />);
+        const kept = newest();
+        const shown = drawn(kept);
+        expect(kill).not.toHaveBeenCalled();
+        const fresh = render(<SigmaCanvas {...next} camera={{ current: null }} />);
+        expect(newest()).not.toBe(kept);
+        expect(shown).toEqual(drawn(newest()));
+        fresh.unmount();
+        // What differs from the result and the theme before is really there.
+        expect(shown.nodes[4]).toMatchObject({ label: "Renamed" });
+        expect(shown.nodes[4]?.size).toBeGreaterThan(shown.nodes[6]?.size ?? 0);
+        expect(shown.nodes[4]?.color).toBe(THEMES[theme].series[0]);
+        expect(shown.nodes[6]?.color).toBe(THEMES[theme].dimmed[0]);
+        expect(shown.edges[2]?.size).toBeGreaterThan(shown.edges[3]?.size ?? 0);
+      } finally {
+        canvas.unmount();
+        vi.restoreAllMocks();
+      }
+    },
+  );
 
   it("builds another renderer for other edges and draws that result once, too", () => {
     const { base, canvas, refresh } = drawnCanvas();
