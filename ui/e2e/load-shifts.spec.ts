@@ -19,8 +19,8 @@ const QUIET_MS = 600;
 
 /**
  * What a page may move in all, as the browser's sum of layout shifts. Far below the sentinels'
- * limit (0.1): the pages stand still (0.000, About 0.001 at 1280 px), and what each of them moved
- * by before it was fixed lies above (0.013 to 0.31), so one part that jumps again fails here.
+ * limit (0.1): the pages stand still (0.000, About 0.001 at 1280 px), and what they moved by
+ * before they were fixed lies above (0.013 to 0.31), so one part that jumps again fails here.
  */
 const STILL = 0.005;
 
@@ -159,25 +159,20 @@ let owner: Api;
 let ruleId = "";
 let viewer: { id: string; email: string; password: string };
 /** What this file made on the shared server, to delete in this order. */
-const made: { path: string; data?: unknown }[] = [];
+const made: string[] = [];
 
 test.beforeAll(async ({ world }) => {
   owner = await Api.owner();
   const org = `/api/orgs/${owner.orgId}`;
   viewer = await owner.createMember(unique("Vera Viewer"), "viewer");
-  made.unshift({
-    path: `/api/admin/users/${viewer.id}`,
-    data: { email: viewer.email, transferTo: {} },
-  });
+  // Out of the organization: deleting the account itself takes an admin with a second factor.
+  made.unshift(`${org}/members/${viewer.id}`);
   // A source of its own: opting in the shared one would change what other specs see.
   const watched = await owner.createSqliteSource(
     unique("Überwacht"),
     join(fixturesDir(), "sales.db"),
   );
-  made.unshift(
-    { path: `${org}/datasources/${watched}` },
-    { path: `${org}/datasources/${watched}/purge` },
-  );
+  made.unshift(`${org}/datasources/${watched}`, `${org}/datasources/${watched}/purge`);
   const alerting = await owner.context.put(`${org}/datasources/${watched}/alerting`, {
     data: { enabled: true },
   });
@@ -190,10 +185,7 @@ test.beforeAll(async ({ world }) => {
     steps: [],
     visualization: { type: "table", options: {} },
   });
-  made.unshift(
-    { path: `${org}/analyses/${analysis}` },
-    { path: `${org}/analyses/${analysis}/purge` },
-  );
+  made.unshift(`${org}/analyses/${analysis}`, `${org}/analyses/${analysis}/purge`);
   const rule = await owner.context.post(`${org}/alerting/rules`, {
     data: {
       name: unique("Umsatz Nord"),
@@ -206,12 +198,12 @@ test.beforeAll(async ({ world }) => {
   });
   expect(rule.ok(), await rule.text()).toBe(true);
   ruleId = ((await rule.json()) as { id: string }).id;
-  made.unshift({ path: `${org}/alerting/rules/${ruleId}` });
+  made.unshift(`${org}/alerting/rules/${ruleId}`);
 });
 
 test.afterAll(async () => {
-  for (const { path, data } of made) {
-    const gone = await owner.context.delete(path, data === undefined ? {} : { data });
+  for (const path of made) {
+    const gone = await owner.context.delete(path);
     expect(gone.ok(), `${path}: ${await gone.text()}`).toBe(true);
   }
   await owner.dispose();
