@@ -1066,7 +1066,8 @@ const SOURCE_SIDE_REASONS: [&str; 5] = [
 
 /// Whether an error with `code` and `reason` is Kalzit's own refusal of what the caller sent:
 /// a cursor (`<kind>.cursor*`), ad hoc filters (`<kind>.filter_*`), variable values
-/// (`<kind>.variable_*`), or a field distribution the kind does not offer (`distribution.*`).
+/// (`<kind>.variable_*`), or a field distribution the kind does not offer (`distribution.*`); or
+/// that the query never started for want of a free slot (`query.queued*`).
 /// A failure in the source (`datasource_error`) never is, nor are `SOURCE_SIDE_REASONS` and the
 /// filter reasons checked against the schema.
 fn request_side(code: &str, reason: Option<&str>) -> bool {
@@ -1074,7 +1075,7 @@ fn request_side(code: &str, reason: Option<&str>) -> bool {
     if code == "datasource_error" || SOURCE_SIDE_REASONS.contains(&reason) {
         return false;
     }
-    if reason.starts_with("distribution.") {
+    if reason.starts_with("distribution.") || reason.starts_with("query.queued") {
         return true;
     }
     reason.split_once('.').is_some_and(|(_, what)| {
@@ -1632,6 +1633,7 @@ pub(crate) fn api_error(error: ErrorBody) -> ApiError {
         "query_rejected" => (StatusCode::UNPROCESSABLE_ENTITY, "query_rejected"),
         "datasource_target_blocked" => (StatusCode::UNPROCESSABLE_ENTITY, "datasource_target_blocked"),
         "query_timeout" => (StatusCode::GATEWAY_TIMEOUT, "query_timeout"),
+        "busy" => (StatusCode::SERVICE_UNAVAILABLE, "busy"),
         "validation" => (StatusCode::UNPROCESSABLE_ENTITY, "validation"),
         "internal" => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         _ => (StatusCode::BAD_GATEWAY, "datasource_error"),
