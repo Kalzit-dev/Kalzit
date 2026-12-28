@@ -124,8 +124,19 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       expect(await past(tokens), "the tokens").toBeLessThanOrEqual(1);
     });
 
-    test("the touch areas of the alert rules' filters do not overlap", async ({ page }) => {
+    test("the alert rules' states wait behind Filter, their touch areas apart", async ({ page }) => {
       await open(page, "alert rules", language);
+      const button = page.getByRole("button", { name: t("common.filter.title", {}, language) });
+      // One row with the search, and the rules right below it.
+      const search = page.getByRole("searchbox", {
+        name: t("alerting.rules.search", {}, language),
+      });
+      const [field, beside] = [await search.boundingBox(), await button.boundingBox()];
+      const middle = (box: typeof field) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
+      expect(Math.abs(middle(field) - middle(beside))).toBeLessThanOrEqual(2);
+      await expect(page.locator(".rule-list__filters")).toHaveCount(0);
+      await button.click();
+      await settle(page);
       const tags = page.locator(".rule-list__filters .tag--selectable");
       await expect(tags.first()).toBeVisible();
       const [rows, overlaps] = await tags.evaluateAll((all) => {

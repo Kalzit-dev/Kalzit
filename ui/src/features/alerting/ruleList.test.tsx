@@ -193,6 +193,27 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     expect(await screen.findByRole("link", { name: "Umsatz West über Ziel" })).toBeTruthy();
   });
 
+  it("keeps the states behind one button on a phone", async () => {
+    stubPhone();
+    const { user } = open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
+    });
+    const rule = { name: "Umsatz West über Ziel" };
+    await screen.findByRole("link", rule);
+    expect(screen.getByRole("searchbox", { name: t("alerting.rules.search") })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: t("alerting.rules.filterState") })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: t("common.filter.title") }));
+    const sheet = await screen.findByRole("dialog", { name: t("common.filter.title") });
+    await user.click(within(sheet).getByRole("button", { name: /^Paused/ }));
+    // It applies at once, and the button says that a filter is set.
+    expect(await screen.findByText(t("alerting.rules.noMatch"))).toBeTruthy();
+    expect(screen.getByText(t("common.filter.count", { count: 1 }))).toBeTruthy();
+    await user.click(within(sheet).getByRole("button", { name: t("common.filter.reset") }));
+    expect(await screen.findByRole("link", rule)).toBeTruthy();
+    expect(screen.queryByText(t("common.filter.count", { count: 1 }))).toBeNull();
+  });
+
   it("says an error's reason in the row and a paused rule's author under since", async () => {
     open("/alerting", "editor", (s) => {
       s.areas.alerting.rules = [
