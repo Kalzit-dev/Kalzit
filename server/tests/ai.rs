@@ -860,7 +860,8 @@ async fn only_admins_configure_and_only_source_admins_open_a_source_to_ai() {
     assert_eq!(r.body["excludedFields"], json!(["kunden.email", "kunden.iban"]));
     let policy = kalzit::ai::redact::policy(&t.state, &ds).await.unwrap();
     let schema = kalzit::datasources::SourceSchema::Metrics { metrics: vec!["up".into()], labels: vec![] };
-    assert_eq!(kalzit::ai::redact::schema_for_model(&policy, &schema), None, "closed: only the query text");
+    let sent = kalzit::ai::redact::schema_for_model(&policy, "prometheus", &schema);
+    assert_eq!(sent, None, "closed: only the query text");
     let changes: Vec<String> =
         t.audit().await.into_iter().filter(|(a, _)| a == "datasource.ai_access_changed").map(|(_, s)| s).collect();
     assert_eq!(changes.len(), 2);

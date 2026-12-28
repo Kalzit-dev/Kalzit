@@ -145,7 +145,7 @@ jobs:
           KIT_BASE: ${{ inputs.kit_base }}
         run: |
           args=(--lib --bins)
-          for name in access alerting alerting_delivery alerting_routing analyses api dashboard_features \
+          for name in access access_matrix alerting alerting_delivery alerting_routing analyses api dashboard_features \
             datasource_purge explore_history network_profiles provisioning reports service_accounts \
             settings_dashboards sharing shell team_spaces two_factor warehouses; do
             args+=(--test "$name")
