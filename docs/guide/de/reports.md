@@ -36,7 +36,8 @@ bearbeiten, pausieren, jetzt senden, duplizieren und löschen. Der Eintrag ersch
   Lauf, den Daten von jetzt und deinen eigenen Rechten, und sendet nichts. Sie zeigt die Datei neben
   der größten erlaubten E-Mail und je Panel, ob es in der PDF und in den CSV-Dateien steht.
   **Nur an mich senden** schickt einen Testlauf nur an dich, wenn du das Dashboard lesen darfst wie
-  jeder Empfänger.
+  jeder Empfänger. Bleibt der Rahmen der PDF hinter einem Reverse Proxy leer, sieh dir
+  [dessen Header](reverse-proxy.md#was-jeder-proxy-tun-muss) an.
 - **Jetzt senden** fragt vorher nach: Der Bericht geht an alle Empfänger, nicht nur an dich. Ohne
   Mailserver, bei ausgeschalteten Berichten oder solange der Bericht pausiert oder ausgesetzt ist,
   ist es aus, mit dem Grund.

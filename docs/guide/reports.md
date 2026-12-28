@@ -34,7 +34,8 @@ and dashboard. The row menu edits, pauses, sends now, duplicates and deletes. Th
 - **Preview** draws the form as it stands as PDF, with the same renderer as a run, the data of now
   and your own rights, and sends nothing. It shows the file against the largest mail allowed and,
   per panel, whether it is in the PDF and the CSV files. **Send only to me** sends a test run to
-  you alone, if you can read the dashboard like any recipient.
+  you alone, if you can read the dashboard like any recipient. Is the PDF's frame empty behind a
+  reverse proxy, look at [its headers](reverse-proxy.md#what-every-proxy-must-do).
 - **Send now** asks first: the report goes to all of its recipients, not only to you. It is off,
   with the reason, without a mail server, while reports are off, or while the report is paused or
   suspended.

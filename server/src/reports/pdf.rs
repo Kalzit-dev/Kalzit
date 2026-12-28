@@ -135,6 +135,8 @@ struct Words {
     other_slice: &'static str,
     document: &'static str,
     more_text: &'static str,
+    /// Values of variables shown as "…" in a text: one, several.
+    long_values: (&'static str, &'static str),
     more_columns: &'static str,
     /// In the title of a card that goes on from the page before.
     continued: &'static str,
@@ -170,6 +172,10 @@ const DE: Words = Words {
     other_slice: "Sonstige",
     document: "Dokument",
     more_text: "weitere Textzeilen nicht gezeigt.",
+    long_values: (
+        "Variablenwert ist zu lang für den Text und steht als „…“ da.",
+        "Variablenwerte sind zu lang für den Text und stehen als „…“ da.",
+    ),
     more_columns: "weitere Spalten nicht gezeigt.",
     continued: "Fortsetzung",
     not_drawn: "Dieser Panel-Typ wird im PDF noch nicht gezeichnet; die Werte als Tabelle:",
@@ -203,6 +209,10 @@ const EN: Words = Words {
     other_slice: "Other",
     document: "Document",
     more_text: "more lines of text not shown.",
+    long_values: (
+        "variable value is too long for the text and shown as \"…\".",
+        "variable values are too long for the text and shown as \"…\".",
+    ),
     more_columns: "more columns not shown.",
     continued: "continued",
     not_drawn: "This panel type is not drawn in PDF files yet; its values as a table:",
@@ -1569,7 +1579,7 @@ pub fn render_until(
         }
         let h = (body_height(b, &fonts, body_w) + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
         // Also when the cover alone leaves too little room: no card reaches into the footer.
-        if y + h > bottom {
+        if y + h > bottom && y > top {
             pages.push(Vec::new());
             y = top;
         }

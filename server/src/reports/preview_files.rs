@@ -3,7 +3,7 @@
 //! WebKit applies a page's `frame-ancestors 'none'` to a file the page made itself, so Safari
 //! leaves a frame with such a PDF empty. The frame therefore loads the file from the server. The
 //! file stays in this process's memory only, for `KEEP`, and only for the person it was drawn
-//! for: every read checks their rights again as a new preview would (`routes::reports`). With
+//! for: every read checks the draft again with their rights of now (`routes::reports`). With
 //! several servers another one does not know the address; the UI asks first and shows its own
 //! copy then.
 
@@ -26,7 +26,8 @@ pub const MAX_BYTES: usize = 128 << 20;
 pub struct PreviewFile {
     pub org_id: String,
     pub user_id: String,
-    /// What it was drawn from: what it needs to be read is checked with it again.
+    /// What it was drawn from: what it needs to be read is checked with it again. Its recipients
+    /// and description are not kept.
     pub input: ReportInput,
     pub name: String,
     pub data: Bytes,
@@ -46,11 +47,14 @@ pub struct PreviewFiles {
 
 impl PreviewFiles {
     /// Keeps `file` and answers its id, or `None` when it is too large to keep.
-    pub fn keep(self: &Arc<Self>, file: PreviewFile, now_ms: i64) -> Option<String> {
+    pub fn keep(self: &Arc<Self>, mut file: PreviewFile, now_ms: i64) -> Option<String> {
         let size = file.data.len();
         if size > MAX_FILE_BYTES {
             return None;
         }
+        // The checks do not look at them, and `MAX_BYTES` does not count them.
+        file.input.recipients = Vec::new();
+        file.input.description = None;
         let id = crate::routes::new_id();
         {
             let mut kept = self.kept.lock_or_recover();
@@ -99,7 +103,8 @@ mod tests {
     fn file(user: &str, bytes: usize) -> PreviewFile {
         let input = serde_json::json!({
             "name": "Woche", "dashboardId": "d1", "schedule": { "kind": "daily", "time": "10:00" },
-            "timeZone": "Europe/Berlin", "formats": ["pdf"], "language": "de", "recipients": []
+            "timeZone": "Europe/Berlin", "formats": ["pdf"], "language": "de",
+            "description": "Für alle", "recipients": [{ "email": "kim@example.com" }]
         });
         PreviewFile {
             org_id: "o1".into(),
@@ -115,7 +120,8 @@ mod tests {
         let files = Arc::new(PreviewFiles::default());
         let id = files.keep(file("u1", 10), 1000).unwrap();
         let end = 1000 + KEEP.as_millis() as i64;
-        assert!(files.find(&id, "o1", "u1", end - 1).is_some());
+        let kept = files.find(&id, "o1", "u1", end - 1).expect("still there");
+        assert!(kept.input.recipients.is_empty() && kept.input.description.is_none(), "not needed to check it");
         assert!(files.find(&id, "o1", "u1", end).is_none(), "its time is over");
         assert!(files.find(&id, "o1", "u2", 1000).is_none(), "another person");
         assert!(files.find(&id, "o2", "u1", 1000).is_none(), "another organization");

@@ -79,6 +79,7 @@ pub(super) struct TextLayout {
 impl TextLayout {
     /// `source` in lines of at most `w`; `plain` text keeps its own lines and spaces.
     pub fn new(fonts: &Fonts, source: &str, plain: bool, fill: &Fill, w: f32, words: &Words) -> Self {
+        fill.start();
         // Letters and their accents as one character each ("ä", not "a" and two dots).
         let mut chars = source.chars();
         let source: String = chars.by_ref().take(MAX_PANEL_TEXT_CHARS).nfc().collect();
@@ -95,6 +96,10 @@ impl TextLayout {
         lines.truncate(MAX_TEXT_LINES);
         if over + cut > 0 {
             lines.push(note(fonts, format!("{} {}", over + cut, words.more_text)));
+        }
+        if fill.cut() > 0 {
+            let text = if fill.cut() == 1 { words.long_values.0 } else { words.long_values.1 };
+            lines.push(note(fonts, format!("{} {text}", fill.cut())));
         }
         Self { lines, boxes }
     }
@@ -554,6 +559,24 @@ mod tests {
         assert_eq!(lines(""), Vec::<String>::new());
         // A letter and its accent written as two characters come out as one.
         assert_eq!(lines("u\u{308}ber"), ["über"]);
+    }
+
+    /// Each text has the room for values to itself, and says where one did not fit.
+    #[test]
+    fn values_that_are_too_long_are_counted() {
+        let fonts = Fonts::load().unwrap();
+        let fill = Fill::new([("v".to_string(), "Nord ".repeat(3000))].into());
+        for plain in [true, false] {
+            let new = |source: &str| {
+                let l = TextLayout::new(&fonts, source, plain, &fill, W, &super::super::DE);
+                l.text(0..l.len()).join("\n")
+            };
+            let twice = new("Lager $v und $v");
+            assert!(twice.contains("und …"), "{twice}");
+            assert!(twice.ends_with(&format!("1 {}", super::super::DE.long_values.0)), "{twice}");
+            let once = new("Lager $v");
+            assert!(once.contains("Lager Nord Nord") && !once.contains('…'), "{once}");
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 /// Quotes within quotes that are read as such; deeper ones stay in the innermost one.
 const MAX_QUOTES: usize = 6;
-/// Characters the values of variables may add to one text.
+/// Characters the values of variables may add to the text of one panel.
 const MAX_FILLED_CHARS: usize = 20_000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -43,12 +43,26 @@ pub enum Block {
 /// goes into text that is already read, so it never adds a mark of its own.
 pub struct Fill {
     values: BTreeMap<String, String>,
+    /// Characters values may still add to the panel's text.
     left: Cell<usize>,
+    /// Places in it where a value found no room.
+    cut: Cell<usize>,
 }
 
 impl Fill {
     pub fn new(values: BTreeMap<String, String>) -> Self {
-        Self { values, left: Cell::new(MAX_FILLED_CHARS) }
+        Self { values, left: Cell::new(MAX_FILLED_CHARS), cut: Cell::new(0) }
+    }
+
+    /// Starts the text of the next panel, which has the whole room for values again.
+    pub fn start(&self) {
+        self.left.set(MAX_FILLED_CHARS);
+        self.cut.set(0);
+    }
+
+    /// The places since `start` that show "…" instead of a value.
+    pub fn cut(&self) -> usize {
+        self.cut.get()
     }
 
     /// `text` with the variables it names; names the dashboard does not have stay as they are.
@@ -66,6 +80,7 @@ impl Fill {
                         self.left.set(self.left.get() - chars);
                         out.push_str(value);
                     } else {
+                        self.cut.set(self.cut.get() + 1);
                         out.push('…');
                     }
                     rest = &rest[len..];
@@ -447,6 +462,7 @@ mod tests {
         // A long value named many times does not grow the text without end.
         let long = fill(&[("v", &"x".repeat(15_000))]);
         assert!(long.text(&"$v ".repeat(1000)).chars().count() < 20_000);
+        assert_eq!(long.cut(), 999);
     }
 
     #[test]

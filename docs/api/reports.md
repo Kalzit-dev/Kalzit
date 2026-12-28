@@ -144,14 +144,18 @@ framed, and only by Kalzit (`Content-Security-Policy: default-src 'none'; frame-
 it is never cached (`Cache-Control: private, no-store`).
 
 Every request needs `reports:write` and the session or token of whoever had the preview drawn, and
-checks the draft again as a new preview would: the dashboard, the data sources its values pick,
-`data:export` for CSV, reports turned on. When one of them is missing the answer is that refusal,
+checks the draft again with the rights of now: the dashboard, the data sources its values pick,
+`data:export` for CSV, reports turned on; the panels' queries are not run or checked again. When one of them is missing the answer is that refusal,
 and the file is dropped. Anyone else, an address whose time is over and one another server gave out
 answer `404`.
 
 The file lives in the memory of the server that drew it, never on disk or in the database: at most
 three per person and organization, 32 MB each and 128 MB together, the oldest going first. A larger
-file has no address (`fileId: null`), and the UI then shows its own copy.
+file has no address (`fileId: null`), and the UI then shows its own copy. The draft's recipients
+and description are not kept with it.
+
+A reverse proxy must not add `X-Frame-Options: DENY` to this answer or replace its
+`Content-Security-Policy`; the frame then stays empty (`SAMEORIGIN` is fine).
 
 ## How long outcomes are kept
 

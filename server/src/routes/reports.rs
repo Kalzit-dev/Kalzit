@@ -1054,8 +1054,8 @@ async fn preview(
 const PREVIEW_CSP: &str = "default-src 'none'; frame-ancestors 'self'";
 
 /// The PDF of a preview the caller had drawn (`fileId` of `ReportPreview`), while it is kept. The
-/// draft is checked again with the caller's rights of now, as a new preview would; when they no
-/// longer suffice the file is dropped.
+/// draft is checked again with the caller's rights of now, the panels' queries are not; when the
+/// rights no longer suffice the file is dropped.
 async fn preview_file(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
