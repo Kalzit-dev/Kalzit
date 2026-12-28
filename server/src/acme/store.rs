@@ -307,11 +307,10 @@ pub async fn stored_key_ids(db: &sqlx::AnyPool, data_dir: &Path) -> Result<Store
     Ok(StoredKeyIds { ids: envelopes.map(|e| e.key_id).collect(), unreadable })
 }
 
-/// Re-encrypts the shared copies (`share`) not yet under `new`, like the files
-/// (`kalzit secrets rotate`).
-pub async fn reencrypt_shared(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<usize> {
+/// The shared copies (`share`) not yet under `new`, encrypted with it.
+async fn shared_under(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<Vec<(String, String)>> {
     let rows: Vec<(String, String)> = sqlx::query_as("SELECT name, envelope FROM acme_shared").fetch_all(db).await?;
-    let mut count = 0;
+    let mut fresh_rows = Vec::new();
     for (name, text) in rows {
         let envelope: Envelope = serde_json::from_str(&text)
             .with_context(|| format!("the shared ACME file {name} is damaged; nothing was changed there"))?;
@@ -325,26 +324,49 @@ pub async fn reencrypt_shared(db: &sqlx::AnyPool, keyring: &Keyring, new: &Secre
             .map_err(|e| anyhow::anyhow!("the shared ACME file {name} cannot be decrypted: {e}"))?;
         let fresh = encrypt_with(new, OWNER, &field, &plain);
         let envelope = Envelope { field, key_id: fresh.key_id, nonce: fresh.nonce, ciphertext: fresh.ciphertext };
-        sqlx::query("UPDATE acme_shared SET envelope = $1 WHERE name = $2")
-            .bind(serde_json::to_string(&envelope)?)
-            .bind(&name)
-            .execute(db)
-            .await?;
-        count += 1;
+        fresh_rows.push((name, serde_json::to_string(&envelope)?));
     }
-    Ok(count)
+    Ok(fresh_rows)
 }
 
-/// Re-encrypts every file not yet under `new` (`kalzit secrets rotate`). A file that cannot be
-/// decrypted stops the rotation, like a blob in the database.
-pub fn reencrypt(data_dir: &Path, keyring: &Keyring, new: &SecretKey) -> Result<usize> {
+/// Every ACME file and shared row not yet under the new key, encrypted with it but not saved.
+pub struct Reencrypted {
+    files: Vec<(String, Vec<u8>)>,
+    shared: Vec<(String, String)>,
+}
+
+/// Reads and re-encrypts for `kalzit secrets rotate`. One that cannot be decrypted stops the
+/// rotation, like a blob in the database, and then nothing is saved yet.
+pub async fn reencrypt(data_dir: &Path, db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<Reencrypted> {
+    Ok(Reencrypted { files: files_under(data_dir, keyring, new)?, shared: shared_under(db, keyring, new).await? })
+}
+
+impl Reencrypted {
+    /// Answers how many there were.
+    pub async fn save(self, data_dir: &Path, db: &sqlx::AnyPool) -> Result<usize> {
+        for (name, envelope) in &self.files {
+            write_file(data_dir, name, envelope)?;
+        }
+        for (name, envelope) in &self.shared {
+            sqlx::query("UPDATE acme_shared SET envelope = $1 WHERE name = $2")
+                .bind(envelope)
+                .bind(name)
+                .execute(db)
+                .await?;
+        }
+        Ok(self.files.len() + self.shared.len())
+    }
+}
+
+/// The files not yet under `new`, encrypted with it.
+fn files_under(data_dir: &Path, keyring: &Keyring, new: &SecretKey) -> Result<Vec<(String, Vec<u8>)>> {
     let dir = folder(data_dir);
     let entries = match std::fs::read_dir(&dir) {
         Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e).with_context(|| format!("reading {}", dir.display())),
     };
-    let mut count = 0;
+    let mut fresh_files = Vec::new();
     for entry in entries {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -364,10 +386,9 @@ pub fn reencrypt(data_dir: &Path, keyring: &Keyring, new: &SecretKey) -> Result<
             .map_err(|e| anyhow::anyhow!("{} cannot be decrypted: {e}", path.display()))?;
         let fresh = encrypt_with(new, OWNER, &field, &plain);
         let envelope = Envelope { field, key_id: fresh.key_id, nonce: fresh.nonce, ciphertext: fresh.ciphertext };
-        write_file(data_dir, &name, &serde_json::to_vec(&envelope)?)?;
-        count += 1;
+        fresh_files.push((name, serde_json::to_vec(&envelope)?));
     }
-    Ok(count)
+    Ok(fresh_files)
 }
 
 #[cfg(test)]
@@ -431,15 +452,19 @@ mod tests {
         assert_eq!(mode(&dir.path().join(DIR).join(CERTIFICATE_FILE)), 0o600);
     }
 
-    #[test]
-    fn rotation_moves_every_file_to_the_new_key() {
+    #[tokio::test]
+    async fn rotation_moves_every_file_to_the_new_key() {
+        let db = crate::db::connect("sqlite::memory:", 1).await.unwrap();
         let dir = tempfile::tempdir().unwrap();
         let old = keyring(1);
         save_certificate(dir.path(), &old, &certificate()).unwrap();
         let new = SecretKey::from_bytes(&[2; 32]).unwrap();
-        assert_eq!(reencrypt(dir.path(), &old, &new).unwrap(), 1);
-        assert_eq!(reencrypt(dir.path(), &old, &new).unwrap(), 0, "nothing left to move");
+        let fresh = reencrypt(dir.path(), &db, &old, &new).await.unwrap();
+        assert_eq!(load_certificate(dir.path(), &old).unwrap(), Some(certificate()), "not saved yet");
+        assert_eq!(fresh.save(dir.path(), &db).await.unwrap(), 1);
+        let again = reencrypt(dir.path(), &db, &old, &new).await.unwrap();
+        assert_eq!(again.save(dir.path(), &db).await.unwrap(), 0, "nothing left to move");
         assert_eq!(load_certificate(dir.path(), &keyring(2)).unwrap(), Some(certificate()));
-        assert_eq!(reencrypt(tempfile::tempdir().unwrap().path(), &old, &new).unwrap(), 0);
+        assert!(files_under(tempfile::tempdir().unwrap().path(), &old, &new).unwrap().is_empty());
     }
 }

@@ -9,11 +9,16 @@
 //! them as `<name>.before-restore-<time>`), and `kalzit.toml` is written next to the data as
 //! `kalzit.toml.restored` for the operator to compare: the configuration in force is never
 //! overwritten.
+//!
+//! A plain SQLite file, as an update and the Updates page keep them in `updates/backups`, replaces
+//! only the database.
 
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
+use sqlx::sqlite::SqliteConnectOptions;
+use sqlx::{ConnectOptions, Connection};
 
 use crate::config::Config;
 use crate::secrets::Keyring;
@@ -95,17 +100,62 @@ fn extract_to(zip: &mut zip::ZipArchive<std::fs::File>, index: usize, target: &P
 }
 
 /// Restores `file` into the data directory of `config`. `now_ms` names the kept folders.
-pub fn restore(config: &Config, file: &Path, now_ms: i64) -> Result<Restored> {
+pub async fn restore(config: &Config, file: &Path, now_ms: i64) -> Result<Restored> {
     let data_dir = &config.paths.data_dir;
     let _lock = crate::secrets::hold_exclusive(data_dir)?;
     // A server takes this one before it opens the database, so none starts in the middle.
     let _database = crate::db::InstanceLock::acquire(&config.database_url(), data_dir)?;
+    if is_sqlite(file)? {
+        return restore_plain(config, file).await;
+    }
     let keyring = Keyring::load(data_dir).ok();
     let work = data_dir.join("backup-work").join(format!("restore-{now_ms}"));
     std::fs::create_dir_all(&work).context("making the work folder")?;
     let result = restore_in(config, file, now_ms, &work, keyring.as_ref());
     let _ = std::fs::remove_dir_all(&work);
     result
+}
+
+fn is_sqlite(file: &Path) -> Result<bool> {
+    const HEAD: &[u8] = b"SQLite format 3\0";
+    let mut head = Vec::new();
+    let input = std::fs::File::open(file).with_context(|| format!("opening {}", file.display()))?;
+    input.take(HEAD.len() as u64).read_to_end(&mut head).context("reading the backup")?;
+    Ok(head == HEAD)
+}
+
+async fn restore_plain(config: &Config, file: &Path) -> Result<Restored> {
+    let Some(db) = crate::db::sqlite_file(&config.database_url()) else {
+        bail!("the backup is a SQLite database, but this server is configured for PostgreSQL");
+    };
+    let mut wal = file.as_os_str().to_os_string();
+    wal.push("-wal");
+    if std::fs::metadata(&wal).is_ok_and(|m| m.len() > 0) {
+        bail!(
+            "{} is a database in use, not a backup: its latest changes are in {}",
+            file.display(),
+            Path::new(&wal).display()
+        );
+    }
+    let ours = is_kalzits(file).await.with_context(|| format!("reading {}", file.display()))?;
+    if !ours {
+        bail!("{} is not a database of Kalzit; nothing was changed", file.display());
+    }
+    crate::updates::install::restore_database(file, &db).context("restoring the database")?;
+    Ok(Restored { database: true, folders: Vec::new(), config_copy: None, kept: Vec::new() })
+}
+
+async fn is_kalzits(file: &Path) -> Result<bool> {
+    // Immutable: SQLite creates no files next to the backup.
+    let options = SqliteConnectOptions::new().filename(file).read_only(true).immutable(true);
+    let mut db = options.connect().await?;
+    let (tables,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('_sqlx_migrations', 'orgs', 'users')",
+    )
+    .fetch_one(&mut db)
+    .await?;
+    db.close().await?;
+    Ok(tables == 3)
 }
 
 fn restore_in(config: &Config, file: &Path, now_ms: i64, work: &Path, keyring: Option<&Keyring>) -> Result<Restored> {
@@ -261,6 +311,51 @@ fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What an interrupted `kalzit update rollback --restore-database` leaves can be restored.
+    #[tokio::test]
+    async fn a_plain_database_file_replaces_the_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = Config::default();
+        config.paths.data_dir = dir.path().to_path_buf();
+        let url = config.database_url();
+        let migration = "SELECT description FROM _sqlx_migrations WHERE version = 1";
+        let backup = dir.path().join("kalzit-0.8.9-1.db");
+        let db = crate::db::connect(&url, 1).await.unwrap();
+        let (before,): (String,) = sqlx::query_as(migration).fetch_one(&db).await.unwrap();
+        sqlx::query("VACUUM INTO $1").bind(backup.to_string_lossy().into_owned()).execute(&db).await.unwrap();
+        // A change after the backup, to see which database is in place.
+        sqlx::query("UPDATE _sqlx_migrations SET description = 'later' WHERE version = 1").execute(&db).await.unwrap();
+        db.close().await;
+        let database = dir.path().join("kalzit.db");
+        let later = std::fs::read(&database).unwrap();
+
+        // A database next to its WAL is one in use.
+        let wal = dir.path().join("kalzit-0.8.9-1.db-wal");
+        std::fs::write(&wal, "changes").unwrap();
+        let Err(e) = restore(&config, &backup, 1).await else { panic!("the restore went through") };
+        assert!(e.to_string().contains("a database in use"), "{e:#}");
+        std::fs::remove_file(&wal).unwrap();
+
+        let other = dir.path().join("other.db");
+        let mut db = SqliteConnectOptions::new().filename(&other).create_if_missing(true).connect().await.unwrap();
+        sqlx::query("CREATE TABLE notes (text TEXT)").execute(&mut db).await.unwrap();
+        db.close().await.unwrap();
+        let Err(e) = restore(&config, &other, 1).await else { panic!("the restore went through") };
+        assert!(e.to_string().contains("not a database of Kalzit"), "{e:#}");
+        assert_eq!(std::fs::read(&database).unwrap(), later);
+
+        let done = restore(&config, &backup, 1).await.unwrap();
+        assert!(done.database && done.folders.is_empty());
+        let db = crate::db::connect(&url, 1).await.unwrap();
+        let (now,): (String,) = sqlx::query_as(migration).fetch_one(&db).await.unwrap();
+        assert_eq!(now, before);
+        db.close().await;
+
+        config.database.url = Some("postgres://localhost/kalzit".into());
+        let Err(e) = restore(&config, &backup, 1).await else { panic!("the restore went through") };
+        assert!(e.to_string().contains("configured for PostgreSQL"), "{e:#}");
+    }
 
     #[test]
     fn only_backup_entries_are_restored() {

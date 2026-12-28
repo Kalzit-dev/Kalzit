@@ -710,17 +710,24 @@ pub struct Rotation {
 
 impl fmt::Display for Rotation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "re-encrypted {} secrets with key {}; ", self.reencrypted, self.key_id)?;
-        if self.links_left_out > 0 {
-            write!(
-                f,
-                "invitation links left out, whose secrets key is not loaded: {} ({}); ",
-                self.links_left_out,
-                crate::db_copy::INVITATION_LINKS
-            )?;
-        }
-        f.write_str(&self.next_step)
+        write!(
+            f,
+            "re-encrypted {} secrets with key {}; {}; {}",
+            self.reencrypted,
+            self.key_id,
+            left_out(self.links_left_out),
+            self.next_step
+        )
     }
+}
+
+/// Says how many invitation links a rotation left out.
+fn left_out(links: usize) -> String {
+    let mut text = format!("invitation links left out, whose secrets key is not loaded: {links}");
+    if links > 0 {
+        text += &format!(" ({})", crate::db_copy::INVITATION_LINKS);
+    }
+    text
 }
 
 /// Re-encrypts every stored secret with a new key. Run it while the server is stopped: a server
@@ -734,6 +741,10 @@ impl fmt::Display for Rotation {
 pub async fn rotate(config: &Config) -> Result<Rotation> {
     let data_dir = &config.paths.data_dir;
     let _lock = hold_exclusive(data_dir)?;
+    // A server takes this one before it looks at an update in progress, whose return would put
+    // back a database under the old key.
+    let _database = crate::db::InstanceLock::acquire(&config.database_url(), data_dir)?;
+    crate::updates::boot::refuse_unfinished(data_dir)?;
     let keyring = Keyring::load(data_dir)?;
     let db = crate::db::connect(&config.database_url(), 1).await?;
     let new_key = match std::env::var(NEW_KEY_ENV).ok().filter(|v| !v.trim().is_empty()) {
@@ -812,10 +823,7 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
                  the new key and {OLD_KEY_ENV} to the old one"
             );
         }
-        let (stored, links_left_out) = reencrypt_all(db, &keyring, &keyring.current).await?;
-        let reencrypted = stored
-            + crate::acme::store::reencrypt(data_dir, &keyring, &keyring.current)?
-            + crate::acme::store::reencrypt_shared(db, &keyring, &keyring.current).await?;
+        let (reencrypted, links_left_out) = reencrypt_everything(db, data_dir, &keyring, &keyring.current).await?;
         let next_step = format!("{OLD_KEY_ENV} is no longer needed; remove it");
         return Ok(Rotation { reencrypted, links_left_out, key_id: keyring.current.id.clone(), source, next_step });
     }
@@ -843,10 +851,7 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
     }
     // The ACME account and certificate files follow the database; an interrupted run leaves
     // both keys loadable, so files already moved stay readable.
-    let (stored, links_left_out) = reencrypt_all(db, &keyring, &new).await?;
-    let reencrypted = stored
-        + crate::acme::store::reencrypt(data_dir, &keyring, &new)?
-        + crate::acme::store::reencrypt_shared(db, &keyring, &new).await?;
+    let (reencrypted, links_left_out) = reencrypt_everything(db, data_dir, &keyring, &new).await?;
     let next_step = match &store {
         Some(store) => {
             store.promote_pending()?;
@@ -858,6 +863,25 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
         ),
     };
     Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step })
+}
+
+/// The database and the ACME files. The files are read first: one under a lost key stops the
+/// rotation before anything is saved. Answers what `reencrypt_all` does, the files included.
+async fn reencrypt_everything(
+    db: &sqlx::AnyPool,
+    data_dir: &Path,
+    keyring: &Keyring,
+    new: &SecretKey,
+) -> Result<(usize, usize)> {
+    let acme = crate::acme::store::reencrypt(data_dir, db, keyring, new).await?;
+    let (stored, links_left_out) = reencrypt_all(db, keyring, new).await?;
+    let files = acme.save(data_dir, db).await.with_context(|| {
+        format!(
+            "the secrets in the database have the new key ({}), but not every ACME file does; run the rotation again",
+            left_out(links_left_out)
+        )
+    })?;
+    Ok((stored + files, links_left_out))
 }
 
 /// Re-encrypts every blob not yet under `new` in one transaction; nothing changes when any blob
@@ -1488,6 +1512,19 @@ mod tests {
         assert_eq!(links().await, before);
 
         sqlx::query("DELETE FROM datasource_secrets").execute(&db).await.unwrap();
+
+        // A lost key usually hits an ACME file as well: that is seen before a link goes.
+        let account = crate::acme::store::StoredAccount {
+            directory_url: "https://acme.example.test/directory".into(),
+            contact: String::new(),
+            credentials: serde_json::json!({}),
+        };
+        crate::acme::store::save_account(dir.path(), &lost, &account).unwrap();
+        let err = format!("{:#}", rotate().await.unwrap_err());
+        assert!(err.contains("cannot be decrypted"), "{err}");
+        assert_eq!(links().await, before);
+        std::fs::remove_dir_all(dir.path().join("acme")).unwrap();
+
         let done = rotate().await.unwrap();
         assert_eq!((done.reencrypted, done.links_left_out), (1, 1));
         assert!(done.to_string().contains("whose secrets key is not loaded: 1 ("), "{done}");
@@ -1497,6 +1534,10 @@ mod tests {
         sqlx::query("UPDATE invitations SET token_nonce = 'AAAA' WHERE id = 'readable'").execute(&db).await.unwrap();
         let err = format!("{:#}", rotate().await.unwrap_err());
         assert!(err.contains("the link of invitation readable; nothing was changed"), "{err}");
+
+        sqlx::query("DELETE FROM invitations").execute(&db).await.unwrap();
+        let none = rotate().await.unwrap().to_string();
+        assert!(none.contains("whose secrets key is not loaded: 0;"), "{none}");
     }
 
     #[tokio::test]
@@ -1809,6 +1850,18 @@ mod tests {
         let err = rotate(&config).await.unwrap_err();
         assert!(format!("{err:#}").contains("stop it first"), "{err:#}");
         drop(server);
+        // A server that has not opened its keys yet holds the database.
+        let database = crate::db::InstanceLock::acquire(&config.database_url(), dir.path()).unwrap();
+        let err = rotate(&config).await.unwrap_err();
+        assert!(format!("{err:#}").contains("another Kalzit server is already running"), "{err:#}");
+        drop(database);
+        // Nor does it run while there is an update in progress, also one it cannot read.
+        let plan = crate::updates::install::Layout::new(dir.path()).plan_file();
+        std::fs::create_dir_all(plan.parent().unwrap()).unwrap();
+        std::fs::write(&plan, "{").unwrap();
+        let err = rotate(&config).await.unwrap_err();
+        assert!(format!("{err:#}").contains("plan.json"), "{err:#}");
+        std::fs::remove_file(&plan).unwrap();
         let done = rotate(&config).await.unwrap();
         assert_eq!(done.reencrypted, 0);
         // A rotation in progress keeps a server from starting.

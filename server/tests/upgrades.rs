@@ -37,8 +37,9 @@ const HOUR_MS: i64 = 3_600_000;
 /// Releases whose state must be there.
 const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9"];
 
-/// Migrations newer than the newest state that the owner agreed to. With each of them the release
-/// before no longer opens the database, so an update only goes back by restoring its backup.
+/// Migrations newer than the newest state that were agreed on, each named in the release notes. With
+/// one of them the release before no longer opens the database, so an update only goes back by
+/// restoring its backup.
 const WITHOUT_A_WAY_BACK: &[i64] = &[];
 
 /// The tables with a sort key: the name it is made from, and the key.
@@ -644,8 +645,8 @@ fn an_update_can_go_back_to_the_release_before() {
         .collect();
     assert!(
         new.is_empty(),
-        "{} cannot open a database with the new migrations {new:?}, so an update could not go back to it. A \
-         migration needs the owner's yes first (tests/upgrades/README.md)",
+        "{} cannot open a database with the new migrations {new:?}, so an update could not go back to it. \
+         Agree on that first and name it in the release notes (tests/upgrades/README.md)",
         newest.version
     );
 }

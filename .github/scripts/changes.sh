@@ -17,8 +17,9 @@
 #              settings registry, the UI catalogs and settings pages, and the generators' code
 #   sdk        the client SDKs (sdk/typescript, sdk/go); also every server change, since the
 #              TypeScript SDK's types are generated from the server
-#   upgrades   the migrations, the upgrade tests and the stored states of released versions: the
-#              fast gate, which leaves these tests to the full suite otherwise, then runs them
+#   upgrades   the migrations, server/src/db.rs, which runs them, the upgrade tests and the stored
+#              states of released versions: the fast gate, which leaves these tests to the full
+#              suite otherwise, then runs them
 #   roadmap    the README's milestone progress bars: docs/roadmap/, tools/roadmap/, README.md and
 #              the design tokens they take their colors from
 #
@@ -62,7 +63,7 @@ classify() {
   esac
   # In addition to the area below: the fast gate runs the upgrade tests for these.
   case "$path" in
-    server/migrations/* | server/tests/upgrades.rs | server/tests/upgrades/* \
+    server/migrations/* | server/src/db.rs | server/tests/upgrades.rs | server/tests/upgrades/* \
       | server/tests/support/old_state.rs | server/tests/support/db_rows.rs)
       upgrades=true ;;
   esac

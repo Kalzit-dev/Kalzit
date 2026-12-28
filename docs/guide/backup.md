@@ -132,6 +132,7 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 elevated prompt the same way, with the database at `%ProgramData%\Kalzit\data\kalzit.db`, and copy
 `acme` and `plugins` next to it. **Back up now** on the Updates page makes the same kind of copy
 (`VACUUM INTO`) in `updates/backups` and offers it for download; the download is in the audit log.
+`kalzit backup restore <file> --yes` takes such a `.db` file too and replaces only the database.
 
 ### With Kalzit stopped
 

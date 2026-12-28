@@ -888,7 +888,7 @@ async fn an_unencrypted_backup_restores_into_a_stopped_server() {
     let fresh = common::private_tempdir();
     let mut config = Config::default();
     config.paths.data_dir = fresh.path().to_path_buf();
-    let done = kalzit::backups::restore::restore(&config, &file, 1).unwrap();
+    let done = kalzit::backups::restore::restore(&config, &file, 1).await.unwrap();
     assert!(done.database);
     let pool = kalzit::db::connect(&config.database_url(), 1).await.unwrap();
     let (email,): (String,) = sqlx::query_as("SELECT email FROM users").fetch_one(&pool).await.unwrap();
@@ -915,7 +915,7 @@ async fn an_unencrypted_backup_restores_into_a_stopped_server() {
     std::fs::create_dir(&plugins).unwrap();
     std::fs::write(plugins.join("notes.txt"), "mine").unwrap();
     config.paths.plugins_dir = Some(plugins.clone());
-    let Err(err) = kalzit::backups::restore::restore(&config, &with_plugins, 2) else {
+    let Err(err) = kalzit::backups::restore::restore(&config, &with_plugins, 2).await else {
         panic!("the restore went through")
     };
     assert!(format!("{err:#}").contains("not Kalzit's"), "{err:#}");

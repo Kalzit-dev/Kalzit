@@ -256,7 +256,8 @@ enum BackupCommand {
     /// written next to the data as kalzit.toml.restored. Stop the server first; an encrypted
     /// backup needs the secrets key it was taken with.
     Restore {
-        /// The backup file (kalzit-backup-....zip or .zip.enc).
+        /// The backup file (kalzit-backup-....zip or .zip.enc), or a .db file from updates/backups,
+        /// which replaces only the database.
         file: std::path::PathBuf,
         /// Confirms that the current database and folders are replaced.
         #[arg(long)]
@@ -394,7 +395,8 @@ fn main() -> ExitCode {
             init_logging(&config.log);
             let now =
                 std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-            match kalzit::backups::restore::restore(&config, &file, now) {
+            let Some(runtime) = runtime() else { return ExitCode::FAILURE };
+            match runtime.block_on(kalzit::backups::restore::restore(&config, &file, now)) {
                 Ok(done) => {
                     println!("{done}");
                     ExitCode::SUCCESS

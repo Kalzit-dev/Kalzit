@@ -140,7 +140,8 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 genauso aus einer Eingabeaufforderung mit Administratorrechten aus, mit der Datenbank unter
 `%ProgramData%\Kalzit\data\kalzit.db`, und kopierst `acme` und `plugins` daneben. **Jetzt sichern**
 auf der Seite Updates legt dieselbe Art Kopie (`VACUUM INTO`) in `updates/backups` an und bietet sie
-zum Download an; der Download steht im Audit-Log.
+zum Download an; der Download steht im Audit-Log. `kalzit backup restore <Datei> --yes` nimmt auch
+eine solche `.db`-Datei an und ersetzt dann nur die Datenbank.
 
 ### Bei gestopptem Kalzit
 

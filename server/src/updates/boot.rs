@@ -20,7 +20,7 @@
 //! The return runs in a fresh process because only then is it sure that no connection still
 //! writes to the database being replaced.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -81,6 +81,19 @@ fn locked(layout: &Layout, decide: impl FnOnce() -> Boot) -> anyhow::Result<(Boo
     let lock = match install::read_plan_checked(layout) {
         Ok(None) => return Ok((Boot::Run(None), None)),
         Ok(Some(plan)) => {
+            if let Some(folder) = plan.database.as_deref().and_then(Path::parent)
+                && !folder.is_dir()
+            {
+                anyhow::bail!(
+                    "an update from {} to {} is not finished, and the folder of its database is not there: {}. Bring \
+                     it back (a drive that is not mounted?); if the database moved for good, move {} to another \
+                     folder and start again",
+                    plan.from,
+                    plan.to,
+                    folder.display(),
+                    layout.plan_file().display()
+                );
+            }
             // Any URL that is not SQLite's stands for PostgreSQL, whose lock is in the data directory.
             let url = plan.database.as_deref().map_or_else(|| "postgres:".to_string(), crate::config::sqlite_url);
             InstanceLock::acquire(&url, layout.data_dir())?
@@ -94,6 +107,17 @@ fn locked(layout: &Layout, decide: impl FnOnce() -> Boot) -> anyhow::Result<(Boo
 fn now_ms() -> i64 {
     use crate::clock::Clock;
     crate::clock::SystemClock.now_ms()
+}
+
+/// Refuses a command that must not run while the next start may put the database backup of an
+/// update back.
+pub fn refuse_unfinished(data_dir: &Path) -> anyhow::Result<()> {
+    match install::read_plan_checked(&Layout::new(data_dir)).map_err(anyhow::Error::msg)? {
+        Some(plan) if plan.state != PlanState::RolledBack => {
+            anyhow::bail!("a switch is still in progress (updates/plan.json); start Kalzit to finish it first")
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The start of `kalzit serve` failed on the configuration. If this is the first start of a new
@@ -394,7 +418,6 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::Path;
 
     use super::*;
     use crate::updates::install::{PlanKind, Switch, place_binary, prepare_update};
@@ -513,6 +536,34 @@ mod tests {
             assert!(matches!(start().unwrap().0, Boot::Relaunch(_)));
             assert_eq!(content(&s.exe), "binary 1.0.0");
         }
+    }
+
+    #[test]
+    fn a_plan_whose_database_folder_is_gone_names_the_folder() {
+        let s = installed();
+        let mut plan = install::read_plan(&s.layout).unwrap();
+        let gone = s.layout.data_dir().join("not mounted");
+        plan.database = Some(gone.join("kalzit.db"));
+        install::write_plan(&s.layout, &plan).unwrap();
+        let error = locked(&s.layout, || panic!("nothing is decided")).unwrap_err().to_string();
+        for part in [gone.display().to_string(), s.layout.plan_file().display().to_string()] {
+            assert!(error.contains(&part), "{part} is not in: {error}");
+        }
+        assert!(!error.contains(".lock"), "{error}");
+        assert_eq!(install::read_plan(&s.layout), Some(plan));
+    }
+
+    #[test]
+    fn a_command_waits_for_the_end_of_an_update() {
+        let s = installed();
+        let mut plan = install::read_plan(&s.layout).unwrap();
+        for state in [PlanState::Swapped, PlanState::Trial, PlanState::RollbackRequested, PlanState::RolledBack] {
+            plan.state = state;
+            install::write_plan(&s.layout, &plan).unwrap();
+            assert_eq!(refuse_unfinished(s.layout.data_dir()).is_ok(), state == PlanState::RolledBack, "{state:?}");
+        }
+        install::remove_plan(&s.layout);
+        refuse_unfinished(s.layout.data_dir()).unwrap();
     }
 
     #[test]

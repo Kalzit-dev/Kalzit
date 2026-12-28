@@ -53,13 +53,15 @@ Without the workflow, on Linux x64 with Node 24, `gh`, `psql` and a PostgreSQL s
 ## Going back to the release before
 
 An update may go back to the release before without restoring a backup only while both have the same
-migrations: a release refuses a database with one it does not know. So no pull request adds a
-migration without the owner's yes, and `an_update_can_go_back_to_the_release_before`
-(`upgrades.rs`) fails until it is listed in `WITHOUT_A_WAY_BACK`.
+migrations: a release refuses a database with one it does not know. A migration that leaves no way
+back is agreed on before it is written and named in the release notes.
+`an_update_can_go_back_to_the_release_before` (`upgrades.rs`) fails until it is listed in
+`WITHOUT_A_WAY_BACK`.
 
 `make.mjs --binary NEW --version X.Y.Z --out DIR --postgres URL --back OLD` proves the rest with the
 programs themselves: the new one fills the databases, then the old one starts on them and must give
-the same answers.
+the same answers. It is part of every release (`docs/process.md`), on Linux x64 with Node 24, `psql`
+and an empty PostgreSQL database.
 
 ## Adding a table
 

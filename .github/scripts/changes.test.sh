@@ -116,6 +116,7 @@ expect_flag roadmap true   README.md
 expect_flag upgrades true  server/tests/upgrades/states/0.9.0/rows.jsonl
 expect_flag upgrades true  server/tests/upgrades.rs
 expect_flag upgrades true  server/migrations/0090_example.sql
+expect_flag upgrades true  server/src/db.rs
 expect_flag upgrades true  server/tests/support/old_state.rs
 expect_flag upgrades true  .github/workflows/ci.yml
 expect_flag upgrades true

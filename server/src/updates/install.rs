@@ -682,8 +682,9 @@ pub fn settle_restore(database: &Path) -> io::Result<()> {
     Err(io::Error::other(format!(
         "a restore was interrupted, and it is not certain which database {} is now: the file was changed or replaced \
          since, or a file next to it is missing. Changes of the database from before that may be missing in it are \
-         in {kept}. Nothing was changed. Restore a backup with `kalzit backup restore`; or, to use the database as it \
-         is, without those changes, move {} to another folder and start again",
+         in {kept}. Nothing was changed. Restore a backup with `kalzit backup restore <file> --yes`, which also takes \
+         a .db file from updates/backups; or, to use the database as it is, without those changes, move {} to another \
+         folder and start again",
         database.display(),
         beside(database, ".restoring")?.display()
     )))
@@ -1714,7 +1715,7 @@ mod tests {
         );
         for _ in 0..2 {
             let error = settle_restore(&database).unwrap_err().to_string();
-            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "`kalzit backup restore`"] {
+            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "`kalzit backup restore <file> --yes`"] {
                 assert!(error.contains(part), "{part} is not in: {error}");
             }
             assert_eq!(left_over(dir.path()), before);
