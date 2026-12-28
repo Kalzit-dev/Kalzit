@@ -1177,7 +1177,7 @@ Times are compared in UTC (`TimeZone`/`time_zone` are set to UTC for the query).
 A range query by default (step: the interval, at least `minStepMs`, and at most 11,000 points per
 series), an instant query at `timeRange.to` with `"instant": true`. The frame has a `time` field and
 one `number` field per series, named like `up{job="api"}` with the series' `labels`. Warnings from
-the server become notices.
+the server become notices. Prometheus gets the query's time limit plus one second as `timeout`.
 
 Macros: `$__interval`, `$__interval_ms`, `$__rate_interval` (four intervals, at least `1m`); the
 interval is the step actually asked for (the panel's interval raised to `minStepMs` and to the point
