@@ -966,7 +966,8 @@ async fn api_tokens_change_who_sees_content_by_moving_or_restoring_only_with_rig
                             "timeRange": { "from": "now-6h", "to": "now" }, "panels": [] });
     let analysis = json!({ "schemaVersion": 1, "title": "Kunden", "targets": [target],
                            "visualization": { "type": "table", "options": {} } });
-    let library = json!({ "schemaVersion": SCHEMA_VERSION, "type": "timeseries", "title": "Last", "targets": [target] });
+    let library =
+        json!({ "schemaVersion": SCHEMA_VERSION, "type": "timeseries", "title": "Last", "targets": [target] });
     // Each kind of content: its path, the field that names its folder, and what a move sends along.
     let mut items = Vec::new();
     for (kind, place, body) in [
