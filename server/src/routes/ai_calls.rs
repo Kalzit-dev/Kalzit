@@ -98,7 +98,7 @@ async fn schema_for(state: &AppState, ctx: &OrgCtx, ds: &Datasource) -> ApiResul
         return Ok(None);
     }
     match crate::datasources::read_schema(state, &ctx.user.id, ds).await {
-        Ok(schema) => Ok(redact::schema_for_model(&policy, &schema)),
+        Ok(schema) => Ok(redact::schema_for_model(&policy, &ds.kind, &schema)),
         Err(e) => {
             tracing::debug!("the schema of {} for an AI call could not be read: {}", ds.id, e.message);
             Ok(None)

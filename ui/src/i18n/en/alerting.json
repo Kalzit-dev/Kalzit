@@ -440,6 +440,7 @@
   "alerting.evalError.duplicate_series": "Two series have the same labels ({labels}).",
   "alerting.evalError.truncated": "The source cut the result, so the count is not certain.",
   "alerting.evalError.truncatedBy": "The source cut the result ({reason}), so the count is not certain.",
+  "alerting.evalError.truncatedZabbix": "The time range holds more values than the row limit, so the value is not certain. Choose a shorter time range, fewer items or, instead of raw values, hourly values (trends) in the query.",
   "alerting.evalError.no_paths": "Counting paths, but the query returned none.",
   "alerting.evalError.trace_needs_table": "The query returns a trace. Add a table step to the query (span table or trace table) and reduce the table.",
   "alerting.evalError.label_too_long": "A series carries too many or too long labels from the data (at most 20 labels, names of 64 and values of 256 characters).",

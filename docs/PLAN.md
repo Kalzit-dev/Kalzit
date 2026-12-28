@@ -146,7 +146,7 @@ liefert die Form, die ihr Datenmodell hat; relationale und Zeitreihen-Quellen si
 | VictoriaLogs (Logs, LogsQL) | documents für strukturierte Logs, frame für reine Textzeilen (Umwandlung als sichtbarer Schritt) | HTTP-API, nur lesend | 0.10 (Entscheidung des Inhabers vom 19.12.2026, verschoben am 22.12.2026; Phase 0 in `docs/research/telemetry-storage-2026-12.md`) |
 | VictoriaTraces (Traces) | trace | Jaeger-Abfrage-API über HTTP, nur lesend | 0.10 (wie VictoriaLogs) |
 | CSV/JSON-Datei, HTTP-JSON | frame bzw. documents | eingebaut | M2 |
-| Zabbix (leicht: Item-Verlauf) | frame | JSON-RPC über die HTTP-Client-Factory, Positivliste lesender Methoden (`apiinfo.version`, `item.get`, `history.get`) | 0.8.6, voll in M11 |
+| Zabbix (leicht: Item-Verlauf) | frame | JSON-RPC über die HTTP-Client-Factory, Positivliste lesender Methoden (`apiinfo.version`, `item.get`, `history.get`, `trend.get`) | 0.8.6, voll in M11 |
 
 - Gemeinsame Basis für SQL-Quellen: ein Editor mit Schema-Browser (Datenbanken, Tabellen, Spalten),
   Makros für Zeitbereich und Intervall (`$__timeFilter`, `$__interval`), Variablen, Nur-Lesen-Prüfung
@@ -1585,9 +1585,9 @@ Gebaut für 0.8.6 als Art `zabbix`: nur `apiinfo.version`, `item.get` und `histo
 Methode lehnt der Server ab, bevor eine Anfrage hinausgeht; Items über Key (mit Host) oder Item-ID,
 Verlaufstyp automatisch oder fest, wahlweise nur der neueste Wert; das allgemeine Formular für
 Datenquellen, kein eigener Bildschirm. Sie ist der leichte erste Schritt der vollen Unterstützung
-in M11, die dieselbe Art erweitert (docs/guide/zabbix.md). Für M11 vorgemerkt: der neueste Wert
-kostet heute einen `history.get`-Aufruf pro Item; M11 liest ihn für viele Items gebündelt (etwa
-über `lastvalue` aus `item.get`).
+in M11, die dieselbe Art erweitert (docs/guide/zabbix.md). Seit 0.9.0 kommt der neueste Wert aller
+Items aus einem `item.get` (`lastvalue`), und lange Zeiträume lesen Stundenwerte über `trend.get`, wo
+Rohwerte fehlen oder das Zeilenlimit sprengen; die Antwort und das Panel sagen es.
 
 ### Jira-Integration (nach 0.8.4)
 
