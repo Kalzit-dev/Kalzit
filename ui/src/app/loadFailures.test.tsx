@@ -181,6 +181,19 @@ describe("a saved analysis", () => {
   });
 });
 
+it.each([
+  { path: "/alerting/rules/new?from=r1", address: /\/alerting\/rules\/r1$/, back: "/alerting" },
+  { path: "/alerting/policies/new", address: /\/orgs\/o1$/, back: "/alerting" },
+  { path: "/explore/saved/a1", address: /\/orgs\/o1$/, back: "/explore/saved" },
+])("the way back stays in the top bar of $path", async ({ path, address, back }) => {
+  setup();
+  failWhile(address);
+  renderApp(path);
+  await retry();
+  const trail = screen.getByRole("navigation", { name: "Breadcrumbs" });
+  expect(within(trail).getAllByRole("link")[0]?.getAttribute("href")).toBe(back);
+});
+
 describe("parts of a page whose load failed", () => {
   it("the pins say so in the sidebar and come back on another try", async () => {
     const server = setup();
