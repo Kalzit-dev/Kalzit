@@ -1,13 +1,14 @@
 //! Requests use one database connection at a time: on a pool of a single connection every one of
-//! them still gets its answer, also the first after a start, which finds no settings in memory
-//! (`common::cold_settings`). Many suites run on such a pool (`common::one_connection`: sign-in,
-//! SCIM, provisioning, sharing, alert deliveries and more); this one asks the other requests that read
+//! them still gets its answer, also when the settings kept in memory run out in the middle of it
+//! (`Hurried`). Many suites run on such a pool (`common::one_connection`: sign-in, SCIM,
+//! provisioning, sharing, alert deliveries and more); this one asks the other requests that read
 //! settings or rights next to a transaction.
 //!
 //! SQLite in the data directory, or PostgreSQL where `KALZIT_TEST_POSTGRES_URL` is set.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 use axum::Router;
 use axum::body::Body;
@@ -15,7 +16,7 @@ use axum::extract::connect_info::MockConnectInfo;
 use axum::http::{Method, Request, StatusCode, header};
 use http_body_util::BodyExt;
 use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
+use kalzit::clock::Clock;
 use kalzit::config::Config;
 use kalzit::dashboards::model::SCHEMA_VERSION;
 use serde_json::{Value, json};
@@ -25,6 +26,20 @@ mod common;
 
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
+
+/// A clock that moves on by a minute whenever it is read, so settings read a moment ago are too old
+/// (they are kept for half a minute) and every use of them asks the database.
+struct Hurried(AtomicI64);
+
+impl Clock for Hurried {
+    fn now_ms(&self) -> i64 {
+        self.0.fetch_add(60_000, Ordering::SeqCst)
+    }
+
+    fn monotonic_ms(&self) -> i64 {
+        self.now_ms()
+    }
+}
 
 struct TestApp {
     app: Router,
@@ -43,11 +58,12 @@ impl TestApp {
     async fn new(connections: u32) -> TestApp {
         let dir = common::private_tempdir();
         let mut config = Config::default();
+        config.sessions.idle_timeout_hours = 0;
         config.paths.data_dir = dir.path().to_path_buf();
         let schema = common::database().await;
         config.database.url = schema.as_ref().map(|s| s.url.clone());
         let pool = kalzit::db::connect(&config.database_url(), connections).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
+        let clock = Arc::new(Hurried(AtomicI64::new(1_800_000_000_000)));
         let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
         let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
         let app = router(state.clone()).layer(MockConnectInfo(peer));
@@ -77,7 +93,6 @@ impl TestApp {
             .header(header::CONTENT_TYPE, "application/json")
             .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
             .unwrap();
-        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let cookie = res.headers().get(header::SET_COOKIE).and_then(|c| c.to_str().ok()?.split(';').next());
@@ -130,7 +145,7 @@ async fn content_gets_by_with_one_connection() {
 
     let source = json!({ "name": "Zeitreihen", "kind": "prometheus", "settings": { "url": "http://127.0.0.1:9" } });
     let source = t.add("~/datasources", source).await;
-    let sample = t.ask(Method::POST, "~/datasources/sample", json!({})).await;
+    let sample = t.ask(Method::POST, "~/datasources/sample", json!({ "name": "Beispieldaten" })).await;
     let sample = sample["id"].as_str().unwrap_or("missing").to_string();
     t.ask(Method::DELETE, &format!("~/datasources/{source}"), Value::Null).await;
     t.ask(Method::POST, &format!("~/datasources/{source}/restore"), Value::Null).await;
