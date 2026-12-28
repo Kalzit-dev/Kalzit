@@ -222,7 +222,8 @@ Bestellungen je Tag innerhalb des gewählten Zeitraums.
 **Zeitraum und Variablen:** `$__timeFilter(column)`, `$__timeFrom`, `$__timeTo`, `$__interval`
 und `$__interval_ms`, wie bei den anderen SQL-Quellen. Variablen sind `$name`, Listen gehören in
 `IN ($name)`. Abfragehinweise (`OPTION (...)`) und Tabellenhinweise außer `NOLOCK` werden
-abgewiesen.
+abgewiesen. Ein Tabellenname hat bis zu drei Teile (`datenbank.schema.tabelle`); lege einen anderen
+Server als eigene Datenquelle an.
 
 ## ClickHouse
 
