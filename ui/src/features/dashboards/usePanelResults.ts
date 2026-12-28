@@ -51,6 +51,8 @@ export interface PanelQueryInput {
   held?: Readonly<Record<string, string | null>> | undefined;
   /** The saved dashboard's variables, which decide what the panel route may be sent. */
   saved?: readonly VariableModel[];
+  /** `Dashboard.variablesNamed`; absent: every variable may change a panel's answer. */
+  variablesNamed?: ReadonlySet<string> | undefined;
   /**
    * `stored` runs the saved panel through the panel query route, as every viewer does. `draft`
    * runs the targets being edited through the free query route, which editors may use; the
@@ -64,9 +66,29 @@ export interface PanelQueryInput {
    * results: field distributions ask the database again at once for these. Absent: `run`.
    */
   manual?: number;
+  /** How the range was asked for: tells an automatic refresh from another range (usePacedPanel). */
+  asked?: AskedRange | undefined;
+  /**
+   * The longest an answer may take, as the server says with the dashboard: a request that hears
+   * nothing for that long is given up and says that no answer came, which frees its
+   * place in the queue and lets the next refresh run. Absent: the longest any server allows.
+   */
+  answerWithinMs?: number | undefined;
   /** Set while the dashboard is live: the stored panel follows its results (usePanelLive). */
   live?: PanelLiveOptions | undefined;
 }
+
+export interface AskedRange {
+  /** The range as asked ("now-6h" to "now") with all that resolves it, as one text. */
+  range: string;
+  /** The moment the range was resolved at (Unix ms). */
+  at: number;
+  /** Seconds between the automatic refreshes; 0 without them. */
+  every?: number | undefined;
+}
+
+/** With the longest time limit a server may set for a query (an hour), as the server counts. */
+const LONGEST_ANSWER_MS = (2 * 3600 + 10) * 1000;
 
 export interface PanelLiveOptions {
   /** The dashboard's range ends now, so each run looks back from its own moment. */
@@ -83,8 +105,9 @@ const PAGE_RUN = Math.random().toString(36).slice(2, 12);
 /**
  * The outcomes of one panel's queries. Panels query in parallel through the shared limiter, and
  * a panel that unmounts cancels its query (TanStack Query aborts the signal it handed out).
+ * `onScreen` answers whether the panel can be seen; those that can go first.
  */
-export function usePanelResults(input: PanelQueryInput) {
+export function usePanelResults(input: PanelQueryInput, onScreen?: () => boolean) {
   const { orgId, dashboardId, panel, range, source } = input;
   const client = useQueryClient();
   // The Refresh button asks the data sources themselves: the run after `manual` changed passes
@@ -94,8 +117,13 @@ export function usePanelResults(input: PanelQueryInput) {
   const kindOf = useSourceKinds(orgId);
   const { variables, targets, refIds, queryKey, graphSteps, maxDataPoints, intervalMs } =
     panelRequest(input, kindOf);
+  const silentMs = input.answerWithinMs ?? LONGEST_ANSWER_MS;
   const waiting = holdOf(panelUses(panel), input.held) !== null;
   const streamed = GRAPH_STREAM_PANELS.has(panel.type);
+  // The sources the panel asks, for the queue; a stored target may name one by a variable.
+  const sources = targets.map((target) =>
+    targetSource(target.datasourceId, input.variables, input.saved ?? []),
+  );
   return useQuery<TargetOutcome[]>({
     queryKey,
     enabled: targets.length > 0 && !waiting,
@@ -116,55 +144,69 @@ export function usePanelResults(input: PanelQueryInput) {
     gcTime: RESULT_GC_MS,
     ...(streamed ? STREAM_RETRY : BUSY_RETRY),
     queryFn: ({ signal }): Promise<TargetOutcome[]> =>
-      panelQueries.run(async () => {
-        const refresh = manual !== lastManual.current;
-        lastManual.current = manual;
-        const common = {
-          timeRange: range,
-          variables,
-          maxDataPoints,
-          intervalMs,
-          ...(refresh ? { refresh: true } : {}),
-        };
-        const free = {
-          ...common,
-          queries: targets.map((t) => ({
-            refId: t.refId,
-            datasourceId: t.datasourceId,
-            query: t.query,
-            ...(t.filters === undefined ? {} : { filters: t.filters }),
-            // Graph steps run with their query, as the panel route runs the stored ones.
-            ...(graphSteps.has(t.refId) ? { steps: graphSteps.get(t.refId) ?? [] } : {}),
-          })),
-        };
-        // Graph panels read as a stream (board Graph087, D3): the reading card shows the counts
-        // and stops the read, and a large result stays held on the server.
-        const response = !streamed
-          ? source === "stored"
-            ? await runPanelQuery(orgId, dashboardId, panel.id, { ...common, cursors: {} }, signal)
-            : await runQuery(orgId, free, signal)
-          : await readGraphs(
-              panelReadingKey(queryKey),
-              // Held results live as long as this cache entry: each copy of a repeated panel has
-              // its own (its variables are in the key); the View panel shares the grid's.
-              heldOwnerOf(client, queryKey),
-              orgId,
-              (options) =>
-                source === "stored"
-                  ? runPanelQueryStreamed(
-                      orgId,
-                      dashboardId,
-                      panel.id,
-                      { ...common, cursors: {} },
-                      // Panels with the same query and values share one held result per run.
-                      { ...options, share: `${PAGE_RUN}:${input.run}` },
-                    )
-                  : runQueryStreamed(orgId, free, options),
-              signal,
-            );
-        dropOlderResults(client, [PANEL_DATA_KEY, orgId, dashboardId, panel.id, source], queryKey);
-        return outcomesOf(response, refIds);
-      }, signal),
+      panelQueries.run(
+        async () => {
+          const refresh = manual !== lastManual.current;
+          lastManual.current = manual;
+          const common = {
+            timeRange: range,
+            variables,
+            maxDataPoints,
+            intervalMs,
+            ...(refresh ? { refresh: true } : {}),
+          };
+          const free = {
+            ...common,
+            queries: targets.map((t) => ({
+              refId: t.refId,
+              datasourceId: t.datasourceId,
+              query: t.query,
+              ...(t.filters === undefined ? {} : { filters: t.filters }),
+              // Graph steps run with their query, as the panel route runs the stored ones.
+              ...(graphSteps.has(t.refId) ? { steps: graphSteps.get(t.refId) ?? [] } : {}),
+            })),
+          };
+          // Graph panels read as a stream (board Graph087, D3): the reading card shows the counts
+          // and stops the read, and a large result stays held on the server.
+          const response = !streamed
+            ? source === "stored"
+              ? await runPanelQuery(
+                  orgId,
+                  dashboardId,
+                  panel.id,
+                  { ...common, cursors: {} },
+                  signal,
+                  silentMs,
+                )
+              : await runQuery(orgId, free, signal, silentMs)
+            : await readGraphs(
+                panelReadingKey(queryKey),
+                // Held results live as long as this cache entry: each copy of a repeated panel has
+                // its own (its variables are in the key); the View panel shares the grid's.
+                heldOwnerOf(client, queryKey),
+                orgId,
+                (options) =>
+                  source === "stored"
+                    ? runPanelQueryStreamed(
+                        orgId,
+                        dashboardId,
+                        panel.id,
+                        { ...common, cursors: {} },
+                        // Panels with the same query and values share one held result per run.
+                        { ...options, silentMs, share: `${PAGE_RUN}:${input.run}` },
+                      )
+                    : runQueryStreamed(orgId, free, { ...options, silentMs }),
+                signal,
+              );
+          dropOlderResults(
+            client,
+            [PANEL_DATA_KEY, orgId, dashboardId, panel.id, source],
+            queryKey,
+          );
+          return outcomesOf(response, refIds);
+        },
+        { signal, sources, onScreen },
+      ),
   });
 }
 
@@ -249,6 +291,14 @@ export function panelRequest(
   ] as const;
   return { variables, targets, refIds, queryKey, graphSteps, maxDataPoints, intervalMs };
 }
+
+/** The `run` a panel query key (`panelRequest`) belongs to. */
+export function runOfKey(key: readonly unknown[]): unknown {
+  return key[RUN_IN_KEY];
+}
+
+/** The place of `run` in the query key of `panelRequest`. */
+const RUN_IN_KEY = 10;
 
 /** The field distribution of a panel target `refId` over its whole result. */
 export type TargetDistribution = DistributionSource<string>;

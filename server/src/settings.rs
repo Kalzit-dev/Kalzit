@@ -94,7 +94,7 @@ pub const REGISTRY: &[SettingDef] = &[
         scope: Scope::Server,
         default: || json!(64),
         ui_editable: true,
-        description: "Queries running at once on the whole server; further ones wait for a free slot, at most until their time limit runs out.",
+        description: "Queries running at once on the whole server; further ones wait for a free slot, at most as long as a query may run (`datasources.query_timeout_secs`).",
     },
     SettingDef {
         key: "datasources.max_inflight_bytes",

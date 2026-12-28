@@ -380,6 +380,8 @@ mod tests {
             (Method::POST, "/orgs/{orgId}/export"),
             (Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages"),
             (Method::POST, "/orgs/{orgId}/query"),
+            (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query"),
+            (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution"),
             (Method::POST, "/admin/updates/upload"),
             (Method::POST, "/admin/updates/backups"),
             (Method::POST, "/admin/updates/apply"),
