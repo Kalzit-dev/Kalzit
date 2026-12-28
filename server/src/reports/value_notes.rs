@@ -2,7 +2,7 @@
 //! estimated counts): the notices of `shapes::VALUE_NOTICES`, under the panel in the PDF and in the
 //! mail with the CSV files. The texts are those of the UI's catalogs and name no source.
 
-use super::gather::{Content, Gathered};
+use super::gather::{Content, Gathered, PanelOut};
 use super::model::ReportLanguage;
 use crate::shapes::{QueryResult, VALUE_NOTICES};
 
@@ -47,10 +47,14 @@ pub fn text(code: &str, language: ReportLanguage) -> Option<&'static str> {
 pub fn csv_lines(g: &Gathered, language: ReportLanguage) -> Vec<String> {
     let mut lines = Vec::new();
     for code in VALUE_NOTICES {
+        let has = |p: &&PanelOut| match &p.content {
+            Content::Results(r) => !r.frames.is_empty() && r.value_notes.contains(code),
+            _ => false,
+        };
         let panels: Vec<&str> = g
             .panels
             .iter()
-            .filter(|p| matches!(&p.content, Content::Results(r) if !r.frames.is_empty() && r.value_notes.contains(code)))
+            .filter(has)
             .map(|p| if p.title.trim().is_empty() { p.id.as_str() } else { p.title.as_str() })
             .collect();
         let Some(text) = text(code, language).filter(|_| !panels.is_empty()) else { continue };
