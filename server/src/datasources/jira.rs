@@ -479,7 +479,7 @@ async fn check(conn: &Connection) -> Result<Health, SourceError> {
     let me = s.api.get(&Endpoint::Myself, None, MAX_SMALL_RESPONSE, &run).await?;
     let user = me["displayName"].as_str().unwrap_or_default().to_string();
     if let Some(tz) = me["timeZone"].as_str().and_then(|z| z.parse::<Tz>().ok()) {
-        let _ = s.tz.set(tz);
+        s.told.tz.set(Some(tz), TIME_ZONE);
     }
     let projects = s.api.get(&Endpoint::Projects, None, MAX_SMALL_RESPONSE, &run).await?;
     let visible = match s.api.deployment() {

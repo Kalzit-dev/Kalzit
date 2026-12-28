@@ -88,7 +88,7 @@ impl<T: Clone> Known<T> {
         }
     }
 
-    /// Keeps `value`; `None` forgets the one there is. For whoever holds `reading`.
+    /// Keeps `value`; `None` forgets the one there is.
     pub fn set(&self, value: Option<T>, keep: Keep) {
         let fresh = Instant::now() + keep.fresh;
         *self.value.lock_or_recover() = value.map(|v| (v, fresh, fresh + keep.old));

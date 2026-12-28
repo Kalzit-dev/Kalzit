@@ -54,7 +54,8 @@ async fn what_jira_told_goes_along_only_when_nothing_changed() {
     let version = async || crate::datasources::resolve_in_org(&t.state.db, &t.org, &id).await.unwrap().updated_at;
     let before = version().await;
     let store = async |token: &str| {
-        let patch = [("personalAccessToken".to_string(), Some(zeroize::Zeroizing::new(token.to_string())))].into();
+        let patch: crate::secrets::SecretPatch =
+            [("personalAccessToken".to_string(), Some(zeroize::Zeroizing::new(token.to_string())))].into();
         let mut tx = crate::db::begin(&t.state.db).await.unwrap();
         crate::secrets::apply_patch(&mut tx, registry.keyring(), &id, &patch).await.unwrap();
         crate::db::commit(tx).await.unwrap();
