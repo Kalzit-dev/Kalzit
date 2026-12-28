@@ -423,6 +423,13 @@ export function DashboardToolbar({
     );
   }
 
+  const refreshNow: ToolbarMenuEntry = {
+    key: "refresh",
+    label: t("dashboards.refresh"),
+    icon: "refresh",
+    onSelect: onRefresh,
+  };
+
   const tvExit = tv ? (
     <button type="button" className="button button--secondary" onClick={actions.exitMode}>
       {t("dashboardTools.view.exit")}
@@ -456,15 +463,22 @@ export function DashboardToolbar({
             framed
           />
           {filters}
-          <RefreshControl
-            onRefresh={onRefresh}
-            busy={refreshing}
-            seconds={refreshSeconds}
-            live={live}
-            compact
+          {/* TV mode shows the dashboard alone: what runs it stays, and the way out. That takes
+              the room of the refresh button, which is in the menu there, or the range is cut. */}
+          {tv ? null : (
+            <RefreshControl
+              onRefresh={onRefresh}
+              busy={refreshing}
+              seconds={refreshSeconds}
+              live={live}
+              compact
+            />
+          )}
+          <ToolbarMenu
+            label={t("toolbar.more")}
+            icon="more"
+            entries={tv ? [refreshNow, ...phoneTime] : more}
           />
-          {/* TV mode shows the dashboard alone: what runs it stays, and the way out. */}
-          <ToolbarMenu label={t("toolbar.more")} icon="more" entries={tv ? phoneTime : more} />
           {tv ? (
             <IconButton
               icon="close"
