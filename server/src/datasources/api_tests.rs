@@ -19,6 +19,11 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod joining;
+mod slots_perf;
+mod slow_source;
+mod waiting;
+
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
 
@@ -3903,6 +3908,7 @@ async fn the_query_cache_follows_settings_and_changes() {
         k["settings"].as_array().unwrap().iter().find(|f| f["name"] == "cacheEnabled").unwrap()["default"].clone()
     };
     assert_eq!(default_of("postgres"), true);
+    assert_eq!(default_of("jira"), true);
     assert_eq!(default_of("prometheus"), false);
     assert_eq!(default_of("mongodb"), false);
     t.finish().await;
