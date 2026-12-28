@@ -441,6 +441,7 @@
   "alerting.evalError.duplicate_series": "Zwei Reihen haben dieselben Labels ({labels}).",
   "alerting.evalError.truncated": "Die Quelle hat das Ergebnis gekürzt, die Zahl ist nicht sicher.",
   "alerting.evalError.truncatedBy": "Die Quelle hat das Ergebnis gekürzt ({reason}), die Zahl ist nicht sicher.",
+  "alerting.evalError.truncatedZabbix": "Der Zeitraum enthält mehr Werte als das Zeilenlimit, der Wert ist nicht sicher. Wähle einen kürzeren Zeitraum, weniger Items oder in der Abfrage statt der Rohwerte Stundenwerte (Trends).",
   "alerting.evalError.no_paths": "Gezählt werden Pfade, die Abfrage liefert aber keine.",
   "alerting.evalError.trace_needs_table": "Die Abfrage liefert einen Trace. Füge der Abfrage einen Tabellenschritt hinzu („Span-Tabelle“ oder „Trace-Tabelle“) und reduziere die Tabelle.",
   "alerting.evalError.label_too_long": "Eine Reihe trägt zu viele oder zu lange Labels aus den Daten (höchstens 20 Labels, Namen mit 64 und Werte mit 256 Zeichen).",

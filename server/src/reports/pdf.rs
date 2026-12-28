@@ -1320,6 +1320,21 @@ fn body_height(body: &Body<'_>, fonts: &Fonts, w: f32) -> f32 {
     }
 }
 
+/// What is said under a panel's drawing about values that are not raw or exact.
+fn value_notes<'p>(panel: &'p PanelOut, body: &Body<'_>) -> &'p [&'static str] {
+    match (&panel.content, body) {
+        // Nothing is drawn that the note could be about.
+        (_, Body::Placeholder { .. }) => &[],
+        (Content::Results(r), _) => &r.value_notes,
+        _ => &[],
+    }
+}
+
+/// The height of those notes.
+fn value_notes_h(panel: &PanelOut, body: &Body<'_>) -> f32 {
+    LINE_H * value_notes(panel, body).len() as f32
+}
+
 fn note_h(more: usize) -> f32 {
     if more > 0 { 16.0 } else { 0.0 }
 }
@@ -1439,9 +1454,17 @@ impl Lines for Rows {
 }
 
 /// Places `card`, whose body is `text`, at `y`, on the last page or a new one: whole where a page
-/// holds it, otherwise in parts, each a card of its own. Returns where the next card may start.
-fn place_lines(pages: &mut Vec<Vec<Placed>>, card: usize, text: &dyn Lines, mut y: f32, room: &Room) -> f32 {
-    let frame = CARD_HEAD + 2.0 * CARD_PAD;
+/// holds it, otherwise in parts, each a card of its own. Every part has room for the notes on
+/// the panel's values, `notes_h` high. Returns where the next card may start.
+fn place_lines(
+    pages: &mut Vec<Vec<Placed>>,
+    card: usize,
+    text: &dyn Lines,
+    notes_h: f32,
+    mut y: f32,
+    room: &Room,
+) -> f32 {
+    let frame = CARD_HEAD + 2.0 * CARD_PAD + notes_h;
     let height = |lines: Range<usize>| text.height(lines).max(LINE_H) + frame;
     let whole = height(0..text.len());
     let mut start = 0;
@@ -1574,13 +1597,14 @@ pub fn render_until(
         if let Some(e) = late() {
             return Err(e);
         }
+        let notes_h = value_notes_h(&g.panels[i], b);
         let rows = Rows::of(b);
         let lines = texts[i].as_ref().map(|t| t as &dyn Lines).or(rows.as_ref().map(|r| r as &dyn Lines));
         if let Some(lines) = lines {
-            y = place_lines(&mut pages, i, lines, y, &Room { top, bottom });
+            y = place_lines(&mut pages, i, lines, notes_h, y, &Room { top, bottom });
             continue;
         }
-        let h = (body_height(b, &fonts, body_w) + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
+        let h = (body_height(b, &fonts, body_w) + notes_h + CARD_HEAD + 2.0 * CARD_PAD).min(max_card);
         // Also when the cover alone leaves too little room: no card reaches into the footer.
         if y + h > bottom && y > top {
             pages.push(Vec::new());
@@ -1658,7 +1682,14 @@ fn draw_card(
     let bx = x + CARD_PAD;
     let by = y + CARD_PAD + CARD_HEAD;
     let bw = w - 2.0 * CARD_PAD;
-    let bh = h - CARD_HEAD - 2.0 * CARD_PAD;
+    let notes_h = value_notes_h(panel, body);
+    let bh = h - CARD_HEAD - 2.0 * CARD_PAD - notes_h;
+    for (i, code) in value_notes(panel, body).iter().enumerate() {
+        let text = super::value_notes::text(code, lang).unwrap_or(code);
+        let fitted = pen.fonts.fit(text, bw, 8.0, Weight::Regular);
+        let line = y + h - CARD_PAD - notes_h + LINE_H * (i + 1) as f32 - 3.0;
+        pen.text(bx, line, 8.0, Weight::Regular, MUTED, &fitted);
+    }
     // Said at the card's foot: the panel ran on a picked source without the dashboard's filters.
     if matches!(&panel.content, Content::Results(r) if r.filters_not_applied) {
         let fitted = pen.fonts.fit(words.filters_not_applied, bw, 7.5, Weight::Regular);
@@ -2771,6 +2802,50 @@ mod tests {
     }
 
     #[test]
+    fn values_that_are_not_raw_or_exact_are_said_under_the_panel() {
+        let noted = |results: Results| Results { value_notes: vec!["values.hourly_avg"], ..results };
+        let chart = panel("p1", "timeseries", "Last", Content::Results(noted(series())));
+        let (_, text) = render_all(vec![chart], ReportLanguage::De);
+        assert!(text.contains("MittelwertejeStunde,keineRohwerte."), "{text}");
+        let plain = panel("p1", "timeseries", "Last", Content::Results(series()));
+        let (_, text) = render_all(vec![plain], ReportLanguage::De);
+        assert!(!text.contains("Mittelwerte"), "{text}");
+        // A placeholder shows no values.
+        let wrong = panel("p1", "timeseries", "Last", Content::Results(noted(documents())));
+        let (_, text) = render_all(vec![wrong], ReportLanguage::En);
+        assert!(text.contains("reports.shape_mismatch") && !text.contains("Hourlyaverages"), "{text}");
+    }
+
+    #[test]
+    fn every_part_of_a_table_has_room_for_the_notes_on_its_values() {
+        let rows = Rows { head: ROW_H, row: ROW_H, count: 60, note: 16.0 };
+        let room = Room { top: 36.0, bottom: 537.0 };
+        for notes_h in [0.0, LINE_H, 2.0 * LINE_H] {
+            let mut pages = vec![Vec::new()];
+            let end = place_lines(&mut pages, 0, &rows, notes_h, 130.0, &room);
+            assert!(pages.len() > 1 && end > room.top);
+            for card in pages.iter().flatten() {
+                let body = rows.height(card.lines.clone());
+                let left = card.h - CARD_HEAD - 2.0 * CARD_PAD - body;
+                assert!((left - notes_h).abs() < 0.01, "{left} for notes of {notes_h}");
+                assert!(card.y + card.h <= room.bottom + 0.01, "{} at {}", card.h, card.y);
+            }
+        }
+    }
+
+    #[test]
+    fn every_part_of_a_table_says_that_its_values_are_not_raw() {
+        let results = Results { value_notes: vec!["values.hourly_avg"], ..wide_frame(40) };
+        let table = panel("p1", "table", "Last", Content::Results(results));
+        let (rendered, text) = render_all(vec![table], ReportLanguage::De);
+        assert_eq!(rendered.pages, 2);
+        assert_eq!(text.matches("MittelwertejeStunde").count(), 2, "{text}");
+        for i in 0..MAX_TABLE_ROWS {
+            assert_eq!(text.matches(&format!("Region{i:02}")).count(), 1, "row {i} once in {text}");
+        }
+    }
+
+    #[test]
     fn every_shape_renders_with_its_text() {
         let table = frame(vec![
             field("Region", FieldType::String, (0..40).map(|i| json!(format!("Region{i}"))).collect()),
@@ -3424,6 +3499,13 @@ mod tests {
             cases.push((
                 "a table",
                 Box::new(move || panel("p", "table", "Umsatztabelle", Content::Results(wide_frame(rows)))),
+            ));
+            // With what is said about its values.
+            let notes = ["values.hourly_avg", "values.approximate"];
+            let noted = move || Results { value_notes: notes.to_vec(), ..wide_frame(rows) };
+            cases.push((
+                "a table with notes",
+                Box::new(move || panel("p", "table", "Umsatztabelle", Content::Results(noted()))),
             ));
         }
         for (what, first) in cases {

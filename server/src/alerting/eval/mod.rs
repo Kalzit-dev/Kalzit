@@ -156,6 +156,7 @@ pub const TRUNCATION_REASONS: &[&str] = &[
     "graph.size_limit",
     "cycles.limit",
     "rows_truncated",
+    "zabbix.newest_rows",
     "next_cursor",
 ];
 
