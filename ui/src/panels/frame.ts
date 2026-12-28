@@ -261,10 +261,16 @@ function formatInt64(value: unknown, locale: DateLocale): string {
 
 /**
  * A JSON cell as text: compact JSON with typed int64 values (`{"$type": "int64", "value": "..."}`)
- * as the numbers they are. The server writes files and reports the same way.
+ * as the numbers they are. The server writes files and reports the same way. Sorting and filtering
+ * call this for every cell, so only a cell that holds such a value takes the longer way.
  */
 export function jsonCellText(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(jsonCellText).join(",")}]`;
+  const text = JSON.stringify(value) ?? "null";
+  return text.includes('"$type":"int64"') ? exactJsonText(value) : text;
+}
+
+function exactJsonText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(exactJsonText).join(",")}]`;
   if (typeof value !== "object" || value === null) return JSON.stringify(value) ?? "null";
   const typed = value as { $type?: unknown; value?: unknown };
   const entries = Object.entries(value);
@@ -276,7 +282,7 @@ export function jsonCellText(value: unknown): string {
   ) {
     return typed.value;
   }
-  return `{${entries.map(([key, v]) => `${JSON.stringify(key)}:${jsonCellText(v)}`).join(",")}}`;
+  return `{${entries.map(([key, v]) => `${JSON.stringify(key)}:${exactJsonText(v)}`).join(",")}}`;
 }
 
 /**
