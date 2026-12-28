@@ -323,6 +323,137 @@ async fn asking_again_has_one_time_limit_for_everything() {
     t.finish().await;
 }
 
+/// A fault of Kalzit in a run, also one the source reports as its failure, stays with whoever ran
+/// it: the others ask again, and when their time is up they are not told of that fault.
+#[tokio::test]
+async fn a_fault_of_kalzit_is_never_handed_on() {
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
+    t.set("datasources.query_timeout_secs", json!(2));
+    let ask =
+        || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "faultFrom": 1, "ms": 1_500 } }]));
+    let (a, b, c) = tokio::join!(ask(), ask(), ask());
+    let mut reasons = [&a, &b, &c].map(|r| r.body["results"]["A"]["error"]["reason"].as_str().unwrap().to_string());
+    reasons.sort();
+    // The first two ran it; the third had its turn after 3 s and no more than 4 s in all.
+    assert_eq!(reasons, ["internal", "internal", "query.timeout"], "{} {} {}", a.text, b.text, c.text);
+    assert_eq!(runs.load(SeqCst), 3);
+    t.finish().await;
+}
+
+/// A fault of Kalzit in the last run does not hide what the source said in the run before.
+#[tokio::test]
+async fn a_fault_of_kalzit_keeps_the_sources_last_error() {
+    let t = T::new().await;
+    let (ds, _) = told(&t).await;
+    t.set("datasources.query_timeout_secs", json!(2));
+    // As above none of the errors is handed on. The first run of A and the three of B start at
+    // once; the next run of A, the fifth in all, has the fault.
+    let answers = futures_util::future::join_all((0..3).map(|i| {
+        let queries = json!([
+            { "refId": "A", "datasourceId": ds, "query": { "short": true, "faultFrom": 5, "ms": 1_500 } },
+            { "refId": "B", "datasourceId": ds, "query": { "ms": 0, "n": i } }
+        ]);
+        t.query(&t.owner, queries)
+    }))
+    .await;
+    let errors: Vec<Value> = answers.iter().map(|r| r.body["results"]["A"]["error"].clone()).collect();
+    let (faults, said): (Vec<&Value>, Vec<&Value>) = errors.iter().partition(|e| e["reason"] == "internal");
+    assert_eq!((faults.len(), said.len()), (1, 2), "{errors:?}");
+    assert_eq!(said[0]["reason"], "source.error", "{errors:?}");
+    assert_eq!(said[0], said[1], "the third gets the error of the first run");
+    t.finish().await;
+}
+
+/// Secrets that Kalzit's database does not give out are its fault, not the source's: everyone
+/// reads them again.
+#[tokio::test]
+async fn unreadable_secrets_are_not_handed_on() {
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
+    sqlx::query("ALTER TABLE datasource_secrets RENAME TO secrets_gone").execute(&t.state.db).await.unwrap();
+    // All three wait for a slot, so they share the run that starts with it.
+    let slots = t.state.datasources.take_all_user_slots(&user_id(&t, "joerg").await);
+    let before = t.state.datasources.connection_builds.load(SeqCst);
+    let ask = || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": {} }]));
+    let (a, b, c, ()) = tokio::join!(ask(), ask(), ask(), after(1_500, async move { drop(slots) }));
+    for r in [&a, &b, &c] {
+        assert_eq!(r.body["results"]["A"]["error"]["reason"], "secrets.unreadable", "{}", r.text);
+    }
+    assert_eq!(t.state.datasources.connection_builds.load(SeqCst) - before, 3, "each tried it");
+    assert_eq!(runs.load(SeqCst), 0);
+    t.finish().await;
+}
+
+/// A network profile Kalzit cannot read is its fault (`internal`, never handed on); one that does
+/// not exist is the source's settings.
+#[tokio::test]
+async fn an_unread_network_profile_is_a_fault_of_kalzit() {
+    let t = T::new().await;
+    let settings = json!({ "networkProfile": "weg" });
+    let reason = async || {
+        let proxy = crate::datasources::source_proxy(&t.state, &t.org, "prometheus", &settings).await;
+        proxy.expect_err("no such profile").detail().reason
+    };
+    assert_eq!(reason().await, "network.profile_unavailable");
+    // The profiles are read again after a few seconds.
+    sqlx::query("ALTER TABLE network_profiles RENAME TO profiles_gone").execute(&t.state.db).await.unwrap();
+    t.clock.advance_ms(60_000);
+    assert_eq!(reason().await, "internal");
+    t.finish().await;
+}
+
+/// What a run could not hold because the server's memory was full is not handed on, also when it
+/// had its request to itself; with room again one run answers everyone.
+#[tokio::test]
+async fn a_full_server_in_a_joined_run_stays_with_that_run() {
+    let t = T::new().await;
+    let (ds, runs) = told(&t).await;
+    let ask = || t.query(&t.owner, json!([{ "refId": "A", "datasourceId": ds, "query": { "bytes": 5_000 } }]));
+    t.set("datasources.max_inflight_bytes", json!(1_000));
+    let (a, b) = tokio::join!(ask(), ask());
+    let error = |r: &Reply| r.body["results"]["A"]["error"].clone();
+    assert!(error(&a).is_object() && error(&b).is_object(), "{} {}", a.text, b.text);
+    assert_ne!(error(&a), error(&b), "each ran it");
+    assert_eq!(runs.load(SeqCst), 2);
+
+    t.set("datasources.max_inflight_bytes", json!(1_000_000));
+    let (a, b) = tokio::join!(ask(), ask());
+    for r in [&a, &b] {
+        assert!(r.body["results"]["A"]["result"].is_object(), "{}", r.text);
+    }
+    assert_eq!(runs.load(SeqCst), 3);
+    t.finish().await;
+}
+
+/// A run keeps the limits it started with, so whoever asks after a change of one starts their own.
+#[tokio::test]
+async fn a_run_from_before_a_change_of_limits_is_not_joined() {
+    let (t, ds, asked) = setup().await;
+    let ask = || t.ask(&t.owner, &ds, "slow_3500");
+    let changed = |ms, key: &'static str, value: Value| {
+        let (t, ask) = (&t, &ask);
+        async move {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            t.set(key, value);
+            ask().await
+        }
+    };
+    let (a, b, c, d, e) = tokio::join!(
+        ask(),
+        changed(500, "datasources.query_timeout_secs", json!(20)),
+        changed(1_000, "datasources.max_response_bytes", json!(2_000_000)),
+        changed(1_500, "datasources.max_rows", json!(500)),
+        after(2_000, ask()),
+    );
+    for r in [&a, &b, &c, &d, &e] {
+        assert!(run_of(r).is_number(), "{}", r.text);
+    }
+    assert_eq!(asked.requests.load(SeqCst), 4, "one run for each set of limits");
+    assert_eq!(run_of(&d), run_of(&e), "with the same limits they share one");
+    t.finish().await;
+}
+
 /// Who joins later waits their own time for a slot: the first gives up, the run keeps its place.
 #[tokio::test]
 async fn everyone_waits_their_own_time_for_a_slot() {
@@ -339,8 +470,9 @@ async fn everyone_waits_their_own_time_for_a_slot() {
 }
 
 /// A plugin kind that takes its time (`ms`, 600 by default) and answers with the reference id it
-/// was told. Asked for `panik` it panics on its first query, asked for `short` it finds too little
-/// memory for its answer and fails with the number of its run.
+/// was told. Asked for `panik` it panics on its first query, from run `faultFrom` on it fails by
+/// a fault of Kalzit, asked for `short` it finds too little memory for its answer, as it does when its
+/// answer takes more `bytes` than there are, and fails with the number of its run.
 struct Told(Arc<std::sync::atomic::AtomicUsize>);
 
 #[async_trait::async_trait]
@@ -370,8 +502,11 @@ impl crate::datasources::DataSourcePlugin for Told {
     ) -> Result<QueryResult, crate::datasources::SourceError> {
         let run = self.0.fetch_add(1, SeqCst) + 1;
         tokio::time::sleep(Duration::from_millis(req.query["ms"].as_u64().unwrap_or(600))).await;
-        if req.query["short"] == true {
-            assert!(!req.limits.budget.take(usize::MAX), "no request has that much");
+        if req.query["faultFrom"].as_u64().is_some_and(|from| run as u64 >= from) {
+            return Err(crate::datasources::SourceError::failed("internal", "a helper task stopped"));
+        }
+        let bytes = req.query["bytes"].as_u64().unwrap_or(0) as usize;
+        if !req.limits.budget.take(if req.query["short"] == true { usize::MAX } else { bytes }) {
             return Err(crate::datasources::SourceError::from_source(format!("run {run} failed")));
         }
         assert!(!(run == 1 && req.query["panik"] == true), "the first query breaks off");
