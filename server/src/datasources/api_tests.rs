@@ -19,6 +19,10 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod slots_perf;
+mod slow_source;
+mod waiting;
+
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
 

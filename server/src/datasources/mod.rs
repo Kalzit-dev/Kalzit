@@ -448,10 +448,26 @@ pub enum SourceError {
     /// The query ran longer than allowed (`query_timeout`).
     #[error("the query took longer than {0} seconds")]
     Timeout(u64),
+    /// No query slot was free within `seconds`, so the query was never sent to its source
+    /// (`busy`); `taken` are the slots it waited for.
+    #[error("the query waited {seconds} seconds for a free slot and was not started")]
+    Queued { seconds: u64, taken: TakenSlots },
     /// The source failed: connection, authentication, the database's own error
     /// (`datasource_error`).
     #[error("{0}")]
     Failed(Detail),
+}
+
+/// Whose query slots were all taken (`SourceError::Queued`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TakenSlots {
+    /// The caller's own: a person or an API client.
+    Own,
+    /// Those shared by what runs for an organization rather than for one person
+    /// (`with_slot_owner`): live panels, visitors, alert rules.
+    Shared,
+    /// The server's.
+    Server,
 }
 
 impl SourceError {
@@ -475,7 +491,7 @@ impl SourceError {
             SourceError::Rejected(d) => SourceError::Rejected(d.with(key, value)),
             SourceError::Blocked(d) => SourceError::Blocked(d.with(key, value)),
             SourceError::Failed(d) => SourceError::Failed(d.with(key, value)),
-            timeout => timeout,
+            other @ (SourceError::Timeout(_) | SourceError::Queued { .. }) => other,
         }
     }
 
@@ -484,6 +500,22 @@ impl SourceError {
         match self {
             SourceError::Rejected(d) | SourceError::Blocked(d) | SourceError::Failed(d) => d.clone(),
             SourceError::Timeout(secs) => Detail::new("query.timeout", self.to_string()).with("seconds", secs),
+            // A slot of the person's own is also held while its query waits for one of the server's.
+            SourceError::Queued { seconds, taken: TakenSlots::Own } => {
+                let queries = MAX_PARALLEL_QUERIES_PER_USER;
+                Detail::new("query.queued", format!("{self}: {queries} queries of yours are running or waiting"))
+                    .with("seconds", seconds)
+                    .with("running", queries)
+            }
+            SourceError::Queued { seconds, taken: TakenSlots::Shared } => Detail::new(
+                "query.queued_shared",
+                format!("{self}: other shared queries of the organization, such as live panels, take all their slots"),
+            )
+            .with("seconds", seconds),
+            SourceError::Queued { seconds, taken: TakenSlots::Server } => {
+                Detail::new("query.queued_server", format!("{self}: too many queries are running on the server"))
+                    .with("seconds", seconds)
+            }
         }
     }
 
@@ -492,6 +524,7 @@ impl SourceError {
             SourceError::Rejected(_) => "query_rejected",
             SourceError::Blocked(_) => "datasource_target_blocked",
             SourceError::Timeout(_) => "query_timeout",
+            SourceError::Queued { .. } => "busy",
             SourceError::Failed(_) => "datasource_error",
         }
     }
@@ -500,6 +533,7 @@ impl SourceError {
         match self {
             SourceError::Rejected(_) | SourceError::Blocked(_) => StatusCode::UNPROCESSABLE_ENTITY,
             SourceError::Timeout(_) => StatusCode::GATEWAY_TIMEOUT,
+            SourceError::Queued { .. } => StatusCode::SERVICE_UNAVAILABLE,
             SourceError::Failed(_) => StatusCode::BAD_GATEWAY,
         }
     }
@@ -1384,18 +1418,19 @@ pub(crate) async fn find_in_org<'e, E: sqlx::Executor<'e, Database = sqlx::Any>>
 
 // ---- the registry and running queries ----
 
-/// Queries one user may run at the same time; further ones wait (within their timeout).
+/// Queries one user may run at the same time; further ones wait (`DataSources::slots`).
 const MAX_PARALLEL_QUERIES_PER_USER: usize = 8;
 
 tokio::task_local! {
     /// Whose query slots the queries of this task take instead of their user's: what runs for
     /// visitors of public links takes its organization's public slots (`sharing`), never the
-    /// slots the link's creator works with.
+    /// slots the link's creator works with; live feeds and alert rules take theirs, which nobody
+    /// is told are their own (`TakenSlots`).
     static SLOT_OWNER: String;
 }
 
 /// Runs `f` with its queries counted against the slots of `owner` instead of their user's. An
-/// owner is never a user id (those are UUIDs), so the two never share slots.
+/// owner is never a person's id, so the two never share slots.
 pub async fn with_slot_owner<F: Future>(owner: String, f: F) -> F::Output {
     SLOT_OWNER.scope(owner, f).await
 }
@@ -1707,8 +1742,22 @@ impl DataSources {
     }
 
     /// Waits for a slot of the user (or of the task's `with_slot_owner`) and one of the server.
-    /// The caller's timeout covers the wait.
+    /// The wait has a limit of its own, the server's query time limit, since no query holds a slot
+    /// longer than that; past it the answer is `SourceError::Queued`. **Callers start the clock
+    /// of the work itself after this**, so waiting never takes time from the query. Dropping the
+    /// future gives up the place in the queue and whatever slot it already had.
     pub async fn slots(&self, state: &AppState, user_id: &str) -> Result<QuerySlots, SourceError> {
+        self.slots_within(state, user_id, Duration::MAX).await
+    }
+
+    /// `slots`, waiting at most `most`.
+    async fn slots_within(&self, state: &AppState, user_id: &str, most: Duration) -> Result<QuerySlots, SourceError> {
+        let longest = self
+            .setting_u64(state, "datasources.query_timeout_secs")
+            .await
+            .map_err(|e| SourceError::failed("internal", e.message))?
+            .max(1);
+        let wait = most.min(Duration::from_secs(longest));
         let limit = self
             .setting_u64(state, "datasources.max_parallel_queries")
             .await
@@ -1723,8 +1772,18 @@ impl DataSources {
         };
         let closed = |_| SourceError::failed("server.shutting_down", "the server is shutting down");
         let owner = SLOT_OWNER.try_with(String::clone).ok();
-        let user = self.user_slots(owner.as_deref().unwrap_or(user_id)).acquire_owned().await.map_err(closed)?;
-        let server = server.acquire_owned().await.map_err(closed)?;
+        let seconds = wait.as_secs().max(1);
+        let deadline = tokio::time::Instant::now() + wait;
+        let user = self.user_slots(owner.as_deref().unwrap_or(user_id)).acquire_owned();
+        let taken = if owner.is_none() { TakenSlots::Own } else { TakenSlots::Shared };
+        let user = tokio::time::timeout_at(deadline, user)
+            .await
+            .map_err(|_| SourceError::Queued { seconds, taken })?
+            .map_err(closed)?;
+        let server = tokio::time::timeout_at(deadline, server.acquire_owned())
+            .await
+            .map_err(|_| SourceError::Queued { seconds, taken: TakenSlots::Server })?
+            .map_err(closed)?;
         Ok(QuerySlots { _user: user, _server: server })
     }
 
@@ -2367,7 +2426,7 @@ async fn run_cached(
             Some(found) => serve_hit(state, ctx, &key, found, &limits).await,
             None => None,
         };
-        registry.cache.count(served.is_some());
+        registry.cache.count(matches!(served, Some(QueryOutcome::Ok { .. })));
         if let Some(outcome) = served {
             return (outcome, range);
         }
@@ -2390,8 +2449,8 @@ async fn run_cached(
 /// with the other queries of the user and the server) and its bytes were charged against the
 /// request's response budget and the server's in-flight pool (`Found::charge`: what it held
 /// when it was read, at least twice its stored size). `None` when it does not fit in the
-/// query's time or the budget, or no longer reads: then the query runs in its source as a
-/// miss, and is cut there as any answer is.
+/// budget or no longer reads: then the query runs in its source as a miss, and is cut there as
+/// any answer is. Without a free slot in time it answers that, rather than waiting once more.
 async fn serve_hit(
     state: &AppState,
     ctx: &OrgCtx,
@@ -2399,18 +2458,17 @@ async fn serve_hit(
     found: cache::Found,
     limits: &Limits,
 ) -> Option<QueryOutcome> {
-    let read = async {
-        let _slots = state.datasources.slots(state, &ctx.user.id).await.ok()?;
-        if !limits.budget.take(found.charge()) {
-            return None;
-        }
-        let stored = found.parse();
-        if stored.is_none() {
-            state.datasources.cache.remove(key);
-        }
-        stored
+    let _slots = match state.datasources.slots(state, &ctx.user.id).await {
+        Ok(slots) => slots,
+        Err(e) => return Some(outcome_error(e.code(), e.detail())),
     };
-    let cache::Stored { result, steps } = tokio::time::timeout(limits.timeout, read).await.ok()??;
+    if !limits.budget.take(found.charge()) {
+        return None;
+    }
+    let Some(cache::Stored { result, steps }) = found.parse() else {
+        state.datasources.cache.remove(key);
+        return None;
+    };
     Some(QueryOutcome::Ok { result, steps, cache: Some(found.info), elapsed_ms: None })
 }
 
@@ -2427,7 +2485,6 @@ async fn execute(
     let registry = &state.datasources;
     let Run { range, interval_ms, max_data_points, variables, identifier_variables } = run;
     let timeout = limits.timeout;
-    let started = Instant::now();
     // Ad hoc filters only reach a kind that builds them into its queries; for any other, running
     // the query without them would show more than the filters say.
     if !item.filters.is_empty() && !kind.plugin.adhoc_filters() {
@@ -2466,9 +2523,20 @@ async fn execute(
         },
         None => limits,
     };
+    // Waiting for a free slot has its own limit; the query's time starts once it has one.
+    let queued = Instant::now();
+    let slots = match registry.slots(state, &ctx.user.id).await {
+        Ok(slots) => slots,
+        Err(e) => {
+            if matches!(e, SourceError::Queued { .. }) {
+                state.metrics.query(&ds.kind, crate::metrics::QueryOutcome::Queued, queued.elapsed());
+            }
+            return outcome_error(e.code(), e.detail());
+        }
+    };
+    let started = Instant::now();
     let run = async {
-        // Waiting for a free slot counts against the query's own timeout.
-        let _slots = registry.slots(state, &ctx.user.id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let request = |query: Value, time: Option<Duration>| SourceQuery {
             ref_id: item.ref_id.clone(),
@@ -3077,7 +3145,10 @@ pub async fn check_on_save(
 /// "Test connection" with the cached connection, counted against the caller's query slots.
 pub async fn check_health(state: &AppState, user_id: &str, ds: &Datasource) -> ApiResult<HealthReport> {
     let report = run_health(state, user_id, ds).await?;
-    store_last_test(&state.db, &ds.id, ds.updated_at, &report, state.clock.now_ms()).await;
+    // A test that never got a slot says nothing about the source.
+    if report.code != Some("busy") {
+        store_last_test(&state.db, &ds.id, ds.updated_at, &report, state.clock.now_ms()).await;
+    }
     Ok(report)
 }
 
@@ -3191,8 +3262,12 @@ async fn run_health(state: &AppState, user_id: &str, ds: &Datasource) -> ApiResu
     if let Err((blocked, _)) = precheck_targets(&policy, &kind, &ds.settings) {
         return Ok(failed(blocked.into(), None));
     }
+    let slots = match registry.slots_within(state, user_id, MAX_HEALTH_TIMEOUT).await {
+        Ok(slots) => slots,
+        Err(e) => return Ok(failed(e, None)),
+    };
     let run = async {
-        let _slots = registry.slots(state, user_id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let health = kind.plugin.health(&conn).await;
         Ok::<_, SourceError>((conn, health))
@@ -3291,16 +3366,21 @@ pub async fn check_unsaved(
         .with_proxy(proxy)
         .with_pin_of(settings),
     );
-    let run = async {
-        let _slots = registry.slots(state, user_id).await?;
-        if kind.plugin.checks_on_save()
-            && let Err((_, e)) = kind.plugin.check_on_save(&conn).await
-        {
-            return Err(e);
+    let outcome = match registry.slots_within(state, user_id, MAX_HEALTH_TIMEOUT).await {
+        Ok(slots) => {
+            let run = async {
+                let _slots = slots;
+                if kind.plugin.checks_on_save()
+                    && let Err((_, e)) = kind.plugin.check_on_save(&conn).await
+                {
+                    return Err(e);
+                }
+                Ok::<_, SourceError>(kind.plugin.health(&conn).await)
+            };
+            tokio::time::timeout(timeout, run).await
         }
-        Ok::<_, SourceError>(kind.plugin.health(&conn).await)
+        Err(e) => Ok(Err(e)),
     };
-    let outcome = tokio::time::timeout(timeout, run).await;
     // The probe's SQLite pool is closed before the answer, not dropped: a dropped pool closes
     // its connections later, in the background, and until then the file stays open (on Windows
     // it cannot be moved or deleted).
@@ -3328,8 +3408,9 @@ pub async fn read_schema(state: &AppState, user_id: &str, ds: &Datasource) -> Ap
     let kind = registry.kind_in_org(&ds.org_id, &ds.kind).ok_or_else(|| kind_unavailable_error(&ds.kind))?;
     let budget = registry.response_budget(state).await?;
     let timeout = registry.limits(state, ds, budget).await?.timeout;
+    let slots = registry.slots(state, user_id).await.map_err(|e| api_error(e, None))?;
     let run = async {
-        let _slots = registry.slots(state, user_id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let schema = kind.plugin.schema(&conn).await;
         Ok::<_, SourceError>((conn, schema))
@@ -3355,8 +3436,9 @@ pub async fn read_graph_schema(
     let kind = registry.kind_in_org(&ds.org_id, &ds.kind).ok_or_else(|| kind_unavailable_error(&ds.kind))?;
     let budget = registry.response_budget(state).await?;
     let timeout = registry.limits(state, ds, budget).await?.timeout;
+    let slots = registry.slots(state, user_id).await.map_err(|e| api_error(e, None))?;
     let run = async {
-        let _slots = registry.slots(state, user_id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let schema = conn.graph_schema(refresh, || kind.plugin.graph_schema(&conn)).await;
         Ok::<_, SourceError>((conn, schema))
@@ -3398,8 +3480,9 @@ pub async fn run_plan(
     let budget = registry.response_budget(state).await?;
     let limits = registry.limits(state, ds, budget).await?;
     let timeout = limits.timeout;
+    let slots = registry.slots(state, user_id).await.map_err(|e| api_error(e, None))?;
     let run = async {
-        let _slots = registry.slots(state, user_id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let req = SourceQuery {
             ref_id: "plan".into(),
@@ -3506,8 +3589,9 @@ pub async fn tigergraph_algorithms(
             .bind(&ds.id)
             .fetch_all(&state.db)
             .await?;
+    let slots = registry.slots(state, user_id).await.map_err(|e| api_error(e, None))?;
     let run = async {
-        let _slots = registry.slots(state, user_id).await?;
+        let _slots = slots;
         let conn = registry.connection(state, ds).await?;
         let out = match action {
             TigerGraphAlgorithmsAction::Status(view) => {

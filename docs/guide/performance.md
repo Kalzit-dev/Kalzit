@@ -68,5 +68,8 @@ kept. API clients read the `X-Kalzit-Cache` header (`hit`, `miss`, `refresh` or 
 
 - Each query has a time limit (30 s by default) and a row limit (100,000), per source within the
   server's maximum ([Data sources](data-sources.md#limits-on-every-source)).
-- At most 8 queries per person and 64 on the whole server run at the same time; more wait.
+- At most 8 queries per person and 64 on the whole server run at the same time; more wait. Waiting
+  does not use up a query's own time limit, but ends after 30 s by default (the server's time limit
+  for queries). The panel then says that the query waited and never started, and whether your own
+  queries or the whole server were in the way; "ran longer than" means the data source was too slow.
 - The answers of one request may take 128 MiB of memory, those of all running requests 1 GiB.

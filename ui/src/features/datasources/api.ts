@@ -273,7 +273,7 @@ export interface Health {
   /** The English text of the reason. */
   message: string;
   latencyMs: number;
-  /** Only when the test failed: datasource_error, datasource_target_blocked or query_timeout. */
+  /** Only when the test failed: datasource_error, datasource_target_blocked, query_timeout or busy. */
   code?: string;
   /** What works but needs attention (TigerGraph: REST++ without authentication); the test passed. */
   warnings?: HealthWarning[];

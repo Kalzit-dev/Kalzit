@@ -285,7 +285,7 @@ pub struct Dashboard {
 const ANSWER_MARGIN_SECS: u64 = 10;
 
 /// The longest a panel's answer may take with the server's time limit for a query. Twice the
-/// limit: a kept answer that cannot be served in time is followed by a run of its own.
+/// limit: waiting for a slot and the run may each take it whole.
 async fn answer_within(state: &AppState) -> ApiResult<u64> {
     let limit = settings::get(state, "datasources.query_timeout_secs").await?.as_u64().unwrap_or(30).max(1);
     Ok(limit.saturating_mul(2).saturating_add(ANSWER_MARGIN_SECS))
