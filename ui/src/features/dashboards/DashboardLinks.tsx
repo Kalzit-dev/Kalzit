@@ -110,7 +110,7 @@ function TagLinks({
       <summary className="button button--ghost button--small">{title}</summary>
       <ul className="dash-links__dashboards">
         {failure !== null ? (
-          <li>
+          <li className="dash-links__failed">
             <LoadFailedNotice text={t("dashboardTools.links.loadFailed")} failure={failure} />
           </li>
         ) : others.length === 0 ? (
