@@ -605,8 +605,112 @@ async function drawnNode(scope: Locator, caption: string): Promise<{ x: number; 
   throw new Error(`${caption} is not drawn`);
 }
 
+/** The share of pixels that differ clearly between two pictures (PNG, base64) of the same size. */
+function changedShare(page: Page, one: string, other: string): Promise<number> {
+  return page.evaluate(
+    async ([a, b]) => {
+      const pixels = async (base64: string) => {
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        if (context === null) throw new Error("no 2D canvas");
+        context.drawImage(bitmap, 0, 0);
+        return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      };
+      const [pa, pb] = await Promise.all([pixels(a), pixels(b)]);
+      if (pa.length !== pb.length) return 1;
+      let changed = 0;
+      for (let i = 0; i < pa.length; i += 4) {
+        const far = [0, 1, 2].some((c) => Math.abs((pa[i + c] ?? 0) - (pb[i + c] ?? 0)) > 32);
+        if (far) changed += 1;
+      }
+      return changed / (pa.length / 4);
+    },
+    [one, other] as const,
+  );
+}
+
 test.describe("Neo4j drawing", () => {
   test.use({ viewport: { width: 1440, height: 1200 } });
+
+  test("a drawing is whole again after its WebGL context was lost and restored", async ({
+    page,
+    consoleGuard,
+  }) => {
+    // What the browser itself says when the test takes the context away.
+    consoleGuard.allow(/CONTEXT_LOST_WEBGL: loseContext: context lost/);
+    consoleGuard.allow(/WebGL context was lost/);
+    const address = serviceAddress("KALZIT_E2E_NEO4J");
+    const owner = await Api.owner();
+    let dashboardId = "";
+    try {
+      const sourceId = await owner.createSource(
+        unique("Shop graph (Neo4j, context)"),
+        "neo4j",
+        { ...boltTarget(address), user: GRAPH_FIXTURE.neo4jUser },
+        { password: GRAPH_FIXTURE.neo4jPassword },
+      );
+      const model = graphDashboard(unique("Shop graph context"), sourceId);
+      dashboardId = await owner.createDashboard({
+        ...model,
+        panels: model.panels
+          .filter((p) => p.id === "shop")
+          .map((p) => ({ ...p, grid: { x: 0, y: 0, w: 24, h: 12 }, options: {} })),
+      });
+    } finally {
+      await owner.dispose();
+    }
+    await page.addInitScript(() => {
+      (window as { __kalzitTestHooks?: boolean }).__kalzitTestHooks = true;
+    });
+    await signInOwner(page);
+    await page.goto(`/dashboards/${dashboardId}`, { timeout: STEP_MS });
+    const shop = page.getByRole("article", { name: PANELS.shop, exact: true });
+    const drawing = shop.getByRole("application", { name: PANELS.shop, exact: true });
+    const noWebgl = shop.getByText(t("graph.notice.noWebgl"), { exact: true });
+    await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
+    test.skip(await noWebgl.isVisible(), "this browser cannot draw graphs");
+    await drawnNode(shop, "Ana");
+    await page.mouse.move(0, 0);
+
+    const canvas = shop.locator("canvas.sigma-stage");
+    const picture = async () => {
+      const shot = await canvas.screenshot({ animations: "disabled" });
+      return shot.toString("base64");
+    };
+    let before = await picture();
+    await expect(async () => {
+      const last = before;
+      before = await picture();
+      expect(await changedShare(page, last, before)).toBe(0);
+    }).toPass({ timeout: STEP_MS });
+
+    await canvas.evaluate(async (element) => {
+      const gl = (element as HTMLCanvasElement).getContext("webgl2");
+      const context = gl?.getExtension("WEBGL_lose_context");
+      if (!context) throw new Error("the context cannot be taken away");
+      const heard = (event: string) =>
+        new Promise((done) => element.addEventListener(event, done, { once: true }));
+      const lost = heard("webglcontextlost");
+      context.loseContext();
+      await lost;
+      const restored = heard("webglcontextrestored");
+      // The browser gives a context back only once the event of its loss is over.
+      setTimeout(() => context.restoreContext(), 100);
+      await restored;
+    });
+    // Nodes, edges and labels are back where they were. Missing edges alone change more.
+    await expect
+      .poll(async () => changedShare(page, before, await picture()), { timeout: STEP_MS })
+      .toBeLessThan(0.0005);
+
+    // And a node can be picked again.
+    const ana = await drawnNode(shop, "Ana");
+    await page.mouse.click(ana.x, ana.y);
+    await expect(
+      shop.getByRole("region", { name: t("graph.details", { name: "Ana" }), exact: true }),
+    ).toBeVisible({ timeout: STEP_MS });
+  });
 
   test("a click on a drawn node picks it, and Shift+click adds to the selection", async ({
     page,
