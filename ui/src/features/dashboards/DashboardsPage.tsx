@@ -1358,12 +1358,7 @@ function FolderActions({
     return (
       <>
         {entries.length === 0 ? null : (
-          <ToolbarMenu
-            framed
-            label={t("dashboards.folders.menu")}
-            icon="more"
-            entries={entries}
-          />
+          <ToolbarMenu framed label={t("dashboards.folders.menu")} icon="more" entries={entries} />
         )}
         <div className="dashboards-phone-bar__failed">{failed}</div>
         {dialogs}

@@ -130,7 +130,9 @@ export function TimeRangePicker({
           aria-label={accessible}
           onClick={() => setOpen((o) => !o)}
         >
-          <Icon name="clock" className="time-picker__clock" />
+          <span className="time-picker__clock">
+            <Icon name="clock" />
+          </span>
           <span className="time-picker__label truncate" title={label}>
             <span className={short === undefined ? undefined : "time-picker__whole"}>{label}</span>
             {short === undefined ? null : <span className="time-picker__short">{short}</span>}

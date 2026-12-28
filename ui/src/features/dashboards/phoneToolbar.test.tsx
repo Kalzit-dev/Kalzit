@@ -24,7 +24,7 @@ const orders: PanelModel = {
   type: "table",
   title: "Orders",
   grid: { x: 0, y: 0, w: 12, h: 8 },
-  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT * FROM orders" } }],
+  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT * FROM orders WHERE env = $env AND note = $text" } }],
   transformations: [],
   options: {},
   fieldConfig: {},
@@ -170,9 +170,11 @@ describe("the dashboard toolbar on a phone", () => {
     const menu = await openMore(user);
     const sheet = screen.getByRole("dialog", { name: "More" });
     expect(sheet.contains(menu)).toBe(true);
-    expect(within(menu).getAllByRole("group").map((group) => group.firstChild?.textContent)).toEqual(
-      ["Time range", "View", "Share and export", "Dashboard"],
-    );
+    expect(
+      within(menu)
+        .getAllByRole("group")
+        .map((group) => group.firstChild?.textContent),
+    ).toEqual(["Time range", "View", "Share and export", "Dashboard"]);
     // The most used first, outside any group, and the first one has the focus.
     const items = within(menu).getAllByRole("menuitem");
     expect(items.slice(0, 2).map((item) => item.textContent)).toEqual(["Edit", "Share"]);
@@ -184,7 +186,7 @@ describe("the dashboard toolbar on a phone", () => {
     await user.tab();
     expect(document.activeElement).toBe(items[0]);
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "More" })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" }));
   });
 

@@ -436,7 +436,9 @@ export function DashboardToolbar({
       ? []
       : [
           ...group("view", t("toolbar.view"), [
-            ...viewEntries.filter((entry) => entry.kind !== "heading" && entry.kind !== "separator"),
+            ...viewEntries.filter(
+              (entry) => entry.kind !== "heading" && entry.kind !== "separator",
+            ),
             ...editingView,
           ]),
           ...group("copy", t("toolbar.share"), shareEntries),

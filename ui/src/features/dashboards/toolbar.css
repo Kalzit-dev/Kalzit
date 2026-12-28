@@ -101,6 +101,10 @@
     min-width: 0;
   }
 
+  .time-picker__clock {
+    display: inline-flex;
+  }
+
   /* The range's shorter name: only in a phone's row that has no room for the whole one. */
   .time-picker__short {
     display: none;
@@ -170,16 +174,13 @@
       display: none;
     }
 
-    .dash-toolbar:is([data-fold="3"], [data-fold="4"])
-      .icon-button__text:has(> .dash-toolbar__running) {
+    .dash-toolbar:is([data-fold="3"], [data-fold="4"]) .dash-toolbar__running {
       display: none;
     }
 
-    .dash-toolbar[data-fold="4"] .time-picker__button {
-      padding-block: 0;
-    }
-
+    /* The two lines take the button's padding too, so it stays as tall as the others. */
     .dash-toolbar[data-fold="4"] .time-picker__label {
+      margin-block: calc(var(--space-1) * -1);
       font-size: var(--font-size-xs);
       line-height: var(--line-height-tight);
       text-align: start;
