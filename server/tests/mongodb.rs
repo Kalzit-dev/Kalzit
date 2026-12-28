@@ -8,134 +8,15 @@
 //! in-process server in `src/datasources/mongodb/test_server.rs` covers the rest on every run.
 
 mod common;
+mod source_harness;
 
-use std::net::SocketAddr;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use axum::Router;
-use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::{Method, StatusCode};
 use futures_util::TryStreamExt;
-use http_body_util::BodyExt;
-use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
-use kalzit::config::Config;
 use mongodb::bson::{Binary, Bson, Document, doc, oid::ObjectId, spec::BinarySubtype};
 use serde_json::{Value, json};
-use tower::ServiceExt;
-
-const SETUP_CODE: &str = "test-setup-code-0123456789";
-
-fn env(name: &str) -> Option<String> {
-    match std::env::var(name) {
-        Ok(v) if !v.trim().is_empty() => Some(v),
-        _ if std::env::var("KALZIT_TEST_REQUIRE_DATABASES").is_ok_and(|v| v == "1") => {
-            panic!("{name} is not set, but KALZIT_TEST_REQUIRE_DATABASES=1 requires every database")
-        }
-        _ => {
-            eprintln!("{name} not set, test not run");
-            None
-        }
-    }
-}
-
-struct T {
-    app: Router,
-    org: String,
-    cookie: String,
-    state: AppState,
-    dir: Arc<tempfile::TempDir>,
-}
-
-impl T {
-    /// Stops the app and deletes its data directory (`common::Finish`).
-    async fn finish(self) {
-        let finish = self.finisher();
-        drop(self);
-        finish.finish().await;
-    }
-
-    /// What `finish` does, for a test that hands the app on by value.
-    fn finisher(&self) -> common::Finish {
-        common::Finish::new(self.state.clone(), self.dir.clone())
-    }
-}
-
-impl T {
-    async fn new() -> T {
-        let dir = common::private_tempdir();
-        let mut config = Config::default();
-        config.paths.data_dir = dir.path().to_path_buf();
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
-        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
-        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
-        let app = router(state.clone()).layer(MockConnectInfo(peer));
-        let body = json!({ "token": SETUP_CODE, "orgName": "Test", "name": "Jörg", "email": "joerg@example.de",
-                           "password": "Grün und sicher 2026" });
-        let req = Request::builder()
-            .method(Method::POST)
-            .uri("/api/setup")
-            .header(header::HOST, "kalzit.test")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let res = app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let cookie =
-            res.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        let me: Value = serde_json::from_slice(&bytes).unwrap();
-        T { app, org: me["orgs"][0]["id"].as_str().unwrap().to_string(), cookie, state, dir: Arc::new(dir) }
-    }
-
-    async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
-        // A data source PATCH names the version it changes, as the edit page does; these tests
-        // change the stored one unless they name a version themselves.
-        let body = match body {
-            Some(Value::Object(mut fields)) if method == Method::PATCH && !fields.contains_key("expectedUpdatedAt") => {
-                let id = rest.split_once("/datasources/").map(|(_, id)| id).filter(|id| !id.contains(['/', '?']));
-                if let Some(id) = id {
-                    let row: Option<(i64,)> = sqlx::query_as("SELECT updated_at FROM datasources WHERE id = $1")
-                        .bind(id)
-                        .fetch_optional(&self.state.db)
-                        .await
-                        .unwrap();
-                    if let Some((at,)) = row {
-                        fields.insert("expectedUpdatedAt".into(), json!(at));
-                    }
-                }
-                Some(Value::Object(fields))
-            }
-            other => other,
-        };
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("/api/orgs/{}{rest}", self.org))
-            .header(header::HOST, "kalzit.test")
-            .header(header::COOKIE, &self.cookie)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
-        let res = self.app.clone().oneshot(req).await.unwrap();
-        let status = res.status();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
-    }
-
-    async fn query(&self, id: &str, query: Value) -> Value {
-        let body = json!({
-            "queries": [{ "refId": "A", "datasourceId": id, "query": query }],
-            "timeRange": { "from": 1_700_000_000_000_i64, "to": 1_800_000_000_000_i64 },
-            "variables": { "land": "Österreich" }
-        });
-        let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        body["results"]["A"].clone()
-    }
-}
+use source_harness::{T, env};
 
 /// A number from a command document, whichever BSON number type the driver chose.
 fn number(value: Option<&Bson>) -> Option<i64> {
