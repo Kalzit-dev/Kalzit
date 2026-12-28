@@ -153,7 +153,8 @@ const EDGES: &[i128] = &[
 const LARGEST: &[i128] = &[i64::MAX as i128, i64::MAX as i128 - 1, u64::MAX as i128, u64::MAX as i128 - 1];
 
 fn edge(dice: &mut Dice) -> Value {
-    let n = *dice.pick(if dice.once_in(2) { LARGEST } else { EDGES });
+    let from = if dice.once_in(2) { LARGEST } else { EDGES };
+    let n = *dice.pick(from);
     u64::try_from(n).map_or_else(|_| json!(n as i64), |n| json!(n))
 }
 
