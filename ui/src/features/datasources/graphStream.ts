@@ -63,6 +63,8 @@ export interface StreamOptions {
    * failing, with the graphs read so far marked incomplete (D6).
    */
   stop?: AbortSignal | undefined;
+  /** Gives the read up when nothing came for this long (`RequestOptions.silentMs`). */
+  silentMs?: number | undefined;
   /** Told about every line that changes the counts, at most four times a second. */
   onProgress?: ((progress: ReadProgress) => void) | undefined;
   /** An earlier held result of the same view, released before the new read starts. */
@@ -423,7 +425,7 @@ async function streamed(
   options: StreamOptions,
 ): Promise<QueryResponse> {
   const stream = new GraphStream(orgId);
-  const { signal, stop, onProgress, replaces, keeps = false, share } = options;
+  const { signal, stop, onProgress, replaces, keeps = false, share, silentMs } = options;
   // Stopping closes the request like cancelling does, but the answer resolves with what was kept.
   const reading = new AbortController();
   const forward = () => reading.abort(signal?.reason);
@@ -447,7 +449,7 @@ async function streamed(
       (line) => {
         if (stream.add(line)) onProgress?.(stream.progress());
       },
-      { signal: reading.signal },
+      { signal: reading.signal, silentMs },
     );
   } catch (error) {
     if (stop?.aborted !== true || signal?.aborted === true) {
