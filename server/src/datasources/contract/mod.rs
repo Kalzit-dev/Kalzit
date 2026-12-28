@@ -14,8 +14,10 @@
 //! that has to run; `.github/scripts/contract-real.sh` runs them and fails when one is missing.
 
 mod cases;
+mod elasticsearch;
 mod file;
 mod http_json;
+mod mongodb;
 mod mssql;
 mod mysql;
 mod postgres;
@@ -104,8 +106,8 @@ cases! {
 enum Mode {
     /// Every build, on both systems: files and servers made in the test.
     Gate,
-    /// The full run, against the server the environment names.
-    Real,
+    /// The full run, against the real server with this name (`Real::server`).
+    Real(&'static str),
 }
 
 /// One kind of the list below.
@@ -164,13 +166,17 @@ adapters! {
     postgres: postgres::Postgres, real postgres "KALZIT_TEST_POSTGRES_URL";
     mysql: mysql::MySql, real mysql "KALZIT_TEST_MYSQL_URL", real mariadb "KALZIT_TEST_MARIADB_URL";
     mssql: mssql::MsSql, real mssql "KALZIT_TEST_MSSQL_URL";
+    mongodb: mongodb::MongoDb, real mongodb "KALZIT_TEST_MONGODB_URL";
+    elasticsearch: elasticsearch::Elasticsearch,
+        real elasticsearch "KALZIT_TEST_ELASTICSEARCH_URL",
+        real opensearch "KALZIT_TEST_OPENSEARCH_URL";
     prometheus: prometheus::Prometheus, real prometheus "KALZIT_TEST_PROMETHEUS_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 22] = [
+const WAITING: [(&str, &str); 20] = [
     ("clickhouse", "P4"),
     ("bigquery", "P8"),
     ("snowflake", "P8"),
@@ -179,8 +185,6 @@ const WAITING: [(&str, &str); 22] = [
     ("loki", "P5"),
     ("tempo", "P6"),
     ("jaeger", "P6"),
-    ("elasticsearch", "P6"),
-    ("mongodb", "P7"),
     ("neo4j", "P7"),
     ("memgraph", "P7"),
     ("tigergraph", "P7"),
@@ -315,6 +319,16 @@ enum Known {
         columns: Vec<&'static str>,
     },
     Fields(&'static [&'static str]),
+    /// A search index with its fields, sorted.
+    Index {
+        name: String,
+        fields: Vec<&'static str>,
+    },
+    /// A collection with the paths of its documents, sorted.
+    Collection {
+        name: String,
+        fields: Vec<&'static str>,
+    },
     /// A metric and a label among the server's own.
     Metric {
         metric: &'static str,
@@ -368,17 +382,14 @@ fn every_case_runs_or_says_why_not() {
         let kind = registry.get(adapter.kind()).unwrap();
         for case in Case::ALL {
             let name = format!("{} | {}", adapter.kind(), case.name());
-            let gate = adapter.left_out(*case, Mode::Gate);
-            let real = real.first().map(|_| adapter.left_out(*case, Mode::Real));
-            println!(
-                "{name} | gate: {} | real server: {}",
-                gate.unwrap_or("runs"),
-                real.map_or("none", |r| r.unwrap_or("runs"))
-            );
-            for reason in [gate, real.flatten()].into_iter().flatten() {
-                assert!(reason.len() > 10, "{name} is left out without a reason");
+            let modes = std::iter::once(Mode::Gate).chain(real.iter().map(|r| Mode::Real(r.server)));
+            let reasons: Vec<(Mode, Option<&str>)> = modes.map(|m| (m, adapter.left_out(*case, m))).collect();
+            let table: Vec<String> = reasons.iter().map(|(m, r)| format!("{m:?}: {}", r.unwrap_or("runs"))).collect();
+            println!("{name} | {}", table.join(" | "));
+            for (_, reason) in &reasons {
+                assert!(reason.is_none_or(|r| r.len() > 10), "{name} is left out without a reason");
             }
-            if gate.is_none() || real == Some(None) {
+            if reasons.iter().any(|(_, reason)| reason.is_none()) {
                 continue;
             }
             // It runs nowhere: only a wrong login may, and only where there is no login.
@@ -398,7 +409,7 @@ fn the_expected_list_names_every_real_case() {
     let mut expected = Vec::new();
     for Listed { adapter, real } in ADAPTERS {
         for Real { server, .. } in *real {
-            for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real).is_none()) {
+            for case in Case::ALL.iter().filter(|c| adapter.left_out(**c, Mode::Real(server)).is_none()) {
                 expected.push(format!("{server} {}", case.name()));
             }
         }
