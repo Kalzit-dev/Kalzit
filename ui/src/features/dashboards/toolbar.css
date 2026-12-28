@@ -184,6 +184,12 @@
       display: none;
     }
 
+    /* Without its text the button takes back the gap before it, so the icon stands in the middle. */
+    .dash-toolbar:is([data-fold="3"], [data-fold="4"])
+      .icon-button__text:has(> .dash-toolbar__running) {
+      margin-inline-start: calc(var(--space-2) * -1);
+    }
+
     /* The two lines take the button's padding too, so it stays as tall as the others. */
     .dash-toolbar[data-fold="4"] .time-picker__label {
       margin-block: calc(var(--space-1) * -1);

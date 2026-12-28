@@ -106,7 +106,9 @@ export function TimeRangePicker({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const label = rangeLabel(t, dateLocale, value, timeZone);
-  const short = phoneRow ? shortRangeLabel(t, language, value) : undefined;
+  const short = phoneRow
+    ? shortRangeLabel(t, language, value, dateLocale, timeZone)
+    : undefined;
   const zone = showZone ? zoneOffset(dateLocale, timeZone) : "";
   // The name holds what the button shows, the zone included.
   const shown = zone === "" ? label : `${label} ${zone}`;

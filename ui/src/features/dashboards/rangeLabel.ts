@@ -47,15 +47,44 @@ const UNITS: Readonly<Record<string, string>> = {
   y: "year",
 };
 
+/** Absolute ends, shorter: no year while both are in this one, otherwise no times. */
+function shortEnds(range: TextRange, dateLocale: DateLocale, zone: string | null) {
+  const ends = [range.from, range.to].map((text) =>
+    isRelative(text)
+      ? null
+      : resolveTime(text, Date.now(), false, { ...getTimeSettings(), timeZone: zone }),
+  );
+  if (ends.every((end) => end === null)) {
+    return undefined;
+  }
+  const inZone = zoneOption(zone);
+  const year = dateTimeFormat(dateLocale, { year: "numeric", ...inZone });
+  const thisYear = ends.every((end) => end === null || year.format(end) === year.format(Date.now()));
+  const format = dateTimeFormat(
+    dateLocale,
+    thisYear
+      ? { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", ...inZone }
+      : { dateStyle: "short", ...inZone },
+  );
+  // Each end holds together, so a second line starts with the second end.
+  return ends
+    .map((end, i) => (end === null ? (i === 0 ? range.from : range.to) : format.format(end)))
+    .map((text) => text.replaceAll(/\s/g, "\u00a0"))
+    .join("\u00a0– ");
+}
+
 /**
  * A shorter name for a button too narrow for the whole one, kept in the words of the whole one
  * where it can be: the last so much time by its length alone ("6 Stunden" for "Letzte 6 Stunden"),
- * the fiscal ranges without their first word. Undefined where there is none.
+ * the fiscal ranges without their first word, dates without what goes without saying. Undefined
+ * where there is none.
  */
 export function shortRangeLabel(
   t: Translate,
   language: string,
   range: TextRange,
+  dateLocale: DateLocale,
+  zone: string | null,
 ): string | undefined {
   const preset = presetOf(range)?.label;
   if (preset === "toolbar.range.thisFiscalQuarterSoFar") {
@@ -67,7 +96,7 @@ export function shortRangeLabel(
   const last = /^now-(\d+)([smhdwMy])$/.exec(range.from.trim());
   const unit = UNITS[last?.[2] ?? ""];
   return unit === undefined || range.to.trim() !== "now"
-    ? undefined
+    ? shortEnds(range, dateLocale, zone)
     : new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "long" }).format(
         Number(last?.[1]),
       );

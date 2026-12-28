@@ -89,7 +89,8 @@ const filterName = (count: number, language: Language) =>
  */
 async function expectOneRow(page: Page): Promise<void> {
   await expect(page.locator(".dash-toolbar__tools button").first()).toBeVisible();
-  const looks = await page.locator(".dash-toolbar__tools button").evaluateAll((buttons) =>
+  // What is on screen: a panel shown alone keeps its Edit in the menu here, the button hidden.
+  const looks = await page.locator(".dash-toolbar__tools button:visible").evaluateAll((buttons) =>
     buttons.map((button) => {
       const style = getComputedStyle(button);
       return [
@@ -103,7 +104,7 @@ async function expectOneRow(page: Page): Promise<void> {
   expect(new Set(looks).size, looks.join("; ")).toBe(1);
   await expectRangeWhole(page);
   const boxes = await page
-    .locator(".dash-toolbar button")
+    .locator(".dash-toolbar button:visible")
     .evaluateAll((buttons) =>
       buttons
         .map((button) => button.getBoundingClientRect())
@@ -287,7 +288,9 @@ for (const language of ["en", "de"] as const) {
     }) => {
       await page.setViewportSize({ width: 360, height: 640 });
       await signInOwner(page, language);
-      await page.goto(`/dashboards/${world.dashboardId}`);
+      // Through the list, as Back is the app's own only within the app.
+      await page.goto("/dashboards");
+      await page.locator(`a.dashboard-row__link[href$="${world.dashboardId}"]`).click();
       await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
       const more = page.getByRole("button", { name: t("toolbar.more", {}, language), exact: true });
       await more.click();

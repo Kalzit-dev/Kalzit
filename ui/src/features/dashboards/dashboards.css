@@ -560,6 +560,11 @@
 
     .dashboard-table .dashboard-row > td {
       grid-column: 2 / 4;
+    }
+
+    /* Named with the label too: a stacked table indents its labelled cells (shared.css). */
+    .dashboard-table .dashboard-row > td,
+    .dashboard-table .dashboard-row > td[data-label] {
       padding: 0;
     }
 
