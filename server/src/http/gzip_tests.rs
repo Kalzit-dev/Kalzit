@@ -175,11 +175,13 @@ fn rows(n: usize) -> Vec<u8> {
         .map(|i| {
             let digest = Sha256::digest(i.to_le_bytes());
             let number = |at: usize| u32::from_le_bytes(digest[at..at + 4].try_into().unwrap());
+            let (month, day) = (number(4) % 12 + 1, number(8) % 28 + 1);
+            let (hour, minute) = (number(12) % 24, number(16) % 60);
+            let status = ["Open", "In progress", "Done"][number(20) as usize % 3];
             serde_json::json!({
                 "id": number(0),
-                "created": format!("2026-{:02}-{:02}T{:02}:{:02}:00.000Z", number(4) % 12 + 1, number(8) % 28 + 1,
-                                   number(12) % 24, number(16) % 60),
-                "status": { "name": ["Open", "In progress", "Done"][number(20) as usize % 3] },
+                "created": format!("2026-{month:02}-{day:02}T{hour:02}:{minute:02}:00.000Z"),
+                "status": { "name": status },
                 "assignee": { "accountId": format!("{:08x}{:08x}", number(8), number(24)) },
                 "value": f64::from(number(28)) / 1000.0,
             })

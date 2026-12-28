@@ -3159,12 +3159,7 @@ async fn a_gzip_bomb_from_a_source_ends_at_the_size_limit() {
     let r = t.post("/datasources", json!({ "name": "Bombe", "kind": "http_json", "settings": settings })).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
     let id = r.body["id"].as_str().unwrap().to_string();
-    t.state
-        .datasources
-        .test_settings
-        .lock()
-        .unwrap()
-        .insert("datasources.max_response_bytes".into(), json!(2_000_000));
+    t.state.datasources.test_settings.lock().unwrap().insert("datasources.max_response_bytes".into(), json!(2_000_000));
     let ask = async |path: &str| {
         t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": { "path": path } }])).await
     };
