@@ -141,7 +141,8 @@ pub async fn sync(conn: &mut sqlx::AnyConnection, ctx: &Ctx<'_>, user_id: &str) 
     }
     outcome.orgs.retain(|o| o.org_id == ctx.org_id);
     let now = ctx.state.clock.now_ms();
-    let (changes, touched) = mapping::apply_scim(&mut *conn, ctx.org_id, user_id, &outcome, &ctx.policy.quotas, now).await?;
+    let (changes, touched) =
+        mapping::apply_scim(&mut *conn, ctx.org_id, user_id, &outcome, &ctx.policy.quotas, now).await?;
     if !changes.is_empty() {
         let summary = json!({ "userId": user_id, "groups": groups, "changes": changes });
         super::audit(&mut *conn, ctx, "scim.memberships_changed", ("user", user_id), summary).await?;
