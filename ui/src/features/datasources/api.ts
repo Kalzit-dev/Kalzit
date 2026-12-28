@@ -40,8 +40,9 @@ export function send(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  silentMs?: number,
 ): Promise<unknown> {
-  return request(method, path, body, { signal });
+  return request(method, path, body, { signal, silentMs });
 }
 
 export const SETTING_TYPES = ["string", "text", "number", "bool", "select"] as const;
@@ -272,7 +273,7 @@ export interface Health {
   /** The English text of the reason. */
   message: string;
   latencyMs: number;
-  /** Only when the test failed: datasource_error, datasource_target_blocked or query_timeout. */
+  /** Only when the test failed: datasource_error, datasource_target_blocked, query_timeout or busy. */
   code?: string;
   /** What works but needs attention (TigerGraph: REST++ without authentication); the test passed. */
   warnings?: HealthWarning[];
@@ -1039,9 +1040,10 @@ export async function runQuery(
   orgId: string,
   body: QueryRequest,
   signal?: AbortSignal,
+  silentMs?: number,
 ): Promise<QueryResponse> {
   return expectShape(
-    await send("POST", orgPath(orgId, "query"), body, signal),
+    await send("POST", orgPath(orgId, "query"), body, signal, silentMs),
     isQueryResponse,
     "query",
   );

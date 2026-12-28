@@ -17,10 +17,23 @@ export function isBusyAnswer(error: unknown): boolean {
   return isRecord(body) && isRecord(body.error) && body.error.code === "busy";
 }
 
+/**
+ * No query slot was free in time (`query.queued`, `query.queued_server`, `query.queued_shared`):
+ * the request has waited its whole time already, and asking again at once would only make the
+ * queue longer. The person decides when to try again.
+ */
+function waitedForASlot(error: unknown): boolean {
+  if (!isApiError(error, "busy") || !isRecord(error.body) || !isRecord(error.body.error)) {
+    return false;
+  }
+  const reason = error.body.error.reason;
+  return typeof reason === "string" && reason.startsWith("query.queued");
+}
+
 /** Whether a failed read is tried again (`failureCount` failures so far). */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   // Refused because the session ended: asking again would only be refused again (or a 401).
-  if (isSessionEnded(error)) {
+  if (isSessionEnded(error) || waitedForASlot(error)) {
     return false;
   }
   return failureCount < MAX_RETRIES && isApiError(error) && RETRYABLE.has(error.code);
@@ -32,7 +45,7 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
  * the same rule: a slow or broken source is not asked the same heavy query again.
  */
 export function shouldRetryMutation(failureCount: number, error: unknown): boolean {
-  if (isSessionEnded(error)) {
+  if (isSessionEnded(error) || waitedForASlot(error)) {
     return false;
   }
   return failureCount < MAX_RETRIES && isBusyAnswer(error);
