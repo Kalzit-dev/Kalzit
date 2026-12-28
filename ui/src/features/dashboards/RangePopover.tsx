@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { returnWhenClosed } from "../../components/focusReturn";
 import { IconButton } from "../../components/IconButton";
 import { ListSearch } from "../../components/ListToolbar";
 import { useI18n } from "../../i18n/i18n";
@@ -137,7 +138,14 @@ export function RangePopover({
     }
   }, []);
 
-  // A click outside closes it without pulling focus back; so does a change of the window's width.
+  // Closed by itself (the window's width changed), it leaves the focus on its button.
+  useLayoutEffect(() => {
+    const button = anchor.current;
+    return button === null ? undefined : returnWhenClosed(ref.current, button);
+  }, [anchor]);
+
+  // A click outside closes it, and the focus goes where the click puts it; a change of the window's
+  // width closes it too.
   // A change of its height alone (a phone's soft keyboard) leaves it open and places it again, so
   // it neither runs past the lower edge nor, opened above its button, grows over it. The page may
   // move the button only after the resize (a header that gets compact in a low window), and a

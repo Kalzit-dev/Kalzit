@@ -778,6 +778,117 @@ pub(crate) async fn expand_all(
     Ok(out)
 }
 
+/// The values a run starts with where a dashboard would fill them in once its variables' options
+/// load (`fill_open`).
+pub(crate) struct Opened {
+    /// The given values with those of the open query variables.
+    pub values: BTreeMap<String, Value>,
+    /// The variables that got none, each with why.
+    pub failed: BTreeMap<String, ApiError>,
+}
+
+/// Gives each query variable of `model` that `values` says nothing about the value the dashboard
+/// opens with: the first option of its stored options query (every one, for a variable that starts
+/// with all picked), after its regex, order and fixed options. The query runs as `ctx`, who must
+/// also hold `datasources:query` on its source (`AllRights::Query`), over `range`, the
+/// dashboard's or report's own.
+///
+/// Only the variables that `uses` mentions are read, and those their own queries mention in turn;
+/// each after the ones its query mentions, wherever they stand on the dashboard. A variable that
+/// gets no value stops nothing but what uses it, and says why (`variables.no_options`,
+/// `variables.options_failed`, `variables.options_forbidden`, or the reason of the variable its
+/// query waits for).
+pub(crate) async fn fill_open(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    values: &BTreeMap<String, Value>,
+    range: crate::shapes::TimeRange,
+    uses: &Value,
+) -> Opened {
+    let mut opened = Opened { values: values.clone(), failed: BTreeMap::new() };
+    let needed = needed_variables(model, uses);
+    for v in dependency_order(&model.variables) {
+        if v.kind != VariableType::Query || !needed.contains(&v.name) || values.contains_key(&v.name) {
+            continue;
+        }
+        match opening_options(state, ctx, model, v, &opened, range).await {
+            Ok(value) => {
+                opened.values.insert(v.name.clone(), value);
+            }
+            Err(e) => {
+                opened.failed.insert(v.name.clone(), e);
+            }
+        }
+    }
+    opened
+}
+
+/// The value the open query variable `v` starts with, from its options query (`fill_open`).
+async fn opening_options(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    v: &model::Variable,
+    opened: &Opened,
+    range: crate::shapes::TimeRange,
+) -> ApiResult<Value> {
+    let query = v.query.clone().unwrap_or(Value::Null);
+    // Without the variable it depends on, its own query cannot run: that one's reason counts.
+    let waits_for = needed_variables(model, &query);
+    if let Some((_, e)) = opened.failed.iter().find(|(name, _)| waits_for.contains(*name)) {
+        return Err(e.clone());
+    }
+    if let Some(source) = v.datasource_id.as_deref() {
+        check_resource(&state.db, ctx, Permission::DatasourcesQuery, Resource::Datasource(source)).await.map_err(
+            |e| match e.code {
+                "forbidden" | "not_found" => options_forbidden(&v.name),
+                _ => options_failed(&v.name, e),
+            },
+        )?;
+    }
+    let inputs = expand_all(state, ctx, model, &opened.values, range, &query, AllRights::Query).await?;
+    let inputs = without_all(model, &inputs);
+    let answer = options_of(state, ctx, model, v, &inputs, range, &CacheUse::read(false), false)
+        .await
+        .map_err(|e| options_failed(&v.name, e))?;
+    let mut options = answer.options.into_iter().map(|o| Value::String(o.value));
+    if !v.multi {
+        return options.next().ok_or_else(|| no_options(&v.name));
+    }
+    let picked: Vec<Value> = options.take(if v.all_by_default { usize::MAX } else { 1 }).collect();
+    match picked.len() {
+        0 => Err(no_options(&v.name)),
+        n if n > MAX_LIST_VALUES => Err(list_too_long(&v.name)),
+        _ => Ok(Value::Array(picked)),
+    }
+}
+
+/// The variables, each after those its query mentions, otherwise in the dashboard's order.
+/// Variables that mention each other in a circle keep the order in which they are reached.
+fn dependency_order(variables: &[model::Variable]) -> Vec<&model::Variable> {
+    fn visit<'v>(
+        v: &'v model::Variable,
+        all: &'v [model::Variable],
+        seen: &mut BTreeSet<&'v str>,
+        out: &mut Vec<&'v model::Variable>,
+    ) {
+        if !seen.insert(&v.name) {
+            return;
+        }
+        let mentioned = v.query.as_ref().map(mentioned_names).unwrap_or_default();
+        for other in all.iter().filter(|o| mentioned.contains(&o.name)) {
+            visit(other, all, seen, out);
+        }
+        out.push(v);
+    }
+    let (mut seen, mut out) = (BTreeSet::new(), Vec::with_capacity(variables.len()));
+    for v in variables {
+        visit(v, variables, &mut seen, &mut out);
+    }
+    out
+}
+
 /// Whose rights an "All" is filled in with (`expand_all`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AllRights {
@@ -856,6 +967,30 @@ fn all_failed(name: &str, e: ApiError) -> ApiError {
         ApiError::new(e.status, e.code, format!("the values of {name} for \"All\" could not be read: {detail}"));
     out.request_id = e.request_id;
     out.because("variables.all_options_failed").param("name", name).param("detail", detail)
+}
+
+/// An open variable whose options query gave no option: nothing to start with.
+fn no_options(name: &str) -> ApiError {
+    ApiError::validation(format!("variable {name} has no value: its query found no options"))
+        .because("variables.no_options")
+        .param("name", name)
+}
+
+/// An open variable whose options query failed; `detail` is the database's own reason.
+fn options_failed(name: &str, e: ApiError) -> ApiError {
+    let detail = e.message.clone();
+    let mut out =
+        ApiError::new(e.status, e.code, format!("the options of variable {name} could not be read: {detail}"));
+    out.request_id = e.request_id;
+    out.because("variables.options_failed").param("name", name).param("detail", detail)
+}
+
+/// An open variable whose options query is on a source that whoever the run belongs to may not
+/// query.
+fn options_forbidden(name: &str) -> ApiError {
+    ApiError::forbidden(format!("variable {name} has no value: its data source may not be queried"))
+        .because("variables.options_forbidden")
+        .param("name", name)
 }
 
 fn list_too_long(name: &str) -> ApiError {
@@ -2127,6 +2262,24 @@ mod tests {
         let short = BTreeMap::from([("ids".to_string(), json!(["a"]))]);
         let installed = json!({ "installed": "nachbarn" });
         assert!(big_lists_only_in_patterns([&pattern, &installed].into_iter(), &short, &lists).is_ok());
+    }
+
+    #[test]
+    fn variables_come_after_those_their_queries_mention() {
+        let query = |name: &str, sql: &str| json!({ "name": name, "type": "query", "datasourceId": "ds", "query": { "sql": sql } });
+        let m = model::parse(json!({
+            "schemaVersion": 2, "title": "Kette", "timeRange": { "from": "now-6h", "to": "now" },
+            "variables": [
+                query("lager", "SELECT id FROM lager WHERE region = $region"),
+                query("region", "SELECT region FROM region WHERE land = ${land}"),
+                query("land", "SELECT land FROM land"),
+                query("hin", "SELECT $her"),
+                query("her", "SELECT $hin")
+            ]
+        }))
+        .unwrap();
+        let names: Vec<&str> = dependency_order(&m.variables).iter().map(|v| v.name.as_str()).collect();
+        assert_eq!(names, ["land", "region", "lager", "her", "hin"]);
     }
 
     fn all_model() -> DashboardModel {

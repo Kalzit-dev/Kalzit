@@ -25,11 +25,11 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-U3 | Every variable change reruns every panel, also those that do not use it | minor | fixed in part (#812) |
 | PERF-J2 | Jira worklogs: one more request per issue, one issue after another | minor | fixed in 9063cabfe (#617) |
 | PERF-J3 | Jira 429: no shared back-off per source; HTTP-date `Retry-After` ignored | minor | fixed in 9063cabfe (#617) |
-| PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | gzip for data sources fixed for 0.9.0; HTTP/2 only if a measurement gives a reason |
 | PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, moved to a release after 0.9 (reason below) |
 | PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | compression not fixed, target 0.9 (owner decision 2026-12-20); parsing in a worker measured, not built |
 
 ## Summary
@@ -230,8 +230,10 @@ Checked and not a cause: see "Checked without findings" at the end.
      lets an admin change it. Owner decision: the board for the defaults.
 - **Status:** fixed for 0.9.0, except the default for Zabbix. Step 1: `datasources/flight.rs`;
   equal queries of one person in flight run once, with the cache on or off. Step 2: Jira keeps
-  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`). Zabbix and
-  the other HTTP sources still start without.
+  answers for 60 s unless its settings say otherwise (`cache.rs`, `CACHED_HTTP_APIS`), and the
+  first start of 0.9.0 switches it on for the Jira sources that had it off (`stored_cache.rs`,
+  owner decision 2026-12-28), except those managed from files. Zabbix and the other HTTP sources
+  still start without.
 
 ## PERF-U3 Every variable change reruns every panel
 
@@ -301,7 +303,10 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** turn on reqwest's `gzip` (and `http2`) features. The response budget already
   counts the bytes read (`http::read_counted`), which are then the decompressed ones, so a
   compression bomb stays bounded. Needs the security audit run (Cargo.lock change).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `reqwest` still has no `gzip` or `http2` feature (`server/Cargo.toml:64`).
+- **Status:** gzip fixed for 0.9.0 (`perf/http-gzip`): data sources are asked for it and read
+  unpacked (`http::client_for_source`, `http::Body`), limits count unpacked bytes, and every other client is as
+  before. A source on the server's own computer is not asked: there gzip was slower in every
+  measurement, by 0.4 to 29 ms. Snowflake's own unpacking is gone. HTTP/2 is open: it needs a measurement first.
 
 ## PERF-Z1 Zabbix: "latest" is one request per item; long ranges read raw history
 
@@ -360,7 +365,9 @@ Checked and not a cause: see "Checked without findings" at the end.
   resolver, more on a slow corporate one.
 - **Proposed fix:** remember the checked addresses per host for a short time (30 s, the same rule
   set), as the connection pool already reuses the connection.
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `http.rs` and `targets.rs` are unchanged in this respect.
+- **Status:** not fixed, moved to a release after 0.9. It saves a few ms per request, and only
+  behind a proxy that does not resolve names itself, while it changes the check that keeps requests
+  away from refused addresses. The gain is not worth that risk in a release for bugs and speed.
 
 ## PERF-U4 Large answers: uncompressed and parsed on the main thread
 

@@ -13,7 +13,8 @@ routes and the reasons they answer with. The types (`ReportInput`, `Report`, `Re
 | `GET /api/orgs/{orgId}/reports` | `reports:read` | The reports on dashboards the caller can read, newest first (`Page<Report>`) |
 | `POST /api/orgs/{orgId}/reports` | `reports:write` | Create (`ReportInput`); `201` with the report. The caller becomes the creator, whose current rights every run uses |
 | `GET /api/orgs/{orgId}/reports/status` | `reports:read` | On or off (server and organization), mail set up, outside addresses and domains, limits; `panelOutcome: true` when the server answers the outcome per panel; `testRun: true` when the server offers "send only to me"; `takeover: true` when the server offers "take over" |
-| `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason. With `?outcome=true` the answer is JSON (`ReportPreview`): the same PDF as base64, its pages and size in a mail, and the outcome per panel |
+| `POST /api/orgs/{orgId}/reports/preview` | `reports:write` | A draft as PDF with the caller's rights; nothing is stored or sent; failing panels show their reason. With `?outcome=true` the answer is JSON (`ReportPreview`): the same PDF as base64, its pages and size in a mail, and the outcome per panel, and `fileId` |
+| `GET /api/orgs/{orgId}/reports/preview/{fileId}` | `reports:write`, the person who had it drawn | The PDF of that preview again, for the frame that shows it. See "The preview's PDF" |
 | `GET /api/orgs/{orgId}/reports/{reportId}` | `reports:read` | One report |
 | `PUT /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Change, with `version` (`409 version_conflict` with the current report otherwise). The report keeps its creator |
 | `DELETE /api/orgs/{orgId}/reports/{reportId}` | `reports:write`, creator or `org:write` | Delete, with its runs |
@@ -103,13 +104,27 @@ the same reasons as the routes. A failed query keeps only its code and a log id 
 (`the query failed; the server log names the cause under <id>`), never the source's own text, as
 recipients, run history and the failure mail need no rights on the source.
 
+## Variables
+
+`variables` holds the report's own values. A variable it leaves out takes the value the dashboard
+opens with: the saved one (`current`), else "All" where it is offered (`includeAll`), else its
+first option (every option with `multi` and `allByDefault`), a switch its off value. A query
+variable without a saved value gets its first option at every run and preview from its stored
+options query, after its regex, order and fixed options, over the report's time range and with the
+rights of the creator (in a preview: the caller), who must also hold `datasources:query` on the
+query's source. Variables whose queries use other variables are read after those. Only the
+variables the report's panels use are read; the values are the same for all of its panels. A
+panel that uses a variable without a value fails with the reason (`variables.no_options`,
+`variables.options_failed`, `variables.options_forbidden`).
+
 ## Outcome per panel
 
 A preview with `?outcome=true` and every run that got as far as its panels carry an outcome
 (`ReportOutcome`, Redesign089 D5): for each panel in the report's order its id, its title, the
 result `included`, `leftOut` or `failed`, whether the PDF draws it (`pdf`), the CSV files with its
 tables (`csv`, inside `csvFile` when that is a zip) and the reason when it is missing from a file
-or failed (`reason`, a reason of the table below with an English text). The renderers work it
+or failed (`reason`, a reason of the table below with an English text and, where the table names
+them, `params`). The renderers work it
 out from what they draw and write; it holds titles, file names and reasons, never a value of the
 results.
 
@@ -132,6 +147,30 @@ The preview with `?outcome=true` carries the PDF as base64 in the JSON answer an
 above `reports.max_attachment_bytes`: `attachmentBytes` says how large the files would be in a
 mail, so the editor can warn before a run fails with `reports.attachment_too_large`. The panels'
 results are held within the same budget as at a run.
+
+## The preview's PDF
+
+The answer with `?outcome=true` names a `fileId`: for five minutes
+`GET /api/orgs/{orgId}/reports/preview/{fileId}` answers the same PDF, so that a page of Kalzit can
+show it in a frame (Safari shows no PDF there that the page made itself). Only this answer may be
+framed, and only by Kalzit (`Content-Security-Policy: default-src 'none'; frame-ancestors 'self'`);
+it is never cached (`Cache-Control: private, no-store`).
+
+Every request needs `reports:write` and the session or token of whoever had the preview drawn, and
+checks the draft again with the rights of now: the dashboard, the data sources its values pick,
+`data:export` for CSV, reports turned on; the panels' queries are not run or checked again. When one of them is missing the answer is that refusal,
+and the file is dropped. Anyone else, an address whose time is over and one another server gave out
+answer `404`.
+
+The file lives in the memory of the server that drew it, never on disk or in the database: at most
+three per person and organization, 32 MB each and 128 MB together, the oldest going first. A larger
+file has no address (`fileId: null`), and the UI then shows its own copy. The draft's recipients
+and description are not kept with it.
+
+A reverse proxy must not add `X-Frame-Options: DENY` to this answer or replace its
+`Content-Security-Policy`; the frame then stays empty (`SAMEORIGIN` is fine).
+
+## How long outcomes are kept
 
 A run keeps its outcome as long as the run itself (`reports.history_retention_days`); the files
 are never kept. Runs that made nothing (skipped, suspended, results too large) and runs before
@@ -196,6 +235,10 @@ UI, with `message` as the English fallback.
 | `reports.dashboard_unavailable` | | run failed: the dashboard is gone |
 | `reports.panel_link_missing` | | run failed: a panel's library panel or saved analysis is gone |
 | `reports.query_missing` | | run failed: a query gave no answer |
+| `variables.no_options` | `name` | a panel failed: a query variable the report leaves open has no saved value, and its options query found none |
+| `variables.options_failed` | `name`, `id` | a panel failed: that options query failed; `id` finds the cause in the server log |
+| `variables.all_options_failed` | `name`, `id` | a panel failed: the options query of a variable at "All" failed |
+| `variables.options_forbidden` | `name` | a panel failed: the creator may not query the data source of that options query |
 | `reports.render_failed` | | run failed: the PDF or zip file could not be made, or rendering took too long |
 | `reports.attachment_too_large` | | run failed: the files are larger than `reports.max_attachment_bytes` in the mail |
 | `reports.nothing_to_send` | | run failed: no PDF and no table for CSV |

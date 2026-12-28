@@ -240,12 +240,17 @@ pub struct Suspension {
     pub since: i64,
 }
 
-/// Why a run failed or left recipients out: a stable code the UI translates and an English text.
+/// Why a run failed or left recipients out: a stable code the UI translates, an English text and,
+/// for the reasons whose text names something, what it names (`name`: a variable, `id`: the server
+/// log's).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RunError {
     pub code: String,
     pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub params: Option<BTreeMap<String, String>>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -337,6 +342,9 @@ pub struct ReportPreview {
     /// The PDF's size in a mail (base64 with line breaks), to compare with
     /// `ReportLimits.maxAttachmentBytes`.
     pub attachment_bytes: i64,
+    /// Where the same file can be read for a few minutes (`GET /reports/preview/{fileId}`), by the
+    /// caller only; null when it is too large to keep.
+    pub file_id: Option<String>,
     pub outcome: ReportOutcome,
 }
 

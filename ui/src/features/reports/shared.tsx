@@ -8,8 +8,15 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { zoneOption } from "../../lib/timeSettings";
-import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import {
+  type OrgPermissions,
+  useCurrentOrg,
+  useOrgLoadFailure,
+  useOrgPermissions,
+} from "../../org/useOrg";
 import { type ReportsStatus, type RunStatus, statusQuery } from "./api";
 // Lists, steps and states look as in alerting; reports.css adds what only reports have.
 import "../alerting/alerting.css";
@@ -21,6 +28,8 @@ export interface ReportsContext {
   orgName: string;
   permissions: OrgPermissions;
   status: ReportsStatus | undefined;
+  /** Whether the status is still on its way for the first time. */
+  statusWaiting: boolean;
   canWrite: boolean;
   /**
    * Whether the person may change, resume, send or delete `report`: it runs with its creator's
@@ -46,6 +55,7 @@ export function useReports(): ReportsContext {
     orgName: org?.name ?? "",
     permissions,
     status: status.data,
+    statusWaiting: awaitsFirstAnswer(status),
     canWrite,
     manages: (report) => canWrite && (report.ownerId === me.id || permissions.has("org:write")),
   };
@@ -140,14 +150,19 @@ export function ReportsFrame({
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const { permissions, status } = useReports();
+  const { permissions, status, statusWaiting } = useReports();
+  const orgLoad = useOrgLoadFailure();
   if (permissions.loaded && !permissions.has("reports:read")) {
     return (
       <Page title={t("reports.title")}>
         <Breadcrumbs crumbs={[{ label: t("reports.title") }]} />
-        <EmptyState icon="lock" title={t("reports.forbidden.title")}>
-          {t("errors.forbidden")}
-        </EmptyState>
+        {orgLoad.failed ? (
+          <OrgUnavailable onRetry={orgLoad.retry} />
+        ) : (
+          <EmptyState icon="lock" title={t("reports.forbidden.title")}>
+            {t("errors.forbidden")}
+          </EmptyState>
+        )}
       </Page>
     );
   }
@@ -164,7 +179,8 @@ export function ReportsFrame({
           </p>
         ) : null}
         {status?.enabled === true && !status.mailConfigured ? <NoMail /> : null}
-        {children}
+        {/* Below the notes on every report, which come with the status. */}
+        {statusWaiting ? null : children}
       </div>
     </Page>
   );
