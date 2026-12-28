@@ -821,6 +821,58 @@ describe("moving the picture", () => {
     }
   });
 
+  it("draws a graph that changed as a drag ended, with everything processed", async () => {
+    const { renderer, nodes, view } = moved();
+    try {
+      await twoFrames();
+      const captor = renderer.getMouseCaptor() as unknown as {
+        isMouseDown: boolean;
+        draggedEvents: number;
+        handleUp(event: MouseEvent): void;
+      };
+      captor.isMouseDown = true;
+      captor.draggedEvents = 5;
+      captor.handleUp(new MouseEvent("pointerup"));
+      nodes.mockClear();
+      const processed = vi.fn();
+      renderer.on("afterProcess", processed);
+      renderer.refresh({ schedule: true });
+      await twoFrames();
+      expect(captor.draggedEvents).toBe(0);
+      expect(nodes).toHaveBeenCalledTimes(view.nodes.length);
+      expect(processed).toHaveBeenCalledTimes(1);
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("processes every node and edge again when a lost WebGL context comes back", async () => {
+    const { renderer, nodes, edges, draws, view } = moved();
+    try {
+      await twoFrames();
+      const canvas = renderer.getContainer().querySelector("canvas.sigma-stage");
+      if (canvas === null) throw new Error("no canvas");
+      canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+      await twoFrames();
+      nodes.mockClear();
+      edges.mockClear();
+      draws.mockClear();
+      const processed = vi.fn();
+      renderer.on("afterProcess", processed);
+      canvas.dispatchEvent(new Event("webglcontextrestored"));
+      await twoFrames();
+      // The new programs' buffers are empty until then.
+      expect(processed).toHaveBeenCalledTimes(1);
+      expect(nodes).toHaveBeenCalledTimes(view.nodes.length);
+      expect(edges).toHaveBeenCalledTimes(view.edges.length);
+      expect(draws).toHaveBeenCalled();
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("shows the labels of where a zoom ended, also within one zoom level", async () => {
     const { renderer, view } = moved();
     try {
