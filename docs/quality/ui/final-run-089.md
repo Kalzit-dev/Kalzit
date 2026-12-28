@@ -109,7 +109,7 @@ their status rests on the code. The README pictures have not been drawn again si
 | Id | Screen | Width, theme | What is wrong | Sev. | Proposed fix | Evidence | Status |
 |---|---|---|---|---|---|---|---|
 | FR-43 | report, reports | all | "Next run" disagrees with the schedule: the header says Thu 06/19 11:30, the list Thu 06/19 09:30, the schedule is Mon/Wed/Fri 07:00 Europe/Berlin and "Next runs" starts Fri 06/20 07:00. | medium | One server-side next-run value for header, list and "Next runs" (time zone of the schedule). | S/1280/report--light.png, S/1280/reports--light.png | fixed in #754 (ebe316015); the pictures still show 06/19, a value the visual run sets itself (`HELD` in `ui/e2e/visual/stage.ts`) |
-| FR-44 | report-preview (RP-11) | 1280, 3440 | The large PDF area on the left is empty: no page, no state. | medium | Show the rendered page, or a loading/failed state. | S/1280/report-preview--light.png | partly: #753 (7ac48fcc0) and #770 (54a7afbfd) say above the frame when the browser may show no PDF; left: the PDF from an address of its own, so Safari shows it (SW-3, 0.9) |
+| FR-44 | report-preview (RP-11) | 1280, 3440 | The large PDF area on the left is empty: no page, no state. | medium | Show the rendered page, or a loading/failed state. | S/1280/report-preview--light.png | fixed for 0.9.0: #832 serves the PDF from an address of its own, which Safari 27.2 shows (run 52282443318); before, #753 (7ac48fcc0) and #770 (54a7afbfd) said above the frame when the browser may show no PDF |
 | FR-45 | new-report-preview | 1280 light | "Nothing to show yet. Pick a dashboard" although the form has "Übersicht" chosen. | medium | Pass the draft to the preview. | S/1280/new-report-preview--light.png, S/1280/new-report--light.png | no fault: the picture opens the preview without a draft; a test in #753 (7ac48fcc0) shows that the editor passes the chosen dashboard |
 | FR-46 | report-runs | all | The empty state repeats its title in its body ("No run yet." / "No run yet. The next one: ..."). | low | Body text without the title. | S/1280/report-runs--light.png | fixed in #754 (ebe316015) |
 
@@ -204,7 +204,7 @@ as not reproduced. It came back: up to 0.169 on Linux and Windows in run 5107245
 | RP-8 | fixed: `security.signIns.adminShowNamed` is gone from the catalogs on main |
 | RP-9 | fixed: CLAUDE.md says about 100 `@smoke` flows; no "30" left in `docs/quality/sweep-088/plan.md` or `docs/process.md` |
 | RP-10 | fixed in #748 (padded card titles on the content's edge) |
-| RP-11 | the repeated mail notice fixed in #748; the empty PDF area is FR-44 (partly) |
+| RP-11 | the repeated mail notice fixed in #748; the empty PDF area is FR-44 (fixed for 0.9.0 in #832) |
 | RP-12 | fixed in #805 (see above) |
 | RP-13 | fixed as FR-96; it was: "Instanzen" bare in `jira.contact.dedup` and `admin.settings.alerting.max_instances_per_rule.label` / `max_active_groups_per_org.description` (de); listed as FR-96 |
 | #748 N1, N2 | fixed in #753 (7ac48fcc0); the stale exception in `ui/e2e/support/phoneClean.ts` is gone, and the margin rules in `alerting.css` and `reports.css` now cover the collapsed tab row too |

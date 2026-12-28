@@ -5,13 +5,11 @@ import {
   type TdHTMLAttributes,
   type ThHTMLAttributes,
   use,
-  useLayoutEffect,
-  useRef,
-  useState,
 } from "react";
 import { useI18n } from "../i18n/i18n";
 import { Icon } from "./Icon";
 import { STACK_ROLES } from "./stackTable";
+import { useScrollStop } from "./useScrollStop";
 import "./table.css";
 
 /** How a table sits on a phone: its rows stack into small cards of lines. */
@@ -210,38 +208,13 @@ export interface TableScrollProps {
  */
 export function TableScroll({ title, children }: TableScrollProps) {
   const { t } = useI18n();
-  const ref = useRef<HTMLElement>(null);
-  const [overflows, setOverflows] = useState(false);
-  useLayoutEffect(() => {
-    const box = ref.current;
-    if (box === null || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const check = () => setOverflows(box.scrollWidth > box.clientWidth + 1);
-    const resize = new ResizeObserver(check);
-    // The box and what it holds now: a table that replaces its loading state is watched too.
-    const watch = () => {
-      resize.disconnect();
-      resize.observe(box);
-      for (const child of box.children) {
-        resize.observe(child);
-      }
-      check();
-    };
-    const added = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(watch);
-    added?.observe(box, { childList: true });
-    watch();
-    return () => {
-      resize.disconnect();
-      added?.disconnect();
-    };
-  }, []);
+  const { ref, overflows, stop } = useScrollStop({ sideways: true });
   return (
     <section
       ref={ref}
       className="table-scroll"
       aria-label={t("common.table.scrollLabel", { title })}
-      tabIndex={overflows ? 0 : undefined}
+      {...stop}
       data-overflows={overflows ? "" : undefined}
     >
       {children}

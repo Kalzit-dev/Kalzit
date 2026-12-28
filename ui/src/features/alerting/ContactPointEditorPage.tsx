@@ -56,7 +56,7 @@ import { cleanJiraSettings, newJiraSettings } from "./jiraSettings";
 import { chatUrlText, contactSummary } from "./RuleEditorPage";
 import { alertingErrorText } from "./reasons";
 import type { NewContactPointSearch } from "./routes";
-import { AlertingForbidden, useAlerting, useAlertTime } from "./shared";
+import { AlertingForbidden, CodeSample, useAlerting, useAlertTime } from "./shared";
 import "./alerting.css";
 import "./contactEditor.css";
 
@@ -716,7 +716,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
                 label={t("alerting.contact.verify")}
                 hint={t("alerting.contact.verifyHint")}
               >
-                <pre className="alert-code" translate="no">
+                <CodeSample label={t("alerting.contact.verify")}>
                   {[
                     "POST /… HTTP/1.1",
                     "Content-Type: application/json",
@@ -726,7 +726,7 @@ function ContactPointFrame({ point, kind }: { point: ContactPoint | null; kind: 
                     "",
                     `// v1 = HMAC-SHA256(secret, t + "." + body)`,
                   ].join("\n")}
-                </pre>
+                </CodeSample>
               </Field>
             )}
           </div>

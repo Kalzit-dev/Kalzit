@@ -333,7 +333,11 @@ function AccountDetail({
         <div className="admin-sa-card__row admin-sa-card__row--plain">
           <h3>{t("admin.serviceAccounts.tokens")}</h3>
           {canAct ? (
-            <Button size="small" onClick={() => setCreatingToken(true)}>
+            <Button
+              size="small"
+              aria-label={t("admin.serviceAccounts.createTokenNamed", { name: account.name })}
+              onClick={() => setCreatingToken(true)}
+            >
               <Icon name="plus" />
               {t("admin.serviceAccounts.createToken")}
             </Button>
@@ -1045,6 +1049,9 @@ function ScimCard({ orgId }: { orgId: string }) {
                 <p className="admin-empty">{t("admin.serviceAccounts.scimNone")}</p>
                 <Button
                   size="small"
+                  aria-label={t("admin.serviceAccounts.createTokenNamed", {
+                    name: t("admin.serviceAccounts.scimTitle"),
+                  })}
                   aria-disabled={create.isPending}
                   onClick={() => {
                     if (!create.isPending) {

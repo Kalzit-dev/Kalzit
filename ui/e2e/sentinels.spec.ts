@@ -1,8 +1,10 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { FOCUSABLE, measureFocusRings } from "./support/frame-rules";
+import { THRESHOLDS } from "./support/glitches";
 import { expect, Sentinel, test } from "./support/test";
 
 // The sentinels themselves (support/glitches.ts, support/test.ts) against a real browser: which
-// requests count as one document's. A page of its own on an address that never leaves the browser
+// requests count as one document's, and which focus counts as lost. A page of its own on an address that never leaves the browser
 // (every request is answered by the route below), so nothing of the app is involved.
 
 const ORIGIN = "http://sentinel.test";
@@ -61,6 +63,32 @@ test("a save sent once in each of two documents of a page is no duplicate", asyn
     await page.reload();
     await save(page);
     expect(await duplicates(sentinel)).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a dialog's focus counts as lost when the page drops it, not when the ring check does", async ({
+  browser,
+}) => {
+  const { context, page, sentinel } = await watchedPage(browser);
+  const lost = async () => {
+    await page.waitForTimeout(3 * THRESHOLDS.focusSettleMs);
+    return (await sentinel.collect()).filter((one) => one.category === "focus-lost").length;
+  };
+  try {
+    await page.goto(`${ORIGIN}/a`);
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<button>Open</button><div role="dialog"><button>Cancel</button><button>Add</button></div>';
+    });
+    await page.keyboard.press("Tab");
+    const rings = await page.evaluate(measureFocusRings, { focus: FOCUSABLE, max: 10 });
+    expect(rings).toHaveLength(3);
+    expect(await lost()).toBe(0);
+    await page.getByRole("button", { name: "Add" }).focus();
+    await page.evaluate(() => document.querySelector('[role="dialog"]')?.remove());
+    expect(await lost()).toBe(1);
   } finally {
     await context.close();
   }

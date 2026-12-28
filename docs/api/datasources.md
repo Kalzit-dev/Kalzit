@@ -496,7 +496,8 @@ on every connect.
   redirect to another origin drops the `Authorization` header and every other credential header
   (the HTTP JSON API key). A 307 or 308 redirect repeats a search with its body; any other
   redirect continues as a GET without body.
-- Data sources over HTTP are asked for gzip (`Accept-Encoding: gzip`) and unpacked while they are
+- Data sources over HTTP, except those on the server's own computer (`localhost`, `127.0.0.1`), are
+  asked for gzip (`Accept-Encoding: gzip`) and unpacked while they are
   read. The response size limit and the server's memory for answers count unpacked bytes, so a
   small answer that unpacks to a huge one ends at the limit (`http.too_large`); one that takes far
   more bytes than it unpacks to ends as well (`http.failed`). An answer marked
