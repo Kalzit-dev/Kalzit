@@ -41,20 +41,20 @@ navigation request of the page's main frame; a route change inside the app sends
 in the same document, so a save sent twice around it is still a duplicate. The long frames are
 discussed under SEN-11.
 
-The keys of SEN-1 to SEN-10 are in `KNOWN_GLITCHES` (`ui/e2e/support/glitch-policy.ts`), so the
-report marks them as known and a new finding stands out. Every category is report-only;
-`GATING` may turn one on only once its known entries are gone.
+The keys of SEN-4 to SEN-10 are in `KNOWN_GLITCHES` (`ui/e2e/support/glitch-policy.ts`), so the
+report marks them as known and a new finding stands out; SEN-1 to SEN-3 are fixed and out of the
+list. Every category is report-only; `GATING` may turn one on only once its known entries are gone.
 
 Severity: medium = a person notices it in normal use (content jumps, keyboard focus lost after
 an action); low = rare, small or only in tests; none of them breaks a task.
 
 | Id | Category | Where | Severity | Status |
 |---|---|---|---|---|
-| SEN-1 | layout shift | Start page (`/`): pairs, sections, stat tile values | medium | not fixed |
-| SEN-2 | layout shift | Audit log (`/admin/audit`, `/admin/server/audit`): filters, pager | medium | not fixed |
-| SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | not fixed |
+| SEN-1 | layout shift | Start page (`/`): pairs, sections, stat tile values | medium | fixed (#805) |
+| SEN-2 | layout shift | Audit log (`/admin/audit`, `/admin/server/audit`): filters, pager | medium | fixed (#805) |
+| SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | fixed (#805) |
 | SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | not fixed |
-| SEN-5 | layout shift | Explore (`/explore`): help start section | medium | not fixed |
+| SEN-5 | layout shift | Explore (`/explore`): help start section | medium | partly fixed (#805): loading moves nothing any more; left: the answer to a run takes the place of the start help, up to 0.473 on a phone |
 | SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
 | SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | not fixed |
 | SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | not fixed |
