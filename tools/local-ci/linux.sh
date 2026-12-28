@@ -299,7 +299,7 @@ e2e() {
   e2e_playwright "$T/e2e/kalzit" "$T/e2e/kalzit-test-plugin"
 }
 
-# The visual comparison (ui/e2e/visual.config.ts; ci.yml runs it in the Linux e2e job): every
+# The visual comparison (ui/e2e/visual.config.ts; ci.yml runs it in two jobs): every
 # screen against the baselines of the commit in ui/e2e/visual/baselines.lock, fetched once into
 # the cache, with the e2e binary. Set up like e2e: the browser packages' test, the browser with
 # its system packages, and the services lock (its server takes a free port, but it runs beside
