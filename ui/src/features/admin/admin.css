@@ -201,6 +201,12 @@
     font-size: var(--font-size-sm);
   }
 
+  /* The settings of an organization's detail page: one card below the other. */
+  .admin-org-settings {
+    display: grid;
+    gap: var(--space-4);
+  }
+
   /*
    * Quotas (final UI run FR-4, FR-66): one field below the other with the form's gap, each as
    * wide as a settings control, so a number field does not stretch over the column.
@@ -686,7 +692,9 @@
   /*
    * Seven columns need about 56rem. Narrower (a laptop with the sidebar open), the second factor
    * moves under the way of signing in and its column goes, and the cells stand closer, so no
-   * cell breaks into more lines than the person has.
+   * cell breaks into more lines than the person has. The count of further teams stands under the
+   * names, and the second factor may take two lines: every column fits without
+   * passing under the row's menu.
    */
   @container admin-members (max-width: 56rem) {
     .admin-members th,
@@ -694,12 +702,21 @@
       padding-inline: var(--space-2);
     }
 
+    .admin-members .admin-person {
+      width: clamp(calc(var(--size-sidebar-min) - var(--space-8)), 24cqi, var(--size-preview));
+    }
+
+    .admin-members__teams {
+      flex-wrap: wrap;
+    }
+
     .admin-members .admin-members__fold {
       display: none;
     }
 
-    .admin-members__folded {
+    .admin-members .admin-members__folded {
       display: block;
+      white-space: normal;
     }
   }
 

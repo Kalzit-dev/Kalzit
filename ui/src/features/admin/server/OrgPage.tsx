@@ -475,7 +475,7 @@ function SettingsTab({
   const { t } = useI18n();
   const signIn = useSignInText();
   return (
-    <>
+    <div className="admin-org-settings">
       <List label={t("admin.orgPage.tab.settings")}>
         <Row
           title={t("admin.orgPage.settings.rules")}
@@ -508,7 +508,7 @@ function SettingsTab({
           }
         />
       </List>
-    </>
+    </div>
   );
 }
 
