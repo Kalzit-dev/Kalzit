@@ -65,11 +65,12 @@ older systemd (Debian 12, for example) name each file instead:
 
 On Windows run `kalzit.exe backup restore <file> --yes` from an elevated prompt with the service
 stopped. The command replaces the database (SQLite) and the `acme/` and `plugins/` folders; the
-previous folders stay next to them as `<name>.before-restore-<time>`. The backup's `kalzit.toml`
-is written as `kalzit.toml.restored` in the data folder for you to compare; the configuration in
-force is never overwritten. When a restore is interrupted, by a power cut for example, run the same
-command again. Until the backup's database is in place, the next start keeps the old one with all
-its changes.
+previous database and folders stay next to them as `<name>.before-restore-<time>`. The kept database
+is one file with all its changes: to go back, restore it with the same command. Delete what you no
+longer need. The backup's `kalzit.toml` is written as `kalzit.toml.restored` in the data folder for
+you to compare; the configuration in force is never overwritten. When a restore is interrupted, by a
+power cut for example, run the same command again. Until the backup's database is in place, the next
+start keeps the old one with all its changes.
 
 Until that start, the latest changes of the old database are in files next to it, not in
 `kalzit.db` itself. If you copy the folder before, copy all of it: `kalzit.db` and every file whose
@@ -78,6 +79,13 @@ content. If `kalzit.db` was replaced or changed in between, or one of these file
 others are there, Kalzit does not guess: it does not start, changes nothing and says which files
 are involved and what you can do. If you copy only `kalzit.db`, Kalzit cannot notice that the
 latest changes are missing.
+
+Before it changes anything, Kalzit checks the database in the backup and refuses one that is damaged
+or that a newer version wrote. When stored passwords and tokens in it need another secrets key than
+the loaded one, it says which; with `--allow-unreadable-secrets` it restores the backup anyway, and
+you enter them again. That needs some key: if the old one is lost, set a new one first
+([What to back up](#what-to-back-up)). The secrets of authenticator apps are among them: people whose
+only second factor is an app then sign in with a recovery code and set the app up again.
 
 ## What to back up
 
@@ -132,11 +140,8 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 elevated prompt the same way, with the database at `%ProgramData%\Kalzit\data\kalzit.db`, and copy
 `acme` and `plugins` next to it. **Back up now** on the Updates page makes the same kind of copy
 (`VACUUM INTO`) in `updates/backups` and offers it for download; the download is in the audit log.
-`kalzit backup restore <file> --yes` takes such a `.db` file too and replaces only the database. The
-replaced one stays next to it as `kalzit.db.before-restore-<time>`; delete it when you no longer need
-it. Kalzit refuses a file that is damaged or that a newer version wrote. When stored passwords and
-tokens in it need a secrets key that is not loaded, it says which; with `--allow-unreadable-secrets`
-it restores the file anyway, and you enter them again.
+`kalzit backup restore <file> --yes` takes such a `.db` file too, with the same checks, and
+replaces only the database.
 
 ### With Kalzit stopped
 
