@@ -14,36 +14,113 @@ function rustFiles(dir: string): string[] {
   });
 }
 
-/**
- * The audit actions the server writes as literals (`action: "datasource.ai_access_changed"`).
- * Actions built at run time (`format!("{kind}.saved")`) are not found here; their areas have
- * texts of their own.
- */
-function serverActions(): string[] {
-  const found = new Set<string>();
-  for (const file of rustFiles(SERVER)) {
-    for (const match of readFileSync(file, "utf8").matchAll(/\baction: "([a-z_]+\.[a-z_.]+)"/g)) {
-      if (match[1] !== undefined) {
-        found.add(match[1]);
+/** The end of the bracket opened at `start`, past the strings inside it. */
+function closing(text: string, start: number): number {
+  let depth = 0;
+  for (const match of text.slice(start).matchAll(/"(?:[^"\\]|\\.)*"|[([{]|[)\]}]/g)) {
+    if (/^[([{]/.test(match[0])) {
+      depth += 1;
+    } else if (/^[)\]}]/.test(match[0])) {
+      depth -= 1;
+      if (depth === 0) {
+        return start + match.index + 1;
       }
     }
   }
-  return [...found].sort();
+  return text.length;
+}
+
+/** The keys of the object in `json!({ ... })`, without the ones of objects inside it. */
+function objectKeys(json: string): string[] {
+  const keys: string[] = [];
+  let depth = 0;
+  for (const match of json.matchAll(/"((?:[^"\\]|\\.)*)"(\s*:(?!:))?|[([{]|[)\]}]/g)) {
+    if (/^[([{]/.test(match[0])) {
+      depth += 1;
+    } else if (/^[)\]}]/.test(match[0])) {
+      depth -= 1;
+    } else if (match[2] !== undefined && depth === 2 && match[1] !== undefined) {
+      keys.push(match[1]);
+    }
+  }
+  return keys;
+}
+
+/**
+ * What the server writes to the audit log as literals: the actions, the kinds of resource and the
+ * recorded fields, from the `audit(...)` calls, the `action:` and `summary` of an event and the
+ * lists of changed fields. What it builds at run time (`format!("{kind}.saved")`) is not found
+ * here; those areas have texts of their own.
+ */
+function serverAudit() {
+  const actions = new Set<string>();
+  const resources = new Set<string>();
+  const fields = new Set<string>();
+  const add = (set: Set<string>, text: string, pattern: RegExp) => {
+    for (const match of text.matchAll(pattern)) {
+      if (match[1] !== undefined) {
+        set.add(match[1]);
+      }
+    }
+  };
+  const addKeys = (text: string, pattern: RegExp) => {
+    for (const match of text.matchAll(pattern)) {
+      const open = match.index + match[0].length - 1;
+      for (const key of objectKeys(text.slice(open, closing(text, open)))) {
+        fields.add(key);
+      }
+    }
+  };
+  for (const file of rustFiles(SERVER)) {
+    if (file.endsWith("_tests.rs")) {
+      continue;
+    }
+    const text = readFileSync(file, "utf8").split(/#\[cfg\(test\)\]\s*mod \w+ \{/)[0] ?? "";
+    add(actions, text, /\baction:\s*"([a-z_]+(?:\.[a-z_]+)+)"/g);
+    addKeys(text, /\bsummary\w*\s*[:=]\s*(?:Some\()?(?:serde_json::)?json!\(/g);
+    add(fields, text, /\b(?:fields|changed|keys)\.push\(\s*"(\w+)"/g);
+    for (const call of text.matchAll(/(?<!fn )\b\w*audit\w*\s*\(/g)) {
+      const open = call.index + call[0].length - 1;
+      const args = text.slice(open, closing(text, open));
+      add(actions, args, /"([a-z_]+(?:\.[a-z_]+)+)"/g);
+      add(resources, args, /\(\s*"([a-z_]+)"\s*,/g);
+      addKeys(args, /json!\(/g);
+    }
+  }
+  // The settings a change names as its resource, not actions.
+  actions.delete("signin.unmapped");
+  actions.delete("signin.local_password");
+  return { actions, resources, fields };
 }
 
 describe("audit texts", () => {
-  it("name every audit action the server writes, in both languages (UIP-5)", () => {
-    const actions = serverActions();
-    // The scan must find the server's actions at all, or this test checks nothing.
-    expect(actions.length).toBeGreaterThan(30);
-    expect(actions).toContain("datasource.ai_access_changed");
-    const catalogs: Record<string, Record<string, string>> = { en, de };
-    const missing = Object.entries(catalogs).flatMap(([language, catalog]) =>
-      actions
-        .filter((action) => catalog[`admin.auditAction.${action}`] === undefined)
-        .map((action) => `${language}: admin.auditAction.${action}`),
+  const catalogs: Record<string, Record<string, string>> = { en, de };
+  const audit = serverAudit();
+  const missing = (prefix: string, names: Iterable<string>) =>
+    Object.entries(catalogs).flatMap(([language, catalog]) =>
+      [...names]
+        .sort()
+        .filter((name) => catalog[`${prefix}.${name}`] === undefined)
+        .map((name) => `${language}: ${prefix}.${name}`),
     );
-    expect(missing).toEqual([]);
+
+  it("name every audit action the server writes, in both languages (UIP-5)", () => {
+    // The scan must find the server's actions at all, or this test checks nothing.
+    expect(audit.actions.size).toBeGreaterThan(150);
+    expect(audit.actions).toContain("datasource.ai_access_changed");
+    expect(audit.actions).toContain("user.preferences_updated");
+    expect(missing("admin.auditAction", audit.actions)).toEqual([]);
+  });
+
+  it("name every kind of resource and every recorded field, in both languages (SW-9)", () => {
+    expect(audit.fields.size).toBeGreaterThan(200);
+    for (const field of ["seenTips", "contactPoints", "routing", "isServerAdmin"]) {
+      expect(audit.fields).toContain(field);
+    }
+    expect(missing("serverAdmin.auditResource", audit.resources)).toEqual([]);
+    // Ids, hashes and the browser's name stay in the folded raw list, under their own names.
+    const read = [...audit.fields].filter((name) => !/(^id|Ids?|Hash)$|^userAgent$/.test(name));
+    expect(missing("serverAdmin.auditField", read)).toEqual([]);
   });
 });
 

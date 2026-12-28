@@ -828,7 +828,8 @@ describe("Plugins, details", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "KPI tile" })).toBeTruthy();
     const grants = screen.getByRole("region", { name: "Granted permissions" });
     expect(within(grants).getByText("Network")).toBeTruthy();
-    expect(within(grants).getByText("Result shapes")).toBeTruthy();
+    // The shape in words, not as the manifest writes it ("frame", SW-9).
+    expect(within(grants).getByText("Result shapes").nextElementSibling?.textContent).toBe("Table");
     expect(within(grants).queryByText("Secrets")).toBeNull();
     expect(within(grants).queryByText("Files")).toBeNull();
     expect(within(grants).queryByText("Platforms")).toBeNull();
