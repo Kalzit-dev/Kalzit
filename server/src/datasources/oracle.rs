@@ -297,38 +297,33 @@ fn field_type(c: &ColumnInfo) -> FieldType {
     }
 }
 
-/// Types the driver does not decode: it hands over their bytes as if they were text, with every byte
-/// that is no text replaced, so the value cannot be read from it.
-fn undecoded(t: OracleType) -> bool {
-    matches!(
-        t,
-        OracleType::BinaryFloat
-            | OracleType::BinaryDouble
-            | OracleType::IntervalYm
-            | OracleType::IntervalDs
-    )
+/// How a query converts a type the driver does not decode; `None` for the types it does. It hands
+/// over the bytes of these as if they were text, with every byte that is no text replaced, and reads
+/// a ROWID with the wrong length, which shifts the rest of the row.
+fn conversion(t: OracleType) -> Option<(&'static str, &'static str)> {
+    Some(match t {
+        OracleType::BinaryFloat => ("BINARY_FLOAT", "CAST(... AS NUMBER)"),
+        OracleType::BinaryDouble => ("BINARY_DOUBLE", "CAST(... AS NUMBER)"),
+        OracleType::IntervalYm | OracleType::IntervalDs => ("INTERVAL", "TO_CHAR(...)"),
+        OracleType::Rowid | OracleType::Urowid => ("ROWID", "ROWIDTOCHAR(ROWID)"),
+        _ => return None,
+    })
 }
 
-/// The driver reads a ROWID with the wrong length, so every value after it in the row would be a
-/// wrong one: a result with such a column is refused.
+/// Refuses a result with a column of such a type. Empty values with a note would look like missing
+/// ones wherever the note does not reach: a CSV file, an alert rule, a report.
 fn check_columns(columns: &[ColumnInfo]) -> Result<(), SourceError> {
-    match columns.iter().find(|c| matches!(c.oracle_type, OracleType::Rowid | OracleType::Urowid)) {
-        None => Ok(()),
-        Some(c) => Err(SourceError::failed(
-            "oracle.rowid_unsupported",
-            format!("{} is a ROWID, which Kalzit cannot read; use ROWIDTOCHAR(ROWID) in the query", c.name),
-        )
-        .with("column", &c.name)),
+    for c in columns {
+        if let Some((type_name, conversion)) = conversion(c.oracle_type) {
+            let message =
+                format!("{} has the type {type_name}, which Kalzit cannot read; use {conversion} in the query", c.name);
+            return Err(SourceError::failed("oracle.column_unsupported", message)
+                .with("column", &c.name)
+                .with("type", type_name)
+                .with("conversion", conversion));
+        }
     }
-}
-
-/// One value of a row, as its column's field type wants it.
-fn cell(value: &OraValue, column: &ColumnInfo, notes: &mut Notes) -> Value {
-    if undecoded(column.oracle_type) && matches!(value, OraValue::String(_)) {
-        notes.unsupported = true;
-        return Value::Null;
-    }
-    convert(value, field_type(column), notes)
+    Ok(())
 }
 
 /// What a result needs to say about its values.
@@ -450,11 +445,12 @@ impl Conn {
         };
         let columns = result.columns.clone();
         check_columns(&columns)?;
+        let types: Vec<FieldType> = columns.iter().map(field_type).collect();
         let mut read = 0usize;
         let mut bytes = 0usize;
         loop {
             for row in &result.rows {
-                let values: Vec<Value> = row.values().iter().zip(&columns).map(|(v, c)| cell(v, c, notes)).collect();
+                let values: Vec<Value> = row.values().iter().zip(&types).map(|(v, t)| convert(v, *t, notes)).collect();
                 bytes = bytes.saturating_add(values.iter().map(super::frame::value_size).sum());
                 read += 1;
                 if read > max_rows || !keep(&columns, values) {
@@ -655,8 +651,7 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.type_unsupported",
-                    "values of BINARY_FLOAT, BINARY_DOUBLE, INTERVAL, object, cursor and vector types \
-                     are shown empty; convert them in the query, such as TO_NUMBER(col) or TO_CHAR(col)",
+                    "values of object, cursor and vector types are shown empty; convert them in the query",
                 ),
             );
         }
@@ -790,26 +785,25 @@ mod tests {
     }
 
     #[test]
-    fn values_the_driver_does_not_decode_are_empty_with_a_note() {
-        // As the driver hands over the bytes of 7.25 and of an interval.
-        let bytes = OraValue::String(String::from_utf8_lossy(&[0xc0, 0x1d, 0, 0, 0, 0, 0, 0]).into_owned());
-        for undecoded in [OracleType::BinaryDouble, OracleType::BinaryFloat, OracleType::IntervalDs] {
-            let mut n = Notes::default();
-            assert_eq!(cell(&OraValue::Null, &column(undecoded, 0, 0), &mut n), Value::Null);
-            assert!(!n.unsupported, "{undecoded:?}: a missing value needs no note");
-            assert_eq!(cell(&bytes, &column(undecoded, 0, 0), &mut n), Value::Null);
-            assert!(n.unsupported, "{undecoded:?}");
+    fn columns_the_driver_does_not_decode_are_refused_with_the_conversion() {
+        let read = column(OracleType::Varchar, 0, 0);
+        assert!(check_columns(std::slice::from_ref(&read)).is_ok());
+        for (refused, conversion) in [
+            (OracleType::BinaryFloat, "CAST(... AS NUMBER)"),
+            (OracleType::BinaryDouble, "CAST(... AS NUMBER)"),
+            (OracleType::IntervalYm, "TO_CHAR(...)"),
+            (OracleType::IntervalDs, "TO_CHAR(...)"),
+            (OracleType::Rowid, "ROWIDTOCHAR(ROWID)"),
+            (OracleType::Urowid, "ROWIDTOCHAR(ROWID)"),
+        ] {
+            let detail = check_columns(&[read.clone(), column(refused, 0, 0)]).unwrap_err().detail();
+            assert_eq!(detail.reason, "oracle.column_unsupported", "{refused:?}");
+            assert_eq!(detail.params["conversion"], conversion, "{refused:?}");
         }
+        // A BOOLEAN comes as its bytes.
         let mut n = Notes::default();
-        let boolean = column(OracleType::Boolean, 0, 0);
-        assert_eq!(cell(&OraValue::String("\u{1}\u{1}".into()), &boolean, &mut n), json!(true));
-        assert_eq!(cell(&OraValue::String("\u{1}\u{0}".into()), &boolean, &mut n), json!(false));
-        assert_eq!(cell(&OraValue::String("a".into()), &column(OracleType::Varchar, 0, 0), &mut n), json!("a"));
-        assert!(!n.unsupported);
-        let name = column(OracleType::Varchar, 0, 0);
-        assert!(check_columns(std::slice::from_ref(&name)).is_ok());
-        let refused = check_columns(&[name, column(OracleType::Rowid, 0, 0)]).unwrap_err();
-        assert_eq!(refused.detail().reason, "oracle.rowid_unsupported");
+        assert_eq!(convert(&OraValue::String("\u{1}\u{1}".into()), FieldType::Bool, &mut n), json!(true));
+        assert_eq!(convert(&OraValue::String("\u{1}\u{0}".into()), FieldType::Bool, &mut n), json!(false));
     }
 
     #[test]
