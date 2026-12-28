@@ -14,6 +14,7 @@ import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
+import { useWaitAtMost } from "../../../lib/useWaitAtMost";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import {
   adminKeys,
@@ -90,12 +91,15 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
   );
   const roles = useRoles(access.orgId, access.has("roles:read"));
   // The cards stand above each other and are drawn once, whole: one that grows as its own answer
-  // arrives pushes down what a person already reads below it. A part that fails holds nothing back.
+  // arrives pushes down what a person already reads below it. A part that fails holds nothing back,
+  // a slow one only for a moment.
   const groups = useQuery({
     ...teamGroupsQuery(orgId, teamId),
     enabled: team.data !== undefined,
   });
-  const waiting = [members.query, roles, groups].some(awaitsFirstAnswer);
+  const waiting = useWaitAtMost(
+    team.data !== undefined && [members.query, roles, groups].some(awaitsFirstAnswer),
+  );
   const notice = useNotice();
   const [adding, setAdding] = useState(false);
   const [changingRoles, setChangingRoles] = useState(false);

@@ -71,7 +71,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-11 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-11) |
 | UI-12 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-12) |
 | UI-13 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, KL-focus) |
-| UI-14 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-4) |
+| UI-14 | minor | partly fixed: service accounts (#878); the other pages it names are not checked again |
 | UI-15 | polish | fixed (`a57bc1dd3`, #716) |
 | UI-16 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-16) |
 | UI-17 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-17) |
@@ -275,7 +275,7 @@ blocker.
 - Problem: cards and controls appear after the first paint and push the page, as in UT-7 to
   UT-10.
 - Proposed fix: the treatment of UT-7 (placeholders with the final size until the data arrives).
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-4)
+- Status: partly fixed: service accounts (#878); the other pages it names are not checked again
 
 ### UI-15 Trace rows: the error flag is cut by the span name (polish)
 

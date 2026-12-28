@@ -41,8 +41,8 @@ navigation request of the page's main frame; a route change inside the app sends
 in the same document, so a save sent twice around it is still a duplicate. The long frames are
 discussed under SEN-11.
 
-The keys of SEN-4 to SEN-10 are in `KNOWN_GLITCHES` (`ui/e2e/support/glitch-policy.ts`), so the
-report marks them as known and a new finding stands out; SEN-1 to SEN-3 are fixed and out of the
+The keys of SEN-6 to SEN-10 are in `KNOWN_GLITCHES` (`ui/e2e/support/glitch-policy.ts`), so the
+report marks them as known and a new finding stands out; SEN-1 to SEN-5 are fixed and out of the
 list. Every category is report-only; `GATING` may turn one on only once its known entries are gone.
 
 Severity: medium = a person notices it in normal use (content jumps, keyboard focus lost after
@@ -53,7 +53,7 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 | SEN-1 | layout shift | Start page (`/`): pairs, sections, stat tile values | medium | fixed (#805) |
 | SEN-2 | layout shift | Audit log (`/admin/audit`, `/admin/server/audit`): filters, pager | medium | fixed (#805) |
 | SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | fixed (#805) |
-| SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | not fixed |
+| SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | fixed (#878): the cards below the list come with it, the SCIM card once its state is known |
 | SEN-5 | layout shift | Explore (`/explore`): help start section | medium | fixed (#805, #878): the start help waits for the editor and the AI row, and for the query form a source loads on first use, which pushed it off a phone (0.473); left: beside the start help on a wide page, the steps move up once when a source has only a few tables (0.02, below the limit) |
 | SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
 | SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | not fixed |

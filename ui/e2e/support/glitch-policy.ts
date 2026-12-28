@@ -35,11 +35,6 @@ export const UNCALIBRATED: readonly Category[] = ["long-frame", "blank-main"];
  */
 export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
-    id: "SEN-4",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/service-accounts section.admin-section > div.admin-sa-grid",
-  },
-  {
     id: "SEN-6",
     category: "layout-shift",
     key: "layout-shift /admin/server/datasources section.settings-section > div.card",

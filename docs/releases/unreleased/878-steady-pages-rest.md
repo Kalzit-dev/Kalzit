@@ -1,10 +1,15 @@
 ## Improved
 
 - More pages stay in place while they load: Explore with trace and Jira sources, an alert rule's
-  overview, the preview of a report, the server's audit log, and team pages.
-- Explore: tips stand below the result instead of pushing it down.
+  overview, the preview of a report, the server's audit log, Updates, service accounts and team
+  pages.
+- Explore: tips stand below the result instead of pushing it down, and count as seen only once
+  they were on screen. With the keyboard or a screen reader, a link before the result leads to
+  the tip.
+- The preview of a report offers "Send only to me" while the report is still being rendered. What
+  the report contains now stands below it.
 
 ## Fixed
 
 - An alert rule's overview no longer speaks of a deleted data source while the sources are still
-  loading or cannot be loaded.
+  loading, cannot be loaded, or are closed to the reader.

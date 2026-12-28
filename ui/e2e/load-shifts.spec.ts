@@ -354,6 +354,11 @@ const CASES: readonly Case[] = [
     ready: heading("admin.members.cardTitle"),
   },
   {
+    name: "service accounts",
+    path: () => "/admin/org/service-accounts",
+    ready: heading("admin.serviceAccounts.scimTitle"),
+  },
+  {
     name: "team",
     path: () => `/admin/org/teams/${teamId}`,
     ready: heading("admin.teams.settings.title"),

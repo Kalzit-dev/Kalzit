@@ -20,7 +20,8 @@
     font-size: var(--font-size-sm);
   }
 
-  .report-preview-page__status--pending {
+  .report-preview-page__status--pending,
+  .report-preview-page__actions--pending {
     visibility: hidden;
   }
 

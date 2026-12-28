@@ -14,7 +14,9 @@ import { TableScroll } from "../../../components/Table";
 import { TextField } from "../../../components/TextField";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { basePath } from "../../../lib/basePath";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import { zoneOption } from "../../../lib/timeSettings";
+import { Held } from "../../../shell/Held";
 import { relativeTime } from "../../../shell/startData";
 import { errorMessage } from "../../dashboards/ui/errors";
 import {
@@ -158,17 +160,20 @@ export function ServiceAccountsPage() {
           {t("admin.common.showMore")}
         </Button>
       ) : null}
-      <div className="admin-sa-grid">
-        {selected === null ? null : (
-          <AccountDetail
-            key={selected}
-            orgId={orgId}
-            accountId={selected}
-            onClose={() => setSelected(null)}
-          />
-        )}
-        {canScim ? <ScimCard orgId={orgId} /> : null}
-      </div>
+      {/* Below the list, so the cards come with it. */}
+      <Held until={!awaitsFirstAnswer(list.query)}>
+        <div className="admin-sa-grid">
+          {selected === null ? null : (
+            <AccountDetail
+              key={selected}
+              orgId={orgId}
+              accountId={selected}
+              onClose={() => setSelected(null)}
+            />
+          )}
+          {canScim ? <ScimCard orgId={orgId} /> : null}
+        </div>
+      </Held>
       {creating ? (
         <CreateAccountDialog
           orgId={orgId}
@@ -982,6 +987,10 @@ function ScimCard({ orgId }: { orgId: string }) {
     }
   }
 
+  // Whole, once its state is known: its switch and its rows change the height of every part.
+  if (awaitsFirstAnswer(current)) {
+    return null;
+  }
   const status = current.data;
   const token = status?.token ?? null;
   return (

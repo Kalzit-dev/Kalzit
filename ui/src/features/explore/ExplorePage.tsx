@@ -43,7 +43,7 @@ import {
   withProjection,
 } from "../../documents/projection";
 import { schemaOf } from "../../documents/schema";
-import { Tip } from "../../help/components/Tip";
+import { Tip, TipJump } from "../../help/components/Tip";
 import { useHelpPanelShortcut } from "../../help/shortcut";
 import { type Hint, hintFor, problemOf } from "../../help/sources/errors";
 import { useTip } from "../../help/tips";
@@ -1827,6 +1827,9 @@ function Explore({
               onCheatSheet={() => openCheatSheet()}
             />
           ) : null}
+          <TipJump tip={firstResultTip} target={`${tabsId}-tip`} />
+          <TipJump tip={runShortcutTip} target={`${tabsId}-tip`} keyboardOnly />
+          <TipJump tip={stepsTip} target={`${tabsId}-tip`} />
           {submitted === null ? (
             blank ? null : (
               <p className="explore__hint">
@@ -2210,16 +2213,16 @@ function Explore({
             </section>
           )}
           {/* Below the result they come with: above it they would push it down as it is read. */}
-          <Tip tip={firstResultTip}>
+          <Tip tip={firstResultTip} id={`${tabsId}-tip`}>
             <KeysInText
               text={t(guide.guide?.tip ?? "help.source.plugin.tip", { keys: KEYS_SLOT })}
               id="explore.helpPanel"
             />
           </Tip>
-          <Tip tip={runShortcutTip} keyboardOnly>
+          <Tip tip={runShortcutTip} id={`${tabsId}-tip`} keyboardOnly>
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
-          <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
+          <Tip tip={stepsTip} id={`${tabsId}-tip`}>{t("explore.tip.steps")}</Tip>
         </div>
         {/* The steps and what to do with the result, beside it as on the blueprint. */}
         <div className="explore__rail">

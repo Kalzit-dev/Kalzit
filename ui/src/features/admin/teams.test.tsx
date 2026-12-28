@@ -113,6 +113,15 @@ describe("teams", () => {
     expect(await settingsCard()).toBeTruthy();
   });
 
+  it("shows a team's cards after a moment, however long one part takes", async () => {
+    await openAdmin("/admin/org/teams/t1", { setup: () => void holdBack(/\/members(\?|$)/) });
+    await screen.findByRole("heading", { level: 1, name: "Analysts" });
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+    expect(
+      await screen.findByRole("region", { name: "Settings" }, { timeout: 4_000 }),
+    ).toBeTruthy();
+  });
+
   it("gives the team roles at once, with undo", async () => {
     const { user, admin } = await openAdmin("/admin/org/teams/t1");
     const roles = await openTeamRoles(user);

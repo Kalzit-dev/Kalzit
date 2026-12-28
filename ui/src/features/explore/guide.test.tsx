@@ -302,7 +302,12 @@ describe("Explore's tips", () => {
     expect(
       (result?.compareDocumentPosition(tip) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // Seen as soon as it shows, on the server, so it follows the person.
+    // Before the result there is a way to it, for the keyboard and screen readers.
+    const jump = screen.getByRole("button", { name: "Go to the tip below the result" });
+    expect(
+      (result?.compareDocumentPosition(jump) ?? 0) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    // Seen once it was in view, on the server, so it follows the person.
     await waitFor(() =>
       expect(server.state.preferences.seenTips).toContain("explore.first-result"),
     );
