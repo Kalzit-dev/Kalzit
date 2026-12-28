@@ -750,8 +750,7 @@ mod tests {
         assert_eq!(p.excluded_in_options(&named).as_deref(), Some("Email"));
         let inside = frame(vec![column("daten", json!({ "email": "x" }))]);
         assert_eq!(p.excluded_in_options(&inside).as_deref(), Some("daten"));
-        let third =
-            frame(vec![column("name", json!("Ana")), column("umsatz", json!(1)), column("email", json!("x"))]);
+        let third = frame(vec![column("name", json!("Ana")), column("umsatz", json!(1)), column("email", json!("x"))]);
         assert_eq!(p.excluded_in_options(&third), None, "a third column gives no options");
     }
 
