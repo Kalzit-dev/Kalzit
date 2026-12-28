@@ -417,9 +417,8 @@ async fn managed_resources_are_read_only_until_unlocked() {
 async fn the_jira_cache_upgrade_leaves_managed_sources_to_their_files() {
     let mut t = TestApp::new().await;
     let admin = t.token("ci", "admin").await;
-    let settings = |cache: &str| {
-        format!("deployment: datacenter\n    url: https://127.0.0.1:9\n    maxIssues: 500\n{cache}")
-    };
+    let settings =
+        |cache: &str| format!("deployment: datacenter\n    url: https://127.0.0.1:9\n    maxIssues: 500\n{cache}");
     let mut files = BTreeMap::new();
     for (uid, cache) in [
         ("jira-off", "    cacheEnabled: false\n    cacheTtlSecs: 90\n"),

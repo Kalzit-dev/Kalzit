@@ -471,8 +471,7 @@ const JIRA_CACHES: &[(&str, &str, &str, &str, Option<i64>)] = &[
 async fn jira_sources_keep_answers(url: &str) {
     let mut state = load("0.8.9");
     let source = state.rows["datasources"][0].clone();
-    let record =
-        state.rows["provisioned_resources"].iter().find(|r| text(&r["kind"]) == "datasource").unwrap().clone();
+    let record = state.rows["provisioned_resources"].iter().find(|r| text(&r["kind"]) == "datasource").unwrap().clone();
     for (name, kind, before, _, _) in JIRA_CACHES {
         let mut row = source.clone();
         for (column, value) in [("id", *name), ("name", *name), ("kind", *kind), ("settings", *before)] {
