@@ -91,6 +91,7 @@ function happenedText(t: Translate, run: ReportRun): string[] {
  * is "Jetzt senden" in the header; rows have no buttons of their own.
  */
 export function ReportRunList({ reportId }: { reportId: string }) {
+  const { t } = useI18n();
   useDocumentTitle("reports.tab.runs");
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
