@@ -1,7 +1,7 @@
 //! Requests use one database connection at a time: on a pool of a single connection every one of
 //! them still gets its answer, also the first after a start, which finds no settings in memory
 //! (`common::cold_settings`). Many suites run on such a pool (`common::one_connection`: sign-in,
-//! SCIM, provisioning, sharing, apps and more); this one asks the other requests that read
+//! SCIM, provisioning, sharing, alert deliveries and more); this one asks the other requests that read
 //! settings or rights next to a transaction.
 //!
 //! SQLite in the data directory, or PostgreSQL where `KALZIT_TEST_POSTGRES_URL` is set.
@@ -130,7 +130,7 @@ async fn content_gets_by_with_one_connection() {
 
     let source = json!({ "name": "Zeitreihen", "kind": "prometheus", "settings": { "url": "http://127.0.0.1:9" } });
     let source = t.add("~/datasources", source).await;
-    let sample = t.ask(Method::POST, "~/datasources/sample", Value::Null).await;
+    let sample = t.ask(Method::POST, "~/datasources/sample", json!({})).await;
     let sample = sample["id"].as_str().unwrap_or("missing").to_string();
     t.ask(Method::DELETE, &format!("~/datasources/{source}"), Value::Null).await;
     t.ask(Method::POST, &format!("~/datasources/{source}/restore"), Value::Null).await;

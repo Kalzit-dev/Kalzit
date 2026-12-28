@@ -198,14 +198,8 @@ pub async fn account(
                 email_linked = true;
                 confirm_link = has_own_proof(&mut *conn, &user_id).await?;
                 if !confirm_link
-                    && let Err(refusal) = link_without_proof(
-                        &mut *conn,
-                        settings,
-                        &user_id,
-                        &provider.id,
-                        &person.groups,
-                    )
-                    .await?
+                    && let Err(refusal) =
+                        link_without_proof(&mut *conn, settings, &user_id, &provider.id, &person.groups).await?
                 {
                     return Ok(Err(refusal));
                 }
@@ -292,14 +286,8 @@ pub async fn account(
                     email_linked = true;
                     confirm_link = has_own_proof(&mut *conn, &a.id).await?;
                     if !confirm_link
-                        && let Err(refusal) = link_without_proof(
-                            &mut *conn,
-                            settings,
-                            &a.id,
-                            &provider.id,
-                            &person.groups,
-                        )
-                        .await?
+                        && let Err(refusal) =
+                            link_without_proof(&mut *conn, settings, &a.id, &provider.id, &person.groups).await?
                     {
                         return Ok(Err(refusal));
                     }

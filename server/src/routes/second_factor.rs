@@ -276,7 +276,8 @@ async fn confirm(
     let rules = crate::sso::signin::Rules::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let Some(taken) = sf::take_pending(&mut tx, &pending, now).await? else { return Err(sf::pending_expired()) };
-    let (out, me) = complete(tx, &state, &rules, &info, &headers, &pending, Some(verified.method()), taken, now).await?;
+    let (out, me) =
+        complete(tx, &state, &rules, &info, &headers, &pending, Some(verified.method()), taken, now).await?;
     let remaining = match verified {
         sf::Verified::Recovery { remaining } => Some(remaining),
         _ => None,
