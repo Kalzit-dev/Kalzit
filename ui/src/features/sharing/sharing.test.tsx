@@ -640,10 +640,15 @@ describe("pages for visitors", () => {
       await waitFor(() => expect(queries).toEqual({ sent: 2, givenUp: 1 }));
     });
 
-    it("runs a panel again whose answer no longer comes", async () => {
+    it("runs a panel again whose answer no longer comes, and waits longer each time", async () => {
       const { queries } = await slowLink();
       await pass(5 * 60 + 35);
       expect(queries).toEqual({ sent: 2, givenUp: 1 });
+      // The next run may take ten minutes: it began after five.
+      await pass(9 * 60);
+      expect(queries).toEqual({ sent: 2, givenUp: 1 });
+      await pass(60);
+      expect(queries).toEqual({ sent: 3, givenUp: 2 });
     });
   });
 

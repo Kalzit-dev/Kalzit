@@ -203,7 +203,9 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Status:** fixed (#811): an automatic refresh leaves out a panel whose queries still run, and the
   panel's header says from when its data is (`usePacedPanel.ts`). A request that
   hears nothing for the longest an answer may take (`answerWithinSecs` of the dashboard) is given
-  up. The warning in the refresh menu is not built. The public page of a shared dashboard still runs again at every refresh.
+  up. The warning in the refresh menu is not built. The page of a
+  public link waits for running queries too (#823). It does not know the server's time limit: it
+  gives a run up after 5 minutes, the next one after 10, and so on.
 
 ## PERF-C1 HTTP API sources start without the query cache; equal queries in flight are not joined
 

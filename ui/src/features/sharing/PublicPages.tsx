@@ -52,7 +52,9 @@ const PUBLIC_STALE_MS = 30_000;
 const MIN_REFRESH_MS = 30_000;
 /**
  * How long a panel's queries may run before the page's own refresh replaces them after all: the
- * connection may be lost, and then no answer ever comes.
+ * connection may be lost, and then no answer ever comes. A visitor is not told how long the server
+ * lets a query run, so each run given up this way doubles the time for the panel's next one: a
+ * query that only takes long gets its answer in the end.
  */
 const RUN_LOST_AFTER_MS = 5 * 60_000;
 
@@ -454,7 +456,7 @@ function LivePanel({
   // start a slow query over and over, and it might never answer. The visitor's range and the
   // refresh button replace them at once.
   const question = `${choiceKey(choice)}|${tick.asked}`;
-  const [pace, setPace] = useState({ question, tick, latest: tick });
+  const [pace, setPace] = useState({ question, tick, latest: tick, patience: RUN_LOST_AFTER_MS });
   const run = pace.question === question ? pace.tick : tick;
   const result = useQuery({
     queryKey: [...panelKey, choiceKey(choice), run.run],
@@ -496,10 +498,15 @@ function LivePanel({
   });
   // Set while drawing, as React allows for state derived from the props.
   if (pace.question !== question) {
-    setPace({ question, tick, latest: tick });
+    setPace({ question, tick, latest: tick, patience: RUN_LOST_AFTER_MS });
   } else if (pace.latest !== tick) {
-    const waits = result.isFetching && tick.at - pace.tick.at < RUN_LOST_AFTER_MS;
-    setPace({ question, tick: waits ? pace.tick : tick, latest: tick });
+    const waits = result.isFetching && tick.at - pace.tick.at < pace.patience;
+    setPace({
+      question,
+      tick: waits ? pace.tick : tick,
+      latest: tick,
+      patience: result.isFetching && !waits ? pace.patience * 2 : pace.patience,
+    });
   }
   // The link stopped working while the page was open: the whole page says so.
   const lost = isApiError(result.error, "not_found");
