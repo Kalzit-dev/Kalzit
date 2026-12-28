@@ -896,7 +896,9 @@ export function AnalysisList({
                     </span>
                   ) : (
                     <span className="analysis-row__source">
-                      <KindMark kind={datasource.kind} small />
+                      <span className="analysis-row__mark">
+                        <KindMark kind={datasource.kind} small />
+                      </span>
                       <span className="analysis-row__title">
                         <span>{datasource.name}</span>
                         <span className="analysis-row__detail">

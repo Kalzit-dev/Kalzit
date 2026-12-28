@@ -200,6 +200,14 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
           await page.setViewportSize({ width, height: 900 });
           await settle(page);
           found.push(...(await brokenWords(page)).map((word) => `${width} px: ${word}`));
+          const past = await page
+            .locator("main table")
+            .first()
+            .evaluate((table) => {
+              const place = table.parentElement as HTMLElement;
+              return table.getBoundingClientRect().right - place.getBoundingClientRect().right;
+            });
+          if (past > 1) found.push(`${width} px: the table is ${Math.round(past)} px too wide`);
         }
         expect(found).toEqual([]);
       });
