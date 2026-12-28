@@ -30,7 +30,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
 | PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
-| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | compression not fixed, target 0.9 (owner decision 2026-12-20); parsing in a worker measured, not built |
 
 ## Summary
 
@@ -374,7 +374,27 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** a compression layer for JSON answers (gzip, not for streams that must flush
   per line, which already stream); parsing large answers (above 1 MB) in a worker, as the graph
   layouts already do (`ui/src/panels/graph/layout.worker.ts`).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `server/Cargo.toml` has no `tower-http` compression and `client.ts` still parses large answers on the main thread.
+- **Status, compression:** not fixed, target 0.9 (owner decision 2026-12-20): `server/Cargo.toml` has
+  no `tower-http` compression.
+- **Status, parsing in a worker:** measured on 2026-12-28, not built. The parsed answer has to be
+  copied back into the page, and that copy holds the page too. The longest time the page was held,
+  parsed in the page / in a worker, in ms (median of 9, generated answers from a local server,
+  `ubuntu-latest`, run 52287903337):
+
+  | Shape | Chromium, 1 MB | 5 MB | 20 MB | 20 MB, CPU slowed 4 times | Firefox, 20 MB | WebKit, 20 MB |
+  |---|---|---|---|---|---|---|
+  | Frame, mixed columns | 3.1 / 3.0 | 9.9 / 12 | 46 / 58 | 199 / 157 | 107 / 79 | 273 / 176 |
+  | Frame, only numbers | 2.4 / 2.4 | 9.5 / 9.4 | 50 / 39 | 178 / 167 | 107 / 40 | 191 / 152 |
+  | Documents | 3.7 / 4.4 | 16 / 21 | 65 / 122 | 345 / 384 | 82 / 120 | 266 / 165 |
+  | Graph | 4.1 / 4.8 | 17 / 24 | 78 / 151 | 338 / 475 | 99 / 126 | 326 / 184 |
+  | Trace | 2.6 / 2.8 | 11 / 14 | 41 / 74 | 175 / 265 | 85 / 97 | 221 / 169 |
+
+  A worker gains in WebKit, and for frames in Firefox and on a slow processor; in Chromium it holds
+  the page longer for documents, graphs and traces. At 20 MB the answer is there 1.05 to 3.5 times
+  as late. The estimate above (50 to 150 ms for a few MB) was too high. In the app (Chromium, median
+  of 5, run 52290067886) parsing 20 MB took 51 of 105 ms of long tasks for a table, 53 of 100 for
+  traces and 31 of 358 for a time series of 230,000 points, where drawing is the larger part. The
+  documents and graph panels were not measured in the app.
 
 ## Checked without findings
 
@@ -417,4 +437,4 @@ Separate pull requests, in this order (sizes are lines of change including tests
 7. `fix/zabbix-latest-and-trends` (PERF-Z1). M, about 250.
 8. `fix/backend-deadlines` (PERF-H2). S, about 100.
 9. `fix/connection-refresh-http` (PERF-C2, PERF-H3). S, about 150.
-10. `ux/parse-large-answers-in-worker` (PERF-U4 second half). M, about 250.
+10. `ux/parse-large-answers-in-worker` (PERF-U4 second half): measured, not built (see PERF-U4).
