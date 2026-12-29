@@ -68,6 +68,32 @@ async function freePort() {
   return port;
 }
 
+/**
+ * Takes the greeting of a mail server on this machine while `work` runs with its port: Kalzit
+ * saves its mail settings only after a check, which sends no mail.
+ */
+async function greeting(work) {
+  const server = createServer((socket) => {
+    socket.on("error", () => {});
+    socket.write("220 mail.example.test\r\n");
+    let open = "";
+    socket.setEncoding("utf8").on("data", (text) => {
+      const lines = (open + text).split("\r\n");
+      open = lines.pop();
+      for (const line of lines) {
+        if (line === "QUIT") socket.end("221 bye\r\n");
+        else socket.write(line.startsWith("EHLO ") ? "250 mail.example.test\r\n" : "502 not known\r\n");
+      }
+    });
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  try {
+    return await work(server.address().port);
+  } finally {
+    await new Promise((done) => server.close(done));
+  }
+}
+
 /** A data directory with the secrets key and a configuration on `url` (none: SQLite). */
 async function installation(work, name, url) {
   const dir = join(work, name);
@@ -599,6 +625,24 @@ async function seed(at, work) {
     await setting(owner, `${org}/settings`, "reports.allow_external_recipients", true);
     await setting(owner, `${org}/settings`, "reports.external_domains", ["example.org"]);
   });
+  // A contact point by mail needs them.
+  await part("mail settings", "0.9.0", () =>
+    greeting((port) =>
+      owner.send("PUT", "/api/admin/mail", {
+        settings: {
+          host: "127.0.0.1",
+          port,
+          security: "none",
+          fromName: "Kalzit Nord",
+          fromAddress: "kalzit@example.test",
+          replyTo: "hilfe@example.test",
+        },
+        version: 0,
+      }),
+    ).then(({ status, text }) => {
+      if (status !== 200) throw new Error(`HTTP ${status} ${text}`);
+    }),
+  );
   for (const form of FORMS) {
     await part(`stored form ${form.name}`, "0.9.0", async () => {
       made.forms ??= {};
@@ -668,6 +712,7 @@ function questions(made) {
     ask("viewer", `${org}/alerting/rules`, `${org}/alerting/history`);
   }
   if (since("0.7.2")) ask("owner", `${org}/alerting/policies`);
+  if (since("0.9.0")) ask("owner", "/api/admin/mail");
   if (since("0.7.4")) {
     ask(
       "owner",
