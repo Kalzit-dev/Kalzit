@@ -1,6 +1,6 @@
 import type { BrowserContext, Page, Route } from "@playwright/test";
 import { baseUrl } from "./support/api";
-import { expect, test as base } from "./support/test";
+import { test as base, expect } from "./support/test";
 
 /**
  * A route handler still under way when a test ends finishes before its context closes
