@@ -124,7 +124,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       expect(await past(tokens), "the tokens").toBeLessThanOrEqual(1);
     });
 
-    test("the alert rules' states wait behind Filter, their touch areas apart", async ({ page }) => {
+    test("alert rules: states wait behind Filter, their touch areas apart", async ({ page }) => {
       await open(page, "alert rules", language);
       const button = page.getByRole("button", { name: t("common.filter.title", {}, language) });
       // One row with the search, and the rules right below it.

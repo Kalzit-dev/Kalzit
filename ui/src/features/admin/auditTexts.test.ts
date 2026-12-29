@@ -72,7 +72,8 @@ function serverAudit() {
     }
   };
   for (const file of rustFiles(SERVER)) {
-    if (file.endsWith("_tests.rs")) {
+    // Tests write nothing to the log; the recorded answers of the contract tests only look like it.
+    if (file.endsWith("_tests.rs") || /[\\/]datasources[\\/]contract[\\/]/.test(file)) {
       continue;
     }
     const text = readFileSync(file, "utf8").split(/#\[cfg\(test\)\]\s*mod \w+ \{/)[0] ?? "";

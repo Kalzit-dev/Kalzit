@@ -1343,8 +1343,11 @@ function isOnScreen(card: RefObject<HTMLElement | null>): boolean {
 /** Saves the panel `card` as a PNG image named after its title; a failure says so in a toast. */
 async function saveImage(card: RefObject<HTMLElement | null>, title: string, failed: string) {
   try {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    // A large chart whose code still loads is empty; it is drawn after a few seconds at most.
+    while (card.current?.querySelector('.ts__plot[aria-busy="true"]')) await frame();
     // The menu that asked for it closes first, so focus and hover marks are not in the picture.
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await frame();
     if (card.current === null) return;
     const blob = await panelImage(card.current);
     saveFile({ blob, filename: imageFileName(title) });
@@ -1598,6 +1601,9 @@ export function PanelBody({
   // Drawn again when the plugins' panel types arrive.
   const plugins = useExternalPanels();
   const plugin = getPanel(panel.type, plugins);
+  // Code the panel draws with loads while its queries run.
+  const preload = plugin?.preload;
+  useEffect(() => preload?.(), [preload]);
   // The dashboard's interplay (Graph084 board, frames 18 to 20): a panel that takes another
   // panel's selection shows the loaded rows that carry one of its values, without a query.
   const interplayStore = useInterplayStore();
