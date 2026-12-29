@@ -231,6 +231,7 @@ const TIME_STEPS = [
   60 * DAY,
   90 * DAY,
   180 * DAY,
+  270 * DAY,
   365 * DAY,
 ];
 

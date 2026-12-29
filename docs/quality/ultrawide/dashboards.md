@@ -7,7 +7,7 @@ were down, so the panels ran on faked query answers inside the browser (see
 
 | Id | Severity | Status |
 |---|---|---|
-| UW-D1 | major | fixed in #916 (`ui/src/panels/timeseries/timeLabels.ts`): over midnight the first label and the first of each new day name the day in a second line, on every time axis; `e2e/time-axis-dates.spec.ts` |
+| UW-D1 | major | fixed in #916 (`ui/src/panels/timeseries/timeLabels.ts`): over midnight the first label and the first of each new day name the day in a second line, on every time axis of the UI; `e2e/time-axis-dates.spec.ts`. Not in the PDF reports: UW-D1a, 0.9.1 (`docs/quality/scope-09.md`) |
 | UW-D2 | minor | not fixed: owner decision 2026-11-24, keep the fixed row height (as Grafana); the breaking axes and tables are UW-D1 and UW-D3 |
 | UW-D3 | minor | open |
 | UW-D4 | polish | open |

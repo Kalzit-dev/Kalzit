@@ -77,10 +77,16 @@ describe("labels of a time axis", () => {
 
   it("never leaves a range of days without a label, however narrow the chart", () => {
     const from = Date.parse("2026-01-10T10:00:00+01:00");
-    for (let days = 2; days <= 360; days++) {
+    for (let days = 2; days <= 800; days++) {
       const { ticks } = timeTicks(from, from + days * 24 * HOUR, 2, BERLIN);
       expect(ticks.length, `${days} days`).toBeGreaterThan(0);
     }
+  });
+
+  it("has a label over 362 days on a narrow chart", () => {
+    expect(labels("2026-01-10T10:00:00+01:00", "2027-01-07T10:00:00+01:00", 240)).toEqual([
+      "07.10.",
+    ]);
   });
 
   it("names a day once when the clocks change", () => {
