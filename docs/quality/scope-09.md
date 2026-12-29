@@ -254,6 +254,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | R672-F8 | review of #672 | Grafana pie sort mapping not checked against a real export | low | S | no | 0.9.1 (not done for 0.9.0) |
 | TG-6 | tigergraph/parity | Owner question: communities above the browser limit are not computed inside TigerGraph (approved 2026-12-06 as a follow-up, not built) | medium | M | yes | owner question |
 | API-pw | docs/api/settings-dashboards | `/api/admin/network/proxy-password` is documented to work until 0.9 and still exists: remove it or change the text | low | S | yes | 0.9.0 (#915) |
+| L-2 | logic check before 0.9.0 | An update can begin while the secrets key is missing: the new version stops at its first start and Kalzit returns to the one before. Check the key before the update begins | low | S | yes | 0.9.1 |
+| L-3 | same | `kalzit db copy` stops at a leftover sign-in test whose secrets key is lost, although the start and the key rotation ignore it; leave it out like a lost invitation link | low | S | yes | 0.9.1 |
 
 ## Tests and CI
 
@@ -411,8 +413,8 @@ Then the kit and the rest:
    (Start and shell).
 8. K-5 to K-14, one area per PR, each with its rows marked "0.9.1 (kit)".
 9. K-15 last: both baselines gone.
-10. The other rows marked "0.9.1 (not done for 0.9.0)", and the open part of PERF-T1: tests, CI
-    and process, dependencies, and what is only to be checked.
+10. The other rows marked "0.9.1 (not done for 0.9.0)", the open part of PERF-T1,
+    L-2 and L-3: tests, CI and process, dependencies, and what is only to be checked.
 
 ### 0.9.2
 
