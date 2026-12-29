@@ -240,7 +240,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
 | TR-3 | test audit 0.8.9 (PR #756) | Performance budgets do not run when any other browser test fails | high | S | yes | 0.8.9 (#766) |
-| TP-1 | same | Windows server tests spend most of their time compiling and linking | high | M | no | 0.9.0 |
+| TP-1 | same | Windows server tests spend most of their time compiling and linking; measured again: more of it went into a slow disk. Fixed: two jobs, and the tests' databases on the fast disk | high | M | yes | 0.9.0 |
 | TP-2 | same | Visual comparison makes the Linux e2e job the end of every gate | high | M | no | 0.9.0 |
 | TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.0 |
 | TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
@@ -258,7 +258,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TP-3 | test audit | The same e2e binary is built in several jobs | medium | M | no | 0.9.0 |
 | TP-4 | same | GitHub cache over its limit, Windows cache evicted | medium | S | no | 0.9.0 |
 | TP-5 | same | Data source jobs compile every server test to run a few | medium | S | no | 0.9.0 |
-| TP-6 | same | GitHub runs server test binaries one after the other (no nextest) | medium | S | no | 0.9.0 |
+| TP-6 | same | GitHub runs server test binaries one after the other (no nextest): measured, saves about 2 min of 10, not built | medium | S | yes | 0.9.0 |
 | TP-7 | same | Six page guards visit the same pages one after the other | medium | L | no | 0.9.0 |
 | TP-8 | same | The language walk is one long test per language | medium | S | no | 0.9.0 |
 | TP-9 | same | All UI tests run twice for the clock change | medium | S | no | 0.9.0 |

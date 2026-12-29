@@ -78,7 +78,12 @@ flowchart TD
    handbook, other links become plain text. The UI build and its tests fail when the notes of
    the version in `server/Cargo.toml` are missing, so a release cannot ship without them
    (`ui/src/features/settings/releaseNotes`). The tag follows one full local CI run
-   on the release commit (`tools/local-ci/run.sh --ref origin/main --full`). Releases
+   on the release commit (`tools/local-ci/run.sh --ref origin/main --full`) and one check that an
+   update can go back: `server/tests/upgrades/make.mjs --back` fills databases with the program
+   built from the release commit, then the published release before must open them and give the same
+   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). A
+   migration that leaves no way back is agreed on before it is written and named in the release
+   notes. Releases
    are published on GitHub only. Right after, the workflow `Upgrade state`, run on the tag,
    makes the new release's state for the upgrade tests, and a small pull request adds it; the pull request of
    the next release fails without it (`server/tests/upgrades/README.md`).
@@ -158,6 +163,10 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   performance budgets are a step of their own that also runs after a failed browser test, and
   the `postgres` job runs the server's whole test suite on PostgreSQL, so a new test file is
   covered without a list to extend. The job fails when any part does.
+- **Server tests on GitHub's Windows runners** run in two jobs at the same time: the unit tests
+  with fmt and clippy, and the integration tests. `.github/scripts/server-tests.sh` holds which
+  test belongs to the gate and which only to the full suite; a new file under `server/tests/`
+  needs a line there, and the job `changes` fails without it.
 - **Areas.** Docs and boards run only the change detection test (and `roadmap` for the
   README's progress bars). A change under `.github/` or `tools/local-ci/`, or a path no area
   knows, runs everything of the stage.

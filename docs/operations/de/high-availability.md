@@ -274,7 +274,8 @@ Kalzit hat kein MySQL/MariaDB-Backend.
 
 Gespeicherte Secrets (Passwörter von Datenquellen, Schlüssel von Anbietern, Schlüssel für den
 zweiten Faktor) werden verschlüsselt kopiert, so wie sie sind. Die Kopie prüft zuerst, dass der
-Secrets-Schlüssel dieses Computers sie lesen kann, und verweigert sich sonst; der Server auf
+Secrets-Schlüssel dieses Computers sie lesen kann, und verweigert sich sonst (nur der Link einer
+offenen Einladung bleibt stattdessen weg, und die Kopie nennt die Anzahl); der Server auf
 PostgreSQL braucht denselben Schlüssel. Eine Schlüsseldatei im Datenordner funktioniert weiter für
 einen Server mit diesem Datenordner; mehrere Server brauchen den Schlüssel aus
 `KALZIT_SECRETS_KEY` oder einer systemd credential („Was jeder Server braucht“).

@@ -17,18 +17,18 @@ pub mod marks;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use chrono::{DateTime, Datelike, NaiveDate, TimeZone, Timelike, Utc};
 use chrono_tz::Tz;
 use futures_util::{StreamExt as _, TryStreamExt as _};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tokio::sync::OnceCell;
 
 use self::api::{Client, Cursor, Deployment, Endpoint, MAX_SMALL_RESPONSE, Run, Target};
 use self::counts::Uncounted;
-use super::frame::{Column, FrameBuilder};
+use super::frame::{Column, FrameBuilder, ResponseBudget};
+use super::kept::{Age, Keep, Known};
 use super::{
     Connection, DataSourcePlugin, DefaultValue, Detail, FieldError, Health, Kind, SettingField, SettingType,
     SourceError, SourceQuery, SourceSchema,
@@ -96,6 +96,11 @@ const WIDE_FIELDS: &[&str] = &["description", "comment", "attachment", "environm
 const PARALLEL: usize = api::GATE_SLOTS;
 /// Fields and boards are kept this long per source (board frame 5).
 const SCHEMA_TTL: Duration = Duration::from_secs(600);
+/// A large site takes seconds to list its fields, so for ten more minutes the old list serves
+/// while a new one is read.
+const FIELDS: Keep = Keep { fresh: SCHEMA_TTL, old: SCHEMA_TTL };
+/// The time zone decides what a day is, so an old one never serves.
+const TIME_ZONE: Keep = Keep { fresh: SCHEMA_TTL, old: Duration::ZERO };
 /// Data Center releases Kalzit is tested with start here (LTS 10.3; older ones are not refused).
 const TESTED_DC: (u64, u64) = (10, 3);
 /// The fields an issue table shows when the query names none.
@@ -260,11 +265,17 @@ pub struct JiraBoard {
     pub ty: String,
 }
 
+/// What Jira told about the source; a new connection takes it over (`super::kept`).
+#[derive(Default)]
+struct Told {
+    tz: Known<Tz>,
+    fields: Known<Arc<Vec<JiraField>>>,
+}
+
 /// What a source keeps between queries: the client, the account's time zone and the fields.
 pub struct Shared {
-    pub api: Client,
-    tz: OnceCell<Tz>,
-    fields: tokio::sync::Mutex<Option<(Instant, Arc<Vec<JiraField>>)>>,
+    pub api: Arc<Client>,
+    told: Arc<Told>,
     max_issues: usize,
     hide_people: bool,
 }
@@ -289,9 +300,8 @@ pub async fn shared(conn: &Connection) -> Result<Arc<Shared>, SourceError> {
             },
         )?;
         Ok(Shared {
-            api,
-            tz: OnceCell::new(),
-            fields: tokio::sync::Mutex::new(None),
+            api: Arc::new(api),
+            told: conn.kept(),
             max_issues: s.max_issues.map_or(DEFAULT_MAX_ISSUES, |m| (m as usize).clamp(1, MAX_ISSUES)),
             hide_people: s.hide_worklog_people,
         })
@@ -314,43 +324,51 @@ impl Shared {
     /// The account's time zone, which JQL dates are read in; UTC when Jira names none. Queries
     /// that ask at the same time share one request.
     async fn tz(&self, run: &Run<'_>) -> Result<Tz, SourceError> {
-        let tz = self
-            .tz
-            .get_or_try_init(|| async {
-                let me = self.api.get(&Endpoint::Myself, None, MAX_SMALL_RESPONSE, run).await?;
-                Ok::<_, SourceError>(me["timeZone"].as_str().and_then(|z| z.parse::<Tz>().ok()).unwrap_or(Tz::UTC))
-            })
-            .await?;
-        Ok(*tz)
+        let read = || async {
+            let me = self.api.get(&Endpoint::Myself, None, MAX_SMALL_RESPONSE, run).await?;
+            Ok::<_, SourceError>(me["timeZone"].as_str().and_then(|z| z.parse::<Tz>().ok()).unwrap_or(Tz::UTC))
+        };
+        self.told.tz.get(TIME_ZONE, read).await
     }
 
-    /// The fields, read again after ten minutes.
+    /// The fields, read again after ten minutes. For another ten the old list answers at once
+    /// while the new one is read; when that fails, the old one is forgotten, so the next query
+    /// asks Jira itself and shows why.
     pub async fn fields(&self, run: &Run<'_>) -> Result<Arc<Vec<JiraField>>, SourceError> {
-        let mut cached = self.fields.lock().await;
-        if let Some((at, fields)) = cached.as_ref()
-            && at.elapsed() < SCHEMA_TTL
-        {
-            return Ok(fields.clone());
+        let known = &self.told.fields;
+        if let Age::Old(old) = known.now() {
+            if let Ok(turn) = known.reading.clone().try_lock_owned() {
+                let (api, told) = (self.api.clone(), self.told.clone());
+                tokio::spawn(async move {
+                    let _turn = turn;
+                    let budget = ResponseBudget::new(MAX_SMALL_RESPONSE * 4);
+                    let run = Run::new(&budget, Duration::from_secs(30));
+                    told.fields.set(read_fields(&api, &run).await.ok(), FIELDS);
+                });
+            }
+            return Ok(old);
         }
-        let list = self.api.get(&Endpoint::Fields, None, MAX_SMALL_RESPONSE, run).await?;
-        let fields: Vec<JiraField> = list
-            .as_array()
-            .ok_or_else(api::not_jira)?
-            .iter()
-            .filter_map(|f| {
-                Some(JiraField {
-                    id: f["id"].as_str()?.to_string(),
-                    name: f["name"].as_str().unwrap_or_default().to_string(),
-                    ty: f["schema"]["type"].as_str().unwrap_or_default().to_string(),
-                    items: f["schema"]["items"].as_str().unwrap_or_default().to_string(),
-                    custom: f["custom"].as_bool().unwrap_or(false),
-                })
-            })
-            .collect();
-        let fields = Arc::new(fields);
-        *cached = Some((Instant::now(), fields.clone()));
-        Ok(fields)
+        known.get(FIELDS, || read_fields(&self.api, run)).await
     }
+}
+
+async fn read_fields(api: &Client, run: &Run<'_>) -> Result<Arc<Vec<JiraField>>, SourceError> {
+    let list = api.get(&Endpoint::Fields, None, MAX_SMALL_RESPONSE, run).await?;
+    let fields = list
+        .as_array()
+        .ok_or_else(api::not_jira)?
+        .iter()
+        .filter_map(|f| {
+            Some(JiraField {
+                id: f["id"].as_str()?.to_string(),
+                name: f["name"].as_str().unwrap_or_default().to_string(),
+                ty: f["schema"]["type"].as_str().unwrap_or_default().to_string(),
+                items: f["schema"]["items"].as_str().unwrap_or_default().to_string(),
+                custom: f["custom"].as_bool().unwrap_or(false),
+            })
+        })
+        .collect();
+    Ok(Arc::new(fields))
 }
 
 #[async_trait::async_trait]
@@ -409,7 +427,7 @@ impl DataSourcePlugin for Jira {
     async fn schema(&self, conn: &Connection) -> Result<SourceSchema, SourceError> {
         let s = shared(conn).await?;
         s.require_auth()?;
-        let budget = super::frame::ResponseBudget::new(MAX_SMALL_RESPONSE * 4);
+        let budget = ResponseBudget::new(MAX_SMALL_RESPONSE * 4);
         let run = Run::new(&budget, Duration::from_secs(30));
         let fields = s.fields(&run).await?;
         let boards = match boards(&s, &run).await {
@@ -435,7 +453,7 @@ impl DataSourcePlugin for Jira {
 
 async fn check(conn: &Connection) -> Result<Health, SourceError> {
     let s = shared(conn).await?;
-    let budget = super::frame::ResponseBudget::new(MAX_SMALL_RESPONSE * 4);
+    let budget = ResponseBudget::new(MAX_SMALL_RESPONSE * 4);
     let run = Run::new(&budget, Duration::from_secs(30));
     let info = s.api.get(&Endpoint::ServerInfo, None, MAX_SMALL_RESPONSE, &run).await?;
     let detected = match info["deploymentType"].as_str() {
@@ -461,7 +479,7 @@ async fn check(conn: &Connection) -> Result<Health, SourceError> {
     let me = s.api.get(&Endpoint::Myself, None, MAX_SMALL_RESPONSE, &run).await?;
     let user = me["displayName"].as_str().unwrap_or_default().to_string();
     if let Some(tz) = me["timeZone"].as_str().and_then(|z| z.parse::<Tz>().ok()) {
-        let _ = s.tz.set(tz);
+        s.told.tz.set(Some(tz), TIME_ZONE);
     }
     let projects = s.api.get(&Endpoint::Projects, None, MAX_SMALL_RESPONSE, &run).await?;
     let visible = match s.api.deployment() {
@@ -1455,6 +1473,9 @@ async fn worklogs(
 
 #[cfg(test)]
 pub mod fake;
+
+#[cfg(test)]
+pub(super) mod kept_tests;
 
 #[cfg(test)]
 mod series_tests;
