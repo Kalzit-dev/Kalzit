@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { vendored } from "../../../../scripts/licenses.mjs";
 import type { Frame } from "../../../api/generated/shapes";
 import type { GraphView } from "../view";
-import { evaluateStyle, OUTSIDE_BORDER, styleView, withDefaultLooks } from "./apply";
+import {
+  evaluateStyle,
+  OUTSIDE_BORDER,
+  optionsSizeApplies,
+  styleView,
+  withDefaultLooks,
+} from "./apply";
 import { ATLAS_SLOTS, iconRect, NO_ICON, resetAtlas } from "./iconAtlas";
 import { loadIcons } from "./icons/load";
 import data from "./icons/lucide.json";
@@ -145,6 +151,39 @@ describe("the looks of a view", () => {
     expect(looks.edgeLabels).toBe(true);
     expect(looks.edges[3]?.label).toBe("3 ×");
     expect(looks.icons).toEqual(["user"]);
+  });
+
+  it("knows whether the options still size a node once rules size some or all", () => {
+    const ranked = {
+      nodes: [
+        { labels: ["Server"], properties: { pagerank: 0.1 } },
+        { labels: ["Server"], properties: { pagerank: 0.4 } },
+        { labels: ["Switch"], properties: { pagerank: 0.2 } },
+      ],
+      edges: [],
+    };
+    const view = viewOf(3, 0);
+    const sized = (scope: string, set: object, model: object = ranked) => {
+      const style = parseGraphStyle({
+        nodes: [{ id: "s", scope, when: { kind: "always" }, set }],
+        edges: [],
+      });
+      const evaluation = evaluateStyle(model as never, style);
+      if (evaluation === null) throw new Error("rules expected");
+      return optionsSizeApplies(view, styleView(view, evaluation));
+    };
+    const byRank = { sizeBy: { property: "pagerank", min: 5, max: 17 } };
+    expect(optionsSizeApplies(view, null)).toBe(true);
+    expect(sized("", byRank)).toBe(false);
+    expect(sized("", { size: 12 })).toBe(false);
+    // A rule for one label, a node without the value and a rule of another look leave some.
+    expect(sized("Server", byRank)).toBe(true);
+    const missing = {
+      ...ranked,
+      nodes: [...ranked.nodes.slice(0, 2), { labels: ["Switch"], properties: {} }],
+    };
+    expect(sized("", byRank, missing)).toBe(true);
+    expect(sized("", { icon: "user" })).toBe(true);
   });
 
   it("draws nodes outside the query dashed without a rule, unless a rule sets the border", () => {
