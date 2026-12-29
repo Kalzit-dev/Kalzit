@@ -206,6 +206,11 @@
     gap: var(--space-2);
   }
 
+  .analysis-row__mark {
+    display: inline-flex;
+    flex: none;
+  }
+
   /* The owner: initials in a quiet round tile, then the name, as on the board. */
   .analysis-row__owner {
     display: inline-flex;
@@ -257,6 +262,51 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+  }
+
+  /*
+   * No column is narrower than its words: the headings and the kind are single words, a name or a
+   * source has room for the long words people use. With less room for the list the cells stand
+   * closer, then "Open", the owner's initials and the source's mark give way: the name opens the
+   * analysis as well. Only a list narrower still (a tablet with the sidebar open) breaks words.
+   */
+  @media (width >= 48rem) {
+    @container analyses-layout (width >= 36rem) {
+      .data-table.analysis-table th {
+        hyphens: manual;
+      }
+
+      .data-table .analysis-table__kind {
+        overflow-wrap: break-word;
+      }
+
+      .analysis-table .analysis-table__name {
+        min-width: calc(var(--size-label) - var(--space-4));
+      }
+
+      .analysis-table .analysis-row__source > .analysis-row__title {
+        min-width: var(--size-label);
+      }
+    }
+
+    @container analyses-layout (width < 48rem) {
+      .data-table.analysis-table th,
+      .data-table.analysis-table td {
+        padding-inline: var(--space-2);
+      }
+    }
+
+    @container analyses-layout (width < 44rem) {
+      .analysis-table .analysis-row__owner {
+        white-space: normal;
+      }
+
+      .analysis-table .analysis-row__avatar,
+      .analysis-table .analysis-row__mark,
+      .analysis-table__open {
+        display: none;
+      }
+    }
   }
 
   .analysis-table__foot {

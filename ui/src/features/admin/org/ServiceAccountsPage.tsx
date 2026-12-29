@@ -10,6 +10,7 @@ import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
 import { TextField } from "../../../components/TextField";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -109,24 +110,35 @@ export function ServiceAccountsPage() {
       ) : (
         <div className="admin-table-card">
           <TableScroll title={t("admin.serviceAccounts.title")}>
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t("admin.serviceAccounts.account")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.role")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.tokens")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.createdBy")}</th>
+            <table className="admin-table admin-table--stack" {...STACK_ROLES.table}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.account")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.role")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.tokens")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.lastUsed")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.createdBy")}
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody {...STACK_ROLES.rowgroup}>
                 {accounts.map((account) => (
                   <tr
                     key={account.id}
                     className="admin-table__row"
                     data-selected={account.id === selected}
+                    {...STACK_ROLES.row}
                   >
-                    <td>
+                    <td {...STACK_ROLES.cell}>
                       <button
                         type="button"
                         className="admin-table__pick"
@@ -140,12 +152,26 @@ export function ServiceAccountsPage() {
                         <Badge>{t("admin.serviceAccounts.disabled")}</Badge>
                       ) : null}
                     </td>
-                    <td>{roleLabel(t, account.role, roles.data)}</td>
-                    <td>
+                    <td {...STACK_ROLES.cell} data-label={t("admin.serviceAccounts.role")}>
+                      {roleLabel(t, account.role, roles.data)}
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("admin.serviceAccounts.tokens")}>
                       <TokenCount t={t} account={account} now={now} />
                     </td>
-                    <td className="admin-table__muted">{ago(account.lastUsedAt)}</td>
-                    <td className="admin-table__muted">{account.createdByName ?? "–"}</td>
+                    <td
+                      {...STACK_ROLES.cell}
+                      className="admin-table__muted"
+                      data-label={t("admin.serviceAccounts.lastUsed")}
+                    >
+                      {ago(account.lastUsedAt)}
+                    </td>
+                    <td
+                      {...STACK_ROLES.cell}
+                      className="admin-table__muted"
+                      data-label={t("admin.serviceAccounts.createdBy")}
+                    >
+                      {account.createdByName ?? "–"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -348,23 +374,35 @@ function AccountDetail({
         ) : (
           <div className="admin-table-card">
             <TableScroll title={t("admin.serviceAccounts.tokens")}>
-              <table className="admin-table" aria-label={t("admin.serviceAccounts.tokens")}>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("admin.serviceAccounts.token")}</th>
-                    <th scope="col">{t("admin.serviceAccounts.expires")}</th>
-                    <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
-                    <th scope="col">{t("admin.serviceAccounts.allowedIps")}</th>
-                    <th scope="col">
+              <table
+                className="admin-table admin-table--stack"
+                {...STACK_ROLES.table}
+                aria-label={t("admin.serviceAccounts.tokens")}
+              >
+                <thead {...STACK_ROLES.rowgroup}>
+                  <tr {...STACK_ROLES.row}>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.token")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.expires")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.lastUsed")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.allowedIps")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
                       <span className="visually-hidden">{t("admin.serviceAccounts.actions")}</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody {...STACK_ROLES.rowgroup}>
                   {account.tokens.map((token) => {
                     const active = tokenActive(token, now);
                     const name = (
-                      <td>
+                      <td {...STACK_ROLES.cell}>
                         <div className={active ? "admin-table__strong" : undefined}>
                           {token.name}
                         </div>
@@ -382,17 +420,27 @@ function AccountDetail({
                               date: formatDateTime(token.expiresAt, dateLocale, timeZone),
                             });
                       return (
-                        <tr key={token.id} className="admin-table__row admin-table__row--ended">
+                        <tr
+                          key={token.id}
+                          className="admin-table__row admin-table__row--ended"
+                          {...STACK_ROLES.row}
+                        >
                           {name}
-                          <td colSpan={3}>{ended}</td>
-                          <td />
+                          <td {...STACK_ROLES.cell} colSpan={3}>
+                            {ended}
+                          </td>
+                          <td {...STACK_ROLES.cell} />
                         </tr>
                       );
                     }
                     return (
-                      <tr key={token.id} className="admin-table__row">
+                      <tr key={token.id} className="admin-table__row" {...STACK_ROLES.row}>
                         {name}
-                        <td className="admin-table__nowrap">
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__nowrap"
+                          data-label={t("admin.serviceAccounts.expires")}
+                        >
                           {formatDateTime(token.expiresAt, dateLocale, timeZone)}
                           <div className="admin-table__muted">
                             {t("admin.serviceAccounts.inDays", {
@@ -400,18 +448,26 @@ function AccountDetail({
                             })}
                           </div>
                         </td>
-                        <td className="admin-table__nowrap">
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__nowrap"
+                          data-label={t("admin.serviceAccounts.lastUsed")}
+                        >
                           {ago(token.lastUsedAt)}
                           {token.lastUsedAddress === null ? null : (
                             <div className="admin-table__mono">{token.lastUsedAddress}</div>
                           )}
                         </td>
-                        <td className="admin-table__mono">
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__mono"
+                          data-label={t("admin.serviceAccounts.allowedIps")}
+                        >
                           {token.allowedIps.length === 0
                             ? t("admin.serviceAccounts.anywhere")
                             : token.allowedIps.join(", ")}
                         </td>
-                        <td className="admin-table__actions">
+                        <td {...STACK_ROLES.cell} className="admin-table__actions">
                           {canAct ? (
                             <Button
                               variant="ghost-danger"
