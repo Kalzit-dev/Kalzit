@@ -191,7 +191,7 @@ test("at 3440 px Load more stands in the middle of the cards and is as wide as t
   page,
 }) => {
   // The first page says that another one follows.
-  await page.route(/\/dashboards\?/, async (route) => {
+  await page.route(/\/api\/orgs\/[^/]+\/dashboards\?/, async (route) => {
     const answer = await route.fetch();
     await route.fulfill({
       response: answer,
