@@ -131,7 +131,10 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 |---|---|---|---|---|---|---|
 | UI-1 | ui/ui-testkit-interactions | Kiosk and TV mode: hidden sidebar and top bar stay in the Tab order | high | S | yes | 0.9.0 (#847) |
 | #680 | GitHub issue | In edit mode the panel menu button also selects the panel and opens "Selected" (today on purpose; needs a UX call) | medium | S | yes | 0.9.0 |
-| UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0 |
+| UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0, fixed (#916): the day stands under the first label and under the first of each new day |
+| UW-D1a | review of #916 | PDF reports: time axes over midnight show times without dates for ranges up to two days (`server/src/reports/pdf.rs`, `time_ticks`) | low | S | yes | 0.9.1 |
+| UW-D1b | review of #916 | Narrow heatmap (plot under about 220 px) with midnight close to the right edge: the dated label can touch the one before it | low | S | yes | 0.9.1 |
+| UW-D1c | review of #916 | Time axes over a year or more write day and month without the year | low | S | yes | 0.9.1 |
 | M-7 | ui/mobile-2026-12 | Phones: the dashboards side panel pushes the first dashboard below the fold | high | M | yes | 0.9.0 |
 | M-12 | same | Phones: the dashboard toolbar takes several rows; the approved "Filter" sheet is missing | high | L | yes | 0.9.0 |
 | KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | Cut focus rings: 97 when this list was made, 78 entries over 18 elements before the fix | high | M | yes | 0.9.0 (#825) |

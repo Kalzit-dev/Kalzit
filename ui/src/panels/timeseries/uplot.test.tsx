@@ -196,16 +196,58 @@ describe("uPlot chart sizing and labels", () => {
       />,
     );
     const options = created.at(-1)?.options as
-      | { axes: { size?: number; gap?: number }[] }
+      | { axes: { size?: (u: unknown, values: string[] | null) => number; gap?: number }[] }
       | undefined;
     const time = options?.axes[0];
     // One line of labels and the gap, not uPlot's default of 50 px.
     expect(time?.gap).toBe(TIME_AXIS_GAP);
-    expect(time?.size).toBeGreaterThan(TIME_AXIS_GAP);
-    expect(time?.size).toBeLessThan(50);
+    const oneLine = time?.size?.(null, ["04:00", "05:00"]);
+    expect(oneLine).toBeGreaterThan(TIME_AXIS_GAP);
+    expect(oneLine).toBeLessThan(50);
+    // uPlot asks once before there are labels.
+    expect(time?.size?.(null, null)).toBe(oneLine);
+    // And as high as two lines where a label names its day.
+    const twoLines = time?.size?.(null, ["23:00\n20.10.", "00:00\n21.10."]) ?? 0;
+    expect(twoLines - TIME_AXIS_GAP).toBe(2 * ((oneLine ?? 0) - TIME_AXIS_GAP));
     // Where the font size cannot be read, that of a 12 px font.
     expect(timeAxisSize(Number.NaN)).toBe(timeAxisSize(12));
     expect(timeAxisSize(12)).toBe(26);
+  });
+
+  it("names the days of a range over midnight under the times, in both charts", () => {
+    setLanguage("de");
+    created.length = 0;
+    const from = new Date(2026, 9, 20, 21).getTime();
+    const to = new Date(2026, 9, 21, 3).getTime();
+    const props = {
+      series: [series("load", Float64Array.from([from, to]), [1, 2])],
+      timeRange: { from, to },
+      title: "CPU",
+      ...display("", false),
+    };
+    render(<Uplot {...props} />);
+    const options = created.at(-1)?.options as {
+      axes: {
+        values: (u: unknown, splits: number[], a: number, s: number, step: number) => string[];
+      }[];
+    };
+    const hours = [0, 3, 6].map((h) => from + h * 3_600_000);
+    expect(options.axes[0]?.values(null, hours, 0, 0, 3 * 3_600_000)).toEqual([
+      "21:00\n20.10.",
+      "00:00\n21.10.",
+      "03:00",
+    ]);
+
+    const { container } = render(<Svg {...props} />);
+    const texts = [...container.querySelectorAll('text[text-anchor="middle"]')];
+    expect(texts.map((text) => text.textContent)).toEqual(
+      expect.arrayContaining(["21:00", "20.10.", "00:00", "21.10."]),
+    );
+    // The day stands a line below its time.
+    const day = texts.find((text) => text.textContent === "21.10.");
+    const time = texts.find((text) => text.textContent === "00:00");
+    expect(day?.getAttribute("x")).toBe(time?.getAttribute("x"));
+    expect(day?.getAttribute("dy")).toBe("1.5em");
   });
 
   it("writes time labels anew when the regional format changes", () => {
