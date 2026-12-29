@@ -51,7 +51,10 @@ wait_for() {
   return 1
 }
 
-changes_test() { .github/scripts/changes.test.sh; }
+changes_test() {
+  .github/scripts/changes.test.sh
+  .github/scripts/server-tests.test.sh
+}
 
 # The whole test suite of the server with Kalzit's own database on PostgreSQL (ci.yml, job
 # `postgres`, and postgres-nightly.yml): the same command, with no list of files to keep.

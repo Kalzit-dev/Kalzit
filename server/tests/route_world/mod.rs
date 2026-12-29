@@ -539,13 +539,13 @@ impl World {
         self.run(&sql).await;
     }
 
-    /// A graph result `who` holds, in the organization called `org`.
+    /// A graph result `who` holds, in the organization called `org`: more nodes than one page of
+    /// its tables holds.
     pub fn hold(&self, org: &str, who: &str) -> String {
+        let mut nodes = vec![json!({ "id": "Kunde:1", "labels": ["Kunde"], "properties": { "name": word::PRIVATE } })];
+        nodes.extend((2..=250).map(|n| json!({ "id": format!("Kunde:{n}"), "labels": ["Kunde"], "properties": {} })));
         let graph: GraphSet = serde_json::from_value(json!({
-            "nodes": [
-                { "id": "Kunde:1", "labels": ["Kunde"], "properties": { "name": word::PRIVATE } },
-                { "id": "Kunde:2", "labels": ["Kunde"], "properties": {} }
-            ],
+            "nodes": nodes,
             "edges": [{ "id": "e1", "type": "KENNT", "from": "Kunde:1", "to": "Kunde:2", "properties": {} }],
             "schema": { "labels": ["Kunde"], "edgeTypes": ["KENNT"], "propertyKeys": { "Kunde": ["name"] } }
         }))

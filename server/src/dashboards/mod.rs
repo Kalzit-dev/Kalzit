@@ -28,8 +28,9 @@ use model::DashboardModel;
 /// write themselves. The queries of linked library panels count as the dashboard's own: they run
 /// with the dashboard's variables, so linking one, or changing a variable it reads, is a change
 /// to those queries. Each newly used id must name a data source of this organization (one in the
-/// trash counts, it can come back): `422 validation` otherwise. A source the caller may not query
-/// (or not see) is `403 forbidden`, naming it.
+/// trash counts, it can come back) that the caller sees: `422 validation` otherwise, the same for
+/// an unknown and an unseen one. A source the caller sees but may not query is `403 forbidden`,
+/// naming it.
 /// What of a variable affects the stored queries: name, type, fixed value or options, query,
 /// source, the custom value for "All", whether typed values are allowed, and a data source
 /// variable's kind or a switch's two values.

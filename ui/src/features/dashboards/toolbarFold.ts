@@ -63,14 +63,14 @@ function shownWidth(toolbar: Element, selector: string): number {
 /**
  * Keeps the toolbar in one row where it can: on a change of its size or of any control in it, it
  * drops only as much of the words (TOOLBAR_FOLDS) as the row needs, and takes them back when there
- * is room. The level is the row's `data-fold`. On a phone the row has rows of its own and stays as
- * it is.
+ * is room. The level is the row's `data-fold`. Off a wide screen (`wide`) the row is
+ * a short one of its own (DashboardToolbar.tsx) and stays as it is.
  */
-export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void {
+export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: boolean): void {
   // Laid out before the first paint, so the row never shows wrapped on load.
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
-    if (toolbar === null || typeof ResizeObserver === "undefined") {
+    if (!wide || toolbar === null || typeof ResizeObserver === "undefined") {
       return;
     }
     const start = toolbar.querySelector(":scope > .dash-toolbar__start");
@@ -85,10 +85,6 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
       else toolbar.dataset.fold = String(level);
     };
     const layOut = () => {
-      if (getComputedStyle(tools).display === "contents") {
-        show(0);
-        return;
-      }
       const current = Number(toolbar.dataset.fold ?? 0);
       TOOLBAR_FOLDS.forEach((selector, fold) => {
         if (fold >= current) {
@@ -141,5 +137,66 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
       children.disconnect();
       delete toolbar.dataset.fold;
     };
-  }, [toolbarRef]);
+  }, [toolbarRef, wide]);
+}
+
+/**
+ * The steps of a phone's row (toolbar.css), each on top of the one before: 1 the range's shorter
+ * name, 2 no clock, 3 no text beside refresh (its name and the "…" sheet still say what runs),
+ * 4 the range in two small lines, 5 no refresh button (the narrowest phones; it is in "…" too).
+ */
+const PHONE_FOLDS = 5;
+
+/** Whether the time range's text is wider than the room its button leaves it. */
+function rangeCut(label: Element): boolean {
+  const room = widthOf(label);
+  return Array.from(label.children).some((text) => widthOf(text) > room + 0.05);
+}
+
+/**
+ * Keeps the time range whole in a phone's row, whatever stands beside it: takes the first step of
+ * PHONE_FOLDS at which its text has room. The range's button always fills the room the others
+ * leave, so the steps never move the row.
+ */
+export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: boolean): void {
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!phone || toolbar === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    let frame = 0;
+    const layOut = () => {
+      const label = toolbar.querySelector(".time-picker__label");
+      delete toolbar.dataset.fold;
+      for (let fold = 1; fold <= PHONE_FOLDS && label !== null && rangeCut(label); fold += 1) {
+        toolbar.dataset.fold = String(fold);
+      }
+    };
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(layOut);
+    };
+    // The row's width, and its buttons' (a font that arrives late changes theirs).
+    const sizes = new ResizeObserver(later);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(toolbar);
+      for (const button of toolbar.querySelectorAll("button")) sizes.observe(button);
+    };
+    watch();
+    layOut();
+    // Another range, another count beside "Filter", a refresh that runs: laid out before the
+    // row is drawn again.
+    const texts = new MutationObserver(() => {
+      watch();
+      layOut();
+    });
+    texts.observe(toolbar, { childList: true, subtree: true, characterData: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      texts.disconnect();
+      delete toolbar.dataset.fold;
+    };
+  }, [toolbarRef, phone]);
 }

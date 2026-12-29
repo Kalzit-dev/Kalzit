@@ -51,6 +51,9 @@ describe("scaffold_route", () => {
     const mod = read(root, "server/src/routes/mod.rs");
     expect(mod).toContain("pub mod devgen_proof;");
     expect(mod).toContain("devgen_proof::routes(),");
+    expect(read(root, "server/src/routes/access_matrix.rs")).toContain(
+      'r("POST /orgs/{orgId}/devgen-proof/{itemId}", "dashboards:write", 200).at("itemId", "unknown").body(r#"{"name":"Neu"}"#),',
+    );
     expect(read(root, "server/src/datasources/detail.rs")).toContain('"devgen_proof",');
     expect(read(root, "docs/api/datasources.md")).toContain("| `devgen_proof.name_missing` | |");
     expect(read(root, "docs/api/dashboard-features.md")).toContain(
@@ -90,6 +93,22 @@ describe("scaffold_route", () => {
     expect(read(root, "server/src/routes/me.rs")).toContain(
       'route(Method::GET, "/me/devgen-proof", Access::Authenticated, own_proof)',
     );
+  });
+
+  it("gives every route its row in the access matrix, among the routes of its kind", () => {
+    const root = fixture();
+    for (const request of PROOF_ROUTES) {
+      scaffoldRoute(root, { ...request, format: false });
+    }
+    const matrix = read(root, "server/src/routes/access_matrix.rs");
+    const rows = (name: string) =>
+      new RegExp(`\\nfn ${name}\\(\\) -> Vec<Row> \\{[\\s\\S]*?\\n {4}\\]\\n\\}`).exec(matrix)?.[0];
+    expect(rows("organization")).toContain('r("POST /orgs/{orgId}/devgen-proof", "member", 200)');
+    expect(rows("server")).toContain('r("GET /admin/devgen-proof", "server admin", 200),');
+    expect(rows("own_account")).toContain('r("GET /me/devgen-proof", "signed in", 200),');
+    for (const { method, path } of PROOF_ROUTES) {
+      expect(matrix.split(`r("${method} ${path}"`)).toHaveLength(2);
+    }
   });
 
   it("refuses paths that break the access layout and routes declared twice", () => {

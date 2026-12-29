@@ -3972,7 +3972,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `http.timeout` | | the HTTP request timed out |
 | `http.too_large` | `bytes` | the answer exceeded `bytes` |
 | `http.failed` | `detail` | the HTTP request failed |
-| `secrets.unreadable` | | the source's secrets cannot be read |
+| `secrets.unreadable` | | Kalzit could not read the source's secrets from its own database; entering them again does not help |
 | `secrets.undecryptable` | `field` | a stored secret cannot be decrypted (key changed) |
 | `settings.stored_invalid` | | the stored settings no longer fit the kind |
 | `server.shutting_down` | | the server is shutting down |

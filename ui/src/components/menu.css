@@ -28,6 +28,11 @@
     font-size: var(--font-size-sm);
   }
 
+  /* A menu opened from a drawer or a sheet (drawn after it, at the end of the page) lies above it. */
+  .drawer ~ .menu {
+    z-index: var(--z-popover);
+  }
+
   @media (width < 48rem) {
     .menu-anchor {
       order: 2;

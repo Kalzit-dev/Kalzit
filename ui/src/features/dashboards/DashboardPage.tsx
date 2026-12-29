@@ -29,6 +29,9 @@ import { FormAlert } from "../../components/FormAlert";
 import { returnFocus } from "../../components/focusReturn";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
+import { FilterSheet } from "../../components/ListToolbar";
+import { SaveBar } from "../../components/SaveBar";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { readPreference } from "../../lib/storage";
@@ -50,7 +53,7 @@ import { PanelHostContext } from "../../panels/host";
 import { InterplayChip } from "../../panels/interplay/InterplayChip";
 import { dashboardKeys } from "../../panels/interplay/model";
 import { createInterplayStore, InterplayContext } from "../../panels/interplay/store";
-import { StarButton, useRecordView } from "../../shell/StarButton";
+import { StarButton, useDashboardStar, useRecordView } from "../../shell/StarButton";
 import { useWideLayout } from "../../shell/sidebarState";
 import { useDashboardPin } from "../../shell/useDashboardPin";
 import { shortcutText } from "../../shortcuts/registry";
@@ -64,7 +67,7 @@ import { noticeKey, parseNotice } from "../provisioning/importNotice";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import { useDashboardReports } from "../reports/nav";
 import type { ShareDialogProps } from "../sharing/ShareDialog";
-import { AnnotationDialog } from "./AnnotationDialog";
+import type { AnnotationDialogProps } from "./AnnotationDialog";
 import { mayManageAccess } from "./accessIntegration";
 import { annotationRanges, type DashboardMark, useDashboardAnnotations } from "./annotations";
 import {
@@ -94,9 +97,10 @@ import { useHeldResults } from "../../api/resultCache";
 import { withBase } from "../../lib/basePath";
 import { AddButton } from "./AddPopover";
 import { decodeFilters } from "./adhoc";
+import { changedDefaults, changedParts } from "./changedParts";
 import { DashboardGrid, resolvePanel } from "./DashboardGrid";
 import { DashboardInfo } from "./DashboardInfo";
-import { DashboardLinks } from "./DashboardLinks";
+import { DashboardLinks, useLinkEntries } from "./DashboardLinks";
 import {
   DashboardSettingsPage,
   SETTINGS_SECTIONS,
@@ -112,6 +116,7 @@ import { fitAddressValues, variablesFromSearch, withoutVariableParams } from "./
 import {
   BROWSER_ZONE,
   clickTargets,
+  type DashboardLinkModel,
   type DashboardModel,
   heldVariables,
   type LoadedOptions,
@@ -158,7 +163,9 @@ import {
   runOfKey,
 } from "./usePanelResults";
 import {
+  filterCount,
   initialVariables,
+  offeredVariables,
   VariablesBar,
   valuesDifferFromDefaults,
   withDefaults,
@@ -197,6 +204,11 @@ const IMPORT_NOTICE = pieceSource<{ dashboardId: string }>(() =>
   import("../provisioning/ImportReport").then((module) => ({ default: module.ImportNoticeBar })),
 );
 
+// So does the annotation's dialog: only someone who writes or opens an annotation needs it.
+const ANNOTATION_DIALOG = pieceSource<AnnotationDialogProps>(() =>
+  import("./AnnotationDialog").then((module) => ({ default: module.AnnotationDialog })),
+);
+
 // The two questions of the panel editor opened from the view load with their texts when that
 // editor opens: most views of a dashboard never ask them.
 const saveDialogs = () => import("./PanelSaveDialogs");
@@ -214,6 +226,9 @@ const appRoute = getRouteApi("/_app");
 const NEW_PANEL_GRID = { w: 12, h: 8 };
 /** TV mode hides its controls after this long without a pointer move or key. */
 const TV_IDLE_MS = 4000;
+
+/** One empty list, so nothing is read again because of a new one. */
+const NO_LINKS: readonly DashboardLinkModel[] = [];
 
 /** How the dashboard is shown: with the app around it, alone (kiosk), or alone with controls (TV). */
 export type ViewMode = "normal" | "kiosk" | "tv";
@@ -529,7 +544,8 @@ type DialogState =
       folderId?: string | null | undefined;
       finish?: boolean | undefined;
     }
-  | { kind: "discard" }
+  /** `defaults`: the time range and the values on screen go back to the saved ones too. */
+  | { kind: "discard"; defaults?: boolean | undefined }
   | { kind: "delete" }
   | { kind: "row"; row: RowModel }
   | { kind: "removeRow"; row: RowModel }
@@ -1477,6 +1493,12 @@ function DashboardView({
     }));
   }
 
+  function annotationLoadFailed() {
+    // Closed again, with the reason; opening it once more tries anew.
+    setDialog(null);
+    showErrorToast(t("dashboards.annotationLoadFailed"));
+  }
+
   function leaveEditor(mode: LeaveMode) {
     leaveMode.current = mode;
     onDisplay({ editPanel: undefined });
@@ -1613,6 +1635,16 @@ function DashboardView({
     draft !== null &&
     (textRange.from !== draft.timeRange.from || textRange.to !== draft.timeRange.to);
   const valuesChanged = draft !== null && valuesDifferFromDefaults(draft.variables, values, chosen);
+  /** Puts back what `changedDefaults` names: the range and the values the dashboard opens with. */
+  function resetDefaults() {
+    if (rangeChanged) {
+      onDisplay({ from: undefined, to: undefined });
+    }
+    const start = Object.entries(initialVariables(dashboard.model.variables));
+    const back = Object.fromEntries(start.filter(([name]) => chosen.has(name)));
+    setValues((v) => ({ ...v, ...back }));
+    setChosen(new Set());
+  }
   const dirtyRef = useRef(dirty);
   useEffect(() => {
     dirtyRef.current = dirty;
@@ -2365,7 +2397,30 @@ function DashboardView({
   // The filter bar at the start of the toolbar: the variables and links. Ad hoc filters (P2-6)
   // join it there.
   const filters =
-    !resolved.ok || !filtersShown ? null : (
+    !resolved.ok || !filtersShown ? null : !wideLayout ? (
+      // On a phone one button with their count opens the variables as a sheet; the links are in
+      // the toolbar's "…" (board MobileNav, decision 6). Without a variable there is no button.
+      offeredVariables(model.variables).length === 0 ? null : (
+        <div className="dash-toolbar__filter">
+          <FilterSheet count={filterCount(model.variables, values)}>
+            <div className="dash-filter-sheet">
+              <VariablesBar
+                orgId={orgId}
+                dashboardId={dashboard.id}
+                variables={model.variables}
+                values={values}
+                textRange={textRange}
+                range={resolved.range}
+                run={clock.manual}
+                stored={draft === null ? undefined : dashboard.model.variables}
+                onChange={pick}
+                onOptions={noteOptions}
+              />
+            </div>
+          </FilterSheet>
+        </div>
+      )
+    ) : (
       <div className="dash-filters">
         <VariablesBar
           orgId={orgId}
@@ -2389,10 +2444,11 @@ function DashboardView({
       </div>
     );
 
-  // Without a filter bar on screen (kiosk mode, the bar hidden from the rail), query variables still read their options, so panels at "All" get their values or
-  // the reason they have none instead of waiting for ever.
+  // Without a filter bar on screen (kiosk mode, the bar hidden from the rail, a phone, whose sheet
+  // is closed until it is asked for), query variables still read their options, so panels at "All"
+  // get their values or the reason they have none instead of waiting for ever.
   const hiddenBar =
-    resolved.ok && (mode === "kiosk" || filters === null) ? (
+    resolved.ok && (mode === "kiosk" || filters === null || !wideLayout) ? (
       <div hidden>
         <VariablesBar
           orgId={orgId}
@@ -2419,6 +2475,15 @@ function DashboardView({
     { blocking: false, base: true },
   );
   const pin = useDashboardPin(orgId, dashboard.id);
+  // On a phone the star and the links are entries of the toolbar's "…".
+  const star = useDashboardStar(orgId, dashboard.id);
+  const linkEntries = useLinkEntries({
+    orgId,
+    dashboardId: dashboard.id,
+    links: wideLayout ? NO_LINKS : (model.links ?? NO_LINKS),
+    values: sent,
+    held,
+  });
 
   /** The address of this dashboard with the time range on screen, for sharing. */
   async function copyLink() {
@@ -2548,11 +2613,16 @@ function DashboardView({
               }
               extra={
                 <>
-                  <StarButton orgId={orgId} dashboardId={dashboard.id} compact />
+                  {/* On a phone it is in the toolbar's "…", so the title keeps its room; a panel
+                      shown alone has no such menu there. */}
+                  {wideLayout || alonePanel !== undefined ? (
+                    <StarButton orgId={orgId} dashboardId={dashboard.id} compact />
+                  ) : null}
                   {/* A live region, so entering edit mode and new changes are announced. */}
                   <span className="dashboard__tag-region" role="status">
                     {draft === null ? null : (
-                      <span className="dashboard__tag">
+                      // On a phone the bar at the lower edge says it, so the title keeps its room.
+                      <span className={wideLayout ? "dashboard__tag" : "visually-hidden"}>
                         {t("dashboards.editingTag")}
                         {dirty ? (
                           <span className="visually-hidden">
@@ -2585,7 +2655,7 @@ function DashboardView({
               lockedReason={locked && mayEdit ? t("dashboards.managedLocked") : undefined}
               controls={controls}
               filters={
-                managed === undefined ? (
+                managed === undefined || !wideLayout ? (
                   filters
                 ) : (
                   <div className="dash-toolbar__marked">
@@ -2594,6 +2664,13 @@ function DashboardView({
                   </div>
                 )
               }
+              mark={
+                managed === undefined || wideLayout ? undefined : (
+                  <ManagedBadge record={managed} name={dashboardTitle} />
+                )
+              }
+              links={linkEntries}
+              star={star}
               panelView={
                 alonePanel === undefined
                   ? undefined
@@ -2601,7 +2678,7 @@ function DashboardView({
                       start: (
                         <>
                           <Button
-                            variant="ghost"
+                            variant={wideLayout ? "ghost" : "secondary"}
                             icon="arrowLeft"
                             className="dash-view__back"
                             aria-label={t("dashboardTools.view.backTo", { title: dashboardTitle })}
@@ -2719,9 +2796,21 @@ function DashboardView({
                   <Button className="dashboard__back" onClick={leaveView}>
                     {t("dashboardTools.view.back")}
                   </Button>
-                ) : (
+                ) : linkEntries.length === 0 ? (
                   // The dashboard's variables stay, under the row (board Panels, frame 7).
                   filters
+                ) : (
+                  // Its links too, on a phone as one menu; a wide screen's filters hold them.
+                  <div className="dash-filters">
+                    {filters}
+                    <ToolbarMenu
+                      appearance="button"
+                      icon="link"
+                      label={t("dashboardTools.links.menu")}
+                      text={t("dashboardTools.links.menu")}
+                      entries={linkEntries}
+                    />
+                  </div>
                 )}
                 {/* Alone too, a panel may set variables (a node click) and explore. */}
                 <PanelHostContext value={host}>
@@ -2731,7 +2820,11 @@ function DashboardView({
                     viewSlots={
                       mode === "kiosk"
                         ? undefined
-                        : { heading: viewHeading, actions: viewActionsSlot }
+                        : {
+                            heading: viewHeading,
+                            actions: viewActionsSlot,
+                            framed: !wideLayout,
+                          }
                     }
                     query={{
                       orgId,
@@ -2827,6 +2920,25 @@ function DashboardView({
                 ) : null}
               </div>
             )
+          ) : null}
+          {draft !== null && !wideLayout && mode === "normal" ? (
+            // On a phone Save and Discard stand at the lower edge (phone audit D7); the bar is
+            // also what shows that the dashboard is being edited, so it stands without changes.
+            <SaveBar
+              always
+              saved
+              changes={[
+                ...(dirty ? changedParts(t, dashboard.model, draft, movingTo !== undefined) : []),
+                ...changedDefaults(t, rangeChanged, valuesChanged),
+              ]}
+              saveDisabled={!(dirty || rangeChanged || valuesChanged)}
+              onSave={toolbarActions.save}
+              // All the bar names goes back: with a changed draft after a question, which also ends
+              // editing; the range and the values alone at once.
+              onDiscard={() =>
+                dirty ? setDialog({ kind: "discard", defaults: true }) : resetDefaults()
+              }
+            />
           ) : null}
         </>
       )}
@@ -3093,24 +3205,32 @@ function DashboardView({
         />
       ) : null}
       {dialog?.kind === "annotate" ? (
-        <AnnotationDialog
-          mode="add"
-          orgId={orgId}
-          dashboardId={dashboard.id}
-          time={dialog.time}
-          panelId={dialog.panelId}
-          canWrite={canAnnotate}
-          onClose={() => setDialog(null)}
+        <LazyPiece
+          source={ANNOTATION_DIALOG}
+          onLoadError={annotationLoadFailed}
+          props={{
+            mode: "add",
+            orgId,
+            dashboardId: dashboard.id,
+            time: dialog.time,
+            panelId: dialog.panelId,
+            canWrite: canAnnotate,
+            onClose: () => setDialog(null),
+          }}
         />
       ) : null}
       {dialog?.kind === "mark" ? (
-        <AnnotationDialog
-          mode="open"
-          orgId={orgId}
-          dashboardId={dashboard.id}
-          mark={dialog.mark}
-          canWrite={canAnnotate}
-          onClose={() => setDialog(null)}
+        <LazyPiece
+          source={ANNOTATION_DIALOG}
+          onLoadError={annotationLoadFailed}
+          props={{
+            mode: "open",
+            orgId,
+            dashboardId: dashboard.id,
+            mark: dialog.mark,
+            canWrite: canAnnotate,
+            onClose: () => setDialog(null),
+          }}
         />
       ) : null}
       {dialog?.kind === "save" && draft !== null ? (
@@ -3192,6 +3312,7 @@ function DashboardView({
           confirmLabel={t("dashboards.discard.confirm")}
           onCancel={() => setDialog(null)}
           onConfirm={() => {
+            if (dialog.defaults === true) resetDefaults();
             setDraft(null);
             setDialog(null);
           }}
@@ -3219,7 +3340,11 @@ function DashboardView({
       {dialog?.kind === "info" ? (
         <DashboardInfo
           dashboard={dashboard}
-          folder={folders.data?.find((f) => f.id === dashboard.folderId)?.name}
+          folder={
+            folderTrail(folders.data ?? [], dashboard.folderId)
+              .map((step) => step.name)
+              .join(" / ") || undefined
+          }
           onClose={() => setDialog(null)}
         />
       ) : null}
