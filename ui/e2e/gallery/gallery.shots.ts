@@ -916,7 +916,8 @@ async function seed(): Promise<Seeded> {
           "hierarchy",
           PANEL.hierarchy,
           { x: 0, y: 0, w: 24, h: 13 },
-          "MATCH (a)-[r:CONTAINS]->(b) RETURN a, r, b",
+          // Upper levels first: of nodes of one size, the first rows keep their names.
+          "MATCH (a)-[r:CONTAINS]->(b) RETURN a, r, b ORDER BY labels(b)[0] <> 'Hall', labels(b)[0] <> 'Row', labels(b)[0] <> 'Rack', b.name",
           { sizeBy: "" },
         ),
         graphPanel(

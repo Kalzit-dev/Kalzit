@@ -37,7 +37,7 @@ The counts are from the day of the list. Since then seven rows of 0.9.0 were set
 TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
 FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither. With the release of 0.9.0, the 114
 rows it did not get to moved to 0.9.1 and say so in their row; the reviews of its last pull requests
-added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 918-1. Two rows are owner questions (TG-6,
+added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 919-6. Two rows are owner questions (TG-6,
 #680) and have no release. One row may stand for several ids or many places (the known lists). No open exploitable security hole was found in these sources; this was no
 security review.
 
@@ -238,6 +238,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | 915-2 | same | Graph legend: groups are sized by their number of members, but with groups alone the legend names the panel's size | low | S | yes | 0.9.1 |
 | 915-3 | same | Graph legend: with one label and a rule that sizes every node, the label's entry goes too, and with it the switch that hides the label | low | S | yes | 0.9.1 |
 | 915-5 | same | Graph legend: with two size rules one after the other (PageRank, then betweenness) both are listed, although one can cover the other | low | S | no | 0.9.1 |
+| 919-6 | review of #919 | Graphs drawn as a hierarchy: when all nodes have one size, the order of the rows decides which of them show their name, so the root can stay without one (as in 0.8.9); the upper levels should win | medium | S | yes | 0.9.1 |
 
 ## Server and data sources
 
@@ -397,8 +398,8 @@ rebuilds the same part:
 1. Phones: M-4 (usage and alert history), PIC-3, M-8, M-10, M-11, M-14, M-18, M-25, KL-tiny, KL-tap,
    KL-frames, 914-7. UI-12 needs a design decision.
 2. Import and reports: GI-37 first (with a review of its own), then GI-39, GI-15, R671-N1, R671-N2.
-3. Panels and Explore: FR-47, FR-92, PANEL-47, KL-wrap, UI-20, 918-1, 914-3, 914-4, 914-6, 914-8, the legend
-   of graphs (915-1, 915-2, 915-3, 915-5) and dates on time axes (UW-D1a, UW-D1b, UW-D1c). #680 waits
+3. Panels and Explore: FR-47, FR-92, PANEL-47, KL-wrap, UI-20, 918-1, 914-3, 914-4, 914-6, 914-8, names
+   in hierarchies (919-6), the legend of graphs (915-1, 915-2, 915-3, 915-5) and dates on time axes (UW-D1a, UW-D1b, UW-D1c). #680 waits
    for the owner's decision.
 4. Very wide screens: UW-D3, UW-D4, UW-A3, UW-S2, UW-S3, UW-E2.
 5. Pages that move and cut focus rings: SEN-7 (members, organisation breadcrumb), UI-13.
