@@ -225,7 +225,11 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(await screen.findByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
     server.areas.reports.status = { ...FAKE_REPORTS_ON, enabled: false };
     await user.click(screen.getByRole("button", { name: t("reports.previewPage.redraw") }));
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        t("reports.previewPage.failed", { reason: t("reports.reason.disabled") }),
+      ),
+    ).toBeTruthy();
     expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
     expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
     expect(screen.getByRole("button", { name: t("reports.preview.download") })).toBeTruthy();
