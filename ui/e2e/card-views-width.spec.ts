@@ -87,8 +87,10 @@ async function box(page: Page, selector: string) {
 
 /** What stays in place when the display changes: all but the page's actions. */
 async function steadyParts(page: Page) {
+  // The heading's box fills the row up to the actions; its words stand at its start.
+  const { left, top } = await box(page, ".page__header h1");
   return {
-    title: await box(page, ".page__header h1"),
+    title: { left, top },
     side: await box(page, ".dashboards-side"),
     toolbar: await box(page, ".dashboards-toolbar"),
     display: await box(page, ".dashboards-display"),
