@@ -306,7 +306,6 @@ export const FORMS = [
       datasourceId: source,
       query: {
         query: { sql: "SELECT region, amount FROM sales WHERE region <> $region" },
-        steps: [{ id: "x", type: "limit", frame: "A", count: 5 }],
         variables: { region: "Ost" },
       },
       reduce: { shape: "frame", function: "min" },
@@ -318,6 +317,24 @@ export const FORMS = [
       contactPointIds: [forms["mail contact point"]],
     }),
     // Paused, else it runs whenever it likes.
+    then: "pause",
+  },
+  {
+    // Only its form counts: no rule is asked here whether its source answers graphs.
+    name: "alert rule on a graph",
+    path: "alerting/rules",
+    body: ({ source }) => ({
+      name: "Einflussreiches Konto",
+      datasourceId: source,
+      query: {
+        query: { cypher: "MATCH (k:Konto)-[z]->(m) RETURN k, z, m" },
+        steps: [{ id: "p", type: "centrality", frame: "A", measure: "pageRank" }],
+      },
+      reduce: { shape: "graph", measure: "nodesBeyond", step: "p", beyond: "above", threshold: 0.25 },
+      condition: { op: "above", value: 3 },
+      intervalSecs: 3600,
+      forSecs: 0,
+    }),
     then: "pause",
   },
   {
