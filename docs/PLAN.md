@@ -680,8 +680,8 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      Tempo (veröffentlicht), 0.8.8 mit den Messgrößen für Graph-Alerts, Konto und Verwaltung, der
      Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
      dem Beginn des Umzugs auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026;
-     veröffentlicht), danach 0.9.0 bis 0.9.2
-     (Fehler und Tempo, Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
+     veröffentlicht), 0.9.0 mit Fehlern und Tempo (veröffentlicht), danach 0.9.1 und 0.9.2
+     (Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
      Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
@@ -1552,10 +1552,10 @@ folgt mit 0.9.1.
 Entscheidung des Inhabers vom 22.12.2026: 0.9 behebt Fehler und macht Kalzit schneller, bis in jede
 Kleinigkeit, in drei Versionen:
 
-- **0.9.0:** viele neue Tests für alle Datenquellen und Tests nach Industriestandard
-  (`docs/quality/tests/datasources-09.md`), Fehler und Tempo, und zuerst das Telefon-Layout der
-  Dashboard-Liste und der Dashboard-Ansicht (Befunde M-7 bis M-13, für 0.8.9 freigegeben und nicht
-  gebaut).
+- **0.9.0 (veröffentlicht):** viele neue Tests für alle Datenquellen und Tests nach
+  Industriestandard (`docs/quality/tests/datasources-09.md`), Fehler und Tempo, und zuerst das
+  Telefon-Layout der Dashboard-Liste und der Dashboard-Ansicht (Befunde M-7 bis M-13, für 0.8.9
+  freigegeben und nicht gebaut).
 - **0.9.1:** die ganze Oberfläche auf den eigenen Baukasten, bis keine Ausnahme mehr gezählt wird.
 - **0.9.2:** die vier einzigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
   `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`), alle
