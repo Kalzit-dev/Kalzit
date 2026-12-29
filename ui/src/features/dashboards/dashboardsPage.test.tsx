@@ -449,6 +449,26 @@ describe("the dashboards page on a phone", () => {
     expect(place().querySelector(".select__label")?.textContent).toBe("All dashboards");
   });
 
+  it("names the folder and the time in a row's second line, the whole path for screen readers", async () => {
+    stubPhone();
+    setup("admin");
+    renderApp("/dashboards");
+    const link = await screen.findByRole("link", { name: "Revenue by region" });
+    const row = link.closest("tr") as HTMLElement;
+    const line = await waitFor(() => {
+      const path = row.querySelector(".dashboard-row__path");
+      expect(path?.textContent).toBe("Sales\u00a0/\u00a0DACH");
+      return path as HTMLElement;
+    });
+    // The folders above are a part of their own, which gives way first.
+    expect(line.querySelector(".dashboard-row__above")?.textContent).toBe("Sales");
+    expect(line.getAttribute("aria-hidden")).toBe("true");
+    expect(line.nextElementSibling?.tagName).toBe("TIME");
+    expect(within(row).getByRole("cell", { name: "Sales / DACH" })).toBeTruthy();
+    const plain = screen.getByRole("link", { name: "Overview" }).closest("tr") as HTMLElement;
+    expect(plain.querySelector(".dashboard-row__path")).toBeNull();
+  });
+
   it("opens folders, views and the pages of the side column from the select", async () => {
     stubPhone();
     setup("admin");
