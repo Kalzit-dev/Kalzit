@@ -97,7 +97,7 @@ function commit(boxes: Map<Element, ElementSize>): void {
  */
 let shared: ResizeObserver | null = null;
 const reported = new Map<Element, ElementSize>();
-let frame: number | null = null;
+let commitAsked = false;
 
 function observer(): ResizeObserver {
   shared ??= new ResizeObserver((entries) => {
@@ -109,8 +109,12 @@ function observer(): ResizeObserver {
     for (const { target, contentRect } of entries) {
       reported.set(target, { width: contentRect.width, height: contentRect.height, rem });
     }
-    frame ??= requestAnimationFrame(() => {
-      frame = null;
+    if (commitAsked) {
+      return;
+    }
+    commitAsked = true;
+    requestAnimationFrame(() => {
+      commitAsked = false;
       commit(reported);
     });
   });

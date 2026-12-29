@@ -29,9 +29,7 @@ function busyAtWill(): void {
 async function smallDashboard(sourceId: string): Promise<string> {
   const owner = await Api.owner();
   try {
-    const sql = (query: string) => [
-      { refId: "A", datasourceId: sourceId, query: { sql: query } },
-    ];
+    const sql = (query: string) => [{ refId: "A", datasourceId: sourceId, query: { sql: query } }];
     return await owner.createDashboard({
       schemaVersion: 1,
       title: unique("Size reports"),
@@ -41,8 +39,6 @@ async function smallDashboard(sourceId: string): Promise<string> {
           name: "region",
           label: "Region",
           type: "query",
-          multi: true,
-          allByDefault: true,
           datasourceId: sourceId,
           query: { sql: "SELECT DISTINCT 'Sales region ' || region AS r FROM sales LIMIT 2" },
         },
@@ -105,9 +101,10 @@ for (const width of [1440, 1024]) {
     await signInOwner(page);
     await page.goto(`/dashboards/${id}`);
     await expect(chart(page).locator("canvas").first()).toBeVisible();
-    const picker = page.locator(".variables__picker").first();
-    await expect(picker).toBeVisible();
-    const before = (await picker.boundingBox())?.width ?? 0;
+    // No region is chosen before they load; the first one is then, which takes the empty entry out.
+    const chosen = page.getByRole("combobox", { name: "Region" });
+    await expect(chosen).toBeVisible();
+    await expect(chosen).not.toContainText("Sales region");
 
     // The options arrive, but what React does with them waits for its next turn.
     await page.evaluate(() => {
@@ -121,10 +118,7 @@ for (const width of [1440, 1024]) {
     expect(await offAfter(chart(page), 40)).toBeLessThanOrEqual(1);
     await page.evaluate(() => (window as unknown as { kzTurn: () => void }).kzTurn());
 
-    // The label did change its size, so the test met the case it is about.
-    await expect
-      .poll(async () => Math.abs(((await picker.boundingBox())?.width ?? 0) - before))
-      .toBeGreaterThan(8);
+    await expect(chosen).toContainText("Sales region");
   });
 }
 

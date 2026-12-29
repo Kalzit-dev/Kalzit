@@ -30,7 +30,8 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   that frame, so the next case names its cause instead of only the error.
 - **Status:** fixed in 0.9.0. The callback only notes the sizes; the next frame renders them
   together, before that frame is laid out. A box measured for the first time is measured once more
-  before it is painted, after the page has placed it. The tooltip is observed plainly again; the
+  before it is painted, after the page has placed it. The dashboard's toolbar, which observed all
+  its controls anew whenever one came or went, now asks only for the new ones. The tooltip is observed plainly again; the
   code editor keeps its layout effect, because the editor then exists in the first painted frame.
   `ui/e2e/size-reports.spec.ts` provokes the case; `ui/e2e/support/resizeLoops.ts` names the boxes.
 

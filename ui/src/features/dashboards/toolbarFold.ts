@@ -61,6 +61,30 @@ function shownWidth(toolbar: Element, selector: string): number {
 }
 
 /**
+ * Observes `wanted` and nothing else. What was observed before stays so: observed anew, the
+ * browser would report its size once more, although only another control came or went.
+ */
+export function observeOnly(
+  observer: Pick<ResizeObserver, "observe" | "unobserve">,
+  observed: Set<Element>,
+  wanted: readonly Element[],
+): void {
+  const keep = new Set(wanted);
+  for (const element of observed) {
+    if (!keep.has(element)) {
+      observed.delete(element);
+      observer.unobserve(element);
+    }
+  }
+  for (const element of keep) {
+    if (!observed.has(element)) {
+      observed.add(element);
+      observer.observe(element);
+    }
+  }
+}
+
+/**
  * Keeps the toolbar in one row where it can: on a change of its size or of any control in it, it
  * drops only as much of the words (TOOLBAR_FOLDS) as the row needs, and takes them back when there
  * is room. The level is the row's `data-fold`. Off a wide screen (`wide`) the row is
@@ -115,11 +139,10 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
         layOut();
       });
     });
+    const observed = new Set<Element>();
     const watch = () => {
-      sizes.disconnect();
-      sizes.observe(toolbar);
-      if (start !== null) sizes.observe(start);
-      for (const child of Array.from(tools.children)) sizes.observe(child);
+      const starts = start === null ? [] : [start];
+      observeOnly(sizes, observed, [toolbar, ...starts, ...tools.children]);
     };
     watch();
     layOut();
@@ -178,10 +201,9 @@ export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: b
     };
     // The row's width, and its buttons' (a font that arrives late changes theirs).
     const sizes = new ResizeObserver(later);
+    const observed = new Set<Element>();
     const watch = () => {
-      sizes.disconnect();
-      sizes.observe(toolbar);
-      for (const button of toolbar.querySelectorAll("button")) sizes.observe(button);
+      observeOnly(sizes, observed, [toolbar, ...toolbar.querySelectorAll("button")]);
     };
     watch();
     layOut();
