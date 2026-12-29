@@ -9,7 +9,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
-import { ListSearch, ListToolbar } from "../../components/ListToolbar";
+import { FilterSheet, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import {
@@ -37,7 +37,7 @@ import {
 import { alertingErrorText, evalErrorText } from "./reasons";
 import { durationText, formatNumber, labelPairs, STATE_ORDER, silenceEnd } from "./ruleModel";
 import { listSentence } from "./sentence";
-import { LabelChips, StateLabel, useAgo, useAlertTime, useShortEnd } from "./shared";
+import { LabelChips, StateLabel, stateKey, useAgo, useAlertTime, useShortEnd } from "./shared";
 import "./ruleList.css";
 
 export type RuleFilter = AlertState | "paused" | "all";
@@ -93,22 +93,41 @@ export function RuleList(props: RuleListProps) {
     else next.add(id);
     setOpen(next);
   }
-  const toolbar = (
+  const search = (
+    <ListSearch label={t("alerting.rules.search")} value={props.text} onChange={props.onText} />
+  );
+  const states = (
+    // biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a form's field set
+    <div className="rule-list__filters" role="group" aria-label={t("alerting.rules.filterState")}>
+      {props.filters.map((filter) => (
+        <Tag
+          key={filter}
+          selected={props.filter === filter}
+          onToggle={(on) => props.onFilter(on ? filter : "all")}
+        >
+          {filter === "all" ? t("alerting.rules.filterAll") : <StateLabel state={filter} quiet />}{" "}
+          <span className="rule-list__count">{props.count(filter)}</span>
+        </Tag>
+      ))}
+    </div>
+  );
+  // On a phone the states wait behind "Filter", so the rules start higher (phone audit D5, M-9).
+  const toolbar = phone ? (
+    <div className="rule-list__find">
+      {search}
+      <FilterSheet
+        className="rule-list__filter-button"
+        count={props.filter === "all" ? 0 : 1}
+        chosen={props.filter === "all" ? undefined : t(stateKey(props.filter))}
+        onReset={() => props.onFilter("all")}
+      >
+        {states}
+      </FilterSheet>
+    </div>
+  ) : (
     <ListToolbar>
-      <ListSearch label={t("alerting.rules.search")} value={props.text} onChange={props.onText} />
-      {/* biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a form's field set */}
-      <div className="rule-list__filters" role="group" aria-label={t("alerting.rules.filterState")}>
-        {props.filters.map((filter) => (
-          <Tag
-            key={filter}
-            selected={props.filter === filter}
-            onToggle={(on) => props.onFilter(on ? filter : "all")}
-          >
-            {filter === "all" ? t("alerting.rules.filterAll") : <StateLabel state={filter} quiet />}{" "}
-            <span className="rule-list__count">{props.count(filter)}</span>
-          </Tag>
-        ))}
-      </div>
+      {search}
+      {states}
     </ListToolbar>
   );
 

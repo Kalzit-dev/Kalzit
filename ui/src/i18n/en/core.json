@@ -37,6 +37,7 @@
   "common.table.scrollLabel": "{title}, table",
   "common.filter.title": "Filter",
   "common.filter.count": "Filter ({count})",
+  "common.filter.named": "Filter: {name}",
   "common.filter.reset": "Clear filters",
   "common.saveBar.label": "Save",
   "common.saveBar.one": "1 unsaved change: {fields}.",

@@ -235,6 +235,7 @@ describe("catalogs", () => {
       "Linear",
       "Filter, >5",
       "Filter ({count})",
+      "Filter: {name}",
       "Markdown",
       "Normal",
       "Playlists",

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../components/Button";
 import { Field, Input } from "../components/Field";
+import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusReturn";
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
@@ -97,7 +98,12 @@ export function PinnedSection({ orgId }: { orgId: string }) {
         {failure === null ? null : (
           <p className="shell__pins-full" role="alert">
             {failure.error === null ? t("common.loading") : t("shell.pins.loadFailed")}{" "}
-            <Button variant="link" loading={failure.error === null} onClick={failure.retry}>
+            <Button
+              ref={returnWhenRemoved}
+              variant="link"
+              loading={failure.error === null}
+              onClick={failure.retry}
+            >
               {t("common.retry")}
             </Button>
           </p>
@@ -149,6 +155,11 @@ export function PinnedSection({ orgId }: { orgId: string }) {
   );
 }
 
+/** The rail has no heading to go on at after "try again": the first pin that came is the place. */
+const toFirstRailPin = returnWhenRemovedTo(() =>
+  document.querySelector<HTMLElement>(".shell__rail-pins a"),
+);
+
 /**
  * The pins in the icon rail: one letter tile per pinned dashboard, so pins stay one click away
  * while the sidebar is collapsed. The title is the link's accessible name and its tooltip.
@@ -165,6 +176,7 @@ export function RailPins({ orgId }: { orgId: string }) {
         <hr className="shell__divider" />
         <div className="shell__rail-retry">
           <IconButton
+            ref={toFirstRailPin}
             icon="refresh"
             label={text}
             aria-disabled={failure.error === null || undefined}

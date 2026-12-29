@@ -93,3 +93,49 @@ test("a dialog's focus counts as lost when the page drops it, not when the ring 
     await context.close();
   }
 });
+
+test("a list scrolled before it was ever painted starts there; one scrolled later jumps", async ({
+  browser,
+}) => {
+  const { context, page, sentinel } = await watchedPage(browser);
+  const jumps = async () => {
+    await page.waitForTimeout(2 * THRESHOLDS.scrollQuietAfterMs);
+    return (await sentinel.collect()).filter((one) => one.category === "scroll-jump").length;
+  };
+  const list = (id: string, late: boolean) =>
+    page.evaluate(
+      async ([name, wait]) => {
+        const box = document.createElement("div");
+        box.id = String(name);
+        box.style.cssText = "height: 100px; overflow: auto";
+        box.innerHTML = '<div style="height: 2000px">Entries</div>';
+        document.body.append(box);
+        for (let frame = 0; wait === true && frame < 3; frame += 1) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+        box.scrollTop = 600;
+      },
+      [id, late] as const,
+    );
+  try {
+    await page.goto(`${ORIGIN}/a`);
+    await page.waitForTimeout(THRESHOLDS.scrollQuietBeforeMs + 200);
+    await list("placed", false);
+    expect(await jumps()).toBe(0);
+    await list("jumping", true);
+    expect(await jumps()).toBe(1);
+    // Seen before, then taken to another place in the page: still a jump, by a name of its own.
+    await page.evaluate(() => {
+      const box = document.getElementById("jumping");
+      const place = document.createElement("section");
+      document.body.append(place);
+      if (box !== null) {
+        place.append(box);
+        box.scrollTop = 1200;
+      }
+    });
+    expect(await jumps()).toBe(2);
+  } finally {
+    await context.close();
+  }
+});

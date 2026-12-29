@@ -180,7 +180,11 @@ function PreviewBody({
   // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
   const phone = usePhone();
   const [emptyUrl, setEmptyUrl] = useState<string | null>(null);
-  const waiting = preview.isPending || (fileId !== null && address.isPending);
+  // The box keeps its height until there is something to show in it.
+  const waiting =
+    preview.isPending ||
+    (fileId !== null && address.isPending) ||
+    (file !== undefined && url === null);
   const frameUrl = waiting ? null : (address.data ?? url);
   // A browser without a PDF viewer of its own may show an empty frame: a line above it says so.
   const viewer =
@@ -193,6 +197,7 @@ function PreviewBody({
     setUrl(created);
     return () => URL.revokeObjectURL(created);
   }, [file]);
+  const ready = file === undefined || url === null ? null : { file, url };
   const maxBytes = status?.limits.maxAttachmentBytes;
   const tooLarge = file !== undefined && maxBytes !== undefined && mailBytes > maxBytes;
   const withCsv = input.formats.includes("csv");
@@ -207,14 +212,18 @@ function PreviewBody({
   return (
     <div className="report-preview-page">
       {changed ? <Notice>{t("reports.previewPage.changed")}</Notice> : null}
-      {preview.isSuccess ? (
-        <p className="report-preview-page__status">
+      {/* While the server renders, the line keeps its room, so the page below stays in place. */}
+      {preview.isError ? null : (
+        <p
+          className={`report-preview-page__status${preview.isPending ? " report-preview-page__status--pending" : ""}`}
+          aria-hidden={preview.isPending || undefined}
+        >
           <span>{t("reports.previewPage.drawn", { time: time.clock(preview.dataUpdatedAt) })}</span>
           <Button size="small" onClick={redraw}>
             {t("reports.previewPage.redraw")}
           </Button>
         </p>
-      ) : null}
+      )}
       {tooLarge && maxBytes !== undefined && file !== undefined ? (
         <Notice tone="warning">
           {t("reports.previewPage.tooLarge", {
@@ -270,28 +279,34 @@ function PreviewBody({
         )}
         <aside className="report-preview-page__side" aria-label={t("reports.previewPage.files")}>
           <Card title={t("reports.previewPage.files")} titleAs="h2" padded>
-            {file === undefined || url === null ? (
-              <p className="report-preview-page__muted">
-                {preview.isPending ? t("common.loading") : "–"}
-              </p>
+            {/* After a failed "Neu rendern" the last file stays, as it does in the frame. */}
+            {preview.isError && file === undefined ? (
+              <p className="report-preview-page__muted">–</p>
             ) : (
+              // Laid out from the start, the name and the size empty: what stands below, the test
+              // mail included, can be used while the server renders and stays in place.
               <>
-                <ul className="report-preview-page__files">
+                <ul className="report-preview-page__files" aria-busy={ready === null || undefined}>
                   <li>
                     <span className="report-file__mark" aria-hidden="true">
                       PDF
                     </span>
                     <span className="report-preview-page__file">
-                      <span className="report-preview-page__name" title={file.filename}>
-                        {file.filename}
+                      <span
+                        className="report-preview-page__name"
+                        title={ready === null ? undefined : ready.file.filename}
+                      >
+                        {ready === null ? t("common.loading") : ready.file.filename}
                       </span>
                       <span className="report-preview-page__muted">
-                        {maxBytes === undefined
-                          ? formatLimitBytes(mailBytes, language)
-                          : t("reports.preview.size", {
-                              size: formatLimitBytes(mailBytes, language),
-                              max: formatLimitBytes(maxBytes, language),
-                            })}
+                        {ready === null
+                          ? "–"
+                          : maxBytes === undefined
+                            ? formatLimitBytes(mailBytes, language)
+                            : t("reports.preview.size", {
+                                size: formatLimitBytes(mailBytes, language),
+                                max: formatLimitBytes(maxBytes, language),
+                              })}
                       </span>
                     </span>
                   </li>
@@ -299,16 +314,32 @@ function PreviewBody({
                 {withCsv ? (
                   <p className="report-preview-page__muted">{t("reports.previewPage.csvAtRun")}</p>
                 ) : null}
-                <div className="report-preview-page__actions">
-                  <a className={buttonClass({})} href={url} target="_blank" rel="noreferrer">
-                    {t("reports.preview.open")}
-                  </a>
-                  <Button onClick={() => saveFile(file)}>{t("reports.preview.download")}</Button>
-                </div>
+                {ready === null ? (
+                  <div
+                    className="report-preview-page__actions report-preview-page__actions--pending"
+                    aria-hidden="true"
+                  >
+                    <span className={buttonClass({})}>{t("reports.preview.open")}</span>
+                    <span className={buttonClass({})}>{t("reports.preview.download")}</span>
+                  </div>
+                ) : (
+                  <div className="report-preview-page__actions">
+                    <a
+                      className={buttonClass({})}
+                      href={ready.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("reports.preview.open")}
+                    </a>
+                    <Button onClick={() => saveFile(ready.file)}>
+                      {t("reports.preview.download")}
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </Card>
-          {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
           {offersTest ? (
             <div className="report-preview-page__test">
               <Button
@@ -330,6 +361,8 @@ function PreviewBody({
             </div>
           ) : null}
           <p className="report-preview-page__muted">{t("reports.previewPage.note")}</p>
+          {/* Last: how tall it gets is known only once the server has rendered. */}
+          {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
         </aside>
       </div>
     </div>

@@ -142,8 +142,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 |
 | SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 |
 | SEN-3 | same, UI-6 | Usage cards jump in (largest shift); fixed in #805 | medium | S | partly | 0.9.0 |
-| SEN-4 | same, UI-14 | Service account grid moves on load | low | S | partly | 0.9.0 |
-| SEN-5 | same, UT-6 | Explore jumps when the start help appears; loading fixed in #805; left: the answer to a run takes the place of the start help | medium | M | partly | 0.9.0 |
+| SEN-4 | same, UI-14 | Service account grid moves on load; fixed in #878 | low | S | fixed | 0.9.0 |
+| SEN-5 | same, UT-6 | Explore jumps when the start help appears; fixed in #805 and, for sources with a query form of their own (traces, Jira), #878 | medium | M | fixed | 0.9.0 |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
 | SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 |
 | M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.0 |

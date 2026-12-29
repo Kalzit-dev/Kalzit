@@ -23,6 +23,8 @@ import { Select } from "../../../components/Select";
 /** A list to filter by (people, organizations), loaded page by page. */
 export interface PickerSource {
   options: readonly PickerOption[] | undefined;
+  /** The first options are on their way. */
+  waiting?: boolean;
   error: unknown;
   onRetry: () => void;
   hasMore: boolean;
@@ -99,6 +101,8 @@ export function AuditLog({
     enabled: !backwards,
   });
   const events = page.data?.items ?? [];
+  // The server's entries name their organization: they come with the names, not first with ids.
+  const namesWaiting = orgId === null && orgs?.waiting === true;
   const keys = useRowKeys(events.length);
   const actions = knownAuditActions();
 
@@ -186,7 +190,7 @@ export function AuditLog({
         />
       </div>
 
-      {backwards ? null : page.data === undefined ? (
+      {backwards ? null : page.data === undefined || namesWaiting ? (
         <LoadState error={page.error} onRetry={() => void page.refetch()} />
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
@@ -209,7 +213,7 @@ export function AuditLog({
       )}
 
       {/* Below the entries, so it comes with them. */}
-      <Held until={!awaitsFirstAnswer(page)}>
+      <Held until={!awaitsFirstAnswer(page) && !namesWaiting}>
         <div className="admin-pager">
           <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
             {t("admin.audit.newer")}
