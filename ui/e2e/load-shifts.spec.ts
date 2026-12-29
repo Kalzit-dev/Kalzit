@@ -186,6 +186,17 @@ test.beforeAll(async ({ world }) => {
     visualization: { type: "table", options: {} },
   });
   made.unshift(`${org}/analyses/${analysis}`, `${org}/analyses/${analysis}/purge`);
+  // A search template: its row has a line more, which loads on its own.
+  const template = await owner.createAnalysis({
+    schemaVersion: 1,
+    title: unique("Umsatz einer Region"),
+    timeRange: { from: "now-1h", to: "now" },
+    targets: [{ refId: "A", datasourceId: world.sourceId, query: { sql: SQL.regions } }],
+    steps: [],
+    visualization: { type: "table", options: {} },
+    parameters: [{ name: "region", type: "string", label: "Region" }],
+  });
+  made.unshift(`${org}/analyses/${template}`, `${org}/analyses/${template}/purge`);
   const rule = await owner.context.post(`${org}/alerting/rules`, {
     data: {
       name: unique("Umsatz Nord"),
@@ -252,7 +263,7 @@ const CASES: readonly Case[] = [
   {
     name: "saved explorations",
     path: () => "/explore/saved",
-    ready: heading("analyses.list.title"),
+    ready: (page) => expect(page.locator(".pattern-saved").first()).toBeVisible(),
   },
   {
     name: "About as a viewer",
