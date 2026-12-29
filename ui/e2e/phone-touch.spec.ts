@@ -12,7 +12,8 @@ import { SWEEP_PAGES } from "./sweep/pages";
  * A phone 360 px wide, as a finger meets it (docs/quality/ui/glitch-triage-089.md, SW-14, SW-19,
  * SW-20 and SW-22): the tables of the service accounts stack instead of scrolling sideways, the
  * views of a panel's options stand whole in their row, and what is small to look at is large
- * enough to hit. And a tablet, where the list of saved analyses leaves "Open" out.
+ * enough to hit: the drawer's links, "Forgot password?" and the check box for every data source
+ * too (UT-18, UT-22). And a tablet, where the list of saved analyses leaves "Open" out.
  */
 
 test.use({
@@ -179,6 +180,51 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       const [left, right] = [await search.boundingBox(), await named.boundingBox()];
       expect(left?.width ?? 0).toBeGreaterThanOrEqual(112);
       expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThanOrEqual(right?.x ?? 0);
+    });
+
+    test("the drawer's links and Forgot password are large enough for a finger", async ({
+      page,
+    }) => {
+      await page.goto("/anmelden/lokal");
+      const forgot = page.locator('a[href$="/reset-password"]');
+      await expect(forgot).toBeVisible();
+      expect(Math.min(...(await sizes(forgot))), "Forgot password?").toBeGreaterThanOrEqual(43);
+      // Between the two fields, not over either.
+      const fields = await page.locator(".access__form input:visible").evaluateAll((inputs) =>
+        inputs.map((input) => {
+          const { top, bottom } = input.getBoundingClientRect();
+          return { top, bottom };
+        }),
+      );
+      const link = await forgot.boundingBox();
+      expect(link?.y ?? 0).toBeGreaterThanOrEqual((fields[0]?.bottom ?? 0) - 1);
+      expect((link?.y ?? 0) + (link?.height ?? 0)).toBeLessThanOrEqual((fields[1]?.top ?? 0) + 1);
+
+      await open(page, "saved analyses", language);
+      await page.getByRole("button", { name: t("shell.drawer.open", {}, language) }).click();
+      const drawer = page.getByRole("dialog", { name: t("shell.drawer.label", {}, language) });
+      const links = drawer.locator(".nav-link:visible, .nav-sublink:visible, .shell__pin-add");
+      await expect(drawer.locator(".nav-sublink:visible").first()).toBeVisible();
+      await expect(drawer.locator(".shell__pin-add")).toBeVisible();
+      expect(Math.min(...(await sizes(links)))).toBeGreaterThanOrEqual(44);
+    });
+
+    test("every data source shown is chosen with one tap, above the rows' own boxes", async ({
+      page,
+    }) => {
+      await open(page, "data sources", language);
+      const table = page.locator(".ds-table");
+      const all = table.getByRole("checkbox", { name: t("datasources.select.all", {}, language) });
+      await expect(all).toBeInViewport({ ratio: 1 });
+      const target = table.locator("thead .check-target");
+      expect(Math.min(...(await sizes(target)))).toBeGreaterThanOrEqual(44);
+      await target.tap();
+      const rows = table.locator("tbody").getByRole("checkbox");
+      expect(await rows.count()).toBeGreaterThan(1);
+      for (const row of await rows.all()) await expect(row).toBeChecked();
+      const [head, first] = [await all.boundingBox(), await rows.first().boundingBox()];
+      expect(Math.abs((head?.x ?? 0) - (first?.x ?? 99))).toBeLessThanOrEqual(1);
+      expect(await past(table), "the list").toBeLessThanOrEqual(1);
     });
 
     test("the views of a panel's options stand whole in their row", async ({ page }) => {

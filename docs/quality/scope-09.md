@@ -163,9 +163,9 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 (#914) |
 | UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 (#914) |
 | UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 (#914) |
-| UI-12 | same | Phones: graph details cover the canvas | medium | M | no | 0.9.0 |
+| UI-12 | same | Phones: graph details cover the canvas; needs a design decision (a sheet from below with a peek height is a new layout) | medium | M | no | 0.9.1 |
 | UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 (#826) |
-| UT-5 | same | Phones: minimap toggle and "important nodes" may overlap | medium | S | no | 0.9.0 |
+| UT-5 | same | Phones: minimap toggle and "important nodes" may overlap; fixed in `0d5a75ca` (#464) | medium | S | fixed | 0.9.0 |
 | UW-D3 | ultrawide/dashboards | Tables spread a few columns over the whole width | medium | M | yes | 0.9.0 |
 | UW-D4 | same | Panel editor options pane stays 330 px on any screen | low | S | yes | 0.9.0 |
 | UW-A3 | ultrawide/auth | Help page top bar spans the window over a centred column | low | S | yes | 0.9.0 |
@@ -173,14 +173,14 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UW-S3 | same | No text-measure token; hints run past 80 characters | low | M | yes | 0.9.0 |
 | UW-E2 | ultrawide/explore | Explore query hints stretch over the full width | low | S | yes | 0.9.0 |
 | PANEL-47 | ui/panel-clipping | Map status line cut in a 2-row panel | low | S | yes | 0.9.0 |
-| UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls | low | S | no | 0.9.0 |
-| UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold | low | S | yes | 0.9.0 |
+| UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls; fixed in `4f49ab95` (#553) | low | S | fixed | 0.9.0 |
+| UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold; fixed in #913 | low | S | fixed | 0.9.0 |
 | UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 (#914) |
 | UI-17 | same | Bar gauge list scrolls sideways by 4 px | low | S | no | 0.9.0 (#914) |
 | UI-20 | same | Panel editor table view jumps while scrolling | low | M | no | 0.9.0 (#914) |
 | UI-21 | same | Query completion list jumps when the page scrolls | low | S | no | 0.9.0 (#914) |
 | UI-22 | same | Chart tooltip stays and jumps while the page scrolls | low | S | no | 0.9.0 (#914) |
-| UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view | low | S | no | 0.9.0 |
+| UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view; fixed in #913 | low | S | fixed | 0.9.0 |
 | UC-2 | ui/components | Many fields are hand-wired instead of the kit `Field` | low | L | partly | 0.9.1 (kit) |
 | UC-4 | same | Users, audit log and security card do not use kit `List` | low | M | no | 0.9.1 (kit) |
 | UC-6 | same | Three badges use own styles | low | S | yes | 0.9.1 (kit) |
