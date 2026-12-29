@@ -331,7 +331,7 @@ export const FORMS = [
         steps: [{ id: "p", type: "centrality", frame: "A", measure: "pageRank" }],
       },
       reduce: { shape: "graph", measure: "nodesBeyond", step: "p", beyond: "above", threshold: 0.25 },
-      condition: { op: "above", value: 3 },
+      condition: { op: "gt", value: 3 },
       intervalSecs: 3600,
       forSecs: 0,
     }),
