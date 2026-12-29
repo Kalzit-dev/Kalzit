@@ -435,6 +435,7 @@
   "alerting.evalError.invalid_rule": "The rule cannot be evaluated as stored.",
   "alerting.evalError.wrong_shape": "The result is {got}, the rule reduces {expected}.",
   "alerting.evalError.not_a_number": "Field {field} holds {found}, not a number.",
+  "alerting.evalError.unread": "Field {field} holds data Kalzit does not read (binary or an unknown type).",
   "alerting.evalError.nan": "Field {field} is not a finite number.",
   "alerting.evalError.too_many_series": "Too many series (more than {limit}).",
   "alerting.evalError.duplicate_series": "Two series have the same labels ({labels}).",

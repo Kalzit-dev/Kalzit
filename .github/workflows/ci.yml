@@ -366,6 +366,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 40
     # No service containers: GitHub starts those before the first step, so the build would run next
     # to a dozen databases. Compiling the server's tests beside them starved the runner until it was
     # lost ("received a shutdown signal", exit 143, during the build) in every full run from 14 to
@@ -549,6 +551,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 40
     services:
       graphite:
         image: graphiteapp/graphite-statsd:1.1.10-5
@@ -625,7 +629,7 @@ jobs:
       - run: .github/scripts/contract-real.sh sql-kv
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
 
-  # ArangoDB, Gremlin Server and Couchbase against real servers, in a job of their own so the
+  # ArangoDB, Gremlin Server, Couchbase and Zabbix against real servers, in a job of their own so the
   # memory of the `datasources` job stays as it was. The passwords belong to throwaway containers
   # reachable only from this job; they protect nothing and are not secrets.
   datasources-more:
@@ -633,9 +637,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 35
     services:
       arangodb:
-        image: arangodb/arangodb:3.12.4
+        image: arangodb/arangodb:3.12.4@sha256:6d23127d8bec76dce13c4683aab9802dc7a8b4f8451854cae2fe9be8419c0696
         env:
           ARANGO_ROOT_PASSWORD: kalzit-ci-arango
         ports: ["8529:8529"]
@@ -643,6 +649,8 @@ jobs:
       KALZIT_TEST_REQUIRE_DATABASES: "1"
       KALZIT_TEST_ARANGODB_URL: http://root:kalzit-ci-arango@127.0.0.1:8529
       KALZIT_TEST_GREMLIN_URL: ws://127.0.0.1:8182/gremlin
+      KALZIT_TEST_GREMLIN_LOGIN_URL: ws://stephen:password@127.0.0.1:8183/gremlin
+      KALZIT_TEST_ZABBIX_URL: http://Admin:zabbix@127.0.0.1:8088
       KALZIT_TEST_COUCHBASE_URL: http://Administrator:kalzit-ci-couchbase@127.0.0.1:8093
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -656,25 +664,63 @@ jobs:
           # The `server` job's cache; only that job saves it.
           shared-key: server
           save-if: false
+      - run: cargo build --locked --tests
+      # The servers start after the build, so they do not take its memory.
       # Gremlin Server with TinkerPop's "modern" toy graph as g; it needs its own command, so it
       # runs as a step, as does Couchbase, which is set up through its REST API afterwards.
-      - name: Start Gremlin Server and Couchbase
+      # A second one asks for the login that TinkerPop ships as an example.
+      # Zabbix is a server, a web frontend with the API and their database; `Admin` is its first login.
+      - name: Start Gremlin Server, Couchbase and Zabbix
         run: |
-          docker run -d --name gremlin -p 8182:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-modern.yaml
-          docker run -d --name couchbase -p 8091-8097:8091-8097 couchbase/server:community-7.6.2
-      - run: cargo build --locked --tests
-      - name: Wait for ArangoDB and Gremlin Server
+          docker run -d --name gremlin -p 8182:8182 \
+            tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
+            conf/gremlin-server-modern.yaml
+          docker create --name gremlin-login -p 8183:8182 \
+            tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
+            conf/gremlin-server-login.yaml
+          docker cp gremlin-login:/opt/gremlin-server/conf/gremlin-server-modern.yaml login.yaml
+          cat >> login.yaml <<'YAML'
+
+          authentication:
+            authenticator: org.apache.tinkerpop.gremlin.server.auth.SimpleAuthenticator
+            config: { credentialsDb: conf/tinkergraph-credentials.properties }
+          YAML
+          docker cp login.yaml gremlin-login:/opt/gremlin-server/conf/gremlin-server-login.yaml
+          docker start gremlin-login
+          docker run -d --name couchbase -p 8091-8097:8091-8097 \
+            couchbase/server:community-7.6.2@sha256:9c1dc0fa7d494d708811015ae0770efda929531dfea08761a364ad441a4080fe
+          docker network create zabbix
+          db=(-e POSTGRES_USER=zabbix -e POSTGRES_PASSWORD=kalzit-ci-zabbix -e POSTGRES_DB=zabbix)
+          docker run -d --name zabbix-db --network zabbix "${db[@]}" \
+            postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+          docker run -d --name zabbix-server --network zabbix -e DB_SERVER_HOST=zabbix-db "${db[@]}" \
+            -e ZBX_CACHEUPDATEFREQUENCY=1 \
+            zabbix/zabbix-server-pgsql:alpine-7.0.9@sha256:80b10850a173f03b49e566ce9673eb2b7e15b0ce4de15ffac7444b40ed64e70d
+          docker run -d --name zabbix-web --network zabbix -p 8088:8080 -e DB_SERVER_HOST=zabbix-db "${db[@]}" \
+            -e ZBX_SERVER_HOST=zabbix-server \
+            zabbix/zabbix-web-nginx-pgsql:alpine-7.0.9@sha256:1048776777f55049e68652f6c261ea652d1fdcc56ff9c3fe577c0c3ab337f8b1
+      - name: Wait for ArangoDB, Gremlin Server and Zabbix
         id: ready
         shell: bash
         run: |
           for i in $(seq 1 150); do
             if curl -fs -u root:kalzit-ci-arango http://127.0.0.1:8529/_api/version > /dev/null; then arango=ok; fi
-            if timeout 1 bash -c "</dev/tcp/127.0.0.1/8182" 2> /dev/null; then gremlin=ok; fi
-            if [ "${arango:-}" = ok ] && [ "${gremlin:-}" = ok ]; then exit 0; fi
+            # Docker opens the port before the server listens, so the server's own word counts.
+            if docker logs gremlin 2>&1 | grep -q 'Channel started at port'; then gremlin=ok; fi
+            if docker logs gremlin-login 2>&1 | grep -q 'Channel started at port'; then login=ok; fi
+            # The first login exists once the database is filled.
+            if curl -fs http://127.0.0.1:8088/api_jsonrpc.php -H 'Content-Type: application/json-rpc' \
+              -d '{"jsonrpc":"2.0","method":"user.login","params":{"username":"Admin","password":"zabbix"},"id":1}' \
+              | grep -q '"result"'; then zabbix=ok; fi
+            if [ "${arango:-}${gremlin:-}${login:-}${zabbix:-}" = okokokok ]; then exit 0; fi
             sleep 2
           done
           docker logs --tail 50 gremlin >&2 || true
-          echo "ArangoDB (${arango:-pending}) or Gremlin Server (${gremlin:-pending}) did not become ready" >&2
+          docker logs --tail 50 gremlin-login >&2 || true
+          docker logs --tail 50 zabbix-db >&2 || true
+          docker logs --tail 50 zabbix-server >&2 || true
+          docker logs --tail 50 zabbix-web >&2 || true
+          echo "ArangoDB (${arango:-pending}), Gremlin Server (${gremlin:-pending}, with login ${login:-pending}) or Zabbix (${zabbix:-pending}) did not become ready" >&2
           exit 1
       - name: Set up Couchbase
         id: couchbase
@@ -688,6 +734,9 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - run: cargo test --locked --test couchbase -- --nocapture
         if: ${{ !cancelled() && steps.couchbase.outcome == 'success' }}
+      # The contract of these servers, counted like the one of `datasources`.
+      - run: .github/scripts/contract-real.sh more
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.couchbase.outcome == 'success' }}
 
   # Format, lint, catalogs, types, tests, build and bundle budget of the UI. The required checks
   # `ui (<os>)` follow this job (end of this file).

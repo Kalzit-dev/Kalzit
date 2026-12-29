@@ -62,6 +62,9 @@ describe("variable text", () => {
     expect(variableText([1])).toBeNull();
     expect(variableText(null)).toBeNull();
     expect(variableText(undefined)).toBeNull();
+    // The server did not read these, so their text is no value to look for.
+    expect(variableText("(binary, 16 B)")).toBeNull();
+    expect(variableText("(not read: point)")).toBeNull();
   });
 });
 

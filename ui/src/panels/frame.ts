@@ -1,4 +1,5 @@
 import type { Field, FieldType, Frame } from "../api/generated/shapes";
+import { type Language, translate } from "../i18n/i18n";
 import {
   currentDateLocale,
   type DateLocale,
@@ -6,6 +7,7 @@ import {
   dateTimeFormat as regionalFormat,
 } from "../lib/regionalFormat";
 import { getTimeZone, zoneOption } from "../lib/timeSettings";
+import { UNREAD } from "../lib/unread";
 import { fromWall, wallOf } from "../lib/zonedTime";
 
 /**
@@ -286,6 +288,17 @@ function exactJsonText(value: unknown): string {
 }
 
 /**
+ * The text of a cell whose value the server did not read (`(binary, 12 B)`, `(not read: GEOMETRY)`)
+ * in the reader's language; undefined for any other text.
+ */
+function unreadText(value: string, language: Language): string | undefined {
+  if (!value.startsWith("(")) return undefined;
+  const [, bytes, type] = UNREAD.exec(value) ?? [];
+  if (bytes !== undefined) return translate(language, "common.cell.binary", { bytes });
+  return type === undefined ? undefined : translate(language, "common.cell.unread", { type });
+}
+
+/**
  * A value as text: null is empty, int64 keeps every digit, numbers follow the language and dates
  * the regional format (`language` is `dateLocale` from `useI18n()`, or a plain language in the
  * format in effect).
@@ -298,6 +311,10 @@ export function formatValue(
 ): string {
   if (value === null || value === undefined) {
     return "";
+  }
+  if (typeof value === "string") {
+    const unread = unreadText(value, languageOf(language).startsWith("de") ? "de" : "en");
+    if (unread !== undefined) return unread;
   }
   switch (type) {
     case "int64":

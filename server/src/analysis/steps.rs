@@ -15,7 +15,7 @@ use super::stats;
 use super::{Agg, Aggregation, CompareOutput, JoinMode, JoinOn, Period, SortKey, Stat, Step, StepKind, TrendOutput};
 use super::{calculations, table};
 use crate::datasources::detail::Detail;
-use crate::shapes::{DocumentSet, Field, FieldType, Frame, FrameMeta, GraphSet, QueryResult, TraceSet};
+use crate::shapes::{DocumentSet, Field, FieldType, Frame, FrameMeta, GraphSet, QueryResult, TraceSet, Unread};
 
 /// Rows a join may produce; many-to-many keys could otherwise multiply the result.
 pub const MAX_ROWS: usize = 500_000;
@@ -552,6 +552,12 @@ pub(super) fn key_of(value: &Value, t: FieldType) -> Option<String> {
     }
 }
 
+/// A cell as the text joins compare: as [`key_of`], but none for a value that was not read, since
+/// two with the same text need not be the same value.
+fn join_key_of(value: &Value, t: FieldType) -> Option<String> {
+    if Unread::of(value).is_some() { None } else { key_of(value, t) }
+}
+
 pub(super) fn keyable(field: &Field) -> Result<(), Detail> {
     if field.field_type == FieldType::Json { Err(wrong_type(field)) } else { Ok(()) }
 }
@@ -1044,7 +1050,7 @@ fn join(
     }
     let mut by_key: HashMap<String, Vec<usize>> = HashMap::new();
     for (row, v) in rkf.values.iter().enumerate() {
-        if let Some(k) = key_of(v, rkf.field_type) {
+        if let Some(k) = join_key_of(v, rkf.field_type) {
             by_key.entry(k).or_default().push(row);
         }
     }
@@ -1064,7 +1070,7 @@ fn join(
     let mut matched = vec![false; r.frame.rows()];
     for (row, v) in lkf.values.iter().enumerate() {
         control.every(row)?;
-        let hits = key_of(v, lkf.field_type).and_then(|k| by_key.get(&k));
+        let hits = join_key_of(v, lkf.field_type).and_then(|k| by_key.get(&k));
         match hits {
             Some(hits) => {
                 for &j in hits {

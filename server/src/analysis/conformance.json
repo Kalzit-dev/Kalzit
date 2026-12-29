@@ -74,6 +74,15 @@
       {"name": "cpu", "type": "number", "unit": "percent", "labels": {"zone": "eu", "host": "a"}, "values": [1, null]},
       {"name": "mem", "type": "number", "values": [10, 20]},
       {"name": "note", "type": "string", "values": ["x", "y"]}
+    ],
+    "unread": [
+      {"name": "id", "type": "string", "values": ["(binary, 16 B)", "(binary, 16 B)", "(not read: point)", "a", null]},
+      {"name": "v", "type": "number", "values": [1, 2, 3, 4, 5]},
+      {"name": "g", "type": "string", "values": ["x", "x", "x", "x", "y"]}
+    ],
+    "unreadNames": [
+      {"name": "id", "type": "string", "values": ["(binary, 16 B)", "(not read: point)", "a"]},
+      {"name": "name", "type": "string", "values": ["eins", "zwei", "drei"]}
     ]
   },
   "documents": {
@@ -168,6 +177,16 @@
     { "frame": "zones", "expression": "startOf(t, 'hour')", "calendar": { "timeZone": "Asia/Kolkata" }, "type": "time", "values": [1792888200000, 1792891800000, 1792881000000, 1774747800000, 1767526200000, -62135556808000] },
     { "frame": "zones", "expression": "year(t) * 10000 + month(t) * 100 + day(t)", "calendar": { "timeZone": "America/New_York" }, "type": "number", "values": [20261024, 20261024, 20261024, 20260328, 20260104, 10101] },
     { "frame": "zones", "expression": "startOf(t, 'day')", "calendar": { "timeZone": "America/New_York" }, "type": "time", "values": [1792814400000, 1792814400000, 1792814400000, 1774670400000, 1767502800000, -62135579038000] },
+    { "frame": "unread", "expression": "id = id", "type": "bool", "values": [null, null, null, true, null] },
+    { "frame": "unread", "expression": "id != 'a'", "type": "bool", "values": [null, null, null, false, null] },
+    { "frame": "unread", "expression": "id < 'b'", "type": "bool", "values": [null, null, null, true, null] },
+    { "frame": "unread", "expression": "isnull(id)", "type": "bool", "values": [false, false, false, false, true] },
+    { "frame": "unread", "expression": "concat('Nr ', id)", "type": "string", "values": ["(binary, 16 B)", "(binary, 16 B)", "(not read: point)", "Nr a", "Nr "] },
+    { "frame": "unread", "expression": "id + '!'", "type": "string", "values": ["(binary, 16 B)", "(binary, 16 B)", "(not read: point)", "a!", null] },
+    { "frame": "unread", "expression": "upper(id)", "type": "string", "values": ["(binary, 16 B)", "(binary, 16 B)", "(not read: point)", "A", null] },
+    { "frame": "unread", "expression": "length(id)", "type": "number", "values": [null, null, null, 1, null] },
+    { "frame": "unread", "expression": "contains(id, 'a')", "type": "bool", "values": [null, null, null, true, null] },
+    { "frame": "unread", "expression": "min(id, 'b')", "type": "string", "values": ["b", "b", "b", "a", "b"] },
     { "frame": "exact", "expression": "n * 2", "type": "number", "values": [25, 25, -0.1, null] },
     { "frame": "exact", "expression": "year(d) * 10000 + month(d) * 100 + day(d)", "calendar": { "timeZone": "America/New_York" }, "type": "number", "values": [20261025, 20261025, 20260101, null] },
     { "frame": "exact", "expression": "startOf(d, 'day')", "calendar": { "timeZone": "America/New_York" }, "type": "time", "values": [1792900800000, 1792900800000, 1767243600000, null] }
@@ -182,6 +201,59 @@
         { "name": "B.sitzungen", "type": "number", "values": [5] }
       ] } },
       "gone": ["B"]
+    },
+    {
+      "name": "values that were not read match nothing in a join",
+      "frames": { "A": "unread", "B": "unreadNames" },
+      "steps": [{ "id": "j", "type": "join", "left": "A", "right": "B", "on": { "by": "key", "leftField": "id", "rightField": "id" }, "mode": "inner" }],
+      "expect": { "A": { "fields": [
+        { "name": "id", "type": "string", "values": ["a"] },
+        { "name": "A.v", "type": "number", "values": [4] },
+        { "name": "B.name", "type": "string", "values": ["drei"] }
+      ] } }
+    },
+    {
+      "name": "an outer join keeps the rows of values that were not read apart",
+      "frames": { "A": "unread", "B": "unreadNames" },
+      "steps": [{ "id": "j", "type": "join", "left": "A", "right": "B", "on": { "by": "key", "leftField": "id", "rightField": "id" }, "mode": "outer" }],
+      "expect": { "A": { "fields": [
+        { "name": "id", "type": "string", "values": ["(binary, 16 B)", "(binary, 16 B)", "(not read: point)", "a", null, "(binary, 16 B)", "(not read: point)"] },
+        { "name": "A.v", "type": "number", "values": [1, 2, 3, 4, 5, null, null] },
+        { "name": "B.name", "type": "string", "values": [null, null, null, "drei", null, "eins", "zwei"] }
+      ] } }
+    },
+    {
+      "name": "values that were not read are counted, but are neither the least nor the greatest",
+      "frames": { "A": "unread" },
+      "steps": [{ "id": "g", "type": "group", "frame": "A", "by": ["g"], "aggregations": [
+        { "field": "id", "op": "count", "name": "n" }, { "field": "id", "op": "min", "name": "least" }, { "field": "id", "op": "max", "name": "most" }
+      ] }],
+      "expect": { "A": { "fields": [
+        { "name": "n", "type": "number", "values": [4, 0] },
+        { "name": "least", "type": "string", "values": ["a", null] },
+        { "name": "most", "type": "string", "values": ["a", null] }
+      ] } }
+    },
+    {
+      "name": "values that were not read stand in groups of their text",
+      "frames": { "A": "unread" },
+      "steps": [{ "id": "g", "type": "group", "frame": "A", "by": ["id"], "aggregations": [{ "field": "v", "op": "count", "name": "n" }] }],
+      "expect": { "A": { "fields": [
+        { "name": "id", "type": "string", "values": ["(binary, 16 B)", "(not read: point)", "a", null] },
+        { "name": "n", "type": "number", "values": [2, 1, 1, 1] }
+      ] } }
+    },
+    {
+      "name": "filter rows: what a value that was not read contains or comes before is not known",
+      "frames": { "A": "unread" },
+      "steps": [{ "id": "r", "type": "filterRows", "frame": "A", "mode": "keep", "match": "any", "conditions": [{ "field": "id", "op": "contains", "value": "in" }, { "field": "id", "op": "matches", "value": "." }, { "field": "id", "op": "lt", "value": "b" }] }],
+      "expect": { "A": { "fields": [{ "name": "v", "type": "number", "values": [4] }] } }
+    },
+    {
+      "name": "filter rows: a value that was not read is found by its exact text",
+      "frames": { "A": "unread" },
+      "steps": [{ "id": "r", "type": "filterRows", "frame": "A", "mode": "keep", "match": "all", "conditions": [{ "field": "id", "op": "eq", "value": "(binary, 16 B)" }] }],
+      "expect": { "A": { "fields": [{ "name": "v", "type": "number", "values": [1, 2] }] } }
     },
     {
       "name": "decimal keys join int64 keys by value",

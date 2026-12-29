@@ -78,7 +78,8 @@
   @media (width < 48rem) {
     .save-bar {
       inset-block-end: 0;
-      flex-direction: column;
+      /* A column that wraps is as wide as its longest line, which pushed Save past the edge. */
+      flex-flow: column nowrap;
       align-items: stretch;
       margin-inline: calc(var(--space-gutter) * -1);
       padding: var(--space-2) var(--space-gutter)

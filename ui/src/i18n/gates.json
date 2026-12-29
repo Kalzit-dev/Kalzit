@@ -138,6 +138,7 @@
     "toolbar"
   ],
   "features/analyses/LinkedQueries.tsx": ["analyses", "datasources"],
+  "features/dashboards/AnnotationDialog.tsx": ["annotations", "dashboards", "toolbar"],
   "features/dashboards/DashboardPage.tsx": [
     "admin",
     "ai",
@@ -455,7 +456,7 @@
     "usage"
   ],
   "handbook/HandbookPage.tsx": ["admin", "handbook", "settings"],
-  "help/HelpPage.tsx": ["access"],
+  "help/HelpPage.tsx": ["access", "core"],
   "panels/graph/GraphPanels.tsx": [
     "analysis",
     "core",
@@ -467,7 +468,7 @@
   ],
   "panels/graph/SigmaCanvas.tsx": ["core", "graph", "panels"],
   "panels/graph/exploration/pieces.ts": ["graphCanvas"],
-  "panels/graph/export/ExportDialogs.tsx": ["analysis", "graph"],
+  "panels/graph/export/ExportDialogs.tsx": ["analysis", "core", "graph"],
   "panels/graph/held/HeldInspect.tsx": ["core", "graph", "graphCanvas", "panels"],
   "panels/graph/held/ReadingCard.tsx": ["graphCanvas"],
   "panels/graph/style/StyleSection.tsx": ["core", "graph", "graphStyle", "panels"],
@@ -478,7 +479,7 @@
   "panels/map/MapEditor.tsx": ["core", "dashboards", "map", "panels"],
   "panels/map/MapPanel.tsx": ["core", "dashboards", "map", "panels"],
   "panels/path/PathPanel.tsx": ["core", "graph", "graphCanvas", "graphStyle", "panels"],
-  "panels/timeseries/UplotTimeSeriesChart.tsx": ["annotations", "dashboards", "panels"],
+  "panels/timeseries/UplotTimeSeriesChart.tsx": ["annotations", "core", "dashboards", "panels"],
   "panels/trace/TracePanel.tsx": [
     "access",
     "admin",

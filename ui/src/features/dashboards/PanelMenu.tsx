@@ -7,6 +7,7 @@ import {
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
+import { buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { MenuEntries, type MenuEntry } from "../../components/Menu";
 import { endAlignedLeft, tokenPx } from "../../components/menuPlacement";
@@ -25,6 +26,7 @@ export function PanelMenu({
   entries,
   onOpen,
   buttonRef: outerButtonRef,
+  framed = false,
 }: {
   title: string;
   /** The same list a right click on the panel shows (board ContextMenus086, D2). */
@@ -33,6 +35,8 @@ export function PanelMenu({
   buttonRef?: Ref<HTMLButtonElement> | undefined;
   /** Called as the menu opens (edit mode selects the panel whose menu it is). */
   onOpen?: (() => void) | undefined;
+  /** The button of a panel shown alone on a phone: the size and frame of the row's others. */
+  framed?: boolean | undefined;
 }) {
   const { t } = useI18n();
   const menu = useMenuButton(onOpen === undefined ? {} : { onOpen });
@@ -135,7 +139,11 @@ export function PanelMenu({
           }
         }}
         type="button"
-        className="button button--ghost button--small panel-menu__button"
+        className={
+          framed
+            ? buttonClass({ variant: "secondary", className: "icon-button" })
+            : buttonClass({ variant: "ghost", size: "small", className: "panel-menu__button" })
+        }
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}

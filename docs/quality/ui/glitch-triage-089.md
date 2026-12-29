@@ -90,6 +90,7 @@ list above or `final-run-089.md` names, worst first. Counted once per fault, not
 | SW-20 | Handbook | all | Two tables of the articles "export" and "warehouses" carry the same name for a screen reader; the contents list of "https" does not line up; code and tables scroll inside the scrolling page | low | Per place | axe, `glitch-rules` | partly: tables no longer scroll on a phone since #884; the rest open, 0.9.0 |
 | SW-21 | /members (as an editor), /reports/:id, phone | all | The section does not line up with the title; the recipient's remove button sticks out of its chip | low | Per place | `glitch-rules`, `frames` | open, 0.9.0 |
 | SW-22 | /admin/org/service-accounts with an account, phone | all | The name that opens an account is a target 20 px high; the table is wider than its frame (427 px in 326 px); the account's card has a Close below its title; the days of the token dialog's calendar are 40 px wide, not 44 | low | Per place | `glitch-rules`, state "token dialog calendar", runs 51064832132 and 51067777939 | fixed in #884 |
+| SW-23 | /dashboards, phone | all | The star, the name and the menu of a dashboard each take a line of their own, so the list is very long | low | One line per dashboard, with the phone layout of the list (M-7) | pages, 360 px | belongs to #818 |
 
 ### Wrong alarm of the sweep
 

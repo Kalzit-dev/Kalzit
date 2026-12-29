@@ -13,7 +13,7 @@ use super::super::json_documents::DocumentsBuilder;
 use super::super::{SourceError, SourceQuery};
 use super::command::{Command, Shape};
 use super::resp::Reply;
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Unread, binary_cell};
 
 /// Largest integer a JavaScript number holds exactly.
 const MAX_SAFE: i64 = (1 << 53) - 1;
@@ -26,7 +26,7 @@ fn unexpected(command: &Command) -> SourceError {
 /// What a cell holds before its column's type is known.
 #[derive(Default)]
 struct Cells {
-    /// Bulk strings that were not UTF-8 and are shown empty.
+    /// Bulk strings that were not UTF-8 and are shown as a marker.
     binary: bool,
 }
 
@@ -41,7 +41,7 @@ impl Cells {
                 Ok(t) => Value::String(t.to_string()),
                 Err(_) => {
                     self.binary = true;
-                    Value::Null
+                    binary_cell(b.len() as u64)
                 }
             },
             Reply::Array(items) => Value::Array(items.iter().map(|i| self.json(i)).collect()),
@@ -77,9 +77,9 @@ fn integer(value: &Value) -> Option<i128> {
 
 /// The column type its values agree on: numbers when every value is one (Redis keeps numbers
 /// as text), `int64` when all are integers and one is beyond 2^53, JSON when any is a list, else
-/// text.
+/// text. A binary value has no say: beside numbers it is empty.
 fn infer(values: &[Value]) -> FieldType {
-    let present: Vec<&Value> = values.iter().filter(|v| !v.is_null()).collect();
+    let present: Vec<&Value> = values.iter().filter(|v| !v.is_null() && Unread::of(v).is_none()).collect();
     if present.iter().any(|v| v.is_array() || v.is_object()) {
         FieldType::Json
     } else if !present.is_empty() && present.iter().all(|v| number(v).is_some()) {
@@ -177,7 +177,7 @@ fn documents_result(mut docs: DocumentsBuilder, command: &Command, cells: &Cells
     if cells.binary {
         docs.notice(
             NoticeSeverity::Warning,
-            Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+            Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
         );
     }
     QueryResult::Documents { documents: docs.finish() }
@@ -533,7 +533,7 @@ pub fn result(command: &Command, reply: Reply, req: &SourceQuery) -> Result<Quer
     if cells.binary {
         builder.notice(
             NoticeSeverity::Warning,
-            Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+            Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
         );
     }
     for n in notices {
@@ -610,6 +610,10 @@ mod tests {
         assert_eq!(fields(&v)[0].2, json!(["x", "\u{0}\u{ff}"]));
         let v = run("GET bin", Reply::Bulk(vec![0xff, 0xfe]));
         assert_eq!(v["frame"]["meta"]["notices"][0]["code"], "frame.binary_hidden", "{v}");
+        assert_eq!(fields(&v)[0], ("value".into(), "string".into(), json!(["(binary, 2 B)"])));
+        // Beside numbers the column stays one of numbers.
+        let v = run("MGET a b", arr(vec![bulk("5"), Reply::Bulk(vec![0xff])]));
+        assert_eq!(fields(&v)[1], ("value".into(), "number".into(), json!([5.0, null])));
         let v = run("DBSIZE", Reply::Int(9_007_199_254_740_993));
         assert_eq!(fields(&v)[0], ("value".into(), "int64".into(), json!(["9007199254740993"])));
         let v = run("SCAN 0 COUNT 2", arr(vec![bulk("17"), arr(vec![bulk("k1"), bulk("k2")])]));

@@ -12,7 +12,7 @@ import { SWEEP_PAGES } from "./sweep/pages";
  * A phone 360 px wide, as a finger meets it (docs/quality/ui/glitch-triage-089.md, SW-14, SW-19,
  * SW-20 and SW-22): the tables of the service accounts stack instead of scrolling sideways, the
  * views of a panel's options stand whole in their row, and what is small to look at is large
- * enough to hit.
+ * enough to hit. And a tablet, where the list of saved analyses leaves "Open" out.
  */
 
 test.use({
@@ -199,3 +199,33 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
     });
   });
 }
+
+test.describe("a tablet", () => {
+  test.use({ viewport: { width: 950, height: 1180 } });
+
+  test("a saved analysis without its Open button still shows the way in", async ({ page }) => {
+    // One of the analyses as somebody sees it who may not query its source.
+    await page.route(/\/api\/orgs\/[^/]+\/analyses(\?.*)?$/, async (route) => {
+      const answer = await route.fetch();
+      const list = (await answer.json()) as { items: { mayQuery: boolean }[] };
+      const items = list.items.map((item, at) => (at === 0 ? { ...item, mayQuery: false } : item));
+      return route.fulfill({ json: { ...list, items } });
+    });
+    await open(page, "saved analyses", "en");
+    const row = page.locator(".analysis-table tbody tr").first();
+    const name = row.locator("a.analysis-row__name");
+    await expect(name).toBeVisible();
+    await expect(row.locator(".analysis-table__open")).toBeHidden();
+    await expect(name).toHaveCSS("text-decoration-line", "underline");
+    // Why it cannot be changed: in short in the row, whole at the name.
+    await expect(row.getByText(t("analyses.list.noQueryRight"))).toBeVisible();
+    await expect(name).toHaveAttribute("title", /You cannot change it/);
+
+    // With the button, on a card (820 px) or in a wide list, the name looks as everywhere.
+    for (const width of [820, 1180]) {
+      await page.setViewportSize({ width, height: 1180 });
+      await expect(row.locator(".analysis-table__open"), `${width} px`).toBeVisible();
+      await expect(name).toHaveCSS("text-decoration-line", "none");
+    }
+  });
+});

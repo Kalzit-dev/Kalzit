@@ -665,6 +665,8 @@ HTTP JSON answer the sampled document schema of the first 1,000 documents (see
 MongoDB lists the database's collections (up to 1,000, by name, without `system.*`). The first
 100 also get their indexes (keys in index order) and the field paths of a random sample of up to
 100 documents (`$sample`, 2 seconds each; `sampled` is 0 where the sample did not run or failed).
+Couchbase samples 20 documents each of its first 50 collections, 2 seconds each and 15 in all;
+the server's log names the collections whose sample took too long.
 `fields` has the form of the result schema (see [The documents shape](#the-documents-shape)).
 
 ```json
@@ -1027,7 +1029,14 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
   `bool`, `json` (an integer beyond 2^53 inside is `{"$type": "int64", "value"}`; tables, CSV and
-  Excel files and reports show it as the number); missing values are `null`. A decimal that is not a number
+  Excel files and reports show it as the number); missing values are `null`. A value Kalzit does not
+  read is no missing one: a `string` cell then holds `(binary, 12 B)`, with the value's length in
+  bytes, or `(not read: GEOMETRY)`, with its type, always in English. The UI, CSV and Excel files and
+  reports show it in the reader's language, query variables do not offer it, and an alert rule
+  ignores it as a label and ends in `alerting.unread` when it reduces it. Two such cells with the same text need not hold the same
+  value: joins, comparisons and pattern mappings never match them, a click sets no variable from
+  them, and only grouping puts them together under their text. Among numbers or times
+  (SQLite and Redis type a column by its values) such a value stays `null`, with the notice. A decimal that is not a number
   (PostgreSQL's `NaN`,
   infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
   outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
@@ -1271,10 +1280,12 @@ run SQL given as text, named anywhere in a dotted name (`UTL_HTTP`, `UTL_TCP`, `
 (`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits `number`,
 other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
 with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`. The
-driver does not decode `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID`: a result with such a
-column is refused (`oracle.column_unsupported`), and converted in the query it is read
-(`CAST(col AS NUMBER)`, `TO_CHAR(col)`, `ROWIDTOCHAR(ROWID)`). CLOB
-values sent inline are text, larger ones empty with an `oracle.lob_skipped` notice. The driver is
+driver does not decode `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID` and `UROWID`: a result with
+such a column is refused (`oracle.float_unsupported` for the first two, else
+`oracle.column_unsupported`), and converted in the query it is read (`CAST(col AS NUMBER)`,
+`TO_CHAR(col)`, `ROWIDTOCHAR(col)`). `NUMBER` holds no Infinity, no NaN and a smaller range, so such
+values need `TO_CHAR(col)`. CLOB values sent inline are text, larger ones say `(not read: CLOB)`, with an
+`oracle.lob_skipped` notice. The driver is
 pure Rust: no Oracle Client is installed or loaded. It speaks TNS directly and does not follow a
 listener's redirect (`oracle.redirect_refused`) or support Oracle native network encryption
 (`oracle.encryption_required`); use TLS (TCPS) for an encrypted connection, which is recommended:
@@ -1338,7 +1349,7 @@ from the id, then the fields), `JSON.GET` (a JSONPath answer `$...` gives one do
 `JSON.MGET` adds `_key`), `FT.SEARCH` hits (`_id`, `_score` with `WITHSCORES`, the fields, a JSON
 index's `$` merged in; a `redis.search_total` notice; integers beyond 2^53 in JSON are typed
 `int64` values) and `FT.AGGREGATE` rows. Binary values that
-are not UTF-8 are empty with a `frame.binary_hidden` notice. The answer is read whole within the
+are not UTF-8 are `(binary, 12 B)` with a `frame.binary_hidden` notice. The answer is read whole within the
 response size limit (`redis.reply_too_large` beyond it).
 
 ### BigQuery, Snowflake and Databricks SQL: `{"sql": "..."}`
@@ -3896,7 +3907,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `oracle.definition_changed` | `code`, `detail` | ORA-01466: the table was created or changed just before the read; trying again in a moment helps |
 | `oracle.listener_refused` | `detail` | the listener refused the connection (an unknown service name, say) |
 | `oracle.redirect_refused` | | the listener redirected the connection, which Kalzit does not follow |
-| `oracle.statement_failed` | | Oracle refused the statement and closed the session without its error (Oracle Free does so for a table or view that does not exist, a change in a read-only transaction, missing privileges, or a table changed a moment ago) |
+| `oracle.statement_failed` | | Oracle refused the statement and closed the session without its error (Oracle Free does so for a table or view that does not exist, a change in a read-only transaction, missing privileges, a table changed a moment ago, or a conversion of a value the type cannot hold) |
 | `oracle.encryption_required` | | the server requires native network encryption, which Kalzit does not speak; use TLS |
 | `bigquery.key_missing` | | no service account key is stored |
 | `bigquery.key_invalid` | `detail` | the service account key is no JSON key file of a service account, or its private key cannot be read (`detail: encrypted` for an encrypted key) |
@@ -4029,9 +4040,10 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `values.hourly_max` | | notice, shown on the panel and on public pages: the values are maximums per hour, not raw ones |
 | `redis.search_total` | `total` | notice: how many documents match an `FT.SEARCH` |
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
-| `oracle.lob_skipped` | | notice: CLOB or BLOB values too large to come inline are shown empty |
+| `oracle.lob_skipped` | | notice: CLOB or BLOB values that did not come inline are not shown |
 | `oracle.column_unsupported` | `column`, `type`, `conversion` | the result has a column of a type the driver does not decode; `conversion` is what to write in the query |
-| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are shown empty |
+| `oracle.float_unsupported` | `column`, `type`, `conversion` | the same for `BINARY_FLOAT` and `BINARY_DOUBLE`, whose values may not fit the `NUMBER` of `conversion`; `TO_CHAR` reads those |
+| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are not shown |
 | `loki.warning` | `detail` | notice: a warning from Loki |
 | `elasticsearch.aggregation_skipped` | `name` | notice: an aggregation answers no numbers and is left out |
 | `elasticsearch.timed_out` | | notice: the search timed out on the server; the result may be incomplete |

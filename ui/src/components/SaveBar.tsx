@@ -16,6 +16,8 @@ export interface SaveBarProps {
   /** The save button's word when it is not "Speichern" ("Bericht anlegen"). */
   saveLabel?: string | undefined;
   saving?: boolean | undefined;
+  /** The bar stands (`always`), but there is nothing to save yet. */
+  saveDisabled?: boolean | undefined;
   /**
    * The bar stands from the start, also without changes: a new item, whose form has nothing
    * saved to compare with and only one way to be kept.
@@ -57,6 +59,7 @@ export function SaveBar({
   onDiscard,
   saveLabel,
   saving = false,
+  saveDisabled = false,
   always = false,
   saved = false,
   extra,
@@ -104,7 +107,7 @@ export function SaveBar({
             {t("common.saveBar.discard")}
           </Button>
         )}
-        <Button variant="primary" onClick={onSave} loading={saving}>
+        <Button variant="primary" onClick={onSave} loading={saving} disabled={saveDisabled}>
           {saveLabel ?? t("common.saveBar.save")}
         </Button>
       </div>

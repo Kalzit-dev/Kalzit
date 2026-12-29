@@ -105,7 +105,8 @@ struct Checked {
 }
 
 /// Checks a body as `ctx` would save it. A preview checks what it draws only. `kept` are the
-/// recipients the report has already (a technical account among them may stay).
+/// recipients the report has already (a technical account or a member's address among them may
+/// stay).
 async fn check(
     state: &AppState,
     ctx: &OrgCtx,
@@ -265,8 +266,14 @@ async fn check_recipients(
                 let email = crate::routes::normalize_email(email).map_err(|_| {
                     at("reports.recipient_email_invalid", format!("recipient {i} is not a mail address"))
                 })?;
-                // Someone with an account goes by the account, so the read check applies.
-                if run::is_account(&state.db, &email).await? {
+                // A member goes by the account, so the read check applies now. Only people who see the
+                // members' addresses hear that this is one of them; for everyone else the address
+                // is like any other, and each run applies the read check (`run::targets`). An
+                // address the report has already stays.
+                if ctx.permissions.contains(&Permission::UsersRead)
+                    && !kept.iter().any(|k| k.email.as_deref() == Some(email.as_str()))
+                    && run::member_of(&state.db, &ctx.org_id, &email).await?.is_some()
+                {
                     return Err(at(
                         "reports.recipient_is_account",
                         format!("recipient {i} belongs to an account; add the person by their account instead"),
@@ -413,6 +420,7 @@ async fn create(
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.created", ("report", &id), summary(&id, &c)).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    run::note_members(&mut tx, &stored, &[], now).await?;
     crate::db::commit(tx).await?;
     Ok((StatusCode::CREATED, Json(run::view(&state, &ctx, stored).await?)))
 }
@@ -485,6 +493,7 @@ async fn update(
     s["paused"] = json!(input.paused);
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.updated", ("report", &id), s).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    run::note_members(&mut tx, &stored, &current.recipients(), now).await?;
     crate::db::commit(tx).await?;
     Ok(Json(run::view(&state, &ctx, stored).await?))
 }
@@ -587,6 +596,7 @@ async fn set_paused(
     )
     .await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    run::note_members(&mut tx, &stored, &current.recipients(), now).await?;
     crate::db::commit(tx).await?;
     Ok(Json(run::view(state, ctx, stored).await?))
 }

@@ -399,6 +399,35 @@
     position: absolute;
   }
 
+  /*
+   * The one row above the list on a phone (phone audit D5): the place takes the room, the Filter
+   * button and "…" keep theirs. A failed change of the folder takes a line of its own below.
+   */
+  .dashboards-phone-bar {
+    min-width: 0;
+  }
+
+  .dashboards-place {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .dashboards-phone-bar__failed {
+    flex-basis: 100%;
+  }
+
+  /* The live region stays in the page for screen readers, but takes no line while it is empty. */
+  .dashboards-phone-bar__failed:has(> :empty) {
+    position: absolute;
+  }
+
+  /* A view is named by the select alone: its hidden heading leaves no empty row above the list. */
+  .dashboards-browser .browser__header:has(> h2.visually-hidden):has(> .form-alert:empty) {
+    position: absolute;
+  }
+
   /* List or tiles: two toggle buttons joined, the chosen one tinted. */
   .dashboards-display {
     display: inline-flex;
@@ -431,6 +460,17 @@
     background: var(--bg-active);
     color: var(--text);
     font-weight: var(--font-weight-semibold);
+  }
+
+  /* In a phone's "Filter" sheet they share the width. */
+  .filter-sheet .dashboards-display {
+    display: flex;
+    flex: 1;
+  }
+
+  .filter-sheet .dashboards-display__option {
+    flex: 1;
+    justify-content: center;
   }
 
   .dashboards-display__option:focus-visible {
@@ -503,6 +543,110 @@
 
   .dashboard-table__actions {
     text-align: end;
+  }
+
+  /*
+   * On a phone a dashboard is one calm row: the star before it and "…" after it, both in the
+   * middle of the first two lines; between them the title, then folder and last change, always
+   * on one line, then its tags. The star and "…" are as large as a finger needs.
+   */
+  @media (width < 48rem) {
+    .dashboard-table .dashboard-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-half) 0;
+      padding-inline: var(--space-1);
+    }
+
+    .dashboard-table .dashboard-row > td {
+      grid-column: 2;
+    }
+
+    /* Named with the label too: a stacked table indents its labelled cells (shared.css). */
+    .dashboard-table .dashboard-row > td,
+    .dashboard-table .dashboard-row > td[data-label] {
+      padding: 0;
+    }
+
+    .dashboard-table .dashboard-row > td[data-label]::before {
+      content: none;
+    }
+
+    .dashboard-table .dashboard-row > .dashboard-table__star,
+    .dashboard-table .dashboard-row > .dashboard-table__actions {
+      grid-row: 1 / 3;
+      width: auto;
+    }
+
+    .dashboard-table .dashboard-row > .dashboard-table__star {
+      grid-column: 1;
+      padding-inline-end: var(--space-1);
+    }
+
+    .dashboard-table .dashboard-row > .dashboard-table__actions {
+      grid-column: 3;
+      text-align: end;
+    }
+
+    /* The whole path, for screen readers: what fits of it stands before the time (ShortPath). */
+    .dashboard-table .dashboard-row > .dashboard-row__folder {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* The time is always whole; the folder before it or the name after it shortens. */
+    .dashboard-table .dashboard-row > .dashboard-row__changed {
+      display: flex;
+      grid-row: 2;
+      min-width: 0;
+      font-size: var(--font-size-xs);
+      white-space: nowrap;
+    }
+
+    .dashboard-row__changed > time {
+      flex: none;
+    }
+
+    .dashboard-row__path {
+      display: flex;
+      min-width: 0;
+    }
+
+    .dashboard-row__path::after {
+      flex: none;
+      content: "\00a0\00b7\00a0" / "";
+    }
+
+    .dashboard-row__above,
+    .dashboard-row__in,
+    .dashboard-row__by {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* The folders above give way first, down to their "…". */
+    .dashboard-row__above {
+      flex-shrink: 9999;
+      min-width: var(--space-4);
+    }
+
+    .dashboard-table .dashboard-row > .dashboard-row__tags {
+      grid-row: 3;
+    }
+
+    .dashboard-table .dashboard-row__mini {
+      display: none;
+    }
+
+    .dashboard-table .dashboard-star {
+      min-width: max(var(--control-height), var(--size-tap));
+      min-height: max(var(--control-height), var(--size-tap));
+    }
   }
 
   /* A row's "…" stays above the link that covers the row, as the star does. */
@@ -644,6 +788,21 @@
   .dashboard {
     display: grid;
     gap: var(--space-4);
+  }
+
+  /*
+   * A phone's bar to save while editing: at the window's lower edge also on a dashboard shorter
+   * than the window, where the sticky bar would stop under the last panel.
+   */
+  .dashboard:not(.dashboard--editor):has(> .save-bar) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--top-bar-height, 0px) - var(--space-page-bottom));
+  }
+
+  /* Down through the page's bottom padding, so nothing shows below the bar. */
+  .dashboard > .save-bar {
+    margin-block: auto calc(var(--space-page-bottom) * -1);
   }
 
   /* A panel shown alone: a column whose panel takes the rest of the height (dashboardTools.css). */
@@ -1613,13 +1772,6 @@
   @media (width < 48rem) {
     .browser {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* One column on a phone: the side column scrolls away above the list. */
-    .dashboards-side {
-      position: static;
-      max-height: none;
-      overflow-y: visible;
     }
 
     /* One column on small screens: every panel full width, in reading order. */
