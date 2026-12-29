@@ -243,7 +243,8 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | DS-28 | No test runs for longer than minutes. Leaked connections, cursors or memory stay unseen. | medium | M | Soak run, weekly | open, P12 |
 | DS-29 | Three nearly equal harnesses (`datasources.rs`, `datasources_sql_kv.rs`, `source_harness/mod.rs`), and own variants in `warehouses.rs`, `mongodb.rs` and `tigergraph_real.rs`. | low | M | One harness | fixed: `server/tests/source_harness` |
 | DS-30 | The data source jobs compile for 38 minutes to test for 83 seconds (TP-5). | medium | S | Build the library's test binary only, after the real-server cases of all kinds have moved into it | open, P13 |
-| DS-31 | The TigerGraph nightly failed once in its last eight runs (18 December). The cause was not looked at here. | low | S | Read the log, fix the cause | open, P7 |
+| DS-31 | The TigerGraph nightly failed once in its last eight runs (18 December). It failed on 8 December too. Both times GitHub lost the runner after 53 minutes; no test failed. | low | S | At the next loss, log memory and disk during the setup | looked at 28 December: no fault of a test found, the logs are gone; watched (scope-09.md) |
+| DS-32 | The InfluxDB 3 and Loki tests in `server/tests/datasources.rs` fail when they run a second time against the same servers: they find the data of the first run. CI starts fresh servers, so only a run by hand against kept ones is hit. | low | S | A database (InfluxDB) and a label value (Loki) of its own for each run, as the contract adapters have | open |
 
 ## Compared with industry practice
 

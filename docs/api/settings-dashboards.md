@@ -1048,7 +1048,7 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
 - **calculate** adds the field `name`, typed by its expression.
 - **join** matches the rows of `right` to those of `left`, by the first `time` field of each or by
   key fields (`number` and `int64` keys match each other, other types only their own; empty keys
-  never match). `inner` keeps matched rows, `left` all rows of `left`, `outer` all rows of both.
+  and values that were not read never match). `inner` keeps matched rows, `left` all rows of `left`, `outer` all rows of both.
   The result takes the place of `left`, `right` is used up. Its first field is the key; the other
   fields are named `<refId>.<field>` (`A.revenue`, `B.sessions`), so a later formula can span both
   queries. A join by time is sorted by time; at most 500,000 rows.
@@ -1096,7 +1096,8 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
   number text, for times also ISO 8601 text), text by code point, true and false only with `eq`
   and `ne`; `between` takes both ends. `contains` and `matches` read the cell as text (times in ISO
   8601); `matches` takes the pattern syntax of **filterFields** and reads the first 150
-  characters of the cell. An empty cell passes only `ne` and `empty`. A value that cannot be
+  characters of the cell. An empty cell passes only `ne` and `empty`. A value that was not read
+  (`(binary, 16 B)`) is found by `eq` and `ne` with its exact text only. A value that cannot be
   compared answers `steps.filter_value`.
 - **limit** keeps the first or the last `count` rows.
 - **convert** turns fields into another type in their place: to `number` (text by the number
@@ -1412,6 +1413,10 @@ Positions count characters from 1.
 - Empty values: arithmetic and comparisons with an empty value are empty; `and`/`or` use
   three-valued logic; division by zero and results that are not finite are empty; comparing with
   the literal `null` is refused (use `isnull`).
+- Values that were not read (`(binary, 16 B)`, `(not read: point)`; docs/api/datasources.md) are not
+  empty, but nothing is known about them: comparisons, `contains` and `length` with one are empty,
+  `min` and `max` leave it out (so do the measures `min` and `max`), and text made with one is its
+  text.
 - Functions: `if`, `coalesce`, `isnull`, `round(x, digits?)` (half away from zero, 0 to 15
   digits), `floor`, `ceil`, `abs`, `sqrt`, `exp`, `ln`, `log10`, `pow`, `min`, `max` (numbers,
   text or times; empty values left out), `year`, `month`, `day`, `hour`, `minute`, `second`,

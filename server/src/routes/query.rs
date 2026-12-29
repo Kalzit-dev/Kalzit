@@ -2007,9 +2007,10 @@ fn document_value<'a>(doc: &'a Value, path: &str) -> Option<&'a Value> {
 
 /// A property or field value as option text: scalars as their text, typed values
 /// (`{"$type": "int64", "value": "..."}`, object ids, dates) as their value; `null`, objects and
-/// lists give none.
+/// lists give none, nor does a value that was not read.
 fn cell_text(value: &Value) -> Option<String> {
     match value {
+        value if crate::shapes::Unread::of(value).is_some() => None,
         Value::String(s) => Some(s.clone()),
         Value::Number(n) => Some(n.to_string()),
         Value::Bool(b) => Some(b.to_string()),
@@ -2023,8 +2024,11 @@ fn cell_text(value: &Value) -> Option<String> {
 }
 
 /// A cell as option text: int64 and decimal stay their decimal string, time becomes ISO 8601 in
-/// UTC, a date `2026-01-01`; `null` has no option.
+/// UTC, a date `2026-01-01`; `null` and a value that was not read have no option.
 fn as_text(value: &Value, field_type: FieldType) -> Option<String> {
+    if crate::shapes::Unread::of(value).is_some() {
+        return None;
+    }
     match (field_type, value) {
         (_, Value::Null) => None,
         (FieldType::Time, Value::Number(n)) => n
@@ -2210,6 +2214,12 @@ mod tests {
         assert_eq!(r.options[0].value, "2025-01-01T10:00:00.000Z");
         assert_eq!(r.options[0].label, r.options[0].value);
         assert!(r.truncated);
+
+        // A value that was not read is no option, as an empty one is none.
+        let cells = vec![crate::shapes::binary_cell(3), Value::Null, json!("a"), crate::shapes::unread_cell("POINT")];
+        let frame = Frame::new(vec![field("v", FieldType::String, cells)]).unwrap();
+        let r = options_from(QueryResult::Frame { frame }, None).unwrap();
+        assert_eq!(r.options, [VariableOption { value: "a".into(), label: "a".into() }]);
 
         let many = (0..MAX_OPTIONS + 5).map(|i| json!(i)).collect();
         let frame = Frame::new(vec![field("n", FieldType::Number, many)]).unwrap();

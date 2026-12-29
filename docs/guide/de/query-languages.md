@@ -886,6 +886,12 @@ kommen als UTC-Zeitstempel an, `$__interval` als Intervall in Sekunden. Datenban
 (`table@link`), Texte in `q'...'` und Pakete, die das Netzwerk oder Dateien erreichen, werden
 abgewiesen.
 
+**Typen zum Umwandeln:** Kalzit kann `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID` und
+`UROWID` nicht lesen und lehnt eine Abfrage mit einer solchen Spalte ab, auch über `SELECT *`.
+Schreibe `CAST(column AS NUMBER)` für die ersten beiden, `TO_CHAR(column)` für ein `INTERVAL` und
+`ROWIDTOCHAR(column)` für die anderen. `NUMBER` kennt weder unendliche Werte noch NaN; nimm
+`TO_CHAR(column)`, wenn eine Spalte sie enthält.
+
 ## Graphite
 
 Graphite enthält Metriken in einem Baum aus Pfaden mit Punkten, etwa `servers.web01.cpu.load`,
