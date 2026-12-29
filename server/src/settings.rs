@@ -2526,7 +2526,7 @@ pub async fn reset(
         };
         return Ok(stored.is_none().then_some(0));
     }
-    let next = expected + 1;
+    let next = expected.saturating_add(1);
     let affected = match org_id {
         None => {
             sqlx::query(
@@ -2580,7 +2580,7 @@ pub async fn store(
     now_ms: i64,
 ) -> ApiResult<Option<i64>> {
     let text = value.to_string();
-    let next = expected + 1;
+    let next = expected.saturating_add(1);
     let affected =
         match (org_id, expected) {
             (None, 0) => sqlx::query(
