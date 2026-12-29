@@ -280,12 +280,40 @@ pub fn schema_for_model(policy: &DataPolicy, kind: &str, schema: &SourceSchema) 
     Some(value)
 }
 
+/// The fields of the results whose values a schema lists as names, by the kind of the source and
+/// where in its schema they are: a member, or a tag of a trace source. An entry of its own is
+/// needed for every kind whose schema has the form `labels`, `metrics`, `keys` or `jira`
+/// (`every_kind_says_which_values_its_schema_lists`).
+const LISTED: &[(&str, &str, &[&str])] = &[
+    ("prometheus", "metrics", &["__name__"]),
+    ("graphite", "metrics", &["name"]),
+    ("zabbix", "metrics", &["key"]),
+    ("redis", "keys", &["key"]),
+    ("jira", "projects", &["project"]),
+    ("jira", "boards", &["board"]),
+    // The values of a label belong to the field of the label's name.
+    ("loki", "values", &[]),
+    ("tempo", "resource.service.name", SERVICE),
+    ("tempo", "name", OPERATION),
+    ("jaeger", "labels", SERVICE),
+    ("jaeger", "values", OPERATION),
+];
+/// A service and an operation as spans and as the list of a trace search name them.
+const SERVICE: &[&str] = &["service", "rootService"];
+const OPERATION: &[&str] = &["operation", "rootOperation"];
+
+/// Whether what the schema of `kind` lists at `place` are values of an excluded field.
+fn lists_excluded(policy: &DataPolicy, kind: &str, place: &str) -> bool {
+    LISTED.iter().any(|(k, p, fields)| *k == kind && *p == place && fields.iter().any(|f| policy.excludes(f)))
+}
+
 /// Takes the values of excluded fields out of the schema of a source of `kind`, in place, and
 /// answers whether that changed it. Most schemas hold only names; values are in
 ///
 /// - the label values of log and trace sources, and with Jaeger the services themselves,
 /// - the lists where a name is the value of a field of the results (metric names, item keys, keys),
-/// - a column type that spells out its values (`Enum8('a' = 1)`).
+/// - a column type or an index expression that spells out its values (`Enum8('a' = 1)`),
+/// - the paths below an excluded object, whose keys can be data (`besuche.<address>.am`).
 ///
 /// Of a plugin's schema, which the plugin writes freely, only the members Kalzit knows go on.
 /// Without excluded fields nothing changes.
@@ -304,6 +332,7 @@ pub fn redact_schema(policy: &DataPolicy, kind: &str, schema: &mut Value) -> boo
             only(schema, &["kind", form.as_str()]);
             for table in list(schema, &form) {
                 only(table, &["schema", "name", "columns"]);
+                keep(table, "columns", |column| !below_excluded(policy, text(column, "name")));
                 for column in list(table, "columns") {
                     only(column, &["name", "type"]);
                     redact_column_type(policy, column);
@@ -312,39 +341,37 @@ pub fn redact_schema(policy: &DataPolicy, kind: &str, schema: &mut Value) -> boo
         }
         "metrics" => {
             only(schema, &["kind", "metrics", "labels"]);
-            let field = match kind {
-                "prometheus" => Some("__name__"),
-                "graphite" => Some("name"),
-                "zabbix" => Some("key"),
-                _ => None,
-            };
-            if field.is_some_and(|f| policy.excludes(f)) {
+            if lists_excluded(policy, kind, "metrics") {
                 hide(schema.get_mut("metrics"));
             }
         }
         "keys" => {
             only(schema, &["kind", "keys", "complete"]);
-            if policy.excludes("key") {
+            if lists_excluded(policy, kind, "keys") {
                 hide(schema.get_mut("keys"));
             }
         }
         "jira" => {
             only(schema, &["kind", "fields", "boards", "projects"]);
-            for (field, listed) in [("project", "projects"), ("board", "boards")] {
-                if policy.excludes(field) {
+            for listed in ["projects", "boards"] {
+                if lists_excluded(policy, kind, listed) {
                     hide(schema.get_mut(listed));
                 }
             }
         }
         "fields" => {
             only(schema, &["kind", "fields"]);
-            known_fields(schema);
+            known_fields(policy, schema);
         }
         "collections" => {
             only(schema, &["kind", "database", "collections"]);
             for collection in list(schema, "collections") {
                 only(collection, &["name", "type", "indexes", "fields", "sampled"]);
-                known_fields(collection);
+                known_fields(policy, collection);
+                keep(collection, "indexes", |index| {
+                    let keys = index.get("keys").and_then(Value::as_array).into_iter().flatten();
+                    !keys.map(|key| text(key, "field")).any(|field| index_names_values(policy, field))
+                });
                 for index in list(collection, "indexes") {
                     only(index, &["name", "keys", "unique"]);
                     list(index, "keys").for_each(|key| only(key, &["field", "kind"]));
@@ -369,18 +396,18 @@ pub fn redact_schema(policy: &DataPolicy, kind: &str, schema: &mut Value) -> boo
 
 fn redact_labels(policy: &DataPolicy, kind: &str, schema: &mut Value) {
     // Jaeger lists its services as labels and their operations as values.
-    if kind == "jaeger" && policy.excludes("service") {
+    if kind == "jaeger" && lists_excluded(policy, kind, "labels") {
         hide(schema.get_mut("labels"));
         schema["values"] = json!({});
     }
     for (label, values) in schema.get_mut("values").and_then(Value::as_object_mut).into_iter().flatten() {
-        // Spans carry two of Tempo's tags as fields of their own.
-        let field = match (kind, label.as_str()) {
-            ("jaeger", _) | ("tempo", "name") => Some("operation"),
-            ("tempo", "resource.service.name") => Some("service"),
-            _ => None,
+        let excluded = if kind == "jaeger" {
+            lists_excluded(policy, kind, "values")
+        } else {
+            // Spans carry two of Tempo's tags as fields of their own.
+            policy.excludes(label) || lists_excluded(policy, kind, label)
         };
-        if (kind != "jaeger" && policy.excludes(label)) || field.is_some_and(|f| policy.excludes(f)) {
+        if excluded {
             hide(Some(values));
         }
     }
@@ -389,17 +416,44 @@ fn redact_labels(policy: &DataPolicy, kind: &str, schema: &mut Value) {
 /// A type that spells out values (`Enum8('a' = 1)`), of an excluded column or with an excluded
 /// field inside (`Tuple(email Enum8(...))`).
 fn redact_column_type(policy: &DataPolicy, column: &mut Value) {
-    let name = column.get("name").and_then(Value::as_str).unwrap_or_default();
-    let data_type = column.get("type").and_then(Value::as_str).unwrap_or_default();
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let names_excluded =
-        policy.excludes(name) || data_type.split(|c| !is_word(c)).any(|word| !word.is_empty() && policy.excludes(word));
-    if data_type.contains(['\'', '"']) && names_excluded {
+    let data_type = text(column, "type");
+    let excluded = policy.excludes(text(column, "name")) || names_excluded(policy, data_type);
+    if data_type.contains(['\'', '"']) && excluded {
         column["type"] = json!(EXCLUDED);
     }
 }
 
-fn known_fields(schema: &mut Value) {
+/// Whether a word of `expression` is the name of an excluded field.
+fn names_excluded(policy: &DataPolicy, expression: &str) -> bool {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    expression.split(|c| !is_word(c)).any(|word| !word.is_empty() && policy.excludes(word))
+}
+
+/// Whether the field of an index names a path below an excluded object, or is an expression that
+/// spells out values and names an excluded field (Couchbase: ``(`kontakt`).`art` = "privat"``).
+fn index_names_values(policy: &DataPolicy, field: &str) -> bool {
+    below_excluded(policy, &field.replace(['(', ')', '`'], ""))
+        || (field.contains(['\'', '"']) && names_excluded(policy, field))
+}
+
+/// Whether `path` lies below an excluded one (`besuche.ana` and `besuche[].ana` below `besuche`).
+fn below_excluded(policy: &DataPolicy, path: &str) -> bool {
+    path.match_indices('.').any(|(at, _)| policy.excludes(&path[..at].replace("[]", "")))
+}
+
+fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+/// Keeps the entries of the list `key` of `value` that pass `test`.
+fn keep(value: &mut Value, key: &str, test: impl Fn(&Value) -> bool) {
+    if let Some(entries) = value.get_mut(key).and_then(Value::as_array_mut) {
+        entries.retain(test);
+    }
+}
+
+fn known_fields(policy: &DataPolicy, schema: &mut Value) {
+    keep(schema, "fields", |field| !below_excluded(policy, text(field, "path")));
     for field in list(schema, "fields") {
         only(field, &["path", "coverage", "types"]);
         list(field, "types").for_each(|share| only(share, &["name", "share"]));
@@ -775,6 +829,59 @@ mod tests {
                 json!({ "kind": "metrics", "metrics": hidden, "labels": [] }),
             ),
             (
+                "tempo",
+                "rootOperation",
+                labels(json!(["name"]), json!({ "resource.service.name": ["shop"], "name": ["GET /"] })),
+                labels(json!(["name"]), json!({ "resource.service.name": ["shop"], "name": hidden })),
+            ),
+            (
+                "tempo",
+                "rootService",
+                labels(json!(["name"]), json!({ "resource.service.name": ["shop"], "name": ["GET /"] })),
+                labels(json!(["name"]), json!({ "resource.service.name": hidden, "name": ["GET /"] })),
+            ),
+            (
+                "jaeger",
+                "rootOperation",
+                labels(json!(["shop"]), json!({ "shop": ["GET /"] })),
+                labels(json!(["shop"]), json!({ "shop": hidden })),
+            ),
+            (
+                "jaeger",
+                "rootService",
+                labels(json!(["shop"]), json!({ "shop": ["GET /"] })),
+                labels(hidden.clone(), json!({})),
+            ),
+            (
+                "file",
+                "besuche",
+                json!({ "kind": "fields", "fields": [
+                    { "path": "besuche" }, { "path": "besuche.a@b" }, { "path": "kunde.besuche[].a@b.am" },
+                    { "path": "besucher.name" }] }),
+                json!({ "kind": "fields", "fields": [{ "path": "besuche" }, { "path": "besucher.name" }] }),
+            ),
+            (
+                "elasticsearch",
+                "besuche",
+                json!({ "kind": "indices", "indices": [{ "name": "shop", "columns": [
+                    { "name": "besuche", "type": "object" }, { "name": "besuche.a@b", "type": "date" }] }] }),
+                json!({ "kind": "indices", "indices": [{ "name": "shop", "columns": [
+                    { "name": "besuche", "type": "object" }] }] }),
+            ),
+            (
+                "couchbase",
+                "besuche",
+                json!({ "kind": "collections", "database": "shop", "collections": [{
+                    "name": "kunden", "fields": [{ "path": "name" }, { "path": "besuche.a@b" }],
+                    "indexes": [
+                        { "name": "nach_name", "keys": [{ "field": "name" }] },
+                        { "name": "nach_ana", "keys": [{ "field": "(`besuche`).`a@b`" }] },
+                        { "name": "nach_art", "keys": [{ "field": "(`besuche` = \"a@b\")" }] }] }] }),
+                json!({ "kind": "collections", "database": "shop", "collections": [{
+                    "name": "kunden", "fields": [{ "path": "name" }],
+                    "indexes": [{ "name": "nach_name", "keys": [{ "field": "name" }] }] }] }),
+            ),
+            (
                 "prometheus",
                 "__name__",
                 json!({ "kind": "metrics", "metrics": ["up"], "labels": ["job"] }),
@@ -818,6 +925,66 @@ mod tests {
             assert_eq!(now, expected, "{kind}");
             assert!(!redact_schema(&policy(&[excluded], 10), kind, &mut now), "{kind}: once is enough");
         }
+    }
+
+    /// A built-in kind either has its entry in `LISTED` or stands here, as one whose schema holds
+    /// names only (a column type that spells out values is covered for every kind).
+    const NAMES_ONLY: &[&str] = &[
+        "postgres",
+        "mysql",
+        "sqlite",
+        "mssql",
+        "clickhouse",
+        "bigquery",
+        "snowflake",
+        "databricks",
+        "influxdb",
+        "elasticsearch",
+        "file",
+        "http_json",
+        "mongodb",
+        "neo4j",
+        "memgraph",
+        "tigergraph",
+        "oracle",
+        "clickhouse_native",
+        "arangodb",
+        "gremlin",
+        "couchbase",
+    ];
+
+    /// A new kind needs a decision, and one whose schema has a form that lists values needs its
+    /// entry: the source files say which forms a kind answers with.
+    #[test]
+    fn every_kind_says_which_values_its_schema_lists() {
+        let listed = |kind: &str| LISTED.iter().any(|(k, _, _)| *k == kind);
+        for kind in crate::datasources::registry::KindRegistry::built_in().all() {
+            let kind = kind.kind();
+            assert!(
+                listed(kind) != NAMES_ONLY.contains(&kind),
+                "{kind}: say in LISTED which fields' values its schema lists, or in NAMES_ONLY that it lists none"
+            );
+        }
+        let mut files = vec![std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src/datasources"))];
+        let mut found = 0;
+        while let Some(path) = files.pop() {
+            if path.is_dir() {
+                files.extend(std::fs::read_dir(&path).unwrap().map(|entry| entry.unwrap().path()));
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
+            let source = source.split("\n#[cfg(test)]\nmod tests").next().unwrap_or_default();
+            // `Labels`, `Metrics`, `Keys` and `Jira` are the forms that list values.
+            let answers = |form: &str| source.contains(&format!("Ok(SourceSchema::{form} {{"));
+            if !["Labels", "Metrics", "Keys", "Jira"].into_iter().any(answers) {
+                continue;
+            }
+            found += 1;
+            let kind = source.split("fn kind(&self) -> &'static str {").nth(1).and_then(|s| s.split('"').nth(1));
+            let kind = kind.unwrap_or_else(|| panic!("{}: its kind as a literal", path.display()));
+            assert!(listed(kind), "{kind}: its schema lists values, so it needs an entry in LISTED");
+        }
+        assert!(found >= 8, "only {found} files with such a schema: the search no longer finds them");
     }
 
     /// Schemas of Kalzit's own sources keep every member, whatever is excluded elsewhere.

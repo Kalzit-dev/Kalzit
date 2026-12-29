@@ -612,8 +612,6 @@
     "features/analyses/analyses.css .explore-save .explore-save__more { border-end-start-radius }",
     "features/analyses/analyses.css .explore-save .explore-save__more { border-inline-start }",
     "features/analyses/analyses.css .explore-save .explore-save__more { border-start-start-radius }",
-    "features/analyses/analyses.css .explore-save__main { border-end-end-radius }",
-    "features/analyses/analyses.css .explore-save__main { border-start-end-radius }",
     "features/dashboards/dashboardTools.css .ann-text { min-height }",
     "features/dashboards/dashboardTools.css .ann-text { resize }",
     "features/dashboards/dashboardTools.css .dash-row__chevron { color }",

@@ -233,9 +233,14 @@ for (const language of ["en", "de"] as const) {
               (element) => element.getBoundingClientRect().right > edge && !inScroller(element),
             );
             const beyond = document.documentElement.scrollWidth - window.innerWidth;
-            return first === undefined && beyond <= 0
+            // A table stacks: its last columns are not only there after scrolling (SW-20).
+            const wide = [...root.querySelectorAll(".hb-table")].filter(
+              (frame) => frame.scrollWidth > frame.clientWidth + 1,
+            );
+            return first === undefined && beyond <= 0 && wide.length === 0
               ? null
-              : `${first?.tagName} "${first?.textContent?.slice(0, 40)}", page +${beyond}`;
+              : `${first?.tagName} "${first?.textContent?.slice(0, 40)}", page +${beyond}, ` +
+                  `tables that scroll: ${wide.map((one) => one.getAttribute("aria-label")).join("; ")}`;
           });
           if (out !== null) wrong.push(`${article} at ${width} px: ${out}`);
         }

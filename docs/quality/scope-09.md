@@ -55,6 +55,10 @@ Suggested order per release: at the end of this file.
 Many more tests for all data sources and testing to industry standards; the details are in
 `docs/quality/tests/datasources-09.md` (written separately, merged on its own). Release 0.9.0.
 
+Not proven, and without a release: BigQuery, Snowflake and Databricks were never tested against the
+real service, large whole numbers in their JSON columns included, as there are no accounts for them
+yet. Whole numbers beyond 64 bits inside a JSON cell still lose digits, for every source.
+
 ## UI kit
 
 Goal: every screen built from `ui/src/components`, `kitBaseline.json` at zero and then removed, so
@@ -105,6 +109,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
 | PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | after 0.9: a few ms per request, but it changes the check of allowed targets |
 | PERF-U4 | same | Large answers are sent uncompressed: the UI's own files are packed in 0.9.0, answers of the API later (performance/compressing-answers.md). Parsing them in a worker: measured, not built; copying the result back holds the page as long as parsing or longer in Chromium (20 MB of documents: 122 ms instead of 65 ms) | low | S | yes | 0.9.0 |
+| PERF-U5 | profile of a large time series | A large result was drawn as SVG and then again while the chart's code loaded; Trend worked its lines out on every pointer move: fixed (#875). Open: a stacked chart with filled areas of 100,000 rows holds the page for about 1.4 s when it is drawn without a graphics card, outside the scripts. That part moves to a later version and is measured with a graphics card first | medium | S | yes | 0.9.0, the open part later |
 | FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); profiled in performance/graph-drawing-090.md, fixed in part (GD-1 to GD-4); GD-5, very large graphs without a graphics card, moved to a later release (decided 2026-12-28) | medium | L | yes | 0.9.0 |
 | 811-5 | review of #811 | A panel whose refresh was left out loses its data when it is opened alone (View) and on the way back: the card starts with the latest run; the run a panel shows has to live above the card | low | M | yes | 0.9.x |
 | SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.0 |
@@ -335,6 +340,14 @@ These read as new functions, so they are not counted: TigerGraph gaps TG-4, TG-5
 TG-11 (`tigergraph/parity.md`: open in Explore, saved explorations, more algorithms inside
 TigerGraph, step push-down, templates from GSQL), more panel options on Grafana import (GI-21),
 self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as an owner question.
+
+Oracle's `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID` columns: the driver (`oracle-rs`
+0.1.7, its newest release) does not decode them, so Kalzit refuses such a query and names the
+conversion to write. Reading them directly needs a change in the driver, either offered to its
+project, which is public and needs an owner word, or kept in a fork pinned by commit, as with sqlx.
+The change itself is small: decoding four types and reading a ROWID with its right length. The
+fork then has to be merged with every release of the driver, checked against the Oracle tests each
+time, and watched for security notices.
 
 ## Suggested order of small PRs
 
