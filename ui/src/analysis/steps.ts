@@ -10,6 +10,7 @@ import type {
   StepSummary,
   TraceSet,
 } from "../api/generated/shapes";
+import { isUnread } from "../lib/unread";
 import { ALGO_STEP_TYPES, type AlgoStepKind, isAlgoType } from "./algoSteps";
 import {
   AGGS,
@@ -782,6 +783,13 @@ function keyOf(value: unknown, type: FieldType): string | null {
   if (typeof value === "boolean") return value ? "true" : "false";
   return null;
 }
+
+/**
+ * The text a join compares: as `keyOf`, but none for a value that was not read, since two with the
+ * same text need not be the same value.
+ */
+const joinKeyOf = (value: unknown, type: FieldType): string | null =>
+  isUnread(value) ? null : keyOf(value, type);
 
 function keyable(field: Field): void {
   if (field.type === "json") throw wrongType(field);
@@ -1672,6 +1680,12 @@ function compareOp(op: RowOp, ord: number | null, upper: number | null): boolean
 }
 
 function passes(test: Test, v: unknown, t: FieldType): boolean {
+  // Only its exact text finds a value that was not read: what it contains, or what it comes
+  // before or after, is not known.
+  if (isUnread(v)) {
+    if (test.kind === "contains" || test.kind === "matches") return false;
+    if (test.kind === "text" && test.op !== "eq" && test.op !== "ne") return false;
+  }
   switch (test.kind) {
     case "empty":
       return isEmptyCell(v);
@@ -2217,7 +2231,7 @@ function join(
   }
   const byKey = new Map<string, number[]>();
   rkf.values.forEach((v, row) => {
-    const k = keyOf(v, rkf.type);
+    const k = joinKeyOf(v, rkf.type);
     if (k === null) return;
     const list = byKey.get(k);
     if (list === undefined) byKey.set(k, [row]);
@@ -2237,7 +2251,7 @@ function join(
   const pairs: [number | null, number | null][] = [];
   const matched = new Array<boolean>(rowsOf(r.frame)).fill(false);
   lkf.values.forEach((v, row) => {
-    const k = keyOf(v, lkf.type);
+    const k = joinKeyOf(v, lkf.type);
     const hits = k === null ? undefined : byKey.get(k);
     if (hits !== undefined) {
       for (const j of hits) {

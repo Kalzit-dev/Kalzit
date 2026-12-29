@@ -220,6 +220,16 @@ describe("thresholds and mappings", () => {
     expect(findMapping(null, mappings)).toBeUndefined();
   });
 
+  it("maps a value that was not read by its exact text, never by a pattern", () => {
+    const mappings = [
+      { type: "value" as const, value: "(binary, 2 B)", text: "Short" },
+      { type: "regex" as const, pattern: ".", text: "OK" },
+    ];
+    expect(findMapping("a", mappings)?.text).toBe("OK");
+    expect(findMapping("(binary, 9 B)", mappings)).toBeUndefined();
+    expect(findMapping("(binary, 2 B)", mappings)?.text).toBe("Short");
+  });
+
   it("formats a value through mappings, unit, decimals and thresholds", () => {
     const options = {
       unit: "percent",

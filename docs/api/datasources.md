@@ -1031,7 +1031,9 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   read is no missing one: a `string` cell then holds `(binary, 12 B)`, with the value's length in
   bytes, or `(not read: GEOMETRY)`, with its type, always in English. The UI, CSV and Excel files and
   reports show it in the reader's language, query variables do not offer it, and an alert rule
-  ignores it as a label and ends in `alerting.unread` when it reduces it. Among numbers or times
+  ignores it as a label and ends in `alerting.unread` when it reduces it. Two such cells with the same text need not hold the same
+  value: joins, comparisons and pattern mappings never match them, a click sets no variable from
+  them, and only grouping puts them together under their text. Among numbers or times
   (SQLite and Redis type a column by its values) such a value stays `null`, with the notice. A decimal that is not a number
   (PostgreSQL's `NaN`,
   infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or

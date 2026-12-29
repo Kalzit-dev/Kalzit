@@ -7,6 +7,7 @@ import {
   dateTimeFormat as regionalFormat,
 } from "../lib/regionalFormat";
 import { getTimeZone, zoneOption } from "../lib/timeSettings";
+import { UNREAD } from "../lib/unread";
 import { fromWall, wallOf } from "../lib/zonedTime";
 
 /**
@@ -285,8 +286,6 @@ function exactJsonText(value: unknown): string {
   }
   return `{${entries.map(([key, v]) => `${JSON.stringify(key)}:${exactJsonText(v)}`).join(",")}}`;
 }
-
-const UNREAD = /^\((?:binary, (\d+) B|not read: (.{1,64}))\)$/u;
 
 /**
  * The text of a cell whose value the server did not read (`(binary, 12 B)`, `(not read: GEOMETRY)`)
