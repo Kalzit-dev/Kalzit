@@ -784,41 +784,102 @@ fn restore_with(backup: &Path, database: &Path, step: &mut dyn FnMut()) -> io::R
 }
 
 /// Copies the database to `<database>.before-restore-<now>` before a person restores another one,
-/// with its WAL beside it, so SQLite opens the copy with every change. After a restore that was cut
-/// off and cannot be settled, the changes set aside then are copied as well: nobody knows whose
-/// they are. Answers the copies, the database first; none when there is no database.
-pub fn keep_database(database: &Path, now: i64) -> io::Result<Vec<PathBuf>> {
+/// with the changes of its WAL, so the one file can be restored again. Only when SQLite cannot fold
+/// them in (the database is damaged) does a copy of the WAL stay beside it. After a restore that was
+/// cut off and cannot be settled, the changes set aside then are copied as well: nobody knows whose
+/// they are. The copies get their names when they are complete, the database last. Answers them, the
+/// database first; none when there is no database.
+pub async fn keep_database(database: &Path, now: i64) -> io::Result<Vec<PathBuf>> {
     let unsettled = settle(database)?;
     if !database.try_exists()? {
         return Ok(Vec::new());
     }
     let kept = beside(database, &format!(".before-restore-{now}"))?;
-    let mut copies = vec![(database.to_path_buf(), kept.clone()), (beside(database, "-wal")?, beside(&kept, "-wal")?)];
-    let mut next = unsettled.as_ref();
-    while let Some(one) = next {
-        let aside = RestoreFiles::of(database, one.number)?.sides[0].1.clone();
-        copies.push((aside, beside(&kept, &format!(".changes-{}", one.number))?));
-        next = one.earlier.as_deref();
-    }
+    // One name for all: what a cut leaves, the next restore replaces.
+    let part = beside(database, ".before-restore.part")?;
+    let mut parts = vec![(part.clone(), kept.clone())];
     let mut done = Vec::new();
-    let copied = copies.iter().try_for_each(|(from, to)| {
-        if from != database && size(from)? == 0 {
-            return Ok(());
-        }
+    let copied = async {
         // Never over a file that is there.
-        let mut out = fs::OpenOptions::new().write(true).create_new(true).open(to)?;
-        done.push(to.clone());
-        private(to)?;
-        io::copy(&mut fs::File::open(from)?, &mut out)?;
-        out.sync_all()
-    });
-    if let Err(e) = copied.and_then(|()| sync_beside(database)) {
-        for path in &done {
+        if kept.try_exists()? {
+            return Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{} exists already", kept.display())));
+        }
+        if copy_with_wal(database, &part).await? {
+            parts.push((beside(&part, "-wal")?, beside(&kept, "-wal")?));
+        }
+        let mut next = unsettled.as_ref();
+        while let Some(one) = next {
+            let aside = &RestoreFiles::of(database, one.number)?.sides[0].1;
+            if size(aside)? > 0 {
+                let name = format!(".changes-{}", one.number);
+                parts.push((beside(&part, &name)?, beside(&kept, &name)?));
+                copy_private(aside, &beside(&part, &name)?)?;
+            }
+            next = one.earlier.as_deref();
+        }
+        for (from, to) in parts.iter().rev() {
+            fs::rename(from, to)?;
+            done.insert(0, to.clone());
+        }
+        sync_beside(database)
+    }
+    .await;
+    if let Err(e) = copied {
+        let _ = tidy_database(&part);
+        for path in parts.iter().map(|(from, _)| from).chain(&done) {
             tidy(path);
         }
         return Err(e);
     }
     Ok(done)
+}
+
+/// Copies the database to `to` with the changes of its WAL in it; true when they stayed in a WAL of
+/// their own, because SQLite cannot read the database.
+async fn copy_with_wal(database: &Path, to: &Path) -> io::Result<bool> {
+    let (wal, to_wal) = (beside(database, "-wal")?, beside(to, "-wal")?);
+    tidy_database(to)?;
+    copy_private(database, to)?;
+    if size(&wal)? == 0 {
+        return Ok(false);
+    }
+    copy_private(&wal, &to_wal)?;
+    let Err(e) = fold_wal(to).await else {
+        fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
+        return Ok(false);
+    };
+    tracing::warn!("the changes in {} stay in a file of their own: {e}", wal.display());
+    tidy_database(to)?;
+    copy_private(database, to)?;
+    copy_private(&wal, &to_wal)?;
+    Ok(true)
+}
+
+/// Writes the changes of the WAL into the database and removes the WAL.
+async fn fold_wal(database: &Path) -> sqlx::Result<()> {
+    use sqlx::{ConnectOptions, Connection};
+    let mut db = sqlx::sqlite::SqliteConnectOptions::new().filename(database).connect().await?;
+    let mode: sqlx::Result<(String,)> = sqlx::query_as("PRAGMA journal_mode = DELETE").fetch_one(&mut db).await;
+    // Closed on every path: Windows cannot remove a file that is still open.
+    let closed = db.close().await;
+    let (mode,) = mode?;
+    closed?;
+    if mode == "delete" { Ok(()) } else { Err(sqlx::Error::Protocol(format!("the journal mode is still {mode}"))) }
+}
+
+fn copy_private(from: &Path, to: &Path) -> io::Result<()> {
+    let mut out = create_fresh(to)?;
+    private(to)?;
+    io::copy(&mut fs::File::open(from)?, &mut out)?;
+    out.sync_all()
+}
+
+/// Removes a copy of a database with the files SQLite makes beside it.
+fn tidy_database(copy: &Path) -> io::Result<()> {
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        tidy(&beside(copy, suffix)?);
+    }
+    Ok(())
 }
 
 /// Copies `source` into `out`; answers the SHA-256 of what was copied.
@@ -1687,26 +1748,47 @@ mod tests {
     async fn a_kept_database_has_every_change() {
         let dir = tempfile::tempdir().unwrap();
         let database = database_with_a_wal(dir.path()).await;
-        let kept = keep_database(&database, 7).unwrap();
         let named = |name: &str| dir.path().join(name);
-        assert_eq!(kept, [named("kalzit.db.before-restore-7"), named("kalzit.db.before-restore-7-wal")]);
-        assert!(keep_database(&database, 7).is_err(), "written over an earlier one");
-        assert!(kept.iter().all(|path| path.exists()));
+        let live = fs::read(&database).unwrap();
+        // A cut left half a copy: it does not have the name of a finished one.
+        fs::write(named("kalzit.db.before-restore.part"), &live[..live.len() / 2]).unwrap();
+        fs::write(named("kalzit.db.before-restore.part-wal"), "half").unwrap();
+        let kept = keep_database(&database, 7).await.unwrap();
+        assert_eq!(kept, [named("kalzit.db.before-restore-7")]);
+        assert_eq!(beside_the_database(dir.path()), ["kalzit.db.before-restore-7"], "one file, nothing half");
+        assert!(keep_database(&database, 7).await.is_err(), "written over an earlier one");
         assert_eq!(names_in(&kept[0]).await, ["in the file", "in the WAL"]);
+        assert_eq!(fs::read(&database).unwrap(), live, "the database itself stays as it is");
+        assert!(size(&named("kalzit.db-wal")).unwrap() > 0);
+
+        // One SQLite cannot read is kept as it is, with its WAL.
+        let damaged = named("damaged.db");
+        fs::write(&damaged, "no database").unwrap();
+        fs::write(named("damaged.db-wal"), "no WAL").unwrap();
+        let kept = keep_database(&damaged, 7).await.unwrap();
+        assert_eq!(kept, [named("damaged.db.before-restore-7"), named("damaged.db.before-restore-7-wal")]);
+        assert_eq!(fs::read(&kept[0]).unwrap(), b"no database");
+        assert_eq!(fs::read(&kept[1]).unwrap(), b"no WAL");
 
         // It is not certain which database is in place: the changes set aside are kept as well.
         let backup = backup_of_another_database(dir.path()).await;
         let wal = fs::read(named("kalzit.db-wal")).unwrap();
         assert!(cut_off(&backup, &database, 4));
         fs::write(&database, "a third file").unwrap();
-        let kept = keep_database(&database, 8).unwrap();
+        let kept = keep_database(&database, 8).await.unwrap();
         assert_eq!(kept, [named("kalzit.db.before-restore-8"), named("kalzit.db.before-restore-8.changes-1")]);
         assert_eq!(fs::read(&kept[0]).unwrap(), b"a third file");
         assert_eq!(fs::read(&kept[1]).unwrap(), wal);
         restore_database(&backup, &database).unwrap();
         assert!(kept.iter().all(|path| path.exists()));
 
-        assert!(keep_database(&named("none.db"), 9).unwrap().is_empty());
+        assert!(keep_database(&named("none.db"), 9).await.unwrap().is_empty());
+    }
+
+    fn beside_the_database(dir: &Path) -> Vec<String> {
+        let mut names = left_over(dir);
+        names.retain(|n| n.starts_with("kalzit.db."));
+        names
     }
 
     fn left_over(dir: &Path) -> Vec<String> {

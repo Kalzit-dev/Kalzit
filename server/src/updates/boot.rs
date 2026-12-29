@@ -114,11 +114,12 @@ fn now_ms() -> i64 {
 /// Refuses a command that must not run while the next start may put the database backup of an
 /// update back.
 pub fn refuse_unfinished(data_dir: &Path) -> anyhow::Result<()> {
+    const MOVE: &str = "If Kalzit does not start, move updates/plan.json to another folder instead";
     let plan = install::read_plan_checked(&Layout::new(data_dir))
-        .map_err(|e| anyhow::anyhow!("{e}; start Kalzit, which sets it aside, then stop it and try again"))?;
+        .map_err(|e| anyhow::anyhow!("{e}; start Kalzit, which sets it aside, then stop it and try again. {MOVE}"))?;
     match plan {
         Some(plan) if plan.state != PlanState::RolledBack => {
-            anyhow::bail!("a switch is still in progress (updates/plan.json); start Kalzit to finish it first")
+            anyhow::bail!("a switch is still in progress (updates/plan.json); start Kalzit to finish it first. {MOVE}")
         }
         _ => Ok(()),
     }
