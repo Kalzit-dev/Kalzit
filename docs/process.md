@@ -233,7 +233,7 @@ four setup steps and Explore with each result shape.
   commit once into a cache folder (`ui/e2e/.visual-baselines/<sha>`; the local CI keeps it under
   its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it.
 - **Where it runs.** Linux with Chromium only, in the Linux leg of the local CI (job `visual`)
-  and in the jobs `visual comparison (1)` to `(3)` of `ci.yml`, each with some of the widths
+  and in the jobs `visual comparison (1)` and `(2)` of `ci.yml`, each with some of the widths
   (`ui/e2e/visual/parts.ts`; a new width needs a place there, a unit test fails without it).
   On Windows and macOS the run skips every test (fonts are drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
 - **Same pictures every run and machine.** Its own server with a fresh data folder, seeded once

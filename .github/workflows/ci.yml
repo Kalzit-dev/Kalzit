@@ -1160,7 +1160,7 @@ jobs:
       matrix:
         # The parts of ui/e2e/visual/parts.ts; ui/e2e/support/visual-parts.test.ts fails when
         # this list is not theirs or a width is in no part.
-        part: [1, 2, 3]
+        part: [1, 2]
     runs-on: ubuntu-latest
     # The comparison (50), and before it up to 30 minutes of setup and build when the cache is cold
     # and the runner slow. The steps that download have their own, shorter limits.
@@ -1240,9 +1240,9 @@ jobs:
       - name: Visual comparison
         id: compare
         run: npm run visual
-        # The limit ends a run that hangs; it does not measure speed. The longer of two halves
+        # The limit ends a run that hangs; it does not measure speed. The longer of two parts
         # took 24 minutes on a runner about a third slower than usual (run 52163532536), and twice
-        # that fits; a part is shorter.
+        # that fits.
         timeout-minutes: 50
         working-directory: ui
         env:

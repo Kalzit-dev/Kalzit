@@ -13,6 +13,9 @@ repository = "https://github.com/Kalzit-dev/Kalzit"
 inherits = "release"
 opt-level = 1
 codegen-units = 256
+# No link-time optimization between those units: it only costs build time here. Overflow checks
+# and debug assertions stay as in a release.
+lto = "off"
 incremental = true
 
 # sqlx 0.9.0 allows libsqlite3-sys below 0.38 only, and every version below 0.39 bundles a SQLite

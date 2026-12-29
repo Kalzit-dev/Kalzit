@@ -6,9 +6,8 @@
  * one at 360. Without the variable a run takes every project.
  */
 export const PARTS: readonly (readonly string[])[] = [
-  ["360", "390", "kit 1280"],
-  ["1280", "2560"],
-  ["3440", "1280@2x", "kit 360", "kit 1280@2x"],
+  ["390", "1280", "3440"],
+  ["360", "2560", "1280@2x", "kit 360", "kit 1280", "kit 1280@2x"],
 ];
 
 /** The project every part needs first: it sets the part's own server up and seeds it. */
