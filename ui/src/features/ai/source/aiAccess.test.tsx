@@ -113,6 +113,47 @@ describe("AI access of a data source", () => {
     expect(within(part).queryByText("This source sends requests outward.")).toBeNull();
   });
 
+  it("says for a Jira source what an excluded project leaves", async () => {
+    const hint = /In Jira, “project” leaves board names and issue keys/;
+    const jira = "ds-jira";
+    await openAdmin(`/data-sources/${jira}`, {
+      setupServer: (s) => {
+        s.areas.aiAdmin.status = USABLE;
+        s.areas.aiAdmin.access[jira] = { readable: true, excludedFields: ["project"] };
+        s.areas.datasources.pluginKinds.push({
+          kind: "jira",
+          name: "Jira",
+          shapes: ["frame"],
+          hintKey: "datasources.kinds.jira.hint",
+          settings: [],
+        });
+        s.areas.datasources.datasources.push({
+          id: jira,
+          name: "Jira",
+          kind: "jira",
+          settings: {},
+          secrets: {},
+          createdAt: 1,
+          updatedAt: 1,
+        });
+      },
+    });
+    const part = await aiPart();
+    const field = within(part).getByRole("textbox", { name: "Excluded fields" });
+    const text = within(part).getByText(hint);
+    expect(field.getAttribute("aria-describedby")?.split(" ")).toContain(text.id);
+  });
+
+  it("has no such hint for other sources", async () => {
+    await openAdmin(`/data-sources/${PG_ID}`, {
+      setupServer: (s) => {
+        s.areas.aiAdmin.status = USABLE;
+        s.areas.aiAdmin.access[PG_ID] = { readable: true, excludedFields: [] };
+      },
+    });
+    expect(within(await aiPart()).queryByText(/In Jira/)).toBeNull();
+  });
+
   it("shows the server's reason at the field when it refuses the list", async () => {
     const { user } = await openAdmin(`/data-sources/${PG_ID}`, {
       setupServer: (s) => {

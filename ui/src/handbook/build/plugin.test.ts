@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -47,6 +47,26 @@ describe("the handbook's content", () => {
         expect(new Set(ids).size, version.file).toBe(ids.length);
       }
     }
+  });
+
+  it("starts no line of a paragraph like a list", () => {
+    // Markdown reads a line that starts with "31. " as a list: a date or a number that ends a
+    // sentence, wrapped to the start of a line, tears the paragraph in two.
+    const torn: string[] = [];
+    for (const page of HANDBOOK_PAGES) {
+      for (const file of [page.en, page.de]) {
+        if (file === undefined) continue;
+        let fenced = false;
+        let before = "";
+        for (const [index, line] of readFileSync(join(DOCS, file), "utf8").split("\n").entries()) {
+          if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+          const inText = /^\S/.test(before) && !/^(#|\||>|<|```|~~~|[-+*] |\d+[.)] )/.test(before);
+          if (!fenced && inText && /^\d+[.)] /.test(line)) torn.push(`docs/${file}:${index + 1}`);
+          before = line;
+        }
+      }
+    }
+    expect(torn).toEqual([]);
   });
 
   it("ships only the pictures the pages show", () => {

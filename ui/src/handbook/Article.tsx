@@ -380,15 +380,16 @@ export function Blocks({
             <Blocks blocks={block.children} context={context} />
           </Callout>
         );
-      // The roles are spelled out: on a phone a two-column table stacks (its display changes), and
+      // The roles are spelled out: on a phone a table stacks (its display changes), and
       // some browsers then drop the implicit table semantics (stackTable.ts).
-      case "table":
+      case "table": {
+        const columns = block.head.map((cell) => plainText(cell));
         return (
           <section
             key={key}
             className="hb-table"
             aria-label={t("handbook.table", {
-              columns: block.head.map((cell) => plainText(cell)).join(", "),
+              columns: columns.join(", "),
             })}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table scrolls in its frame
             tabIndex={0}
@@ -409,8 +410,12 @@ export function Blocks({
                   // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
                   <tr key={r} {...STACK_ROLES.row}>
                     {block.head.map((_, c) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                      <td key={c} {...STACK_ROLES.cell}>
+                      <td
+                        // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
+                        key={c}
+                        {...STACK_ROLES.cell}
+                        data-label={c === 0 ? undefined : columns[c]}
+                      >
                         <InlineNodes nodes={row[c] ?? []} context={context} />
                       </td>
                     ))}
@@ -420,6 +425,7 @@ export function Blocks({
             </table>
           </section>
         );
+      }
       case "image":
         return <Figure key={key} src={block.src} alt={block.alt} context={context} />;
       case "rule":

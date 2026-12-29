@@ -553,7 +553,9 @@ as well, with the reason `ai.error_details_left_out`.
 A schema keeps the names of excluded fields and loses their values, wherever it lists some
 (`get_schema`, explain and draft, and the schemas of stored chats when they are read): label and tag
 values, the services and operations of a trace source, metric, item and key names where the field
-that holds them is excluded, and column types that spell out their values. Of a plugin's schema only
+that holds them is excluded, and column types and index expressions that spell out their values.
+`rootService` and `rootOperation` count like `service` and `operation`. The paths below an excluded
+object are left out, since its keys can be data. Of a plugin's schema only
 the members of the known forms go on.
 
 The record of a call (`toolResult`, and in the stored answer) holds only what went to the

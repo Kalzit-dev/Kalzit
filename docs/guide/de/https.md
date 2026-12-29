@@ -27,8 +27,8 @@ von beiden: Der Proxy hält das Zertifikat.
 
 Kalzit schließt eine Verbindung ohne laufende Anfrage nach 75 Sekunden. Ein Proxy, der
 Verbindungen zu Kalzit zur Wiederverwendung offen hält, sollte ungenutzte früher schließen, sonst
-schickt er womöglich eine Anfrage in eine Verbindung, die Kalzit gerade schließt, und antwortet mit
-502. Der Standard von nginx (`keepalive_timeout 60s` in einem `upstream`-Block) passt; bei Caddy,
+schickt er womöglich eine Anfrage in eine Verbindung, die Kalzit gerade schließt, und antwortet
+mit 502. Der Standard von nginx (`keepalive_timeout 60s` in einem `upstream`-Block) passt; bei Caddy,
 Traefik und anderen setze das Idle- oder Keep-Alive-Timeout zum Upstream unter 75 Sekunden
 (Beispiele unter [Reverse Proxy](reverse-proxy.md)). Trage die
 Adresse des Proxys in `security.trusted_proxies` ein: Dann gilt für ihn nicht das Limit von 256

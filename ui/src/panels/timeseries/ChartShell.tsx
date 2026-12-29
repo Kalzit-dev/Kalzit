@@ -99,6 +99,8 @@ interface ChartShellProps {
   tooltip: TooltipOptions | TooltipMode;
   format: (index: number, value: number) => string;
   note?: string | undefined;
+  /** The drawing is still on its way: the plot area is empty and says so to screen readers. */
+  busy?: boolean;
   boxRef: RefObject<HTMLDivElement | null>;
   plot: PlotArea;
   /** The time at a horizontal position in the box. */
@@ -158,6 +160,7 @@ export function ChartShell({
   tooltip: tooltipOptions,
   format,
   note,
+  busy = false,
   boxRef,
   plot,
   timeAt,
@@ -355,6 +358,7 @@ export function ChartShell({
           tabIndex={0}
           role="group"
           aria-label={title}
+          aria-busy={busy || undefined}
           aria-describedby={onAdd === undefined ? hintId : `${hintId} ${annotateHintId}`}
           onKeyDown={onKeyDown}
           onClick={(event) => {
@@ -399,7 +403,7 @@ export function ChartShell({
             </span>
           )}
           <span className="visually-hidden" role="status">
-            {spoken}
+            {busy && spoken === "" ? t("common.loading") : spoken}
           </span>
           {children(shownX)}
           {annotations === null ? null : (
