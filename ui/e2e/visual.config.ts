@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { baselineDir } from "./visual/baselines";
 import { KIT_WIDTHS, kitProject } from "./visual/kitGallery";
+import { projectsOf } from "./visual/parts";
 import { VISUAL_NOW } from "./visual/stage";
 import { COMPARISON, screensAt, screensNotAt, WIDTHS } from "./visual/variants";
 
@@ -67,51 +68,55 @@ export default defineConfig({
     },
     trace: "retain-on-failure",
   },
-  projects: [
-    {
-      name: "setup",
-      testMatch: /setup\.visual\.ts$/,
-      use: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
-    },
-    ...WIDTHS.map((width) => ({
-      name: width.name,
-      dependencies: ["setup"],
-      testMatch: /screens\.visual\.ts$/,
-      grep: screensAt(width),
-      grepInvert: screensNotAt(width),
-      use: {
-        viewport: { width: width.width, height: width.height },
-        deviceScaleFactor: width.scale,
-        isMobile: width.phone === true,
-        hasTouch: width.phone === true,
+  // All of them, or those of one part (KALZIT_VISUAL_PART, visual/parts.ts).
+  projects: projectsOf(
+    [
+      {
+        name: "setup",
+        testMatch: /setup\.visual\.ts$/,
+        use: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
       },
-      expect: {
-        timeout: 15_000,
-        toMatchSnapshot: COMPARISON,
-        toHaveScreenshot: {
-          ...SCREENSHOT,
-          scale: width.scale === 2 ? ("device" as const) : ("css" as const),
+      ...WIDTHS.map((width) => ({
+        name: width.name,
+        dependencies: ["setup"],
+        testMatch: /screens\.visual\.ts$/,
+        grep: screensAt(width),
+        grepInvert: screensNotAt(width),
+        use: {
+          viewport: { width: width.width, height: width.height },
+          deviceScaleFactor: width.scale,
+          isMobile: width.phone === true,
+          hasTouch: width.phone === true,
         },
-      },
-    })),
-    // The kit gallery (visual/kitGallery.ts): three widths, the project name says which.
-    ...KIT_WIDTHS.map((width) => ({
-      name: kitProject(width),
-      dependencies: ["setup"],
-      testMatch: /kitGallery\.visual\.ts$/,
-      use: {
-        viewport: { width: width.width, height: width.height },
-        deviceScaleFactor: width.scale,
-        isMobile: false,
-      },
-      expect: {
-        timeout: 15_000,
-        toMatchSnapshot: COMPARISON,
-        toHaveScreenshot: {
-          ...SCREENSHOT,
-          scale: width.scale === 2 ? ("device" as const) : ("css" as const),
+        expect: {
+          timeout: 15_000,
+          toMatchSnapshot: COMPARISON,
+          toHaveScreenshot: {
+            ...SCREENSHOT,
+            scale: width.scale === 2 ? ("device" as const) : ("css" as const),
+          },
         },
-      },
-    })),
-  ],
+      })),
+      // The kit gallery (visual/kitGallery.ts): three widths, the project name says which.
+      ...KIT_WIDTHS.map((width) => ({
+        name: kitProject(width),
+        dependencies: ["setup"],
+        testMatch: /kitGallery\.visual\.ts$/,
+        use: {
+          viewport: { width: width.width, height: width.height },
+          deviceScaleFactor: width.scale,
+          isMobile: false,
+        },
+        expect: {
+          timeout: 15_000,
+          toMatchSnapshot: COMPARISON,
+          toHaveScreenshot: {
+            ...SCREENSHOT,
+            scale: width.scale === 2 ? ("device" as const) : ("css" as const),
+          },
+        },
+      })),
+    ],
+    process.env.KALZIT_VISUAL_PART,
+  ),
 });
