@@ -496,6 +496,47 @@ for (const size of WIDTHS) {
   });
 }
 
+/** Folders at the top level, more than a side column shows without pushing down what follows. */
+const FOLDERS = Array.from({ length: 12 }, (_, index) => ({
+  id: `steady-${index}`,
+  parentId: null,
+  name: `Bereich ${index + 1}`,
+  restricted: false,
+  ownerTeam: null,
+  teamSpace: false,
+  version: 1,
+  deletedAt: null,
+}));
+
+for (const display of ["list", "tiles"] as const) {
+  for (const width of [360, 768, 1280, 1920]) {
+    test(`dashboards as ${display} at ${width} px: nothing moves when the folders come last`, async ({
+      pageAs,
+    }) => {
+      const page = await pageAs(OWNER.email, OWNER.password, { viewport: { width, height: 1024 } });
+      const me = (await (await owner.context.get("/api/me")).json()) as { id: string };
+      const stored = { key: `kalzit.dashboardsDisplay.${me.id}`, value: display };
+      await page.addInitScript((one) => window.localStorage.setItem(one.key, one.value), stored);
+      let answered = false;
+      await page.route(/\/folders(\?|$)/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 6 * STEP_MS));
+        await route.fulfill({ json: { items: FOLDERS, nextCursor: null } });
+        answered = true;
+      });
+      await page.goto("/dashboards");
+      const item = display === "list" ? ".dashboard-row" : ".dashboard-tile";
+      await expect(page.locator(item).first()).toBeVisible();
+      await expect.poll(() => answered).toBe(true);
+      if (width >= 768) {
+        await expect(page.getByRole("treeitem", { name: "Bereich 12" })).toBeVisible();
+      }
+      const load = await movedOn(page);
+      test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
+      expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
+    });
+  }
+}
+
 for (const size of WIDTHS) {
   test(`a handbook page at ${size.width} px: nothing moves while its text and pictures arrive`, async ({
     pageAs,

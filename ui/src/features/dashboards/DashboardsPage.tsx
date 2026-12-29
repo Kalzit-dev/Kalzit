@@ -27,12 +27,15 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { TextField } from "../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { readPreference, writePreference } from "../../lib/storage";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useWaitAtMost } from "../../lib/useWaitAtMost";
 import { useChooseTeam, useTeamContext } from "../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { Held } from "../../shell/Held";
 import { HOME_KEY, setStarred } from "../../shell/homeApi";
 import { relativeTime } from "../../shell/startData";
 import { usePhone } from "../../styles/breakpoints";
@@ -151,6 +154,13 @@ function DashboardBrowser({
     queryFn: ({ signal }) => fetchDashboardCounts(orgId, teams.scope, signal),
     enabled: teams.settled,
   });
+  // The folders stand above the list where there is little room, and the tags set the width of
+  // the row above it: both show together with the list, once they are known. A part that fails
+  // holds nothing back, a slow one only for a moment, and what shows never leaves again (another
+  // team reads the folders anew).
+  const waiting = useWaitAtMost(!teams.settled || [folders, counts].some(awaitsFirstAnswer));
+  const [placed, setPlaced] = useState(!waiting);
+  if (!waiting && !placed) setPlaced(true);
   const [creating, setCreating] = useState<"dashboard" | "folder" | "import" | "space" | null>(
     null,
   );
@@ -403,168 +413,177 @@ function DashboardBrowser({
                 undefined,
               )}
             </nav>
-            <hr className="dashboards-side__separator" />
-            {folders.isError ? (
-              <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
-            ) : (
-              <FolderTree
-                folders={allFolders}
-                selected={folderId}
-                onSelect={select}
-                storageKey={`kalzit.folderTree.${userId}`}
-                activeTeam={teams.scope}
-                showAll={false}
-                counts={
-                  counts.data === undefined
-                    ? undefined
-                    : { all: counts.data.total, folders: counts.data.folders }
-                }
-              />
-            )}
-            {mayCreateSpace ? (
-              <button
-                type="button"
-                className="dashboards-side__entry dashboards-side__action"
-                onClick={() => setCreating("space")}
-              >
-                <Icon name="members" />
-                {t("dashboards.team.newSpace")}
-              </button>
-            ) : null}
-            {permissions.has("folders:write") ? (
-              <button
-                type="button"
-                className="dashboards-side__entry dashboards-side__action"
-                onClick={() => setCreating("folder")}
-              >
-                <Icon name="plus" />
-                {t("dashboards.folders.new")}
-              </button>
-            ) : null}
-            <hr className="dashboards-side__separator" />
-            <nav className="dashboards-side__group" aria-label={t("dashboards.more.label")}>
-              <Link to="/dashboards/playlists" className="dashboards-side__entry">
-                <Icon name="screen" />
-                {t("playlists.title")}
-              </Link>
-              <Link to="/dashboards/library" className="dashboards-side__entry">
-                <Icon name="library" />
-                {t("libraryPanels.title")}
-              </Link>
-              {permissions.has("dashboards:delete") ? (
-                <Link to="/dashboards/trash" className="dashboards-side__entry">
-                  <Icon name="trash" />
-                  {t("dashboards.trash.link")}
-                </Link>
+            <Held until={placed}>
+              <hr className="dashboards-side__separator" />
+              {folders.isError ? (
+                <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
+              ) : (
+                <FolderTree
+                  folders={allFolders}
+                  selected={folderId}
+                  onSelect={select}
+                  storageKey={`kalzit.folderTree.${userId}`}
+                  activeTeam={teams.scope}
+                  showAll={false}
+                  counts={
+                    counts.data === undefined
+                      ? undefined
+                      : { all: counts.data.total, folders: counts.data.folders }
+                  }
+                />
+              )}
+              {mayCreateSpace ? (
+                <button
+                  type="button"
+                  className="dashboards-side__entry dashboards-side__action"
+                  onClick={() => setCreating("space")}
+                >
+                  <Icon name="members" />
+                  {t("dashboards.team.newSpace")}
+                </button>
               ) : null}
-            </nav>
+              {permissions.has("folders:write") ? (
+                <button
+                  type="button"
+                  className="dashboards-side__entry dashboards-side__action"
+                  onClick={() => setCreating("folder")}
+                >
+                  <Icon name="plus" />
+                  {t("dashboards.folders.new")}
+                </button>
+              ) : null}
+              <hr className="dashboards-side__separator" />
+              <nav className="dashboards-side__group" aria-label={t("dashboards.more.label")}>
+                <Link to="/dashboards/playlists" className="dashboards-side__entry">
+                  <Icon name="screen" />
+                  {t("playlists.title")}
+                </Link>
+                <Link to="/dashboards/library" className="dashboards-side__entry">
+                  <Icon name="library" />
+                  {t("libraryPanels.title")}
+                </Link>
+                {permissions.has("dashboards:delete") ? (
+                  <Link to="/dashboards/trash" className="dashboards-side__entry">
+                    <Icon name="trash" />
+                    {t("dashboards.trash.link")}
+                  </Link>
+                ) : null}
+              </nav>
+            </Held>
           </aside>
         )}
-        <section className="browser__main" aria-labelledby={`${searchId}-title`}>
-          {folder === undefined ? (
-            <Breadcrumbs crumbs={[{ label: t("dashboards.title") }]} />
-          ) : (
-            <Breadcrumbs
-              crumbs={[
-                {
-                  label: t("dashboards.folders.all"),
-                  link: { to: "/dashboards", search: {} },
-                },
-                ...folderTrail(allFolders, folder.id).map((step) => ({
-                  label: step.name,
-                  link: { to: "/dashboards" as const, search: { folder: step.id } },
-                })),
-              ]}
+        {placed ? null : <p className="loading">{t("common.loading")}</p>}
+        <Held until={placed}>
+          <section className="browser__main" aria-labelledby={`${searchId}-title`}>
+            {folder === undefined ? (
+              <Breadcrumbs crumbs={[{ label: t("dashboards.title") }]} />
+            ) : (
+              <Breadcrumbs
+                crumbs={[
+                  {
+                    label: t("dashboards.folders.all"),
+                    link: { to: "/dashboards", search: {} },
+                  },
+                  ...folderTrail(allFolders, folder.id).map((step) => ({
+                    label: step.name,
+                    link: { to: "/dashboards" as const, search: { folder: step.id } },
+                  })),
+                ]}
+              />
+            )}
+            {phone ? (
+              // One row on a phone (phone audit D5): the side column's places as a select, the
+              // filters behind one button, what acts on folders in "…"; then the list.
+              <>
+                <ListToolbar className="dashboards-phone-bar">
+                  <PlaceSelect
+                    folders={allFolders}
+                    folderId={folderId}
+                    view={view}
+                    counts={counts.data}
+                    activeTeam={teams.scope}
+                    mayOpenTrash={permissions.has("dashboards:delete")}
+                    onFolder={(id) => void select(id)}
+                    onView={(next) =>
+                      void navigate({
+                        search: (prev) => ({ ...prev, folder: undefined, view: next }),
+                        replace: true,
+                      })
+                    }
+                    onPage={(to) => void router.navigate({ to })}
+                  />
+                  <FilterSheet
+                    count={(search.q === undefined ? 0 : 1) + (chosenTag === undefined ? 0 : 1)}
+                    onReset={clearFilters}
+                  >
+                    {listControls}
+                  </FilterSheet>
+                  {folderActions ??
+                    (createEntries.length === 0 ? null : (
+                      <ToolbarMenu
+                        label={t("dashboards.folders.menu")}
+                        icon="more"
+                        framed
+                        entries={createEntries}
+                      />
+                    ))}
+                </ListToolbar>
+                {folders.isError ? <FormAlert>{errorMessage(t, folders.error)}</FormAlert> : null}
+              </>
+            ) : null}
+            <div className="browser__header">
+              {/* On a phone the select names a view; a folder's name stands here in full, with its
+                  team and whether it is restricted. */}
+              <h2
+                className={phone && folder === undefined ? "visually-hidden" : "section-title"}
+                id={`${searchId}-title`}
+              >
+                {where}
+                {folder?.ownerTeam ? (
+                  <span className="browser__restricted">
+                    <Icon name="members" />
+                    {t(folder.teamSpace ? "dashboards.team.spaceOf" : "dashboards.team.ownedBy", {
+                      team: folder.ownerTeam.name,
+                    })}
+                  </span>
+                ) : null}
+                {folder !== undefined &&
+                isRestricted(allFolders, folder.id) &&
+                !folder.teamSpace ? (
+                  <span className="browser__restricted">
+                    <Icon name="lock" />
+                    {t("dashboards.folders.restricted")}
+                  </span>
+                ) : null}
+              </h2>
+              {/* In the header, so its empty live region adds no second gap above the toolbar. */}
+              <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
+            </div>
+            {phone ? null : folderActions}
+            {phone ? null : (
+              <ListToolbar className="dashboards-toolbar">{listControls}</ListToolbar>
+            )}
+            <DashboardList
+              orgId={orgId}
+              meId={userId}
+              filter={{
+                folderId,
+                q: search.q,
+                tag: search.tag,
+                starred: view === "starred",
+                opened: view === "recent",
+                sort,
+              }}
+              view={view}
+              display={display}
+              folders={allFolders}
+              team={teams.scope}
+              enabled={teams.settled}
+              onClearFilters={clearFilters}
+              onCreate={canWrite ? () => setCreating("dashboard") : undefined}
             />
-          )}
-          {phone ? (
-            // One row on a phone (phone audit D5): the side column's places as a select, the
-            // filters behind one button, what acts on folders in "…"; then the list.
-            <>
-              <ListToolbar className="dashboards-phone-bar">
-                <PlaceSelect
-                  folders={allFolders}
-                  folderId={folderId}
-                  view={view}
-                  counts={counts.data}
-                  activeTeam={teams.scope}
-                  mayOpenTrash={permissions.has("dashboards:delete")}
-                  onFolder={(id) => void select(id)}
-                  onView={(next) =>
-                    void navigate({
-                      search: (prev) => ({ ...prev, folder: undefined, view: next }),
-                      replace: true,
-                    })
-                  }
-                  onPage={(to) => void router.navigate({ to })}
-                />
-                <FilterSheet
-                  count={(search.q === undefined ? 0 : 1) + (chosenTag === undefined ? 0 : 1)}
-                  onReset={clearFilters}
-                >
-                  {listControls}
-                </FilterSheet>
-                {folderActions ??
-                  (createEntries.length === 0 ? null : (
-                    <ToolbarMenu
-                      label={t("dashboards.folders.menu")}
-                      icon="more"
-                      framed
-                      entries={createEntries}
-                    />
-                  ))}
-              </ListToolbar>
-              {folders.isError ? <FormAlert>{errorMessage(t, folders.error)}</FormAlert> : null}
-            </>
-          ) : null}
-          <div className="browser__header">
-            {/* On a phone the select names a view; a folder's name stands here in full, with its
-                team and whether it is restricted. */}
-            <h2
-              className={phone && folder === undefined ? "visually-hidden" : "section-title"}
-              id={`${searchId}-title`}
-            >
-              {where}
-              {folder?.ownerTeam ? (
-                <span className="browser__restricted">
-                  <Icon name="members" />
-                  {t(folder.teamSpace ? "dashboards.team.spaceOf" : "dashboards.team.ownedBy", {
-                    team: folder.ownerTeam.name,
-                  })}
-                </span>
-              ) : null}
-              {folder !== undefined && isRestricted(allFolders, folder.id) && !folder.teamSpace ? (
-                <span className="browser__restricted">
-                  <Icon name="lock" />
-                  {t("dashboards.folders.restricted")}
-                </span>
-              ) : null}
-            </h2>
-            {/* In the header, so its empty live region adds no second gap above the toolbar. */}
-            <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
-          </div>
-          {phone ? null : folderActions}
-          {phone ? null : <ListToolbar className="dashboards-toolbar">{listControls}</ListToolbar>}
-          <DashboardList
-            orgId={orgId}
-            meId={userId}
-            filter={{
-              folderId,
-              q: search.q,
-              tag: search.tag,
-              starred: view === "starred",
-              opened: view === "recent",
-              sort,
-            }}
-            view={view}
-            display={display}
-            folders={allFolders}
-            team={teams.scope}
-            enabled={teams.settled}
-            onClearFilters={clearFilters}
-            onCreate={canWrite ? () => setCreating("dashboard") : undefined}
-          />
-        </section>
+          </section>
+        </Held>
         {creating === "dashboard" ? (
           <NewDashboardDialog
             orgId={orgId}

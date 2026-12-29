@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
+import { holdBack } from "../../test/holdBack";
 import { renderApp } from "../../test/renderApp";
 import { openOptions, optionLabels, pickOption, waitForOption } from "../../test/select";
 import { fakeProvisioned } from "../provisioning/test/fakeProvisioning";
@@ -415,6 +416,40 @@ describe("the dashboards page", () => {
  * On a phone (phone audit of 18 Dec 2026, D5): the side column is one select, search and filters
  * stand behind a Filter button with their count, and what acts on folders is in "…".
  */
+describe("the dashboards page while its folders load", () => {
+  const FOLDERS = /\/folders(\?|$)/;
+  const list = () => screen.queryByRole("table");
+
+  it("shows the list with the folders, not before; the views stand there at once", async () => {
+    setup();
+    const folders = holdBack(FOLDERS);
+    renderApp("/dashboards");
+    expect(await screen.findByRole("link", { name: /^Favorites/ })).toBeTruthy();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(list()).toBeNull();
+    folders.answer();
+    expect(await screen.findByRole("table")).toBeTruthy();
+    expect(screen.getByRole("treeitem", { name: /^Sales/ })).toBeTruthy();
+  });
+
+  it("shows the list when the folders cannot be read", async () => {
+    setup();
+    const folders = holdBack(FOLDERS);
+    renderApp("/dashboards");
+    await screen.findByRole("link", { name: /^Favorites/ });
+    folders.answer(500);
+    expect(await screen.findByRole("table")).toBeTruthy();
+  });
+
+  it("shows the list after a moment when the folders do not answer", async () => {
+    setup();
+    holdBack(FOLDERS);
+    renderApp("/dashboards");
+    expect(await screen.findByRole("table", {}, { timeout: 4_000 })).toBeTruthy();
+    expect(screen.queryByRole("treeitem")).toBeNull();
+  });
+});
+
 describe("the dashboards page on a phone", () => {
   const place = () => screen.getByRole("combobox", { name: "Folder or view" });
 
