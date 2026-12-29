@@ -268,10 +268,11 @@
    * No column is narrower than its words: the headings and the kind are single words, a name or a
    * source has room for the long words people use. With less room for the list the cells stand
    * closer, then "Open", the owner's initials and the source's mark give way: the name opens the
-   * analysis as well. Only a list narrower still (a tablet with the sidebar open) breaks words.
+   * analysis as well. A list narrower still (a tablet with the sidebar open) shows its rows as
+   * cards, as on phones (.data-table--stack, shared.css), with "Open" and all the rest.
    */
   @media (width >= 48rem) {
-    @container analyses-layout (width >= 36rem) {
+    @container analyses-layout (width >= 40rem) {
       .data-table.analysis-table th {
         hyphens: manual;
       }
@@ -289,14 +290,14 @@
       }
     }
 
-    @container analyses-layout (width < 48rem) {
+    @container analyses-layout (40rem <= width < 48rem) {
       .data-table.analysis-table th,
       .data-table.analysis-table td {
         padding-inline: var(--space-2);
       }
     }
 
-    @container analyses-layout (width < 44rem) {
+    @container analyses-layout (40rem <= width < 44rem) {
       .analysis-table .analysis-row__owner {
         white-space: normal;
       }
@@ -305,6 +306,78 @@
       .analysis-table .analysis-row__mark,
       .analysis-table__open {
         display: none;
+      }
+    }
+
+    @container analyses-layout (width < 40rem) {
+      .analysis-table,
+      .analysis-table tbody {
+        display: block;
+      }
+
+      .analysis-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .analysis-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+        padding: var(--space-2) var(--space-3);
+        border-block-end: var(--border-width) solid var(--border);
+      }
+
+      .analysis-table tbody tr:last-child {
+        border-block-end: 0;
+      }
+
+      .analysis-table tbody tr:hover {
+        background: var(--bg-hover);
+      }
+
+      /* Over the cells of .data-table (shared.css) whatever the sheet order: the table is both. */
+      .data-table.analysis-table td {
+        height: auto;
+        padding: 0;
+        border-block-end: 0;
+        overflow-wrap: break-word;
+      }
+
+      .data-table.analysis-table td[data-label] {
+        padding-inline-start: var(--space-stack-label);
+      }
+
+      .analysis-table td[data-label]::before {
+        content: attr(data-label) / "";
+        float: inline-start;
+        min-width: var(--size-label);
+        max-width: 50%;
+        margin-inline: calc(-1 * var(--space-stack-label)) var(--space-2);
+        color: var(--text-muted);
+        font-size: var(--font-size-xs);
+        line-height: calc(var(--font-size-sm) * var(--line-height));
+      }
+
+      .data-table.analysis-table .data-table__actions {
+        white-space: normal;
+        text-align: start;
+      }
+    }
+
+    /*
+     * Without "Open" the name is the only way in to see: where nothing hovers, it always looks
+     * like a link.
+     */
+    @media (hover: none) {
+      @container analyses-layout (40rem <= width < 44rem) {
+        .analysis-table a.analysis-row__name {
+          text-decoration: underline;
+        }
       }
     }
   }
