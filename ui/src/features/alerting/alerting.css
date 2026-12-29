@@ -378,7 +378,7 @@
 
   .alert-editor__side {
     position: sticky;
-    top: var(--space-4);
+    top: calc(var(--top-bar-height, 0px) + var(--space-4));
   }
 
   .alert-head-fields {

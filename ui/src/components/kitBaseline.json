@@ -154,7 +154,7 @@
   "features/settings/SettingsLayout.tsx": 1,
   "features/settings/TransferSection.tsx": 4,
   "features/sharing/PublicPages.tsx": 3,
-  "features/sharing/ShareDialog.tsx": 3,
+  "features/sharing/ShareDialog.tsx": 2,
   "features/sharing/ShareDialogs.tsx": 5,
   "features/sharing/SharesList.tsx": 1,
   "features/usage/UsagePage.tsx": 4,
