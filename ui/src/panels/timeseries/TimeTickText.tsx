@@ -1,4 +1,5 @@
 import type { TimeLabel } from "./timeLabels";
+import "../panels.css";
 
 /** From one line of a label to the next, in em: as the canvas chart sets its lines. */
 const LINE = 1.5;

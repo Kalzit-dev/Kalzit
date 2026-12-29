@@ -5,7 +5,7 @@ import { expect, signInOwner, test } from "./support/test";
 /**
  * A time axis says which day a time belongs to: over midnight the first label and the first label
  * of each new day name it, on the canvas chart as on the SVG ones, on a phone and on a wide
- * monitor. Within one day there are only times. The run's browser is English (US) and on UTC.
+ * monitor. Within one day there are only times.
  */
 const OVER_MIDNIGHT = "from=2026-11-10T18:00:00.000Z&to=2026-11-12T06:00:00.000Z";
 const ONE_DAY = "from=2026-11-10T08:00:00.000Z&to=2026-11-10T20:00:00.000Z";
@@ -83,6 +83,22 @@ async function recordCanvasTexts(page: Page): Promise<void> {
   });
 }
 
+/** The owner's own format and time zone, whatever a spec beside this one sets for the organization. */
+async function americanDates(page: Page): Promise<void> {
+  await page.route(/\/api\/me\/preferences$/, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    const response = await route.fetch();
+    const preferences = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({
+      response,
+      json: { ...preferences, regionalFormat: "en-US", timeZone: "UTC" },
+    });
+  });
+}
+
 const TIME = /^\d{1,2}:\d{2}\s[AP]M$/;
 const DATE = /^\d{2}\/\d{2}$/;
 const isTimeLabel = ({ text }: Label) => TIME.test(text) || DATE.test(text);
@@ -146,6 +162,7 @@ for (const width of [2560, 360]) {
   test(`the days stand on every time axis over midnight at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1440 });
     await recordCanvasTexts(page);
+    await americanDates(page);
     await signInOwner(page);
     await page.goto(`/dashboards/${dashboardId}?${OVER_MIDNIGHT}`);
     for (const id of ["timeseries", "heatmap", "state-timeline"]) {
@@ -172,6 +189,7 @@ for (const width of [2560, 360]) {
 test("within one day a wide time axis has only times", async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1440 });
   await recordCanvasTexts(page);
+  await americanDates(page);
   await signInOwner(page);
   await page.goto(`/dashboards/${dashboardId}?${ONE_DAY}`);
   for (const id of ["timeseries", "heatmap", "state-timeline"]) {
