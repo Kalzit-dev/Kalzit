@@ -65,9 +65,19 @@ const WRITTEN_AT_START: &[&str] = &[
     "dashboard_import_reports.file_uid_known",
 ];
 
-/// Fields of answers that move with every sign-in or visit, the same in `upgrades/make.mjs`.
-const MOVES: &[&str] =
-    &["lastSignInAt", "lastSeenAt", "lastUsedAt", "lastUsedAddress", "lastActiveAt", "lastViewedAt", "views", "now"];
+/// Fields of answers that move with every sign-in, visit or query (`latency`: the measured times
+/// of the last 24 hours), the same in `upgrades/make.mjs`.
+const MOVES: &[&str] = &[
+    "lastSignInAt",
+    "lastSeenAt",
+    "lastUsedAt",
+    "lastUsedAddress",
+    "lastActiveAt",
+    "lastViewedAt",
+    "views",
+    "now",
+    "latency",
+];
 
 /// The new values the migrations work out from old ones.
 fn check_derived(state: &State, now: &Tables) {
