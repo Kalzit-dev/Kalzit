@@ -220,8 +220,17 @@ const TIME_STEPS = [
   6 * HOUR,
   12 * HOUR,
   DAY,
+  // About twice the one before: a step far longer than the last could pass over a whole range,
+  // and a narrow chart then had no label at all.
+  2 * DAY,
+  4 * DAY,
   7 * DAY,
+  14 * DAY,
+  21 * DAY,
   30 * DAY,
+  60 * DAY,
+  90 * DAY,
+  180 * DAY,
   365 * DAY,
 ];
 
