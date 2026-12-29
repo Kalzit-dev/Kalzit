@@ -5,4 +5,6 @@
   "Filter" button that counts the filters set and opens search, tags, sorting and the view from
   below, and a menu with the folder's actions.
 - On phones every dashboard in the list is one even row: the star before the title, the folder and
-  the last change below it, the menu at the end.
+  the last change below it, the menu at the end. Folder and last change always share one line: long
+  names shorten, the time stays whole.
+- "About this dashboard" names the folder with its whole path, and who saved the dashboard last.
