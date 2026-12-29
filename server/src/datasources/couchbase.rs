@@ -416,11 +416,14 @@ impl DataSourcePlugin for Couchbase {
             .unwrap_or_default();
         let mut collections = Vec::new();
         let started = Instant::now();
+        let mut left_out = 0;
         for (n, row) in keyspaces(&rows).into_iter().enumerate() {
             let (b, sc, col) = row;
             let name = format!("{b}.{sc}.{col}");
             let mut sampler = SchemaSampler::default();
-            if n < SAMPLED_COLLECTIONS && started.elapsed() < SAMPLING {
+            if n < SAMPLED_COLLECTIONS && started.elapsed() >= SAMPLING {
+                left_out += 1;
+            } else if n < SAMPLED_COLLECTIONS {
                 let statement = format!(
                     "SELECT RAW d FROM {}.{}.{} AS d LIMIT {SAMPLE_DOCUMENTS}",
                     quoted(&b),
@@ -429,9 +432,21 @@ impl DataSourcePlugin for Couchbase {
                 );
                 let limit = SAMPLE_TIMEOUT.as_millis();
                 let sample = c.statement(&statement, Map::new(), limit, MAX_SMALL_RESPONSE, None);
-                // A collection without an index to scan has no sample, nor has one that takes too long.
-                if let Ok(Ok(docs)) = tokio::time::timeout(SAMPLE_TIMEOUT, sample).await {
-                    docs.iter().for_each(|d| sampler.add(d));
+                let asked = Instant::now();
+                let id = conn.datasource_id();
+                match tokio::time::timeout(SAMPLE_TIMEOUT, sample).await {
+                    Ok(Ok(docs)) => docs.iter().for_each(|d| sampler.add(d)),
+                    // The query service has the same limit and may say so first.
+                    _ if asked.elapsed() >= SAMPLE_TIMEOUT => tracing::warn!(
+                        "data source {id}: no sample of the Couchbase collection {name} within {limit} ms, \
+                         so it is listed without fields"
+                    ),
+                    // The server's own refusal is usual: no index to scan, or no right to read it.
+                    Ok(Err(e)) if e.detail().reason != "couchbase.error" => tracing::warn!(
+                        "data source {id}: no sample of the Couchbase collection {name}, \
+                         so it is listed without fields: {e}"
+                    ),
+                    _ => {}
                 }
             }
             let sampled = sampler.len() as u32;
@@ -474,6 +489,14 @@ impl DataSourcePlugin for Couchbase {
                 fields: sampler.finish(),
                 sampled,
             });
+        }
+        if left_out > 0 {
+            tracing::warn!(
+                "data source {}: {left_out} Couchbase collections are listed without fields, \
+                 because the samples before them took {} seconds",
+                conn.datasource_id(),
+                started.elapsed().as_secs()
+            );
         }
         Ok(SourceSchema::Collections { database: bucket.unwrap_or_default(), collections })
     }

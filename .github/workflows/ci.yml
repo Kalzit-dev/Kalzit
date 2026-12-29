@@ -634,7 +634,7 @@ jobs:
     timeout-minutes: 35
     services:
       arangodb:
-        image: arangodb/arangodb:3.12.4
+        image: arangodb/arangodb:3.12.4@sha256:6d23127d8bec76dce13c4683aab9802dc7a8b4f8451854cae2fe9be8419c0696
         env:
           ARANGO_ROOT_PASSWORD: kalzit-ci-arango
         ports: ["8529:8529"]
@@ -665,7 +665,9 @@ jobs:
       # Zabbix is a server, a web frontend with the API and their database; `Admin` is its first login.
       - name: Start Gremlin Server, Couchbase and Zabbix
         run: |
-          docker run -d --name gremlin -p 8182:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-modern.yaml
+          docker run -d --name gremlin -p 8182:8182 \
+            tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
+            conf/gremlin-server-modern.yaml
           docker create --name gremlin-login -p 8183:8182 \
             tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
             conf/gremlin-server-login.yaml
@@ -678,7 +680,8 @@ jobs:
           YAML
           docker cp login.yaml gremlin-login:/opt/gremlin-server/conf/gremlin-server-login.yaml
           docker start gremlin-login
-          docker run -d --name couchbase -p 8091-8097:8091-8097 couchbase/server:community-7.6.2
+          docker run -d --name couchbase -p 8091-8097:8091-8097 \
+            couchbase/server:community-7.6.2@sha256:9c1dc0fa7d494d708811015ae0770efda929531dfea08761a364ad441a4080fe
           docker network create zabbix
           db=(-e POSTGRES_USER=zabbix -e POSTGRES_PASSWORD=kalzit-ci-zabbix -e POSTGRES_DB=zabbix)
           docker run -d --name zabbix-db --network zabbix "${db[@]}" \
@@ -707,7 +710,9 @@ jobs:
           done
           docker logs --tail 50 gremlin >&2 || true
           docker logs --tail 50 gremlin-login >&2 || true
+          docker logs --tail 50 zabbix-db >&2 || true
           docker logs --tail 50 zabbix-server >&2 || true
+          docker logs --tail 50 zabbix-web >&2 || true
           echo "ArangoDB (${arango:-pending}), Gremlin Server (${gremlin:-pending}, with login ${login:-pending}) or Zabbix (${zabbix:-pending}) did not become ready" >&2
           exit 1
       - name: Set up Couchbase

@@ -13,6 +13,7 @@ use axum::routing::post;
 use zeroize::Zeroizing;
 
 use super::*;
+use crate::datasources::api_tests::LogCapture;
 use crate::datasources::targets::TargetPolicy;
 use crate::datasources::{Limits, OwnDatabase};
 use crate::shapes::TimeRange;
@@ -190,6 +191,9 @@ async fn a_reader_connects_and_the_schema_lists_collections() {
 async fn a_collection_that_does_not_answer_leaves_the_others_their_schema() {
     let (addr, s) = fake(Fake { roles: vec!["query_select"], hangs: true, ..Fake::default() }).await;
     let conn = connection(addr, json!({})).await;
+    let logs = LogCapture::default();
+    let subscriber = tracing_subscriber::fmt().with_writer(logs.clone()).with_ansi(false).finish();
+    let _logs = tracing::subscriber::set_default(subscriber);
     // The API gives the schema 30 seconds.
     let schema = tokio::time::timeout(Duration::from_secs(30), Couchbase.schema(&conn)).await;
     let SourceSchema::Collections { collections, .. } = schema.expect("no schema in time").unwrap() else { panic!() };
@@ -200,6 +204,10 @@ async fn a_collection_that_does_not_answer_leaves_the_others_their_schema() {
         bodies.iter().filter(|b| b["statement"].as_str().unwrap().contains("SELECT RAW d")).collect();
     assert_eq!(samples.len(), 3, "the collections after it are sampled too");
     assert!(samples.iter().all(|b| b["timeout"] == "2000ms"), "{samples:?}");
+    // A collection without fields is not just empty: the log says why.
+    let logs = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    let line = "no sample of the Couchbase collection travel-sample.inventory.airline within 2000 ms";
+    assert!(logs.contains(line), "{logs}");
 }
 
 #[tokio::test]

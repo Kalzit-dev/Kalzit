@@ -177,6 +177,11 @@ impl Endpoint for Server {
         ("health.connected", vec![("engine", Param::Is("Zabbix".into())), ("version", Param::Version)])
     }
 
+    /// Zabbix keeps the newest rows, so its notice has other words.
+    fn cut_code(&self) -> &'static str {
+        "zabbix.newest_rows"
+    }
+
     fn wrong_login(&self) -> Option<WrongLogin> {
         Some(WrongLogin { source: self.with_token(WRONG), forms: vec![WRONG.into()], refusal: "Session terminated" })
     }

@@ -318,6 +318,11 @@ trait Endpoint: Send + Sync {
     /// What "Test connection" answers: the reason and its parameters.
     fn connected(&self) -> (&'static str, Vec<(&'static str, Param)>);
 
+    /// The notice of a table that the row limit cut.
+    fn cut_code(&self) -> &'static str {
+        "frame.row_limit"
+    }
+
     /// A source with a login the server refuses; only for kinds that sign in.
     fn wrong_login(&self) -> Option<WrongLogin> {
         None
