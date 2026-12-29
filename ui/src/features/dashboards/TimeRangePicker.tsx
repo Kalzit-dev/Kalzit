@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
@@ -187,15 +187,25 @@ export interface RangeSteps {
  */
 export function useRangeSteps(value: TextRange, onChange: (range: TextRange) => void): RangeSteps {
   const settings = useTimeSettings();
-  const apply = (next: TextRange | null) => {
-    if (next !== null) {
-      onChange(next);
+  // The ranges asked for that the page does not show yet: a new range shows only with the new
+  // address, and a second quick step starts from where the first one leads, not from `value`.
+  const asked = useRef<TextRange[]>([]);
+  const { from, to } = value;
+  useLayoutEffect(() => {
+    const at = asked.current.findLastIndex((range) => range.from === from && range.to === to);
+    asked.current = at === -1 ? [] : asked.current.slice(at + 1);
+  }, [from, to]);
+  const step = (next: (range: TextRange) => TextRange | null) => {
+    const range = next(asked.current.at(-1) ?? value);
+    if (range !== null) {
+      asked.current.push(range);
+      onChange(range);
     }
   };
   return {
-    back: () => apply(shiftRange(value, -1, Date.now(), settings)),
-    forward: () => apply(shiftRange(value, 1, Date.now(), settings)),
-    zoomOut: () => apply(zoomOutRange(value, Date.now(), settings)),
+    back: () => step((range) => shiftRange(range, -1, Date.now(), settings)),
+    forward: () => step((range) => shiftRange(range, 1, Date.now(), settings)),
+    zoomOut: () => step((range) => zoomOutRange(range, Date.now(), settings)),
   };
 }
 
