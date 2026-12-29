@@ -83,7 +83,8 @@ jobs:
           report="$RUNNER_TEMP/fuzz-report.txt"
           seed=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
           status=0
-          KALZIT_FUZZ_SEED="$seed" cargo test --locked -p kalzit --test api_fuzz -- --nocapture \
+          # Ends before the job does, so what it found until then is still kept.
+          KALZIT_FUZZ_SEED="$seed" timeout 75m cargo test --locked -p kalzit --test api_fuzz -- --nocapture \
             > "$report" 2>&1 || status=$?
           grep -aoE '[0-9]+ requests, [0-9]+ of them with a fault' "$report" || echo "The run did not reach its end."
           if [ "$status" != 0 ]; then
@@ -96,5 +97,5 @@ jobs:
         with:
           name: fuzz-report
           path: ${{ runner.temp }}/fuzz-report.cms
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 30
