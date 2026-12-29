@@ -251,6 +251,7 @@
   "shell.start.changeAny.report.taken_over": "{actor} took over a report",
   "shell.start.changeAny.report.deleted": "{actor} deleted a report",
   "shell.start.changeAny.report.sent_now": "{actor} sent a report now",
+  "shell.start.changeAny.report.test_sent": "{actor} sent a test report",
   "shell.start.changeAny.report.unsubscribed": "{actor} unsubscribed from a report",
   "shell.start.changeAny.public_link.created": "{actor} created a public link to a dashboard",
   "shell.start.changeAny.public_link.expiry_changed": "{actor} changed when a public link expires",

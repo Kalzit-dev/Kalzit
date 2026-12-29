@@ -320,8 +320,19 @@ export function SvgTimeSeriesChart({
   });
   const tickCount = Math.max(2, Math.floor(plotHeight / PX_PER_VALUE_TICK));
   const drawnAxes: DrawnAxis[] = axes.map((plan) => {
-    const values = plan.series.flatMap((index) => drawnYs[index] ?? []);
-    const scale = valueScale(drawableExtent(plan.spec.scale, values), plan.spec, tickCount);
+    // Each series' own ends, then the widest: no list of all values together.
+    const ends = plan.series.flatMap((index) => {
+      const extent = drawableExtent(plan.spec.scale, drawnYs[index] ?? []);
+      return extent === null ? [] : [extent];
+    });
+    const extent =
+      ends.length === 0
+        ? null
+        : {
+            min: Math.min(...ends.map((e) => e.min)),
+            max: Math.max(...ends.map((e) => e.max)),
+          };
+    const scale = valueScale(extent, plan.spec, tickCount);
     return {
       plan,
       scale,
@@ -356,6 +367,21 @@ export function SvgTimeSeriesChart({
   const hatchSpacing = hatched === undefined ? 0 : tokenNumber("--chart-hatch-spacing", 6);
   const mainMin = main?.scale.min ?? 0;
   const mainMax = main?.scale.max ?? 1;
+  // Made here and not where the cursor is drawn: moving the pointer keeps the marks as they are.
+  const marks = styles.map((style, index) => (
+    <SeriesMarks
+      // biome-ignore lint/suspicious/noArrayIndexKey: series keep their order; names can repeat
+      key={index}
+      look={style}
+      xs={xs}
+      ys={drawnYs[index] ?? []}
+      base={stacked.baselines[index] ?? null}
+      scale={{ x: xOf, y: yOf(index) }}
+      left={plotLeft}
+      right={plotLeft + plotWidth}
+      ids={ids}
+    />
+  ));
 
   return (
     <ChartShell
@@ -481,20 +507,7 @@ export function SvgTimeSeriesChart({
             width={plotWidth}
             layer="bands"
           />
-          {styles.map((style, index) => (
-            <SeriesMarks
-              // biome-ignore lint/suspicious/noArrayIndexKey: series keep their order; names can repeat
-              key={index}
-              look={style}
-              xs={xs}
-              ys={drawnYs[index] ?? []}
-              base={stacked.baselines[index] ?? null}
-              scale={{ x: xOf, y: yOf(index) }}
-              left={plotLeft}
-              right={plotLeft + plotWidth}
-              ids={ids}
-            />
-          ))}
+          {marks}
           <ThresholdMarks
             styles={styles}
             scale={mainScale}

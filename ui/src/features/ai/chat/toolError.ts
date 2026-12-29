@@ -41,6 +41,14 @@ export function toolErrorText(t: Translate, error: ChatError | undefined): ToolE
 /** The plain sentence of a cause: a reason, with the variable's name after a comma, or a code. */
 function causeText(t: Translate, { code, params }: ChatError, cause: string): string {
   const reason = cause === code ? undefined : cause.split(",")[0];
+  if (reason?.startsWith("variables.") === true && params?.name !== undefined) {
+    // Which variable it was; what failed takes the place of the source's words.
+    const detail = queryProblem(t, "", { code, params: { detail: "" } }).plain;
+    const named = aiReasonText(t, { reason, params: { ...params, detail } });
+    if (named !== undefined && !/\{\w+\}/.test(named)) {
+      return named;
+    }
+  }
   const facts = { code, ...(reason === undefined ? {} : { reason }) };
   const kind = problemKind(facts);
   const general = kind === "other" || kind === "rejected";

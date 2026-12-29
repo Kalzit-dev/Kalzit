@@ -853,7 +853,7 @@ export function AnalysisList({
             return (
               <tr key={item.id} {...STACK_ROLES.row} {...rowMenu.row(item.id)}>
                 <td {...STACK_ROLES.cell}>
-                  <div className="analysis-row__title">
+                  <div className="analysis-row__title analysis-table__name">
                     {item.mayQuery ? (
                       <Link
                         to="/explore"
@@ -885,7 +885,11 @@ export function AnalysisList({
                     )}
                   </div>
                 </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.kind")}>
+                <td
+                  {...STACK_ROLES.cell}
+                  className="analysis-table__kind"
+                  data-label={t("analyses.column.kind")}
+                >
                   <span className="analysis-row__title">
                     <span className="analysis-row__nowrap">
                       {t(`analyses.kind.${analysisKind(item)}`)}
@@ -908,7 +912,9 @@ export function AnalysisList({
                     </span>
                   ) : (
                     <span className="analysis-row__source">
-                      <KindMark kind={datasource.kind} small />
+                      <span className="analysis-row__mark">
+                        <KindMark kind={datasource.kind} small />
+                      </span>
                       <span className="analysis-row__title">
                         <span>{datasource.name}</span>
                         <span className="analysis-row__detail">
@@ -976,29 +982,31 @@ export function AnalysisList({
                 </td>
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   <span className="analysis-row__actions">
-                    {item.mayQuery ? (
-                      <Link
-                        to="/explore"
-                        search={{ analysis: item.id }}
-                        className="button button--secondary button--small"
-                        aria-label={t("analyses.row.openNamed", { title: item.title })}
-                      >
-                        {t("analyses.row.openShort")}
-                      </Link>
-                    ) : (
-                      // Without the query right: the analysis to look at and run, not to edit.
-                      <Link
-                        to="/explore/saved/$analysisId"
-                        params={{ analysisId: item.id }}
-                        className="button button--secondary button--small"
-                        aria-label={t("analyses.row.openShortNamed", { title: item.title })}
-                        title={t("analyses.row.openReadOnly", {
-                          source: datasource?.name ?? t("analyses.list.sourceHidden"),
-                        })}
-                      >
-                        {t("analyses.row.openShort")}
-                      </Link>
-                    )}
+                    <span className="analysis-table__open">
+                      {item.mayQuery ? (
+                        <Link
+                          to="/explore"
+                          search={{ analysis: item.id }}
+                          className="button button--secondary button--small"
+                          aria-label={t("analyses.row.openNamed", { title: item.title })}
+                        >
+                          {t("analyses.row.openShort")}
+                        </Link>
+                      ) : (
+                        // Without the query right: the analysis to look at and run, not to edit.
+                        <Link
+                          to="/explore/saved/$analysisId"
+                          params={{ analysisId: item.id }}
+                          className="button button--secondary button--small"
+                          aria-label={t("analyses.row.openShortNamed", { title: item.title })}
+                          title={t("analyses.row.openReadOnly", {
+                            source: datasource?.name ?? t("analyses.list.sourceHidden"),
+                          })}
+                        >
+                          {t("analyses.row.openShort")}
+                        </Link>
+                      )}
+                    </span>
                     <ToolbarMenu
                       label={t("analyses.row.actions", { title: item.title })}
                       icon="more"

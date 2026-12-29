@@ -119,6 +119,13 @@ Auf der Seite einer Datenquelle erscheint der Abschnitt **KI**, solange KI einge
   dessen Schritte eines lesen. Werte, die als ID eines Knotens oder einer Kante im Graphen oder als
   `_id` eines Dokuments dienen, werden nicht ersetzt. Daten, die nie einen Anbieter erreichen
   dürfen, gehören in eine Quelle, die geschlossen bleibt.
+- **Ausgenommene Felder im Schema**: Namen von Tabellen und Feldern bleiben stehen. Werte, die ein
+  Schema zu einem ausgenommenen Feld auflistet, fallen weg, zum Beispiel die Werte eines Labels, die
+  Dienste einer Trace-Quelle oder die Auswahl, die ein Spaltentyp ausschreibt; ebenso die Namen
+  unterhalb eines ausgenommenen Objekts, denn sie können selbst Daten sein.
+- Bei einer **Jira**-Quelle nimmt `project` die Projekte heraus, lässt aber die Namen der Boards und
+  die Vorgangsschlüssel stehen, die mit dem Schlüssel des Projekts beginnen (`SHOP-12`). Nimm auch
+  `board`, `key` und `issue` aus, wenn sie nicht mitgehen sollen.
 - Bei Quellen der Art **HTTP JSON** und **Plugin** warnt der Abschnitt, dass die Quelle Anfragen nach
   außen schickt: Dort entscheidet die Abfrage, wohin eine Anfrage geht und was sie trägt, also
   könnte eine von der KI geschriebene Abfrage Daten aus dem Chat nach außen tragen. **Fragen** führt

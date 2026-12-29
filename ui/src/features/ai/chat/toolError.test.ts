@@ -39,6 +39,27 @@ describe("the text of a failed tool call", () => {
     expect(text.startsWith(plain)).toBe(true);
   });
 
+  it.each([
+    [
+      "de",
+      "Die Variable region hat keinen Wert: Für sie gibt es nichts zur Auswahl. ",
+      "Die Auswahl der Variable region konnte nicht gelesen werden: Die Datenquelle hat einen Fehler gemeldet. ",
+    ],
+    [
+      "en",
+      "The variable region has no value: there is nothing to choose from. ",
+      "The options of the variable region could not be read: The data source reported an error. ",
+    ],
+  ] as const)("names the variable that has no value (%s)", (language, none, failed) => {
+    const about = (reason: string, code: string) =>
+      toolErrorText(
+        words(language),
+        without(`${reason}, region`, code, "ai.error_withheld", { name: "region" }),
+      ).text;
+    expect(about("variables.no_options", "validation").startsWith(none)).toBe(true);
+    expect(about("variables.options_failed", "datasource_error").startsWith(failed)).toBe(true);
+  });
+
   it("names a code without a reason once", () => {
     const { text, codes } = toolErrorText(
       words("en"),

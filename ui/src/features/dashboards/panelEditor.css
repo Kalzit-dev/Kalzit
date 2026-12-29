@@ -368,6 +368,13 @@
     cursor: pointer;
   }
 
+  /* As wide as its word, the rest shared: a third of a phone is less than "Abweichungen". */
+  @media (width < 48rem) {
+    .options-pane__view {
+      flex: 1 1 auto;
+    }
+  }
+
   /* The frame around the views clips at its edge: the ring is drawn inside, along its corners. */
   .options-pane__view:focus-visible {
     outline-offset: calc(var(--focus-ring-width) * -1);
