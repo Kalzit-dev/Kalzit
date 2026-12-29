@@ -504,8 +504,11 @@ test("a viewer without variables, TV mode and a panel alone keep their ways", as
     0,
   );
   await menu.getByRole("menuitem", { name: t("dashboardTools.view.tv"), exact: true }).click();
+  // TV mode's own row, not the one that is just going.
+  const exit = page.getByRole("button", { name: t("dashboardTools.view.exit"), exact: true });
+  await expect(exit).toBeVisible();
   await expectOneRow(page);
-  await page.getByRole("button", { name: t("dashboardTools.view.exit"), exact: true }).click();
+  await exit.click();
 
   // With variables too the time range in TV mode is whole; refresh is in the menu.
   await page.goto(`/dashboards/${world.dashboardId}?kiosk=tv`);

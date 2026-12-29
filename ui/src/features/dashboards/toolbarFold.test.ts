@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { foldLevel, observeOnly } from "./toolbarFold";
+import { foldLevel, observedControls } from "./toolbarFold";
 
 // The zone frees 45 px, the words of Refresh, Share and View 190 px.
 const widths = [45, 190];
@@ -29,20 +29,22 @@ describe("the toolbar's fold", () => {
 });
 
 describe("the toolbar's observed controls", () => {
-  it("asks only for the controls that came or went, never again for the others", () => {
+  it("lets a control go at once, asks for a new one later and never again for the others", () => {
     const [bar, refresh, share] = ["div", "button", "button"].map((tag) =>
       document.createElement(tag),
     ) as [HTMLElement, HTMLElement, HTMLElement];
     const observer = { observe: vi.fn(), unobserve: vi.fn() };
-    const observed = new Set<Element>();
-    observeOnly(observer, observed, [bar, refresh]);
+    let row: Element[] = [bar, refresh];
+    const controls = observedControls(observer, () => row);
+    controls.addNew();
     expect(observer.observe.mock.calls).toEqual([[bar], [refresh]]);
     observer.observe.mockClear();
-    observeOnly(observer, observed, [bar, share]);
-    expect(observer.observe.mock.calls).toEqual([[share]]);
+    row = [bar, share];
+    controls.dropGone();
     expect(observer.unobserve.mock.calls).toEqual([[refresh]]);
-    observer.observe.mockClear();
-    observeOnly(observer, observed, [bar, share]);
     expect(observer.observe).not.toHaveBeenCalled();
+    controls.addNew();
+    controls.addNew();
+    expect(observer.observe.mock.calls).toEqual([[share]]);
   });
 });

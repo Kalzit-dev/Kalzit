@@ -3,7 +3,7 @@ import { type RefObject, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useElementSize } from "./useElementSize";
 
-/** Counts the hook's flushSync calls; each one also commits whatever React still has pending. */
+/** Counts the observer's flushSync calls; each one also commits whatever React still has pending. */
 const flushes = vi.hoisted(() => ({ count: 0 }));
 vi.mock("react-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-dom")>();
@@ -109,31 +109,19 @@ describe("useElementSize", () => {
   const scope = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean | undefined };
   const actEnvironment = scope.IS_REACT_ACT_ENVIRONMENT;
   // The module keeps one observer, made on the first measurement in this file.
-  const report: Callback = (entries) => seen.callbacks[0]?.(entries);
-  /** The frames asked for, by hand. */
-  const frames: FrameRequestCallback[] = [];
-  const nextFrame = () => {
-    for (const run of frames.splice(0)) run(0);
-  };
-  /** A report and the frame after it, which renders it. */
-  const deliver: Callback = (entries) => {
-    report(entries);
-    nextFrame();
-  };
+  const deliver: Callback = (entries) => seen.callbacks[0]?.(entries);
 
   beforeEach(() => {
     seen.observed.length = 0;
     seen.unobserved.length = 0;
-    frames.length = 0;
     vi.stubGlobal("ResizeObserver", FakeObserver);
-    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
   });
 
   afterEach(() => {
     scope.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
   });
 
-  it("renders nothing inside the observer's callback, all charts together in the next frame", () => {
+  it("renders new sizes before the browser paints, all charts from one observer", () => {
     const { container } = render(
       <>
         <Probe name="a" />
@@ -147,20 +135,11 @@ describe("useElementSize", () => {
     // A real observer calls back outside React, between layout and paint; act() would hide
     // whether the update is synchronous.
     scope.IS_REACT_ACT_ENVIRONMENT = false;
-    const before = flushes.count;
-    report([
+    deliver([
       { target: target("a"), contentRect: { width: 321, height: 123 } },
-      { target: target("b"), contentRect: { width: 180, height: 90 } },
+      { target: target("b"), contentRect: { width: 200, height: 100 } },
     ]);
-    report([{ target: target("b"), contentRect: { width: 200, height: 100 } }]);
-    // A render here would commit what else React has waiting, and a box that changes with it is
-    // a "ResizeObserver loop".
-    expect(flushes.count).toBe(before);
-    expect(screen.getByRole("status", { name: "a" }).textContent).toBe("640x220");
-    expect(frames).toHaveLength(1);
-    nextFrame();
-    // Read at once, with no await: the frame itself renders the newest sizes, all in one go.
-    expect(flushes.count).toBe(before + 1);
+    // Read at once, with no await: a deferred render would still show the old sizes here.
     expect(screen.getByRole("status", { name: "a" }).textContent).toBe("321x123");
     expect(screen.getByRole("status", { name: "b" }).textContent).toBe("200x100");
   });
@@ -172,13 +151,16 @@ describe("useElementSize", () => {
     deliver([{ target: box, contentRect: { width: 300, height: 150 } }]);
     expect(screen.getByRole("status", { name: "d" }).textContent).toBe("300x150");
     // The observer's first report of a new box, a box that moved by less than a pixel and a box
-    // without width yet all carry the size shown: nothing to render.
+    // without width yet all carry the size shown. A flushSync for them would run the effects
+    // React has pending and commit what they set inside the observer's callback, where a
+    // changed size of another observed box is a "ResizeObserver loop" (the panel editor's
+    // variables, committed with the first report of the preview's new table).
     const before = flushes.count;
     deliver([{ target: box, contentRect: { width: 300, height: 150 } }]);
     deliver([{ target: box, contentRect: { width: 300.4, height: 150.2 } }]);
     deliver([{ target: box, contentRect: { width: 0, height: 150 } }]);
     expect(flushes.count).toBe(before);
-    // A real change renders.
+    // A real change still renders before the browser paints.
     deliver([{ target: box, contentRect: { width: 280, height: 150 } }]);
     expect(flushes.count).toBe(before + 1);
     expect(screen.getByRole("status", { name: "d" }).textContent).toBe("280x150");
@@ -200,10 +182,9 @@ describe("useElementSize", () => {
     expect(text()).toBe("420x180");
   });
 
-  it("renders once for a new element, and not again for its report of the same size", () => {
+  it("renders nothing for a new element's report of the size the old one had", () => {
     const { container, rerender } = render(<Swapped at="first" />);
     const box = (at: string) => container.querySelector(`[data-probe="${at}"]`) as HTMLElement;
-    const text = () => screen.getByRole("status", { name: "swapped" }).textContent;
     act(() => deliver([{ target: box("first"), contentRect: { width: 300, height: 150 } }]));
     const old = box("first");
     rerender(<Swapped at="second" />);
@@ -215,26 +196,7 @@ describe("useElementSize", () => {
     // A late report of the element that is gone changes nothing either.
     deliver([{ target: old, contentRect: { width: 90, height: 40 } }]);
     expect(flushes.count).toBe(before);
-    expect(text()).toBe("300x150");
-  });
-
-  it("measures a new box again once the page has placed it, before anything is painted", async () => {
-    let width = 640;
-    const rect = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(() => ({ width, height: 200 }) as DOMRect);
-    try {
-      scope.IS_REACT_ACT_ENVIRONMENT = false;
-      render(<Probe name="m" />);
-      expect(screen.getByRole("status", { name: "m" }).textContent).toBe("640x200");
-      // The dashboard grid gives the panel its place after the chart measured.
-      width = 250;
-      await Promise.resolve();
-      expect(screen.getByRole("status", { name: "m" }).textContent).toBe("250x200");
-      expect(frames).toHaveLength(0);
-    } finally {
-      rect.mockRestore();
-    }
+    expect(screen.getByRole("status", { name: "swapped" }).textContent).toBe("300x150");
   });
 
   it("counts a box a layout unit short of a whole pixel as that pixel", () => {

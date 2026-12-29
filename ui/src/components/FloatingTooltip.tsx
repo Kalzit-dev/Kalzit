@@ -40,6 +40,8 @@ interface Entry {
   room: number | null;
   /** The place last written, so the same place is not written twice. */
   placed: string;
+  /** The frame it is observed from again, while one is asked for. */
+  frame: number | null;
 }
 
 /**
@@ -119,10 +121,17 @@ function placeAll() {
  * The browser reports a tooltip's size when it changes (new values, a font that arrived), so no
  * placement has to measure it. Where it cannot (tests without layout), every render measures.
  *
- * Until its first report, a placement measures it. The page's ResizeObservers deliver, after a
- * first round, only elements deeper than those reported in it; a tooltip lies right in the body,
- * above nearly everything. So no ResizeObserver callback may render (useElementSize renders its
- * sizes in the next frame): a tooltip mounted or changed by one could not be reported any more.
+ * A tooltip is observed from the next frame on after every render, never while one runs. The
+ * page's ResizeObservers deliver, after a first round, only elements deeper than the shallowest
+ * element any of them reported in that round; a tooltip lies right in the body, above nearly
+ * everything. A tooltip mounted while another observer's callback runs (a panel taking its new
+ * size in flushSync, which also flushes waiting effects) would be observed in the middle of that
+ * delivery, and its first report could not be delivered any more: "ResizeObserver loop completed
+ * with undelivered notifications". The same holds for a tooltip already on the page that such a
+ * callback renders again with a wider or narrower text (the chart under a resting pointer becomes
+ * narrower, and the pointer then stands on another time), so a render stops observing it until the
+ * next frame. The pointer's own renders come before the frame's callbacks: their new size is still
+ * reported in the same frame. Until its first report, a placement measures it.
  */
 const entryOf = new WeakMap<Element, Entry>();
 const sizes =
@@ -143,6 +152,29 @@ const sizes =
         }
       });
 
+function observeFromNextFrame(entry: Entry) {
+  const { tip } = entry;
+  if (sizes === null || tip === null) {
+    return;
+  }
+  entryOf.set(tip, entry);
+  sizes.unobserve(tip);
+  entry.frame ??= requestAnimationFrame(() => {
+    entry.frame = null;
+    sizes.observe(tip);
+  });
+}
+
+function stopObserving(entry: Entry) {
+  if (entry.frame !== null) {
+    cancelAnimationFrame(entry.frame);
+    entry.frame = null;
+  }
+  if (entry.tip !== null) {
+    sizes?.unobserve(entry.tip);
+  }
+}
+
 /**
  * A hover tooltip that lies above everything: rendered at the end of the body and fixed, on the
  * tooltip layer, so the panel it belongs to (or a neighbour, a sticky heading, a bar) can neither
@@ -159,27 +191,17 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
     size: null,
     room: null,
     placed: "",
+    frame: null,
   });
 
-  // Before the effect that asks for the first place: the entry knows its element from here on.
   useLayoutEffect(() => {
     const entry = entryRef.current;
-    const tip = tipRef.current;
-    entry.tip = tip;
-    if (sizes === null || tip === null) {
-      return;
-    }
-    entryOf.set(tip, entry);
-    sizes.observe(tip);
-    return () => sizes.unobserve(tip);
-  }, []);
-
-  useLayoutEffect(() => {
-    const entry = entryRef.current;
+    entry.tip = tipRef.current;
     entry.anchor = anchor;
     if (sizes === null) {
       entry.size = null;
     }
+    observeFromNextFrame(entry);
     request(entry);
   });
 
@@ -192,6 +214,7 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
     document.addEventListener("scroll", place, { capture: true, passive: true });
     window.addEventListener("resize", place);
     return () => {
+      stopObserving(entry);
       waiting.delete(entry);
       document.removeEventListener("scroll", place, { capture: true });
       window.removeEventListener("resize", place);

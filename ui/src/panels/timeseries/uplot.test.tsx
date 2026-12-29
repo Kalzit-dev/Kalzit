@@ -151,12 +151,10 @@ describe("uPlot chart sizing and labels", () => {
     expect(chart).toBeDefined();
     resized.push(...chart.setSizeCalls);
     // A phone-width box whose height is still 0: the width must not stay at 640 px.
-    // The report renders with the next frame.
-    await act(async () => {
+    act(() => {
       if (observed !== null) {
         report?.([{ target: observed, contentRect: { width: 360, height: 0 } }]);
       }
-      await new Promise((done) => requestAnimationFrame(done));
     });
     expect(chart.setSizeCalls.at(-1)).toEqual({ width: 360, height: 220 });
   });

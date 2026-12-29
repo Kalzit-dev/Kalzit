@@ -3,9 +3,10 @@ import { Api, unique } from "./support/api";
 import { expect, signInOwner, test } from "./support/test";
 
 /**
- * Charts follow the size of their box, and a report of a size never sets off another one in the
- * same frame (docs/quality/ui/resize-observer.md, RO-1): the browser then says "ResizeObserver
- * loop completed with undelivered notifications", which the console guard turns into a failure.
+ * Charts follow the size of their box, and the render that does so never makes the dashboard's
+ * toolbar ask for the sizes of its controls again in the same frame (docs/quality/ui/
+ * resize-observer.md, RO-1): the browser then says "ResizeObserver loop completed with undelivered
+ * notifications", which the console guard turns into a failure.
  */
 
 /** A busy page, at will: while `window.kzBusy` is set, React's own turns wait. */
@@ -66,18 +67,16 @@ async function smallDashboard(sourceId: string): Promise<string> {
 }
 
 /**
- * How far a panel's drawing is from its box's width once the second frame after a change by `px` is
- * painted: the first frame lays the box out and reports its size, the second draws the chart at it.
+ * How far a panel's drawing is from its box's width once the frame that lays out a change by `px`
+ * is painted: a chart is never shown at its old size in a box of a new one.
  */
 const offAfter = (card: Locator, px: number) =>
   card.evaluate(async (element, change) => {
     const box = element.querySelector<HTMLElement>(".panel-content__viz");
     if (box === null) throw new Error("no drawing");
     box.style.marginInlineEnd = `${change}px`;
-    // At the start of the third frame, before anything it does.
-    for (let frame = 0; frame < 3; frame += 1) {
-      await new Promise((done) => requestAnimationFrame(done));
-    }
+    // The next frame lays the box out; at the start of the one after it is painted.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const plot = element.querySelector(".ts__plot, .bar__svg");
     const drawn = element.querySelector(".u-wrap, .bar__svg");
     if (plot === null || drawn === null) throw new Error("no chart");
@@ -128,7 +127,7 @@ for (const width of [1440, 1024]) {
   });
 }
 
-test("charts follow their box in the second frame, and in full view", async ({ page, world }) => {
+test("charts follow their box in the same frame, and in full view", async ({ page, world }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   const id = await smallDashboard(world.sourceId);
   await signInOwner(page);

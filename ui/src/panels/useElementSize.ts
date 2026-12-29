@@ -39,65 +39,14 @@ function whole(value: number): number {
 }
 
 /**
- * An element's content box in layout, as a ResizeObserver reports it: without its padding, border
- * and scroll bar. Read right after a commit, where the first drawing needs the size before any
- * report.
+ * One observer for every measured element, created on first use. A delivery holds all elements
+ * that changed in that frame; their sizes render together in one flushSync, so a dashboard with
+ * many charts renders once per frame, not once per chart.
  */
-function contentBox(element: HTMLElement): Size {
-  const rect = element.getBoundingClientRect();
-  const style = getComputedStyle(element);
-  const px = (value: string) => Number.parseFloat(value) || 0;
-  return {
-    width:
-      rect.width -
-      (element.offsetWidth - element.clientWidth) -
-      px(style.paddingLeft) -
-      px(style.paddingRight),
-    height:
-      rect.height -
-      (element.offsetHeight - element.clientHeight) -
-      px(style.paddingTop) -
-      px(style.paddingBottom),
-  };
-}
-
+let shared: ResizeObserver | null = null;
 // Handlers per element: two hooks may measure the same element; it stays observed until the
 // last of them is gone.
 const measures = new Map<Element, Set<Measure>>();
-
-/** Renders these boxes' sizes together: a dashboard with many charts once, not once per chart. */
-function commit(boxes: Map<Element, ElementSize>): void {
-  const changes: (() => void)[] = [];
-  for (const [element, box] of boxes) {
-    for (const measure of measures.get(element) ?? []) {
-      const change = measure(whole(box.width), whole(box.height), box.rem);
-      if (change !== null) {
-        changes.push(change);
-      }
-    }
-  }
-  boxes.clear();
-  // Only a size that changed renders: flushSync also commits whatever React still has waiting.
-  if (changes.length === 0) {
-    return;
-  }
-  flushSync(() => {
-    for (const change of changes) {
-      change();
-    }
-  });
-}
-
-/**
- * One observer for every measured element, created on first use. Its callback only notes the
- * sizes; they render at the start of the next frame, before that frame is laid out. A render
- * inside the callback commits everything React has waiting as well (a variable that just loaded,
- * whose label then widens the dashboard's toolbar), and the browser cannot deliver such a size
- * in the same frame any more: "ResizeObserver loop completed with undelivered notifications".
- */
-let shared: ResizeObserver | null = null;
-const reported = new Map<Element, ElementSize>();
-let commitAsked = false;
 
 function observer(): ResizeObserver {
   shared ??= new ResizeObserver((entries) => {
@@ -106,42 +55,31 @@ function observer(): ResizeObserver {
     // dashboard in one long task. A new root font size (another density) resizes the boxes, so
     // it arrives here too.
     const rem = rootRem();
-    for (const { target, contentRect } of entries) {
-      reported.set(target, { width: contentRect.width, height: contentRect.height, rem });
+    const changes: (() => void)[] = [];
+    for (const entry of entries) {
+      const box = entry.contentRect;
+      for (const measure of measures.get(entry.target) ?? []) {
+        const change = measure(whole(box.width), whole(box.height), rem);
+        if (change !== null) {
+          changes.push(change);
+        }
+      }
     }
-    if (commitAsked) {
+    // Only a size that changed renders here. flushSync first runs the effects React still has
+    // pending and commits what they set, inside this callback: after the first answer of the
+    // panel editor's preview, the observer's first report of the new table (the size the hook
+    // already measured) committed the variable that had just loaded, whose label then changed
+    // size in the same frame ("ResizeObserver loop completed with undelivered notifications").
+    if (changes.length === 0) {
       return;
     }
-    commitAsked = true;
-    requestAnimationFrame(() => {
-      commitAsked = false;
-      commit(reported);
+    flushSync(() => {
+      for (const change of changes) {
+        change();
+      }
     });
   });
   return shared;
-}
-
-/**
- * Boxes measured for the first time in this turn. The page may still move them before it is
- * painted (the dashboard grid places its panels in layout effects of its own, after the charts
- * inside them measured), so they are measured once more when the turn's commits are done: a chart
- * is not shown at a size it had only on the way.
- */
-const mounted = new Set<HTMLElement>();
-
-function measureAgain(element: HTMLElement): void {
-  if (mounted.size === 0) {
-    queueMicrotask(() => {
-      const rem = rootRem();
-      const boxes = new Map<Element, ElementSize>();
-      for (const one of mounted) {
-        if (measures.has(one)) boxes.set(one, { ...contentBox(one), rem });
-      }
-      mounted.clear();
-      commit(boxes);
-    });
-  }
-  mounted.add(element);
 }
 
 /** Stops measuring an element for one hook; the element stays observed while others measure it. */
@@ -153,19 +91,20 @@ function release(element: Element, measure: Measure): void {
   handlers.delete(measure);
   if (handlers.size === 0) {
     measures.delete(element);
-    reported.delete(element);
     shared?.unobserve(element);
   }
 }
 
 /**
- * The element's content size, kept current with a ResizeObserver. The first size is there before
- * the browser paints; a later one renders with the next frame, so a chart follows a panel or a
- * window that is resized one frame behind and never causes a loop of size reports.
+ * The element's content size, kept current with a ResizeObserver. A new size renders before the
+ * browser paints (flushSync in the observer's callback, which runs between layout and paint), so a
+ * chart is never shown for a frame at its old size while a panel or the window is resized.
  *
  * The element is looked up after every commit, not only on mount: a chart's box often appears
  * later than the hook (inside a render prop, or once the first rows arrive after an empty
- * state), and a box measured only on mount would keep the fallback size for good.
+ * state), and a box measured only on mount would keep the fallback size for good. The observer
+ * also reports the box once its layout has settled (the dashboard grid places panels in its own
+ * layout effects, after the charts inside them measured), so a stale first size lasts no frame.
  */
 export function useElementSize(ref: RefObject<HTMLElement | null>): ElementSize {
   const [size, setSize] = useState<ElementSize>({ ...FALLBACK_SIZE, rem: FALLBACK_REM });
@@ -204,8 +143,8 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): ElementSize 
       };
     };
     // The box's layout is current after this read, so the root font size costs nothing more.
-    const box = contentBox(element);
-    measure(whole(box.width), whole(box.height), rootRem())?.();
+    const rect = element.getBoundingClientRect();
+    measure(whole(rect.width), whole(rect.height), rootRem())?.();
     const resize = observer();
     let handlers = measures.get(element);
     if (handlers === undefined) {
@@ -214,7 +153,6 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): ElementSize 
       resize.observe(element);
     }
     handlers.add(measure);
-    measureAgain(element);
     observed.current = { element, measure };
   });
   useLayoutEffect(
