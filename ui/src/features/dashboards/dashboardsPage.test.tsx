@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
-import { stubPhone } from "../../test/matchMedia";
 import { holdBack } from "../../test/holdBack";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { openOptions, optionLabels, pickOption, waitForOption } from "../../test/select";
 import { fakeProvisioned } from "../provisioning/test/fakeProvisioning";
