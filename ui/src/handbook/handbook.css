@@ -800,6 +800,11 @@
       grid-row: auto;
     }
 
+    /* Below the article here: shown with the text, which would push it down. */
+    .hb-toc[data-waiting] {
+      display: none;
+    }
+
     .hb-side__toggle {
       display: inline-flex;
       justify-self: start;

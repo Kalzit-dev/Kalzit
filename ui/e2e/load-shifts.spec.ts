@@ -343,6 +343,11 @@ const CASES: readonly Case[] = [
     ready: heading("serverAdmin.backup.runs"),
   },
   {
+    name: "trusted plugin keys",
+    path: () => "/admin/server/plugins#trust",
+    ready: heading("plugins.trust.unsigned.title"),
+  },
+  {
     name: "new report",
     path: () => "/reports/new",
     ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
@@ -488,5 +493,27 @@ for (const size of WIDTHS) {
     const moved = all.total - loaded.total;
     test.info().annotations.push({ type: "layout shift", description: moved.toFixed(3) });
     expect(moved, all.parts.slice(loaded.parts.length).join("\n")).toBeLessThan(STILL);
+  });
+}
+
+for (const size of WIDTHS) {
+  test(`a handbook page at ${size.width} px: nothing moves while its text and pictures arrive`, async ({
+    pageAs,
+  }) => {
+    const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
+    // The text and the pictures are files of the app, which a server nearby gives in one frame.
+    await page.route(/\/assets\/[^?]+\.(md|png|webp)$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4 * STEP_MS));
+      await route.continue();
+    });
+    const picture = page.locator(".hb-figure img").first();
+    const load = await shiftsOf(page, "/handbook/dashboards", async () => {
+      await expect(page.locator(".hb-footer")).toBeAttached();
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+        .toBeGreaterThan(0);
+    });
+    test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
+    expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
   });
 }
