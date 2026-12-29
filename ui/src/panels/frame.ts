@@ -295,8 +295,8 @@ const UNREAD = /^\((?:binary, (\d+) B|not read: (.{1,64}))\)$/u;
 function unreadText(value: string, language: Language): string | undefined {
   if (!value.startsWith("(")) return undefined;
   const [, bytes, type] = UNREAD.exec(value) ?? [];
-  if (bytes !== undefined) return translate(language, "datasources.cell.binary", { bytes });
-  return type === undefined ? undefined : translate(language, "datasources.cell.unread", { type });
+  if (bytes !== undefined) return translate(language, "common.cell.binary", { bytes });
+  return type === undefined ? undefined : translate(language, "common.cell.unread", { type });
 }
 
 /**

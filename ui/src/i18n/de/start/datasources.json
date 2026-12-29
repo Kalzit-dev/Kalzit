@@ -260,8 +260,6 @@
   "datasources.reason.frame.row_limit": "Das Ergebnis wurde bei {rows} Zeilen abgeschnitten.",
   "datasources.reason.frame.size_limit": "Das Ergebnis wurde bei der Größengrenze einer Antwort abgeschnitten.",
   "datasources.reason.frame.binary_hidden": "Binäre Werte von {column} werden nicht angezeigt.",
-  "datasources.cell.binary": "(binär, {bytes} B)",
-  "datasources.cell.unread": "(nicht gelesen: {type})",
   "datasources.reason.frame.type_unsupported": "Kalzit kann den Typ {type} von {column} nicht anzeigen.",
   "datasources.reason.frame.value_mismatch": "{count} Werte von {column} passen nicht zu ihrem Typ und bleiben leer.",
   "datasources.reason.frame.time_out_of_range": "{count} Werte von {column} sind unendlich oder liegen außerhalb des Kalenders und bleiben leer. Wandle die Spalte in Text um, um sie zu sehen.",

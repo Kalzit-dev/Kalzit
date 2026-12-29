@@ -260,8 +260,6 @@
   "datasources.reason.frame.row_limit": "The result was cut at {rows} rows.",
   "datasources.reason.frame.size_limit": "The result was cut at the size limit of an answer.",
   "datasources.reason.frame.binary_hidden": "Binary values of {column} are not shown.",
-  "datasources.cell.binary": "(binary, {bytes} B)",
-  "datasources.cell.unread": "(not read: {type})",
   "datasources.reason.frame.type_unsupported": "Kalzit cannot show the type {type} of {column}.",
   "datasources.reason.frame.value_mismatch": "{count} values of {column} do not fit its type and are left empty.",
   "datasources.reason.frame.time_out_of_range": "{count} values of {column} are infinite or outside the calendar and are left empty. Cast the column to text to see them.",
