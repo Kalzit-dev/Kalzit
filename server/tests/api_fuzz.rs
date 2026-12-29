@@ -4,15 +4,15 @@
 //! comes in, the server answers: never 500 (a panic is one, `app::router`'s catcher), always with
 //! a request id, and in time.
 //!
-//! The seed and the number of requests are printed and fixed, so a run repeats itself on every
-//! machine, however fast it is. Each request comes from the seed and its number alone and finds
-//! the world as it was made, so one can be asked again by itself:
+//! The seed and the number of requests are fixed, so a run repeats itself on every machine, however
+//! fast it is. Each request comes from the seed and its number alone and finds the world as it was
+//! made, so one can be asked again by itself:
 //!
 //! - `KALZIT_FUZZ_SEED`: another seed;
 //! - `KALZIT_FUZZ_REQUESTS`: how many (the weekly run sends more);
 //! - `KALZIT_FUZZ_CASE`: only the request with this number, with the request and the answer shown;
-//! - `KALZIT_FUZZ_SHOW=1`: the requests that failed, and what a panic said. Without it a failure
-//!   names their numbers.
+//! - `KALZIT_FUZZ_SHOW=1`: the seed, the requests that failed, and what a panic said. Without it a
+//!   run says only how many failed, since the logs of the full suite are public.
 
 mod common;
 #[path = "../src/routes/access_matrix.rs"]
@@ -415,7 +415,9 @@ async fn no_request_breaks_the_server() {
     let requests = number("KALZIT_FUZZ_REQUESTS").unwrap_or(ROUNDS * rows.len() as u64);
     let only = number("KALZIT_FUZZ_CASE");
     let show = only.is_some() || std::env::var("KALZIT_FUZZ_SHOW").is_ok_and(|v| v == "1");
-    println!("KALZIT_FUZZ_SEED={seed}, {requests} requests");
+    if show {
+        println!("KALZIT_FUZZ_SEED={seed}, {requests} requests");
+    }
 
     let mut w = World::new().await;
     // A panic counts as a fault; what it says is left to a run that shows its requests.
@@ -423,7 +425,7 @@ async fn no_request_breaks_the_server() {
     if !show {
         std::panic::set_hook(Box::new(|_| eprintln!("a panic; KALZIT_FUZZ_SHOW=1 shows it")));
     }
-    let mut faults: Vec<String> = Vec::new();
+    let mut faults = 0;
     let mut n = only.unwrap_or(0);
     loop {
         let c = case(&w, &rows, seed, n);
@@ -441,18 +443,19 @@ async fn no_request_breaks_the_server() {
             Err(_) => Some(format!("no answer within {} s", HANG.as_secs())),
         };
         if let Some(what) = found {
-            let body = c.body.as_deref().map(|b| String::from_utf8_lossy(&b[..b.len().min(600)]).into_owned());
-            faults.push(match show {
-                true => format!(
-                    "{n}: {} as {:?}, {} times: {} {:?}: {what}",
+            faults += 1;
+            // At once, so a run that is stopped has said it.
+            if show {
+                let body = c.body.as_deref().map(|b| String::from_utf8_lossy(&b[..b.len().min(600)]).into_owned());
+                println!(
+                    "KALZIT_FUZZ_CASE={n}: {} as {:?}, {} times: {} {:?}: {what}",
                     c.route,
                     c.caller,
                     c.times,
                     c.url,
                     body.unwrap_or_default()
-                ),
-                false => n.to_string(),
-            });
+                );
+            }
         }
         if c.method != Method::GET {
             w.restore().await;
@@ -468,12 +471,7 @@ async fn no_request_breaks_the_server() {
         }
     }
     std::panic::set_hook(hook);
-    println!("{n} requests, {} of them with a fault", faults.len());
+    println!("{n} requests, {faults} of them with a fault");
     w.finish().await;
-    let list = faults.join(if show { "\n" } else { ", " });
-    assert!(
-        faults.is_empty(),
-        "seed {seed}: {} requests broke the server; KALZIT_FUZZ_CASE shows one:\n{list}",
-        faults.len()
-    );
+    assert!(faults == 0, "{faults} requests broke the server; KALZIT_FUZZ_SHOW=1 shows them");
 }
