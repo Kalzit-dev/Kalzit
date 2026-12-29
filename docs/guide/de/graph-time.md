@@ -116,8 +116,8 @@ Dashboard (oder in Explore). Die Griffe sind dann fest.
 
 T allein öffnet oder schließt die Leiste, sobald keine zweite Taste folgt; T und danach ein
 Pfeil, Z oder C ändert weiter den Zeitraum des Dashboards und lässt die Leiste, wie sie ist. Jeder Griff ist ein Regler,
-der seinen Tag nennt. Änderungen werden angesagt, sobald sie gemacht sind, etwa „Zeitbereich
-1. März 2026 – 31. Mai 2026. 5 von 15 Kanten im Bereich.“; beim Abspielen höchstens alle zwei
+der seinen Tag nennt. Änderungen werden angesagt, sobald sie gemacht sind, etwa
+„Zeitbereich 1. März 2026 – 31. Mai 2026. 5 von 15 Kanten im Bereich.“; beim Abspielen höchstens alle zwei
 Sekunden der Stand. **Als Tabelle zeigen** listet die Balken mit ihren Zahlen.
 
 ## Grenzen
