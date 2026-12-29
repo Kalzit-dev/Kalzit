@@ -124,6 +124,17 @@ test("a list scrolled before it was ever painted starts there; one scrolled late
     expect(await jumps()).toBe(0);
     await list("jumping", true);
     expect(await jumps()).toBe(1);
+    // Seen before, then taken to another place in the page: still a jump, by a name of its own.
+    await page.evaluate(() => {
+      const box = document.getElementById("jumping");
+      const place = document.createElement("section");
+      document.body.append(place);
+      if (box !== null) {
+        place.append(box);
+        box.scrollTop = 1200;
+      }
+    });
+    expect(await jumps()).toBe(2);
   } finally {
     await context.close();
   }

@@ -62,7 +62,7 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 | SEN-10 | duplicate request | Sign-in: `POST /api/auth/passkey/options` twice | low | not fixed |
 | SEN-11 | long frame | First load of `/login`, Explore's result; machine-dependent | low | not fixed (not in the known list) |
 | SEN-12 | layout shift | Plugins, signature and trust (`/admin/server/plugins#trust`): the switches below the keys | low | fixed (#897): they come once the keys are known |
-| SEN-13 | scroll jump | Settings navigation: scrolled to the current entry after it could already be painted | low | fixed (#897): scrolled before the first paint |
+| SEN-13 | scroll jump | Settings navigation: scrolled to the current entry when it appears | none | false alarm, the sentinel is corrected (#897): the list was never drawn anywhere else (9 loads of three sections, server answers up to 2.8 s late, about 2,200 frames) |
 | SEN-14 | layout shift | Explore beside the start help on a wide page: the steps move up once when a source has few tables (0.02) | low | not fixed, see below |
 
 ### SEN-1: the Start page moves while its data loads

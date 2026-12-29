@@ -935,7 +935,8 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
   // Scrolls without input before or after them.
   const positions = new WeakMap<Element, number>();
   // What came into the page since the last frame. A list scrolled to its current entry before that
-  // frame was never seen anywhere else: that is where it starts, no jump.
+  // frame was never seen anywhere else: that is where it starts, no jump. One with a known position
+  // was seen before and has only moved to another place in the page.
   const arrived = new Set<Node>();
   const isNew = (element: Element): boolean => {
     for (let node: Node | null = element; node !== null; node = node.parentNode) {
@@ -959,7 +960,7 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
       const quiet =
         now - lastInput > limits.scrollQuietBeforeMs &&
         now - lastNavigation > limits.scrollQuietBeforeMs;
-      if (!quiet || isNew(target)) {
+      if (!quiet || (!positions.has(target) && isNew(target))) {
         positions.set(target, position);
         return;
       }

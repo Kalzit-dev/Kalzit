@@ -12,7 +12,6 @@ import {
   type ReactNode,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -258,9 +257,8 @@ function SectionList({
   const shown = sections.map((section) => section.slug).join(" ");
 
   // The list scrolls on its own below the switch and the search (D4); the current entry stays in
-  // view. Again once the permissions have arrived, since they add the sections above it. Before the
-  // list is painted: afterwards the reader would see it jump from its top.
-  useLayoutEffect(() => {
+  // view. Again once the permissions have arrived, since they add the sections above it.
+  useEffect(() => {
     if (shown === "" || currentPath === undefined) return;
     // The list is what scrolls, not the navigation around it (final UI run FR-6).
     const list = listRef.current;
