@@ -11,7 +11,8 @@ import { STRONG } from "./variants";
  * A picture against its baseline, in two checks (docs/process.md, "Threshold"): Playwright's
  * comparison, strict but blind for what it takes for the smoothing of an edge, and behind it a
  * count of the strong differences with nothing left out (STRONG in variants.ts). Both are soft,
- * so a test reports every picture that differs. While baselines are written only the first runs.
+ * so a test reports every picture that differs. `npm run visual:update` writes the pictures that
+ * either check finds: Playwright writes its own, and what only the count finds is written here.
  */
 export async function expectPicture(
   target: Page | Locator,
@@ -20,7 +21,7 @@ export async function expectPicture(
 ): Promise<void> {
   const before = test.info().errors.length;
   await expect.soft(target).toHaveScreenshot(name, { mask });
-  if (test.info().config.updateSnapshots !== "none" || test.info().errors.length > before) {
+  if (test.info().errors.length > before) {
     return;
   }
   const scale = test.info().project.use.deviceScaleFactor === 2 ? "device" : "css";
@@ -32,19 +33,24 @@ export async function expectPicture(
 export async function expectTaken(taken: Buffer, name: string[]): Promise<void> {
   const before = test.info().errors.length;
   expect.soft(taken).toMatchSnapshot(name);
-  if (test.info().config.updateSnapshots === "none" && test.info().errors.length === before) {
+  if (test.info().errors.length === before) {
     await expectNoStrong(taken, name);
   }
 }
 
 async function expectNoStrong(taken: Buffer, name: string[]): Promise<void> {
-  const file = readFileSync(join(baselineDir(), ...name));
+  const baseline = join(baselineDir(), ...name);
+  const file = readFileSync(baseline);
   if (file.equals(taken)) {
     return;
   }
   const expected = readPng(file);
   const strong = strongPixels(expected, readPng(taken), STRONG.threshold);
   if (strong.length <= STRONG.maxPixels) {
+    return;
+  }
+  if (test.info().config.updateSnapshots !== "none") {
+    writeFileSync(baseline, taken);
     return;
   }
   // Named as Playwright names its own, so the summary of the run (summary.ts) shows them too.

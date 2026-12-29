@@ -215,8 +215,8 @@ looked at, and its summary names it first. Read the run's summary and `report.ht
 Every screen of the UI is photographed in light and dark at 360, 1280, 2560 and 3440 px wide
 (30 screens, one or two of each area, also at 1280 px with twice the device scale:
 `HIDPI_SCREENS` in `ui/e2e/visual/variants.ts`; what looks different on a tablet held upright
-also at 820 px with touch), and compared pixel by pixel with an approved
-baseline (`ui/e2e/visual.config.ts`). The screens are the pages of the UI sweep
+also at 820 px with touch, the dashboards as cards at 3440 px only), and compared pixel by pixel
+with an approved baseline (`ui/e2e/visual.config.ts`). The screens are the pages of the UI sweep
 (`ui/e2e/sweep/pages.ts`, held against the router, so a new route is photographed too), the
 four setup steps and Explore with each result shape.
 

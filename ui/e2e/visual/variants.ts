@@ -109,17 +109,37 @@ export const GERMAN_SCREENS: readonly string[] = [
 export const GERMAN_WIDTHS: readonly string[] = ["390", "1280"];
 export const germanName = (name: string) => `${name} in German`;
 
-/** Whether a width project takes a screen: its own few, and the German ones at GERMAN_WIDTHS. */
+/** Screens taken at some widths only, those where they look like no other picture. */
+const ONLY_AT: Readonly<Record<string, readonly string[]>> = {
+  // The cards use the whole width of an ultrawide monitor, where the list keeps its own.
+  "dashboards as cards": ["3440"],
+};
+
+/**
+ * Whether a width project takes a screen: its own few on a tablet, the German ones at
+ * GERMAN_WIDTHS, those of ONLY_AT at theirs, and every other screen.
+ */
 export function takesScreen(width: Width, name: string): boolean {
   if (width.only !== undefined) {
     return width.only.includes(name);
   }
-  return !name.endsWith(" in German") || GERMAN_WIDTHS.includes(width.name);
+  return (
+    (!name.endsWith(" in German") || GERMAN_WIDTHS.includes(width.name)) &&
+    (ONLY_AT[name]?.includes(width.name) ?? true)
+  );
 }
 
-/** The tests a width project leaves out: the German screens away from GERMAN_WIDTHS. */
+/** A screen's name inside a regular expression. */
+const escaped = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The tests a width project leaves out: German screens and those of ONLY_AT, away from theirs. */
 export function screensNotAt(width: Width): RegExp | undefined {
-  return GERMAN_WIDTHS.includes(width.name) ? undefined : / in German$/;
+  const names = Object.keys(ONLY_AT).filter((name) => !takesScreen(width, name));
+  const left = [
+    ...(GERMAN_WIDTHS.includes(width.name) ? [] : [" in German$"]),
+    ...names.map((name) => `signed in ${escaped(name)}$`),
+  ];
+  return left.length === 0 ? undefined : new RegExp(left.join("|"));
 }
 
 /** Whether a width project takes the setup steps: not where it takes only a few screens. */
@@ -131,7 +151,7 @@ export function screensAt(width: Width): RegExp {
   if (only === undefined) {
     return /.*/;
   }
-  const names = only.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const names = only.map(escaped);
   const setup = takesSetup(width) ? "|the setup steps$" : "";
   return new RegExp(`signed (in|out) (${names.join("|")})$|every (screen|baseline)${setup}`);
 }
