@@ -87,6 +87,17 @@ async function checkWidths(page: Page, language: Language) {
   }
 }
 
+/** The button stands beside the form of the two fields: Enter in a field still applies the range. */
+async function checkEnter(page: Page, language: Language) {
+  await page.locator(".time-picker__button").first().click();
+  const dialog = page.getByRole("dialog", { name: t("dashboards.time.title", {}, language) });
+  const from = dialog.getByRole("textbox", { name: t("dashboards.time.from", {}, language) });
+  await from.fill("now-2h");
+  await from.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/from=now-2h/);
+}
+
 /** The open picker's box, its button's top and bottom, and the window's size. */
 function measure(page: Page) {
   return page.evaluate(async () => {
@@ -208,6 +219,7 @@ for (const variant of VARIANTS) {
       await page.goto(`/dashboards/${world.dashboardId}`);
       await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
       await checkWidths(page, variant.language);
+      await checkEnter(page, variant.language);
       await checkShortWindow(page, variant.language);
       await checkHeightChange(page, variant.language);
     });

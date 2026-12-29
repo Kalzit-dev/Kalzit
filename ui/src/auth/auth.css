@@ -475,7 +475,7 @@
 
   /*
    * "Forgot password?" on touch: a target as high as a finger needs, from the field above it to
-   * the field below it. The margins take back that room, which is empty anyway.
+   * the field below it. The margins take back all of that room but --space-1.
    */
   @media (pointer: coarse) {
     .field__label-row > .access__quiet-link {

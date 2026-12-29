@@ -542,6 +542,12 @@
     min-width: 0;
   }
 
+  /* A column, so the row that applies the range (below) can stay in view beside a long form. */
+  .time-picker__absolute {
+    display: flex;
+    flex-direction: column;
+  }
+
   .time-picker__presets {
     display: grid;
     max-height: var(--size-result);
@@ -589,10 +595,7 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* A column, so the row at its end can stay in view (below) while the calendar is long. */
   .time-picker__form {
-    display: flex;
-    flex-direction: column;
     gap: var(--space-2);
   }
 
@@ -643,7 +646,7 @@
   }
 
   /*
-   * One column of its own on a phone: the boxes around the form step back, so the row that
+   * One column of its own on a phone: the boxes around the row step back, so the row that
    * applies the range is held within the whole picker, from the first quick range on.
    */
   @media (width < 48rem) {
@@ -655,8 +658,7 @@
     }
 
     .time-picker__body,
-    .time-picker__absolute,
-    .time-picker__form {
+    .time-picker__absolute {
       display: contents;
     }
 
