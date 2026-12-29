@@ -21,8 +21,8 @@ import {
   SETUP_DONE,
   SETUP_STEPS,
   shotName,
-  takesSetup,
   THEMES,
+  takesSetup,
   WIDTHS,
   type Width,
 } from "./variants";
