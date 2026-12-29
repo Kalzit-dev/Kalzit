@@ -20,6 +20,11 @@
     min-width: 0;
   }
 
+  /* It names the chosen state; a long one is cut before the search gets too narrow to use. */
+  .rule-list__filter-button {
+    max-width: calc(100% - var(--size-label) - var(--space-4) - var(--space-2));
+  }
+
   .rule-list__filters {
     display: flex;
     flex-wrap: wrap;

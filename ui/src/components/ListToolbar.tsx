@@ -1,6 +1,7 @@
 import { type KeyboardEventHandler, type ReactNode, type Ref, useId, useState } from "react";
 import { useI18n } from "../i18n/i18n";
 import { Button } from "./Button";
+import { CutText } from "./CutText";
 import { Drawer } from "./Drawer";
 import { Icon } from "./Icon";
 import { Select } from "./Select";
@@ -119,18 +120,21 @@ export function LabelledSelect({
 
 /**
  * The filters of a page behind one button on a phone (phone audit D5 and D7): "Filter", with the
- * number of those set ("Filter (2)"), opens a sheet from below that holds the same controls the
+ * number of those set ("Filter (2)") or the name of the only one, opens a sheet from below that holds the same controls the
  * wide row shows. They apply at once, behind the sheet; the X, Escape, Back or a tap beside it
  * closes it. A page renders it only on a phone (`usePhone`), in place of the controls.
  */
 export function FilterSheet({
   count,
+  chosen,
   onReset,
   className,
   children,
 }: {
   /** How many filters are set; 0 shows the plain word. */
   count: number;
+  /** The name of the filter where exactly one is set: it stands in place of the number. */
+  chosen?: string | undefined;
   /** Clears the filters; the sheet then closes. Left out where there is nothing to clear to. */
   onReset?: (() => void) | undefined;
   /** Further classes on the button, for the place it sits in (layout only). */
@@ -148,7 +152,13 @@ export function FilterSheet({
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        {count === 0 ? t("common.filter.title") : t("common.filter.count", { count })}
+        {count === 1 && chosen !== undefined ? (
+          <CutText className="truncate" text={t("common.filter.named", { name: chosen })} />
+        ) : count === 0 ? (
+          t("common.filter.title")
+        ) : (
+          t("common.filter.count", { count })
+        )}
       </Button>
       <Drawer
         edge="bottom"

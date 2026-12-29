@@ -162,6 +162,23 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       });
       expect(rows).toBeGreaterThan(1);
       expect(overlaps).toEqual([]);
+
+      // The longest state on the button: whole, and the search beside it stays usable.
+      const state = t("alerting.state.no_data", {}, language);
+      await tags.filter({ hasText: state }).click();
+      await page.keyboard.press("Escape");
+      const named = page.getByRole("button", {
+        name: t("common.filter.named", { name: state }, language),
+      });
+      await expect(named).toBeVisible();
+      await settle(page);
+      const cut = await named
+        .locator(".truncate")
+        .evaluate((one) => one.scrollWidth - one.clientWidth);
+      expect(cut).toBeLessThanOrEqual(0);
+      const [left, right] = [await search.boundingBox(), await named.boundingBox()];
+      expect(left?.width ?? 0).toBeGreaterThanOrEqual(112);
+      expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThanOrEqual(right?.x ?? 0);
     });
 
     test("the views of a panel's options stand whole in their row", async ({ page }) => {

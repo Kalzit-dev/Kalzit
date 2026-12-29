@@ -206,12 +206,18 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     await user.click(screen.getByRole("button", { name: t("common.filter.title") }));
     const sheet = await screen.findByRole("dialog", { name: t("common.filter.title") });
     await user.click(within(sheet).getByRole("button", { name: /^Paused/ }));
-    // It applies at once, and the button says that a filter is set.
+    // It applies at once, and the button names the chosen state.
     expect(await screen.findByText(t("alerting.rules.noMatch"))).toBeTruthy();
-    expect(screen.getByText(t("common.filter.count", { count: 1 }))).toBeTruthy();
+    const named = t("common.filter.named", { name: t("alerting.state.paused") });
+    expect(screen.getByText(named)).toBeTruthy();
     await user.click(within(sheet).getByRole("button", { name: t("common.filter.reset") }));
     expect(await screen.findByRole("link", rule)).toBeTruthy();
-    expect(screen.queryByText(t("common.filter.count", { count: 1 }))).toBeNull();
+    expect(screen.queryByText(named)).toBeNull();
+    // The sheet is closed, and the focus is on the button that opened it.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: t("common.filter.title") }),
+    );
   });
 
   it("says an error's reason in the row and a paused rule's author under since", async () => {

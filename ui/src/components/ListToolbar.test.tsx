@@ -107,6 +107,27 @@ describe("FilterSheet", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter" }));
   });
 
+  it("names the only filter set, and counts several", () => {
+    const { rerender } = render(
+      <FilterSheet count={1} chosen="Firing">
+        <span>x</span>
+      </FilterSheet>,
+    );
+    expect(screen.getByRole("button", { name: "Filter: Firing" })).toBeTruthy();
+    rerender(
+      <FilterSheet count={2} chosen="Firing">
+        <span>x</span>
+      </FilterSheet>,
+    );
+    expect(screen.getByRole("button", { name: "Filter (2)" })).toBeTruthy();
+    rerender(
+      <FilterSheet count={0} chosen="Firing">
+        <span>x</span>
+      </FilterSheet>,
+    );
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+  });
+
   it("clears the filters, closes, and gives the focus back to the button", async () => {
     let cleared = 0;
     render(
