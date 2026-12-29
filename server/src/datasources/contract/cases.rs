@@ -468,7 +468,7 @@ fn graph_content(graph: &Value) -> Value {
 /// flag and the notice go together, and no row comes twice.
 fn counted(answer: &Value) -> (usize, bool) {
     let result = &answer["result"];
-    let (rows, flag, notices, code) = match result["shape"].as_str() {
+    let (rows, flag, notices, codes): (_, _, _, &[&str]) = match result["shape"].as_str() {
         Some("frame") => {
             let frame = &result["frame"];
             let fields = frame["fields"].as_array().unwrap();
@@ -477,18 +477,20 @@ fn counted(answer: &Value) -> (usize, bool) {
             assert!(columns.iter().all(|c| c.len() == height), "columns of different length: {answer}");
             let rows: Vec<String> =
                 (0..height).map(|i| columns.iter().map(|c| c[i].to_string()).collect::<Vec<_>>().join("|")).collect();
-            (rows, frame["meta"]["rowsTruncated"] == true, &frame["meta"]["notices"], "frame.row_limit")
+            // Zabbix keeps the newest rows, so its notice has other words.
+            let codes = &["frame.row_limit", "zabbix.newest_rows"];
+            (rows, frame["meta"]["rowsTruncated"] == true, &frame["meta"]["notices"], codes)
         }
         Some("documents") => {
             let set = &result["documents"];
             let docs = set["documents"].as_array().unwrap().iter().map(Value::to_string).collect();
-            (docs, set["truncated"].is_object(), &set["notices"], "documents.limit")
+            (docs, set["truncated"].is_object(), &set["notices"], &["documents.limit"])
         }
         other => panic!("the suite does not count {other:?} yet: {answer}"),
     };
     let distinct: std::collections::BTreeSet<&String> = rows.iter().collect();
     assert_eq!(distinct.len(), rows.len(), "a row came twice: {answer}");
-    let noted = notices.as_array().is_some_and(|n| n.iter().any(|n| n["code"] == code));
+    let noted = notices.as_array().is_some_and(|n| n.iter().any(|n| codes.iter().any(|code| n["code"] == *code)));
     assert_eq!(flag, noted, "the flag and the notice disagree: {answer}");
     (rows.len(), flag)
 }
