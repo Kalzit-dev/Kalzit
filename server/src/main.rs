@@ -253,8 +253,9 @@ enum SecretsCommand {
 #[derive(Subcommand)]
 enum BackupCommand {
     /// Put a backup back: the database (SQLite), acme/ and plugins/; the backup's kalzit.toml is
-    /// written next to the data as kalzit.toml.restored. Stop the server first; an encrypted
-    /// backup needs the secrets key it was taken with.
+    /// written next to the data as kalzit.toml.restored. The replaced database and folders are kept
+    /// next to the new ones. Stop the server first; an encrypted backup needs the secrets key it was
+    /// taken with.
     Restore {
         /// The backup file (kalzit-backup-....zip or .zip.enc), or a .db file from updates/backups,
         /// which replaces only the database.
@@ -262,8 +263,8 @@ enum BackupCommand {
         /// Confirms that the current database and folders are replaced.
         #[arg(long)]
         yes: bool,
-        /// Restores a .db file although some of its stored passwords and tokens need a secrets key
-        /// that is not loaded. They do not work until they are entered again.
+        /// Restores a backup although some of its stored passwords and tokens need another secrets
+        /// key than the loaded one. They do not work until they are entered again.
         #[arg(long)]
         allow_unreadable_secrets: bool,
     },
