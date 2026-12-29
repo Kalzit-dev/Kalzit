@@ -211,6 +211,28 @@ describe("account: sign-in and security", () => {
     expect(await screen.findByRole("dialog", { name: "Add passkey" })).toBeTruthy();
   });
 
+  it("names the columns of a passkey's dates for the narrow card, where the header is hidden", async () => {
+    const server = installFakeServer({ signedIn: true });
+    server.security.passkeys = [
+      { id: "p1", name: "Work laptop", createdAt: Date.UTC(2026, 10, 3, 12), lastUsedAt: null },
+    ];
+    renderApp("/account/security");
+    const table = await screen.findByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["Name", "Added", "Last used", "Actions"]);
+    const cells = within(table).getAllByRole("cell");
+    expect(cells.map((cell) => cell.getAttribute("data-label"))).toEqual([
+      null,
+      "Added",
+      "Last used",
+      null,
+    ]);
+    expect(cells[2]?.textContent).toBe("never");
+  });
+
   it("asks an account without a password to sign in again before its first factor", async () => {
     const server = installFakeServer({ signedIn: true });
     server.security.hasPassword = false;

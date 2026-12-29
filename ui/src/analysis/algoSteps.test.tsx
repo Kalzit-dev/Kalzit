@@ -313,6 +313,7 @@ describe("algorithm steps in the steps editor", () => {
       />,
     );
     expect(screen.getByText(/Too large for this step/)).toBeTruthy();
+    expect(screen.getByText(/Administration › Server › Data sources and targets/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Insert a filter before" }));
     expect(stored().map((s) => s.type)).toEqual(["filterGraph", "centrality"]);
   });

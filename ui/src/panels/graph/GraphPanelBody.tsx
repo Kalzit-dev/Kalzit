@@ -158,6 +158,7 @@ import { countText } from "./plural";
 import type { CanvasHandle, CanvasTarget, CanvasTool, NodeMove } from "./SigmaCanvas";
 import { useShortPanel } from "./shortPanel";
 import type { KeepOut } from "./spread";
+import { optionsSizeApplies } from "./style/apply";
 import { usePanelStyle } from "./style/usePanelStyle";
 import type { DiffMarksProps } from "./timebar/DiffMarks";
 import { diffFaded, diffInView, diffVisibility, timeDiff } from "./timebar/diff";
@@ -2604,8 +2605,12 @@ export function GraphPanelBody({
       ? null
       : refusedText(t, number, layout, drawnLayout, plans.chosen, options.nodeLimit);
   const primaryCaption = primary === null ? null : (view.nodes[primary]?.caption ?? null);
+  const sizedByOptions = useMemo(
+    () => optionsSizeApplies(view, panelStyle.styled),
+    [view, panelStyle.styled],
+  );
   const sizeNote =
-    options.sizeBy === ""
+    options.sizeBy === "" || !sizedByOptions
       ? null
       : options.sizeBy === "degree"
         ? t("graph.legend.sizeByDegree")

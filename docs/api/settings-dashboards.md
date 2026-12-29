@@ -295,7 +295,7 @@ three settings below are the proxy of the built-in profile `standard`, which Kal
 use unless a route says otherwise. They stay ordinary server settings, with undo and lockable by
 `KALZIT_SETTING_*`; a locked one locks the profile `standard`. The proxy's password is the
 profile's password (`PUT /api/admin/network/profiles/standard`; the older
-`/api/admin/network/proxy-password` still sets it until 0.9).
+`/api/admin/network/proxy-password` still sets it until 0.10).
 
 | Key | Default | Meaning |
 |---|---|---|
