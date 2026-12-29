@@ -28,7 +28,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | PERF-H1 | Outbound HTTP without gzip (and without HTTP/2) | minor | gzip for data sources fixed for 0.9.0; HTTP/2 only if a measurement gives a reason |
 | PERF-Z1 | Zabbix: "latest" is one `history.get` per item in a row; long ranges read raw history | minor | fixed for 0.9.0 (`perf/zabbix-latest-trends`) |
 | PERF-H2 | Prometheus, Loki and other HTTP backends are not told the deadline | minor | fixed for 0.9.0 for Prometheus; Loki, InfluxDB and Graphite have no such parameter |
-| PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | not fixed, target 0.9 (owner decision 2026-12-20) |
+| PERF-C2 | Every source connection is rebuilt every 10 minutes, with its caches | minor | fixed for 0.9.0: Jira's fields and time zone go along; the connection itself is still renewed, on purpose |
 | PERF-H3 | With a network profile every request does its own DNS lookup | polish | not fixed, moved to a release after 0.9 (reason below) |
 | PERF-U4 | Large answers are sent uncompressed and parsed on the UI's main thread | polish | the UI's own files packed for 0.9.0, answers of the API later (compressing-answers.md); parsing in a worker measured, not built |
 
@@ -385,7 +385,8 @@ Checked and not a cause: see "Checked without findings" at the end.
   keeps the request going. VictoriaMetrics keeps to the parameter too. The fix proposed for Loki
   and InfluxDB does not exist: Loki 3.5.0, InfluxDB 1.8 and InfluxDB 2.7 (Flux) answer
   `timeout=abc` as if it were not there, where Prometheus refuses it. Whether they stop when the
-  caller leaves was not measured.
+  caller leaves was not measured. Alert rules send the source's limit, not their own shorter one:
+  it would take the rule's limit through three places and help only behind such a proxy.
 
 ## PERF-C2 Source connections are rebuilt every 10 minutes, with their caches
 
@@ -401,7 +402,22 @@ Checked and not a cause: see "Checked without findings" at the end.
 - **Proposed fix:** for the HTTP kinds, keep the connection while settings, policy and profile are
   the same (the refresh only for socket kinds that pin an address), and read `fields` without
   holding the lock across the request (serve the old list while a new one loads).
-- **Status:** not fixed: unchanged on origin/main (2026-12-20); target 0.9 (owner decision 2026-12-20). Evidence: `CONNECTION_REFRESH` is still 10 minutes (`datasources/mod.rs:1405`).
+- **Status:** fixed for 0.9.0, in another way than proposed. The connection is still built anew
+  every 10 minutes; what Jira told goes along (`datasources/kept.rs`).
+  - **Why not keep the connection:** the resolver checks only new connections. A client that is
+    used all the time keeps its open ones, so it would not notice a host name that moved, a
+    certificate that is no longer valid or a changed CA of the operating system, and secrets would
+    stay in memory. Other kinds count on the renewal as well (tokens, TigerGraph's checks).
+  - **What goes along:** Jira's list of fields and the account's time zone, only while the version
+    of the source, its secrets, the target rules and the network profile are the same. After any
+    change everything is asked again. The secrets are compared themselves, so a new value counts
+    even where the version did not move.
+  - **Fields:** fresh for 10 minutes; for 10 more the old list answers at once and one request in
+    the background reads the new one. When that fails the old list is dropped, so the next query
+    asks Jira itself. Older lists are never used. The lock is no longer held against readers.
+  - **Time zone:** asked again after 10 minutes, an old one is never used.
+  - **What remains:** one TLS handshake per source every 10 minutes, and a wait for the fields when
+    nobody asked for more than 20 minutes.
 
 ## PERF-H3 With a network profile every request does its own DNS lookup
 

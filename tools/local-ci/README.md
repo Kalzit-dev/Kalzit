@@ -195,7 +195,7 @@ under `.github/` or `tools/local-ci/` runs everything (of the stage).
 | Windows (`windows.sh`) | server, ui, sdk, devkit, devgen, e2e (smoke, Chromium) | all Rust tests, plugins, e2e (as on Linux), msi (with `--msi`) |
 
 The gate's integration tests are `GATE_RUST_TESTS` in `common.sh` (and the same list in
-`ci.yml`): access, alerting (rules, delivery, routing), analyses, api, dashboard features,
+`.github/scripts/server-tests.sh`): access, alerting (rules, delivery, routing), analyses, api, dashboard features,
 Explore history, provisioning, reports, service accounts, settings and dashboards, sharing,
 shell, team spaces, two-factor sign-in; and the upgrade tests when the change touches them or
 the stored states of released versions. The smoke e2e set is every test tagged `@smoke`
@@ -286,4 +286,6 @@ checkout. Seed it once with the last full pass on main: `main-watch.sh --good <c
 ## Keeping it in step with ci.yml
 
 A change to a job in `ci.yml` belongs in `linux.sh` or `windows.sh` as well, in the same pull
-request; a change to the gate's test list in `common.sh` belongs in `ci.yml`'s server job too.
+request; a change to the gate's test list in `common.sh` belongs in `.github/scripts/server-tests.sh`,
+which `ci.yml`'s server job runs, too. `server-tests.test.sh` (job `changes`) fails when the two
+differ or a test file stands in neither the gate nor the full suite's list.
