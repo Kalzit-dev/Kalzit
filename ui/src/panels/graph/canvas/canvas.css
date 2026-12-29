@@ -162,7 +162,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
-    width: min(var(--size-column), 100%);
+    width: min(var(--size-graph-filter-card), 100%);
     min-height: 0;
     padding: var(--space-2);
     border: var(--border-width) solid var(--border);

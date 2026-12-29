@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { Api, SQL, unique } from "./support/api";
+import { settle } from "./support/guard-pages";
 import { t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signInOwner, test } from "./support/test";
@@ -17,9 +18,6 @@ const LONG_NAMES = [
 ]
   .map((name, i) => `SELECT '${name}' AS land, ${(i + 1) * 1_234_567.25} AS umsatz`)
   .join(" UNION ALL ");
-
-const MANY_ROWS =
-  "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 900) SELECT i AS nr, 'Zeile ' || i AS name FROM n";
 
 async function dashboard(panels: (sourceId: string) => unknown[], sourceId: string) {
   const owner = await Api.owner();
@@ -99,54 +97,6 @@ test("a horizontal bar gauge cuts long names instead of scrolling sideways (UI-1
   }
 });
 
-test("a long table's rows hold still while it scrolls (UI-20)", async ({ page, world }) => {
-  const id = await dashboard(
-    (sourceId) => [
-      {
-        id: "p1",
-        type: "table",
-        title: "Zeilen",
-        grid: { x: 0, y: 0, w: 24, h: 14 },
-        targets: target(sourceId, MANY_ROWS),
-      },
-    ],
-    world.sourceId,
-  );
-  await signInOwner(page);
-  await page.goto(`/dashboards/${id}`);
-  await expect(page.getByRole("cell", { name: "Zeile 1", exact: true })).toBeVisible();
-  const moved = await page.evaluate(async () => {
-    interface Shift extends PerformanceEntry {
-      sources: { node: Node | null }[];
-    }
-    const box = document.querySelector(".vt");
-    if (box === null) throw new Error("no table");
-    const found: string[] = [];
-    const note = (entries: PerformanceEntry[]) => {
-      for (const entry of entries as Shift[]) {
-        for (const { node } of entry.sources) {
-          if (node instanceof Element && box.contains(node)) {
-            found.push(`${node.tagName.toLowerCase()}.${node.className}`);
-          }
-        }
-      }
-    };
-    const observer = new PerformanceObserver((list) => note(list.getEntries()));
-    observer.observe({ type: "layout-shift" });
-    const painted = () =>
-      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    for (let step = 1; step <= 20; step += 1) {
-      box.scrollTop = step * 700;
-      await painted();
-    }
-    await painted();
-    note(observer.takeRecords());
-    observer.disconnect();
-    return [...new Set(found)];
-  });
-  expect(moved).toEqual([]);
-});
-
 /** Scrolls the page and answers how far the panel's upper edge is below the bar's lower one. */
 async function clearOfBar(side: Locator): Promise<number> {
   return side.evaluate(async (element) => {
@@ -184,6 +134,8 @@ test("side panels stay below the top bar while the page scrolls (UT-17, UT-16)",
     await page.goto(path);
     const side = page.locator(selector);
     await expect(side, path).toBeVisible();
+    // The page's lists in, so it draws no more while it is measured.
+    await settle(page);
     expect(await clearOfBar(side), `${path}: ${selector}`).toBeGreaterThanOrEqual(0);
   }
   // On the rule's page the preview's button is reachable there, not under the bar's "New".

@@ -77,7 +77,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-17 | polish | fixed (`9b279d29e`, #914) |
 | UI-18 | polish | fixed (`4f49ab95`, #553) |
 | UI-19 | polish | fixed (`534a487f0`, #533) |
-| UI-20 | polish | fixed (`9b279d29e`, #914) |
+| UI-20 | polish | not fixed, moves to 0.9.1: the columns of a long table take new widths from the rows drawn while it scrolls, so its heading moves; holding them needs the kit's table |
 | UI-21 | polish | fixed (`9b279d29e`, #914) |
 | UI-22 | polish | fixed (`9b279d29e`, #914) |
 
@@ -339,7 +339,7 @@ blocker.
   swapped, and the rows jump.
 - Proposed fix: fixed row height for the virtual table, or compute the spacer from the measured
   height of the rows that left.
-- Status: fixed (`9b279d29e`, #914)
+- Status: not fixed, moves to 0.9.1: the columns of a long table take new widths from the rows drawn while it scrolls, so its heading moves; holding them needs the kit's table
 
 ### UI-21 Query completion list jumps while scrolling (polish)
 

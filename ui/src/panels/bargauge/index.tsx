@@ -14,7 +14,7 @@ import {
 import { type ColorLook, colorLook, stepColor } from "../fieldConfig/seriesColor";
 import { formatValue, rowCount, valueFields } from "../frame";
 import { itemColor, readoutItems } from "../gauge";
-import { labelWidth } from "../measure";
+import { tabularWidth } from "../measure";
 import { BarGaugePreview } from "../picker/previews";
 import { Readout } from "../readout";
 import { defaultRange, fraction, type ReducedItem, reduceFrames } from "../reduce";
@@ -484,7 +484,7 @@ function GaugeBody({
       : Math.max(
           0,
           ...items.map((item) =>
-            labelWidth(
+            tabularWidth(
               item.display.suffix === ""
                 ? shownValue(item)
                 : `${shownValue(item)} ${item.display.suffix}`,

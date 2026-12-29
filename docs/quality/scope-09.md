@@ -180,7 +180,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold; fixed in #913 | low | S | fixed | 0.9.0 |
 | UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 (#914) |
 | UI-17 | same | Bar gauge list scrolls sideways by 4 px | low | S | no | 0.9.0 (#914) |
-| UI-20 | same | Panel editor table view jumps while scrolling | low | M | no | 0.9.0 (#914) |
+| UI-20 | same | Panel editor table view jumps while scrolling | low | M | yes | 0.9.1 |
 | UI-21 | same | Query completion list jumps when the page scrolls | low | S | no | 0.9.0 (#914) |
 | UI-22 | same | Chart tooltip stays and jumps while the page scrolls | low | S | no | 0.9.0 (#914) |
 | UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view; fixed in #913 | low | S | fixed | 0.9.0 |
