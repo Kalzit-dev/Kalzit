@@ -714,7 +714,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await quietPage(page);
     }
     await use(page);
-    await settleRoutes(page, () => page.isClosed());
+    await settleContext(page.context());
   },
   world: [
     // On the guard server the world is the seed's: one made per worker would add a dashboard
@@ -790,12 +790,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   ],
   pageAs: async ({ browser, consoleGuard, glitches }, use) => {
     const contexts: BrowserContext[] = [];
-    const closed = new Set<BrowserContext>();
     const guard = new Guard(consoleGuard.allowed);
     await use(async (email, password, options = {}) => {
       const context = await browser.newContext({ baseURL: baseUrl(), locale: "en-US", ...options });
       contexts.push(context);
-      context.once("close", () => closed.add(context));
       await guard.watch(context);
       await glitches.watch(context);
       const page = await context.newPage();
@@ -805,7 +803,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     // Checked while the pages are open, so pending style checks can still look at them.
     try {
       for (const context of contexts) {
-        await settleContext(context, () => closed.has(context));
+        await settleContext(context);
       }
       await guard.finish();
     } finally {
@@ -842,30 +840,33 @@ async function settleRoutes(
   }
 }
 
+/** The contexts that have closed, whoever closed them. */
+const closedContexts = new WeakSet<BrowserContext>();
+
 /**
- * Lets the handlers of a context finish: those of its pages first, since a page's handler may hand
- * its request on to the context's (route.fallback), then the context's own.
+ * Lets every handler of a context and its pages finish. The context comes first: a page's handler
+ * may hand its request on to the context's (route.fallback), and Playwright answers a request
+ * itself once the routes of the page it came through are gone, so the context's handler would fail
+ * with "Route is already handled". Handed on after the context's routes are gone, it simply goes
+ * to the server.
  */
-async function settleContext(context: BrowserContext, closed: () => boolean): Promise<void> {
+async function settleContext(context: BrowserContext): Promise<void> {
+  const closed = () => closedContexts.has(context);
+  await settleRoutes(context, closed);
   for (const page of context.pages()) {
     await settleRoutes(page, () => page.isClosed() || closed());
   }
-  await settleRoutes(context, closed);
 }
 
 /**
- * Makes a context settle whenever it closes, whoever closes it. The page fixture settles the
- * routes of its page alone; a route of the context (the guard clock's, support/guard-clock.ts)
- * could still read an answer that closing the context had just thrown away.
+ * Makes a context settle whenever it closes, whoever closes it: closing throws away the answers a
+ * handler has fetched and not read yet, those of the guard clock (support/guard-clock.ts) too.
  */
 function settleBeforeClose(context: BrowserContext): void {
-  let closed = false;
-  context.once("close", () => {
-    closed = true;
-  });
+  context.once("close", () => closedContexts.add(context));
   const close = context.close.bind(context);
   context.close = async (options) => {
-    await settleContext(context, () => closed);
+    await settleContext(context);
     await close(options);
   };
 }
