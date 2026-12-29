@@ -90,6 +90,7 @@ async function shiftsOf(
   path: string,
   ready: () => Promise<void>,
   answers: readonly Answer[] = [],
+  last?: RegExp,
 ): Promise<Load> {
   let asked = 0;
   let open = 0;
@@ -99,10 +100,11 @@ async function shiftsOf(
       await route.continue();
       return;
     }
-    const wait = ((asked++ * 5) % STEPS) * STEP_MS;
+    const { pathname } = new URL(route.request().url());
+    const step = (asked++ * 5) % STEPS;
+    const wait = (last?.test(pathname) === true ? 2 * STEPS : step) * STEP_MS;
     open += 1;
     await new Promise((resolve) => setTimeout(resolve, wait));
-    const { pathname } = new URL(route.request().url());
     const answer = answers.find((one) => one.path.test(pathname));
     if (answer === undefined) {
       await route.continue();
@@ -226,6 +228,8 @@ interface Case {
   path: (sourceId: string) => string;
   viewer?: boolean;
   answers?: readonly Answer[];
+  /** The answer that comes when all others are there. */
+  last?: RegExp;
   ready: (page: Page) => Promise<void>;
 }
 
@@ -263,6 +267,12 @@ const CASES: readonly Case[] = [
   {
     name: "saved explorations",
     path: () => "/explore/saved",
+    ready: (page) => expect(page.locator(".pattern-saved").first()).toBeVisible(),
+  },
+  {
+    name: "saved explorations, the list last",
+    path: () => "/explore/saved",
+    last: /\/analyses$/,
     ready: (page) => expect(page.locator(".pattern-saved").first()).toBeVisible(),
   },
   {
@@ -310,6 +320,7 @@ for (const one of CASES) {
         one.path(world.sourceId),
         () => one.ready(page),
         one.answers,
+        one.last,
       );
       test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
       expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
