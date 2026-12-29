@@ -1847,6 +1847,11 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* Folder and tags are often empty: their headings keep the columns as wide as their word. */
+  .data-table.dashboard-table th {
+    hyphens: manual;
+  }
+
   .dependencies__name,
   .dependencies__names {
     font-family: var(--font-mono);

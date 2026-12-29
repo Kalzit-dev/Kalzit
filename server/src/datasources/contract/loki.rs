@@ -269,6 +269,7 @@ impl Endpoint for Server {
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {
-        vec![(self.source(), Known::Label { label: "service_name", value: format!("orte_{}", self.lines.suffix) })]
+        let value = format!("orte_{}", self.lines.suffix);
+        vec![(self.source(), Known::Label { label: "service_name".into(), value })]
     }
 }

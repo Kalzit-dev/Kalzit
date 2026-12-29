@@ -401,7 +401,11 @@ export function MembersPage() {
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("admin.members.colTeam")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th
+                      scope="col"
+                      {...STACK_ROLES.columnheader}
+                      className="admin-members__sign-in"
+                    >
                       {t("admin.members.colSignIn")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader} className="admin-members__fold">

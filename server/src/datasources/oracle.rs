@@ -297,6 +297,35 @@ fn field_type(c: &ColumnInfo) -> FieldType {
     }
 }
 
+/// How a query converts a type the driver does not decode; `None` for the types it does. It hands
+/// over the bytes of these as if they were text, with every byte that is no text replaced, and reads
+/// a ROWID with the wrong length, which shifts the rest of the row.
+fn conversion(t: OracleType) -> Option<(&'static str, &'static str)> {
+    Some(match t {
+        OracleType::BinaryFloat => ("BINARY_FLOAT", "CAST(... AS NUMBER)"),
+        OracleType::BinaryDouble => ("BINARY_DOUBLE", "CAST(... AS NUMBER)"),
+        OracleType::IntervalYm | OracleType::IntervalDs => ("INTERVAL", "TO_CHAR(...)"),
+        OracleType::Rowid | OracleType::Urowid => ("ROWID", "ROWIDTOCHAR(ROWID)"),
+        _ => return None,
+    })
+}
+
+/// Refuses a result with a column of such a type. Empty values with a note would look like missing
+/// ones wherever the note does not reach: a CSV file, an alert rule, a report.
+fn check_columns(columns: &[ColumnInfo]) -> Result<(), SourceError> {
+    for c in columns {
+        if let Some((type_name, conversion)) = conversion(c.oracle_type) {
+            let message =
+                format!("{} has the type {type_name}, which Kalzit cannot read; use {conversion} in the query", c.name);
+            return Err(SourceError::failed("oracle.column_unsupported", message)
+                .with("column", &c.name)
+                .with("type", type_name)
+                .with("conversion", conversion));
+        }
+    }
+    Ok(())
+}
+
 /// What a result needs to say about its values.
 #[derive(Default)]
 struct Notes {
@@ -330,6 +359,8 @@ fn convert(value: &OraValue, field_type: FieldType, notes: &mut Notes) -> Value 
         OraValue::String(s) if field_type == FieldType::Json => serde_json::from_str(s).unwrap_or(json!(s)),
         // The driver hands some NUMBER columns over as their text: a `number` column gets a number.
         OraValue::String(s) if field_type == FieldType::Number => number_value(s),
+        // A BOOLEAN comes as its bytes, of which the last one is 1 or 0.
+        OraValue::String(s) if field_type == FieldType::Bool => json!(s.ends_with('\u{1}')),
         OraValue::String(s) => json!(s),
         OraValue::Integer(i) => match field_type {
             FieldType::Decimal | FieldType::String => json!(i.to_string()),
@@ -413,6 +444,7 @@ impl Conn {
             Err(e) => return Err(failed(e)),
         };
         let columns = result.columns.clone();
+        check_columns(&columns)?;
         let types: Vec<FieldType> = columns.iter().map(field_type).collect();
         let mut read = 0usize;
         let mut bytes = 0usize;
@@ -750,6 +782,28 @@ mod tests {
         c.precision = precision;
         c.scale = scale;
         c
+    }
+
+    #[test]
+    fn columns_the_driver_does_not_decode_are_refused_with_the_conversion() {
+        let read = column(OracleType::Varchar, 0, 0);
+        assert!(check_columns(std::slice::from_ref(&read)).is_ok());
+        for (refused, conversion) in [
+            (OracleType::BinaryFloat, "CAST(... AS NUMBER)"),
+            (OracleType::BinaryDouble, "CAST(... AS NUMBER)"),
+            (OracleType::IntervalYm, "TO_CHAR(...)"),
+            (OracleType::IntervalDs, "TO_CHAR(...)"),
+            (OracleType::Rowid, "ROWIDTOCHAR(ROWID)"),
+            (OracleType::Urowid, "ROWIDTOCHAR(ROWID)"),
+        ] {
+            let detail = check_columns(&[read.clone(), column(refused, 0, 0)]).unwrap_err().detail();
+            assert_eq!(detail.reason, "oracle.column_unsupported", "{refused:?}");
+            assert_eq!(detail.params["conversion"], conversion, "{refused:?}");
+        }
+        // A BOOLEAN comes as its bytes.
+        let mut n = Notes::default();
+        assert_eq!(convert(&OraValue::String("\u{1}\u{1}".into()), FieldType::Bool, &mut n), json!(true));
+        assert_eq!(convert(&OraValue::String("\u{1}\u{0}".into()), FieldType::Bool, &mut n), json!(false));
     }
 
     #[test]
