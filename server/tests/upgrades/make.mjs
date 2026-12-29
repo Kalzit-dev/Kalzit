@@ -729,8 +729,20 @@ function questions(made) {
   return list;
 }
 
-/** Fields that move with every sign-in or visit, the same in upgrades.rs. */
-const MOVES = new Set(["lastSignInAt", "lastSeenAt", "lastUsedAt", "lastActiveAt", "lastViewedAt", "views", "now"]);
+/**
+ * Fields that move with every sign-in, visit or query (`latency`: the measured times of the last
+ * 24 hours), the same in upgrades.rs.
+ */
+const MOVES = new Set([
+  "lastSignInAt",
+  "lastSeenAt",
+  "lastUsedAt",
+  "lastActiveAt",
+  "lastViewedAt",
+  "views",
+  "now",
+  "latency",
+]);
 
 async function answers(at, made) {
   const people = { visitor: new Person(at), service: new Person(at) };
