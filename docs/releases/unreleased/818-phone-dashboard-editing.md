@@ -8,3 +8,4 @@
 
 - On phones, a long list of unsaved changes no longer pushes an editor's Save button past the edge of
   the screen.
+- Saved explorations: the list no longer moves down while a search template's line loads.

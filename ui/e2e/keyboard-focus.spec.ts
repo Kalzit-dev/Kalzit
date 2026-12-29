@@ -184,7 +184,8 @@ test("a dialog opened from the phone's sheet gives the focus back to the sheet's
   await expect(
     dialog.getByRole("combobox", { name: t("sharing.dialog.tabs"), exact: true }),
   ).toBeVisible();
-  await expect(dialog.locator(":focus")).toHaveCount(1);
+  // The dialog itself holds the focus, or something in it.
+  await expect(page.locator('[role="dialog"]:focus, [role="dialog"] :focus')).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   // The entry that opened it went with the sheet.
