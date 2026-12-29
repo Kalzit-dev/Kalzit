@@ -379,7 +379,7 @@ async fn a_backup_restores_every_value_and_only_with_its_key() {
     let here = data_dir();
     let config = config_in(&here);
     let started = std::time::Instant::now();
-    assert!(restore(&config, &file, 1).unwrap().database);
+    assert!(restore(&config, &file, 1).await.unwrap().database);
     println!("restored in {:?}", started.elapsed());
     assert_restored(&config, &before, &keys).await;
 
@@ -400,7 +400,7 @@ async fn a_backup_restores_every_value_and_only_with_its_key() {
     for (i, (what, bytes)) in broken.into_iter().enumerate() {
         let bad = outside.path().join("broken.zip.enc");
         std::fs::write(&bad, bytes).unwrap();
-        let error = restore(&config, &bad, 10 + i as i64).err().unwrap_or_else(|| panic!("{what}: restored"));
+        let error = restore(&config, &bad, 10 + i as i64).await.err().unwrap_or_else(|| panic!("{what}: restored"));
         println!("{what}: {error:#}");
     }
     let work = here.path().join("backup-work");
@@ -411,7 +411,7 @@ async fn a_backup_restores_every_value_and_only_with_its_key() {
     let other = data_dir();
     std::fs::write(other.path().join(kalzit::secrets::KEY_FILE), data_encoding::BASE64.encode(&[8; 32])).unwrap();
     let config = config_in(&other);
-    let error = restore(&config, &file, 1).err().expect("restored with another key");
+    let error = restore(&config, &file, 1).await.err().expect("restored with another key");
     assert!(format!("{error:#}").contains("use the key the backup was taken with"), "{error:#}");
     assert!(!other.path().join("kalzit.db").exists(), "the refused restore left a database");
     for dir in [outside, here, other] {
@@ -431,10 +431,10 @@ async fn an_unencrypted_backup_restores_every_value_and_never_a_cut_one() {
     for (i, bytes) in [whole[..whole.len() / 2].to_vec(), changed].into_iter().enumerate() {
         let bad = outside.path().join("broken.zip");
         std::fs::write(&bad, bytes).unwrap();
-        assert!(restore(&config, &bad, 10 + i as i64).is_err(), "a broken backup was restored");
+        assert!(restore(&config, &bad, 10 + i as i64).await.is_err(), "a broken backup was restored");
         assert!(!here.path().join("kalzit.db").exists(), "the refused restore left a database");
     }
-    assert!(restore(&config, &file, 1).unwrap().database);
+    assert!(restore(&config, &file, 1).await.unwrap().database);
     assert_restored(&config, &before, &keys).await;
     for dir in [outside, here] {
         common::remove_dir(dir);
@@ -462,7 +462,7 @@ async fn a_backup_of_an_old_release_restores_into_this_version() {
         let config = config_in(&here);
         // The server has data of its own, which the backup replaces.
         other_database(&config).await;
-        assert!(restore(&config, &sealed, 1).unwrap().database);
+        assert!(restore(&config, &sealed, 1).await.unwrap().database);
         kalzit::db::connect(&config.database_url(), 1).await.unwrap().close().await;
         let after = read(&config.database_url()).await;
         // What a start writes anew is held to its meaning in upgrades.rs.

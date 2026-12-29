@@ -78,9 +78,14 @@ flowchart TD
    handbook, other links become plain text. The UI build and its tests fail when the notes of
    the version in `server/Cargo.toml` are missing, so a release cannot ship without them
    (`ui/src/features/settings/releaseNotes`). The tag follows one full local CI run
-   on the release commit (`tools/local-ci/run.sh --ref origin/main --full`). The local run leaves out the contract
-   cases of ArangoDB, Couchbase, Gremlin Server and Zabbix (`contract-real.sh more`); a release
-   therefore uses the full run on GitHub, which has them. Releases
+   on the release commit (`tools/local-ci/run.sh --ref origin/main --full`) and one check that an
+   update can go back: `server/tests/upgrades/make.mjs --back` fills databases with the program
+   built from the release commit, then the published release before must open them and give the same
+   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). A
+   migration that leaves no way back is agreed on before it is written and named in the release
+   notes. The local run leaves out the contract cases of ArangoDB, Couchbase, Gremlin Server and
+   Zabbix (`contract-real.sh more`); a release therefore uses the full run on GitHub, which has
+   them. Releases
    are published on GitHub only. Right after, the workflow `Upgrade state`, run on the tag,
    makes the new release's state for the upgrade tests, and a small pull request adds it; the pull request of
    the next release fails without it (`server/tests/upgrades/README.md`).
