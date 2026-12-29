@@ -1057,11 +1057,14 @@ function StatusTiles({
         <span className="ds-tile__value">
           {partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
         </span>
-        <span className="ds-tile__note">
-          {kindCount === 1
-            ? t("datasources.tiles.kindOne", { count: kindCount })
-            : t("datasources.tiles.kindMany", { count: kindCount })}
-        </span>
+        <CutText
+          className="ds-tile__note"
+          text={
+            kindCount === 1
+              ? t("datasources.tiles.kindOne", { count: kindCount })
+              : t("datasources.tiles.kindMany", { count: kindCount })
+          }
+        />
       </div>
       {tiles.map((tile) => (
         <button
@@ -1078,7 +1081,7 @@ function StatusTiles({
             </span>
           </span>
           <span className="ds-tile__value">{tested === 0 ? "–" : tile.count}</span>
-          <span className="ds-tile__note">{tile.note}</span>
+          <CutText className="ds-tile__note" text={tile.note} />
         </button>
       ))}
     </section>

@@ -3,13 +3,6 @@
     "page": "AI administration",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.shell__pin-add",
-    "reason": "seed 2026-12-18 (M-19); 263 px x 32 px (\"Pin dashboard\"), under 44 x 44 px (light, opened \"Open navigation\")"
-  },
-  {
-    "page": "AI administration",
-    "width": 360,
-    "rule": "tap-target",
     "element": "button.skip-link",
     "reason": "seed 2026-12-18 (M-19); 123 px x 39 px (\"Skip to content\"), under 44 x 44 px (light)"
   },
@@ -30,23 +23,9 @@
   {
     "page": "analyses trash",
     "width": 360,
-    "rule": "tap-target",
-    "element": "a.nav-sublink.active",
-    "reason": "seed 2026-12-18 (M-19); 239 px x 32 px (\"Saved\"), under 44 x 44 px (light, opened \"Open navigation\")"
-  },
-  {
-    "page": "analyses trash",
-    "width": 360,
     "rule": "tap-target-tiny",
     "element": "a.back-link.active",
     "reason": "seed 2026-12-18 (M-20); 178 px x 20 px (\"Back to the saved analyses\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "app page",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "a.nav-sublink",
-    "reason": "seed 2026-12-18 (M-19); 239 px x 32 px (\"Kapazitätsplanung Lager: Forec\"), under 44 x 44 px (light, opened \"Open navigation\")"
   },
   {
     "page": "ask",
@@ -215,13 +194,6 @@
     "rule": "tap-target",
     "element": "button.password__toggle",
     "reason": "seed 2026-12-18 (M-19); 28 px x 40 px (\"Show password\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "local sign in",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.access__quiet-link",
-    "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Forgot password?\"), under 24 x 24 px (light)"
   },
   {
     "page": "network settings",

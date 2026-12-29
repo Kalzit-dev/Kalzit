@@ -131,7 +131,10 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 |---|---|---|---|---|---|---|
 | UI-1 | ui/ui-testkit-interactions | Kiosk and TV mode: hidden sidebar and top bar stay in the Tab order | high | S | yes | 0.9.0 (#847) |
 | #680 | GitHub issue | In edit mode the panel menu button also selects the panel and opens "Selected" (today on purpose; needs a UX call) | medium | S | yes | 0.9.0 |
-| UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0 |
+| UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0, fixed (#916): the day stands under the first label and under the first of each new day |
+| UW-D1a | review of #916 | PDF reports: time axes over midnight show times without dates for ranges up to two days (`server/src/reports/pdf.rs`, `time_ticks`) | low | S | yes | 0.9.1 |
+| UW-D1b | review of #916 | Narrow heatmap (plot under about 220 px) with midnight close to the right edge: the dated label can touch the one before it | low | S | yes | 0.9.1 |
+| UW-D1c | review of #916 | Time axes over a year or more write day and month without the year | low | S | yes | 0.9.1 |
 | M-7 | ui/mobile-2026-12 | Phones: the dashboards side panel pushes the first dashboard below the fold | high | M | yes | 0.9.0 |
 | M-12 | same | Phones: the dashboard toolbar takes several rows; the approved "Filter" sheet is missing | high | L | yes | 0.9.0 |
 | KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | Cut focus rings: 97 when this list was made, 78 entries over 18 elements before the fix | high | M | yes | 0.9.0 (#825) |
@@ -160,12 +163,12 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 (#824) |
 | UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 (#826) |
 | UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 (#826) |
-| UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 |
-| UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 |
-| UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 |
-| UI-12 | same | Phones: graph details cover the canvas | medium | M | no | 0.9.0 |
+| UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 (#914) |
+| UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 (#914) |
+| UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 (#914) |
+| UI-12 | same | Phones: graph details cover the canvas; needs a design decision (a sheet from below with a peek height is a new layout) | medium | M | no | 0.9.1 |
 | UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 (#826) |
-| UT-5 | same | Phones: minimap toggle and "important nodes" may overlap | medium | S | no | 0.9.0 |
+| UT-5 | same | Phones: minimap toggle and "important nodes" may overlap; fixed in `0d5a75ca` (#464) | medium | S | fixed | 0.9.0 |
 | UW-D3 | ultrawide/dashboards | Tables spread a few columns over the whole width | medium | M | yes | 0.9.0 |
 | UW-D4 | same | Panel editor options pane stays 330 px on any screen | low | S | yes | 0.9.0 |
 | UW-A3 | ultrawide/auth | Help page top bar spans the window over a centred column | low | S | yes | 0.9.0 |
@@ -173,14 +176,14 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UW-S3 | same | No text-measure token; hints run past 80 characters | low | M | yes | 0.9.0 |
 | UW-E2 | ultrawide/explore | Explore query hints stretch over the full width | low | S | yes | 0.9.0 |
 | PANEL-47 | ui/panel-clipping | Map status line cut in a 2-row panel | low | S | yes | 0.9.0 |
-| UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls | low | S | no | 0.9.0 |
-| UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold | low | S | yes | 0.9.0 |
-| UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 |
-| UI-17 | same | Bar gauge list scrolls sideways by 4 px | low | S | no | 0.9.0 |
-| UI-20 | same | Panel editor table view jumps while scrolling | low | M | no | 0.9.0 |
-| UI-21 | same | Query completion list jumps when the page scrolls | low | S | no | 0.9.0 |
-| UI-22 | same | Chart tooltip stays and jumps while the page scrolls | low | S | no | 0.9.0 |
-| UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view | low | S | no | 0.9.0 |
+| UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls; fixed in `4f49ab95` (#553) | low | S | fixed | 0.9.0 |
+| UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold; fixed in #913 | low | S | fixed | 0.9.0 |
+| UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 (#914) |
+| UI-17 | same | Bar gauge list scrolls sideways by 4 px | low | S | no | 0.9.0 (#914) |
+| UI-20 | same | Panel editor table view jumps while scrolling | low | M | yes | 0.9.1 |
+| UI-21 | same | Query completion list jumps when the page scrolls | low | S | no | 0.9.0 (#914) |
+| UI-22 | same | Chart tooltip stays and jumps while the page scrolls | low | S | no | 0.9.0 (#914) |
+| UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view; fixed in #913 | low | S | fixed | 0.9.0 |
 | UC-2 | ui/components | Many fields are hand-wired instead of the kit `Field` | low | L | partly | 0.9.1 (kit) |
 | UC-4 | same | Users, audit log and security card do not use kit `List` | low | M | no | 0.9.1 (kit) |
 | UC-6 | same | Three badges use own styles | low | S | yes | 0.9.1 (kit) |
@@ -278,7 +281,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | G8/G10 | same | No server load, query count, slow statement or concurrency tests | medium | L | partly | 0.9.0 |
 | VB-1 | owner 2026-12-15, UI glitch gate | Visual baselines for opened menus, panes and dialogs and for focus, hover, error, empty and long-name states exist for a few states only | medium | L | yes | 0.9.0 |
 | #661 | GitHub issue | Rest of the browser sweep: viewer and editor walks, and Firefox and WebKit as far as the 0.8.9 check leaves them; `test/ui-sweep-089` builds part | medium | M | partly | 0.9.0 |
-| QS-1 | ui-testkit and ui-pass files | Bring statuses up to date: rows fixed on main still say "not fixed" (UT-2, UT-15 and UT-16 among them) | low | S | partly | 0.9.0 |
+| QS-1 | ui-testkit and ui-pass files | Bring statuses up to date: rows fixed on main still say "not fixed" (UT-2, UT-15 and UT-16 among them) | low | S | partly | 0.9.0 (#914) |
 | TG-3 | ui/test-gaps | No visual baselines at 900 and 1500 px; the content-uses-width rule is open | medium | M | yes | 0.9.0 |
 | TG-4 | same | No rule that a setting's control stays beside its text | medium | S | yes | 0.9.0 |
 | TG-7 | same | The open-findings script is not part of the gate | medium | S | yes | 0.9.0 |

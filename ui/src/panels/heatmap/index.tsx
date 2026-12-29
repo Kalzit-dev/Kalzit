@@ -17,8 +17,10 @@ import { timeField, toNumber, valueFields } from "../frame";
 import { HeatmapPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { EmptyPanel, emptyReason, NumberField, SelectField } from "../shared";
-import { TIME_LABEL_OVERHANG } from "../timeseries/layout";
+import { TIME_LABEL_LINE, TIME_LABEL_OVERHANG } from "../timeseries/layout";
 import { timeTicks } from "../timeseries/series";
+import { TimeTickText } from "../timeseries/TimeTickText";
+import { hasDates, timeLabeler } from "../timeseries/timeLabels";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
 import "../viz.css";
@@ -258,7 +260,6 @@ export function heatLevel(value: number, max: number, scale: HeatmapOptions["sca
 const AXIS_LEFT = 96;
 const AXIS_BOTTOM = 22;
 const PAD = 6;
-const DAY = 86_400_000;
 
 function HeatmapPanel({
   frames,
@@ -277,9 +278,7 @@ function HeatmapPanel({
   const columns = data.xEdges.length - 1;
   const rowCount = data.rows.length;
   const plotWidth = Math.max(width - AXIS_LEFT - PAD, 10);
-  const plotHeight = Math.max(height - AXIS_BOTTOM - PAD, 10);
   const cellWidth = plotWidth / columns;
-  const cellHeight = plotHeight / rowCount;
   const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
   const { ticks, step } = timeTicks(
     timeRange.from,
@@ -287,12 +286,10 @@ function HeatmapPanel({
     Math.max(2, Math.floor(plotWidth / 110)),
     timeZone,
   );
-  const timeLabel = dateTimeFormat(
-    dateLocale,
-    step >= DAY
-      ? { day: "2-digit", month: "2-digit", ...zoneOption(timeZone) }
-      : { hour: "2-digit", minute: "2-digit", ...zoneOption(timeZone) },
-  );
+  const labels = timeLabeler(dateLocale, timeZone)(ticks, step, timeRange.from, timeRange.to);
+  const dateLine = hasDates(labels) ? TIME_LABEL_LINE : 0;
+  const plotHeight = Math.max(height - AXIS_BOTTOM - dateLine - PAD, 10);
+  const cellHeight = plotHeight / rowCount;
   const dateTime = dateTimeFormat(dateLocale, {
     dateStyle: "short",
     timeStyle: "short",
@@ -342,15 +339,22 @@ function HeatmapPanel({
                   </text>
                 ) : null,
               )}
-              {ticks.map((tick) => {
-                const x =
+              {ticks.map((tick, i) => {
+                const label = labels[i] ?? { text: "" };
+                const at =
                   AXIS_LEFT +
                   ((tick - timeRange.from) / (timeRange.to - timeRange.from || 1)) * plotWidth;
-                // A label centered this close to the right edge would be cut ("09:00 P").
-                return x + TIME_LABEL_OVERHANG > width ? null : (
-                  <text key={tick} className="ts__label" x={x} y={height - 6} textAnchor="middle">
-                    {timeLabel.format(tick)}
-                  </text>
+                // A label centered this close to the right edge would be cut ("09:00 P"): it is
+                // left out, or stands at the edge when it names a day.
+                const edge = width - TIME_LABEL_OVERHANG;
+                if (at > edge && label.date === undefined) return null;
+                return (
+                  <TimeTickText
+                    key={tick}
+                    x={Math.min(at, edge)}
+                    y={height - 6 - dateLine}
+                    label={label}
+                  />
                 );
               })}
               {cells.map((cell, index) => (
