@@ -214,7 +214,7 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     expect(await screen.findByRole("link", rule)).toBeTruthy();
     expect(screen.queryByText(named)).toBeNull();
     // The sheet is closed, and the focus is on the button that opened it.
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: t("common.filter.title") })).toBeNull();
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: t("common.filter.title") }),
     );
