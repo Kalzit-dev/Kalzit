@@ -153,7 +153,7 @@ const EDGES: &[i128] = &[
 const LARGEST: &[i128] = &[i64::MAX as i128, i64::MAX as i128 - 1, u64::MAX as i128, u64::MAX as i128 - 1];
 
 fn edge(dice: &mut Dice) -> Value {
-    let from = if dice.once_in(2) { LARGEST } else { EDGES };
+    let from = if dice.once_in(3) { EDGES } else { LARGEST };
     let n = *dice.pick(from);
     u64::try_from(n).map_or_else(|_| json!(n as i64), |n| json!(n))
 }
@@ -280,10 +280,15 @@ struct Case {
 fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
     let mut dice = Dice::of(seed, case);
     let row = &rows[(case % rows.len() as u64) as usize];
-    // Mostly someone the route lets in, or its checks of the content would hardly be reached.
+    // Mostly someone the route serves, or its checks of the content would hardly be reached: what
+    // one person holds is not found for anyone else.
     let callers: Vec<Caller> = row.callers().into_iter().filter(|c| !matches!(c, Caller::Without(_))).collect();
-    let let_in: Vec<Caller> =
-        callers.iter().copied().filter(|c| !matches!(row.expected(*c, |p| holds(row, *c, p)), 401 | 403)).collect();
+    let status = |c: Caller| row.expected(c, |p| holds(row, c, p));
+    let served: Vec<Caller> = callers.iter().copied().filter(|c| status(*c) < 400).collect();
+    let let_in: Vec<Caller> = match served.is_empty() {
+        true => callers.iter().copied().filter(|c| !matches!(status(*c), 401 | 403)).collect(),
+        false => served,
+    };
     let caller = if let_in.is_empty() || dice.once_in(8) { *dice.pick(&callers) } else { *dice.pick(&let_in) };
 
     let mut replaced = BTreeMap::new();
@@ -363,7 +368,7 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
                 body = Some(text[..end].to_vec());
             }
             (5, _) => kind = *dice.pick(&["text/plain", "multipart/form-data", "application/zip", "application/xml"]),
-            (6, Some(mut whole)) => {
+            (6 | 7, Some(mut whole)) => {
                 stretch(&mut whole, &mut dice);
                 body = Some(whole.to_string().into_bytes());
             }
