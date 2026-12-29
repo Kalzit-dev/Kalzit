@@ -6,7 +6,7 @@
 //! panel; adding a panel the dashboard does not show yet needs the right to edit it, and a new
 //! dashboard that is not saved yet the right to create dashboards.
 
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
+use super::support::QueryParams;
 use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::authz::{self, Access, OrgCtx, Permission, Resource};
@@ -158,7 +159,7 @@ async fn frame(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Path(path): Path<FramePath>,
-    Query(query): Query<FrameQuery>,
+    QueryParams(query): QueryParams<FrameQuery>,
 ) -> ApiResult<Response> {
     let id = path.plugin_id.as_str();
     match &query.dashboard {

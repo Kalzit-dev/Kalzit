@@ -593,6 +593,26 @@ function folderPath(folders: readonly Folder[], id: string | null): string {
     .join(" / ");
 }
 
+/**
+ * The folder in a phone's row: where the line is tight the folders above it shorten first, then
+ * its own name.
+ */
+function ShortPath({ trail }: { trail: readonly Folder[] }) {
+  const above = trail.slice(0, -1).map((step) => step.name);
+  return (
+    // The whole path is in the folder's cell, for screen readers.
+    <span className="dashboard-row__path" aria-hidden="true">
+      {above.length === 0 ? null : (
+        <span className="dashboard-row__above">{above.join(" / ")}</span>
+      )}
+      <span className="dashboard-row__in">
+        {above.length === 0 ? "" : "\u00a0/\u00a0"}
+        {trail.at(-1)?.name}
+      </span>
+    </span>
+  );
+}
+
 function DashboardList({
   orgId,
   meId,
@@ -627,6 +647,7 @@ function DashboardList({
   onCreate: (() => void) | undefined;
 }) {
   const { dateLocale, t, language, timeZone } = useI18n();
+  const phone = usePhone();
   const queryClient = useQueryClient();
   const teamContext = useTeamContext();
   const chooseTeam = useChooseTeam();
@@ -909,6 +930,7 @@ function DashboardList({
             <tbody {...STACK_ROLES.rowgroup}>
               {items.map((item) => {
                 const by = changedBy(item);
+                const trail = phone ? folderTrail(folders, item.folderId) : [];
                 return (
                   <tr
                     key={item.id}
@@ -959,11 +981,13 @@ function DashboardList({
                         </span>
                       )}
                     </td>
+                    {/* On a phone the row's second line: the folder, the time, who it was. */}
                     <td
                       {...STACK_ROLES.cell}
                       className="data-table__muted dashboard-row__changed"
                       data-label={t("dashboards.column.changed")}
                     >
+                      {trail.length === 0 ? null : <ShortPath trail={trail} />}
                       {item.updatedAt > 0 ? (
                         <time
                           dateTime={new Date(item.updatedAt).toISOString()}
@@ -972,7 +996,14 @@ function DashboardList({
                           {changed(item)}
                         </time>
                       ) : null}
-                      {by === "" ? null : ` · ${by}`}
+                      {by === "" ? null : phone ? (
+                        // Beside a folder there is no room for a name; it is in Dashboard info.
+                        <span
+                          className={trail.length === 0 ? "dashboard-row__by" : "visually-hidden"}
+                        >{`\u00a0·\u00a0${by}`}</span>
+                      ) : (
+                        ` · ${by}`
+                      )}
                     </td>
                     <td {...STACK_ROLES.cell} className="dashboard-table__actions">
                       {moreButton(item)}

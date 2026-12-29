@@ -21,6 +21,7 @@ use crate::config::Config;
 
 mod deadline;
 mod joining;
+mod renewing;
 mod slots_perf;
 mod slow_source;
 mod waiting;

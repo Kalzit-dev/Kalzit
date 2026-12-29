@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { APIResponse, Page } from "@playwright/test";
 import { Api, regionDashboard, unique } from "./support/api";
 import { type Language, t } from "./support/i18n";
 import { expectPhoneClean } from "./support/phoneClean";
@@ -81,7 +81,8 @@ async function expectOneRow(page: Page): Promise<void> {
 
 /**
  * Every dashboard is one calm row: the star before the title and "…" after it at the same height,
- * nothing on a line of its own, and rows without tags and long texts all as tall as each other.
+ * nothing on a line of its own. The second line is one line whatever it names, with the time
+ * whole, so rows without tags and long titles are all as tall as each other, in a folder or not.
  */
 async function expectCalmRows(page: Page): Promise<void> {
   const rows = await page.locator(".dashboard-row").evaluateAll((all) =>
@@ -96,10 +97,16 @@ async function expectCalmRows(page: Page): Promise<void> {
         height: row.getBoundingClientRect().height,
         apart: Math.abs(middle(".dashboard-star") - middle(".dashboard-more")),
         starBefore: (star?.right ?? 1) <= (title?.left ?? 0),
+        line: row.querySelector(".dashboard-row__changed")?.getBoundingClientRect().height ?? 99,
+        timeCut: (() => {
+          const cell = row.querySelector(".dashboard-row__changed")?.getBoundingClientRect();
+          const time = row.querySelector("time")?.getBoundingClientRect();
+          return (time?.right ?? 0) > (cell?.right ?? 0) + 1;
+        })(),
         plain:
           row.querySelector(".dashboard-tag") === null &&
-          (row.querySelector(".dashboard-row__title")?.getBoundingClientRect().height ?? 0) < 30 &&
-          (row.querySelector(".dashboard-row__folder")?.textContent ?? "") === "",
+          row.querySelector(".dashboard-list__team") === null &&
+          (row.querySelector(".dashboard-row__title")?.getBoundingClientRect().height ?? 0) < 30,
       };
     }),
   );
@@ -107,6 +114,8 @@ async function expectCalmRows(page: Page): Promise<void> {
   for (const row of rows) {
     expect(row.apart).toBeLessThanOrEqual(1);
     expect(row.starBefore).toBe(true);
+    expect(row.line).toBeLessThan(24);
+    expect(row.timeCut).toBe(false);
   }
   const plain = rows.filter((row) => row.plain).map((row) => row.height);
   expect(plain.length).toBeGreaterThan(1);
@@ -166,6 +175,77 @@ for (const viewport of PHONES) {
           .click();
         await expect(page).not.toHaveURL(/q=|tag=/);
         await expect(filterButton(page, 0, language)).toBeFocused();
+      });
+    });
+  }
+}
+
+for (const width of [320, 360, 390]) {
+  for (const language of ["en", "de"] as const) {
+    test.describe(language, () => {
+      test.use({ locale: language === "de" ? "de-DE" : "en-US" });
+
+      test(`long names and deep folders keep a row's height at ${width} px in ${language}`, {
+        tag: width === 360 && language === "de" ? "@smoke" : [],
+      }, async ({ page, world }) => {
+        const mark = unique("Zeile");
+        const author = unique("Friederike-Alexandra von Hohenstein-Wittgenstein");
+        const owner = await Api.owner();
+        const org = `/api/orgs/${owner.orgId}`;
+        const member = await owner.createMember(author, "editor");
+        const editor = await Api.signIn(member.email, member.password);
+        const create = async (api: Api, title: string, folderId: string | null) => {
+          const answer = await api.context.post(`${org}/dashboards`, {
+            data: { folderId, model: regionDashboard(title, world.sourceId) },
+          });
+          expect(answer.ok(), await answer.text()).toBe(true);
+        };
+        const names = [
+          unique("Kundenservice und Rücksendungen Deutschland"),
+          unique("Kundenzufriedenheit nach Kanal und Quartal"),
+          unique("Auswertungen der Regionalleitung Nord"),
+        ];
+        let folderId: string | null = null;
+        for (const name of names) {
+          const answer: APIResponse = await owner.context.post(`${org}/folders`, {
+            data: { name, parentId: folderId },
+          });
+          expect(answer.ok(), await answer.text()).toBe(true);
+          folderId = ((await answer.json()) as { id: string }).id;
+        }
+        await create(editor, `${mark} A`, null);
+        await create(owner, `${mark} B`, folderId);
+        await create(owner, `${mark} C`, null);
+        await editor.dispose();
+        await owner.dispose();
+
+        await page.setViewportSize({ width, height: 780 });
+        await signInOwner(page, language);
+        await page.goto(`/dashboards?q=${encodeURIComponent(mark)}`);
+        const row = (letter: string) =>
+          page.locator(".dashboard-row").filter({
+            has: page.getByRole("link", { name: `${mark} ${letter}`, exact: true }),
+          });
+        await expect(page.locator(".dashboard-row")).toHaveCount(3);
+        await expect(row("A").locator(".dashboard-row__changed")).toContainText(author);
+        const path = names.join(" / ");
+        await expect(row("B").getByRole("cell", { name: path, exact: true })).toHaveCount(1);
+        await expectCalmRows(page);
+        await expectPhoneClean(page, width);
+
+        // The whole path, and who changed it, are in Dashboard info.
+        await row("B").getByRole("link").click();
+        const more = page.getByRole("button", {
+          name: t("toolbar.more", {}, language),
+          exact: true,
+        });
+        await more.click();
+        await page
+          .getByRole("menuitem", { name: t("toolbar.info", {}, language), exact: true })
+          .click();
+        const info = page.getByRole("dialog", { name: t("toolbar.info.title", {}, language) });
+        await expect(info.getByText(path, { exact: true })).toBeVisible();
+        await expect(info.getByText(/ · (von|by) /)).toBeVisible();
       });
     });
   }

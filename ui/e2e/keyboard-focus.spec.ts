@@ -135,6 +135,15 @@ test("the handbook's search list follows the arrow keys", async ({ page }) => {
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+/** On a phone Share is in the sheet behind the toolbar's "…". */
+async function shareOnPhone(page: Page): Promise<void> {
+  await page.getByRole("button", { name: t("toolbar.more"), exact: true }).click();
+  await page
+    .getByRole("dialog", { name: t("toolbar.more") })
+    .getByRole("menuitem", { name: t("toolbar.shareButton"), exact: true })
+    .click();
+}
+
 test("a dialog keeps the focus when its tabs become a select on a phone, and back", async ({
   page,
   world,
@@ -150,7 +159,7 @@ test("a dialog keeps the focus when its tabs become a select on a phone, and bac
   await page.setViewportSize({ width: 360, height: 800 });
   await signInOwner(page);
   await page.goto(`/dashboards/${world.dashboardId}`);
-  await page.getByRole("button", { name: t("toolbar.shareButton"), exact: true }).click();
+  await shareOnPhone(page);
   const dialog = page.getByRole("dialog");
   const tabs = t("sharing.dialog.tabs");
   const select = dialog.getByRole("combobox", { name: tabs, exact: true });
@@ -161,6 +170,25 @@ test("a dialog keeps the focus when its tabs become a select on a phone, and bac
   await expect(select).toHaveCount(0);
   await expect(dialog.getByRole("tablist", { name: tabs })).toBeVisible();
   expect(await focusInside(dialog), "after the window grew").toBe(true);
+});
+
+test("a dialog opened from the phone's sheet gives the focus back to the sheet's button", async ({
+  page,
+  world,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInOwner(page);
+  await page.goto(`/dashboards/${world.dashboardId}`);
+  await shareOnPhone(page);
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("combobox", { name: t("sharing.dialog.tabs"), exact: true }),
+  ).toBeVisible();
+  await expect(dialog.locator(":focus")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  // The entry that opened it went with the sheet.
+  await expect(page.getByRole("button", { name: t("toolbar.more"), exact: true })).toBeFocused();
 });
 
 test("a menu or the time picker that a resize closes leaves the focus on its button", async ({

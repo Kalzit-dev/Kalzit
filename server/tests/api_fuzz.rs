@@ -131,6 +131,37 @@ fn odd_text(dice: &mut Dice) -> String {
     }
 }
 
+/// The ends of the integer types, and the numbers next to them.
+const EDGES: &[i128] = &[
+    0,
+    1,
+    -1,
+    i16::MAX as i128,
+    u16::MAX as i128,
+    i32::MAX as i128 - 1,
+    i32::MAX as i128,
+    u32::MAX as i128 - 1,
+    u32::MAX as i128,
+    i64::MAX as i128 - 1,
+    i64::MAX as i128,
+    u64::MAX as i128 - 1,
+    u64::MAX as i128,
+    i64::MIN as i128,
+];
+
+/// The largest numbers a request can hold, picked more often: sums and products run over there.
+const LARGEST: &[i128] = &[i64::MAX as i128, i64::MAX as i128 - 1, u64::MAX as i128, u64::MAX as i128 - 1];
+
+fn edge(dice: &mut Dice) -> Value {
+    let from = if dice.once_in(3) { EDGES } else { LARGEST };
+    let n = *dice.pick(from);
+    u64::try_from(n).map_or_else(|_| json!(n as i64), |n| json!(n))
+}
+
+/// Number fields a valid request may leave out.
+const NUMBER_FIELDS: &[&str] =
+    &["offset", "limit", "version", "from", "to", "intervalMs", "maxDataPoints", "days", "startsAt", "endsAt"];
+
 fn odd_value(dice: &mut Dice) -> Value {
     match dice.below(14) {
         0 => Value::Null,
@@ -192,6 +223,9 @@ fn change(body: &mut Value, dice: &mut Dice) {
             let name = fields.keys().nth(dice.below(fields.len())).unwrap().clone();
             fields.remove(&name);
         }
+        Value::Object(fields) if action == 1 && dice.once_in(2) => {
+            fields.insert((*dice.pick(NUMBER_FIELDS)).to_string(), edge(dice));
+        }
         Value::Object(fields) if action == 1 => {
             fields.insert(odd_text(dice), odd_value(dice));
         }
@@ -201,7 +235,18 @@ fn change(body: &mut Value, dice: &mut Dice) {
         }
         Value::String(text) if action == 0 => text.push_str(&odd_text(dice)),
         Value::Number(n) if action == 0 => *place = json!(n.as_f64().unwrap_or(0.0) + 0.5),
+        Value::Number(_) if action <= 4 => *place = edge(dice),
         _ => *place = odd_value(dice),
+    }
+}
+
+/// Puts a number from the ends of the types in the place of every number in `body`.
+fn stretch(body: &mut Value, dice: &mut Dice) {
+    for at in 0..size(body) {
+        let place = nth(body, at);
+        if place.is_number() {
+            *place = edge(dice);
+        }
     }
 }
 
@@ -235,10 +280,15 @@ struct Case {
 fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
     let mut dice = Dice::of(seed, case);
     let row = &rows[(case % rows.len() as u64) as usize];
-    // Mostly someone the route lets in, or its checks of the content would hardly be reached.
+    // Mostly someone the route serves, or its checks of the content would hardly be reached: what
+    // one person holds is not found for anyone else.
     let callers: Vec<Caller> = row.callers().into_iter().filter(|c| !matches!(c, Caller::Without(_))).collect();
-    let let_in: Vec<Caller> =
-        callers.iter().copied().filter(|c| !matches!(row.expected(*c, |p| holds(row, *c, p)), 401 | 403)).collect();
+    let status = |c: Caller| row.expected(c, |p| holds(row, c, p));
+    let served: Vec<Caller> = callers.iter().copied().filter(|c| status(*c) < 400).collect();
+    let let_in: Vec<Caller> = match served.is_empty() {
+        true => callers.iter().copied().filter(|c| !matches!(status(*c), 401 | 403)).collect(),
+        false => served,
+    };
     let caller = if let_in.is_empty() || dice.once_in(8) { *dice.pick(&callers) } else { *dice.pick(&let_in) };
 
     let mut replaced = BTreeMap::new();
@@ -286,12 +336,16 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
             "refresh",
         ];
         for _ in 0..1 + dice.below(3) {
-            let value = match dice.below(3) {
+            let param = *dice.pick(PARAMS);
+            let value = match dice.below(4) {
                 0 => json!(dice.next() as i64).to_string(),
+                // A cursor holds its position as JSON.
+                1 if param == "cursor" => hex::encode(edge(&mut dice).to_string()),
+                1 => edge(&mut dice).to_string(),
                 _ => odd_text(&mut dice).chars().take(500).collect(),
             };
             let mark = if url.contains('?') { '&' } else { '?' };
-            url.push_str(&format!("{mark}{}={}", dice.pick(PARAMS), percent(&value)));
+            url.push_str(&format!("{mark}{param}={}", percent(&value)));
         }
     }
 
@@ -314,6 +368,10 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
                 body = Some(text[..end].to_vec());
             }
             (5, _) => kind = *dice.pick(&["text/plain", "multipart/form-data", "application/zip", "application/xml"]),
+            (6 | 7, Some(mut whole)) => {
+                stretch(&mut whole, &mut dice);
+                body = Some(whole.to_string().into_bytes());
+            }
             (_, Some(mut whole)) => {
                 for _ in 0..1 + dice.below(3) {
                     change(&mut whole, &mut dice);

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { areaFor, insertEntry, LANGUAGES, messageProblems, readCatalogs } from "./i18n.ts";
 import { readText, writeText } from "./repo.ts";
 import {
+  ACCESS_MATRIX,
   AUTHZ,
   addErrorCode,
   addNamespace,
@@ -490,6 +491,31 @@ export function addToGuardList(
     throw new Error(`${list} not found in ${ROUTES_MOD}`);
   }
   return mod.replace(pattern, `$1\n        // ${comment}\n        "${key}",$2`);
+}
+
+/** Where a row of the access matrix goes, and what it says about who gets in. */
+const MATRIX: Record<Access["kind"], { list: string; who: string }> = {
+  Public: { list: "public", who: "everyone" },
+  Authenticated: { list: "own_account", who: "signed in" },
+  ServerAdmin: { list: "server", who: "server admin" },
+  OrgMember: { list: "organization", who: "member" },
+  Org: { list: "organization", who: "" },
+};
+
+/** Adds the route's row to the access matrix: who gets which answer from the handler as made. */
+function addMatrixRow(matrix: string, plan: Plan): string {
+  const { request, access } = plan;
+  const { list, who } = MATRIX[access.kind];
+  const needs = access.kind === "Org" ? access.permission : who;
+  const at = plan.params.map((p) => `.at("${p}", "unknown")`).join("");
+  const body = plan.body ? `.body(r#"{"name":"Neu"}"#)` : "";
+  const row = `r("${request.method} ${request.path}", "${needs}", 200)${at}${body},`;
+  const start = matrix.indexOf(`\nfn ${list}() -> Vec<Row> {`);
+  const end = start === -1 ? -1 : matrix.indexOf("\n    ]\n}", start);
+  if (end === -1) {
+    throw new Error(`fn ${list}() with its rows not found in ${ACCESS_MATRIX}`);
+  }
+  return `${matrix.slice(0, end)}\n        ${row}${matrix.slice(end)}`;
 }
 
 function docsSection(plan: Plan): string {
@@ -980,6 +1006,11 @@ export function scaffoldRoute(root: string, input: RouteRequest): ScaffoldResult
     }
   }
 
+  // The row of the access matrix: server/tests/access_matrix.rs asks the route as everyone.
+  const matrixFile = join(root, ACCESS_MATRIX);
+  writeText(matrixFile, addMatrixRow(readText(matrixFile), plan));
+  changed.add(ACCESS_MATRIX);
+
   // 3. A new error code: ERROR_CODES, the generated union and the UI's texts.
   const uiFiles: string[] = [];
   if (newErrorCode) {
@@ -1109,6 +1140,7 @@ export function scaffoldRoute(root: string, input: RouteRequest): ScaffoldResult
   }
   next.push(
     `fill in the handler in server/src/routes/${request.module}.rs (State(state): State<AppState> reads the database)`,
+    `keep the route's row in ${ACCESS_MATRIX} in step with what the handler answers`,
     `cargo test --test ${request.module}_${request.handler}`,
     "move the docs section under the heading it belongs to and describe the answer",
   );

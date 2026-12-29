@@ -3340,7 +3340,11 @@ function DashboardView({
       {dialog?.kind === "info" ? (
         <DashboardInfo
           dashboard={dashboard}
-          folder={folders.data?.find((f) => f.id === dashboard.folderId)?.name}
+          folder={
+            folderTrail(folders.data ?? [], dashboard.folderId)
+              .map((step) => step.name)
+              .join(" / ") || undefined
+          }
           onClose={() => setDialog(null)}
         />
       ) : null}
