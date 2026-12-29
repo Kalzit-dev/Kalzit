@@ -66,11 +66,17 @@ older systemd (Debian 12, for example) name each file instead:
 On Windows run `kalzit.exe backup restore <file> --yes` from an elevated prompt with the service
 stopped. The command replaces the database (SQLite) and the `acme/` and `plugins/` folders; the
 previous database and folders stay next to them as `<name>.before-restore-<time>`. The kept database
-is one file with all its changes: to go back, restore it with the same command. Delete what you no
-longer need. The backup's `kalzit.toml` is written as `kalzit.toml.restored` in the data folder for
+is one file with all its changes: to go back, restore it with the same command. That brings back
+only the database. For the folders, stop Kalzit, remove the new `acme/` and `plugins/` and rename
+`acme.before-restore-<time>` to `acme` and `plugins.before-restore-<time>` to `plugins`. A database
+SQLite cannot read is kept as two files, `kalzit.db.before-restore-<time>` and the same name with
+`-wal`, and the command refuses them. If SQLite cannot read only the latest changes, they are kept
+beside the database as `kalzit.db.before-restore-<time>.unread-wal`, and the command names that
+file. Delete what you no longer need. The backup's `kalzit.toml` is written as `kalzit.toml.restored` in the data folder for
 you to compare; the configuration in force is never overwritten. When a restore is interrupted, by a
 power cut for example, run the same command again. Until the backup's database is in place, the next
-start keeps the old one with all its changes.
+start keeps the old one with all its changes. `acme/` or `plugins/` can be missing then: the log
+names the folder set aside at that start.
 
 Until that start, the latest changes of the old database are in files next to it, not in
 `kalzit.db` itself. If you copy the folder before, copy all of it: `kalzit.db` and every file whose

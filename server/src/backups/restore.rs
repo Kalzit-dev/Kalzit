@@ -45,7 +45,12 @@ impl std::fmt::Display for Restored {
             writeln!(f, "the backup holds no database (PostgreSQL: restore it with pg_restore)")?;
         }
         for (i, kept) in self.kept_database.iter().enumerate() {
-            let what = if i == 0 { "the replaced database" } else { "its latest changes" };
+            let unread = kept.to_string_lossy().ends_with(crate::updates::install::UNREAD_WAL);
+            let what = match i {
+                0 => "the replaced database",
+                _ if unread => "changes of it that SQLite cannot read",
+                _ => "its latest changes",
+            };
             // The database URL has `/` on Windows too: shown with one kind of separator.
             let kept: PathBuf = kept.components().collect();
             writeln!(f, "kept {what} as {}", kept.display())?;
@@ -458,6 +463,22 @@ fn put_back(moved: &[(PathBuf, PathBuf)]) -> String {
     if stuck.is_empty() { String::new() } else { format!(" ({}; rename it back by hand)", stuck.join(", ")) }
 }
 
+/// The folders a restore replaces that are missing while the one from before a restore is there, each
+/// with the newest of those: a restore was cut off between the two.
+pub fn left_aside(config: &Config) -> Vec<(PathBuf, PathBuf)> {
+    let newest = |folder: &Path| {
+        let start = format!("{}.before-restore-", folder.file_name()?.to_string_lossy());
+        let beside = std::fs::read_dir(folder.parent()?).ok()?.flatten();
+        let time = |path: &Path| path.file_name()?.to_str()?.strip_prefix(&start)?.parse::<i64>().ok();
+        beside.map(|e| e.path()).filter(|path| path.is_dir()).filter_map(|path| Some((time(&path)?, path))).max()
+    };
+    [config.paths.data_dir.join("acme"), config.plugins_dir()]
+        .into_iter()
+        .filter(|folder| !folder.exists())
+        .filter_map(|folder| newest(&folder).map(|(_, kept)| (folder, kept)))
+        .collect()
+}
+
 /// Copies a folder: new files take the data directory's private permissions, like a restore by
 /// hand (docs/guide/backup.md: copy, do not move).
 fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
@@ -608,6 +629,25 @@ mod tests {
         config.database.url = Some("postgres://localhost/kalzit".into());
         let Err(e) = restore(&config, &backup, 1).await else { panic!("the restore went through") };
         assert!(e.to_string().contains("configured for PostgreSQL"), "{e:#}");
+    }
+
+    /// A restore that was cut off left the folders aside: the start names them.
+    #[test]
+    fn folders_left_aside_are_noticed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = Config::default();
+        config.paths.data_dir = dir.path().join("data");
+        config.paths.plugins_dir = Some(dir.path().join("own"));
+        assert!(left_aside(&config).is_empty(), "no folder at all");
+        let (acme, own) = (dir.path().join("data/acme"), dir.path().join("own"));
+        for made in ["data/acme.before-restore-9", "data/acme.before-restore-10", "data/acme.before-restore-x", "own"] {
+            std::fs::create_dir_all(dir.path().join(made)).unwrap();
+        }
+        std::fs::write(dir.path().join("data/acme.before-restore-11"), "a file").unwrap();
+        assert_eq!(left_aside(&config), [(acme.clone(), dir.path().join("data/acme.before-restore-10"))]);
+        std::fs::rename(&own, dir.path().join("own.before-restore-10")).unwrap();
+        std::fs::create_dir(&acme).unwrap();
+        assert_eq!(left_aside(&config), [(own, dir.path().join("own.before-restore-10"))]);
     }
 
     #[test]
