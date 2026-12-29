@@ -171,7 +171,8 @@ Token wird einmal angezeigt, läuft nach 90 Tagen ab, wenn du nicht 1 bis 365 Ta
 lässt sich auf **Erlaubte IPs** beschränken. **Sperren** hält alle Tokens eines Dienstkontos sofort
 an; **Widerrufen** beendet ein Token. Ein Token ändert Mitglieder, Rollen, Teams, Zugriffe,
 Einladungen, den Eigentümer eines Ordners, Dashboards oder einer Analyse und ob ein Ordner
-eingeschränkt ist nur, wenn die Rolle des Dienstkontos das Recht hat, Rechte zu automatisieren
+eingeschränkt ist, und verschiebt Inhalte in einen eingeschränkten Ordner oder Team-Bereich oder
+heraus nur, wenn die Rolle des Dienstkontos das Recht hat, Rechte zu automatisieren
 (`rights:automate`, standardmäßig nur Eigentümer). Die Seite braucht `serviceaccounts:write`
 (Admins und Eigentümer). Tokens nutzen [Provisioning](provisioning.md), das
 [TypeScript-SDK](sdk-typescript.md) und das [Go-SDK](sdk-go.md).

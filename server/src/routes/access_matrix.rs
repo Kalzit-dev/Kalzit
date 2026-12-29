@@ -824,7 +824,8 @@ fn sources_and_queries() -> Vec<Row> {
         r("POST /orgs/{orgId}/graph/results/{resultId}/summary", "holder", 200).body("{}"),
         r("POST /orgs/{orgId}/graph/results/{resultId}/open", "holder", 200).body(r#"{"ids":["Kunde:1"]}"#),
         r("POST /orgs/{orgId}/graph/results/{resultId}/search", "holder", 200).body(r#"{"text":"Kunde"}"#),
-        r("POST /orgs/{orgId}/graph/results/{resultId}/rows", "holder", 200).body(r#"{"table":"nodes"}"#),
+        r("POST /orgs/{orgId}/graph/results/{resultId}/rows", "holder", 200)
+            .body(r#"{"table":"nodes","offset":0,"limit":1}"#),
         r("POST /orgs/{orgId}/graph/results/{resultId}/distribution", "holder", 200).body("{}"),
         r("POST /orgs/{orgId}/graph/results/{resultId}/export", "holder data:export", 200).body(r#"{"format":"json"}"#),
         r("GET /orgs/{orgId}/explore/history", "member", 200),
