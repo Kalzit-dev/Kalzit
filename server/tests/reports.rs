@@ -22,6 +22,8 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 mod common;
+#[path = "common/zabbix.rs"]
+mod zabbix;
 
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
@@ -457,6 +459,50 @@ async fn a_scheduled_report_arrives_as_pdf_and_csv_at_its_time() {
     assert!(fake.take().is_empty());
     assert_eq!(t.runs(&id).await[0]["status"], "skipped");
     assert_eq!(t.runs(&id).await[0]["error"]["code"], "reports.missed");
+    t.finish().await;
+}
+
+/// The PDF says under the panel, and the mail about the CSV file, that the values are hourly
+/// averages; the file's columns stay as they are.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_says_which_values_are_not_raw() {
+    let mut t = TestApp::new().await;
+    let (url, _) = zabbix::serve().await;
+    let source = json!({ "name": "Zabbix", "kind": "zabbix", "settings": { "url": url },
+        "secrets": { "apiToken": "token-0123456789" } });
+    let r = t.call(&Who::Owner, Method::POST, "/datasources", Some(source)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let ds = r.body["id"].as_str().unwrap().to_string();
+    let target = json!([{ "refId": "A", "datasourceId": ds, "query": { "key": "load", "values": "trends" } }]);
+    let model = json!({ "schemaVersion": 2, "title": "Server", "timeRange": { "from": "now-60d", "to": "now" },
+        "panels": [{ "id": "p1", "type": "timeseries", "title": "Last",
+            "grid": { "x": 0, "y": 0, "w": 12, "h": 8 }, "targets": target }] });
+    let r = t.call(&Who::Owner, Method::POST, "/dashboards", Some(json!({ "model": model }))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let dashboard = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    let line = "Zu den Werten in den CSV-Dateien (Last): Mittelwerte je Stunde, keine Rohwerte.";
+    for (formats, in_mail, wait) in [(json!(["pdf", "csv"]), true, HOUR), (json!(["pdf"]), false, 24 * HOUR)] {
+        let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+        body["formats"] = formats;
+        let r = t.create(&Who::Owner, body).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        t.advance(wait);
+        assert_eq!(t.run(&fake).await, 1);
+        let mails = fake.take();
+        assert_eq!(mails[0].text.contains(line), in_mail, "{}", mails[0].text);
+        let pdf = lopdf::Document::load_mem(&mails[0].files[0].1).unwrap();
+        let pages: Vec<u32> = pdf.get_pages().keys().copied().collect();
+        let text: String = pdf.extract_text(&pages).unwrap().chars().filter(|c| !c.is_whitespace()).collect();
+        assert!(text.contains("MittelwertejeStunde,keineRohwerte."), "{text}");
+        if in_mail {
+            let csv = String::from_utf8(mails[0].files[1].1.clone()).unwrap();
+            assert!(!csv.contains("Mittelwerte"), "{}", csv.lines().next().unwrap_or_default());
+        }
+        let id = r.body["id"].as_str().unwrap();
+        let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{id}"), None).await;
+        assert!(r.status.is_success(), "{}", r.body);
+    }
     t.finish().await;
 }
 
@@ -2219,6 +2265,14 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
     let mails = fake.take();
     assert_eq!(mails.len(), 1);
     assert!(mails[0].text.contains("Grund: Die Variable region hat keinen Wert"), "{}", mails[0].text);
+
+    // Its query waits for a variable that has nothing to choose from: that one is named.
+    let mut waits = options("SELECT region FROM umsatz WHERE region <> $art").as_array().unwrap().clone();
+    waits.push(json!({ "name": "art", "type": "custom", "options": [] }));
+    t.with_variables(&dashboard, &json!(waits), panels).await;
+    let r = t.call(&Who::Owner, Method::POST, preview, Some(body.clone())).await;
+    let reason = &r.body["outcome"]["panels"][0]["reason"];
+    assert_eq!((&reason["code"], &reason["params"]["name"]), (&json!("variables.no_options"), &json!("art")));
 
     // A failing options query: a log id, not the source's words.
     t.with_variables(&dashboard, &options("SELECT region FROM geheim_regionen"), panels).await;

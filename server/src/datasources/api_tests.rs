@@ -19,7 +19,9 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod deadline;
 mod joining;
+mod renewing;
 mod slots_perf;
 mod slow_source;
 mod waiting;

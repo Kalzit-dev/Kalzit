@@ -201,6 +201,12 @@
     font-size: var(--font-size-sm);
   }
 
+  /* The settings of an organization's detail page: one card below the other. */
+  .admin-org-settings {
+    display: grid;
+    gap: var(--space-4);
+  }
+
   /*
    * Quotas (final UI run FR-4, FR-66): one field below the other with the form's gap, each as
    * wide as a settings control, so a number field does not stretch over the column.
@@ -397,8 +403,9 @@
     min-width: 0;
   }
 
+  /* The same link look and the same reason for no room at its sides as .link-button (button.css). */
   .admin-link-button {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) 0;
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -546,6 +553,7 @@
     font-weight: var(--font-weight-medium);
     text-align: start;
     cursor: pointer;
+    min-block-size: var(--size-target-min);
   }
 
   /* The chosen row: a neutral tint and weight, no frame. */
@@ -592,6 +600,65 @@
     width: 1%;
     white-space: nowrap;
     text-align: end;
+  }
+
+  /*
+   * On a phone a table marked to stack shows each row as a small card of lines: its name, then
+   * every value after its column's name, as the kit's table does. Written with .admin-table, as
+   * the cells' own rules above are on every cell.
+   */
+  @media (width < 48rem) {
+    .admin-table--stack,
+    .admin-table--stack :is(tbody, tr, td) {
+      display: block;
+    }
+
+    .admin-table--stack thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .admin-table--stack tbody tr {
+      padding: var(--space-2) var(--space-3);
+      border-block-end: var(--border-width) solid var(--border);
+    }
+
+    .admin-table--stack tbody tr:last-child {
+      border-block-end: 0;
+    }
+
+    .admin-table.admin-table--stack td {
+      width: auto;
+      padding: var(--space-half) 0;
+      border-block-end: 0;
+      text-align: start;
+    }
+
+    .admin-table--stack td:empty {
+      display: none;
+    }
+
+    /* A hanging indent: a value that wraps continues under itself, not under its label. */
+    .admin-table.admin-table--stack td[data-label] {
+      padding-inline-start: var(--space-stack-label);
+    }
+
+    /* The column's name, which the cell's header already says to a screen reader. */
+    .admin-table--stack td[data-label]::before {
+      content: attr(data-label) / "";
+      float: inline-start;
+      min-width: var(--size-label);
+      max-width: 50%;
+      margin-inline: calc(-1 * var(--space-stack-label)) var(--space-2);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: var(--font-size-xs);
+      line-height: calc(var(--font-size-sm) * var(--line-height));
+    }
   }
 
   /*
@@ -686,7 +753,9 @@
   /*
    * Seven columns need about 56rem. Narrower (a laptop with the sidebar open), the second factor
    * moves under the way of signing in and its column goes, and the cells stand closer, so no
-   * cell breaks into more lines than the person has.
+   * cell breaks into more lines than the person has. The count of further teams stands under the
+   * names, and the column with the second factor gets the room for one line first; where even
+   * that is missing, the line wraps instead of passing under the row's menu.
    */
   @container admin-members (max-width: 56rem) {
     .admin-members th,
@@ -694,12 +763,25 @@
       padding-inline: var(--space-2);
     }
 
+    .admin-members .admin-person {
+      width: clamp(calc(var(--size-sidebar-min) - var(--space-8)), 24cqi, var(--size-preview));
+    }
+
+    .admin-members__teams {
+      flex-wrap: wrap;
+    }
+
     .admin-members .admin-members__fold {
       display: none;
     }
 
-    .admin-members__folded {
+    .admin-members .admin-members__sign-in {
+      width: calc(var(--size-label) + var(--space-8));
+    }
+
+    .admin-members .admin-members__folded {
       display: block;
+      white-space: normal;
     }
   }
 
@@ -733,6 +815,11 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     padding: var(--space-3) var(--space-4);
+  }
+
+  /* The symbol, the name and what ends the line keep to one: a long name wraps in its own column. */
+  .admin-sa-card__head {
+    flex-wrap: nowrap;
   }
 
   /* The card's symbol in a quiet square (board Identity, frame 8). */

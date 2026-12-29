@@ -11,8 +11,9 @@ security review.
 
 `npm run build` leaves the text files of the bundle in gzip only (`ui/scripts/pack.mjs`), the
 binary holds them that way, and `server/src/web.rs` sends them as they are. A client that takes no
-gzip gets them unpacked. None of the questions below arises: the files are the same for everybody,
-hold no secret, and nothing is packed while the server answers.
+gzip gets them unpacked; each file is unpacked once and kept, up to 32 MiB in all. None of the
+questions below arises: the files are the same for everybody, hold no secret, and nothing is packed
+while the server answers.
 
 - `Vary: Accept-Encoding` on every packed file, so a cache in between keeps the two forms apart.
 - These files have no ETag, before and after: `assets/` is immutable by its hashed names, the

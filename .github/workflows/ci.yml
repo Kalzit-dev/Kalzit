@@ -31,7 +31,7 @@ name: CI
 on:
   # A manual run (Actions tab or `gh workflow run ci.yml --ref <branch>`) checks everything, or
   # with `-f suite=gate` the fast gate tools/local-ci runs before a merge: fmt, clippy, the unit
-  # and core integration tests (the list in the server job, as GATE_RUST_TESTS in
+  # and core integration tests (.github/scripts/server-tests.sh, as GATE_RUST_TESTS in
   # tools/local-ci/common.sh), the UI checks, sdk, devkit, devgen, and the smoke e2e set (@smoke)
   # in Chromium. Everything else (the services, packages, docker, the MSI, every e2e test in every
   # browser) is the full suite, which runs on main after the merges.
@@ -87,6 +87,8 @@ jobs:
           fetch-depth: 2
       - name: Test the change detection
         run: .github/scripts/changes.test.sh
+      - name: Every server test stands in exactly one part
+        run: .github/scripts/server-tests.test.sh
       # The log also shows the informational flags workflows and docs_only.
       - name: Changed areas
         id: areas
@@ -103,15 +105,21 @@ jobs:
           fi
 
   # fmt, clippy and the tests of the whole workspace. The required checks `server (<os>)` follow
-  # this job (end of this file).
+  # this job (end of this file): a part that fails, is cancelled or does not run fails them.
+  # On Windows the tests are shared out over two runners (.github/scripts/server-tests.sh says
+  # which test runs in which part, server-tests.test.sh that none is missing); fmt and clippy run
+  # beside the unit tests, the shorter part.
   server:
-    name: server tests (${{ matrix.os }})
+    name: server tests (${{ matrix.os }}${{ matrix.part != 'all' && format(', {0}', matrix.part) || '' }})
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.server == 'true') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, part: all, lint: true }
+          - { os: windows-latest, part: unit, lint: true }
+          - { os: windows-latest, part: suites, lint: false }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -130,34 +138,33 @@ jobs:
           # those copies pushed main's caches over GitHub's limit.
           shared-key: server
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The tests keep their databases in the temporary folder and write them with a full sync to
+      # disk. The runner's own is on the slow system disk C:, where the same tests took 2.8 times as
+      # long as on D:, the disk of the workspace (docs/quality/tests/audit-089.md, TP-1). The folder
+      # is closed to others like the one it replaces: the data directory check asks for that.
+      - name: Temporary folder on the fast disk
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $temp = Join-Path $env:RUNNER_TEMP 'tests'
+          New-Item -ItemType Directory $temp | Out-Null
+          icacls $temp /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "TEMP=$temp", "TMP=$temp" | Add-Content $env:GITHUB_ENV
       # The steps below run after a failed one too, and the tests go on after a failing test
       # binary, so one run shows every failure; the job fails when any of them did.
       - run: cargo fmt --all --check
+        if: ${{ matrix.lint }}
       - run: cargo clippy --locked --all-targets -- -D warnings
+        if: ${{ !cancelled() && matrix.lint && steps.prepared.outcome == 'success' }}
+      - name: cargo test (${{ inputs.suite == 'gate' && 'fast gate' || 'full suite' }})
         if: ${{ !cancelled() && steps.prepared.outcome == 'success' }}
-      - run: cargo test --locked --no-fail-fast
-        if: ${{ !cancelled() && steps.prepared.outcome == 'success' && inputs.suite != 'gate' }}
-      # The fast gate: the unit tests and the integration tests of the core flows.
-      - name: cargo test (fast gate)
-        if: ${{ !cancelled() && steps.prepared.outcome == 'success' && inputs.suite == 'gate' }}
         shell: bash
         env:
           KIT_BASE: ${{ inputs.kit_base }}
-        run: |
-          args=(--lib --bins)
-          for name in access access_matrix alerting alerting_delivery alerting_routing analyses api dashboard_features \
-            datasource_purge explore_history network_profiles provisioning reports service_accounts \
-            settings_dashboards sharing shell team_spaces two_factor warehouses; do
-            args+=(--test "$name")
-          done
-          # The upgrade tests when the change touches them or the stored states (changes.sh); also
-          # when that cannot be told.
-          base=${KIT_BASE:-main}
-          if ! { git fetch --no-tags --depth=1 origin "$base" && base=$(git rev-parse FETCH_HEAD) \
-            && areas=$(.github/scripts/changes.sh "$base" HEAD); } || grep -qx upgrades=true <<< "$areas"; then
-            args+=(--test upgrades)
-          fi
-          cargo test --locked --no-fail-fast "${args[@]}"
+          SUITE: ${{ inputs.suite == 'gate' && 'gate' || 'full' }}
+          PART: ${{ matrix.part }}
+        run: .github/scripts/server-tests.sh "$SUITE" "$PART"
 
   # The example plugins (examples/plugins), built, packaged and signed per system the way a
   # release does (release.yml, jobs `plugin-*`), but with a throwaway key made in the job: pull
@@ -613,6 +620,9 @@ jobs:
       # The checks of the server itself, past Kalzit's own: Oracle's read-only transaction and
       # ClickHouse's read-only mode refuse writes the statement check never saw.
       - run: cargo test --locked --lib -- datasources::oracle datasources::clickhouse_native --nocapture
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      # The contract of these four against their servers, counted like the one of `datasources`.
+      - run: .github/scripts/contract-real.sh sql-kv
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
 
   # ArangoDB, Gremlin Server and Couchbase against real servers, in a job of their own so the

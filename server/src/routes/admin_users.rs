@@ -306,7 +306,7 @@ async fn list(
         None => {
             let more = rows.len() as i64 > limit;
             rows.truncate(limit as usize);
-            let next_cursor = more.then(|| encode_cursor(&(offset + limit)));
+            let next_cursor = more.then(|| encode_cursor(&offset.saturating_add(limit)));
             Ok(Json(Page { items: rows, next_cursor }))
         }
     }

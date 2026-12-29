@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { en } from "../../../i18n/catalogs";
 import type { MessageKey } from "../../../i18n/i18n";
@@ -64,6 +64,38 @@ describe("the Zabbix query form", () => {
     expect(onChange).toHaveBeenLastCalledWith({ key: "agent.ping", host: "web-01" });
     fireEvent.click(screen.getByRole("checkbox", { name: t("datasources.editor.zabbix.latest") }));
     expect(onChange).toHaveBeenLastCalledWith({ key: "agent.ping", latest: true });
+  });
+
+  it("reads and sends which values to read, without the defaults", () => {
+    const query = { key: "k", values: "trends", trend: "max" };
+    expect(parseZabbixQuery(query)).toEqual(query);
+    expect(parseZabbixQuery({ key: "k", values: "auto", trend: "avg" })).toEqual({ key: "k" });
+    // Raw values have no hourly value, and the latest value has no range.
+    expect(cleanZabbixQuery({ key: "k", values: "history", trend: "max" }, "key")).toEqual({
+      key: "k",
+      values: "history",
+    });
+    expect(
+      cleanZabbixQuery({ key: "k", latest: true, values: "trends", trend: "max" }, "key"),
+    ).toEqual({ key: "k", latest: true });
+  });
+
+  it("offers the hourly value only where trends may be read", () => {
+    const trend = () =>
+      screen.queryByRole("combobox", { name: t("datasources.editor.zabbix.trend") });
+    const values = () =>
+      screen.queryByRole("combobox", { name: t("datasources.editor.zabbix.values") });
+    renderEditor({ key: "k" });
+    expect(values()).not.toBeNull();
+    expect(trend()).not.toBeNull();
+    cleanup();
+    renderEditor({ key: "k", values: "history" });
+    expect(values()).not.toBeNull();
+    expect(trend()).toBeNull();
+    cleanup();
+    renderEditor({ key: "k", latest: true });
+    expect(values()).toBeNull();
+    expect(trend()).toBeNull();
   });
 
   it("shows the item ID field for a query by ID", () => {

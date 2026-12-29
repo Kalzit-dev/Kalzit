@@ -15,8 +15,10 @@
 
 mod cases;
 mod clickhouse;
+mod clickhouse_native;
 mod elasticsearch;
 mod file;
+mod graphite;
 mod http_json;
 mod influxdb;
 mod loki;
@@ -24,9 +26,12 @@ mod mongodb;
 mod mssql;
 mod mysql;
 mod neo4j;
+mod oracle;
 mod postgres;
 mod prometheus;
+mod redis;
 mod sqlite;
+mod traces;
 
 use reqwest::Url;
 use serde_json::{Value, json};
@@ -183,22 +188,25 @@ adapters! {
         real influxdb3 "KALZIT_TEST_INFLUXDB3_URL";
     loki: loki::Loki, real loki "KALZIT_TEST_LOKI_URL";
     prometheus: prometheus::Prometheus, real prometheus "KALZIT_TEST_PROMETHEUS_URL";
+    tempo: traces::Traces::Tempo, real tempo "KALZIT_TEST_TEMPO_URL";
+    jaeger: traces::Traces::Jaeger,
+        real jaeger1 "KALZIT_TEST_JAEGER_URL",
+        real jaeger2 "KALZIT_TEST_JAEGER2_URL";
+    graphite: graphite::Graphite, real graphite "KALZIT_TEST_GRAPHITE_URL";
+    redis: redis::Redis, real redis "KALZIT_TEST_REDIS_URL";
+    oracle: oracle::Oracle, real oracle "KALZIT_TEST_ORACLE_URL";
+    clickhouse_native: clickhouse_native::ClickHouseNative,
+        real clickhouse_native "KALZIT_TEST_CLICKHOUSE_NATIVE_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 15] = [
+const WAITING: [(&str, &str); 9] = [
     ("bigquery", "P8"),
     ("snowflake", "P8"),
     ("databricks", "P8"),
-    ("tempo", "P6"),
-    ("jaeger", "P6"),
     ("tigergraph", "P7"),
-    ("graphite", "P5"),
-    ("redis", "P7"),
-    ("oracle", "P4"),
-    ("clickhouse_native", "P4"),
     ("arangodb", "P7"),
     ("gremlin", "P7"),
     ("couchbase", "P7"),
@@ -290,7 +298,7 @@ trait Endpoint: Send + Sync {
 
     /// Questions answered in `shape`, each with the content expected: the documents, or the fields
     /// of a table as `{name, type, values}`, or a graph as nodes and edges, whose ends are places
-    /// in the list of nodes.
+    /// in the list of nodes, or the spans of a trace.
     fn shaped(&self, shape: Shape) -> Vec<(Asked, Value)>;
 
     /// Sources whose schema is known.
@@ -357,13 +365,18 @@ enum Known {
     },
     /// A label with one of its values among the server's own.
     Label {
-        label: &'static str,
+        label: String,
         value: String,
     },
     /// A metric and a label among the server's own.
     Metric {
         metric: &'static str,
         label: &'static str,
+    },
+    /// A key with its type among the server's own.
+    Key {
+        name: String,
+        key_type: &'static str,
     },
 }
 
