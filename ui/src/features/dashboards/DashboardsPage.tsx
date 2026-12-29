@@ -90,14 +90,26 @@ export function DashboardsPage() {
   const { t } = useI18n();
   useDocumentTitle("dashboards.title");
   const org = useCurrentOrg();
+  const userId = appRoute.useRouteContext().me.id;
+  const [display, setDisplay] = useState<Display>(() => readDisplay(userId));
+  const chooseDisplay = (next: Display) => {
+    setDisplay(next);
+    writePreference(displayKey(userId), next);
+  };
   return (
-    <Page title={t("dashboards.title")} lead={t("dashboards.lead")}>
+    // Cards take the whole width. It follows the chosen display, not what the list holds, so the
+    // actions stay in place while cards load and when a search finds none.
+    <Page
+      title={t("dashboards.title")}
+      lead={t("dashboards.lead")}
+      width={org !== undefined && display === "tiles" ? "full" : "content"}
+    >
       {org === undefined ? (
         <EmptyState icon="dashboards" title={t("dashboards.noOrg.title")}>
           {t("dashboards.noOrg.text")}
         </EmptyState>
       ) : (
-        <DashboardBrowser orgId={org.id} />
+        <DashboardBrowser orgId={org.id} display={display} chooseDisplay={chooseDisplay} />
       )}
     </Page>
   );
@@ -108,7 +120,15 @@ function defaultSort(view: DashboardsSearch["view"]): DashboardSort {
   return view === "recent" ? "opened" : "updated";
 }
 
-function DashboardBrowser({ orgId }: { orgId: string }) {
+function DashboardBrowser({
+  orgId,
+  display,
+  chooseDisplay,
+}: {
+  orgId: string;
+  display: Display;
+  chooseDisplay: (next: Display) => void;
+}) {
   const { t } = useI18n();
   const permissions = useOrgPermissions();
   const userId = appRoute.useRouteContext().me.id;
@@ -129,7 +149,6 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
   const [creating, setCreating] = useState<"dashboard" | "folder" | "import" | "space" | null>(
     null,
   );
-  const [display, setDisplay] = useState<Display>(() => readDisplay(userId));
   const mayCreateSpace =
     spaceTeams(teams.context.teams, permissions.has("folders:permissions")).length > 0;
   // A link with `create` opens its dialog once; the parameter is dropped right away.
@@ -175,10 +194,6 @@ function DashboardBrowser({ orgId }: { orgId: string }) {
 
   const select = (id: string | undefined) =>
     navigate({ search: (prev) => ({ ...prev, folder: id, view: undefined }), replace: true });
-  const chooseDisplay = (next: Display) => {
-    setDisplay(next);
-    writePreference(displayKey(userId), next);
-  };
   const clearFilters = () => {
     setQuery("");
     void navigate({

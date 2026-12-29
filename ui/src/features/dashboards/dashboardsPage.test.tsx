@@ -228,7 +228,11 @@ describe("the dashboards page", () => {
     expect(within(display).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+    // The list stops at the content width, cards take the whole width (Page).
+    const page = document.querySelector(".page") as HTMLElement;
+    expect(page.classList.contains("page--full")).toBe(false);
     await user.click(within(display).getByRole("button", { name: "Cards" }));
+    expect(page.classList.contains("page--full")).toBe(true);
     expect(
       within(display).getByRole("button", { name: "Cards" }).getAttribute("aria-pressed"),
     ).toBe("true");
@@ -248,6 +252,7 @@ describe("the dashboards page", () => {
     expect(within(again).getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+    expect(document.querySelector(".page")?.classList.contains("page--full")).toBe(true);
   });
 
   it("lists what was opened last under its own entry, not twice on All dashboards", async () => {

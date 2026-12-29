@@ -205,7 +205,7 @@
     --nav-row-height: 2rem;
     /*
      * The content width: pages with their lists, tables, forms and settings stop here.
-     * Dashboards and Explore use the whole width of the window.
+     * Dashboards, Explore and the dashboards page's cards use the whole width of the window.
      */
     --content-max-width: 72rem;
     /*
@@ -607,6 +607,8 @@
     --size-textarea-min: 7rem;
     --size-legend-max: 4.5rem;
     --size-preview: 18rem;
+    /* A dashboard card's least width on a wide monitor. */
+    --size-preview-wide: 22rem;
     --size-result: 24rem;
     /* The least height of a panel shown alone, which otherwise fills the window (board Panels, 7). */
     --size-panel-alone-min: 24rem;
