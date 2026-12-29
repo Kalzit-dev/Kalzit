@@ -21,6 +21,7 @@ struct New {
 }
 
 const NEW: &[New] = &[
+    New { form: "ai/tool_error.rs ToolError", since: "0.9.0", before: "reads it: it is written as its `ErrorBody`" },
     New {
         form: "datasources/zabbix.rs ZabbixQuery.values",
         since: "0.9.0",
@@ -91,9 +92,7 @@ fn plain(source: &str) -> String {
     let mut chars = source.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
-            '/' if chars.peek() == Some(&'/') => {
-                while chars.next_if(|c| *c != '\n').is_some() {}
-            }
+            '/' if chars.peek() == Some(&'/') => while chars.next_if(|c| *c != '\n').is_some() {},
             '\'' => {
                 // A character, not a lifetime: it ends after one character or an escape.
                 let ahead: String = chars.clone().take(2).collect();

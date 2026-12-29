@@ -1,1 +1,2429 @@
 # The fields and values of the stored JSON that published releases know (server/src/stored_forms.rs).
+acme/settings.rs AcmeSettings
+acme/settings.rs AcmeSettings rename_all=camelCase
+acme/settings.rs AcmeSettings.accept_terms
+acme/settings.rs AcmeSettings.challenge
+acme/settings.rs AcmeSettings.directory
+acme/settings.rs AcmeSettings.directory_ca
+acme/settings.rs AcmeSettings.directory_url
+acme/settings.rs AcmeSettings.domains
+acme/settings.rs AcmeSettings.email
+acme/settings.rs AcmeSettings.enabled
+acme/settings.rs Challenge
+acme/settings.rs Challenge::http-01
+acme/settings.rs Challenge::tls-alpn-01
+acme/settings.rs Directory
+acme/settings.rs Directory rename_all=snake_case
+acme/settings.rs Directory::Custom
+acme/settings.rs Directory::Letsencrypt
+acme/settings.rs Directory::LetsencryptStaging
+ai/chats.rs Call
+ai/chats.rs Call rename_all=camelCase
+ai/chats.rs Call.arguments
+ai/chats.rs Call.id
+ai/chats.rs Call.name
+ai/chats.rs Call.record
+ai/chats.rs DashboardContext
+ai/chats.rs DashboardContext rename_all=camelCase
+ai/chats.rs DashboardContext.id
+ai/chats.rs DashboardContext.panels
+ai/chats.rs DashboardContext.title
+ai/chats.rs Question
+ai/chats.rs Question rename_all=camelCase
+ai/chats.rs Question.dashboard
+ai/chats.rs Question.datasource_ids
+ai/chats.rs Question.text
+ai/chats.rs Round
+ai/chats.rs Round rename_all=camelCase
+ai/chats.rs Round.calls
+ai/chats.rs Round.text
+ai/chats.rs Turn
+ai/chats.rs Turn rename_all=camelCase
+ai/chats.rs Turn.error
+ai/chats.rs Turn.outcome
+ai/chats.rs Turn.provider
+ai/chats.rs Turn.rounds
+ai/chats.rs Turn.usage
+ai/chats.rs Turn.withheld
+ai/mod.rs Usage
+ai/mod.rs Usage rename_all=camelCase
+ai/mod.rs Usage.input_tokens
+ai/mod.rs Usage.output_tokens
+ai/tools.rs PanelRef
+ai/tools.rs PanelRef rename_all=camelCase
+ai/tools.rs PanelRef.datasource_ids
+ai/tools.rs PanelRef.id
+ai/tools.rs PanelRef.panel_id
+ai/tools.rs PanelRef.panel_title
+ai/tools.rs PanelRef.title
+ai/tools.rs Proposal
+ai/tools.rs Proposal rename_all=camelCase
+ai/tools.rs Proposal.explanation
+ai/tools.rs Proposal.title
+ai/tools.rs ResultRecord
+ai/tools.rs ResultRecord rename_all=camelCase
+ai/tools.rs ResultRecord.data
+ai/tools.rs ResultRecord.datasource_id
+ai/tools.rs ResultRecord.error
+ai/tools.rs ResultRecord.excluded_values
+ai/tools.rs ResultRecord.query
+ai/tools.rs ResultRecord.ref_id
+ai/tools.rs ResultRecord.rows
+ai/tools.rs ResultRecord.truncated
+ai/tools.rs SourceRef
+ai/tools.rs SourceRef rename_all=camelCase
+ai/tools.rs SourceRef.id
+ai/tools.rs SourceRef.kind
+ai/tools.rs SourceRef.name
+ai/tools.rs ToolRecord
+ai/tools.rs ToolRecord rename_all=camelCase
+ai/tools.rs ToolRecord.dashboard
+ai/tools.rs ToolRecord.datasource
+ai/tools.rs ToolRecord.duration_ms
+ai/tools.rs ToolRecord.error
+ai/tools.rs ToolRecord.items
+ai/tools.rs ToolRecord.proposal
+ai/tools.rs ToolRecord.query
+ai/tools.rs ToolRecord.results
+ai/tools.rs ToolRecord.schema
+ai/tools.rs ToolRecord.status
+ai/tools.rs ToolRecord.time_range
+ai/tools.rs ToolRecord.withheld
+alerting/contact_points.rs Settings
+alerting/contact_points.rs Settings rename_all=camelCase
+alerting/contact_points.rs Settings.host
+alerting/contact_points.rs Settings.jira
+alerting/contact_points.rs Settings.language
+alerting/contact_points.rs Settings.network_profile
+alerting/contact_points.rs Settings.recipients
+alerting/contact_points.rs Settings.tls_pin_sha256
+alerting/contact_points.rs Settings.tls_skip_verify
+alerting/contact_points.rs Settings.url
+alerting/contact_points.rs Settings.url_end
+alerting/eval/mod.rs EvalError
+alerting/eval/mod.rs EvalError::DuplicateSeries
+alerting/eval/mod.rs EvalError::DuplicateSeries.labels
+alerting/eval/mod.rs EvalError::InvalidRule
+alerting/eval/mod.rs EvalError::LabelTooLong
+alerting/eval/mod.rs EvalError::LabelTooLong.max
+alerting/eval/mod.rs EvalError::LabelTooLong.what
+alerting/eval/mod.rs EvalError::NaN
+alerting/eval/mod.rs EvalError::NaN.field
+alerting/eval/mod.rs EvalError::NoPaths
+alerting/eval/mod.rs EvalError::NotANumber
+alerting/eval/mod.rs EvalError::NotANumber.field
+alerting/eval/mod.rs EvalError::NotANumber.found
+alerting/eval/mod.rs EvalError::QueryFailed
+alerting/eval/mod.rs EvalError::SourceNotEnabled
+alerting/eval/mod.rs EvalError::Timeout
+alerting/eval/mod.rs EvalError::TooManySeries
+alerting/eval/mod.rs EvalError::TooManySeries.limit
+alerting/eval/mod.rs EvalError::TraceNeedsTable
+alerting/eval/mod.rs EvalError::Truncated
+alerting/eval/mod.rs EvalError::Truncated.limit
+alerting/eval/mod.rs EvalError::Truncated.reason
+alerting/eval/mod.rs EvalError::WrongShape
+alerting/eval/mod.rs EvalError::WrongShape.expected
+alerting/eval/mod.rs EvalError::WrongShape.got
+alerting/eval/mod.rs StoredError
+alerting/eval/mod.rs StoredError.code
+alerting/eval/mod.rs StoredError.params
+alerting/eval/state.rs Event
+alerting/eval/state.rs Event rename_all=snake_case
+alerting/eval/state.rs Event::Error
+alerting/eval/state.rs Event::Firing
+alerting/eval/state.rs Event::NoData
+alerting/eval/state.rs Event::Reminder
+alerting/eval/state.rs Event::Resolved
+alerting/eval/state.rs ResolveReason
+alerting/eval/state.rs ResolveReason rename_all=snake_case
+alerting/eval/state.rs ResolveReason::Replaced
+alerting/eval/state.rs ResolveReason::Rerouted
+alerting/eval/state.rs ResolveReason::SeriesGone
+alerting/eval/state.rs ResolveReason::SourceChanged
+alerting/eval/state.rs State
+alerting/eval/state.rs State rename_all=snake_case
+alerting/eval/state.rs State::Error
+alerting/eval/state.rs State::Firing
+alerting/eval/state.rs State::NoData
+alerting/eval/state.rs State::Ok
+alerting/eval/state.rs State::Pending
+alerting/group_message.rs Alert
+alerting/group_message.rs Alert rename_all=camelCase
+alerting/group_message.rs Alert.changed
+alerting/group_message.rs Alert.instance
+alerting/group_message.rs Alert.links
+alerting/group_message.rs Alert.rule
+alerting/group_message.rs GroupInfo
+alerting/group_message.rs GroupInfo rename_all=camelCase
+alerting/group_message.rs GroupInfo.catch_all
+alerting/group_message.rs GroupInfo.firing_since
+alerting/group_message.rs GroupInfo.id
+alerting/group_message.rs GroupInfo.key
+alerting/group_message.rs GroupInfo.kind
+alerting/group_message.rs GroupInfo.labels
+alerting/group_message.rs GroupInfo.level
+alerting/group_message.rs GroupInfo.policy
+alerting/group_message.rs GroupInfo.repeat
+alerting/group_message.rs GroupInfo.stage
+alerting/group_message.rs GroupLinks
+alerting/group_message.rs GroupLinks rename_all=camelCase
+alerting/group_message.rs GroupLinks.alerts
+alerting/group_message.rs GroupLinks.silence
+alerting/group_message.rs GroupMessage
+alerting/group_message.rs GroupMessage rename_all=camelCase
+alerting/group_message.rs GroupMessage.alerts
+alerting/group_message.rs GroupMessage.delivery_id
+alerting/group_message.rs GroupMessage.event
+alerting/group_message.rs GroupMessage.group
+alerting/group_message.rs GroupMessage.links
+alerting/group_message.rs GroupMessage.omitted_alerts
+alerting/group_message.rs GroupMessage.organization
+alerting/group_message.rs GroupMessage.sent_at
+alerting/group_message.rs GroupMessage.truncated
+alerting/group_message.rs GroupMessage.version
+alerting/group_message.rs Kind
+alerting/group_message.rs Kind rename_all=snake_case
+alerting/group_message.rs Kind::Change
+alerting/group_message.rs Kind::Escalation
+alerting/group_message.rs Kind::Repeat
+alerting/group_message.rs PathItem
+alerting/group_message.rs PathItem rename_all=camelCase
+alerting/group_message.rs PathItem.id
+alerting/group_message.rs PathItem.name
+alerting/group_message.rs PolicyRef
+alerting/group_message.rs PolicyRef rename_all=camelCase
+alerting/group_message.rs PolicyRef.id
+alerting/group_message.rs PolicyRef.name
+alerting/group_message.rs PolicyRef.path
+alerting/jira.rs FieldKind
+alerting/jira.rs FieldKind rename_all=snake_case
+alerting/jira.rs FieldKind::Components
+alerting/jira.rs FieldKind::Labels
+alerting/jira.rs FieldKind::Number
+alerting/jira.rs FieldKind::Option
+alerting/jira.rs FieldKind::Text
+alerting/jira.rs FieldKind::Textarea
+alerting/jira.rs FixedField
+alerting/jira.rs FixedField rename_all=camelCase
+alerting/jira.rs FixedField.id
+alerting/jira.rs FixedField.kind
+alerting/jira.rs FixedField.name
+alerting/jira.rs FixedField.value
+alerting/jira.rs JiraSettings
+alerting/jira.rs JiraSettings rename_all=camelCase
+alerting/jira.rs JiraSettings.ca_cert
+alerting/jira.rs JiraSettings.deployment
+alerting/jira.rs JiraSettings.email
+alerting/jira.rs JiraSettings.fields
+alerting/jira.rs JiraSettings.intro
+alerting/jira.rs JiraSettings.issue_type
+alerting/jira.rs JiraSettings.issue_type_name
+alerting/jira.rs JiraSettings.labels
+alerting/jira.rs JiraSettings.on_resolve
+alerting/jira.rs JiraSettings.priorities
+alerting/jira.rs JiraSettings.priority_label
+alerting/jira.rs JiraSettings.project
+alerting/jira.rs JiraSettings.resolve_status
+alerting/jira.rs JiraSettings.summary
+alerting/jira.rs JiraSettings.url
+alerting/jira.rs NamedRef
+alerting/jira.rs NamedRef rename_all=camelCase
+alerting/jira.rs NamedRef.id
+alerting/jira.rs NamedRef.name
+alerting/jira.rs OnResolve
+alerting/jira.rs OnResolve rename_all=snake_case
+alerting/jira.rs OnResolve::Comment
+alerting/jira.rs OnResolve::Nothing
+alerting/jira.rs OnResolve::Transition
+alerting/jira.rs PriorityMap
+alerting/jira.rs PriorityMap rename_all=camelCase
+alerting/jira.rs PriorityMap.id
+alerting/jira.rs PriorityMap.name
+alerting/jira.rs PriorityMap.value
+alerting/message.rs Instance
+alerting/message.rs Instance rename_all=camelCase
+alerting/message.rs Instance.error
+alerting/message.rs Instance.event
+alerting/message.rs Instance.fingerprint
+alerting/message.rs Instance.labels
+alerting/message.rs Instance.reason
+alerting/message.rs Instance.reminder
+alerting/message.rs Instance.state
+alerting/message.rs Instance.state_since
+alerting/message.rs Instance.value
+alerting/message.rs Links
+alerting/message.rs Links rename_all=camelCase
+alerting/message.rs Links.panel
+alerting/message.rs Links.rule
+alerting/message.rs Links.silence
+alerting/message.rs Message
+alerting/message.rs Message rename_all=camelCase
+alerting/message.rs Message.delivery_id
+alerting/message.rs Message.evaluated_at
+alerting/message.rs Message.event
+alerting/message.rs Message.instances
+alerting/message.rs Message.links
+alerting/message.rs Message.omitted_instances
+alerting/message.rs Message.organization
+alerting/message.rs Message.rule
+alerting/message.rs Message.truncated
+alerting/message.rs Message.version
+alerting/message.rs Organization
+alerting/message.rs Organization rename_all=camelCase
+alerting/message.rs Organization.id
+alerting/message.rs Organization.name
+alerting/message.rs RuleInfo
+alerting/message.rs RuleInfo rename_all=camelCase
+alerting/message.rs RuleInfo.condition
+alerting/message.rs RuleInfo.description
+alerting/message.rs RuleInfo.id
+alerting/message.rs RuleInfo.labels
+alerting/message.rs RuleInfo.name
+alerting/message.rs RuleInfo.reduce
+alerting/message.rs RuleInfo.runbook_url
+alerting/policy.rs Escalation
+alerting/policy.rs Escalation rename_all=camelCase
+alerting/policy.rs Escalation.contact_point_ids
+alerting/policy.rs Escalation.level
+alerting/policy.rs Escalation.wait_secs
+alerting/rule.rs Beyond
+alerting/rule.rs Beyond rename_all=camelCase
+alerting/rule.rs Beyond::Above
+alerting/rule.rs Beyond::Below
+alerting/rule.rs Condition
+alerting/rule.rs Condition rename_all=camelCase
+alerting/rule.rs Condition.high
+alerting/rule.rs Condition.low
+alerting/rule.rs Condition.op
+alerting/rule.rs Condition.value
+alerting/rule.rs DocumentFunction
+alerting/rule.rs DocumentFunction rename_all=camelCase
+alerting/rule.rs DocumentFunction::First
+alerting/rule.rs DocumentFunction::Max
+alerting/rule.rs DocumentFunction::Mean
+alerting/rule.rs DocumentFunction::Min
+alerting/rule.rs DocumentFunction::Sum
+alerting/rule.rs DocumentMode
+alerting/rule.rs DocumentMode rename_all=camelCase
+alerting/rule.rs DocumentMode::Count
+alerting/rule.rs DocumentMode::Field
+alerting/rule.rs FrameFunction
+alerting/rule.rs FrameFunction rename_all=camelCase
+alerting/rule.rs FrameFunction::Count
+alerting/rule.rs FrameFunction::Last
+alerting/rule.rs FrameFunction::Max
+alerting/rule.rs FrameFunction::Mean
+alerting/rule.rs FrameFunction::Min
+alerting/rule.rs FrameFunction::Sum
+alerting/rule.rs GraphCount
+alerting/rule.rs GraphCount rename_all=camelCase
+alerting/rule.rs GraphCount::Edges
+alerting/rule.rs GraphCount::Nodes
+alerting/rule.rs GraphCount::Paths
+alerting/rule.rs GraphMeasure
+alerting/rule.rs GraphMeasure rename_all=camelCase
+alerting/rule.rs GraphMeasure::ArticulationPoints
+alerting/rule.rs GraphMeasure::Bridges
+alerting/rule.rs GraphMeasure::Communities
+alerting/rule.rs GraphMeasure::Count
+alerting/rule.rs GraphMeasure::CountPerLabel
+alerting/rule.rs GraphMeasure::Cycles
+alerting/rule.rs GraphMeasure::LargestCommunityNodes
+alerting/rule.rs GraphMeasure::NodeValue
+alerting/rule.rs GraphMeasure::NodesBeyond
+alerting/rule.rs GraphReduce
+alerting/rule.rs GraphReduce rename_all=camelCase
+alerting/rule.rs GraphReduce.beyond
+alerting/rule.rs GraphReduce.count
+alerting/rule.rs GraphReduce.function
+alerting/rule.rs GraphReduce.label
+alerting/rule.rs GraphReduce.measure
+alerting/rule.rs GraphReduce.property
+alerting/rule.rs GraphReduce.step
+alerting/rule.rs GraphReduce.threshold
+alerting/rule.rs NodeFunction
+alerting/rule.rs NodeFunction rename_all=camelCase
+alerting/rule.rs NodeFunction::Max
+alerting/rule.rs NodeFunction::Mean
+alerting/rule.rs NodeFunction::Min
+alerting/rule.rs NodeFunction::Sum
+alerting/rule.rs Op
+alerting/rule.rs Op rename_all=camelCase
+alerting/rule.rs Op::Eq
+alerting/rule.rs Op::Gt
+alerting/rule.rs Op::Gte
+alerting/rule.rs Op::Inside
+alerting/rule.rs Op::Lt
+alerting/rule.rs Op::Lte
+alerting/rule.rs Op::Ne
+alerting/rule.rs Op::Outside
+alerting/rule.rs Reduce
+alerting/rule.rs Reduce rename_all=camelCase
+alerting/rule.rs Reduce tag=shape
+alerting/rule.rs Reduce::Documents
+alerting/rule.rs Reduce::Documents.function
+alerting/rule.rs Reduce::Documents.mode
+alerting/rule.rs Reduce::Documents.path
+alerting/rule.rs Reduce::Frame
+alerting/rule.rs Reduce::Frame.function
+alerting/rule.rs Reduce::Graph
+alerting/rule.rs Reduce::Graph.0
+alerting/rule.rs RuleQuery
+alerting/rule.rs RuleQuery rename_all=camelCase
+alerting/rule.rs RuleQuery.query
+alerting/rule.rs RuleQuery.steps
+alerting/rule.rs RuleQuery.variables
+alerting/silences.rs MatchOp
+alerting/silences.rs MatchOp::!=
+alerting/silences.rs MatchOp::!~
+alerting/silences.rs MatchOp::=
+alerting/silences.rs MatchOp::=~
+alerting/silences.rs Matcher
+alerting/silences.rs Matcher rename_all=camelCase
+alerting/silences.rs Matcher.label
+alerting/silences.rs Matcher.op
+alerting/silences.rs Matcher.value
+analysis/mod.rs AggregateOp
+analysis/mod.rs AggregateOp rename_all=camelCase
+analysis/mod.rs AggregateOp::Count
+analysis/mod.rs AggregateOp::Distinct
+analysis/mod.rs AggregateOp::Max
+analysis/mod.rs AggregateOp::Mean
+analysis/mod.rs AggregateOp::Min
+analysis/mod.rs AggregateOp::Sum
+analysis/mod.rs Aggregation
+analysis/mod.rs Aggregation rename_all=camelCase
+analysis/mod.rs Aggregation.field
+analysis/mod.rs Aggregation.name
+analysis/mod.rs Aggregation.op
+analysis/mod.rs AlongOp
+analysis/mod.rs AlongOp rename_all=camelCase
+analysis/mod.rs AlongOp::Count
+analysis/mod.rs AlongOp::Max
+analysis/mod.rs AlongOp::Mean
+analysis/mod.rs AlongOp::Min
+analysis/mod.rs AlongOp::Sum
+analysis/mod.rs AlongWhat
+analysis/mod.rs AlongWhat rename_all=camelCase
+analysis/mod.rs AlongWhat::Neighbours
+analysis/mod.rs AlongWhat::Paths
+analysis/mod.rs CentralityMeasure
+analysis/mod.rs CentralityMeasure rename_all=camelCase
+analysis/mod.rs CentralityMeasure::Betweenness
+analysis/mod.rs CentralityMeasure::Closeness
+analysis/mod.rs CentralityMeasure::Eigenvector
+analysis/mod.rs CentralityMeasure::Harmonic
+analysis/mod.rs CentralityMeasure::PageRank
+analysis/mod.rs CommunityAlgorithm
+analysis/mod.rs CommunityAlgorithm rename_all=camelCase
+analysis/mod.rs CommunityAlgorithm::LabelPropagation
+analysis/mod.rs CommunityAlgorithm::Leiden
+analysis/mod.rs CommunityAlgorithm::Louvain
+analysis/mod.rs CommunityAlgorithm::StronglyConnected
+analysis/mod.rs CommunityAlgorithm::WeaklyConnected
+analysis/mod.rs CompareOutput
+analysis/mod.rs CompareOutput rename_all=camelCase
+analysis/mod.rs CompareOutput::Difference
+analysis/mod.rs CompareOutput::Percent
+analysis/mod.rs CompareOutput::Previous
+analysis/mod.rs Conversion
+analysis/mod.rs Conversion rename_all=camelCase
+analysis/mod.rs Conversion.field
+analysis/mod.rs Conversion.format
+analysis/mod.rs Conversion.to
+analysis/mod.rs ConvertTo
+analysis/mod.rs ConvertTo rename_all=camelCase
+analysis/mod.rs ConvertTo::Bool
+analysis/mod.rs ConvertTo::Number
+analysis/mod.rs ConvertTo::String
+analysis/mod.rs ConvertTo::Time
+analysis/mod.rs Direction
+analysis/mod.rs Direction rename_all=camelCase
+analysis/mod.rs Direction::Both
+analysis/mod.rs Direction::In
+analysis/mod.rs Direction::Out
+analysis/mod.rs GraphAggregate
+analysis/mod.rs GraphAggregate rename_all=camelCase
+analysis/mod.rs GraphAggregate.name
+analysis/mod.rs GraphAggregate.op
+analysis/mod.rs GraphAggregate.property
+analysis/mod.rs GraphRows
+analysis/mod.rs GraphRows rename_all=camelCase
+analysis/mod.rs GraphRows::Edges
+analysis/mod.rs GraphRows::Nodes
+analysis/mod.rs JoinMode
+analysis/mod.rs JoinMode rename_all=camelCase
+analysis/mod.rs JoinMode::Inner
+analysis/mod.rs JoinMode::Left
+analysis/mod.rs JoinMode::Outer
+analysis/mod.rs JoinOn
+analysis/mod.rs JoinOn rename_all=camelCase
+analysis/mod.rs JoinOn rename_all_fields=camelCase
+analysis/mod.rs JoinOn tag=by
+analysis/mod.rs JoinOn::Key
+analysis/mod.rs JoinOn::Key.left_field
+analysis/mod.rs JoinOn::Key.right_field
+analysis/mod.rs JoinOn::Time
+analysis/mod.rs KeepDrop
+analysis/mod.rs KeepDrop rename_all=camelCase
+analysis/mod.rs KeepDrop::Drop
+analysis/mod.rs KeepDrop::Keep
+analysis/mod.rs LimitFrom
+analysis/mod.rs LimitFrom rename_all=camelCase
+analysis/mod.rs LimitFrom::First
+analysis/mod.rs LimitFrom::Last
+analysis/mod.rs LinkMeasure
+analysis/mod.rs LinkMeasure rename_all=camelCase
+analysis/mod.rs LinkMeasure::AdamicAdar
+analysis/mod.rs LinkMeasure::CommonNeighbours
+analysis/mod.rs LinkMeasure::PreferentialAttachment
+analysis/mod.rs MatchMode
+analysis/mod.rs MatchMode rename_all=camelCase
+analysis/mod.rs MatchMode::All
+analysis/mod.rs MatchMode::Any
+analysis/mod.rs MergeBy
+analysis/mod.rs MergeBy rename_all=camelCase
+analysis/mod.rs MergeBy::Label
+analysis/mod.rs MergeBy::Property
+analysis/mod.rs PathMode
+analysis/mod.rs PathMode rename_all=camelCase
+analysis/mod.rs PathMode::AllShortest
+analysis/mod.rs PathMode::KShortest
+analysis/mod.rs PathMode::Shortest
+analysis/mod.rs PathMode::Weighted
+analysis/mod.rs PathPart
+analysis/mod.rs PathPart rename_all=camelCase
+analysis/mod.rs PathPart::Edges
+analysis/mod.rs PathPart::Nodes
+analysis/mod.rs Period
+analysis/mod.rs Period rename_all=camelCase
+analysis/mod.rs Period::Month
+analysis/mod.rs Period::Week
+analysis/mod.rs Period::Year
+analysis/mod.rs Place
+analysis/mod.rs Place rename_all=camelCase
+analysis/mod.rs Place::Auto
+analysis/mod.rs Place::Server
+analysis/mod.rs ProjectionColumn
+analysis/mod.rs ProjectionColumn rename_all=camelCase
+analysis/mod.rs ProjectionColumn.name
+analysis/mod.rs ProjectionColumn.path
+analysis/mod.rs ProjectionColumn.type
+analysis/mod.rs PropertyFilter
+analysis/mod.rs PropertyFilter rename_all=camelCase
+analysis/mod.rs PropertyFilter.key
+analysis/mod.rs PropertyFilter.op
+analysis/mod.rs PropertyFilter.value
+analysis/mod.rs PropertyOp
+analysis/mod.rs PropertyOp rename_all=camelCase
+analysis/mod.rs PropertyOp::Contains
+analysis/mod.rs PropertyOp::Eq
+analysis/mod.rs PropertyOp::Exists
+analysis/mod.rs PropertyOp::Gt
+analysis/mod.rs PropertyOp::Gte
+analysis/mod.rs PropertyOp::Lt
+analysis/mod.rs PropertyOp::Lte
+analysis/mod.rs PropertyOp::Ne
+analysis/mod.rs ReduceMode
+analysis/mod.rs ReduceMode rename_all=camelCase
+analysis/mod.rs ReduceMode::Columns
+analysis/mod.rs ReduceMode::Rows
+analysis/mod.rs RowCondition
+analysis/mod.rs RowCondition rename_all=camelCase
+analysis/mod.rs RowCondition.field
+analysis/mod.rs RowCondition.op
+analysis/mod.rs RowCondition.to
+analysis/mod.rs RowCondition.value
+analysis/mod.rs RowOp
+analysis/mod.rs RowOp rename_all=camelCase
+analysis/mod.rs RowOp::Between
+analysis/mod.rs RowOp::Contains
+analysis/mod.rs RowOp::Empty
+analysis/mod.rs RowOp::Eq
+analysis/mod.rs RowOp::Gt
+analysis/mod.rs RowOp::Gte
+analysis/mod.rs RowOp::Lt
+analysis/mod.rs RowOp::Lte
+analysis/mod.rs RowOp::Matches
+analysis/mod.rs RowOp::Ne
+analysis/mod.rs RowOp::NotEmpty
+analysis/mod.rs SimilarityMeasure
+analysis/mod.rs SimilarityMeasure rename_all=camelCase
+analysis/mod.rs SimilarityMeasure::Cosine
+analysis/mod.rs SimilarityMeasure::Jaccard
+analysis/mod.rs SimilarityMeasure::Knn
+analysis/mod.rs SimilarityMeasure::Overlap
+analysis/mod.rs SimilarityOutput
+analysis/mod.rs SimilarityOutput rename_all=camelCase
+analysis/mod.rs SimilarityOutput::Edges
+analysis/mod.rs SimilarityOutput::Table
+analysis/mod.rs SortKey
+analysis/mod.rs SortKey rename_all=camelCase
+analysis/mod.rs SortKey.desc
+analysis/mod.rs SortKey.field
+analysis/mod.rs Stat
+analysis/mod.rs Stat rename_all=camelCase
+analysis/mod.rs Stat::Count
+analysis/mod.rs Stat::Max
+analysis/mod.rs Stat::Mean
+analysis/mod.rs Stat::Median
+analysis/mod.rs Stat::Min
+analysis/mod.rs Stat::Percentile
+analysis/mod.rs Stat::Stddev
+analysis/mod.rs Stat::Sum
+analysis/mod.rs Step
+analysis/mod.rs Step.disabled
+analysis/mod.rs Step.id
+analysis/mod.rs Step.kind
+analysis/mod.rs Step.place
+analysis/mod.rs StepKind
+analysis/mod.rs StepKind rename_all=camelCase
+analysis/mod.rs StepKind rename_all_fields=camelCase
+analysis/mod.rs StepKind tag=type
+analysis/mod.rs StepKind::AggregateAlong
+analysis/mod.rs StepKind::AggregateAlong.along
+analysis/mod.rs StepKind::AggregateAlong.depth
+analysis/mod.rs StepKind::AggregateAlong.direction
+analysis/mod.rs StepKind::AggregateAlong.edge_types
+analysis/mod.rs StepKind::AggregateAlong.frame
+analysis/mod.rs StepKind::AggregateAlong.label
+analysis/mod.rs StepKind::AggregateAlong.name
+analysis/mod.rs StepKind::AggregateAlong.of
+analysis/mod.rs StepKind::AggregateAlong.op
+analysis/mod.rs StepKind::AggregateAlong.property
+analysis/mod.rs StepKind::ArticulationPoints
+analysis/mod.rs StepKind::ArticulationPoints.frame
+analysis/mod.rs StepKind::ArticulationPoints.name
+analysis/mod.rs StepKind::Bridges
+analysis/mod.rs StepKind::Bridges.frame
+analysis/mod.rs StepKind::Bridges.name
+analysis/mod.rs StepKind::Calculate
+analysis/mod.rs StepKind::Calculate.expression
+analysis/mod.rs StepKind::Calculate.frame
+analysis/mod.rs StepKind::Calculate.name
+analysis/mod.rs StepKind::Centrality
+analysis/mod.rs StepKind::Centrality.damping
+analysis/mod.rs StepKind::Centrality.direction
+analysis/mod.rs StepKind::Centrality.frame
+analysis/mod.rs StepKind::Centrality.max_iterations
+analysis/mod.rs StepKind::Centrality.measure
+analysis/mod.rs StepKind::Centrality.name
+analysis/mod.rs StepKind::Centrality.tolerance
+analysis/mod.rs StepKind::Centrality.weight
+analysis/mod.rs StepKind::Communities
+analysis/mod.rs StepKind::Communities.algorithm
+analysis/mod.rs StepKind::Communities.frame
+analysis/mod.rs StepKind::Communities.max_iterations
+analysis/mod.rs StepKind::Communities.name
+analysis/mod.rs StepKind::Communities.resolution
+analysis/mod.rs StepKind::Communities.seed
+analysis/mod.rs StepKind::Communities.weight
+analysis/mod.rs StepKind::Compare
+analysis/mod.rs StepKind::Compare.field
+analysis/mod.rs StepKind::Compare.frame
+analysis/mod.rs StepKind::Compare.name
+analysis/mod.rs StepKind::Compare.output
+analysis/mod.rs StepKind::Compare.period
+analysis/mod.rs StepKind::Compare.time
+analysis/mod.rs StepKind::Convert
+analysis/mod.rs StepKind::Convert.conversions
+analysis/mod.rs StepKind::Convert.frame
+analysis/mod.rs StepKind::Correlate
+analysis/mod.rs StepKind::Correlate.frame
+analysis/mod.rs StepKind::Correlate.x
+analysis/mod.rs StepKind::Correlate.y
+analysis/mod.rs StepKind::CountEdgeTypes
+analysis/mod.rs StepKind::CountEdgeTypes.frame
+analysis/mod.rs StepKind::CountLabels
+analysis/mod.rs StepKind::CountLabels.frame
+analysis/mod.rs StepKind::CriticalPath
+analysis/mod.rs StepKind::CriticalPath.frame
+analysis/mod.rs StepKind::Cycles
+analysis/mod.rs StepKind::Cycles.direction
+analysis/mod.rs StepKind::Cycles.frame
+analysis/mod.rs StepKind::Cycles.max_count
+analysis/mod.rs StepKind::Cycles.max_length
+analysis/mod.rs StepKind::Cycles.name
+analysis/mod.rs StepKind::Degree
+analysis/mod.rs StepKind::Degree.direction
+analysis/mod.rs StepKind::Degree.edge_types
+analysis/mod.rs StepKind::Degree.frame
+analysis/mod.rs StepKind::Degree.name
+analysis/mod.rs StepKind::Degree.weight
+analysis/mod.rs StepKind::DegreeDistribution
+analysis/mod.rs StepKind::DegreeDistribution.direction
+analysis/mod.rs StepKind::DegreeDistribution.frame
+analysis/mod.rs StepKind::FilterFields
+analysis/mod.rs StepKind::FilterFields.frame
+analysis/mod.rs StepKind::FilterFields.mode
+analysis/mod.rs StepKind::FilterFields.names
+analysis/mod.rs StepKind::FilterFields.pattern
+analysis/mod.rs StepKind::FilterGraph
+analysis/mod.rs StepKind::FilterGraph.edge_types
+analysis/mod.rs StepKind::FilterGraph.frame
+analysis/mod.rs StepKind::FilterGraph.labels
+analysis/mod.rs StepKind::FilterGraph.property
+analysis/mod.rs StepKind::FilterRows
+analysis/mod.rs StepKind::FilterRows.conditions
+analysis/mod.rs StepKind::FilterRows.frame
+analysis/mod.rs StepKind::FilterRows.match
+analysis/mod.rs StepKind::FilterRows.mode
+analysis/mod.rs StepKind::FilterSpans
+analysis/mod.rs StepKind::FilterSpans.attribute
+analysis/mod.rs StepKind::FilterSpans.frame
+analysis/mod.rs StepKind::FilterSpans.kinds
+analysis/mod.rs StepKind::FilterSpans.max_duration_ms
+analysis/mod.rs StepKind::FilterSpans.min_duration_ms
+analysis/mod.rs StepKind::FilterSpans.operations
+analysis/mod.rs StepKind::FilterSpans.services
+analysis/mod.rs StepKind::FilterSpans.status
+analysis/mod.rs StepKind::Group
+analysis/mod.rs StepKind::Group.aggregations
+analysis/mod.rs StepKind::Group.by
+analysis/mod.rs StepKind::Group.frame
+analysis/mod.rs StepKind::Join
+analysis/mod.rs StepKind::Join.left
+analysis/mod.rs StepKind::Join.mode
+analysis/mod.rs StepKind::Join.on
+analysis/mod.rs StepKind::Join.right
+analysis/mod.rs StepKind::KCore
+analysis/mod.rs StepKind::KCore.frame
+analysis/mod.rs StepKind::KCore.k
+analysis/mod.rs StepKind::KCore.name
+analysis/mod.rs StepKind::Limit
+analysis/mod.rs StepKind::Limit.count
+analysis/mod.rs StepKind::Limit.frame
+analysis/mod.rs StepKind::Limit.from
+analysis/mod.rs StepKind::LinkPrediction
+analysis/mod.rs StepKind::LinkPrediction.frame
+analysis/mod.rs StepKind::LinkPrediction.label
+analysis/mod.rs StepKind::LinkPrediction.measure
+analysis/mod.rs StepKind::LinkPrediction.min_score
+analysis/mod.rs StepKind::LinkPrediction.name
+analysis/mod.rs StepKind::LinkPrediction.top_k
+analysis/mod.rs StepKind::MergeNodes
+analysis/mod.rs StepKind::MergeNodes.aggregates
+analysis/mod.rs StepKind::MergeNodes.by
+analysis/mod.rs StepKind::MergeNodes.edge_aggregates
+analysis/mod.rs StepKind::MergeNodes.frame
+analysis/mod.rs StepKind::MergeNodes.loops
+analysis/mod.rs StepKind::MergeNodes.merge_types
+analysis/mod.rs StepKind::MergeNodes.property
+analysis/mod.rs StepKind::MovingAverage
+analysis/mod.rs StepKind::MovingAverage.field
+analysis/mod.rs StepKind::MovingAverage.frame
+analysis/mod.rs StepKind::MovingAverage.name
+analysis/mod.rs StepKind::MovingAverage.window
+analysis/mod.rs StepKind::Organize
+analysis/mod.rs StepKind::Organize.frame
+analysis/mod.rs StepKind::Organize.hide
+analysis/mod.rs StepKind::Organize.order
+analysis/mod.rs StepKind::Organize.rename
+analysis/mod.rs StepKind::Paths
+analysis/mod.rs StepKind::Paths.direction
+analysis/mod.rs StepKind::Paths.edge_types
+analysis/mod.rs StepKind::Paths.frame
+analysis/mod.rs StepKind::Paths.from
+analysis/mod.rs StepKind::Paths.k
+analysis/mod.rs StepKind::Paths.keep_all
+analysis/mod.rs StepKind::Paths.max_length
+analysis/mod.rs StepKind::Paths.max_paths
+analysis/mod.rs StepKind::Paths.mode
+analysis/mod.rs StepKind::Paths.name
+analysis/mod.rs StepKind::Paths.to
+analysis/mod.rs StepKind::Paths.weight
+analysis/mod.rs StepKind::Pivot
+analysis/mod.rs StepKind::Pivot.column
+analysis/mod.rs StepKind::Pivot.frame
+analysis/mod.rs StepKind::Pivot.op
+analysis/mod.rs StepKind::Pivot.row
+analysis/mod.rs StepKind::Pivot.value
+analysis/mod.rs StepKind::Reachable
+analysis/mod.rs StepKind::Reachable.direction
+analysis/mod.rs StepKind::Reachable.edge_types
+analysis/mod.rs StepKind::Reachable.frame
+analysis/mod.rs StepKind::Reachable.from
+analysis/mod.rs StepKind::Reachable.max_hops
+analysis/mod.rs StepKind::Reachable.name
+analysis/mod.rs StepKind::Reduce
+analysis/mod.rs StepKind::Reduce.fields
+analysis/mod.rs StepKind::Reduce.frame
+analysis/mod.rs StepKind::Reduce.percentiles
+analysis/mod.rs StepKind::Reduce.stats
+analysis/mod.rs StepKind::ReduceSeries
+analysis/mod.rs StepKind::ReduceSeries.calculations
+analysis/mod.rs StepKind::ReduceSeries.fields
+analysis/mod.rs StepKind::ReduceSeries.frame
+analysis/mod.rs StepKind::ReduceSeries.mode
+analysis/mod.rs StepKind::SeriesToRows
+analysis/mod.rs StepKind::SeriesToRows.frames
+analysis/mod.rs StepKind::ServiceMap
+analysis/mod.rs StepKind::ServiceMap.confirm_large
+analysis/mod.rs StepKind::ServiceMap.frame
+analysis/mod.rs StepKind::SharedNeighbours
+analysis/mod.rs StepKind::SharedNeighbours.edge_type
+analysis/mod.rs StepKind::SharedNeighbours.frame
+analysis/mod.rs StepKind::SharedNeighbours.label
+analysis/mod.rs StepKind::SharedNeighbours.limit
+analysis/mod.rs StepKind::SharedNeighbours.min
+analysis/mod.rs StepKind::SharedNeighbours.name
+analysis/mod.rs StepKind::SharedNeighbours.via
+analysis/mod.rs StepKind::Similarity
+analysis/mod.rs StepKind::Similarity.direction
+analysis/mod.rs StepKind::Similarity.edge_types
+analysis/mod.rs StepKind::Similarity.frame
+analysis/mod.rs StepKind::Similarity.label
+analysis/mod.rs StepKind::Similarity.measure
+analysis/mod.rs StepKind::Similarity.min_score
+analysis/mod.rs StepKind::Similarity.name
+analysis/mod.rs StepKind::Similarity.output
+analysis/mod.rs StepKind::Similarity.properties
+analysis/mod.rs StepKind::Similarity.top_k
+analysis/mod.rs StepKind::Sort
+analysis/mod.rs StepKind::Sort.by
+analysis/mod.rs StepKind::Sort.frame
+analysis/mod.rs StepKind::SpanTable
+analysis/mod.rs StepKind::SpanTable.attributes
+analysis/mod.rs StepKind::SpanTable.frame
+analysis/mod.rs StepKind::SpanTree
+analysis/mod.rs StepKind::SpanTree.confirm_large
+analysis/mod.rs StepKind::SpanTree.frame
+analysis/mod.rs StepKind::Stack
+analysis/mod.rs StepKind::Stack.frames
+analysis/mod.rs StepKind::ToFrame
+analysis/mod.rs StepKind::ToFrame.columns
+analysis/mod.rs StepKind::ToFrame.edge_type
+analysis/mod.rs StepKind::ToFrame.frame
+analysis/mod.rs StepKind::ToFrame.label
+analysis/mod.rs StepKind::ToFrame.rows
+analysis/mod.rs StepKind::TopDegree
+analysis/mod.rs StepKind::TopDegree.direction
+analysis/mod.rs StepKind::TopDegree.frame
+analysis/mod.rs StepKind::TopDegree.label
+analysis/mod.rs StepKind::TopDegree.n
+analysis/mod.rs StepKind::TraceTable
+analysis/mod.rs StepKind::TraceTable.frame
+analysis/mod.rs StepKind::Trend
+analysis/mod.rs StepKind::Trend.field
+analysis/mod.rs StepKind::Trend.frame
+analysis/mod.rs StepKind::Trend.name
+analysis/mod.rs StepKind::Trend.output
+analysis/mod.rs StepKind::Trend.x
+analysis/mod.rs StepKind::Triangles
+analysis/mod.rs StepKind::Triangles.clustering
+analysis/mod.rs StepKind::Triangles.frame
+analysis/mod.rs StepKind::Triangles.name
+analysis/mod.rs TrendOutput
+analysis/mod.rs TrendOutput rename_all=camelCase
+analysis/mod.rs TrendOutput::Fitted
+analysis/mod.rs TrendOutput::Summary
+backups/mod.rs Target
+backups/mod.rs Target rename_all=camelCase
+backups/mod.rs Target tag=kind
+backups/mod.rs Target::Local
+backups/mod.rs Target::Local.path
+backups/mod.rs Target::S3
+backups/mod.rs Target::S3.access_key_id
+backups/mod.rs Target::S3.bucket
+backups/mod.rs Target::S3.endpoint
+backups/mod.rs Target::S3.path_style
+backups/mod.rs Target::S3.prefix
+backups/mod.rs Target::S3.region
+dashboards/graph_filters.rs FilterCondition
+dashboards/graph_filters.rs FilterCondition rename_all=lowercase
+dashboards/graph_filters.rs FilterCondition tag=kind
+dashboards/graph_filters.rs FilterCondition::Range
+dashboards/graph_filters.rs FilterCondition::Range.max
+dashboards/graph_filters.rs FilterCondition::Range.min
+dashboards/graph_filters.rs FilterCondition::Time
+dashboards/graph_filters.rs FilterCondition::Time.format
+dashboards/graph_filters.rs FilterCondition::Time.from
+dashboards/graph_filters.rs FilterCondition::Time.to
+dashboards/graph_filters.rs FilterCondition::Time.until
+dashboards/graph_filters.rs FilterCondition::Values
+dashboards/graph_filters.rs FilterCondition::Values.values
+dashboards/graph_filters.rs FilterMode
+dashboards/graph_filters.rs FilterMode rename_all=lowercase
+dashboards/graph_filters.rs FilterMode::Dim
+dashboards/graph_filters.rs FilterMode::Hide
+dashboards/graph_filters.rs FilterTarget
+dashboards/graph_filters.rs FilterTarget rename_all=lowercase
+dashboards/graph_filters.rs FilterTarget tag=kind
+dashboards/graph_filters.rs FilterTarget::Edge
+dashboards/graph_filters.rs FilterTarget::Edge.type
+dashboards/graph_filters.rs FilterTarget::Node
+dashboards/graph_filters.rs FilterTarget::Node.label
+dashboards/graph_filters.rs GraphFilter
+dashboards/graph_filters.rs GraphFilter rename_all=camelCase
+dashboards/graph_filters.rs GraphFilter.condition
+dashboards/graph_filters.rs GraphFilter.id
+dashboards/graph_filters.rs GraphFilter.keep_missing
+dashboards/graph_filters.rs GraphFilter.property
+dashboards/graph_filters.rs GraphFilter.target
+dashboards/graph_filters.rs GraphFilters
+dashboards/graph_filters.rs GraphFilters rename_all=camelCase
+dashboards/graph_filters.rs GraphFilters.filters
+dashboards/graph_filters.rs GraphFilters.mode
+dashboards/graph_timebar.rs PlayEnd
+dashboards/graph_timebar.rs PlayEnd rename_all=lowercase
+dashboards/graph_timebar.rs PlayEnd::Loop
+dashboards/graph_timebar.rs PlayEnd::Stop
+dashboards/graph_timebar.rs PlayKind
+dashboards/graph_timebar.rs PlayKind rename_all=lowercase
+dashboards/graph_timebar.rs PlayKind::Grow
+dashboards/graph_timebar.rs PlayKind::Window
+dashboards/graph_timebar.rs Playback
+dashboards/graph_timebar.rs Playback rename_all=camelCase
+dashboards/graph_timebar.rs Playback.end
+dashboards/graph_timebar.rs Playback.kind
+dashboards/graph_timebar.rs Playback.speed
+dashboards/graph_timebar.rs TimeBar
+dashboards/graph_timebar.rs TimeBar rename_all=camelCase
+dashboards/graph_timebar.rs TimeBar.a
+dashboards/graph_timebar.rs TimeBar.b
+dashboards/graph_timebar.rs TimeBar.follow_dashboard
+dashboards/graph_timebar.rs TimeBar.mode
+dashboards/graph_timebar.rs TimeBar.play
+dashboards/graph_timebar.rs TimeBar.source
+dashboards/graph_timebar.rs TimeBar.sources
+dashboards/graph_timebar.rs TimeBar.step
+dashboards/graph_timebar.rs TimeMode
+dashboards/graph_timebar.rs TimeMode rename_all=lowercase
+dashboards/graph_timebar.rs TimeMode::Date
+dashboards/graph_timebar.rs TimeMode::Difference
+dashboards/graph_timebar.rs TimeMode::Range
+dashboards/graph_timebar.rs TimeSource
+dashboards/graph_timebar.rs TimeSource rename_all=camelCase
+dashboards/graph_timebar.rs TimeSource.changed
+dashboards/graph_timebar.rs TimeSource.format
+dashboards/graph_timebar.rs TimeSource.property
+dashboards/graph_timebar.rs TimeSource.target
+dashboards/graph_timebar.rs TimeSource.until
+dashboards/graph_timebar.rs TimeStep
+dashboards/graph_timebar.rs TimeStep rename_all=lowercase
+dashboards/graph_timebar.rs TimeStep::Auto
+dashboards/graph_timebar.rs TimeStep::Day
+dashboards/graph_timebar.rs TimeStep::Month
+dashboards/graph_timebar.rs TimeStep::Quarter
+dashboards/graph_timebar.rs TimeStep::Week
+dashboards/graph_timebar.rs TimeStep::Year
+dashboards/model.rs AnnotationQuery
+dashboards/model.rs AnnotationQuery rename_all=camelCase
+dashboards/model.rs AnnotationQuery.color
+dashboards/model.rs AnnotationQuery.datasource_id
+dashboards/model.rs AnnotationQuery.enabled
+dashboards/model.rs AnnotationQuery.id
+dashboards/model.rs AnnotationQuery.name
+dashboards/model.rs AnnotationQuery.query
+dashboards/model.rs DashboardLink
+dashboards/model.rs DashboardLink rename_all=camelCase
+dashboards/model.rs DashboardLink tag=type
+dashboards/model.rs DashboardLink::Dashboards
+dashboards/model.rs DashboardLink::Dashboards.new_tab
+dashboards/model.rs DashboardLink::Dashboards.tag
+dashboards/model.rs DashboardLink::Dashboards.title
+dashboards/model.rs DashboardLink::Url
+dashboards/model.rs DashboardLink::Url.new_tab
+dashboards/model.rs DashboardLink::Url.title
+dashboards/model.rs DashboardLink::Url.url
+dashboards/model.rs DashboardModel
+dashboards/model.rs DashboardModel rename_all=camelCase
+dashboards/model.rs DashboardModel.annotations
+dashboards/model.rs DashboardModel.fiscal_year_start_month
+dashboards/model.rs DashboardModel.links
+dashboards/model.rs DashboardModel.now_delay
+dashboards/model.rs DashboardModel.panels
+dashboards/model.rs DashboardModel.refresh_intervals
+dashboards/model.rs DashboardModel.refresh_seconds
+dashboards/model.rs DashboardModel.rows
+dashboards/model.rs DashboardModel.schema_version
+dashboards/model.rs DashboardModel.shared_cursor
+dashboards/model.rs DashboardModel.tags
+dashboards/model.rs DashboardModel.time_range
+dashboards/model.rs DashboardModel.time_zone
+dashboards/model.rs DashboardModel.title
+dashboards/model.rs DashboardModel.variables
+dashboards/model.rs DashboardModel.week_start
+dashboards/model.rs Grid
+dashboards/model.rs Grid.h
+dashboards/model.rs Grid.w
+dashboards/model.rs Grid.x
+dashboards/model.rs Grid.y
+dashboards/model.rs InterplayField
+dashboards/model.rs InterplayField.field
+dashboards/model.rs InterplayField.key
+dashboards/model.rs InterplayKey
+dashboards/model.rs InterplayKey.key
+dashboards/model.rs InterplayKey.label
+dashboards/model.rs InterplayKey.property
+dashboards/model.rs Panel
+dashboards/model.rs Panel rename_all=camelCase
+dashboards/model.rs Panel.analysis_id
+dashboards/model.rs Panel.cache_timeout
+dashboards/model.rs Panel.description
+dashboards/model.rs Panel.field_config
+dashboards/model.rs Panel.grid
+dashboards/model.rs Panel.hide_time_note
+dashboards/model.rs Panel.id
+dashboards/model.rs Panel.interplay
+dashboards/model.rs Panel.library_panel_id
+dashboards/model.rs Panel.links
+dashboards/model.rs Panel.max_data_points
+dashboards/model.rs Panel.min_interval
+dashboards/model.rs Panel.options
+dashboards/model.rs Panel.repeat
+dashboards/model.rs Panel.row_id
+dashboards/model.rs Panel.targets
+dashboards/model.rs Panel.template_inputs
+dashboards/model.rs Panel.time_from
+dashboards/model.rs Panel.time_shift
+dashboards/model.rs Panel.title
+dashboards/model.rs Panel.transformations
+dashboards/model.rs Panel.transparent
+dashboards/model.rs Panel.type
+dashboards/model.rs PanelInterplay
+dashboards/model.rs PanelInterplay rename_all=camelCase
+dashboards/model.rs PanelInterplay.fields
+dashboards/model.rs PanelInterplay.give
+dashboards/model.rs PanelInterplay.keys
+dashboards/model.rs PanelInterplay.take
+dashboards/model.rs PanelLink
+dashboards/model.rs PanelLink rename_all=camelCase
+dashboards/model.rs PanelLink.new_tab
+dashboards/model.rs PanelLink.title
+dashboards/model.rs PanelLink.url
+dashboards/model.rs PanelRepeat
+dashboards/model.rs PanelRepeat rename_all=camelCase
+dashboards/model.rs PanelRepeat.direction
+dashboards/model.rs PanelRepeat.max_per_row
+dashboards/model.rs PanelRepeat.variable
+dashboards/model.rs RepeatDirection
+dashboards/model.rs RepeatDirection rename_all=camelCase
+dashboards/model.rs RepeatDirection::Horizontal
+dashboards/model.rs RepeatDirection::Vertical
+dashboards/model.rs Row
+dashboards/model.rs Row rename_all=camelCase
+dashboards/model.rs Row.collapsed
+dashboards/model.rs Row.id
+dashboards/model.rs Row.repeat
+dashboards/model.rs Row.title
+dashboards/model.rs RowRepeat
+dashboards/model.rs RowRepeat rename_all=camelCase
+dashboards/model.rs RowRepeat.variable
+dashboards/model.rs SharedCursor
+dashboards/model.rs SharedCursor rename_all=camelCase
+dashboards/model.rs SharedCursor::Crosshair
+dashboards/model.rs SharedCursor::Off
+dashboards/model.rs SharedCursor::Tooltip
+dashboards/model.rs StaticOption
+dashboards/model.rs StaticOption rename_all=camelCase
+dashboards/model.rs StaticOption.label
+dashboards/model.rs StaticOption.value
+dashboards/model.rs Target
+dashboards/model.rs Target rename_all=camelCase
+dashboards/model.rs Target.datasource_id
+dashboards/model.rs Target.hide
+dashboards/model.rs Target.query
+dashboards/model.rs Target.ref_id
+dashboards/model.rs TemplateInput
+dashboards/model.rs TemplateInput rename_all=camelCase
+dashboards/model.rs TemplateInput.value
+dashboards/model.rs TemplateInput.variable
+dashboards/model.rs TimeRange
+dashboards/model.rs TimeRange.from
+dashboards/model.rs TimeRange.to
+dashboards/model.rs ValuesFrom
+dashboards/model.rs ValuesFrom rename_all=camelCase
+dashboards/model.rs ValuesFrom.from
+dashboards/model.rs ValuesFrom.label
+dashboards/model.rs ValuesFrom.text
+dashboards/model.rs ValuesFrom.value
+dashboards/model.rs ValuesSource
+dashboards/model.rs ValuesSource rename_all=camelCase
+dashboards/model.rs ValuesSource::Documents
+dashboards/model.rs ValuesSource::Edges
+dashboards/model.rs ValuesSource::Nodes
+dashboards/model.rs Variable
+dashboards/model.rs Variable rename_all=camelCase
+dashboards/model.rs Variable.all_by_default
+dashboards/model.rs Variable.all_value
+dashboards/model.rs Variable.allow_custom
+dashboards/model.rs Variable.current
+dashboards/model.rs Variable.datasource_id
+dashboards/model.rs Variable.datasource_kind
+dashboards/model.rs Variable.hide
+dashboards/model.rs Variable.include_all
+dashboards/model.rs Variable.label
+dashboards/model.rs Variable.multi
+dashboards/model.rs Variable.name
+dashboards/model.rs Variable.off_value
+dashboards/model.rs Variable.on_value
+dashboards/model.rs Variable.options
+dashboards/model.rs Variable.query
+dashboards/model.rs Variable.refresh
+dashboards/model.rs Variable.regex
+dashboards/model.rs Variable.sort
+dashboards/model.rs Variable.static_options
+dashboards/model.rs Variable.type
+dashboards/model.rs Variable.values_from
+dashboards/model.rs VariableHide
+dashboards/model.rs VariableHide rename_all=camelCase
+dashboards/model.rs VariableHide::Label
+dashboards/model.rs VariableHide::Variable
+dashboards/model.rs VariableRefresh
+dashboards/model.rs VariableRefresh rename_all=camelCase
+dashboards/model.rs VariableRefresh::Load
+dashboards/model.rs VariableRefresh::TimeRange
+dashboards/model.rs VariableSort
+dashboards/model.rs VariableSort rename_all=camelCase
+dashboards/model.rs VariableSort::Alphabetical
+dashboards/model.rs VariableSort::AlphabeticalDesc
+dashboards/model.rs VariableSort::CaseInsensitive
+dashboards/model.rs VariableSort::CaseInsensitiveDesc
+dashboards/model.rs VariableSort::Numerical
+dashboards/model.rs VariableSort::NumericalDesc
+dashboards/model.rs VariableType
+dashboards/model.rs VariableType rename_all=camelCase
+dashboards/model.rs VariableType::Adhoc
+dashboards/model.rs VariableType::Constant
+dashboards/model.rs VariableType::Custom
+dashboards/model.rs VariableType::Datasource
+dashboards/model.rs VariableType::Interval
+dashboards/model.rs VariableType::Query
+dashboards/model.rs VariableType::Switch
+dashboards/model.rs VariableType::Textbox
+dashboards/model.rs WeekStart
+dashboards/model.rs WeekStart rename_all=camelCase
+dashboards/model.rs WeekStart::Monday
+dashboards/model.rs WeekStart::Saturday
+dashboards/model.rs WeekStart::Sunday
+dashboards/panel_options.rs ActionParam
+dashboards/panel_options.rs ActionParam rename_all=camelCase
+dashboards/panel_options.rs ActionParam.from
+dashboards/panel_options.rs ActionParam.name
+dashboards/panel_options.rs ActionParam.property
+dashboards/panel_options.rs ActionParam.variable
+dashboards/panel_options.rs ActionSource
+dashboards/panel_options.rs ActionSource rename_all=camelCase
+dashboards/panel_options.rs ActionSource::Caption
+dashboards/panel_options.rs ActionSource::Id
+dashboards/panel_options.rs ActionSource::Label
+dashboards/panel_options.rs ActionSource::Property
+dashboards/panel_options.rs ActionSource::Variable
+dashboards/panel_options.rs ActionTarget
+dashboards/panel_options.rs ActionTarget rename_all=camelCase
+dashboards/panel_options.rs ActionTarget::Dashboard
+dashboards/panel_options.rs ActionTarget::Page
+dashboards/panel_options.rs ActionTarget::Url
+dashboards/panel_options.rs BarGaugeOptions
+dashboards/panel_options.rs BarGaugeOptions rename_all=camelCase
+dashboards/panel_options.rs BarGaugeOptions.display_mode
+dashboards/panel_options.rs BarGaugeOptions.name_placement
+dashboards/panel_options.rs BarGaugeOptions.orientation
+dashboards/panel_options.rs BarGaugeOptions.reducer
+dashboards/panel_options.rs BarGaugeOptions.value_display
+dashboards/panel_options.rs BarOptions
+dashboards/panel_options.rs BarOptions rename_all=camelCase
+dashboards/panel_options.rs BarOptions.category_labels
+dashboards/panel_options.rs BarOptions.legend
+dashboards/panel_options.rs BarOptions.show_values
+dashboards/panel_options.rs BarOptions.stacking
+dashboards/panel_options.rs BarOptions.tooltip
+dashboards/panel_options.rs BarOptions.unit
+dashboards/panel_options.rs CardOptions
+dashboards/panel_options.rs CardOptions rename_all=camelCase
+dashboards/panel_options.rs CardOptions.data_links
+dashboards/panel_options.rs CardOptions.title_path
+dashboards/panel_options.rs CardOptions.variable
+dashboards/panel_options.rs CardOptions.variable_path
+dashboards/panel_options.rs CellDisplay
+dashboards/panel_options.rs CellDisplay rename_all=kebab-case
+dashboards/panel_options.rs CellDisplay::Auto
+dashboards/panel_options.rs CellDisplay::ColorBackground
+dashboards/panel_options.rs CellDisplay::ColorText
+dashboards/panel_options.rs CellDisplay::Gauge
+dashboards/panel_options.rs CellDisplay::Link
+dashboards/panel_options.rs ColorValue
+dashboards/panel_options.rs ColorValue::Free
+dashboards/panel_options.rs ColorValue::Free.0
+dashboards/panel_options.rs ColorValue::Tone
+dashboards/panel_options.rs ColorValue::Tone.0
+dashboards/panel_options.rs DataLink
+dashboards/panel_options.rs DataLink rename_all=camelCase
+dashboards/panel_options.rs DataLink.field
+dashboards/panel_options.rs DataLink.new_tab
+dashboards/panel_options.rs DataLink.title
+dashboards/panel_options.rs DataLink.url
+dashboards/panel_options.rs DistributionOptions
+dashboards/panel_options.rs DistributionOptions.path
+dashboards/panel_options.rs ExplorerOptions
+dashboards/panel_options.rs ExplorerOptions rename_all=camelCase
+dashboards/panel_options.rs ExplorerOptions.data_links
+dashboards/panel_options.rs ExplorerOptions.variable
+dashboards/panel_options.rs ExplorerOptions.variable_path
+dashboards/panel_options.rs FieldConfig
+dashboards/panel_options.rs FieldConfig.defaults
+dashboards/panel_options.rs FieldConfig.overrides
+dashboards/panel_options.rs FieldOptions
+dashboards/panel_options.rs FieldOptions rename_all=camelCase
+dashboards/panel_options.rs FieldOptions.axis_centered_zero
+dashboards/panel_options.rs FieldOptions.axis_color
+dashboards/panel_options.rs FieldOptions.axis_grid
+dashboards/panel_options.rs FieldOptions.axis_label
+dashboards/panel_options.rs FieldOptions.axis_line
+dashboards/panel_options.rs FieldOptions.axis_log_base
+dashboards/panel_options.rs FieldOptions.axis_placement
+dashboards/panel_options.rs FieldOptions.axis_scale
+dashboards/panel_options.rs FieldOptions.axis_soft_max
+dashboards/panel_options.rs FieldOptions.axis_soft_min
+dashboards/panel_options.rs FieldOptions.axis_width
+dashboards/panel_options.rs FieldOptions.bar_alignment
+dashboards/panel_options.rs FieldOptions.bar_width
+dashboards/panel_options.rs FieldOptions.break_after
+dashboards/panel_options.rs FieldOptions.cell_display
+dashboards/panel_options.rs FieldOptions.color
+dashboards/panel_options.rs FieldOptions.color_scheme
+dashboards/panel_options.rs FieldOptions.comparison
+dashboards/panel_options.rs FieldOptions.connect_gaps
+dashboards/panel_options.rs FieldOptions.connect_gaps_below
+dashboards/panel_options.rs FieldOptions.decimals
+dashboards/panel_options.rs FieldOptions.display_name
+dashboards/panel_options.rs FieldOptions.draw_style
+dashboards/panel_options.rs FieldOptions.fill
+dashboards/panel_options.rs FieldOptions.fill_opacity
+dashboards/panel_options.rs FieldOptions.gradient_mode
+dashboards/panel_options.rs FieldOptions.line_interpolation
+dashboards/panel_options.rs FieldOptions.line_style
+dashboards/panel_options.rs FieldOptions.line_width
+dashboards/panel_options.rs FieldOptions.link
+dashboards/panel_options.rs FieldOptions.mappings
+dashboards/panel_options.rs FieldOptions.max
+dashboards/panel_options.rs FieldOptions.min
+dashboards/panel_options.rs FieldOptions.no_value
+dashboards/panel_options.rs FieldOptions.opacity
+dashboards/panel_options.rs FieldOptions.point_size
+dashboards/panel_options.rs FieldOptions.show_points
+dashboards/panel_options.rs FieldOptions.stack
+dashboards/panel_options.rs FieldOptions.stack_group
+dashboards/panel_options.rs FieldOptions.threshold_display
+dashboards/panel_options.rs FieldOptions.thresholds
+dashboards/panel_options.rs FieldOptions.unit
+dashboards/panel_options.rs FieldOptions.width
+dashboards/panel_options.rs FooterColumn
+dashboards/panel_options.rs FooterColumn rename_all=camelCase
+dashboards/panel_options.rs FooterColumn.calc
+dashboards/panel_options.rs FooterColumn.column
+dashboards/panel_options.rs GaugeOptions
+dashboards/panel_options.rs GaugeOptions rename_all=camelCase
+dashboards/panel_options.rs GaugeOptions.reducer
+dashboards/panel_options.rs GaugeOptions.show_threshold_markers
+dashboards/panel_options.rs GraphOptions
+dashboards/panel_options.rs GraphOptions rename_all=camelCase
+dashboards/panel_options.rs GraphOptions.actions
+dashboards/panel_options.rs GraphOptions.arrows
+dashboards/panel_options.rs GraphOptions.bundle_edges
+dashboards/panel_options.rs GraphOptions.caption
+dashboards/panel_options.rs GraphOptions.click_action
+dashboards/panel_options.rs GraphOptions.click_details
+dashboards/panel_options.rs GraphOptions.cluster
+dashboards/panel_options.rs GraphOptions.color_by
+dashboards/panel_options.rs GraphOptions.color_max
+dashboards/panel_options.rs GraphOptions.color_min
+dashboards/panel_options.rs GraphOptions.color_property
+dashboards/panel_options.rs GraphOptions.color_range
+dashboards/panel_options.rs GraphOptions.color_scheme
+dashboards/panel_options.rs GraphOptions.data_links
+dashboards/panel_options.rs GraphOptions.edge_labels
+dashboards/panel_options.rs GraphOptions.edge_width_by
+dashboards/panel_options.rs GraphOptions.elk_direction
+dashboards/panel_options.rs GraphOptions.elk_edge_routing
+dashboards/panel_options.rs GraphOptions.elk_layer_spacing
+dashboards/panel_options.rs GraphOptions.elk_node_spacing
+dashboards/panel_options.rs GraphOptions.expand_limit
+dashboards/panel_options.rs GraphOptions.explorer
+dashboards/panel_options.rs GraphOptions.filters
+dashboards/panel_options.rs GraphOptions.group_levels
+dashboards/panel_options.rs GraphOptions.hierarchy_layout
+dashboards/panel_options.rs GraphOptions.info_card
+dashboards/panel_options.rs GraphOptions.label_colors
+dashboards/panel_options.rs GraphOptions.label_shapes
+dashboards/panel_options.rs GraphOptions.label_top
+dashboards/panel_options.rs GraphOptions.labels
+dashboards/panel_options.rs GraphOptions.layout
+dashboards/panel_options.rs GraphOptions.layout_axes
+dashboards/panel_options.rs GraphOptions.layout_lanes
+dashboards/panel_options.rs GraphOptions.layout_order
+dashboards/panel_options.rs GraphOptions.layout_order_direction
+dashboards/panel_options.rs GraphOptions.layout_point
+dashboards/panel_options.rs GraphOptions.layout_time
+dashboards/panel_options.rs GraphOptions.layout_x
+dashboards/panel_options.rs GraphOptions.layout_y
+dashboards/panel_options.rs GraphOptions.node_limit
+dashboards/panel_options.rs GraphOptions.open_on_load
+dashboards/panel_options.rs GraphOptions.pinned
+dashboards/panel_options.rs GraphOptions.size_by
+dashboards/panel_options.rs GraphOptions.size_max
+dashboards/panel_options.rs GraphOptions.size_min
+dashboards/panel_options.rs GraphOptions.style
+dashboards/panel_options.rs GraphOptions.time_bar
+dashboards/panel_options.rs GraphOptions.time_property
+dashboards/panel_options.rs GraphOptions.variable
+dashboards/panel_options.rs GraphOptions.variable_property
+dashboards/panel_options.rs HeatmapOptions
+dashboards/panel_options.rs HeatmapOptions rename_all=camelCase
+dashboards/panel_options.rs HeatmapOptions.mode
+dashboards/panel_options.rs HeatmapOptions.scale
+dashboards/panel_options.rs HeatmapOptions.tooltip
+dashboards/panel_options.rs HeatmapOptions.x_buckets
+dashboards/panel_options.rs HeatmapOptions.y_buckets
+dashboards/panel_options.rs HistogramOptions
+dashboards/panel_options.rs HistogramOptions rename_all=camelCase
+dashboards/panel_options.rs HistogramOptions.bucket_count
+dashboards/panel_options.rs HistogramOptions.bucket_size
+dashboards/panel_options.rs HistogramOptions.combine
+dashboards/panel_options.rs HistogramOptions.legend
+dashboards/panel_options.rs HistogramOptions.tooltip
+dashboards/panel_options.rs Legend
+dashboards/panel_options.rs Legend.limit
+dashboards/panel_options.rs Legend.mode
+dashboards/panel_options.rs Legend.placement
+dashboards/panel_options.rs Legend.values
+dashboards/panel_options.rs Legend.width
+dashboards/panel_options.rs LegendOrTemplate
+dashboards/panel_options.rs LegendOrTemplate::Legend
+dashboards/panel_options.rs LegendOrTemplate::Legend.0
+dashboards/panel_options.rs LegendOrTemplate::Template
+dashboards/panel_options.rs LegendOrTemplate::Template.0
+dashboards/panel_options.rs MapLayer
+dashboards/panel_options.rs MapLayer rename_all=camelCase
+dashboards/panel_options.rs MapLayer.aliases
+dashboards/panel_options.rs MapLayer.caption
+dashboards/panel_options.rs MapLayer.color
+dashboards/panel_options.rs MapLayer.geohash_field
+dashboards/panel_options.rs MapLayer.key_field
+dashboards/panel_options.rs MapLayer.kind
+dashboards/panel_options.rs MapLayer.lat_field
+dashboards/panel_options.rs MapLayer.lon_field
+dashboards/panel_options.rs MapLayer.place
+dashboards/panel_options.rs MapLayer.point_field
+dashboards/panel_options.rs MapLayer.result
+dashboards/panel_options.rs MapLayer.size_from
+dashboards/panel_options.rs MapLayer.size_to
+dashboards/panel_options.rs MapLayer.value_field
+dashboards/panel_options.rs MapOptions
+dashboards/panel_options.rs MapOptions rename_all=camelCase
+dashboards/panel_options.rs MapOptions.cluster_distance
+dashboards/panel_options.rs MapOptions.edges
+dashboards/panel_options.rs MapOptions.fit
+dashboards/panel_options.rs MapOptions.layers
+dashboards/panel_options.rs MapOptions.legend
+dashboards/panel_options.rs MapOptions.outlines
+dashboards/panel_options.rs MapOptions.tooltip
+dashboards/panel_options.rs Mapping
+dashboards/panel_options.rs Mapping rename_all=camelCase
+dashboards/panel_options.rs Mapping tag=type
+dashboards/panel_options.rs Mapping::Range
+dashboards/panel_options.rs Mapping::Range.color
+dashboards/panel_options.rs Mapping::Range.from
+dashboards/panel_options.rs Mapping::Range.text
+dashboards/panel_options.rs Mapping::Range.to
+dashboards/panel_options.rs Mapping::Range.tone
+dashboards/panel_options.rs Mapping::Regex
+dashboards/panel_options.rs Mapping::Regex.color
+dashboards/panel_options.rs Mapping::Regex.pattern
+dashboards/panel_options.rs Mapping::Regex.text
+dashboards/panel_options.rs Mapping::Regex.tone
+dashboards/panel_options.rs Mapping::Value
+dashboards/panel_options.rs Mapping::Value.color
+dashboards/panel_options.rs Mapping::Value.text
+dashboards/panel_options.rs Mapping::Value.tone
+dashboards/panel_options.rs Mapping::Value.value
+dashboards/panel_options.rs Matcher
+dashboards/panel_options.rs Matcher.type
+dashboards/panel_options.rs Matcher.value
+dashboards/panel_options.rs MatcherType
+dashboards/panel_options.rs MatcherType rename_all=camelCase
+dashboards/panel_options.rs MatcherType::Name
+dashboards/panel_options.rs MatcherType::Regex
+dashboards/panel_options.rs NoOptions
+dashboards/panel_options.rs NodeAction
+dashboards/panel_options.rs NodeAction rename_all=camelCase
+dashboards/panel_options.rs NodeAction.dashboard_id
+dashboards/panel_options.rs NodeAction.keep_time
+dashboards/panel_options.rs NodeAction.label
+dashboards/panel_options.rs NodeAction.new_tab
+dashboards/panel_options.rs NodeAction.params
+dashboards/panel_options.rs NodeAction.public
+dashboards/panel_options.rs NodeAction.target
+dashboards/panel_options.rs NodeAction.title
+dashboards/panel_options.rs NodeAction.url
+dashboards/panel_options.rs Override
+dashboards/panel_options.rs Override.matcher
+dashboards/panel_options.rs Override.properties
+dashboards/panel_options.rs PathOptions
+dashboards/panel_options.rs PathOptions rename_all=camelCase
+dashboards/panel_options.rs PathOptions.caption
+dashboards/panel_options.rs PathOptions.data_links
+dashboards/panel_options.rs PathOptions.variable
+dashboards/panel_options.rs PathOptions.variable_property
+dashboards/panel_options.rs PieOptions
+dashboards/panel_options.rs PieOptions rename_all=camelCase
+dashboards/panel_options.rs PieOptions.label_placement
+dashboards/panel_options.rs PieOptions.labels
+dashboards/panel_options.rs PieOptions.legend
+dashboards/panel_options.rs PieOptions.legend_values
+dashboards/panel_options.rs PieOptions.pie_type
+dashboards/panel_options.rs PieOptions.reducer
+dashboards/panel_options.rs PieOptions.slice_names
+dashboards/panel_options.rs PieOptions.slice_order
+dashboards/panel_options.rs PieOptions.tooltip
+dashboards/panel_options.rs PinnedNode
+dashboards/panel_options.rs PinnedNode.id
+dashboards/panel_options.rs PinnedNode.x
+dashboards/panel_options.rs PinnedNode.y
+dashboards/panel_options.rs StatOptions
+dashboards/panel_options.rs StatOptions rename_all=camelCase
+dashboards/panel_options.rs StatOptions.color_mode
+dashboards/panel_options.rs StatOptions.graph_mode
+dashboards/panel_options.rs StatOptions.reducer
+dashboards/panel_options.rs StatOptions.sparkline
+dashboards/panel_options.rs StatOptions.text_mode
+dashboards/panel_options.rs StatOptions.unit
+dashboards/panel_options.rs StateOptions
+dashboards/panel_options.rs StateOptions rename_all=camelCase
+dashboards/panel_options.rs StateOptions.color_state_words
+dashboards/panel_options.rs StateOptions.legend
+dashboards/panel_options.rs StateOptions.tooltip
+dashboards/panel_options.rs TableFooter
+dashboards/panel_options.rs TableFooter rename_all=camelCase
+dashboards/panel_options.rs TableFooter.columns
+dashboards/panel_options.rs TableFooter.numbers
+dashboards/panel_options.rs TableFooter.over
+dashboards/panel_options.rs TableFooter.show
+dashboards/panel_options.rs TableOptions
+dashboards/panel_options.rs TableOptions rename_all=camelCase
+dashboards/panel_options.rs TableOptions.column_filters
+dashboards/panel_options.rs TableOptions.footer
+dashboards/panel_options.rs TableOptions.page_size
+dashboards/panel_options.rs TableOptions.pagination
+dashboards/panel_options.rs TableOptions.style
+dashboards/panel_options.rs TableOptions.variable
+dashboards/panel_options.rs TableOptions.variable_column
+dashboards/panel_options.rs TextOptions
+dashboards/panel_options.rs TextOptions.content
+dashboards/panel_options.rs TextOptions.mode
+dashboards/panel_options.rs ThresholdMode
+dashboards/panel_options.rs ThresholdMode rename_all=camelCase
+dashboards/panel_options.rs ThresholdMode::Absolute
+dashboards/panel_options.rs ThresholdMode::Percentage
+dashboards/panel_options.rs ThresholdStep
+dashboards/panel_options.rs ThresholdStep.color
+dashboards/panel_options.rs ThresholdStep.tone
+dashboards/panel_options.rs ThresholdStep.value
+dashboards/panel_options.rs Thresholds
+dashboards/panel_options.rs Thresholds.mode
+dashboards/panel_options.rs Thresholds.steps
+dashboards/panel_options.rs TimeSeriesOptions
+dashboards/panel_options.rs TimeSeriesOptions rename_all=camelCase
+dashboards/panel_options.rs TimeSeriesOptions.legend
+dashboards/panel_options.rs TimeSeriesOptions.line_width
+dashboards/panel_options.rs TimeSeriesOptions.series_name
+dashboards/panel_options.rs TimeSeriesOptions.show_legend
+dashboards/panel_options.rs TimeSeriesOptions.tooltip
+dashboards/panel_options.rs TimeSeriesOptions.unit
+dashboards/panel_options.rs Tone
+dashboards/panel_options.rs Tone rename_all=kebab-case
+dashboards/panel_options.rs Tone::Critical
+dashboards/panel_options.rs Tone::Neutral
+dashboards/panel_options.rs Tone::Ok
+dashboards/panel_options.rs Tone::Warn
+dashboards/panel_options.rs Tone::chart-1
+dashboards/panel_options.rs Tone::chart-2
+dashboards/panel_options.rs Tone::chart-3
+dashboards/panel_options.rs Tone::chart-4
+dashboards/panel_options.rs Tone::chart-5
+dashboards/panel_options.rs Tone::chart-6
+dashboards/panel_options.rs Tone::chart-7
+dashboards/panel_options.rs Tone::chart-8
+dashboards/panel_options.rs Tooltip
+dashboards/panel_options.rs Tooltip rename_all=camelCase
+dashboards/panel_options.rs Tooltip.hide_zeros
+dashboards/panel_options.rs Tooltip.max_height
+dashboards/panel_options.rs Tooltip.max_width
+dashboards/panel_options.rs Tooltip.mode
+dashboards/panel_options.rs Tooltip.sort
+dashboards/panel_options.rs TraceOptions
+dashboards/panel_options.rs TraceOptions rename_all=camelCase
+dashboards/panel_options.rs TraceOptions.chart
+dashboards/panel_options.rs TraceOptions.collapse_depth
+dashboards/panel_options.rs TraceOptions.columns
+dashboards/panel_options.rs TraceOptions.events
+dashboards/panel_options.rs TraceOptions.variable
+dashboards/panel_options.rs TraceOptions.variable_source
+dashboards/panel_options.rs TraceOptions.view
+dashboards/panel_options.rs TrendOptions
+dashboards/panel_options.rs TrendOptions rename_all=camelCase
+dashboards/panel_options.rs TrendOptions.legend
+dashboards/panel_options.rs TrendOptions.tooltip
+dashboards/panel_options.rs TrendOptions.x_field
+dashboards/panel_options.rs XYMapping
+dashboards/panel_options.rs XYMapping rename_all=camelCase
+dashboards/panel_options.rs XYMapping::Auto
+dashboards/panel_options.rs XYMapping::Manual
+dashboards/panel_options.rs XYOptions
+dashboards/panel_options.rs XYOptions rename_all=camelCase
+dashboards/panel_options.rs XYOptions.color_by
+dashboards/panel_options.rs XYOptions.legend
+dashboards/panel_options.rs XYOptions.mapping
+dashboards/panel_options.rs XYOptions.point_opacity
+dashboards/panel_options.rs XYOptions.series_by
+dashboards/panel_options.rs XYOptions.show
+dashboards/panel_options.rs XYOptions.size_by
+dashboards/panel_options.rs XYOptions.size_max
+dashboards/panel_options.rs XYOptions.size_min
+dashboards/panel_options.rs XYOptions.tooltip
+dashboards/panel_options.rs XYOptions.x
+dashboards/panel_options.rs XYOptions.y
+dashboards/panel_options.rs XYShow
+dashboards/panel_options.rs XYShow rename_all=camelCase
+dashboards/panel_options.rs XYShow::Both
+dashboards/panel_options.rs XYShow::Lines
+dashboards/panel_options.rs XYShow::Points
+dashboards/panel_style.rs ColorBy
+dashboards/panel_style.rs ColorBy.color
+dashboards/panel_style.rs ColorBy.property
+dashboards/panel_style.rs EdgeTargets
+dashboards/panel_style.rs EdgeTargets.arrow
+dashboards/panel_style.rs EdgeTargets.color
+dashboards/panel_style.rs EdgeTargets.dash
+dashboards/panel_style.rs EdgeTargets.label
+dashboards/panel_style.rs EdgeTargets.width
+dashboards/panel_style.rs GraphStyle
+dashboards/panel_style.rs GraphStyle.edges
+dashboards/panel_style.rs GraphStyle.nodes
+dashboards/panel_style.rs GraphStyle.version
+dashboards/panel_style.rs NodeTargets
+dashboards/panel_style.rs NodeTargets.badge
+dashboards/panel_style.rs NodeTargets.border
+dashboards/panel_style.rs NodeTargets.color
+dashboards/panel_style.rs NodeTargets.colorBy
+dashboards/panel_style.rs NodeTargets.icon
+dashboards/panel_style.rs NodeTargets.label
+dashboards/panel_style.rs NodeTargets.shape
+dashboards/panel_style.rs NodeTargets.size
+dashboards/panel_style.rs NodeTargets.sizeBy
+dashboards/panel_style.rs Rule
+dashboards/panel_style.rs Rule.id
+dashboards/panel_style.rs Rule.on
+dashboards/panel_style.rs Rule.scope
+dashboards/panel_style.rs Rule.set
+dashboards/panel_style.rs Rule.when
+dashboards/panel_style.rs SizeBy
+dashboards/panel_style.rs SizeBy.max
+dashboards/panel_style.rs SizeBy.min
+dashboards/panel_style.rs SizeBy.property
+dashboards/panel_style.rs ValueColor
+dashboards/panel_style.rs ValueColor.color
+dashboards/panel_style.rs ValueColor.value
+dashboards/panel_style.rs When
+dashboards/panel_style.rs When rename_all=camelCase
+dashboards/panel_style.rs When tag=kind
+dashboards/panel_style.rs When::Always
+dashboards/panel_style.rs When::Condition
+dashboards/panel_style.rs When::Condition.case_sensitive
+dashboards/panel_style.rs When::Condition.op
+dashboards/panel_style.rs When::Condition.property
+dashboards/panel_style.rs When::Condition.to
+dashboards/panel_style.rs When::Condition.type
+dashboards/panel_style.rs When::Condition.value
+dashboards/panel_style.rs When::Values
+dashboards/panel_style.rs When::Values.colors
+dashboards/panel_style.rs When::Values.property
+datasources/arangodb.rs AqlQuery
+datasources/arangodb.rs AqlQuery.aql
+datasources/arangodb.rs Settings
+datasources/arangodb.rs Settings rename_all=camelCase
+datasources/arangodb.rs Settings.allow_write_capable_user
+datasources/arangodb.rs Settings.ca_cert
+datasources/arangodb.rs Settings.database
+datasources/arangodb.rs Settings.max_edges
+datasources/arangodb.rs Settings.max_nodes
+datasources/arangodb.rs Settings.tls_skip_verify
+datasources/arangodb.rs Settings.url
+datasources/arangodb.rs Settings.user
+datasources/bigquery.rs Settings
+datasources/bigquery.rs Settings rename_all=camelCase
+datasources/bigquery.rs Settings.auth_type
+datasources/bigquery.rs Settings.credential_config
+datasources/bigquery.rs Settings.dataset
+datasources/bigquery.rs Settings.location
+datasources/bigquery.rs Settings.maximum_bytes_billed
+datasources/bigquery.rs Settings.project
+datasources/bigquery.rs Settings.tls_skip_verify
+datasources/bigquery.rs Settings.url
+datasources/clickhouse.rs Settings
+datasources/clickhouse.rs Settings rename_all=camelCase
+datasources/clickhouse.rs Settings.ca_cert
+datasources/clickhouse.rs Settings.database
+datasources/clickhouse.rs Settings.tls_skip_verify
+datasources/clickhouse.rs Settings.url
+datasources/clickhouse.rs Settings.user
+datasources/clickhouse_native.rs Settings
+datasources/clickhouse_native.rs Settings rename_all=camelCase
+datasources/clickhouse_native.rs Settings.ca_cert
+datasources/clickhouse_native.rs Settings.database
+datasources/clickhouse_native.rs Settings.host
+datasources/clickhouse_native.rs Settings.port
+datasources/clickhouse_native.rs Settings.tls
+datasources/clickhouse_native.rs Settings.tls_skip_verify
+datasources/clickhouse_native.rs Settings.user
+datasources/couchbase.rs Settings
+datasources/couchbase.rs Settings rename_all=camelCase
+datasources/couchbase.rs Settings.allow_write_capable_user
+datasources/couchbase.rs Settings.bucket
+datasources/couchbase.rs Settings.ca_cert
+datasources/couchbase.rs Settings.tls_skip_verify
+datasources/couchbase.rs Settings.url
+datasources/couchbase.rs Settings.user
+datasources/couchbase.rs SqlppQuery
+datasources/couchbase.rs SqlppQuery.sqlpp
+datasources/databricks.rs Settings
+datasources/databricks.rs Settings rename_all=camelCase
+datasources/databricks.rs Settings.auth_type
+datasources/databricks.rs Settings.catalog
+datasources/databricks.rs Settings.client_id
+datasources/databricks.rs Settings.schema
+datasources/databricks.rs Settings.tls_skip_verify
+datasources/databricks.rs Settings.url
+datasources/databricks.rs Settings.warehouse_id
+datasources/elasticsearch.rs EsQuery
+datasources/elasticsearch.rs EsQuery rename_all=camelCase
+datasources/elasticsearch.rs EsQuery.dsl
+datasources/elasticsearch.rs EsQuery.index
+datasources/elasticsearch.rs EsQuery.lucene
+datasources/elasticsearch.rs EsQuery.size
+datasources/elasticsearch.rs EsQuery.time_field
+datasources/elasticsearch.rs Settings
+datasources/elasticsearch.rs Settings rename_all=camelCase
+datasources/elasticsearch.rs Settings.basic_auth_user
+datasources/elasticsearch.rs Settings.ca_cert
+datasources/elasticsearch.rs Settings.index
+datasources/elasticsearch.rs Settings.time_field
+datasources/elasticsearch.rs Settings.tls_skip_verify
+datasources/elasticsearch.rs Settings.url
+datasources/file.rs FileQuery
+datasources/file.rs Settings
+datasources/file.rs Settings rename_all=camelCase
+datasources/file.rs Settings.decimal
+datasources/file.rs Settings.delimiter
+datasources/file.rs Settings.format
+datasources/file.rs Settings.header
+datasources/file.rs Settings.path
+datasources/graphite.rs GraphiteQuery
+datasources/graphite.rs GraphiteQuery.target
+datasources/graphite.rs Settings
+datasources/graphite.rs Settings rename_all=camelCase
+datasources/graphite.rs Settings.basic_auth_user
+datasources/graphite.rs Settings.ca_cert
+datasources/graphite.rs Settings.tls_skip_verify
+datasources/graphite.rs Settings.url
+datasources/gremlin.rs GremlinQuery
+datasources/gremlin.rs GremlinQuery.gremlin
+datasources/gremlin.rs Settings
+datasources/gremlin.rs Settings rename_all=camelCase
+datasources/gremlin.rs Settings.ca_cert
+datasources/gremlin.rs Settings.max_edges
+datasources/gremlin.rs Settings.max_nodes
+datasources/gremlin.rs Settings.tls_skip_verify
+datasources/gremlin.rs Settings.traversal_source
+datasources/gremlin.rs Settings.url
+datasources/gremlin.rs Settings.user
+datasources/http_json.rs HttpQuery
+datasources/http_json.rs HttpQuery rename_all=camelCase
+datasources/http_json.rs HttpQuery.documents_path
+datasources/http_json.rs HttpQuery.params
+datasources/http_json.rs HttpQuery.path
+datasources/http_json.rs Settings
+datasources/http_json.rs Settings rename_all=camelCase
+datasources/http_json.rs Settings.api_key_header
+datasources/http_json.rs Settings.basic_auth_user
+datasources/http_json.rs Settings.ca_cert
+datasources/http_json.rs Settings.documents_path
+datasources/http_json.rs Settings.tls_skip_verify
+datasources/http_json.rs Settings.url
+datasources/influxdb.rs InfluxQuery
+datasources/influxdb.rs InfluxQuery.flux
+datasources/influxdb.rs InfluxQuery.influxql
+datasources/influxdb.rs InfluxQuery.sql
+datasources/influxdb.rs Settings
+datasources/influxdb.rs Settings rename_all=camelCase
+datasources/influxdb.rs Settings.ca_cert
+datasources/influxdb.rs Settings.database
+datasources/influxdb.rs Settings.organization
+datasources/influxdb.rs Settings.tls_skip_verify
+datasources/influxdb.rs Settings.url
+datasources/influxdb.rs Settings.user
+datasources/influxdb.rs Settings.version
+datasources/influxdb.rs Version
+datasources/influxdb.rs Version rename_all=camelCase
+datasources/influxdb.rs Version::V1
+datasources/influxdb.rs Version::V2
+datasources/influxdb.rs Version::V3
+datasources/jaeger.rs JaegerQuery
+datasources/jaeger.rs JaegerQuery rename_all=camelCase
+datasources/jaeger.rs JaegerQuery.limit
+datasources/jaeger.rs JaegerQuery.list
+datasources/jaeger.rs JaegerQuery.max_duration
+datasources/jaeger.rs JaegerQuery.min_duration
+datasources/jaeger.rs JaegerQuery.operation
+datasources/jaeger.rs JaegerQuery.service
+datasources/jaeger.rs JaegerQuery.status
+datasources/jaeger.rs JaegerQuery.tags
+datasources/jaeger.rs JaegerQuery.trace_id
+datasources/jaeger.rs List
+datasources/jaeger.rs List rename_all=camelCase
+datasources/jaeger.rs List::Operations
+datasources/jaeger.rs List::Services
+datasources/jira.rs Interval
+datasources/jira.rs Interval rename_all=camelCase
+datasources/jira.rs Interval::Day
+datasources/jira.rs Interval::Hour
+datasources/jira.rs Interval::Week
+datasources/jira.rs JiraQuery
+datasources/jira.rs JiraQuery rename_all=camelCase
+datasources/jira.rs JiraQuery.board
+datasources/jira.rs JiraQuery.fields
+datasources/jira.rs JiraQuery.hierarchy
+datasources/jira.rs JiraQuery.interval
+datasources/jira.rs JiraQuery.jql
+datasources/jira.rs JiraQuery.limit
+datasources/jira.rs JiraQuery.link_edges
+datasources/jira.rs JiraQuery.mapping
+datasources/jira.rs JiraQuery.neighbours
+datasources/jira.rs JiraQuery.project
+datasources/jira.rs JiraQuery.result
+datasources/jira.rs JiraQuery.series
+datasources/jira.rs JiraQuery.sprint_state
+datasources/jira.rs JiraQuery.versions
+datasources/jira.rs ResultKind
+datasources/jira.rs ResultKind rename_all=camelCase
+datasources/jira.rs ResultKind::Events
+datasources/jira.rs ResultKind::Issues
+datasources/jira.rs ResultKind::Links
+datasources/jira.rs ResultKind::Sprints
+datasources/jira.rs ResultKind::Timeseries
+datasources/jira.rs ResultKind::Versions
+datasources/jira.rs ResultKind::Worklogs
+datasources/jira.rs Series
+datasources/jira.rs Series rename_all=camelCase
+datasources/jira.rs Series::Created
+datasources/jira.rs Series::Open
+datasources/jira.rs Series::Resolved
+datasources/jira.rs Settings
+datasources/jira.rs Settings rename_all=camelCase
+datasources/jira.rs Settings.ca_cert
+datasources/jira.rs Settings.deployment
+datasources/jira.rs Settings.email
+datasources/jira.rs Settings.hide_worklog_people
+datasources/jira.rs Settings.max_issues
+datasources/jira.rs Settings.scoped_token
+datasources/jira.rs Settings.tls_skip_verify
+datasources/jira.rs Settings.url
+datasources/jira.rs SprintState
+datasources/jira.rs SprintState rename_all=camelCase
+datasources/jira.rs SprintState::Active
+datasources/jira.rs SprintState::All
+datasources/jira.rs SprintState::Closed
+datasources/jira.rs SprintState::Future
+datasources/jira/marks.rs Mapping
+datasources/jira/marks.rs Mapping rename_all=camelCase
+datasources/jira/marks.rs Mapping.end
+datasources/jira/marks.rs Mapping.open_until_now
+datasources/jira/marks.rs Mapping.tags
+datasources/jira/marks.rs Mapping.text
+datasources/jira/marks.rs Mapping.time
+datasources/jira/marks.rs VersionChoice
+datasources/jira/marks.rs VersionChoice rename_all=camelCase
+datasources/jira/marks.rs VersionChoice::All
+datasources/jira/marks.rs VersionChoice::Released
+datasources/loki.rs Direction
+datasources/loki.rs Direction rename_all=camelCase
+datasources/loki.rs Direction::Backward
+datasources/loki.rs Direction::Forward
+datasources/loki.rs LokiQuery
+datasources/loki.rs LokiQuery rename_all=camelCase
+datasources/loki.rs LokiQuery.direction
+datasources/loki.rs LokiQuery.instant
+datasources/loki.rs LokiQuery.limit
+datasources/loki.rs LokiQuery.logql
+datasources/loki.rs LokiQuery.min_step_ms
+datasources/loki.rs Settings
+datasources/loki.rs Settings rename_all=camelCase
+datasources/loki.rs Settings.basic_auth_user
+datasources/loki.rs Settings.ca_cert
+datasources/loki.rs Settings.tenant_id
+datasources/loki.rs Settings.tls_skip_verify
+datasources/loki.rs Settings.url
+datasources/mssql.rs Settings
+datasources/mssql.rs Settings rename_all=camelCase
+datasources/mssql.rs Settings.ca_cert
+datasources/mssql.rs Settings.database
+datasources/mssql.rs Settings.encrypt
+datasources/mssql.rs Settings.host
+datasources/mssql.rs Settings.port
+datasources/mssql.rs Settings.trust_server_certificate
+datasources/mssql.rs Settings.user
+datasources/mysql.rs Settings
+datasources/mysql.rs Settings rename_all=camelCase
+datasources/mysql.rs Settings.ca_cert
+datasources/mysql.rs Settings.database
+datasources/mysql.rs Settings.host
+datasources/mysql.rs Settings.port
+datasources/mysql.rs Settings.ssl_mode
+datasources/mysql.rs Settings.tls_skip_verify
+datasources/mysql.rs Settings.user
+datasources/neo4j.rs CommunitiesQuery
+datasources/neo4j.rs CommunitiesQuery.communities
+datasources/neo4j.rs CommunityNodes
+datasources/neo4j.rs CommunityNodes rename_all=camelCase
+datasources/neo4j.rs CommunityNodes.node_ids
+datasources/neo4j.rs CypherQuery
+datasources/neo4j.rs CypherQuery.cypher
+datasources/neo4j.rs PatternQuery
+datasources/neo4j.rs PatternQuery.pattern
+datasources/neo4j.rs PatternQuery.shown
+datasources/neo4j.rs Settings
+datasources/neo4j.rs Settings rename_all=camelCase
+datasources/neo4j.rs Settings.allow_write_capable_user
+datasources/neo4j.rs Settings.ca_cert
+datasources/neo4j.rs Settings.database
+datasources/neo4j.rs Settings.encrypt
+datasources/neo4j.rs Settings.host
+datasources/neo4j.rs Settings.max_edges
+datasources/neo4j.rs Settings.max_nodes
+datasources/neo4j.rs Settings.port
+datasources/neo4j.rs Settings.trust_server_certificate
+datasources/neo4j.rs Settings.user
+datasources/oracle.rs Settings
+datasources/oracle.rs Settings rename_all=camelCase
+datasources/oracle.rs Settings.ca_cert
+datasources/oracle.rs Settings.host
+datasources/oracle.rs Settings.port
+datasources/oracle.rs Settings.service_name
+datasources/oracle.rs Settings.tls
+datasources/oracle.rs Settings.tls_skip_verify
+datasources/oracle.rs Settings.user
+datasources/pattern/mod.rs Choices
+datasources/pattern/mod.rs Choices rename_all=camelCase
+datasources/pattern/mod.rs Choices.label
+datasources/pattern/mod.rs Choices.property
+datasources/pattern/mod.rs Choices.ref_id
+datasources/pattern/mod.rs Condition
+datasources/pattern/mod.rs Condition rename_all=camelCase
+datasources/pattern/mod.rs Condition.op
+datasources/pattern/mod.rs Condition.property
+datasources/pattern/mod.rs Condition.value
+datasources/pattern/mod.rs Direction
+datasources/pattern/mod.rs Direction rename_all=camelCase
+datasources/pattern/mod.rs Direction::Both
+datasources/pattern/mod.rs Direction::In
+datasources/pattern/mod.rs Direction::Out
+datasources/pattern/mod.rs LiteralOperand
+datasources/pattern/mod.rs LiteralOperand.value
+datasources/pattern/mod.rs Match
+datasources/pattern/mod.rs Match rename_all=camelCase
+datasources/pattern/mod.rs Match::All
+datasources/pattern/mod.rs Match::Any
+datasources/pattern/mod.rs Operand
+datasources/pattern/mod.rs Operand::Param
+datasources/pattern/mod.rs Operand::Param.0
+datasources/pattern/mod.rs Operand::Value
+datasources/pattern/mod.rs Operand::Value.0
+datasources/pattern/mod.rs Operator
+datasources/pattern/mod.rs Operator rename_all=camelCase
+datasources/pattern/mod.rs Operator::Contains
+datasources/pattern/mod.rs Operator::EndsWith
+datasources/pattern/mod.rs Operator::Eq
+datasources/pattern/mod.rs Operator::Ge
+datasources/pattern/mod.rs Operator::Gt
+datasources/pattern/mod.rs Operator::In
+datasources/pattern/mod.rs Operator::InRange
+datasources/pattern/mod.rs Operator::IsNotNull
+datasources/pattern/mod.rs Operator::IsNull
+datasources/pattern/mod.rs Operator::Le
+datasources/pattern/mod.rs Operator::Lt
+datasources/pattern/mod.rs Operator::Ne
+datasources/pattern/mod.rs Operator::StartsWith
+datasources/pattern/mod.rs ParamOperand
+datasources/pattern/mod.rs ParamOperand.param
+datasources/pattern/mod.rs ParameterType
+datasources/pattern/mod.rs ParameterType rename_all=camelCase
+datasources/pattern/mod.rs ParameterType::Boolean
+datasources/pattern/mod.rs ParameterType::Float
+datasources/pattern/mod.rs ParameterType::FloatList
+datasources/pattern/mod.rs ParameterType::IdList
+datasources/pattern/mod.rs ParameterType::Integer
+datasources/pattern/mod.rs ParameterType::IntegerList
+datasources/pattern/mod.rs ParameterType::String
+datasources/pattern/mod.rs ParameterType::StringList
+datasources/pattern/mod.rs Pattern
+datasources/pattern/mod.rs Pattern rename_all=camelCase
+datasources/pattern/mod.rs Pattern.count
+datasources/pattern/mod.rs Pattern.edges
+datasources/pattern/mod.rs Pattern.limit
+datasources/pattern/mod.rs Pattern.nodes
+datasources/pattern/mod.rs Pattern.parameters
+datasources/pattern/mod.rs PatternEdge
+datasources/pattern/mod.rs PatternEdge rename_all=camelCase
+datasources/pattern/mod.rs PatternEdge.conditions
+datasources/pattern/mod.rs PatternEdge.direction
+datasources/pattern/mod.rs PatternEdge.from
+datasources/pattern/mod.rs PatternEdge.id
+datasources/pattern/mod.rs PatternEdge.matches
+datasources/pattern/mod.rs PatternEdge.max_hops
+datasources/pattern/mod.rs PatternEdge.min_hops
+datasources/pattern/mod.rs PatternEdge.optional
+datasources/pattern/mod.rs PatternEdge.to
+datasources/pattern/mod.rs PatternEdge.types
+datasources/pattern/mod.rs PatternNode
+datasources/pattern/mod.rs PatternNode rename_all=camelCase
+datasources/pattern/mod.rs PatternNode.conditions
+datasources/pattern/mod.rs PatternNode.id
+datasources/pattern/mod.rs PatternNode.ids
+datasources/pattern/mod.rs PatternNode.labels
+datasources/pattern/mod.rs PatternNode.matches
+datasources/pattern/mod.rs PatternParameter
+datasources/pattern/mod.rs PatternParameter rename_all=camelCase
+datasources/pattern/mod.rs PatternParameter.choices
+datasources/pattern/mod.rs PatternParameter.fixed
+datasources/pattern/mod.rs PatternParameter.label
+datasources/pattern/mod.rs PatternParameter.name
+datasources/pattern/mod.rs PatternParameter.type
+datasources/postgres.rs Settings
+datasources/postgres.rs Settings rename_all=camelCase
+datasources/postgres.rs Settings.ca_cert
+datasources/postgres.rs Settings.database
+datasources/postgres.rs Settings.host
+datasources/postgres.rs Settings.port
+datasources/postgres.rs Settings.ssl_mode
+datasources/postgres.rs Settings.tls_skip_verify
+datasources/postgres.rs Settings.user
+datasources/prometheus.rs Helper
+datasources/prometheus.rs Helper rename_all=camelCase
+datasources/prometheus.rs Helper tag=helper
+datasources/prometheus.rs Helper::LabelNames
+datasources/prometheus.rs Helper::LabelNames.filter
+datasources/prometheus.rs Helper::LabelNames.metric
+datasources/prometheus.rs Helper::LabelValues
+datasources/prometheus.rs Helper::LabelValues.filter
+datasources/prometheus.rs Helper::LabelValues.label
+datasources/prometheus.rs Helper::LabelValues.metric
+datasources/prometheus.rs Helper::Metrics
+datasources/prometheus.rs Helper::Metrics.regex
+datasources/prometheus.rs Helper::QueryResult
+datasources/prometheus.rs Helper::QueryResult.expr
+datasources/prometheus.rs PromQuery
+datasources/prometheus.rs PromQuery rename_all=camelCase
+datasources/prometheus.rs PromQuery.expr
+datasources/prometheus.rs PromQuery.instant
+datasources/prometheus.rs PromQuery.min_step_ms
+datasources/prometheus.rs Settings
+datasources/prometheus.rs Settings rename_all=camelCase
+datasources/prometheus.rs Settings.basic_auth_user
+datasources/prometheus.rs Settings.ca_cert
+datasources/prometheus.rs Settings.tls_skip_verify
+datasources/prometheus.rs Settings.url
+datasources/redis/command.rs RedisQuery
+datasources/redis/command.rs RedisQuery.command
+datasources/redis/mod.rs Settings
+datasources/redis/mod.rs Settings rename_all=camelCase
+datasources/redis/mod.rs Settings.ca_cert
+datasources/redis/mod.rs Settings.database
+datasources/redis/mod.rs Settings.host
+datasources/redis/mod.rs Settings.port
+datasources/redis/mod.rs Settings.tls
+datasources/redis/mod.rs Settings.tls_skip_verify
+datasources/redis/mod.rs Settings.user
+datasources/snowflake.rs Settings
+datasources/snowflake.rs Settings rename_all=camelCase
+datasources/snowflake.rs Settings.account
+datasources/snowflake.rs Settings.database
+datasources/snowflake.rs Settings.role
+datasources/snowflake.rs Settings.schema
+datasources/snowflake.rs Settings.tls_skip_verify
+datasources/snowflake.rs Settings.url
+datasources/snowflake.rs Settings.user
+datasources/snowflake.rs Settings.warehouse
+datasources/sql.rs SqlQuery
+datasources/sql.rs SqlQuery.sql
+datasources/sqlite.rs Settings
+datasources/sqlite.rs Settings rename_all=camelCase
+datasources/sqlite.rs Settings.path
+datasources/tempo.rs TempoQuery
+datasources/tempo.rs TempoQuery rename_all=camelCase
+datasources/tempo.rs TempoQuery.limit
+datasources/tempo.rs TempoQuery.max_duration
+datasources/tempo.rs TempoQuery.min_duration
+datasources/tempo.rs TempoQuery.operation
+datasources/tempo.rs TempoQuery.service
+datasources/tempo.rs TempoQuery.spans_per_span_set
+datasources/tempo.rs TempoQuery.status
+datasources/tempo.rs TempoQuery.tag_values
+datasources/tempo.rs TempoQuery.tags
+datasources/tempo.rs TempoQuery.trace_id
+datasources/tempo.rs TempoQuery.traceql
+datasources/tigergraph.rs Settings
+datasources/tigergraph.rs Settings rename_all=camelCase
+datasources/tigergraph.rs Settings.approved_queries
+datasources/tigergraph.rs Settings.ca_cert
+datasources/tigergraph.rs Settings.graph
+datasources/tigergraph.rs Settings.install_algorithms
+datasources/tigergraph.rs Settings.install_user
+datasources/tigergraph.rs Settings.max_edges
+datasources/tigergraph.rs Settings.max_nodes
+datasources/tigergraph.rs Settings.restpp_url
+datasources/tigergraph.rs Settings.tls_skip_verify
+datasources/tigergraph.rs Settings.url
+datasources/tigergraph.rs Settings.user
+datasources/tigergraph.rs TgQuery
+datasources/tigergraph.rs TgQuery.explore
+datasources/tigergraph.rs TgQuery.gsql
+datasources/tigergraph.rs TgQuery.installed
+datasources/tigergraph.rs TgQuery.kalzitStep
+datasources/tigergraph.rs TgQuery.params
+datasources/tigergraph.rs TgQuery.pattern
+datasources/tigergraph.rs TgQuery.shown
+datasources/tigergraph/explore.rs Direction
+datasources/tigergraph/explore.rs Direction rename_all=camelCase
+datasources/tigergraph/explore.rs Direction::Both
+datasources/tigergraph/explore.rs Direction::In
+datasources/tigergraph/explore.rs Direction::Out
+datasources/tigergraph/explore.rs Explore
+datasources/tigergraph/explore.rs Explore rename_all=camelCase
+datasources/tigergraph/explore.rs Explore tag=op
+datasources/tigergraph/explore.rs Explore::Count
+datasources/tigergraph/explore.rs Explore::Count.direction
+datasources/tigergraph/explore.rs Explore::Count.edgeTypes
+datasources/tigergraph/explore.rs Explore::Count.node
+datasources/tigergraph/explore.rs Explore::Neighbours
+datasources/tigergraph/explore.rs Explore::Neighbours.direction
+datasources/tigergraph/explore.rs Explore::Neighbours.edgeTypes
+datasources/tigergraph/explore.rs Explore::Neighbours.limit
+datasources/tigergraph/explore.rs Explore::Neighbours.node
+datasources/tigergraph/explore.rs Explore::Neighbours.skip
+datasources/tigergraph/explore.rs Explore::Nodes
+datasources/tigergraph/explore.rs Explore::Nodes.edges
+datasources/tigergraph/explore.rs Explore::Nodes.ids
+datasources/traces.rs Settings
+datasources/traces.rs Settings rename_all=camelCase
+datasources/traces.rs Settings.basic_auth_user
+datasources/traces.rs Settings.ca_cert
+datasources/traces.rs Settings.tenant_id
+datasources/traces.rs Settings.tls_skip_verify
+datasources/traces.rs Settings.url
+datasources/zabbix.rs Settings
+datasources/zabbix.rs Settings rename_all=camelCase
+datasources/zabbix.rs Settings.ca_cert
+datasources/zabbix.rs Settings.tls_skip_verify
+datasources/zabbix.rs Settings.url
+datasources/zabbix.rs ZabbixQuery
+datasources/zabbix.rs ZabbixQuery rename_all=camelCase
+datasources/zabbix.rs ZabbixQuery.history
+datasources/zabbix.rs ZabbixQuery.host
+datasources/zabbix.rs ZabbixQuery.itemid
+datasources/zabbix.rs ZabbixQuery.key
+datasources/zabbix.rs ZabbixQuery.latest
+explorations.rs Camera
+explorations.rs Camera.ratio
+explorations.rs Camera.x
+explorations.rs Camera.y
+explorations.rs Direction
+explorations.rs Direction rename_all=lowercase
+explorations.rs Direction::Both
+explorations.rs Direction::In
+explorations.rs Direction::Out
+explorations.rs EdgeRef
+explorations.rs EdgeRef rename_all=camelCase
+explorations.rs EdgeRef.from
+explorations.rs EdgeRef.to
+explorations.rs EdgeRef.type
+explorations.rs Exploration
+explorations.rs Exploration rename_all=camelCase
+explorations.rs Exploration.datasource_id
+explorations.rs Exploration.keys
+explorations.rs Exploration.nodes
+explorations.rs Exploration.steps
+explorations.rs Exploration.view
+explorations.rs NodeRef
+explorations.rs NodeRef rename_all=camelCase
+explorations.rs NodeRef.caption
+explorations.rs NodeRef.id
+explorations.rs NodeRef.label
+explorations.rs NodeRef.value
+explorations.rs Position
+explorations.rs Position.id
+explorations.rs Position.x
+explorations.rs Position.y
+explorations.rs Step
+explorations.rs Step rename_all=camelCase
+explorations.rs Step.direction
+explorations.rs Step.limit
+explorations.rs Step.node
+explorations.rs Step.skip
+explorations.rs Step.types
+explorations.rs View
+explorations.rs View rename_all=camelCase
+explorations.rs View.camera
+explorations.rs View.held
+explorations.rs View.hidden
+explorations.rs View.hidden_edges
+explorations.rs View.pinned
+explorations.rs View.positions
+explorations.rs View.selected
+graph_hold/frozen.rs FrozenView
+graph_hold/frozen.rs FrozenView rename_all=camelCase
+graph_hold/frozen.rs FrozenView.expand
+graph_hold/frozen.rs FrozenView.levels
+graph_hold/frozen.rs FrozenView.open
+graph_hold/frozen.rs FrozenView.pulled
+graph_hold/frozen.rs FrozenView.pulled_edges
+graph_hold/frozen.rs FrozenView.result
+graph_hold/frozen.rs OpenView
+graph_hold/frozen.rs OpenView rename_all=camelCase
+graph_hold/frozen.rs OpenView.edges
+graph_hold/frozen.rs OpenView.group
+graph_hold/frozen.rs OpenView.max
+graph_hold/frozen.rs OpenView.partial
+graph_hold/frozen.rs PulledView
+graph_hold/frozen.rs PulledView rename_all=camelCase
+graph_hold/frozen.rs PulledView.id
+graph_hold/frozen.rs PulledView.path
+graph_hold/groups.rs Detection
+graph_hold/groups.rs Detection rename_all=lowercase
+graph_hold/groups.rs Detection::Leiden
+graph_hold/groups.rs Detection::Louvain
+graph_hold/groups.rs Level
+graph_hold/groups.rs Level rename_all=lowercase
+graph_hold/groups.rs Level tag=by
+graph_hold/groups.rs Level::Community
+graph_hold/groups.rs Level::Community.algorithm
+graph_hold/groups.rs Level::Community.label
+graph_hold/groups.rs Level::Component
+graph_hold/groups.rs Level::Component.label
+graph_hold/groups.rs Level::Label
+graph_hold/groups.rs Level::Property
+graph_hold/groups.rs Level::Property.key
+graph_hold/groups.rs Level::Property.label
+graph_hold/groups.rs Level::Property.unit
+graph_hold/groups.rs TimeUnit
+graph_hold/groups.rs TimeUnit rename_all=lowercase
+graph_hold/groups.rs TimeUnit::Month
+graph_hold/groups.rs TimeUnit::Quarter
+graph_hold/groups.rs TimeUnit::Year
+graph_hold/saved.rs HeldView
+graph_hold/saved.rs HeldView rename_all=camelCase
+graph_hold/saved.rs HeldView.expand
+graph_hold/saved.rs HeldView.levels
+graph_hold/saved.rs HeldView.open
+graph_hold/saved.rs HeldView.pulled
+mail/settings.rs Security
+mail/settings.rs Security rename_all=lowercase
+mail/settings.rs Security::None
+mail/settings.rs Security::Starttls
+mail/settings.rs Security::Tls
+mail/settings.rs SmtpSettings
+mail/settings.rs SmtpSettings rename_all=camelCase
+mail/settings.rs SmtpSettings.from_address
+mail/settings.rs SmtpSettings.from_name
+mail/settings.rs SmtpSettings.host
+mail/settings.rs SmtpSettings.port
+mail/settings.rs SmtpSettings.reply_to
+mail/settings.rs SmtpSettings.security
+mail/settings.rs SmtpSettings.username
+map/mod.rs TileSource
+map/mod.rs TileSource rename_all=camelCase
+map/mod.rs TileSource.attribution
+map/mod.rs TileSource.cache_max_mb
+map/mod.rs TileSource.cache_ttl_days
+map/mod.rs TileSource.enabled
+map/mod.rs TileSource.max_zoom
+map/mod.rs TileSource.url_template
+reports/model.rs PanelOutcome
+reports/model.rs PanelOutcome rename_all=camelCase
+reports/model.rs PanelOutcome.csv
+reports/model.rs PanelOutcome.panel_id
+reports/model.rs PanelOutcome.pdf
+reports/model.rs PanelOutcome.reason
+reports/model.rs PanelOutcome.result
+reports/model.rs PanelOutcome.title
+reports/model.rs PanelResult
+reports/model.rs PanelResult rename_all=camelCase
+reports/model.rs PanelResult::Failed
+reports/model.rs PanelResult::Included
+reports/model.rs PanelResult::LeftOut
+reports/model.rs Recipient
+reports/model.rs Recipient rename_all=camelCase
+reports/model.rs Recipient.email
+reports/model.rs Recipient.user_id
+reports/model.rs ReportFormat
+reports/model.rs ReportFormat rename_all=camelCase
+reports/model.rs ReportFormat::Csv
+reports/model.rs ReportFormat::Pdf
+reports/model.rs ReportOutcome
+reports/model.rs ReportOutcome rename_all=camelCase
+reports/model.rs ReportOutcome.csv_file
+reports/model.rs ReportOutcome.made
+reports/model.rs ReportOutcome.panels
+reports/model.rs ReportOutcome.pdf_file
+reports/model.rs ReportTimeRange
+reports/model.rs ReportTimeRange.from
+reports/model.rs ReportTimeRange.to
+reports/model.rs RunError
+reports/model.rs RunError.code
+reports/model.rs RunError.message
+reports/schedule.rs Schedule
+reports/schedule.rs Schedule rename_all=camelCase
+reports/schedule.rs Schedule tag=kind
+reports/schedule.rs Schedule::Cron
+reports/schedule.rs Schedule::Cron.expression
+reports/schedule.rs Schedule::Daily
+reports/schedule.rs Schedule::Daily.time
+reports/schedule.rs Schedule::Monthly
+reports/schedule.rs Schedule::Monthly.day
+reports/schedule.rs Schedule::Monthly.time
+reports/schedule.rs Schedule::Weekly
+reports/schedule.rs Schedule::Weekly.time
+reports/schedule.rs Schedule::Weekly.weekdays
+reports/schedule.rs Weekday
+reports/schedule.rs Weekday rename_all=camelCase
+reports/schedule.rs Weekday::Fri
+reports/schedule.rs Weekday::Mon
+reports/schedule.rs Weekday::Sat
+reports/schedule.rs Weekday::Sun
+reports/schedule.rs Weekday::Thu
+reports/schedule.rs Weekday::Tue
+reports/schedule.rs Weekday::Wed
+routes/exploration_sharing.rs StoredPanel
+routes/exploration_sharing.rs StoredPanel rename_all=camelCase
+routes/exploration_sharing.rs StoredPanel.panel
+routes/exploration_sharing.rs StoredPanel.panel_options
+routes/exploration_sharing.rs StoredPanel.ref_id
+routes/panel_state.rs Position
+routes/panel_state.rs Position.id
+routes/panel_state.rs Position.x
+routes/panel_state.rs Position.y
+routes/panel_state.rs ViewState
+routes/panel_state.rs ViewState rename_all=camelCase
+routes/panel_state.rs ViewState.filters
+routes/panel_state.rs ViewState.held
+routes/panel_state.rs ViewState.hidden
+routes/panel_state.rs ViewState.hidden_edges
+routes/panel_state.rs ViewState.pinned
+routes/panel_state.rs ViewState.positions
+routes/panel_state.rs ViewState.released
+routes/panel_state.rs ViewState.selected
+routes/panel_state.rs ViewState.time_bar
+routes/playlists.rs Item
+routes/playlists.rs Item rename_all=camelCase
+routes/playlists.rs Item tag=type
+routes/playlists.rs Item::Dashboard
+routes/playlists.rs Item::Dashboard.dashboard_id
+routes/playlists.rs Item::Tag
+routes/playlists.rs Item::Tag.tag
+routes/saml.rs Draft
+routes/saml.rs Draft rename_all=camelCase
+routes/saml.rs Draft.config
+routes/saml.rs Draft.provider_id
+routes/saml.rs Draft.slug
+routes/sso.rs Draft
+routes/sso.rs Draft rename_all=camelCase
+routes/sso.rs Draft.config
+routes/sso.rs Draft.provider_id
+routes/sso.rs Draft.slug
+saved_analyses.rs AnalysisModel
+saved_analyses.rs AnalysisModel rename_all=camelCase
+saved_analyses.rs AnalysisModel.description
+saved_analyses.rs AnalysisModel.exploration
+saved_analyses.rs AnalysisModel.parameters
+saved_analyses.rs AnalysisModel.schema_version
+saved_analyses.rs AnalysisModel.steps
+saved_analyses.rs AnalysisModel.targets
+saved_analyses.rs AnalysisModel.time_range
+saved_analyses.rs AnalysisModel.title
+saved_analyses.rs AnalysisModel.visualization
+saved_analyses.rs Visualization
+saved_analyses.rs Visualization rename_all=camelCase
+saved_analyses.rs Visualization.field_config
+saved_analyses.rs Visualization.options
+saved_analyses.rs Visualization.type
+shapes.rs DocumentSet
+shapes.rs DocumentSet rename_all=camelCase
+shapes.rs DocumentSet.distributable
+shapes.rs DocumentSet.documents
+shapes.rs DocumentSet.executed_query
+shapes.rs DocumentSet.next_cursor
+shapes.rs DocumentSet.notices
+shapes.rs DocumentSet.schema
+shapes.rs DocumentSet.truncated
+shapes.rs Edge
+shapes.rs Edge.from
+shapes.rs Edge.id
+shapes.rs Edge.properties
+shapes.rs Edge.to
+shapes.rs Edge.type
+shapes.rs ErrorBody
+shapes.rs ErrorBody.code
+shapes.rs ErrorBody.field
+shapes.rs ErrorBody.message
+shapes.rs ErrorBody.params
+shapes.rs ErrorBody.reason
+shapes.rs ErrorBody.requestId
+shapes.rs ErrorBody.retryAfterSecs
+shapes.rs FieldSchema
+shapes.rs FieldSchema rename_all=camelCase
+shapes.rs FieldSchema.coverage
+shapes.rs FieldSchema.path
+shapes.rs FieldSchema.types
+shapes.rs FieldType
+shapes.rs FieldType rename_all=camelCase
+shapes.rs FieldType::Bool
+shapes.rs FieldType::Date
+shapes.rs FieldType::Decimal
+shapes.rs FieldType::Int64
+shapes.rs FieldType::Json
+shapes.rs FieldType::Number
+shapes.rs FieldType::String
+shapes.rs FieldType::Time
+shapes.rs GraphPath
+shapes.rs GraphPath.edges
+shapes.rs GraphPath.nodes
+shapes.rs GraphPath.values
+shapes.rs GraphSchema
+shapes.rs GraphSchema rename_all=camelCase
+shapes.rs GraphSchema.edge_types
+shapes.rs GraphSchema.labels
+shapes.rs GraphSchema.property_keys
+shapes.rs GraphSet
+shapes.rs GraphSet rename_all=camelCase
+shapes.rs GraphSet.edges
+shapes.rs GraphSet.nodes
+shapes.rs GraphSet.notices
+shapes.rs GraphSet.paths
+shapes.rs GraphSet.schema
+shapes.rs GraphSet.suggested
+shapes.rs GraphSet.truncated
+shapes.rs Node
+shapes.rs Node.id
+shapes.rs Node.labels
+shapes.rs Node.properties
+shapes.rs Notice
+shapes.rs Notice.code
+shapes.rs Notice.params
+shapes.rs Notice.severity
+shapes.rs Notice.text
+shapes.rs NoticeSeverity
+shapes.rs NoticeSeverity rename_all=camelCase
+shapes.rs NoticeSeverity::Info
+shapes.rs NoticeSeverity::Warning
+shapes.rs QueryResult
+shapes.rs QueryResult rename_all=camelCase
+shapes.rs QueryResult tag=shape
+shapes.rs QueryResult::Documents
+shapes.rs QueryResult::Documents.documents
+shapes.rs QueryResult::Frame
+shapes.rs QueryResult::Frame.frame
+shapes.rs QueryResult::Graph
+shapes.rs QueryResult::Graph.graph
+shapes.rs QueryResult::Trace
+shapes.rs QueryResult::Trace.trace
+shapes.rs Span
+shapes.rs Span rename_all=camelCase
+shapes.rs Span.attributes
+shapes.rs Span.duration
+shapes.rs Span.events
+shapes.rs Span.kind
+shapes.rs Span.links
+shapes.rs Span.operation
+shapes.rs Span.parent_span_id
+shapes.rs Span.resource
+shapes.rs Span.scope
+shapes.rs Span.service
+shapes.rs Span.span_id
+shapes.rs Span.start
+shapes.rs Span.status
+shapes.rs Span.status_message
+shapes.rs Span.trace_id
+shapes.rs SpanEvent
+shapes.rs SpanEvent rename_all=camelCase
+shapes.rs SpanEvent.attributes
+shapes.rs SpanEvent.name
+shapes.rs SpanEvent.time
+shapes.rs SpanKind
+shapes.rs SpanKind rename_all=camelCase
+shapes.rs SpanKind::Client
+shapes.rs SpanKind::Consumer
+shapes.rs SpanKind::Internal
+shapes.rs SpanKind::Producer
+shapes.rs SpanKind::Server
+shapes.rs SpanKind::Unspecified
+shapes.rs SpanLink
+shapes.rs SpanLink rename_all=camelCase
+shapes.rs SpanLink.attributes
+shapes.rs SpanLink.span_id
+shapes.rs SpanLink.trace_id
+shapes.rs SpanScope
+shapes.rs SpanScope rename_all=camelCase
+shapes.rs SpanScope.name
+shapes.rs SpanScope.version
+shapes.rs SpanStatus
+shapes.rs SpanStatus rename_all=camelCase
+shapes.rs SpanStatus::Error
+shapes.rs SpanStatus::Ok
+shapes.rs SpanStatus::Unset
+shapes.rs TimeRange
+shapes.rs TimeRange.from
+shapes.rs TimeRange.to
+shapes.rs TraceSet
+shapes.rs TraceSet rename_all=camelCase
+shapes.rs TraceSet.executed_query
+shapes.rs TraceSet.notices
+shapes.rs TraceSet.spans
+shapes.rs TraceSet.truncated
+shapes.rs Truncated
+shapes.rs Truncated.limit
+shapes.rs Truncated.reason
+shapes.rs TypeShare
+shapes.rs TypeShare.name
+shapes.rs TypeShare.share
+sharing.rs SharedTimeRange
+sharing.rs SharedTimeRange.from
+sharing.rs SharedTimeRange.to
+sso/oidc.rs OidcConfig
+sso/oidc.rs OidcConfig rename_all=camelCase
+sso/oidc.rs OidcConfig.client_id
+sso/oidc.rs OidcConfig.email_claim
+sso/oidc.rs OidcConfig.groups_claim
+sso/oidc.rs OidcConfig.issuer
+sso/oidc.rs OidcConfig.name_claim
+sso/oidc.rs OidcConfig.pkce
+sso/oidc.rs OidcConfig.scopes
+sso/oidc.rs OidcConfig.trust_email
+sso/saml.rs Asserted
+sso/saml.rs Asserted rename_all=camelCase
+sso/saml.rs Asserted.assertion_id
+sso/saml.rs Asserted.attributes
+sso/saml.rs Asserted.authn_contexts
+sso/saml.rs Asserted.expires_ms
+sso/saml.rs Asserted.name_id
+sso/saml.rs Asserted.name_id_format
+sso/saml.rs SamlConfig
+sso/saml.rs SamlConfig rename_all=camelCase
+sso/saml.rs SamlConfig.certificates
+sso/saml.rs SamlConfig.email_attribute
+sso/saml.rs SamlConfig.groups_attribute
+sso/saml.rs SamlConfig.idp_entity_id
+sso/saml.rs SamlConfig.metadata_url
+sso/saml.rs SamlConfig.name_attribute
+sso/saml.rs SamlConfig.sso_url
+sso/saml.rs SamlConfig.trust_email
