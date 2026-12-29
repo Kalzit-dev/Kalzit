@@ -256,8 +256,8 @@ fn ensure_automates_rights(ctx: &OrgCtx) -> ApiResult<()> {
         return Ok(());
     }
     Err(ApiError::forbidden(
-        "API tokens change members, roles, teams, invitations, grants and the owner or \
-         restriction of content only with rights:automate",
+        "API tokens change members, roles, teams, invitations, grants, the owner of content and who \
+         sees it (restricting, moving, restoring) only with rights:automate",
     )
     .because("token.rights_automate"))
 }
@@ -276,6 +276,43 @@ pub async fn ensure_may_change_rights(
     }
     if ctx.via_server_admin() {
         server_admin::require_fresh_for(state, &ctx.user.id, headers, info).await?;
+    }
+    Ok(())
+}
+
+/// For a change that decides who sees content without being a change of rights for people, such as
+/// a move into a restricted folder: API tokens need `rights:automate`, people only the permissions
+/// the route checks.
+pub fn ensure_token_may_change_readers(ctx: &OrgCtx, caller: Option<&api_token::TokenCaller>) -> ApiResult<()> {
+    if caller.is_some() { ensure_automates_rights(ctx) } else { Ok(()) }
+}
+
+/// For a move of a dashboard, saved analysis or library panel from the folder `from` to `to`
+/// (`None`: the top level).
+pub async fn ensure_token_may_move(
+    db: &sqlx::AnyPool,
+    ctx: &OrgCtx,
+    caller: Option<&api_token::TokenCaller>,
+    tree: &crate::folders::Tree,
+    (from, to): (Option<&str>, Option<&str>),
+) -> ApiResult<()> {
+    if caller.is_some() && tree.move_changes_readers(&mut *db.acquire().await?, &ctx.org_id, from, to).await? {
+        ensure_automates_rights(ctx)?;
+    }
+    Ok(())
+}
+
+/// For a restore from the trash: `folder` (the content's folder, `None` at the top level) or one
+/// above it was changed since `trashed_at`, so other people may see the content than before.
+pub fn ensure_token_may_restore(
+    ctx: &OrgCtx,
+    caller: Option<&api_token::TokenCaller>,
+    tree: &crate::folders::Tree,
+    folder: Option<&str>,
+    trashed_at: Option<i64>,
+) -> ApiResult<()> {
+    if folder.zip(trashed_at).is_some_and(|(folder, at)| tree.changed_since(folder, at)) {
+        ensure_token_may_change_readers(ctx, caller)?;
     }
     Ok(())
 }

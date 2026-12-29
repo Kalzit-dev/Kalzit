@@ -32,9 +32,10 @@ use super::folders::{
 };
 use super::new_id;
 use super::support::{QueryParams, conflict, decode_cursor, encode_cursor, page_limit};
-use super::table::{RouteDef, route};
+use super::table::{RouteDef, ensure_token_may_move, ensure_token_may_restore, route};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
+use crate::auth::api_token::TokenCaller;
 use crate::authz::{self, Access, AccessIndex, OrgCtx, Permission, Resource};
 use crate::collation;
 use crate::error::{ApiError, ApiResult};
@@ -1075,6 +1076,7 @@ async fn save(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, id)): Path<(String, String)>,
     JsonBody(body): JsonBody<SaveAnalysis>,
 ) -> ApiResult<Json<Analysis>> {
@@ -1116,6 +1118,8 @@ async fn save(
                 })?;
             }
         }
+        let places = (row.folder_id.as_deref(), folder_id.as_deref());
+        ensure_token_may_move(&state.db, &ctx, caller.as_deref(), &tree, places).await?;
     }
     if body.version != row.version {
         return Err(ApiError::version_conflict(json!(pool_view(&state, &ctx, row).await?)));
@@ -1269,6 +1273,7 @@ async fn restore(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, id)): Path<(String, String)>,
 ) -> ApiResult<Json<Analysis>> {
     let row = load(&state, &ctx, &id, Permission::AnalysesWrite).await?;
@@ -1291,6 +1296,8 @@ async fn restore(
         }
         Err(e) => return Err(e),
     }
+    let tree = Tree::load(&mut tx, &ctx).await?;
+    ensure_token_may_restore(&ctx, caller.as_deref(), &tree, row.folder_id.as_deref(), row.deleted_at)?;
     if let Some(limits) = limits {
         check_exploration_count(&mut tx, &ctx.org_id, Some(&id), limits).await?;
     }
