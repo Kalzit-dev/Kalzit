@@ -84,7 +84,7 @@ the row is covered.
 | gremlin | F gremlin-server 3.7.3, no sign-in | JanusGraph and others (not promised) |
 | couchbase | F community 7.6.2 | - |
 | jira | G fake only (a real one cannot run in CI) | Cloud and Data Center themselves |
-| zabbix | G fake only, although images exist | 6.4 and later |
+| zabbix | G, F 7.0 | 6.4 and later |
 
 ### Connection, sign-in and TLS
 
@@ -215,7 +215,7 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 |---|---|---|---|---|---|
 | DS-1 | Nothing forces a new kind to be tested. The registry test only compares names; each kind has its own idea of what to test. | high | L | Contract suite with a guard | fixed: `server/src/datasources/contract`; the 9 kinds without an adapter stand in a list that only shrinks |
 | DS-2 | A connection that breaks after the first rows is tested with a fake for Neo4j and Memgraph only. A cut answer that looks complete would show wrong numbers. | high | M | Fault proxy: cut, stall, half-close, garbage; the answer must be an error, never a short result | open, P3 |
-| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | fixed for the cases of the suite (postgres, mysql with both servers, mssql, mongodb, clickhouse, neo4j, memgraph, elasticsearch with OpenSearch, influxdb with versions 2 and 3, loki, prometheus, tempo, jaeger with versions 1 and 2, graphite, redis, oracle, clickhouse_native); the old files with their kinds, P4 to P8 |
+| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | fixed for the cases of the suite (postgres, mysql with both servers, mssql, mongodb, clickhouse, neo4j, memgraph, elasticsearch with OpenSearch, influxdb with versions 2 and 3, loki, prometheus, tempo, jaeger with versions 1 and 2, graphite, redis, oracle, clickhouse_native, and arangodb, couchbase, gremlin and zabbix, which `tools/local-ci` does not run); the old files with their kinds, P4 to P8 |
 | DS-4 | TLS with a real session is tested for the HTTP client (Prometheus, Jira, Zabbix) and at night for TigerGraph. PostgreSQL and ClickHouse native stop after the handshake; MySQL, SQL Server, Oracle, MongoDB, Neo4j, Memgraph, Redis and Gremlin have none. | high | L | TLS proxy with a CA made in the test: right CA, wrong CA, wrong name, expired, skip option | open, P3 |
 | DS-5 | One server version per kind; versions the guide names are never tested (table above). | high | M | Oldest and newest supported version, weekly | open, P9 |
 | DS-6 | MongoDB 8.2 in CI ended support on 31 July 2026. | medium | S | 7.0 and 9.0 in the version run, 8.0 in the full run | open, P7 |
@@ -226,7 +226,7 @@ gap with some other protection; low = tidy up. Effort: S up to about 200 changed
 | DS-11 | New server versions are not part of the tests. | medium | M | Run the query checks against each new server version | open, P9 |
 | DS-12 | Time limit and cancel on a real server: only SQL Server (limit) and MongoDB (both). For the others nobody checks that the server stops working. | high | M | Contract cases that look at the server's list of running queries | open, P4 to P7 |
 | DS-13 | No real server, session or column in another time zone than UTC. | medium | M | Servers of the full run start in `Europe/Berlin`; one case across a clock change | open, P4 |
-| DS-14 | Wrong login has no test for Prometheus, InfluxDB, Loki, Tempo, Jaeger, Elasticsearch, HTTP JSON, Memgraph, Graphite, ArangoDB and Couchbase. | medium | M | Contract case; a real server where it has a login | fixed for http_json, prometheus, loki, tempo, jaeger and graphite (fakes), influxdb, elasticsearch and memgraph (real servers); arangodb and couchbase with their adapters |
+| DS-14 | Wrong login has no test for Prometheus, InfluxDB, Loki, Tempo, Jaeger, Elasticsearch, HTTP JSON, Memgraph, Graphite, ArangoDB and Couchbase. | medium | M | Contract case; a real server where it has a login | fixed for http_json, prometheus, loki, tempo, jaeger and graphite (fakes), influxdb, elasticsearch, memgraph, arangodb and couchbase (real servers) |
 | DS-15 | Prometheus is asked `vector(1)` and `time()` only. Counters, histograms, staleness, labels and long ranges never meet a real server. | medium | S | Load a fixed block of samples (`promtool tsdb create-blocks-from openmetrics`) | open, P5 |
 | DS-16 | Graphite: four unit tests and one happy path. No login, limit, time limit, gap or error test. | medium | M | Adapter plus own cases | login, limit and exact stored points: fixed with the adapter; time limit, gaps and errors open, P5 |
 | DS-17 | Couchbase: smallest set of fakes; no row limit, time limit, empty or large value. | medium | M | as above | open, P7 |

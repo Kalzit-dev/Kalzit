@@ -329,7 +329,7 @@ impl Test<'_> {
                 let id = self.stored(&format!("{what}, Abfrage"), &asked.source).await;
                 let (by_query, _) = self.ask(&id, &asked, Some(LIMIT)).await;
                 for answer in [by_source, by_query] {
-                    let (rows, note) = counted(&answer);
+                    let (rows, note) = counted(&answer, self.at.cut_code());
                     assert_eq!(rows, n.min(LIMIT), "{what}: {answer}");
                     assert_eq!(note, n > LIMIT, "{what}, the note that rows are missing: {answer}");
                 }
@@ -415,6 +415,10 @@ impl Test<'_> {
                 Known::Key { name, key_type } => {
                     assert_eq!(named("keys", &name)["type"], key_type, "{}", r.text);
                 }
+                Known::MetricNames(names) => {
+                    assert_eq!(r.body["kind"], "metrics", "{}", r.text);
+                    assert_eq!(r.body["metrics"], json!(names), "{}", r.text);
+                }
                 Known::Metric { metric, label } => {
                     assert_eq!(r.body["kind"], "metrics", "{}", r.text);
                     for (list, name) in [("metrics", metric), ("labels", label)] {
@@ -437,6 +441,7 @@ const NO_ADDRESS: &[&str] = &[
     "serviceName",
     "tenantId",
     "tlsPinSha256",
+    "traversalSource",
     "user",
 ];
 
@@ -461,7 +466,7 @@ fn graph_content(graph: &Value) -> Value {
 
 /// How many rows or documents an answer holds, and whether it says that the row limit cut it. The
 /// flag and the notice go together, and no row comes twice.
-fn counted(answer: &Value) -> (usize, bool) {
+fn counted(answer: &Value, cut_code: &str) -> (usize, bool) {
     let result = &answer["result"];
     let (rows, flag, notices, code) = match result["shape"].as_str() {
         Some("frame") => {
@@ -472,7 +477,7 @@ fn counted(answer: &Value) -> (usize, bool) {
             assert!(columns.iter().all(|c| c.len() == height), "columns of different length: {answer}");
             let rows: Vec<String> =
                 (0..height).map(|i| columns.iter().map(|c| c[i].to_string()).collect::<Vec<_>>().join("|")).collect();
-            (rows, frame["meta"]["rowsTruncated"] == true, &frame["meta"]["notices"], "frame.row_limit")
+            (rows, frame["meta"]["rowsTruncated"] == true, &frame["meta"]["notices"], cut_code)
         }
         Some("documents") => {
             let set = &result["documents"];
