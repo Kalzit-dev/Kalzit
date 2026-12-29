@@ -105,7 +105,7 @@ impl Stored {
     pub fn language(&self) -> ReportLanguage {
         ReportLanguage::parse(&self.language)
     }
-    pub fn recipients(&self) -> Vec<super::model::StoredRecipient> {
+    pub fn recipients(&self) -> Vec<super::model::Recipient> {
         serde_json::from_str(&self.recipients).unwrap_or_default()
     }
     pub fn zone(&self) -> chrono_tz::Tz {
@@ -441,9 +441,20 @@ impl Mailer for SmtpMailer {
 /// The hash an outside address is kept as among the unsubscribes: an HMAC of the normalized
 /// address with the report's own key, so it holds across a rotation of the secrets key.
 pub fn address_hash(report_key: &str, email: &str) -> String {
+    hash_as(b"kalzit-report-address\0", report_key, email)
+}
+
+/// The hash that marks a typed address as a member's (`note_members`), in the table of the
+/// unsubscribes: no unsubscribe address carries it, so it never counts as an unsubscribe, and
+/// `reports.recipients` stays as servers from before 0.9.0 read it.
+fn member_hash(report_key: &str, email: &str) -> String {
+    hash_as(b"kalzit-report-member\0", report_key, email)
+}
+
+fn hash_as(purpose: &[u8], report_key: &str, email: &str) -> String {
     use hmac::{KeyInit, Mac};
     let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(report_key.as_bytes()).expect("HMAC takes any key");
-    mac.update(b"kalzit-report-address\0");
+    mac.update(purpose);
     mac.update(email.trim().to_lowercase().as_bytes());
     hex::encode(mac.finalize().into_bytes())
 }
@@ -649,7 +660,10 @@ struct Target {
 
 /// The member of the organization, active or not, that `email` belongs to, case-insensitively: the
 /// account's id, and whether it is a technical one.
-pub async fn member_of(db: &sqlx::AnyPool, org_id: &str, email: &str) -> ApiResult<Option<(String, bool)>> {
+pub async fn member_of<'e, E>(db: E, org_id: &str, email: &str) -> ApiResult<Option<(String, bool)>>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Any>,
+{
     let row: Option<(String, i64)> = sqlx::query_as(
         "SELECT u.id, u.technical FROM users u JOIN org_members m ON m.user_id = u.id \
          WHERE m.org_id = $1 AND LOWER(u.email) = $2",
@@ -659,6 +673,53 @@ pub async fn member_of(db: &sqlx::AnyPool, org_id: &str, email: &str) -> ApiResu
     .fetch_optional(db)
     .await?;
     Ok(row.map(|(id, technical)| (id, technical != 0)))
+}
+
+/// Whether the report has `hash` among its unsubscribes and marks.
+async fn marked(state: &AppState, report_id: &str, hash: &str) -> ApiResult<bool> {
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2")
+            .bind(report_id)
+            .bind(hash)
+            .fetch_optional(&state.db)
+            .await?;
+    Ok(row.is_some())
+}
+
+/// Marks the typed addresses of a saved report that are a member's, so they get nothing once they
+/// stop being one, instead of counting as outside addresses. `before` are the recipients until
+/// this save: an address taken off the report or added again starts without a mark. Nothing but a
+/// run reads the marks; no answer, export or log names them.
+pub async fn note_members(
+    db: &mut sqlx::AnyConnection,
+    report: &Stored,
+    before: &[super::model::Recipient],
+    now: i64,
+) -> ApiResult<()> {
+    let typed =
+        |list: &[super::model::Recipient]| list.iter().filter_map(|r| r.email.clone()).collect::<BTreeSet<String>>();
+    let (before, after) = (typed(before), typed(&report.recipients()));
+    for email in before.union(&after) {
+        let hash = member_hash(&report.unsubscribe_key, email);
+        if after.contains(email) && member_of(&mut *db, &report.org_id, email).await?.is_some() {
+            sqlx::query(
+                "INSERT INTO report_unsubscribes (report_id, email_hash, created_at) VALUES ($1, $2, $3) \
+                 ON CONFLICT (report_id, email_hash) DO NOTHING",
+            )
+            .bind(&report.id)
+            .bind(&hash)
+            .bind(now)
+            .execute(&mut *db)
+            .await?;
+        } else if !(before.contains(email) && after.contains(email)) {
+            sqlx::query("DELETE FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2")
+                .bind(&report.id)
+                .bind(&hash)
+                .execute(&mut *db)
+                .await?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether `user_id` is a person with a mailbox: an account that exists and is no service account.
@@ -698,10 +759,8 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
     let domains = super::external_domains(state, &report.org_id).await?;
     let public = crate::mail::public_url(state).is_some();
     let mut seen = BTreeSet::new();
-    let mut recipients = report.recipients();
-    let mut remembered = false;
-    for r in &mut recipients {
-        match (r.user_id.clone(), r.email.clone()) {
+    for r in report.recipients() {
+        match (r.user_id, r.email) {
             (Some(user_id), _) => {
                 let ctx = member_ctx(state, &report.org_id, &user_id).await?;
                 let ok = match &ctx {
@@ -719,21 +778,26 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
             }
             (None, Some(email)) => {
                 let member = member_of(&state.db, &report.org_id, &email).await?;
-                if let Some((user_id, _)) = &member
-                    && r.member_id.as_ref() != Some(user_id)
-                {
-                    r.member_id = Some(user_id.clone());
-                    remembered = true;
+                let mark = member_hash(&report.unsubscribe_key, &email);
+                if member.is_some() {
+                    // Somebody may have become a member since the save. Not when a save changed the
+                    // recipients meanwhile: it sets the marks itself.
+                    sqlx::query(
+                        "INSERT INTO report_unsubscribes (report_id, email_hash, created_at) \
+                         SELECT id, CAST($1 AS TEXT), CAST($2 AS BIGINT) FROM reports \
+                         WHERE id = $3 AND recipients = $4 \
+                         ON CONFLICT (report_id, email_hash) DO NOTHING",
+                    )
+                    .bind(&mark)
+                    .bind(state.clock.now_ms())
+                    .bind(&report.id)
+                    .bind(&report.recipients)
+                    .execute(&state.db)
+                    .await?;
                 }
                 let hash = address_hash(&report.unsubscribe_key, &email);
-                let unsubscribed: Option<(i64,)> = sqlx::query_as(
-                    "SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2",
-                )
-                .bind(&report.id)
-                .bind(&hash)
-                .fetch_optional(&state.db)
-                .await?;
-                if !external_ok || !public || unsubscribed.is_some() || !super::domain_allowed(&email, &domains) {
+                let unsubscribed = marked(state, &report.id, &hash).await?;
+                if !external_ok || !public || unsubscribed || !super::domain_allowed(&email, &domains) {
                     skipped += 1;
                     continue;
                 }
@@ -742,7 +806,7 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
                 let target = match member {
                     Some((_, true)) => None,
                     Some((user_id, false)) => person_target(state, report, &user_id).await?,
-                    None if r.member_id.is_some() => None,
+                    None if marked(state, &report.id, &mark).await? => None,
                     None => Some(Target { email, external: true, csv: false }),
                 };
                 match target {
@@ -753,15 +817,6 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
             }
             (None, None) => skipped += 1,
         }
-    }
-    if remembered {
-        // No new version: nobody changed the report. A save meanwhile looks the members up itself.
-        sqlx::query("UPDATE reports SET recipients = $1 WHERE id = $2 AND recipients = $3")
-            .bind(serde_json::to_string(&recipients).expect("recipients serialize"))
-            .bind(&report.id)
-            .bind(&report.recipients)
-            .execute(&state.db)
-            .await?;
     }
     Ok((out, skipped))
 }

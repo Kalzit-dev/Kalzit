@@ -2355,17 +2355,14 @@ async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outs
     for address in ["partner@example.de", "eva@example.de", "ole@example.de", "nils@example.de"] {
         let mut body = t.report_body(&dashboard, json!([{ "email": address }]));
         body["formats"] = json!(["pdf"]);
-        // The database is the only place that knows whose address it is.
         let r = t.create(&writer, body).await;
         assert_eq!(r.status, StatusCode::CREATED, "{address}: {}", r.body);
-        assert!(!r.body.to_string().contains("memberId"), "{address}: {}", r.body);
         let id = r.body["id"].as_str().unwrap().to_string();
         let r = t.call(&writer, Method::POST, &format!("/reports/{id}/send"), None).await;
         assert!(r.status.is_success(), "{address}: {}", r.body);
         t.run(&fake).await;
         let mails: Vec<_> = fake.take().into_iter().map(|m| (m.to, m.unsubscribe.is_some())).collect();
         let r = t.call(&writer, Method::GET, &format!("/reports/{id}/runs"), None).await;
-        assert!(!r.body.to_string().contains("memberId"), "{address}: {}", r.body);
         let run = &r.body["items"][0];
         let said = ["status", "error", "recipients", "sent", "skippedRecipients"].map(|k| run[k].clone());
         seen.push((mails, said));
@@ -2377,10 +2374,34 @@ async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outs
     // A member is held to the rules for members: with read rights a member's mail, without none.
     assert_eq!(ole.0, [("ole@example.de".to_string(), false)]);
     assert!(nils.0.iter().all(|(to, _)| to != "nils@example.de"), "{:?}", nils.0);
-    let logged: Vec<(String,)> =
-        sqlx::query_as("SELECT summary FROM audit_events").fetch_all(&t.state.db).await.unwrap();
-    assert!(logged.iter().all(|(s,)| !s.contains("memberId")), "{logged:?}");
+    // The mark of a member's address is no unsubscribe.
+    let (unsubscribed,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM audit_events WHERE action = 'report.unsubscribed'")
+            .fetch_one(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(unsubscribed, 0);
     t.finish().await;
+}
+
+/// The recipients of a report in the database, read as 0.8.9 reads them: it refuses a field it does
+/// not know, and then the report has no recipients at all.
+async fn recipients_for_089(t: &TestApp, id: &str) -> Vec<(Option<String>, Option<String>)> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Recipient {
+        #[serde(default)]
+        user_id: Option<String>,
+        #[serde(default)]
+        email: Option<String>,
+    }
+    let (stored,): (String,) = sqlx::query_as("SELECT recipients FROM reports WHERE id = $1")
+        .bind(id)
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    let list: Vec<Recipient> = serde_json::from_str(&stored).unwrap_or_else(|e| panic!("{e}: {stored}"));
+    list.into_iter().map(|r| (r.user_id, r.email)).collect()
 }
 
 /// An address that was a member's when the report was saved, or at a run, gets nothing once the
@@ -2402,6 +2423,8 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
     let r = t.create(&writer, body.clone()).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_string();
+    let as_typed: Vec<_> = addresses.iter().map(|a| (None, Some(a.to_string()))).collect();
+    assert_eq!(recipients_for_089(&t, &id).await, as_typed);
     // One of them becomes a member after the save; the run notices.
     let (later, _) = t.person("Sina Später", "spaeter@example.de", "viewer").await;
     let fake = Fake::default();
@@ -2409,6 +2432,7 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
     assert!(r.status.is_success(), "{}", r.body);
     t.run(&fake).await;
     assert_eq!(fake.take().len(), 5);
+    assert_eq!(recipients_for_089(&t, &id).await, as_typed);
 
     // The account goes with its membership, as when a server admin deletes it.
     for sql in ["DELETE FROM org_members WHERE user_id = $1", "DELETE FROM users WHERE id = $1"] {
@@ -2434,9 +2458,25 @@ async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itsel
     // A save that keeps the addresses does not change that.
     let path = format!("/reports/{id}");
     body["version"] = t.call(&writer, Method::GET, &path, None).await.body["version"].clone();
-    let r = t.call(&writer, Method::PUT, &path, Some(body)).await;
+    let r = t.call(&writer, Method::PUT, &path, Some(body.clone())).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(recipients_for_089(&t, &id).await, as_typed);
     only_partner(&mut t, 24 * HOUR).await;
+
+    // Taken off the report and added again, it is an outside address like any other.
+    let mut version = r.body["version"].clone();
+    for list in [json!([{ "email": "partner@example.de" }]), body["recipients"].clone()] {
+        body["recipients"] = list;
+        body["version"] = version;
+        let r = t.call(&writer, Method::PUT, &path, Some(body.clone())).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        version = r.body["version"].clone();
+    }
+    t.advance(24 * HOUR);
+    t.run(&fake).await;
+    let got: Vec<_> = fake.take().into_iter().map(|m| (m.to, m.unsubscribe.is_some())).collect();
+    assert_eq!(got.len(), 5, "{got:?}");
+    assert!(got.iter().all(|(_, link)| *link), "{got:?}");
     t.finish().await;
 }
 

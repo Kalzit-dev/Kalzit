@@ -22,7 +22,7 @@ use crate::net::RequestInfo;
 use crate::reports::gather::{self, Spec};
 use crate::reports::model::{
     MAX_DESCRIPTION_CHARS, MAX_NAME_CHARS, MAX_PANELS, Recipient, Report, ReportFormat, ReportInput, ReportPreview,
-    ReportRun, ReportTakeover, ReportTimeRange, ReportsStatus, RunStatus, SendNow, StoredRecipient,
+    ReportRun, ReportTakeover, ReportTimeRange, ReportsStatus, RunStatus, SendNow,
 };
 use crate::reports::preview_files::PreviewFile;
 use crate::reports::run::{self, RUN_COLUMNS, RunRow, Stored};
@@ -101,7 +101,7 @@ struct Checked {
     compiled: schedule::Compiled,
     zone: chrono_tz::Tz,
     formats: Vec<ReportFormat>,
-    recipients: Vec<StoredRecipient>,
+    recipients: Vec<Recipient>,
 }
 
 /// Checks a body as `ctx` would save it. A preview checks what it draws only. `kept` are the
@@ -113,7 +113,7 @@ async fn check(
     input: &ReportInput,
     now: i64,
     preview: bool,
-    kept: &[StoredRecipient],
+    kept: &[Recipient],
 ) -> ApiResult<Checked> {
     let name = clean_text(&input.name, "name", MAX_NAME_CHARS).map_err(|e| e.with_field("name"))?;
     if name.is_empty() {
@@ -208,8 +208,8 @@ async fn check_recipients(
     ctx: &OrgCtx,
     input: &[Recipient],
     dashboard_id: &str,
-    kept: &[StoredRecipient],
-) -> ApiResult<Vec<StoredRecipient>> {
+    kept: &[Recipient],
+) -> ApiResult<Vec<Recipient>> {
     let max = crate::reports::limits(state).await?.max_recipients;
     if input.is_empty() {
         return Err(invalid("recipients", "reports.recipients_required", "a report needs at least one recipient"));
@@ -260,7 +260,7 @@ async fn check_recipients(
                 if !seen.insert(format!("user:{user_id}")) {
                     return Err(at("reports.recipient_duplicate", format!("recipient {i} is listed twice")));
                 }
-                out.push(StoredRecipient { user_id: Some(user_id.clone()), ..Default::default() });
+                out.push(Recipient { user_id: Some(user_id.clone()), email: None, key: None });
             }
             (None, Some(email)) => {
                 let email = crate::routes::normalize_email(email).map_err(|_| {
@@ -270,15 +270,15 @@ async fn check_recipients(
                 // members' addresses hear that this is one of them; for everyone else the address
                 // is like any other, and each run applies the read check (`run::targets`). An
                 // address the report has already stays.
-                let member = run::member_of(&state.db, &ctx.org_id, &email).await?.map(|(id, _)| id);
-                let stored = kept.iter().find(|k| k.email.as_deref() == Some(email.as_str()));
-                if stored.is_none() && member.is_some() && ctx.permissions.contains(&Permission::UsersRead) {
+                if ctx.permissions.contains(&Permission::UsersRead)
+                    && !kept.iter().any(|k| k.email.as_deref() == Some(email.as_str()))
+                    && run::member_of(&state.db, &ctx.org_id, &email).await?.is_some()
+                {
                     return Err(at(
                         "reports.recipient_is_account",
                         format!("recipient {i} belongs to an account; add the person by their account instead"),
                     ));
                 }
-                let member_id = member.or_else(|| stored.and_then(|k| k.member_id.clone()));
                 if !external_ok {
                     return Err(at(
                         "reports.external_not_allowed",
@@ -301,7 +301,7 @@ async fn check_recipients(
                 if !seen.insert(format!("mail:{email}")) {
                     return Err(at("reports.recipient_duplicate", format!("recipient {i} is listed twice")));
                 }
-                out.push(StoredRecipient { email: Some(email), member_id, ..Default::default() });
+                out.push(Recipient { user_id: None, email: Some(email), key: None });
             }
             _ => return Err(at("reports.recipient_invalid", format!("recipient {i} needs either userId or email"))),
         }
@@ -420,6 +420,7 @@ async fn create(
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.created", ("report", &id), summary(&id, &c)).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    run::note_members(&mut tx, &stored, &[], now).await?;
     crate::db::commit(tx).await?;
     Ok((StatusCode::CREATED, Json(run::view(&state, &ctx, stored).await?)))
 }
@@ -492,6 +493,7 @@ async fn update(
     s["paused"] = json!(input.paused);
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.updated", ("report", &id), s).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    run::note_members(&mut tx, &stored, &current.recipients(), now).await?;
     crate::db::commit(tx).await?;
     Ok(Json(run::view(&state, &ctx, stored).await?))
 }
@@ -536,13 +538,13 @@ struct VersionBody {
 struct Switch {
     paused: bool,
     next_run_at: Option<i64>,
-    /// The recipients a resume writes, without members who left the organization.
-    kept: Option<Vec<StoredRecipient>>,
+    /// The recipients a resume keeps when members among them left the organization.
+    kept: Option<Vec<Recipient>>,
 }
 
 /// Sets `paused` and the next run on the version the caller saw; `409 version_conflict` with the
 /// current report otherwise. Audited like any change of the report. `kept` are the recipients a
-/// resume writes, without members who left the organization; the audit entry counts those.
+/// resume keeps when members among them left the organization; the audit entry counts the others.
 async fn set_paused(
     state: &AppState,
     ctx: &OrgCtx,
@@ -594,6 +596,7 @@ async fn set_paused(
     )
     .await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
+    run::note_members(&mut tx, &stored, &current.recipients(), now).await?;
     crate::db::commit(tx).await?;
     Ok(Json(run::view(state, ctx, stored).await?))
 }
@@ -639,9 +642,10 @@ async fn resume(
             None => true,
         };
         if here {
-            kept.push(Recipient { user_id: recipient.user_id.clone(), email: recipient.email.clone(), key: None });
+            kept.push(recipient.clone());
         }
     }
+    let left = kept.len() != stored.len();
     let input = ReportInput {
         name: current.name.clone(),
         description: Some(current.description.clone()),
@@ -655,14 +659,14 @@ async fn resume(
         time_zone: current.time_zone.clone(),
         formats: current.formats(),
         language: current.language(),
-        recipients: kept,
+        recipients: kept.clone(),
         paused: false,
         version: Some(body.version),
     };
     let now = state.clock.now_ms();
     let c = check(&state, &ctx, &input, now, false, &stored).await?;
     let next = next_run(&c, false, now);
-    let to = Switch { paused: false, next_run_at: next, kept: Some(c.recipients) };
+    let to = Switch { paused: false, next_run_at: next, kept: left.then_some(kept) };
     set_paused(&state, &ctx, &info, current, body.version, to).await
 }
 
