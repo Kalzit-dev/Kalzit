@@ -118,7 +118,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | toolbar 0.9.0 (#918), rest 0.9.1 |
+| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | toolbar and selects 0.9.0 (#918), rest 0.9.1 |
 | SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 (#824) |
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 (#847) |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
