@@ -224,7 +224,8 @@ export function calculate(calc: FooterCalc, field: Field, rows: ArrayLike<number
       for (let k = 0; k < count; k++) {
         const raw = cellAt(k);
         // Values that were not read are left out: whether they differ is not known.
-        if (!isGap(raw) && !isUnread(raw)) seen.add(typeof raw === "string" ? raw : JSON.stringify(raw));
+        if (!isGap(raw) && !isUnread(raw))
+          seen.add(typeof raw === "string" ? raw : JSON.stringify(raw));
       }
       return { kind: "number", value: seen.size };
     }
