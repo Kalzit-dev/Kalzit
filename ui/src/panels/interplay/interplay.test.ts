@@ -119,6 +119,12 @@ describe("a selection's values", () => {
     const mapped = { ...ON, fields: [{ field: "customer_no", key: "kundennr" }] };
     expect(rowPairs(ORDERS, [3], mapped, known)).toEqual([["kundennr", "44"]]);
   });
+
+  it("takes no value from a cell that was not read", () => {
+    const values = ["(binary, 16 B)", "(not read: point)", "42"];
+    const frame: Frame = { fields: [{ name: "kundennr", type: "string", values }] };
+    expect(rowPairs(frame, [0, 1, 2], ON, new Set(["kundennr"]))).toEqual([["kundennr", "42"]]);
+  });
 });
 
 describe("a panel that takes the selection", () => {

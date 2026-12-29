@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
+import { LazyPiece, pieceSource, usePieceSettled } from "../../../components/LazyPiece";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { graphSchemaQuery } from "../../graphPatterns/api";
 import { schemaQuery } from "../api";
@@ -13,7 +13,7 @@ import {
   parseTextQuery,
   type TextLanguage,
 } from "../queryKinds";
-import { CodeEditor } from "./CodeEditor";
+import { CodeEditor, useCodeEditorSettled } from "./CodeEditor";
 import {
   CYPHER_MACROS,
   cypherCompletions,
@@ -48,6 +48,22 @@ const JIRA_EDITOR = pieceSource<QueryEditorProps>(() =>
 const TRACE_EDITOR = pieceSource<QueryEditorProps>(() =>
   import("./TraceQueryEditor").then((module) => ({ default: module.TraceQueryEditor })),
 );
+
+/** The query forms that load on first use, by the family of the source's kind. */
+const LAZY_EDITORS: Partial<Record<string, typeof TRACE_EDITOR>> = {
+  jira: JIRA_EDITOR,
+  trace: TRACE_EDITOR,
+};
+
+/**
+ * Whether the query editor of a source of `kind` has its final height, for what stands below it:
+ * its text editor and, for the kinds with a form of their own, that form have loaded or failed.
+ */
+export function useQueryEditorSettled(kind: string | undefined): boolean {
+  const text = useCodeEditorSettled();
+  const form = usePieceSettled(LAZY_EDITORS[familyOf(kind ?? "") ?? ""] ?? null);
+  return text && form;
+}
 
 export interface QueryEditorProps {
   orgId: string;

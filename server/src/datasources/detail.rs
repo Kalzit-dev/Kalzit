@@ -178,6 +178,9 @@ mod tests {
         "network.proxy_password",
         "network.proxy_url",
         "network.proxy_username",
+        // Zabbix API methods the contract tests call.
+        "token.create",
+        "token.generate",
         // Settings keys of the graph filter bar.
         "graph.max_filter_values",
         "graph.max_filters",

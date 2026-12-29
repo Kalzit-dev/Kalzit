@@ -44,6 +44,11 @@
     line-height: var(--line-height-relaxed);
   }
 
+  /* A sentence that names the dashboard, until its name is known: it only takes its room. */
+  .report-editor__room {
+    visibility: hidden;
+  }
+
   .report-editor__subtitle {
     margin: 0;
     color: var(--text-muted);

@@ -1,4 +1,8 @@
-import { type KeyboardEventHandler, type ReactNode, type Ref, useId } from "react";
+import { type KeyboardEventHandler, type ReactNode, type Ref, useId, useState } from "react";
+import { useI18n } from "../i18n/i18n";
+import { Button } from "./Button";
+import { CutText } from "./CutText";
+import { Drawer } from "./Drawer";
 import { Icon } from "./Icon";
 import { Select } from "./Select";
 import "./listToolbar.css";
@@ -111,6 +115,80 @@ export function LabelledSelect({
         {children}
       </Select>
     </div>
+  );
+}
+
+/**
+ * The filters of a page behind one button on a phone (phone audit D5 and D7): "Filter", with the
+ * number of those set ("Filter (2)") or the name of the only one, opens a sheet from below that holds the same controls the
+ * wide row shows. They apply at once, behind the sheet; the X, Escape, Back or a tap beside it
+ * closes it. A page renders it only on a phone (`usePhone`), in place of the controls.
+ */
+export function FilterSheet({
+  count,
+  chosen,
+  onReset,
+  className,
+  children,
+}: {
+  /** How many filters are set; 0 shows the plain word. */
+  count: number;
+  /** The name of the filter where exactly one is set: it stands in place of the number. */
+  chosen?: string | undefined;
+  /** Clears the filters; the sheet then closes. Left out where there is nothing to clear to. */
+  onReset?: (() => void) | undefined;
+  /** Further classes on the button, for the place it sits in (layout only). */
+  className?: string | undefined;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        className={
+          className === undefined ? "filter-sheet-button" : `filter-sheet-button ${className}`
+        }
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {count === 1 && chosen !== undefined ? (
+          <CutText className="truncate" text={t("common.filter.named", { name: chosen })} />
+        ) : count === 0 ? (
+          t("common.filter.title")
+        ) : (
+          t("common.filter.count", { count })
+        )}
+      </Button>
+      <Drawer
+        edge="bottom"
+        title={t("common.filter.title")}
+        open={open}
+        onClose={() => {
+          // Back and Escape leave a text field without a blur, and the filters apply on it.
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+          setOpen(false);
+        }}
+      >
+        {/* The focus starts on the group, not in a search field, whose on-screen keyboard would
+            cover the other filters. */}
+        <div className="filter-sheet" tabIndex={-1} data-autofocus="">
+          {children}
+          {onReset === undefined || count === 0 ? null : (
+            <Button
+              onClick={() => {
+                setOpen(false);
+                onReset();
+              }}
+            >
+              {t("common.filter.reset")}
+            </Button>
+          )}
+        </div>
+      </Drawer>
+    </>
   );
 }
 

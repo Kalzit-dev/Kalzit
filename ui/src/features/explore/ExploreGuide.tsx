@@ -325,12 +325,13 @@ export function SchemaList({
             </li>
           );
         })}
+        {/* In the list, so the steps below it stay where they are however many there are. */}
+        {found.length > shown.length ? (
+          <li className="explore-schema__more">
+            {t("explore.schema.more", { count: found.length - shown.length })}
+          </li>
+        ) : null}
       </ul>
-      {found.length > shown.length ? (
-        <p className="explore-schema__more">
-          {t("explore.schema.more", { count: found.length - shown.length })}
-        </p>
-      ) : null}
       {found.length === 0 && !waiting ? (
         <p className="explore-schema__more">{t("explore.schema.none")}</p>
       ) : null}

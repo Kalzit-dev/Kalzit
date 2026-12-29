@@ -4,15 +4,15 @@
 //! comes in, the server answers: never 500 (a panic is one, `app::router`'s catcher), always with
 //! a request id, and in time.
 //!
-//! The seed and the number of requests are printed and fixed, so a run repeats itself on every
-//! machine, however fast it is. Each request comes from the seed and its number alone and finds
-//! the world as it was made, so one can be asked again by itself:
+//! The seed and the number of requests are fixed, so a run repeats itself on every machine, however
+//! fast it is. Each request comes from the seed and its number alone and finds the world as it was
+//! made, so one can be asked again by itself:
 //!
 //! - `KALZIT_FUZZ_SEED`: another seed;
 //! - `KALZIT_FUZZ_REQUESTS`: how many (the weekly run sends more);
 //! - `KALZIT_FUZZ_CASE`: only the request with this number, with the request and the answer shown;
-//! - `KALZIT_FUZZ_SHOW=1`: the requests that failed, and what a panic said. Without it a failure
-//!   names their numbers.
+//! - `KALZIT_FUZZ_SHOW=1`: the seed, the requests that failed, and what a panic said. Without it a
+//!   run says only how many failed, since the logs of the full suite are public.
 
 mod common;
 #[path = "../src/routes/access_matrix.rs"]
@@ -131,6 +131,37 @@ fn odd_text(dice: &mut Dice) -> String {
     }
 }
 
+/// The ends of the integer types, and the numbers next to them.
+const EDGES: &[i128] = &[
+    0,
+    1,
+    -1,
+    i16::MAX as i128,
+    u16::MAX as i128,
+    i32::MAX as i128 - 1,
+    i32::MAX as i128,
+    u32::MAX as i128 - 1,
+    u32::MAX as i128,
+    i64::MAX as i128 - 1,
+    i64::MAX as i128,
+    u64::MAX as i128 - 1,
+    u64::MAX as i128,
+    i64::MIN as i128,
+];
+
+/// The largest numbers a request can hold, picked more often: sums and products run over there.
+const LARGEST: &[i128] = &[i64::MAX as i128, i64::MAX as i128 - 1, u64::MAX as i128, u64::MAX as i128 - 1];
+
+fn edge(dice: &mut Dice) -> Value {
+    let from = if dice.once_in(3) { EDGES } else { LARGEST };
+    let n = *dice.pick(from);
+    u64::try_from(n).map_or_else(|_| json!(n as i64), |n| json!(n))
+}
+
+/// Number fields a valid request may leave out.
+const NUMBER_FIELDS: &[&str] =
+    &["offset", "limit", "version", "from", "to", "intervalMs", "maxDataPoints", "days", "startsAt", "endsAt"];
+
 fn odd_value(dice: &mut Dice) -> Value {
     match dice.below(14) {
         0 => Value::Null,
@@ -192,6 +223,9 @@ fn change(body: &mut Value, dice: &mut Dice) {
             let name = fields.keys().nth(dice.below(fields.len())).unwrap().clone();
             fields.remove(&name);
         }
+        Value::Object(fields) if action == 1 && dice.once_in(2) => {
+            fields.insert((*dice.pick(NUMBER_FIELDS)).to_string(), edge(dice));
+        }
         Value::Object(fields) if action == 1 => {
             fields.insert(odd_text(dice), odd_value(dice));
         }
@@ -201,7 +235,18 @@ fn change(body: &mut Value, dice: &mut Dice) {
         }
         Value::String(text) if action == 0 => text.push_str(&odd_text(dice)),
         Value::Number(n) if action == 0 => *place = json!(n.as_f64().unwrap_or(0.0) + 0.5),
+        Value::Number(_) if action <= 4 => *place = edge(dice),
         _ => *place = odd_value(dice),
+    }
+}
+
+/// Puts a number from the ends of the types in the place of every number in `body`.
+fn stretch(body: &mut Value, dice: &mut Dice) {
+    for at in 0..size(body) {
+        let place = nth(body, at);
+        if place.is_number() {
+            *place = edge(dice);
+        }
     }
 }
 
@@ -235,10 +280,15 @@ struct Case {
 fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
     let mut dice = Dice::of(seed, case);
     let row = &rows[(case % rows.len() as u64) as usize];
-    // Mostly someone the route lets in, or its checks of the content would hardly be reached.
+    // Mostly someone the route serves, or its checks of the content would hardly be reached: what
+    // one person holds is not found for anyone else.
     let callers: Vec<Caller> = row.callers().into_iter().filter(|c| !matches!(c, Caller::Without(_))).collect();
-    let let_in: Vec<Caller> =
-        callers.iter().copied().filter(|c| !matches!(row.expected(*c, |p| holds(row, *c, p)), 401 | 403)).collect();
+    let status = |c: Caller| row.expected(c, |p| holds(row, c, p));
+    let served: Vec<Caller> = callers.iter().copied().filter(|c| status(*c) < 400).collect();
+    let let_in: Vec<Caller> = match served.is_empty() {
+        true => callers.iter().copied().filter(|c| !matches!(status(*c), 401 | 403)).collect(),
+        false => served,
+    };
     let caller = if let_in.is_empty() || dice.once_in(8) { *dice.pick(&callers) } else { *dice.pick(&let_in) };
 
     let mut replaced = BTreeMap::new();
@@ -286,12 +336,16 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
             "refresh",
         ];
         for _ in 0..1 + dice.below(3) {
-            let value = match dice.below(3) {
+            let param = *dice.pick(PARAMS);
+            let value = match dice.below(4) {
                 0 => json!(dice.next() as i64).to_string(),
+                // A cursor holds its position as JSON.
+                1 if param == "cursor" => hex::encode(edge(&mut dice).to_string()),
+                1 => edge(&mut dice).to_string(),
                 _ => odd_text(&mut dice).chars().take(500).collect(),
             };
             let mark = if url.contains('?') { '&' } else { '?' };
-            url.push_str(&format!("{mark}{}={}", dice.pick(PARAMS), percent(&value)));
+            url.push_str(&format!("{mark}{param}={}", percent(&value)));
         }
     }
 
@@ -314,6 +368,10 @@ fn case(w: &World, rows: &[Row], seed: u64, case: u64) -> Case {
                 body = Some(text[..end].to_vec());
             }
             (5, _) => kind = *dice.pick(&["text/plain", "multipart/form-data", "application/zip", "application/xml"]),
+            (6 | 7, Some(mut whole)) => {
+                stretch(&mut whole, &mut dice);
+                body = Some(whole.to_string().into_bytes());
+            }
             (_, Some(mut whole)) => {
                 for _ in 0..1 + dice.below(3) {
                     change(&mut whole, &mut dice);
@@ -357,7 +415,9 @@ async fn no_request_breaks_the_server() {
     let requests = number("KALZIT_FUZZ_REQUESTS").unwrap_or(ROUNDS * rows.len() as u64);
     let only = number("KALZIT_FUZZ_CASE");
     let show = only.is_some() || std::env::var("KALZIT_FUZZ_SHOW").is_ok_and(|v| v == "1");
-    println!("KALZIT_FUZZ_SEED={seed}, {requests} requests");
+    if show {
+        println!("KALZIT_FUZZ_SEED={seed}, {requests} requests");
+    }
 
     let mut w = World::new().await;
     // A panic counts as a fault; what it says is left to a run that shows its requests.
@@ -365,7 +425,7 @@ async fn no_request_breaks_the_server() {
     if !show {
         std::panic::set_hook(Box::new(|_| eprintln!("a panic; KALZIT_FUZZ_SHOW=1 shows it")));
     }
-    let mut faults: Vec<String> = Vec::new();
+    let mut faults = 0;
     let mut n = only.unwrap_or(0);
     loop {
         let c = case(&w, &rows, seed, n);
@@ -383,18 +443,19 @@ async fn no_request_breaks_the_server() {
             Err(_) => Some(format!("no answer within {} s", HANG.as_secs())),
         };
         if let Some(what) = found {
-            let body = c.body.as_deref().map(|b| String::from_utf8_lossy(&b[..b.len().min(600)]).into_owned());
-            faults.push(match show {
-                true => format!(
-                    "{n}: {} as {:?}, {} times: {} {:?}: {what}",
+            faults += 1;
+            // At once, so a run that is stopped has said it.
+            if show {
+                let body = c.body.as_deref().map(|b| String::from_utf8_lossy(&b[..b.len().min(600)]).into_owned());
+                println!(
+                    "KALZIT_FUZZ_CASE={n}: {} as {:?}, {} times: {} {:?}: {what}",
                     c.route,
                     c.caller,
                     c.times,
                     c.url,
                     body.unwrap_or_default()
-                ),
-                false => n.to_string(),
-            });
+                );
+            }
         }
         if c.method != Method::GET {
             w.restore().await;
@@ -410,12 +471,7 @@ async fn no_request_breaks_the_server() {
         }
     }
     std::panic::set_hook(hook);
-    println!("{n} requests, {} of them with a fault", faults.len());
+    println!("{n} requests, {faults} of them with a fault");
     w.finish().await;
-    let list = faults.join(if show { "\n" } else { ", " });
-    assert!(
-        faults.is_empty(),
-        "seed {seed}: {} requests broke the server; KALZIT_FUZZ_CASE shows one:\n{list}",
-        faults.len()
-    );
+    assert!(faults == 0, "{faults} requests broke the server; KALZIT_FUZZ_SHOW=1 shows them");
 }

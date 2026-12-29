@@ -35,16 +35,6 @@ export const UNCALIBRATED: readonly Category[] = ["long-frame", "blank-main"];
  */
 export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
   {
-    id: "SEN-4",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/service-accounts section.admin-section > div.admin-sa-grid",
-  },
-  {
-    id: "SEN-5",
-    category: "layout-shift",
-    key: "layout-shift /explore div.explore__main > section.help-start",
-  },
-  {
     id: "SEN-6",
     category: "layout-shift",
     key: "layout-shift /admin/server/datasources section.settings-section > div.card",
@@ -68,11 +58,6 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
     id: "SEN-7",
     category: "layout-shift",
     key: "layout-shift /admin/server/organizations/:id ol.breadcrumbs__list > li.breadcrumbs__item",
-  },
-  {
-    id: "SEN-7",
-    category: "layout-shift",
-    key: "layout-shift /handbook/explore article.hb-article > footer.hb-footer",
   },
   { id: "SEN-7", category: "layout-shift", key: "layout-shift /members section.admin-section > p" },
   {

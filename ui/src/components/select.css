@@ -146,8 +146,20 @@
     align-self: center;
   }
 
+  /* A count or a short word at the end of the row; the label keeps at least half of it. */
+  .select-option__detail {
+    flex: none;
+    align-self: center;
+    max-width: 50%;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
   @media (forced-colors: active) {
-    .select-option--active {
+    .select-option--active,
+    .select-option--active .select-option__detail {
       background: Highlight;
       color: HighlightText;
     }

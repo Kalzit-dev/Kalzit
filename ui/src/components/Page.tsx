@@ -8,8 +8,8 @@ const ActionsSlotContext = createContext<HTMLElement | null>(null);
  * Page body inside the app shell: one h1 with an optional lead line on the left, the page's
  * actions on the right (PageActions, from anywhere inside), then the content. Header and content
  * share one column that stops at the content width (`--content-max-width`), so on a wide screen
- * the actions stay next to the list or form they belong to; `width="full"` is for the canvases
- * that use the whole window (Explore).
+ * the actions stay next to the list or form they belong to; `width="full"` is for what uses the
+ * whole window: canvases (Explore) and galleries of cards (the dashboards page with cards).
  */
 export function Page({
   title,

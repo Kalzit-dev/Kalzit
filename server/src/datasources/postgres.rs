@@ -21,7 +21,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema, Table, TableColumn,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell, unread_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -619,7 +619,14 @@ impl Decoder {
             Self::Time => row.try_get::<chrono::NaiveTime, _>(i).map(|t| json!(t.to_string())),
             Self::Interval => row.try_get::<PgInterval, _>(i).map(|iv| json!(format_interval(&iv))),
             Self::Json => row.try_get::<Value, _>(i),
-            Self::Unsupported => return Value::Null,
+            Self::Unsupported => {
+                let name = row.column(i).type_info().name().to_string();
+                // BYTEA travels as its bytes.
+                return match raw_bytes(row, i) {
+                    Some(b) if name == "BYTEA" => binary_cell(b.len() as u64),
+                    _ => unread_cell(&name),
+                };
+            }
         };
         v.unwrap_or(Value::Null)
     }

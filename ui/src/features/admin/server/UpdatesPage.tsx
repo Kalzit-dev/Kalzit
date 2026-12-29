@@ -11,6 +11,7 @@ import { Icon } from "../../../components/Icon";
 import { Progress as ProgressBar } from "../../../components/Progress";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { formatBytes } from "../../../lib/bytes";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import { fromWall, wallOf } from "../../../lib/zonedTime";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { resetSetting } from "../../settings/api";
@@ -265,6 +266,8 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
   };
 
   const data = status.data;
+  // A locked setting adds a line to the strip, so what stands below it waits for the settings too.
+  const waiting = awaitsFirstAnswer(settings);
   return (
     <Section
       title="admin.updates.title"
@@ -291,7 +294,7 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
         </>
       }
     >
-      {data === undefined ? (
+      {data === undefined || waiting ? (
         <LoadState error={status.error} onRetry={() => void status.refetch()} />
       ) : (
         <div className="updates">
@@ -355,7 +358,7 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
       )}
       {/* Once the status above was answered (or failed): shown earlier, the settings would be
           pushed down as it arrives. They stay while it is asked again. */}
-      {status.isFetched || status.failureCount > 0 ? after : null}
+      {(status.isFetched || status.failureCount > 0) && !waiting ? after : null}
       <ConfirmDialog
         confirm={confirm}
         data={data}

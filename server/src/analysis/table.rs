@@ -17,7 +17,7 @@ use super::steps::{
 };
 use super::{Agg, Conversion, ConvertTo, KeepDrop, LimitFrom, MatchMode, ReduceMode, RowCondition, RowOp};
 use crate::datasources::detail::Detail;
-use crate::shapes::{Field, FieldType, Frame, FrameMeta};
+use crate::shapes::{Field, FieldType, Frame, FrameMeta, Unread};
 
 /// Rows a step that puts tables together may make.
 pub const MAX_RESULT_ROWS: usize = 500_000;
@@ -450,7 +450,12 @@ fn compare(op: RowOp, ord: Option<Ordering>, upper: Option<Ordering>) -> bool {
 }
 
 fn passes(test: &Test, v: &Value, t: FieldType) -> bool {
+    // Only its exact text finds a value that was not read: what it contains, or what it comes
+    // before or after, is not known.
+    let known = Unread::of(v).is_none();
     match test {
+        Test::Contains(_) | Test::Matches(_) if !known => false,
+        Test::Text(op, ..) if !known && !matches!(op, RowOp::Eq | RowOp::Ne) => false,
         Test::Empty => is_empty_cell(v),
         Test::NotEmpty => !is_empty_cell(v),
         Test::Contains(s) => cell_text(v, t).is_some_and(|c| c.contains(s.as_str())),

@@ -934,6 +934,18 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
 
   // Scrolls without input before or after them.
   const positions = new WeakMap<Element, number>();
+  // What came into the page since the last frame. A list scrolled to its current entry before that
+  // frame was never seen anywhere else: that is where it starts, no jump. One with a known position
+  // was seen before and has only moved to another place in the page.
+  const arrived = new Set<Node>();
+  const isNew = (element: Element): boolean => {
+    for (let node: Node | null = element; node !== null; node = node.parentNode) {
+      if (arrived.has(node)) {
+        return true;
+      }
+    }
+    return false;
+  };
   addEventListener(
     "scroll",
     (event) => {
@@ -948,7 +960,7 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
       const quiet =
         now - lastInput > limits.scrollQuietBeforeMs &&
         now - lastNavigation > limits.scrollQuietBeforeMs;
-      if (!quiet) {
+      if (!quiet || (!positions.has(target) && isNew(target))) {
         positions.set(target, position);
         return;
       }
@@ -975,11 +987,16 @@ function probe(binding: string, limits: typeof THRESHOLDS): void {
       scoped = null;
       leftScope(left);
     }
+    // A frame dispatches its scroll events before its animation frame callbacks.
+    if (arrived.size === 0) {
+      requestAnimationFrame(() => arrived.clear());
+    }
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!(node instanceof Element)) {
           continue;
         }
+        arrived.add(node);
         // A toast added on its own, or inside a region added with it; `data-kind` says error.
         const toasts = node.matches(".toast") ? [node] : [...node.querySelectorAll(".toast")];
         for (const toast of toasts) {

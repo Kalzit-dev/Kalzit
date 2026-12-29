@@ -60,7 +60,7 @@ of them writes anything twice.
 | GT-21 | /alerting/rules/:id, /alerting/rules/:id/edit | L, W | Layout shifts of 0.137 to 0.169 (3 keys) | low | Keep the height of the activity card and of the steps' last line | `frames.spec.ts`, `focus-rings.spec.ts` | open |
 | GT-22 | /explore, /explore/saved/:id | L, W | Layout shifts of 0.102 to 0.152 (5 keys): side pane, graph summary, projection step, help footer, graph body | low | SEN-5, FR-92: keep the summary line's and the side pane's place | `layout.spec.ts`, `graph.spec.ts`, `opensearch.spec.ts`, `graph-explorations.spec.ts` | open |
 | GT-23 | Panel editor | L, W | The step catalog moves by 0.141 when its key hints appear | low | FR-92 | `graph-algorithms.spec.ts` | fixed in #767 (6bec371fc) |
-| GT-24 | /admin/server/network, updates, backups, plugins, /admin/org/members, /admin/org/teams/:id, /admin/server/organizations/:id/teams/:id, /reports/new | L, W | Layout shifts of 0.102 to 0.165 (7 keys) when the cards' data arrives | low | FR-90, SEN-7: a placeholder of the final height | `layout.spec.ts`, `frames.spec.ts`, `a11y.spec.ts`, `plugins.spec.ts` | open; backups and network fixed, and a new report stays still when its status comes late (#805) |
+| GT-24 | /admin/server/network, updates, backups, plugins, /admin/org/members, /admin/org/teams/:id, /admin/server/organizations/:id/teams/:id, /reports/new | L, W | Layout shifts of 0.102 to 0.165 (7 keys) when the cards' data arrives | low | FR-90, SEN-7: a placeholder of the final height | `layout.spec.ts`, `frames.spec.ts`, `a11y.spec.ts`, `plugins.spec.ts` | fixed: backups, network and a new report whose status comes late (#805), team pages (#878); updates, plugins and members stood still in `load-shifts.spec.ts` before |
 
 ## What the UI sweep found besides
 
@@ -90,6 +90,7 @@ list above or `final-run-089.md` names, worst first. Counted once per fault, not
 | SW-20 | Handbook | all | Two tables of the articles "export" and "warehouses" carry the same name for a screen reader; the contents list of "https" does not line up; code and tables scroll inside the scrolling page | low | Per place | axe, `glitch-rules` | partly: tables no longer scroll on a phone since #884; the rest open, 0.9.0 |
 | SW-21 | /members (as an editor), /reports/:id, phone | all | The section does not line up with the title; the recipient's remove button sticks out of its chip | low | Per place | `glitch-rules`, `frames` | open, 0.9.0 |
 | SW-22 | /admin/org/service-accounts with an account, phone | all | The name that opens an account is a target 20 px high; the table is wider than its frame (427 px in 326 px); the account's card has a Close below its title; the days of the token dialog's calendar are 40 px wide, not 44 | low | Per place | `glitch-rules`, state "token dialog calendar", runs 51064832132 and 51067777939 | fixed in #884 |
+| SW-23 | /dashboards, phone | all | The star, the name and the menu of a dashboard each take a line of their own, so the list is very long | low | One line per dashboard, with the phone layout of the list (M-7) | pages, 360 px | belongs to #818 |
 
 ### Wrong alarm of the sweep
 

@@ -1,4 +1,5 @@
 import { type InfiniteData, type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { ListPage } from "../api";
 
 /**
@@ -37,6 +38,7 @@ export function usePagedList<P extends ListPage<unknown>>(
     /** The loaded items as picker options, with the paging a picker needs. */
     picker: (option: (item: T) => { id: string; label: string }) => ({
       options: items?.map(option),
+      waiting: awaitsFirstAnswer(query),
       error: query.error,
       onRetry: () => void query.refetch(),
       hasMore: query.hasNextPage,

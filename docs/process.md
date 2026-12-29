@@ -83,7 +83,9 @@ flowchart TD
    built from the release commit, then the published release before must open them and give the same
    answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). A
    migration that leaves no way back is agreed on before it is written and named in the release
-   notes. Releases
+   notes. The local run leaves out the contract cases of ArangoDB, Couchbase, Gremlin Server and
+   Zabbix (`contract-real.sh more`); a release therefore uses the full run on GitHub, which has
+   them. Releases
    are published on GitHub only. Right after, the workflow `Upgrade state`, run on the tag,
    makes the new release's state for the upgrade tests, and a small pull request adds it; the pull request of
    the next release fails without it (`server/tests/upgrades/README.md`).
@@ -163,6 +165,10 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   performance budgets are a step of their own that also runs after a failed browser test, and
   the `postgres` job runs the server's whole test suite on PostgreSQL, so a new test file is
   covered without a list to extend. The job fails when any part does.
+- **Server tests on GitHub's Windows runners** run in two jobs at the same time: the unit tests
+  with fmt and clippy, and the integration tests. `.github/scripts/server-tests.sh` holds which
+  test belongs to the gate and which only to the full suite; a new file under `server/tests/`
+  needs a line there, and the job `changes` fails without it.
 - **Areas.** Docs and boards run only the change detection test (and `roadmap` for the
   README's progress bars). A change under `.github/` or `tools/local-ci/`, or a path no area
   knows, runs everything of the stage.
@@ -228,9 +234,11 @@ four setup steps and Explore with each result shape.
   of about a thousand pictures. Kalzit pins the commit it compares against in
   `ui/e2e/visual/baselines.lock` (repository and commit SHA). `npm run visual` fetches that
   commit once into a cache folder (`ui/e2e/.visual-baselines/<sha>`; the local CI keeps it under
-  its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it.
+  its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it. A
+  download that stalls or takes longer than 3 minutes is stopped and starts again, at most twice.
 - **Where it runs.** Linux with Chromium only, in the Linux leg of the local CI (job `visual`)
-  and in the jobs `visual comparison (1)` and `(2)` of `ci.yml`, each with half of the screens.
+  and in the jobs `visual comparison (1)` and `(2)` of `ci.yml`, each with some of the widths
+  (`ui/e2e/visual/parts.ts`; a new width needs a place there, a unit test fails without it).
   On Windows and macOS the run skips every test (fonts are drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
 - **Same pictures every run and machine.** Its own server with a fresh data folder, seeded once
   with fixed names; the fixture data lies around a fixed moment and the pages run on a clock

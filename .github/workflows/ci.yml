@@ -31,7 +31,7 @@ name: CI
 on:
   # A manual run (Actions tab or `gh workflow run ci.yml --ref <branch>`) checks everything, or
   # with `-f suite=gate` the fast gate tools/local-ci runs before a merge: fmt, clippy, the unit
-  # and core integration tests (the list in the server job, as GATE_RUST_TESTS in
+  # and core integration tests (.github/scripts/server-tests.sh, as GATE_RUST_TESTS in
   # tools/local-ci/common.sh), the UI checks, sdk, devkit, devgen, and the smoke e2e set (@smoke)
   # in Chromium. Everything else (the services, packages, docker, the MSI, every e2e test in every
   # browser) is the full suite, which runs on main after the merges.
@@ -87,6 +87,8 @@ jobs:
           fetch-depth: 2
       - name: Test the change detection
         run: .github/scripts/changes.test.sh
+      - name: Every server test stands in exactly one part
+        run: .github/scripts/server-tests.test.sh
       # The log also shows the informational flags workflows and docs_only.
       - name: Changed areas
         id: areas
@@ -103,15 +105,21 @@ jobs:
           fi
 
   # fmt, clippy and the tests of the whole workspace. The required checks `server (<os>)` follow
-  # this job (end of this file).
+  # this job (end of this file): a part that fails, is cancelled or does not run fails them.
+  # On Windows the tests are shared out over two runners (.github/scripts/server-tests.sh says
+  # which test runs in which part, server-tests.test.sh that none is missing); fmt and clippy run
+  # beside the unit tests, the shorter part.
   server:
-    name: server tests (${{ matrix.os }})
+    name: server tests (${{ matrix.os }}${{ matrix.part != 'all' && format(', {0}', matrix.part) || '' }})
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.server == 'true') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, part: all, lint: true }
+          - { os: windows-latest, part: unit, lint: true }
+          - { os: windows-latest, part: suites, lint: false }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -130,34 +138,33 @@ jobs:
           # those copies pushed main's caches over GitHub's limit.
           shared-key: server
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The tests keep their databases in the temporary folder and write them with a full sync to
+      # disk. The runner's own is on the slow system disk C:, where the same tests took 2.8 times as
+      # long as on D:, the disk of the workspace (docs/quality/tests/audit-089.md, TP-1). The folder
+      # is closed to others like the one it replaces: the data directory check asks for that.
+      - name: Temporary folder on the fast disk
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $temp = Join-Path $env:RUNNER_TEMP 'tests'
+          New-Item -ItemType Directory $temp | Out-Null
+          icacls $temp /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "TEMP=$temp", "TMP=$temp" | Add-Content $env:GITHUB_ENV
       # The steps below run after a failed one too, and the tests go on after a failing test
       # binary, so one run shows every failure; the job fails when any of them did.
       - run: cargo fmt --all --check
+        if: ${{ matrix.lint }}
       - run: cargo clippy --locked --all-targets -- -D warnings
+        if: ${{ !cancelled() && matrix.lint && steps.prepared.outcome == 'success' }}
+      - name: cargo test (${{ inputs.suite == 'gate' && 'fast gate' || 'full suite' }})
         if: ${{ !cancelled() && steps.prepared.outcome == 'success' }}
-      - run: cargo test --locked --no-fail-fast
-        if: ${{ !cancelled() && steps.prepared.outcome == 'success' && inputs.suite != 'gate' }}
-      # The fast gate: the unit tests and the integration tests of the core flows.
-      - name: cargo test (fast gate)
-        if: ${{ !cancelled() && steps.prepared.outcome == 'success' && inputs.suite == 'gate' }}
         shell: bash
         env:
           KIT_BASE: ${{ inputs.kit_base }}
-        run: |
-          args=(--lib --bins)
-          for name in access access_matrix alerting alerting_delivery alerting_routing analyses api dashboard_features \
-            datasource_purge explore_history network_profiles provisioning reports service_accounts \
-            settings_dashboards sharing shell team_spaces two_factor warehouses; do
-            args+=(--test "$name")
-          done
-          # The upgrade tests when the change touches them or the stored states (changes.sh); also
-          # when that cannot be told.
-          base=${KIT_BASE:-main}
-          if ! { git fetch --no-tags --depth=1 origin "$base" && base=$(git rev-parse FETCH_HEAD) \
-            && areas=$(.github/scripts/changes.sh "$base" HEAD); } || grep -qx upgrades=true <<< "$areas"; then
-            args+=(--test upgrades)
-          fi
-          cargo test --locked --no-fail-fast "${args[@]}"
+          SUITE: ${{ inputs.suite == 'gate' && 'gate' || 'full' }}
+          PART: ${{ matrix.part }}
+        run: .github/scripts/server-tests.sh "$SUITE" "$PART"
 
   # The example plugins (examples/plugins), built, packaged and signed per system the way a
   # release does (release.yml, jobs `plugin-*`), but with a throwaway key made in the job: pull
@@ -359,6 +366,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 40
     # No service containers: GitHub starts those before the first step, so the build would run next
     # to a dozen databases. Compiling the server's tests beside them starved the runner until it was
     # lost ("received a shutdown signal", exit 143, during the build) in every full run from 14 to
@@ -542,6 +551,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 40
     services:
       graphite:
         image: graphiteapp/graphite-statsd:1.1.10-5
@@ -618,7 +629,7 @@ jobs:
       - run: .github/scripts/contract-real.sh sql-kv
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
 
-  # ArangoDB, Gremlin Server and Couchbase against real servers, in a job of their own so the
+  # ArangoDB, Gremlin Server, Couchbase and Zabbix against real servers, in a job of their own so the
   # memory of the `datasources` job stays as it was. The passwords belong to throwaway containers
   # reachable only from this job; they protect nothing and are not secrets.
   datasources-more:
@@ -626,9 +637,11 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && inputs.suite != 'gate' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.server == 'true'))) }}
     runs-on: ubuntu-latest
+    # About twice what the job takes.
+    timeout-minutes: 35
     services:
       arangodb:
-        image: arangodb/arangodb:3.12.4
+        image: arangodb/arangodb:3.12.4@sha256:6d23127d8bec76dce13c4683aab9802dc7a8b4f8451854cae2fe9be8419c0696
         env:
           ARANGO_ROOT_PASSWORD: kalzit-ci-arango
         ports: ["8529:8529"]
@@ -636,6 +649,8 @@ jobs:
       KALZIT_TEST_REQUIRE_DATABASES: "1"
       KALZIT_TEST_ARANGODB_URL: http://root:kalzit-ci-arango@127.0.0.1:8529
       KALZIT_TEST_GREMLIN_URL: ws://127.0.0.1:8182/gremlin
+      KALZIT_TEST_GREMLIN_LOGIN_URL: ws://stephen:password@127.0.0.1:8183/gremlin
+      KALZIT_TEST_ZABBIX_URL: http://Admin:zabbix@127.0.0.1:8088
       KALZIT_TEST_COUCHBASE_URL: http://Administrator:kalzit-ci-couchbase@127.0.0.1:8093
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -649,25 +664,63 @@ jobs:
           # The `server` job's cache; only that job saves it.
           shared-key: server
           save-if: false
+      - run: cargo build --locked --tests
+      # The servers start after the build, so they do not take its memory.
       # Gremlin Server with TinkerPop's "modern" toy graph as g; it needs its own command, so it
       # runs as a step, as does Couchbase, which is set up through its REST API afterwards.
-      - name: Start Gremlin Server and Couchbase
+      # A second one asks for the login that TinkerPop ships as an example.
+      # Zabbix is a server, a web frontend with the API and their database; `Admin` is its first login.
+      - name: Start Gremlin Server, Couchbase and Zabbix
         run: |
-          docker run -d --name gremlin -p 8182:8182 tinkerpop/gremlin-server:3.7.3 conf/gremlin-server-modern.yaml
-          docker run -d --name couchbase -p 8091-8097:8091-8097 couchbase/server:community-7.6.2
-      - run: cargo build --locked --tests
-      - name: Wait for ArangoDB and Gremlin Server
+          docker run -d --name gremlin -p 8182:8182 \
+            tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
+            conf/gremlin-server-modern.yaml
+          docker create --name gremlin-login -p 8183:8182 \
+            tinkerpop/gremlin-server:3.7.3@sha256:675d648b4b272c32ce556da68be6d79cfa45c104dd24fd06e49a556cee44aa9c \
+            conf/gremlin-server-login.yaml
+          docker cp gremlin-login:/opt/gremlin-server/conf/gremlin-server-modern.yaml login.yaml
+          cat >> login.yaml <<'YAML'
+
+          authentication:
+            authenticator: org.apache.tinkerpop.gremlin.server.auth.SimpleAuthenticator
+            config: { credentialsDb: conf/tinkergraph-credentials.properties }
+          YAML
+          docker cp login.yaml gremlin-login:/opt/gremlin-server/conf/gremlin-server-login.yaml
+          docker start gremlin-login
+          docker run -d --name couchbase -p 8091-8097:8091-8097 \
+            couchbase/server:community-7.6.2@sha256:9c1dc0fa7d494d708811015ae0770efda929531dfea08761a364ad441a4080fe
+          docker network create zabbix
+          db=(-e POSTGRES_USER=zabbix -e POSTGRES_PASSWORD=kalzit-ci-zabbix -e POSTGRES_DB=zabbix)
+          docker run -d --name zabbix-db --network zabbix "${db[@]}" \
+            postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+          docker run -d --name zabbix-server --network zabbix -e DB_SERVER_HOST=zabbix-db "${db[@]}" \
+            -e ZBX_CACHEUPDATEFREQUENCY=1 \
+            zabbix/zabbix-server-pgsql:alpine-7.0.9@sha256:80b10850a173f03b49e566ce9673eb2b7e15b0ce4de15ffac7444b40ed64e70d
+          docker run -d --name zabbix-web --network zabbix -p 8088:8080 -e DB_SERVER_HOST=zabbix-db "${db[@]}" \
+            -e ZBX_SERVER_HOST=zabbix-server \
+            zabbix/zabbix-web-nginx-pgsql:alpine-7.0.9@sha256:1048776777f55049e68652f6c261ea652d1fdcc56ff9c3fe577c0c3ab337f8b1
+      - name: Wait for ArangoDB, Gremlin Server and Zabbix
         id: ready
         shell: bash
         run: |
           for i in $(seq 1 150); do
             if curl -fs -u root:kalzit-ci-arango http://127.0.0.1:8529/_api/version > /dev/null; then arango=ok; fi
-            if timeout 1 bash -c "</dev/tcp/127.0.0.1/8182" 2> /dev/null; then gremlin=ok; fi
-            if [ "${arango:-}" = ok ] && [ "${gremlin:-}" = ok ]; then exit 0; fi
+            # Docker opens the port before the server listens, so the server's own word counts.
+            if docker logs gremlin 2>&1 | grep -q 'Channel started at port'; then gremlin=ok; fi
+            if docker logs gremlin-login 2>&1 | grep -q 'Channel started at port'; then login=ok; fi
+            # The first login exists once the database is filled.
+            if curl -fs http://127.0.0.1:8088/api_jsonrpc.php -H 'Content-Type: application/json-rpc' \
+              -d '{"jsonrpc":"2.0","method":"user.login","params":{"username":"Admin","password":"zabbix"},"id":1}' \
+              | grep -q '"result"'; then zabbix=ok; fi
+            if [ "${arango:-}${gremlin:-}${login:-}${zabbix:-}" = okokokok ]; then exit 0; fi
             sleep 2
           done
           docker logs --tail 50 gremlin >&2 || true
-          echo "ArangoDB (${arango:-pending}) or Gremlin Server (${gremlin:-pending}) did not become ready" >&2
+          docker logs --tail 50 gremlin-login >&2 || true
+          docker logs --tail 50 zabbix-db >&2 || true
+          docker logs --tail 50 zabbix-server >&2 || true
+          docker logs --tail 50 zabbix-web >&2 || true
+          echo "ArangoDB (${arango:-pending}), Gremlin Server (${gremlin:-pending}, with login ${login:-pending}) or Zabbix (${zabbix:-pending}) did not become ready" >&2
           exit 1
       - name: Set up Couchbase
         id: couchbase
@@ -681,6 +734,9 @@ jobs:
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - run: cargo test --locked --test couchbase -- --nocapture
         if: ${{ !cancelled() && steps.couchbase.outcome == 'success' }}
+      # The contract of these servers, counted like the one of `datasources`.
+      - run: .github/scripts/contract-real.sh more
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && steps.couchbase.outcome == 'success' }}
 
   # Format, lint, catalogs, types, tests, build and bundle budget of the UI. The required checks
   # `ui (<os>)` follow this job (end of this file).
@@ -1139,19 +1195,21 @@ jobs:
   # The visual comparison (ui/e2e/visual.config.ts): every screen in light and dark at four widths
   # (30 of them also at twice the device scale), against approved baselines. Linux only: the
   # baselines are Linux pictures (fonts differ per system). It starts its own server, without the
-  # services of the e2e job. Its screens are split over the jobs of this matrix by Playwright, so
-  # a new width or screen joins by itself; each job seeds a server of its own first. A job of its
+  # services of the e2e job. Its widths are shared out over the jobs of this matrix by the time they
+  # take (ui/e2e/visual/parts.ts); a new screen joins by itself, a new width needs a place there.
+  # Each job seeds a server of its own first. A job of its
   # own beside `e2e tests`, whose required checks follow it too: after the browser tests it made
   # that job the end of every gate.
   visual:
-    name: visual comparison (${{ matrix.shard }})
+    name: visual comparison (${{ matrix.part }})
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true'))) }}
     strategy:
       fail-fast: false
       matrix:
-        # One entry per part, numbered from 1; the count below comes from this list.
-        shard: [1, 2]
+        # The parts of ui/e2e/visual/parts.ts; ui/e2e/support/visual-parts.test.ts fails when
+        # this list is not theirs or a width is in no part.
+        part: [1, 2]
     runs-on: ubuntu-latest
     # The comparison (50), and before it up to 30 minutes of setup and build when the cache is cold
     # and the runner slow. The steps that download have their own, shorter limits.
@@ -1228,19 +1286,26 @@ jobs:
         with:
           path: ui/e2e/.visual-baselines
           key: visual-baselines-${{ steps.visual.outputs.commit }}
+      # On its own, so a red step says that the download failed. The script gives each of its three
+      # tries 3 minutes; the pictures usually take 11 seconds.
+      - name: Download the visual baselines
+        timeout-minutes: 12
+        working-directory: ui
+        run: node e2e/visual/baselines.ts fetch
       - name: Visual comparison
         id: compare
-        run: npm run visual -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        # The limit ends a run that hangs; it does not measure speed. The longer half, with the kit
-        # gallery, took 24 minutes on a runner about a third slower than usual (run 52163532536);
-        # twice that fits.
+        run: npm run visual
+        # The limit ends a run that hangs; it does not measure speed. The longer of two parts
+        # took 24 minutes on a runner about a third slower than usual (run 52163532536), and twice
+        # that fits.
         timeout-minutes: 50
         working-directory: ui
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-visual
+          KALZIT_VISUAL_PART: ${{ matrix.part }}
       - name: Save the visual baselines
         if: >-
-          !cancelled() && github.ref == 'refs/heads/main' && matrix.shard == 1
+          !cancelled() && github.ref == 'refs/heads/main' && matrix.part == 1
           && steps.baselines.outputs.cache-hit != 'true' && steps.compare.outcome != 'skipped'
           && hashFiles('ui/e2e/.visual-baselines/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -1251,7 +1316,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
-          name: visual-diffs-${{ matrix.shard }}
+          name: visual-diffs-${{ matrix.part }}
           path: ui/e2e/.output/visual-diffs
           if-no-files-found: ignore
           retention-days: 14
@@ -1259,7 +1324,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !success() }}
         with:
-          name: visual-output-${{ matrix.shard }}
+          name: visual-output-${{ matrix.part }}
           path: ui/e2e/.output
           if-no-files-found: ignore
           include-hidden-files: true

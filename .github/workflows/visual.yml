@@ -116,6 +116,14 @@ jobs:
         with:
           path: ui/e2e/.visual-baselines
           key: visual-baselines-${{ steps.visual.outputs.commit }}
+      # On its own, so a red step says that the download failed. The script gives each of its three
+      # tries 3 minutes; the pictures usually take 11 seconds.
+      - name: Download the visual baselines
+        id: download
+        if: ${{ env.VISUAL_UPDATE != 'true' }}
+        timeout-minutes: 12
+        working-directory: ui
+        run: node e2e/visual/baselines.ts fetch
       - name: Visual comparison
         if: ${{ env.VISUAL_UPDATE != 'true' }}
         run: npm run visual
@@ -127,7 +135,7 @@ jobs:
       - name: Save the visual baselines
         if: >-
           !cancelled() && github.ref == 'refs/heads/main' && env.VISUAL_UPDATE != 'true'
-          && steps.baselines.outputs.cache-hit != 'true'
+          && steps.baselines.outputs.cache-hit != 'true' && steps.download.outcome == 'success'
           && hashFiles('ui/e2e/.visual-baselines/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -136,12 +144,8 @@ jobs:
       # A checkout of the baselines repository at the locked commit, for the update to write into.
       - name: Check out the baselines
         if: ${{ env.VISUAL_UPDATE == 'true' }}
-        run: |
-          repo="$(sed -n 's/^repo=//p' ui/e2e/visual/baselines.lock)"
-          commit="$(sed -n 's/^commit=//p' ui/e2e/visual/baselines.lock)"
-          git init -q "$RUNNER_TEMP/kalzit-visual"
-          git -C "$RUNNER_TEMP/kalzit-visual" fetch -q --depth 1 "$repo" "$commit"
-          git -C "$RUNNER_TEMP/kalzit-visual" -c advice.detachedHead=false checkout -q FETCH_HEAD
+        timeout-minutes: 12
+        run: node ui/e2e/visual/baselines.ts fetch "$RUNNER_TEMP/kalzit-visual"
       - name: Write the baselines that changed
         if: ${{ env.VISUAL_UPDATE == 'true' }}
         run: npm run visual:update

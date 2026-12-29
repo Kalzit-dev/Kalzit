@@ -84,15 +84,17 @@ export async function loadAllPieces(): Promise<void> {
 
 /**
  * Whether a piece has arrived, or failed to: for a page that shows what stands below the piece
- * only once its height is known. True from the start for a piece loaded before.
+ * only once its height is known. True from the start for a piece loaded before, and without one
+ * (`null`: the page has no such piece now).
  */
-export function usePieceSettled<P>(source: PieceSource<P>): boolean {
-  const [settled, setSettled] = useState(source.loaded !== undefined);
+export function usePieceSettled<P>(source: PieceSource<P> | null): boolean {
+  const [arrived, setArrived] = useState<PieceSource<P> | null>(null);
+  const settled = source === null || source.loaded !== undefined || arrived === source;
   useEffect(() => {
     if (settled) return;
     let live = true;
     const done = () => {
-      if (live) setSettled(true);
+      if (live) setArrived(source);
     };
     source.load().then(done, done);
     return () => {

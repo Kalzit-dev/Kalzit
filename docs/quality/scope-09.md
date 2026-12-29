@@ -142,8 +142,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 |
 | SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 |
 | SEN-3 | same, UI-6 | Usage cards jump in (largest shift); fixed in #805 | medium | S | partly | 0.9.0 |
-| SEN-4 | same, UI-14 | Service account grid moves on load | low | S | partly | 0.9.0 |
-| SEN-5 | same, UT-6 | Explore jumps when the start help appears; loading fixed in #805; left: the answer to a run takes the place of the start help | medium | M | partly | 0.9.0 |
+| SEN-4 | same, UI-14 | Service account grid moves on load; fixed in #878 | low | S | fixed | 0.9.0 |
+| SEN-5 | same, UT-6 | Explore jumps when the start help appears; fixed in #805 and, for sources with a query form of their own (traces, Jira), #878 | medium | M | fixed | 0.9.0 |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
 | SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 |
 | M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.0 |
@@ -240,7 +240,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
 | TR-3 | test audit 0.8.9 (PR #756) | Performance budgets do not run when any other browser test fails | high | S | yes | 0.8.9 (#766) |
-| TP-1 | same | Windows server tests spend most of their time compiling and linking | high | M | no | 0.9.0 |
+| TP-1 | same | Windows server tests spend most of their time compiling and linking; measured again: more of it went into a slow disk. Fixed: two jobs, and the tests' databases on the fast disk | high | M | yes | 0.9.0 |
 | TP-2 | same | Visual comparison makes the Linux e2e job the end of every gate | high | M | no | 0.9.0 |
 | TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.0 |
 | TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
@@ -258,7 +258,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TP-3 | test audit | The same e2e binary is built in several jobs | medium | M | no | 0.9.0 |
 | TP-4 | same | GitHub cache over its limit, Windows cache evicted | medium | S | no | 0.9.0 |
 | TP-5 | same | Data source jobs compile every server test to run a few | medium | S | no | 0.9.0 |
-| TP-6 | same | GitHub runs server test binaries one after the other (no nextest) | medium | S | no | 0.9.0 |
+| TP-6 | same | GitHub runs server test binaries one after the other (no nextest): measured, saves about 2 min of 10, not built | medium | S | yes | 0.9.0 |
 | TP-7 | same | Six page guards visit the same pages one after the other | medium | L | no | 0.9.0 |
 | TP-8 | same | The language walk is one long test per language | medium | S | no | 0.9.0 |
 | TP-9 | same | All UI tests run twice for the clock change | medium | S | no | 0.9.0 |
@@ -297,7 +297,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TP-15 | same | Many CI runs of superseded pushes | low | S | no | 0.9.0 |
 | TR-13 | same | Failed runs often lose the test's name | low | S | no | 0.9.0 |
 | TR-15 | same | GitHub outages and lost runners fail runs | low | S | no | 0.9.0 |
-| TR-16 | same | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
+| DS-31 | tests/datasources-09.md | The TigerGraph nightly failed on 8 and 18 December. Both times GitHub reported that the runner lost communication with the server, 53 minutes after the start; no test failed. The logs are gone, so whether the image starved the runner of memory is open. All 12 runs since then passed | low | S | yes | watch; at the next loss, log memory and disk during the setup |
+| TR-16 | same as TR-15 | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
 | TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 (#864) |
 | TF-13 | same | Firefox and WebKit run only the editor test | low | M | no | 0.9.0 |
 | TF-15 | same | No table of security rules and their tests | low | S | no | 0.9.0 |

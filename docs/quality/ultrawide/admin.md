@@ -85,6 +85,8 @@ in the window), and the command palette (centred, fixed width).
 - **Root cause (confirmed):** tables are `width: 100%` and share the slack among all columns; this
   follows the documented "lists use the whole width".
 - **Owner decision (2026-11-24):** lists stop at the content width token.
+- **Addition (owner decision of 2026-12-29):** cards are no list: the dashboards page shown as
+  cards uses the whole width of the main area.
 - **Fix:** give list pages (members, teams, roles, service accounts, shares, audit logs, users,
   organizations, data sources, dashboards and saved analyses, alert rules, contact points,
   silences, history, reports) `max-width: var(--content-max-width)` (72rem) for the page header,
