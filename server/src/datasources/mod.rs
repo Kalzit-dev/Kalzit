@@ -42,6 +42,7 @@ pub mod jaeger;
 pub mod jira;
 pub mod json_api;
 pub mod json_documents;
+mod kept;
 pub mod loki;
 pub mod mongodb;
 pub mod mssql;
@@ -667,6 +668,8 @@ pub struct Connection {
     proxy: Option<Arc<crate::outbound::OutboundProxy>>,
     /// The one certificate the source trusts (`tls::PIN`); the kind's settings do not carry it.
     pin: Option<[u8; 32]>,
+    /// What the source told that outlives this connection (`kept`).
+    kept: kept::Kept,
 }
 
 /// A connection nobody holds anymore closes its SQLite file, also one that was never cached or
@@ -735,7 +738,19 @@ impl Connection {
             closes: None,
             proxy: None,
             pin: None,
+            kept: kept::Kept::default(),
         }
+    }
+
+    /// This connection with what an earlier one of the unchanged source learned.
+    fn with_kept(mut self, kept: kept::Kept) -> Self {
+        self.kept = kept;
+        self
+    }
+
+    /// What the source told that outlives this connection; every kind asks for one type of its own.
+    pub fn kept<T: Default + Any + Send + Sync>(&self) -> Arc<T> {
+        self.kept.told()
     }
 
     /// This connection trusting exactly the certificate of `settings`' pin (`tls::PIN`), if any.
@@ -1502,7 +1517,8 @@ fn slot_owner() -> Option<String> {
 
 /// Queries in one request.
 pub const MAX_QUERIES_PER_REQUEST: usize = 50;
-/// A pool is rebuilt after this long, so a host name is resolved (and checked) again.
+/// A connection is rebuilt after this long, so a host name is resolved (and checked) again, and
+/// certificates and secrets are read again. What the source told may go along (`kept`).
 const CONNECTION_REFRESH: Duration = Duration::from_secs(10 * 60);
 /// Health checks and schema reads get the query timeout, but never longer than this.
 pub(crate) const MAX_HEALTH_TIMEOUT: Duration = Duration::from_secs(30);
@@ -1534,8 +1550,18 @@ struct Cached {
     /// What the proxy of the source's profile was when it was built (`OutboundProxy::fingerprint`),
     /// so an edited profile builds a new connection.
     proxy: String,
-    built: Instant,
+    renew_at: Instant,
     conn: Arc<OnceCell<Arc<Connection>>>,
+    /// What the connection before this one handed on, for whoever builds `conn`.
+    kept: kept::Kept,
+}
+
+impl Cached {
+    /// Whether the entry was made for exactly this version of the source, these target rules and
+    /// this profile. Changed settings and secrets always raise `updated_at`.
+    fn fits(&self, updated_at: i64, policy: &TargetPolicy, proxy: &str) -> bool {
+        self.updated_at == updated_at && *self.policy == *policy && self.proxy == proxy
+    }
 }
 
 /// Kalzit's own files outside the data directory that no file or SQLite source may read: the
@@ -1946,28 +1972,25 @@ impl DataSources {
         let policy = self.policy(state).await.map_err(|e| SourceError::failed("internal", e.message))?;
         let proxy = source_proxy(state, &ds.org_id, &ds.kind, &ds.settings).await?;
         let fingerprint = proxy.as_ref().map(|p| p.fingerprint()).unwrap_or_default();
-        let cell = {
+        let (cell, kept) = {
             let mut cache = self.connections.lock_or_recover();
-            match cache.get(&ds.id) {
-                Some(c)
-                    if c.updated_at == ds.updated_at
-                        && *c.policy == *policy
-                        && c.proxy == fingerprint
-                        && c.built.elapsed() < CONNECTION_REFRESH =>
-                {
-                    c.conn.clone()
-                }
+            let same = cache.get(&ds.id).filter(|c| c.fits(ds.updated_at, &policy, &fingerprint));
+            match same {
+                Some(c) if Instant::now() < c.renew_at => (c.conn.clone(), c.kept.clone()),
                 _ => {
+                    // From the connection itself: it knows the secrets it was built with.
+                    let kept = same.and_then(|c| c.conn.get()).map(|c| c.kept.clone()).unwrap_or_default();
                     let cell = Arc::new(OnceCell::new());
                     let entry = Cached {
                         updated_at: ds.updated_at,
                         policy: policy.clone(),
                         proxy: fingerprint,
-                        built: Instant::now(),
+                        renew_at: Instant::now() + CONNECTION_REFRESH,
                         conn: cell.clone(),
+                        kept: kept.clone(),
                     };
                     cache.insert(ds.id.clone(), entry);
-                    cell
+                    (cell, kept)
                 }
             }
         };
@@ -1975,7 +1998,7 @@ impl DataSources {
             .get_or_try_init(|| async {
                 #[cfg(test)]
                 self.connection_builds.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                self.fresh_connection(state, ds, policy, proxy).await
+                self.fresh_connection(state, ds, policy, proxy, kept).await
             })
             .await
             .cloned()?;
@@ -1995,6 +2018,12 @@ impl DataSources {
         self.connections.lock_or_recover().get(datasource_id).and_then(|c| c.conn.get().cloned())
     }
 
+    /// As if the cached connection of a data source had reached its age.
+    #[cfg(test)]
+    pub(crate) fn age_connection(&self, datasource_id: &str) {
+        self.connections.lock_or_recover().get_mut(datasource_id).expect("cached").renew_at = Instant::now();
+    }
+
     /// A connection that is not cached, so "Test connection" never reuses an older pool.
     async fn fresh_connection(
         &self,
@@ -2002,12 +2031,15 @@ impl DataSources {
         ds: &Datasource,
         policy: Arc<TargetPolicy>,
         proxy: Option<Arc<crate::outbound::OutboundProxy>>,
+        kept: kept::Kept,
     ) -> Result<Arc<Connection>, SourceError> {
         let secrets =
             crate::secrets::load_all(&state.db, &self.keyring, &ds.id).await.map_err(|e| secrets_error(&ds.id, e))?;
+        let mark = kept::secrets_mark(&self.keyring, &secrets);
         let conn = Connection::new(ds.id.clone(), plugin_settings(&ds.settings), secrets, policy, self.own.clone())
             .with_proxy(proxy)
-            .with_pin_of(&ds.settings);
+            .with_pin_of(&ds.settings)
+            .with_kept(kept.with(mark));
         Ok(Arc::new(conn.closed_in(self.closes.clone())))
     }
 
