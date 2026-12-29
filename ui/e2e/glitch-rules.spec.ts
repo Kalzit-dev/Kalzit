@@ -109,6 +109,9 @@ const MAX_FIELD_RINGS = REPORTING ? 10_000 : 300;
  * widths and swallowed every click there.
  */
 const DIALOG_OPEN_MS = 5_000;
+
+/** What a dialog button may open: a dialog, or the kit's drawer (a sheet from below on a phone). */
+const DIALOGS = ".dialog-backdrop, .drawer";
 /** Settled: two measurements, a frame apart, find the same. At most this many tries. */
 const SETTLE_TRIES = 10;
 /**
@@ -439,7 +442,7 @@ async function openTrigger(
   const opensDialog =
     (await trigger.getAttribute("aria-haspopup")) === "dialog" &&
     (await trigger.getAttribute("aria-expanded")) === null;
-  const dialogsBefore = await page.locator(".dialog-backdrop").count();
+  const dialogsBefore = await page.locator(DIALOGS).count();
   const clicked = await trigger.click({ timeout: 3_000 }).then(
     () => true,
     () => false,
@@ -462,7 +465,7 @@ async function openTrigger(
   const shown =
     !opensDialog ||
     (await page
-      .locator(".dialog-backdrop")
+      .locator(DIALOGS)
       .nth(dialogsBefore)
       .waitFor({ state: "visible", timeout: DIALOG_OPEN_MS })
       .then(
@@ -562,7 +565,7 @@ async function openInSweep(
   const opensDialog =
     (await trigger.getAttribute("aria-haspopup")) === "dialog" &&
     (await trigger.getAttribute("aria-expanded")) === null;
-  const dialogs = page.locator(".dialog-backdrop");
+  const dialogs = page.locator(DIALOGS);
   const before = await dialogs.count();
   /** Whether it opened after the press just made. */
   const opened = async (): Promise<boolean> => {

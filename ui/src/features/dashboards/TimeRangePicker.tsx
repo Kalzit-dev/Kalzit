@@ -6,7 +6,7 @@ import { useI18n } from "../../i18n/i18n";
 import { useTimeSettings } from "../../lib/timeSettings";
 import type { RangePopover } from "./RangePopover";
 import { useRangeClipboard } from "./rangeClipboard";
-import { rangeLabel, zoneOffset } from "./rangeLabel";
+import { rangeLabel, shortRangeLabel, zoneOffset } from "./rangeLabel";
 import { rememberRange } from "./recentRanges";
 import { shiftRange, type TextRange, zoomOutRange } from "./timeRange";
 import { type TimeShortcut, useTimeShortcuts } from "./timeShortcuts";
@@ -77,6 +77,11 @@ interface TimeRangePickerProps {
    * analysis' toolbar): where the row wraps, its frame starts on the text's edge above it.
    */
   framed?: boolean;
+  /**
+   * In a phone's row (board MobileNav): without the chevron, and with a shorter text that the row
+   * shows where the whole one has no room (toolbarFold.ts).
+   */
+  phoneRow?: boolean;
 }
 
 /**
@@ -93,13 +98,15 @@ export function TimeRangePicker({
   showZone = false,
   nowDelay,
   framed = false,
+  phoneRow = false,
 }: TimeRangePickerProps) {
-  const { dateLocale, t, timeZone } = useI18n();
+  const { dateLocale, language, t, timeZone } = useI18n();
   const [open, setOpen] = useState(false);
   const Popover = usePopover(open);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const label = rangeLabel(t, dateLocale, value, timeZone);
+  const short = phoneRow ? shortRangeLabel(t, language, value, dateLocale, timeZone) : undefined;
   const zone = showZone ? zoneOffset(dateLocale, timeZone) : "";
   // The name holds what the button shows, the zone included.
   const shown = zone === "" ? label : `${label} ${zone}`;
@@ -123,14 +130,20 @@ export function TimeRangePicker({
           aria-label={accessible}
           onClick={() => setOpen((o) => !o)}
         >
-          <Icon name="clock" />
-          <span className="time-picker__label truncate" title={label}>
-            {label}
+          <span className="time-picker__clock">
+            <Icon name="clock" />
+          </span>
+          <span
+            className={`time-picker__label ${phoneRow ? "time-picker__label--fit" : "truncate"}`}
+            title={label}
+          >
+            <span className={short === undefined ? undefined : "time-picker__whole"}>{label}</span>
+            {short === undefined ? null : <span className="time-picker__short">{short}</span>}
           </span>
           {/* A space, so the text reads as the name does: "Last 6 hours GMT+2". */}
           {zone === "" ? null : " "}
           {zone === "" ? null : <span className="time-picker__zone-tag">{zone}</span>}
-          <Icon name="chevronDown" className="time-picker__chevron" />
+          {phoneRow ? null : <Icon name="chevronDown" className="time-picker__chevron" />}
         </button>
       </WithTooltip>
       {open && Popover !== null ? (
@@ -161,6 +174,31 @@ export function TimeRangePicker({
   );
 }
 
+/** Moves the range back or forward by its own length, or doubles it. */
+export interface RangeSteps {
+  back: () => void;
+  forward: () => void;
+  zoomOut: () => void;
+}
+
+/**
+ * The steps of a time range: the buttons beside the picker, their shortcuts, and on a phone the
+ * entries of the dashboard's overflow menu.
+ */
+export function useRangeSteps(value: TextRange, onChange: (range: TextRange) => void): RangeSteps {
+  const settings = useTimeSettings();
+  const apply = (next: TextRange | null) => {
+    if (next !== null) {
+      onChange(next);
+    }
+  };
+  return {
+    back: () => apply(shiftRange(value, -1, Date.now(), settings)),
+    forward: () => apply(shiftRange(value, 1, Date.now(), settings)),
+    zoomOut: () => apply(zoomOutRange(value, Date.now(), settings)),
+  };
+}
+
 interface TimeControlsProps {
   value: TextRange;
   onChange: (range: TextRange) => void;
@@ -168,8 +206,10 @@ interface TimeControlsProps {
   dashboardZone?: boolean;
   /** Listen for the time shortcuts (t and Left, Right, z, c, v). */
   shortcuts?: boolean;
-  /** Only the range button (the panel editor's bar); the shortcuts still work. */
+  /** Only the range button (the panel editor's bar, a phone); the shortcuts still work. */
   compact?: boolean;
+  /** Compact in a row of framed buttons (a phone): the button has a frame as they do. */
+  framed?: boolean;
   /** The dashboard's now delay, for the picker's preview. */
   nowDelay?: string | undefined;
 }
@@ -185,28 +225,23 @@ export function TimeControls({
   dashboardZone = false,
   shortcuts = false,
   compact = false,
+  framed = false,
   nowDelay,
 }: TimeControlsProps) {
   const { t } = useI18n();
-  const settings = useTimeSettings();
+  const steps = useRangeSteps(value, onChange);
   const clipboard = useRangeClipboard();
-
-  function apply(next: TextRange | null) {
-    if (next !== null) {
-      onChange(next);
-    }
-  }
 
   function run(shortcut: TimeShortcut) {
     switch (shortcut) {
       case "back":
-        apply(shiftRange(value, -1, Date.now(), settings));
+        steps.back();
         break;
       case "forward":
-        apply(shiftRange(value, 1, Date.now(), settings));
+        steps.forward();
         break;
       case "zoomOut":
-        apply(zoomOutRange(value, Date.now(), settings));
+        steps.zoomOut();
         break;
       case "copy":
         void clipboard.copy(value);
@@ -233,6 +268,8 @@ export function TimeControls({
         userId={userId}
         dashboardZone={dashboardZone}
         nowDelay={nowDelay}
+        framed={framed}
+        phoneRow={framed}
       />
     );
   }
@@ -249,7 +286,7 @@ export function TimeControls({
         label={t("toolbar.time.back")}
         shortcut="time.back"
         className="time-controls__step"
-        onClick={() => run("back")}
+        onClick={steps.back}
       />
       <TimeRangePicker
         value={value}
@@ -264,13 +301,13 @@ export function TimeControls({
         label={t("toolbar.time.forward")}
         shortcut="time.forward"
         className="time-controls__step"
-        onClick={() => run("forward")}
+        onClick={steps.forward}
       />
       <IconButton
         icon="zoomOut"
         label={t("toolbar.time.zoomOut")}
         shortcut="time.zoomOut"
-        onClick={() => run("zoomOut")}
+        onClick={steps.zoomOut}
       />
     </div>
   );

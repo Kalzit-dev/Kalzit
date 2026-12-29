@@ -195,6 +195,8 @@ interface PanelCardProps {
 export interface PanelViewSlots {
   heading: HTMLElement | null;
   actions: HTMLElement | null;
+  /** The panel's menu with a frame, as the controls beside it have (a phone's row). */
+  framed?: boolean | undefined;
 }
 
 /**
@@ -1126,7 +1128,12 @@ export function PanelCard({
                     )}
                   </span>
                 )}
-                <PanelMenu title={title} entries={menuEntries} buttonRef={menuButtonRef} />
+                <PanelMenu
+                  title={title}
+                  entries={menuEntries}
+                  buttonRef={menuButtonRef}
+                  framed={viewSlots.framed}
+                />
               </>,
               viewSlots.actions,
             )}

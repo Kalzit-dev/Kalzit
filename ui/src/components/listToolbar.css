@@ -88,6 +88,42 @@
     background-color: transparent;
   }
 
+  /* The filters behind one button on a phone: its word stays whole, what is beside it gives way. */
+  .filter-sheet-button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* In the sheet every control takes a line of its own, across the width. */
+  .filter-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* It takes the focus from code when the sheet opens; the sheet itself shows where one is. */
+  .filter-sheet:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
+  .filter-sheet .list-toolbar__search {
+    max-width: none;
+  }
+
+  .filter-sheet .labelled-select {
+    display: flex;
+  }
+
+  .filter-sheet .labelled-select__select {
+    flex: 1;
+  }
+
+  .filter-sheet .list-toolbar__end {
+    margin-inline-start: 0;
+  }
+
   @media (max-width: 30rem) {
     .list-toolbar__search {
       flex-basis: 100%;
