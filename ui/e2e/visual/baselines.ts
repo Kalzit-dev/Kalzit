@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
  * pull request there and a new commit in the lock here (docs/process.md, "Visual comparison").
  *
  *   node e2e/visual/baselines.ts fetch      fetch the locked commit (npm run visual does this)
+ *   node e2e/visual/baselines.ts fetch <folder>   the same into a folder, for an update to write to
  *   node e2e/visual/baselines.ts checkout   check that KALZIT_VISUAL_BASELINES is a checkout
  */
 
@@ -62,22 +63,136 @@ export function baselineRoot(): string {
 
 export const baselineDir = (): string => join(baselineRoot(), "baselines");
 
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] }).trim();
+/** How the locked commit is downloaded. */
+export interface Download {
+  lock: Lock;
+  /** The folder the commit ends up in; the run's cache by default. */
+  root: string;
+  /** The git command, with arguments of its own for a test's stand-in. */
+  git: readonly string[];
+  tries: number;
+  /** How long one git command may take, in milliseconds; the pictures usually take 11 seconds. */
+  limit: number;
+  /** The pause before the next try, in milliseconds. */
+  pause: number;
+  log: (line: string) => void;
+}
 
-/** Fetches the locked commit into the cache, unless it is there already. */
-function fetchLocked(): void {
-  const { repo, commit } = readLock();
-  const root = baselineRoot();
-  if (existsSync(join(root, ".git")) && git(root, "rev-parse", "HEAD") === commit) {
-    process.stdout.write(`visual: baselines ${commit.slice(0, 9)} from the cache\n`);
+/** git gives up by itself when less than 1,000 bytes a second arrive for 30 seconds. */
+const STALLED = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=30"];
+
+/** How long a git command that was told to end may still take before it is killed. */
+const GRACE = 5_000;
+
+const seconds = (milliseconds: number) => `${milliseconds / 1_000} s`;
+
+const wait = (milliseconds: number) =>
+  new Promise<void>((resolved) => {
+    setTimeout(resolved, milliseconds);
+  });
+
+/** Runs a git command in `cwd`; fails when it fails and when it takes longer than the limit. */
+function run({ git, limit }: Download, cwd: string, ...args: string[]): Promise<void> {
+  const [command = "git", ...first] = git;
+  return new Promise((resolved, failed) => {
+    const child = spawn(command, [...first, ...args], {
+      cwd,
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    let late = false;
+    let kill: ReturnType<typeof setTimeout> | undefined;
+    const stop = setTimeout(() => {
+      late = true;
+      child.kill("SIGTERM");
+      kill = setTimeout(() => child.kill("SIGKILL"), GRACE);
+    }, limit);
+    const ended = (problem?: string) => {
+      clearTimeout(stop);
+      clearTimeout(kill);
+      if (problem === undefined) {
+        resolved();
+      } else {
+        failed(new Error(problem));
+      }
+    };
+    child.once("error", (error) => ended(error.message));
+    child.once("exit", (code, signal) => {
+      if (late) {
+        ended(`stopped, not done after ${seconds(limit)}`);
+      } else {
+        ended(code === 0 ? undefined : `git ended with ${code ?? signal}`);
+      }
+    });
+  });
+}
+
+/** Whether `root` holds the commit. A folder in which git finds no commit does not. */
+function holds({ git, lock }: Download, root: string): boolean {
+  if (!existsSync(join(root, ".git"))) {
+    return false;
+  }
+  const [command = "git", ...first] = git;
+  const head = spawnSync(command, [...first, "rev-parse", "HEAD"], { cwd: root, encoding: "utf8" });
+  return head.status === 0 && head.stdout.trim() === lock.commit;
+}
+
+/**
+ * Downloads the locked commit, unless it is there already. A try that stalls or takes too long is
+ * stopped and the download starts again. Each try has a folder of its own, which gets the real
+ * name only when it is complete, so a half-finished one never counts as fetched.
+ */
+export async function fetchLocked(given: Partial<Download> = {}): Promise<void> {
+  const download: Download = {
+    lock: given.lock ?? readLock(),
+    root: given.root ?? baselineRoot(),
+    git: ["git"],
+    tries: 3,
+    limit: 180_000,
+    pause: 5_000,
+    log: (line) => process.stdout.write(`${line}\n`),
+    ...given,
+  };
+  const { lock, root, tries, pause, log } = download;
+  const name = `baselines ${lock.commit.slice(0, 9)}`;
+  if (holds(download, root)) {
+    log(`visual: ${name} from the cache`);
     return;
   }
-  mkdirSync(root, { recursive: true });
-  git(root, "init", "--quiet");
-  git(root, "fetch", "--quiet", "--depth", "1", repo, commit);
-  git(root, "-c", "advice.detachedHead=false", "checkout", "--quiet", "--force", "FETCH_HEAD");
-  process.stdout.write(`visual: baselines ${commit.slice(0, 9)} fetched from ${repo}\n`);
+  for (let attempt = 1; attempt <= tries; attempt += 1) {
+    const part = `${root}.part-${process.pid}-${attempt}`;
+    const started = Date.now();
+    log(`visual: downloading ${name} from ${lock.repo}, try ${attempt} of ${tries}`);
+    try {
+      mkdirSync(part, { recursive: true });
+      await run(download, part, "init", "--quiet");
+      await run(
+        download,
+        part,
+        ...STALLED,
+        ...["fetch", "--quiet", "--depth", "1", lock.repo, lock.commit],
+      );
+      await run(
+        download,
+        part,
+        ...["-c", "advice.detachedHead=false", "checkout", "--quiet", "--force", "FETCH_HEAD"],
+      );
+      rmSync(root, { recursive: true, force: true });
+      renameSync(part, root);
+      log(`visual: ${name} downloaded in ${seconds(Date.now() - started)}`);
+      return;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      log(`visual: try ${attempt} of ${tries} failed: ${reason}`);
+      rmSync(part, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+    if (attempt < tries) {
+      await wait(pause);
+    }
+  }
+  throw new Error(
+    `the pictures to compare with could not be downloaded from ${lock.repo} (${tries} tries); ` +
+      "no picture was compared",
+  );
 }
 
 function requireCheckout(): void {
@@ -96,14 +211,18 @@ function requireCheckout(): void {
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
   if (command === "fetch") {
+    const folder = process.argv[3];
     // An update writes into its checkout; only a comparison needs the locked commit.
-    if (checkout() === undefined) {
-      fetchLocked();
+    if (folder !== undefined || checkout() === undefined) {
+      fetchLocked(folder === undefined ? {} : { root: resolve(folder) }).catch((error: Error) => {
+        process.stderr.write(`visual: ${error.message}\n`);
+        process.exit(1);
+      });
     }
   } else if (command === "checkout") {
     requireCheckout();
   } else {
-    process.stderr.write("usage: node e2e/visual/baselines.ts fetch|checkout\n");
+    process.stderr.write("usage: node e2e/visual/baselines.ts fetch [folder]|checkout\n");
     process.exit(2);
   }
 }
