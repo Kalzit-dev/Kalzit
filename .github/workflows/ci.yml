@@ -1284,6 +1284,12 @@ jobs:
         with:
           path: ui/e2e/.visual-baselines
           key: visual-baselines-${{ steps.visual.outputs.commit }}
+      # On its own, so a red step says that the download failed. The script gives each of its three
+      # tries 3 minutes; the pictures usually take 11 seconds.
+      - name: Download the visual baselines
+        timeout-minutes: 12
+        working-directory: ui
+        run: node e2e/visual/baselines.ts fetch
       - name: Visual comparison
         id: compare
         run: npm run visual -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
