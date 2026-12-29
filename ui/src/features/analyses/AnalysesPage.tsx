@@ -213,10 +213,16 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
   // The owner filter: everyone, the caller, or one of the caller's teams.
   const myTeams = teams.context.teams.filter((team) => team.member);
   // The folders and the filters stand above the list (beside it on a wide screen): they show
-  // together, once each has its size; the list loads meanwhile.
+  // together, once each has its size; the list loads meanwhile. A search template's mark is a line
+  // of its row, so the list waits for it too, or the rows below would move down.
   const filterSettled = usePieceSettled(KIND_FILTER);
+  const markSettled = usePieceSettled(TEMPLATE_MARK);
   const placed =
-    teams.settled && filterSettled && !awaitsFirstAnswer(folders) && !awaitsFirstAnswer(sources);
+    teams.settled &&
+    filterSettled &&
+    markSettled &&
+    !awaitsFirstAnswer(folders) &&
+    !awaitsFirstAnswer(sources);
 
   return (
     <div className="analyses-layout">
