@@ -972,8 +972,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # One e2e-profile cache per system, which `msi` and `packages` (x64) read too. Saved
-          # only on main, here and by rust-caches.yml.
-          shared-key: e2e-profile
+          # only on main, here and by rust-caches.yml. The key does not see the profile in the
+          # root Cargo.toml: count the number up here, in the other jobs and in rust-caches.yml,
+          # gallery.yml, ui-sweep.yml and visual.yml when its settings change.
+          shared-key: e2e-profile-2
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
         working-directory: ui
@@ -1178,7 +1180,7 @@ jobs:
       - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: e2e-profile
+          shared-key: e2e-profile-2
           save-if: false
       - run: npm ci
         working-directory: ui
@@ -1291,7 +1293,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # The Windows leg of `e2e` saves it.
-          shared-key: e2e-profile
+          shared-key: e2e-profile-2
           save-if: false
       # The health check needs no web interface, so the UI is not built here.
       - run: cargo build --profile e2e --locked -p kalzit --bin kalzit
@@ -1418,7 +1420,7 @@ jobs:
         with:
           # x64 reads the cache the Linux leg of `e2e` saves; arm64 has no other job on its
           # processor, so its leg saves its own (the key carries the processor), on main only.
-          shared-key: e2e-profile
+          shared-key: e2e-profile-2
           save-if: ${{ matrix.arch == 'arm64' && github.ref == 'refs/heads/main' }}
       - run: npm ci
         working-directory: ui
