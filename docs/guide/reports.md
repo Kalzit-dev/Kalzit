@@ -143,9 +143,10 @@ the mail's text. The files themselves hold only the values.
 By default reports go to members only. Organization admins turn on
 `reports.allow_external_recipients` and may limit addresses to mail domains
 (`reports.external_domains`, for example `example.com`). External addresses also need the server's
-public address (`server.public_url`). An address that belongs to an account of the server is
-refused: add the person by their account, so the read check applies; one that becomes an account
-later is left out of the runs. Mails to outside addresses contain no link into Kalzit apart from a
+public address (`server.public_url`). Add members by their account. A member's address follows the
+rules for members at every run; when it stops being theirs, take it off the report and add it again
+if it should get the report as an outside address. A run shows how many recipients were left out, not
+who or why. Mails to outside addresses contain no link into Kalzit apart from a
 one-click unsubscribe (the link at the bottom and the unsubscribe button of mail programs). After
 unsubscribing, the address is left out of that report's runs. Unsubscribe links keep working after
 the secrets key is rotated.

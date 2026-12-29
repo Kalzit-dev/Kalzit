@@ -18,7 +18,7 @@
 use serde_json::Value;
 
 use crate::datasources::detail::Detail;
-use crate::shapes::{Field, FieldType};
+use crate::shapes::{Field, FieldType, Unread};
 
 /// Longest expression, in characters.
 pub const MAX_CHARS: usize = 2000;
@@ -1063,6 +1063,13 @@ pub enum V {
     Time(f64),
 }
 
+impl V {
+    /// The text of a value that was not read.
+    fn unread(&self) -> bool {
+        matches!(self, V::Text(s) if Unread::parse(s).is_some())
+    }
+}
+
 /// A number, or empty when it is not finite (division by zero, overflow).
 fn num(x: f64) -> V {
     if x.is_finite() { V::Num(x) } else { V::Null }
@@ -1196,6 +1203,15 @@ fn bin(op: BinOp, kind: Kind, l: &Node, r: &Node, fields: &[Field], row: usize, 
     if a == V::Null || b == V::Null {
         return V::Null;
     }
+    // A value that was not read is neither equal to another nor before or after it, and text made
+    // with it was not read either.
+    if a.unread() || b.unread() {
+        return match op {
+            BinOp::Add if a.unread() => a,
+            BinOp::Add => b,
+            _ => V::Null,
+        };
+    }
     match op {
         BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
             let ord = match (&a, &b) {
@@ -1291,7 +1307,7 @@ fn call(func: Func, unit: Option<Unit>, args: &[Node], fields: &[Field], row: us
             let mut best: Option<V> = None;
             for a in args {
                 let v = eval(a, fields, row, cal);
-                if v == V::Null {
+                if v == V::Null || v.unread() {
                     continue;
                 }
                 best = Some(match best {
@@ -1319,7 +1335,11 @@ fn call(func: Func, unit: Option<Unit>, args: &[Node], fields: &[Field], row: us
         Func::Concat => {
             let (mut out, mut units) = (String::new(), 0);
             for a in args {
-                if let Some(s) = text_of(&eval(a, fields, row, cal)) {
+                let v = eval(a, fields, row, cal);
+                if v.unread() {
+                    return v;
+                }
+                if let Some(s) = text_of(&v) {
                     units += utf16_len(&s);
                     if units > MAX_TEXT_UNITS {
                         // Stops before building anything longer.
@@ -1340,18 +1360,22 @@ fn call(func: Func, unit: Option<Unit>, args: &[Node], fields: &[Field], row: us
             V::Null => V::Null,
         },
         Func::Lower => match arg(0) {
+            v if v.unread() => v,
             V::Text(s) => capped(s.to_lowercase()),
             _ => V::Null,
         },
         Func::Upper => match arg(0) {
+            v if v.unread() => v,
             V::Text(s) => capped(s.to_uppercase()),
             _ => V::Null,
         },
         Func::Length => match arg(0) {
+            v if v.unread() => V::Null,
             V::Text(s) => V::Num(s.chars().count() as f64),
             _ => V::Null,
         },
         Func::Contains => match (arg(0), arg(1)) {
+            (a, b) if a.unread() || b.unread() => V::Null,
             (V::Text(s), V::Text(sub)) => V::Bool(s.contains(&sub)),
             _ => V::Null,
         },

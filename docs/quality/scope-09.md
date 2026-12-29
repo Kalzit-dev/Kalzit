@@ -297,7 +297,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | TP-15 | same | Many CI runs of superseded pushes | low | S | no | 0.9.0 |
 | TR-13 | same | Failed runs often lose the test's name | low | S | no | 0.9.0 |
 | TR-15 | same | GitHub outages and lost runners fail runs | low | S | no | 0.9.0 |
-| TR-16 | same | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
+| DS-31 | tests/datasources-09.md | The TigerGraph nightly failed on 8 and 18 December. Both times GitHub reported that the runner lost communication with the server, 53 minutes after the start; no test failed. The logs are gone, so whether the image starved the runner of memory is open. All 12 runs since then passed | low | S | yes | watch; at the next loss, log memory and disk during the setup |
+| TR-16 | same as TR-15 | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
 | TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 (#864) |
 | TF-13 | same | Firefox and WebKit run only the editor test | low | M | no | 0.9.0 |
 | TF-15 | same | No table of security rules and their tests | low | S | no | 0.9.0 |

@@ -521,22 +521,58 @@ async fn oracle_refuses_what_it_cannot_read_and_says_how_to_convert_it() {
         ("CAST(NULL AS BINARY_DOUBLE)", "CAST(... AS NUMBER)", ""),
         ("INTERVAL '2' DAY", "TO_CHAR(...)", "+02 00:00:00"),
         ("INTERVAL '3' MONTH", "TO_CHAR(...)", "+00-03"),
-        ("ROWID", "ROWIDTOCHAR(ROWID)", ""),
+        ("ROWID", "ROWIDTOCHAR(...)", ""),
+        ("CAST(ROWID AS UROWID)", "ROWIDTOCHAR(...)", ""),
     ] {
         let r = ask(value).await;
-        assert_eq!(r["error"]["reason"], "oracle.column_unsupported", "{value}: {r}");
+        let float = conversion.starts_with("CAST");
+        let reason = if float { "oracle.float_unsupported" } else { "oracle.column_unsupported" };
+        assert_eq!(r["error"]["reason"], reason, "{value}: {r}");
         assert_eq!(r["error"]["params"]["conversion"], conversion, "{value}: {r}");
         let r = ask(&conversion.replace("...", value)).await;
         assert_eq!(field(&r, "REST"), &json!(["da"]), "{value}: {r}");
         let found = &field(&r, "WERT")[0];
         match value {
             "CAST(NULL AS BINARY_DOUBLE)" => assert_eq!(found, &Value::Null, "{r}"),
-            "ROWID" => assert_eq!(found.as_str().map(str::len), Some(18), "{r}"),
+            "ROWID" | "CAST(ROWID AS UROWID)" => assert_eq!(found.as_str().map(str::len), Some(18), "{r}"),
             _ => assert_eq!(found, expected, "{value}: {r}"),
         }
     }
+    // Many rows, which the driver reads before it hands over the columns.
+    for columns in ["ROWID AS wert, 'da' AS rest", "LEVEL AS n, ROWID AS wert, 'Text ' || LEVEL AS rest", "ROWID"] {
+        let sql = format!("SELECT {columns} FROM dual CONNECT BY LEVEL <= 2000");
+        let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+        assert_eq!(r["error"]["reason"], "oracle.column_unsupported", "{columns}: {r}");
+        assert_eq!(r["error"]["params"]["type"], "ROWID", "{columns}: {r}");
+    }
+    // A NUMBER does not hold these: a statement error (see above), and as text they are read.
+    for value in ["BINARY_DOUBLE_INFINITY", "BINARY_DOUBLE_NAN", "TO_BINARY_DOUBLE('1e300')"] {
+        let r = ask(&format!("CAST({value} AS NUMBER)")).await;
+        let reason = r["error"]["reason"].as_str().unwrap_or("");
+        assert!(["oracle.error", "oracle.statement_failed"].contains(&reason), "{value}: {r}");
+        let r = ask(&format!("TO_CHAR({value})")).await;
+        assert!(field(&r, "WERT")[0].as_str().is_some_and(|text| !text.is_empty()), "{value}: {r}");
+    }
     let r = t.recent(&id, json!({ "sql": "SELECT TRUE AS ja, FALSE AS nein FROM dual" }), json!({})).await;
     assert_eq!((field(&r, "JA"), field(&r, "NEIN")), (&json!([true]), &json!([false])), "{r}");
+    t.finish().await;
+}
+
+/// The bytes 00 FF 10 have the same length whether they come as RAW or as BLOB, and neither they nor
+/// a CLOB are empty like the NULL beside them.
+#[tokio::test]
+async fn oracle_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_ORACLE_URL") else { return };
+    let (host, port, user, password, service) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "serviceName": service, "user": user });
+    let id = t.create("oracle", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let sql = "SELECT HEXTORAW('00FF10') AS roh, TO_BLOB(HEXTORAW('00FF10')) AS b, TO_CLOB('Text') AS c, \
+               CAST(NULL AS RAW(3)) AS leer, 'da' AS rest FROM dual";
+    let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+    let cells = ["ROH", "B", "C", "LEER", "REST"].map(|name| field(&r, name)[0].clone());
+    let binary = json!("(binary, 3 B)");
+    assert_eq!(cells, [binary.clone(), binary, json!("(not read: CLOB)"), Value::Null, json!("da")], "{r}");
     t.finish().await;
 }
 
@@ -635,5 +671,18 @@ async fn clickhouse_native_reads_with_parameters_and_refuses_writes() {
     assert_eq!(schema["kind"], "tables", "{schema}");
     assert!(schema["tables"].as_array().unwrap().iter().any(|t| t["name"] == "kalzit_native"), "{schema}");
     admin.execute("DROP TABLE IF EXISTS kalzit_native").await.unwrap();
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn clickhouse_native_marks_binary_values() {
+    let Some(url) = env("KALZIT_TEST_CLICKHOUSE_NATIVE_URL") else { return };
+    let (host, port, user, password, database) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    let id = t.create("clickhouse_native", settings, json!({ "password": password.unwrap_or_default() })).await;
+    let sql = "SELECT unhex('00FF10') AS b, CAST(NULL AS Nullable(String)) AS leer";
+    let r = t.recent(&id, json!({ "sql": sql }), json!({})).await;
+    assert_eq!((field(&r, "b"), field(&r, "leer")), (&json!(["(binary, 3 B)"]), &json!([null])), "{r}");
     t.finish().await;
 }

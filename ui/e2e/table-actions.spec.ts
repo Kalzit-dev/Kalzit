@@ -231,6 +231,59 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       });
     }
 
+    for (const touch of [false, true]) {
+      test.describe(touch ? "by touch" : "with a mouse", () => {
+        test.use({ hasTouch: touch, isMobile: touch });
+
+        // Beside the sidebar a tablet's list is narrower than a phone's: cards, not columns.
+        test("saved analyses: whole words and Open or the name from 700 to 1100 px", async ({
+          page,
+        }) => {
+          const one = SWEEP_PAGES.find((each) => each.name === "saved analyses");
+          if (one === undefined) throw new Error("no sweep page saved analyses");
+          const { world, extras } = readRouteSeed();
+          await page.setViewportSize({ width: 1100, height: 900 });
+          await signInAs(page, language);
+          await one.prepare?.(page, world);
+          await page.goto(one.path(world, extras));
+          await one.ready(page, world, language);
+          const row = page.locator(".analysis-table tbody tr").first();
+          await expect(row).toBeVisible();
+          const found: string[] = [];
+          const looks = new Set<string>();
+          for (const sidebar of ["expanded", "collapsed"]) {
+            for (let width = 1100; width >= 700; width -= 25) {
+              await page.setViewportSize({ width, height: 900 });
+              await page.evaluate(
+                () =>
+                  new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))),
+              );
+              const at = `${width} px, sidebar ${sidebar}`;
+              found.push(...(await brokenWords(page)).map((word) => `${at}: ${word}`));
+              const look = await row.evaluate((element) => {
+                const table = element.closest("table") as HTMLElement;
+                const place = table.parentElement as HTMLElement;
+                const cards = getComputedStyle(element).display === "grid";
+                const open = element.querySelector(".analysis-table__open") as HTMLElement;
+                return {
+                  cards,
+                  open: open.getClientRects().length > 0,
+                  past: table.getBoundingClientRect().right - place.getBoundingClientRect().right,
+                };
+              });
+              if (look.past > 1) found.push(`${at}: ${Math.round(look.past)} px too wide`);
+              if (look.cards && !look.open) found.push(`${at}: a card without Open`);
+              looks.add(`${look.cards ? "cards" : "columns"}${look.open ? "" : " without Open"}`);
+            }
+            await page.setViewportSize({ width: 1100, height: 900 });
+            await page.keyboard.press("ControlOrMeta+B");
+          }
+          expect(found).toEqual([]);
+          expect([...looks].sort()).toEqual(["cards", "columns", "columns without Open"]);
+        });
+      });
+    }
+
     for (const one of SAID) {
       test(`${one.name}: nothing vanishes with its column`, async ({ page }) => {
         await page.setViewportSize({ width: WIDTHS[0], height: 900 });

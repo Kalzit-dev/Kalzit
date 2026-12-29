@@ -20,7 +20,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell, unread_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -346,7 +346,7 @@ impl DataSourcePlugin for MySql {
         if binary_notice {
             frame.notice(
                 NoticeSeverity::Warning,
-                Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+                Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
             );
         }
         for ((name, type_name), d) in names.iter().zip(&type_names).zip(&decoders) {
@@ -443,10 +443,10 @@ impl Decoder {
             Self::Decimal => row.try_get_unchecked::<String, _>(i).map(|s| decimal_text(&s)),
             Self::Text => row.try_get_unchecked::<String, _>(i).map(|s| json!(s)),
             Self::Binary => {
-                let text = row.try_get_unchecked::<Vec<u8>, _>(i).ok().and_then(|b| String::from_utf8(b).ok());
-                return match text {
-                    Some(t) => (json!(t), false),
-                    None => (Value::Null, true),
+                return match row.try_get_unchecked::<Vec<u8>, _>(i).map(String::from_utf8) {
+                    Ok(Ok(t)) => (json!(t), false),
+                    Ok(Err(e)) => (binary_cell(e.as_bytes().len() as u64), true),
+                    Err(_) => (Value::Null, true),
                 };
             }
             Self::DateTime => row.try_get::<chrono::NaiveDateTime, _>(i).map(|t| json!(super::naive_to_ms(t))),
@@ -462,7 +462,7 @@ impl Decoder {
                 row.try_get::<chrono::NaiveTime, _>(i).map(|t| json!(t.to_string()))
             }),
             Self::Json => row.try_get::<Value, _>(i),
-            Self::Unsupported => return (Value::Null, false),
+            Self::Unsupported => return (unread_cell(row.column(i).type_info().name()), false),
         };
         (v.unwrap_or(Value::Null), false)
     }

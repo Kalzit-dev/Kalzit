@@ -271,7 +271,7 @@
   "reports.previewPage.asCsv": "as CSV",
   "reports.runsPage.secondAttempt": "Kalzit tried again after 5 minutes and then stopped.",
   "reports.runsPage.nothingSent": "Nothing went to the recipients; the person who owns the report got a mail about the failure.",
-  "reports.runsPage.skipped": "{count} recipients skipped: they could not read the dashboard or are no longer in the organization.",
+  "reports.runsPage.skipped": "{count} recipients did not get this report.",
   "reports.runsPage.pdfOnly": "{count} recipients got the PDF only: without the right data:export or outside the organization.",
   "reports.runsPage.allSent": "Sent to everyone ({count}).",
   "reports.runsPage.sumSent": "{count} sent",

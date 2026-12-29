@@ -238,11 +238,14 @@ datasources_sql_kv() {
     KALZIT_TEST_CLICKHOUSE_NATIVE_URL=clickhouse://kalzit:kalzit-ci-clickhouse@127.0.0.1:9000/kalzit
   cargo test --locked --test datasources_sql_kv -- --nocapture
   cargo test --locked --lib -- datasources::oracle datasources::clickhouse_native --nocapture
+  .github/scripts/contract-real.sh sql-kv
 }
 
 MORE_CONTAINERS=(kalzit-ci-more-arangodb kalzit-ci-more-gremlin kalzit-ci-more-couchbase)
 
 # ArangoDB, Gremlin Server and Couchbase (ci.yml, job `datasources-more`).
+# The contract cases of that job (`contract-real.sh more`) and the servers only they need do not run
+# here, only on GitHub.
 datasources_more() {
   cargo build --locked --tests
   services_lock

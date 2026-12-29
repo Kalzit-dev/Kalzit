@@ -37,7 +37,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell, unread_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -117,8 +117,8 @@ fn statement_failed() -> SourceError {
     SourceError::failed(
         "oracle.statement_failed",
         "Oracle refused the statement and closed the session without saying why: often a table or view \
-         that does not exist, a change in a read-only transaction, missing privileges, or a table changed \
-         a moment ago",
+         that does not exist, a change in a read-only transaction, missing privileges, a table changed a \
+         moment ago, or a conversion of a value the type cannot hold",
     )
 }
 
@@ -305,7 +305,8 @@ fn conversion(t: OracleType) -> Option<(&'static str, &'static str)> {
         OracleType::BinaryFloat => ("BINARY_FLOAT", "CAST(... AS NUMBER)"),
         OracleType::BinaryDouble => ("BINARY_DOUBLE", "CAST(... AS NUMBER)"),
         OracleType::IntervalYm | OracleType::IntervalDs => ("INTERVAL", "TO_CHAR(...)"),
-        OracleType::Rowid | OracleType::Urowid => ("ROWID", "ROWIDTOCHAR(ROWID)"),
+        OracleType::Rowid => ("ROWID", "ROWIDTOCHAR(...)"),
+        OracleType::Urowid => ("UROWID", "ROWIDTOCHAR(...)"),
         _ => return None,
     })
 }
@@ -315,9 +316,17 @@ fn conversion(t: OracleType) -> Option<(&'static str, &'static str)> {
 fn check_columns(columns: &[ColumnInfo]) -> Result<(), SourceError> {
     for c in columns {
         if let Some((type_name, conversion)) = conversion(c.oracle_type) {
-            let message =
+            let mut message =
                 format!("{} has the type {type_name}, which Kalzit cannot read; use {conversion} in the query", c.name);
-            return Err(SourceError::failed("oracle.column_unsupported", message)
+            // A NUMBER holds no Infinity and no NaN, and its range is smaller than a double's.
+            let float = matches!(c.oracle_type, OracleType::BinaryFloat | OracleType::BinaryDouble);
+            let reason = if float {
+                message.push_str(", or TO_CHAR(...) where it holds values NUMBER cannot (Infinity, NaN)");
+                "oracle.float_unsupported"
+            } else {
+                "oracle.column_unsupported"
+            };
+            return Err(SourceError::failed(reason, message)
                 .with("column", &c.name)
                 .with("type", type_name)
                 .with("conversion", conversion));
@@ -390,25 +399,33 @@ fn convert(value: &OraValue, field_type: FieldType, notes: &mut Notes) -> Value 
             Ok(t) if field_type == FieldType::String => json!(t),
             _ => {
                 notes.binary = true;
-                Value::Null
+                binary_cell(b.len() as u64)
             }
         },
         OraValue::Lob(LobValue::Inline(bytes)) => match std::str::from_utf8(bytes) {
             Ok(t) => json!(t),
             Err(_) => {
                 notes.binary = true;
-                Value::Null
+                binary_cell(bytes.len() as u64)
             }
         },
         OraValue::Lob(LobValue::Empty) => json!(""),
         OraValue::Lob(LobValue::Null) => Value::Null,
-        OraValue::Lob(LobValue::Locator(_)) => {
+        OraValue::Lob(LobValue::Locator(at)) => {
             notes.lob_skipped = true;
-            Value::Null
+            match at.oracle_type() {
+                OracleType::Blob => binary_cell(at.size()),
+                OracleType::Bfile => unread_cell("BFILE"),
+                _ => unread_cell("CLOB"),
+            }
         }
         OraValue::Vector(_) | OraValue::Cursor(_) | OraValue::Collection(_) => {
             notes.unsupported = true;
-            Value::Null
+            unread_cell(match value {
+                OraValue::Vector(_) => "VECTOR",
+                OraValue::Cursor(_) => "CURSOR",
+                _ => "OBJECT",
+            })
         }
     }
 }
@@ -613,6 +630,8 @@ impl DataSourcePlugin for Oracle {
                 // Oracle refused the statement: end the transaction and keep the session.
                 if !lease.broken && lease.conn.rollback().await.is_ok() {
                     lease.release();
+                } else {
+                    drop(lease);
                 }
                 return Err(e);
             }
@@ -633,7 +652,7 @@ impl DataSourcePlugin for Oracle {
         if notes.binary {
             frame.notice(
                 NoticeSeverity::Warning,
-                Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+                Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
             );
         }
         if notes.lob_skipped {
@@ -641,7 +660,7 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.lob_skipped",
-                    "large CLOB and BLOB values are shown empty; read a part of them in the query, such as \
+                    "large CLOB and BLOB values are not shown; read a part of them in the query, such as \
                      TO_CHAR(SUBSTR(col, 1, 4000))",
                 ),
             );
@@ -651,7 +670,7 @@ impl DataSourcePlugin for Oracle {
                 NoticeSeverity::Info,
                 Detail::new(
                     "oracle.type_unsupported",
-                    "values of object, cursor and vector types are shown empty; convert them in the query",
+                    "values of object, cursor and vector types are not shown; convert them in the query",
                 ),
             );
         }
@@ -793,11 +812,13 @@ mod tests {
             (OracleType::BinaryDouble, "CAST(... AS NUMBER)"),
             (OracleType::IntervalYm, "TO_CHAR(...)"),
             (OracleType::IntervalDs, "TO_CHAR(...)"),
-            (OracleType::Rowid, "ROWIDTOCHAR(ROWID)"),
-            (OracleType::Urowid, "ROWIDTOCHAR(ROWID)"),
+            (OracleType::Rowid, "ROWIDTOCHAR(...)"),
+            (OracleType::Urowid, "ROWIDTOCHAR(...)"),
         ] {
             let detail = check_columns(&[read.clone(), column(refused, 0, 0)]).unwrap_err().detail();
-            assert_eq!(detail.reason, "oracle.column_unsupported", "{refused:?}");
+            let float = conversion.starts_with("CAST");
+            assert_eq!(detail.reason == "oracle.float_unsupported", float, "{refused:?}");
+            assert!(["oracle.column_unsupported", "oracle.float_unsupported"].contains(&detail.reason), "{refused:?}");
             assert_eq!(detail.params["conversion"], conversion, "{refused:?}");
         }
         // A BOOLEAN comes as its bytes.
@@ -829,7 +850,7 @@ mod tests {
         let ts =
             OraValue::Timestamp(oracle_rs::types::OracleTimestamp::with_timezone(2027, 1, 15, 10, 0, 0, 500_000, 2, 0));
         assert_eq!(convert(&ts, FieldType::Time, &mut n), json!(1_800_000_000_500_i64));
-        assert_eq!(convert(&OraValue::Bytes(vec![0xff]), FieldType::String, &mut n), Value::Null);
+        assert_eq!(convert(&OraValue::Bytes(vec![0xff]), FieldType::String, &mut n), binary_cell(1));
         assert!(n.binary);
     }
 

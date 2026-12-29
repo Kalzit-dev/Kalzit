@@ -13,12 +13,15 @@
 //! the server's address from the environment and fail without it. `real-cases.txt` names every one
 //! that has to run; `.github/scripts/contract-real.sh` runs them and fails when one is missing.
 
+mod arangodb;
 mod cases;
 mod clickhouse;
 mod clickhouse_native;
+mod couchbase;
 mod elasticsearch;
 mod file;
 mod graphite;
+mod gremlin;
 mod http_json;
 mod influxdb;
 mod loki;
@@ -32,8 +35,11 @@ mod prometheus;
 mod redis;
 mod sqlite;
 mod traces;
+mod zabbix;
 
-use reqwest::Url;
+use base64::Engine as _;
+use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderValue};
+use reqwest::{Method, StatusCode, Url};
 use serde_json::{Value, json};
 
 use super::api_tests::T;
@@ -197,22 +203,19 @@ adapters! {
     oracle: oracle::Oracle, real oracle "KALZIT_TEST_ORACLE_URL";
     clickhouse_native: clickhouse_native::ClickHouseNative,
         real clickhouse_native "KALZIT_TEST_CLICKHOUSE_NATIVE_URL";
+    arangodb: arangodb::ArangoDb, real arangodb "KALZIT_TEST_ARANGODB_URL";
+    couchbase: couchbase::Couchbase, real couchbase "KALZIT_TEST_COUCHBASE_URL";
+    gremlin: gremlin::Gremlin,
+        real gremlin "KALZIT_TEST_GREMLIN_URL",
+        real gremlin_login "KALZIT_TEST_GREMLIN_LOGIN_URL";
+    zabbix: zabbix::Zabbix, real zabbix "KALZIT_TEST_ZABBIX_URL";
 }
 
 /// Built-in kinds whose adapter is still to be written, with the step of the plan that brings it
 /// (docs/quality/tests/datasources-09.md, "Plan"). A kind leaves the list when its adapter comes; one
 /// that is not in `BEFORE_THE_SUITE` cannot join it.
-const WAITING: [(&str, &str); 9] = [
-    ("bigquery", "P8"),
-    ("snowflake", "P8"),
-    ("databricks", "P8"),
-    ("tigergraph", "P7"),
-    ("arangodb", "P7"),
-    ("gremlin", "P7"),
-    ("couchbase", "P7"),
-    ("jira", "P8"),
-    ("zabbix", "P8"),
-];
+const WAITING: [(&str, &str); 5] =
+    [("bigquery", "P8"), ("snowflake", "P8"), ("databricks", "P8"), ("tigergraph", "P7"), ("jira", "P8")];
 
 /// The kinds that had no adapter when the suite came. Only they may wait for one; every kind added
 /// since brings its own. This list never changes.
@@ -279,6 +282,33 @@ fn real_server(name: &str) -> Url {
     Url::parse(&url).unwrap_or_else(|e| panic!("{name} is no URL: {e}"))
 }
 
+/// A login as HTTP Basic sends it.
+fn encoded_login(user: &str, password: &str) -> String {
+    base64::engine::general_purpose::STANDARD.encode(format!("{user}:{password}"))
+}
+
+/// The address of a server without the login that stands in it.
+fn without_login(server: &Url) -> String {
+    let mut url = server.clone();
+    url.set_username("").unwrap();
+    url.set_password(None).unwrap();
+    url.to_string()
+}
+
+/// Sends `body` to `path` of a server with a JSON API, with the login in its address.
+async fn as_admin(server: &Url, method: Method, path: &str, body: &Value) -> (StatusCode, Value) {
+    let url = Url::parse(&without_login(server)).unwrap().join(path).unwrap();
+    let login = format!("Basic {}", encoded_login(server.username(), server.password().unwrap_or("")));
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, login.parse().unwrap());
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    let body = (!body.is_null()).then(|| body.to_string().into_bytes());
+    let answer = http().send_with_body(method, url, headers, body).await.unwrap();
+    let status = answer.status();
+    let text = answer.text().await.unwrap();
+    (status, serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path}: {status}: {e}: {text}")))
+}
+
 /// A running server or a set of files, with known content.
 #[async_trait::async_trait(?Send)]
 trait Endpoint: Send + Sync {
@@ -287,6 +317,11 @@ trait Endpoint: Send + Sync {
 
     /// What "Test connection" answers: the reason and its parameters.
     fn connected(&self) -> (&'static str, Vec<(&'static str, Param)>);
+
+    /// The notice of a table that the row limit cut.
+    fn cut_code(&self) -> &'static str {
+        "frame.row_limit"
+    }
 
     /// A source with a login the server refuses; only for kinds that sign in.
     fn wrong_login(&self) -> Option<WrongLogin> {
@@ -373,6 +408,8 @@ enum Known {
         metric: &'static str,
         label: &'static str,
     },
+    /// All the metrics the login may read, sorted.
+    MetricNames(Vec<String>),
     /// A key with its type among the server's own.
     Key {
         name: String,

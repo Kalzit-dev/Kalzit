@@ -836,6 +836,46 @@ async fn a_slow_reader_holds_no_server_slot_and_a_vanished_client_stops_it() {
     assert_eq!(t.post("/export", tiny(&ds), &t.owner).await.status, StatusCode::OK);
 }
 
+/// The next export may start as soon as the file ended or the client broke off, without waiting for
+/// the task that sent it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_next_export_may_start_at_once() {
+    let t = T::new().await;
+    let ds = t.sqlite_source("gross", BIG).await;
+    let busy = || !t.state.export_users.lock().unwrap().is_empty();
+    // Enough events for an audit file of more chunks than wait in the channel.
+    let long = "x".repeat(4096);
+    let mut tx = crate::db::begin(&t.state.db).await.unwrap();
+    for i in 0..1500 {
+        sqlx::query(
+            "INSERT INTO audit_events (id, org_id, action, summary, created_at) VALUES ($1, $2, 'test.long', $3, 1)",
+        )
+        .bind(format!("long-{i}"))
+        .bind(&t.org)
+        .bind(json!({ "text": long }).to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    }
+    crate::db::commit(tx).await.unwrap();
+    let audit = json!({ "format": "json", "action": "test.none" });
+    let long_audit = json!({ "format": "json", "action": "test.long" });
+    for (path, whole, broken) in [("/export", tiny(&ds), big(&ds, "csv")), ("/audit/export", audit, long_audit)] {
+        for _ in 0..100 {
+            let r = t.post(path, whole.clone(), &t.owner).await;
+            assert_eq!(r.status, StatusCode::OK, "{path}: {}", r.text());
+            assert!(!busy(), "{path}: the slot is held after the end of the file");
+        }
+        let r = t.raw(path, broken, &t.owner).await;
+        assert_eq!(r.status(), StatusCode::OK, "{path}");
+        let mut body = r.into_body();
+        body.frame().await.unwrap().unwrap();
+        assert!(busy(), "{path}: the file is still being sent");
+        drop(body);
+        assert!(!busy(), "{path}: the slot is held after the client broke off");
+    }
+}
+
 /// A client that takes nothing for the stall time, or whose download passes the total time, loses
 /// its export with the reason named.
 #[tokio::test]
