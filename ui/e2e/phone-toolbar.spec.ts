@@ -403,7 +403,9 @@ for (const { name, ...size } of SMALL_WINDOWS) {
         await expectPhoneClean(page, size.width);
         await page.keyboard.press("Escape");
         await expect(sheet).toHaveCount(0);
+        // Two changes make the bar's text longer than the window: it shortens, the buttons stay.
         await expectSaveReachable(page, language);
+        await expectPhoneClean(page, size.width);
 
         // Discard puts the range and the value back and leaves nothing to save.
         await page
