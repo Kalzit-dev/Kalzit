@@ -857,6 +857,16 @@ export async function signIn(
   await expect(page.getByRole("button", { name: t("userMenu.label", {}, language) })).toBeVisible();
 }
 
+/**
+ * Signs in without a page, for tests that go straight to an address. After `signIn` the start page
+ * is still loading, and leaving it cuts its requests off, which WebKit reports as errors of the
+ * page ("... due to access control checks").
+ */
+export async function signInByRequest(page: Page, email: string, password: string): Promise<void> {
+  const answer = await page.request.post("/api/auth/login", { data: { email, password } });
+  expect(answer.status(), "sign in").toBe(200);
+}
+
 /** Signs in as the owner, or as the owner's German twin for German runs. */
 export function signInOwner(page: Page, language: "de" | "en" = "en"): Promise<void> {
   return language === "de"
