@@ -256,7 +256,8 @@ backend.
    the SQLite file until you are sure; changes made after the copy are only in PostgreSQL.
 
 Stored secrets (data source passwords, provider keys, two-factor keys) are copied encrypted, as
-they are. The copy first checks that this machine's secrets key reads them and refuses otherwise;
+they are. The copy first checks that this machine's secrets key reads them and refuses otherwise
+(only the link of an open invitation is left out instead, and the copy says how many);
 the server on PostgreSQL needs the same key. A key file in the data folder keeps working for a
 server with that data folder; more servers need the key from `KALZIT_SECRETS_KEY` or a systemd
 credential ("What every server needs").

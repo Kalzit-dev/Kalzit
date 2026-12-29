@@ -213,7 +213,8 @@ async fn list(
     });
     let matched = rows.len() as i64;
     let items: Vec<AdminOrg> = rows.into_iter().skip(offset as usize).take(limit as usize).collect();
-    let next_cursor = (offset + limit < matched).then(|| encode_cursor(&(offset + limit)));
+    let next = offset.saturating_add(limit);
+    let next_cursor = (next < matched).then(|| encode_cursor(&next));
     Ok(Json(OrgPage { page: Page { items, next_cursor }, total, in_trash, matched }))
 }
 

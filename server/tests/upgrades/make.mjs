@@ -7,11 +7,13 @@
  * starts again on the finished database and answers as every person. Only what needs a second
  * system (an identity provider, a plugin, a mail server) goes into its tables directly (rows.mjs),
  * before that second start. With `--postgres` the release then copies its database into PostgreSQL
- * (`kalzit db copy`), and must hold the same rows and give the same answers there.
+ * (`kalzit db copy`), and must hold the same rows and give the same answers there. With `--back`
+ * the release before starts on the finished databases and must answer the same: an update can then
+ * go back to it without restoring a backup.
  *
  * All data is made up. The secrets key is 32 bytes of the value 7 and protects nothing.
  *
- *   node make.mjs --binary FILE --version X.Y.Z --out DIR [--postgres URL]
+ *   node make.mjs --binary FILE --version X.Y.Z --out DIR [--postgres URL] [--back FILE]
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -30,6 +32,7 @@ const { values: options } = parseArgs({
     version: { type: "string" },
     out: { type: "string" },
     postgres: { type: "string" },
+    back: { type: "string" },
   },
 });
 for (const name of ["binary", "version", "out"]) {
@@ -83,9 +86,9 @@ async function installation(work, name, url) {
 const SETUP_CODE = "upgrade-state-0123456789";
 
 /** Runs `work` while the release serves `at`; it is stopped the way a service is. */
-async function serving(at, work) {
+async function serving(at, work, binary = BINARY) {
   const log = [];
-  const child = spawn(BINARY, ["--config", at.config], {
+  const child = spawn(binary, ["--config", at.config], {
     env: { ...process.env, KALZIT_SETUP_TOKEN: SETUP_CODE },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -814,6 +817,30 @@ function comparePostgres(url, lines) {
   }
 }
 
+// --- The release before, on the same databases ---
+
+/** Where `now` does not hold what `before` says; what only `now` has is new, not lost. */
+function lost(at, before, now) {
+  if (before === null || typeof before !== "object" || now === null || typeof now !== "object") {
+    return isDeepStrictEqual(before, now) ? [] : [`${at}: ${JSON.stringify(now)}, before ${JSON.stringify(before)}`];
+  }
+  if (Array.isArray(before) && before.length !== now.length) {
+    return [`${at}: ${now.length} entries, before ${before.length}`];
+  }
+  const fields = Object.keys(before).filter((name) => !MOVES.has(name));
+  return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name]));
+}
+
+async function goBack(at, made, answered) {
+  const before = await serving(at, () => answers(at, made), resolve(options.back));
+  for (const [i, answer] of before.entries()) {
+    // Each start and sign-in adds to the audit log.
+    if (answer.path.includes("/audit")) continue;
+    problems.push(...lost(`the release before, ${answer.path} as ${answer.as}`, answer, answered[i]));
+  }
+  console.log(`the release before gave ${before.length} answers`);
+}
+
 // --- All of it ---
 
 const work = mkdtempSync(join(tmpdir(), "kalzit-upgrade-state-"));
@@ -859,7 +886,11 @@ try {
         problems.push(`${answer.path} as ${answer.as} differs on PostgreSQL:\n${steady([answer])}\n${steady([there[i]])}`);
       }
     }
+    if (options.back !== undefined) await goBack(pg, made, there);
   }
+
+  // Last: the release before adds sessions and views to the database the copy above is made from.
+  if (options.back !== undefined) await goBack(at, made, answered);
 
   const out = join(resolve(options.out), VERSION);
   mkdirSync(out, { recursive: true });

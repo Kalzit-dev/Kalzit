@@ -50,6 +50,21 @@ Without the workflow, on Linux x64 with Node 24, `gh`, `psql` and a PostgreSQL s
     UPGRADE_POSTGRES=postgres://user:password@localhost:5432 \
       server/tests/upgrades/make.sh server/tests/upgrades/states 0.9.0
 
+## Going back to the release before
+
+An update may go back to the release before without restoring a backup only while both have the same
+migrations: a release refuses a database with one it does not know. A migration that leaves no way
+back is agreed on before it is written and named in the release notes.
+`an_update_can_go_back_to_the_release_before` (`upgrades.rs`) fails until it is listed in
+`WITHOUT_A_WAY_BACK`.
+
+`make.mjs --binary NEW --version X.Y.Z --out DIR --postgres URL --back OLD` proves the rest with the
+programs themselves: the new one fills the databases, then the old one starts on them and must give
+the same answers. It is part of every release (`docs/process.md`), on Linux x64 with Node 24, `psql`
+and an empty PostgreSQL database.
+
+## Adding a table
+
 `make.mjs` fails when a table has no row. So a pull request that adds a table also adds its record,
 or the unit test `every_table_has_a_record_for_the_next_upgrade_state` fails:
 

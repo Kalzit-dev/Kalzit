@@ -309,9 +309,19 @@
   }
 
   /* A card narrower than all columns at their full width (a 1024 px window beside the
-     navigation): the path gets shorter and the date and time may stand on two lines, so the
-     name keeps the room and the row's action stays in view. */
+     navigation): the path gets shorter, the date and time and the state may stand on two lines
+     and the cells stand closer, so the name keeps the room, the state is not cut and the row's
+     action stays in view. */
   @container (max-width: 60rem) {
+    .admin-table.prov-resources th,
+    .admin-table.prov-resources td {
+      padding-inline: var(--space-2);
+    }
+
+    .prov-resources .prov-state {
+      white-space: normal;
+    }
+
     .prov-resources .prov-path {
       max-width: var(--size-card-min);
     }
