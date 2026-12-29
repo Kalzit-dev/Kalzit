@@ -902,6 +902,12 @@ function lost(at, before, now) {
   return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name]));
 }
 
+/** What a query of a table came to: rows, none, or the reason of its error. */
+function outcome({ error, frame }) {
+  if (error !== undefined) return error.reason ?? error.code;
+  return frame?.fields?.[0]?.values?.length > 0 ? "rows" : "no rows";
+}
+
 /**
  * The running program `version` answers every record of forms.mjs as it was sent, with `save` also
  * after taking it again, and runs its queries. A query it does not know yet is refused as unknown.
@@ -928,13 +934,14 @@ async function checkForms(at, made, version, save) {
       if (status >= 300) problems.push(`${version} does not take the ${form.name} again: HTTP ${status} ${text}`);
       await read("saved again");
     }
-    for (const { panel, since: from } of form.runs ?? []) {
+    for (const { panel, since: from, unreachable } of form.runs ?? []) {
       const { status, json, text } = await owner.send("POST", `${path}/panels/${panel}/query`, { timeRange: lastHour() });
       if (status !== 200) problems.push(`${version}, ${form.name}, query of ${panel}: HTTP ${status} ${text}`);
-      const reasons = Object.values(json?.results ?? {}).map((result) => result.error?.reason);
-      const refused = reasons.includes("query.invalid_form");
-      if (refused === (from === undefined || since(from, version))) {
-        problems.push(`${version}, ${form.name}, query of ${panel}: ${refused ? "refused" : "not refused"} (${reasons})`);
+      const got = Object.values(json?.results ?? {}).map(outcome);
+      const known = from === undefined || since(from, version);
+      const expected = !known ? "query.invalid_form" : unreachable ? "source.connect_refused" : "rows";
+      if (got.length === 0 || got.some((one) => one !== expected)) {
+        problems.push(`${version}, ${form.name}, query of ${panel}: ${got.join(", ") || "nothing"}, not ${expected}`);
       }
     }
   }

@@ -44,9 +44,10 @@ const steps = [
 /**
  * `path` below the organization takes the `body`, and `path/{id}` answers it; `hidden` names what
  * no answer shows. `change` is the request that saves it again, by default the body and the version.
- * `runs` names panels whose stored query must run, `since` there the first version that knows the
- * query: the known exceptions, which an older release must refuse with `query.invalid_form`. An
- * entry here needs the line on it in docs/operations/updates.md, "Returning to an earlier version".
+ * `runs` names panels whose stored query must answer rows; with `unreachable` its source is not there,
+ * and the error must say that. `since` is the first version that knows the query: the known exceptions,
+ * which an older release must refuse with `query.invalid_form`. Such an entry needs the line on it in
+ * docs/operations/updates.md, "Returning to an earlier version".
  */
 export const FORMS = [
   {
@@ -248,7 +249,12 @@ export const FORMS = [
       };
     },
     // Raw values, hourly values and their minimum or maximum are a choice from 0.9.0 on.
-    runs: [{ panel: "p1" }, { panel: "p2" }, { panel: "p3", since: "0.9.0" }, { panel: "p4", since: "0.9.0" }],
+    runs: [
+      { panel: "p1", unreachable: true },
+      { panel: "p2", unreachable: true },
+      { panel: "p3", unreachable: true, since: "0.9.0" },
+      { panel: "p4", unreachable: true, since: "0.9.0" },
+    ],
   },
   {
     name: "mail contact point",

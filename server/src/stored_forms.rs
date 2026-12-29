@@ -21,6 +21,13 @@ struct New {
 }
 
 const NEW: &[New] = &[
+    New {
+        form: "alerting/eval/mod.rs EvalError::Unread",
+        since: "0.9.0",
+        before: "leaves out the last error and the error in the history, the state stays; gives up a waiting message \
+                 with it as failed, for a group with its other alerts",
+    },
+    New { form: "alerting/eval/mod.rs EvalError::Unread.field", since: "0.9.0", before: "as `EvalError::Unread`" },
     New { form: "ai/tool_error.rs ToolError", since: "0.9.0", before: "reads it: it is written as its `ErrorBody`" },
     New {
         form: "datasources/zabbix.rs ZabbixQuery.values",
@@ -377,13 +384,17 @@ fn list<'a>(lines: impl IntoIterator<Item = &'a String>) -> String {
     lines.into_iter().map(|line| format!("\n{line}")).collect()
 }
 
+/// The lines of `stored-forms.txt`.
+fn known_forms() -> BTreeSet<String> {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/upgrades/stored-forms.txt");
+    let text = std::fs::read_to_string(file).unwrap();
+    text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect()
+}
+
 #[test]
 fn new_stored_forms_say_what_the_release_before_does_with_them() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let text = std::fs::read_to_string(root.join("tests/upgrades/stored-forms.txt")).unwrap();
-    let known: BTreeSet<String> =
-        text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string).collect();
-    let now = stored_forms(&root.join("src"));
+    let known = known_forms();
+    let now = stored_forms(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
 
     let named: BTreeSet<String> = NEW.iter().map(|new| new.form.to_string()).collect();
     let added = added(&now, &known);
@@ -392,7 +403,9 @@ fn new_stored_forms_say_what_the_release_before_does_with_them() {
         unnamed.is_empty(),
         "the release before does not know these stored fields and values. It may refuse them or read the whole value \
          as empty, so data is lost after going back. Store them so that it still reads the rest, or name them in NEW \
-         (server/src/stored_forms.rs) with what it does, see server/tests/upgrades/README.md:{}",
+         (server/src/stored_forms.rs) with what it does, and store one in server/tests/upgrades/forms.mjs, which the \
+         release before then reads. Do not add them to stored-forms.txt: it holds what published releases know, and \
+         the release check compares it with the release. See server/tests/upgrades/README.md:{}",
         list(unnamed)
     );
     let stale: Vec<&String> = named.difference(&added).collect();
@@ -412,6 +425,18 @@ fn new_stored_forms_say_what_the_release_before_does_with_them() {
         list(now.difference(&known))
     );
     assert!(NEW.iter().all(|new| !new.before.is_empty()));
+}
+
+/// Part of the release check (`docs/process.md`): `stored-forms.txt` is what the release before
+/// knows, not what somebody wrote into it.
+#[test]
+#[ignore = "needs the sources of the release before in KALZIT_TEST_RELEASE_SOURCES"]
+fn the_list_is_what_the_release_before_knows() {
+    let sources = std::env::var("KALZIT_TEST_RELEASE_SOURCES").expect("KALZIT_TEST_RELEASE_SOURCES names a folder");
+    let (known, released) = (known_forms(), stored_forms(Path::new(&sources)));
+    let (more, less) = (list(known.difference(&released)), list(released.difference(&known)));
+    assert!(more.is_empty(), "the release does not know these lines of stored-forms.txt:{more}");
+    assert!(less.is_empty(), "the release knows these too, stored-forms.txt does not have them:{less}");
 }
 
 #[test]

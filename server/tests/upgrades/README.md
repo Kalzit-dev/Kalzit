@@ -74,16 +74,28 @@ checks look for it:
   `stored-forms.txt`, the fields and values the published releases know. A new one fails until `NEW`
   names it with what the release before does with it. Choose a form it can still read the rest of. The
   pull request that raises the version after a release moves the lines from `NEW` into the file; the
-  failing test lists them. A form behind a value of any type (`Value`) is not seen: when such a form
+  failing test lists them. The file holds published releases only, and the release check compares it
+  with the sources of the release before:
+
+      before=$(mktemp -d) && git archive v0.8.9 server/src | tar x -C "$before"
+      KALZIT_TEST_RELEASE_SOURCES="$before/server/src" cargo test --locked -p kalzit --lib \
+        the_list_is_what_the_release_before_knows -- --ignored
+
+  A form behind a value of any type (`Value`) is not seen: when such a form
   gets a type of its own that is not strict, add it to `ALSO_STORED`.
 - `make.mjs` stores one record of each kind with fields and values that are not the defaults
   (`forms.mjs`). Both programs must answer it as it was sent; the one before must also take it again and
-  run its queries. So a new field also belongs into `forms.mjs`.
+  run its queries, with rows from the SQLite source. So a new field also belongs into `forms.mjs`.
 
 A query the release before cannot run is a known exception with the version that brought it (`since`
 under `runs` in `forms.mjs`). That release must then refuse exactly this query and keep everything
 else. Each exception is named in `docs/operations/updates.md`, "Returning to an earlier version", and in
 the release notes. Known today: the values a Zabbix query reads (`values`, `trend`), from 0.9.0 on.
+
+The error of a rule whose value was not read (`EvalError::Unread`, from 0.9.0 on) is only in the unit
+test. No request makes a waiting message that stays: every running program sends it or gives it up
+within the hour, so the program before would find one only when it is written into the database
+between the two, on SQLite and on PostgreSQL, and only its own worker would tell what became of it.
 
 ## Adding a table
 

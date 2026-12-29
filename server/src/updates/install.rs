@@ -20,7 +20,7 @@
 //! names rather than taken from JSON, and backups are only taken from `backups/`.
 
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -839,11 +839,12 @@ pub async fn keep_database(database: &Path, now: i64) -> io::Result<Vec<PathBuf>
 /// without it, and `kalzit backup restore` takes no database with a WAL.
 pub const UNREAD_WAL: &str = ".unread-wal";
 
-/// A WAL of this size has a header and no changes.
+/// A WAL of this size has a header and no changes; each of its frames is a header and a page.
 const WAL_HEADER_BYTES: u64 = 32;
+const WAL_FRAME_HEADER_BYTES: u64 = 24;
 
-/// Copies the database to `to` with the changes of its WAL in it. When SQLite cannot do that, a copy
-/// of the WAL is beside `to`; answers how its name goes on.
+/// Copies the database to `to` with the changes of its WAL in it. When SQLite cannot read all of
+/// them, a copy of the WAL is beside `to`; answers how its name goes on.
 async fn copy_with_wal(database: &Path, to: &Path) -> io::Result<Option<&'static str>> {
     let (wal, to_wal, unread) = (beside(database, "-wal")?, beside(to, "-wal")?, beside(to, UNREAD_WAL)?);
     tidy_database(to)?;
@@ -856,10 +857,11 @@ async fn copy_with_wal(database: &Path, to: &Path) -> io::Result<Option<&'static
     match fold_wal(to).await {
         Ok(frames) => {
             fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
-            if frames > 0 || size(&wal)? <= WAL_HEADER_BYTES {
+            let whole = if frames > 0 { !commit_behind(&wal, frames)? } else { size(&wal)? <= WAL_HEADER_BYTES };
+            if whole {
                 return Ok(None);
             }
-            tracing::warn!("SQLite reads no changes in {}: a copy is kept", wal.display());
+            tracing::warn!("SQLite does not read every change in {}: a copy is kept", wal.display());
             copy_private(&wal, &unread)?;
             Ok(Some(UNREAD_WAL))
         }
@@ -871,6 +873,29 @@ async fn copy_with_wal(database: &Path, to: &Path) -> io::Result<Option<&'static
             Ok(Some("-wal"))
         }
     }
+}
+
+/// Whether the WAL ends a change behind the first `frames`, which are all SQLite reads: it stops at
+/// a damaged frame without an error. Frames of an earlier round of the WAL carry other salts, and
+/// those of a change that never ended have no size of the database.
+fn commit_behind(wal: &Path, frames: i64) -> io::Result<bool> {
+    let mut file = fs::File::open(wal)?;
+    let size = file.metadata()?.len();
+    let mut header = [0; WAL_HEADER_BYTES as usize];
+    file.read_exact(&mut header)?;
+    let page = u32::from_be_bytes([header[8], header[9], header[10], header[11]]);
+    let frame_bytes = WAL_FRAME_HEADER_BYTES + u64::from(page);
+    let mut at = WAL_HEADER_BYTES + frames.unsigned_abs() * frame_bytes;
+    while at + frame_bytes <= size {
+        let mut frame = [0; WAL_FRAME_HEADER_BYTES as usize];
+        file.seek(io::SeekFrom::Start(at))?;
+        file.read_exact(&mut frame)?;
+        if frame[8..16] == header[16..24] && frame[4..8] != [0; 4] {
+            return Ok(true);
+        }
+        at += frame_bytes;
+    }
+    Ok(false)
 }
 
 /// Writes the changes of the WAL into the database and removes the WAL; answers how many pages
@@ -1694,6 +1719,11 @@ mod tests {
     /// A database with one committed row in the file and a later one only in its WAL, as a power
     /// cut leaves it.
     async fn database_with_a_wal(dir: &Path) -> PathBuf {
+        database_with_changes(dir, &["in the WAL"]).await
+    }
+
+    /// Each of the `changes` is a commit of its own in the WAL.
+    async fn database_with_changes(dir: &Path, changes: &[&'static str]) -> PathBuf {
         use sqlx::{ConnectOptions, Connection};
         let live = dir.join("live");
         fs::create_dir_all(&live).unwrap();
@@ -1710,9 +1740,11 @@ mod tests {
             "CREATE TABLE t (name TEXT)",
             "INSERT INTO t VALUES ('in the file')",
             "PRAGMA wal_checkpoint(TRUNCATE)",
-            "INSERT INTO t VALUES ('in the WAL')",
         ] {
             sqlx::query(sql).execute(&mut db).await.unwrap();
+        }
+        for change in changes {
+            sqlx::query("INSERT INTO t VALUES ($1)").bind(*change).execute(&mut db).await.unwrap();
         }
         let database = dir.join("kalzit.db");
         for suffix in ["", "-wal"] {
@@ -1811,6 +1843,36 @@ mod tests {
         // One with nothing but its start holds no changes.
         fs::write(unread.path().join("kalzit.db-wal"), &wal[..32]).unwrap();
         assert_eq!(keep_database(&other, 8).await.unwrap().len(), 1);
+
+        // Behind a damaged frame SQLite reads no more, without an error: what it reads is in the
+        // file, and the WAL with the rest is kept.
+        let partly = tempfile::tempdir().unwrap();
+        let other = database_with_changes(partly.path(), &["one", "two", "three"]).await;
+        let wal_file = partly.path().join("kalzit.db-wal");
+        let good = fs::read(&wal_file).unwrap();
+        let page = u32::from_be_bytes(good[8..12].try_into().unwrap()) as usize;
+        let frame = 24 + page;
+        let frames = (good.len() - 32) / frame;
+        assert_eq!((frames % 3, (good.len() - 32) % frame), (0, 0), "the same pages for each change");
+        let mut wal = good.clone();
+        wal[32 + frames / 3 * frame + 24 + page - 1] ^= 0xff;
+        fs::write(&wal_file, &wal).unwrap();
+        let kept = keep_database(&other, 7).await.unwrap();
+        let name = |end: &str| partly.path().join(format!("kalzit.db.before-restore-7{end}"));
+        assert_eq!(kept, [name(""), name(".unread-wal")]);
+        assert_eq!(names_in(&kept[0]).await, ["in the file", "one"]);
+        assert_eq!(fs::read(&kept[1]).unwrap(), wal);
+        // Left over from an earlier round of the WAL, or of a change that never ended: nothing is
+        // missing without them.
+        let last = &good[good.len() - frame..];
+        for (time, at, value) in [(8, 8..9, [last[8] ^ 0xff].as_slice()), (9, 4..8, [0; 4].as_slice())] {
+            let mut left = last.to_vec();
+            left[at].copy_from_slice(value);
+            fs::write(&wal_file, [good.as_slice(), &left].concat()).unwrap();
+            let kept = keep_database(&other, time).await.unwrap();
+            assert_eq!(kept.len(), 1, "{kept:?}");
+            assert_eq!(names_in(&kept[0]).await, ["in the file", "one", "two", "three"]);
+        }
 
         // It is not certain which database is in place: the changes set aside are kept as well.
         let backup = backup_of_another_database(dir.path()).await;

@@ -1,4 +1,5 @@
 # The fields and values of the stored JSON that published releases know (server/src/stored_forms.rs).
+# Nothing that is not released yet: a new one is named in NEW there and stored in forms.mjs here.
 acme/settings.rs AcmeSettings
 acme/settings.rs AcmeSettings rename_all=camelCase
 acme/settings.rs AcmeSettings.accept_terms

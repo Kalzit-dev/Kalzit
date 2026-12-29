@@ -166,10 +166,14 @@ Eine frühere Version kennt nicht jede Auswahl einer neueren:
 
 - Zabbix, zurück zu 0.8.9 oder früher: Eine Abfrage, in der du unter **Werte** **Rohwerte** oder
   **Stundenwerte (Trends)** oder unter **Stundenwert** **Minimum** oder **Maximum** gewählt hast,
-  zeigt dort einen Fehler statt Daten, und eine Alert-Regel mit ihr lässt sich nicht prüfen. Die
+  zeigt dort einen Fehler statt Daten. Eine Alert-Regel mit ihr geht dort in den Zustand **Fehler**
+  und sendet je nach ihren Einstellungen Meldungen darüber. Die
   gespeicherte Abfrage bleibt, wie sie ist, und läuft nach dem nächsten Update wieder. Bearbeitest und
   speicherst du die Abfrage in der früheren Version, geht die Auswahl verloren, und die Abfrage liest
   Rohwerte. Abfragen mit **Automatisch** und **Mittelwert** sind nicht betroffen.
+- Alerting, zurück zu 0.8.9 oder früher: Eine Meldung, die noch wartet und einen Wert nennt, den Kalzit
+  nicht lesen konnte, wird dort aufgegeben, samt den anderen Alerts derselben Meldung. Lass wartende
+  Meldungen erst hinausgehen, bevor du zurückkehrst; nach spätestens einer Stunde ist keine mehr übrig.
 
 ### Wenn eine neue Version nicht gesund ist
 
