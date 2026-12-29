@@ -99,7 +99,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| PERF-T1 | performance/sources-and-timeouts | Waiting for a slot and running the query share one timeout; the error does not say which | high | M | yes | 0.9.0 (#823) |
+| PERF-T1 | performance/sources-and-timeouts | Waiting for a slot and running the query share one timeout; the error does not say which | high | M | yes | 0.9.0 (#823); one deadline for Jira and Zabbix, and in the error how far they had come: 0.9.1 |
 | PERF-U1 | same | One queue of six panel requests for the whole UI: slow panels hold up fast ones | high | S | yes | 0.9.0 (#823) |
 | PERF-U2 | same | Auto refresh restarts a query that is still running, so a slow panel may never finish | high | S | no | 0.9.0 (#823) |
 | PERF-C1 | same | HTTP sources start without the query cache; equal queries in flight are not joined | high | M | partly | 0.9.0 (#823, #866) |
@@ -142,6 +142,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | M-7 | ui/mobile-2026-12 | Phones: the dashboards side panel pushes the first dashboard below the fold | high | M | yes | 0.9.0 (#818) |
 | M-12 | same | Phones: the dashboard toolbar takes several rows; the approved "Filter" sheet is missing | high | L | yes | 0.9.0 (#818) |
 | KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | Cut focus rings: 97 when this list was made, 78 entries over 18 elements before the fix | high | M | yes | 0.9.0 (#825) |
+| UI-13 | ui/ui-testkit-interactions | Cut focus rings, what #825 left: the dialogs of the sign-in providers and widths other than 1280 and 1500 px were not checked | low | S | no | 0.9.1 |
 | KL-tap | `e2e/phone-rules.known.json` | 30 phone targets under 44 px | medium | M | yes | 0.9.1 (not done for 0.9.0) |
 | KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.1 (not done for 0.9.0) |
 | KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.1 (not done for 0.9.0) |
@@ -152,7 +153,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | SEN-4 | same, UI-14 | Service account grid moves on load; fixed in #878 | low | S | fixed | 0.9.0 (#895) |
 | SEN-5 | same, UT-6 | Explore jumps when the start help appears; fixed in #805 and, for sources with a query form of their own (traces, Jira), #878 | medium | M | fixed | 0.9.0 (#805, #895) |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
-| SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 (handbook: #895; members and breadcrumb open) |
+| SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | handbook 0.9.0 (#897), members lead and organisation breadcrumb 0.9.1 |
 | M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.1 (not done for 0.9.0) |
 | M-8 | same | Phones: data source status cards and filters push the list down | medium | M | yes | 0.9.1 (not done for 0.9.0) |
 | M-9 | same | Phones: alert rule chips and filters push the list down | medium | M | no | 0.9.0 (#895) |
@@ -400,16 +401,17 @@ rebuilds the same part:
    of graphs (915-1, 915-2, 915-3, 915-5) and dates on time axes (UW-D1a, UW-D1b, UW-D1c). #680 waits
    for the owner's decision.
 4. Very wide screens: UW-D3, UW-D4, UW-A3, UW-S2, UW-S3, UW-E2.
-5. Words and type: D-31, DE-09/10/11/19, 747-3, 754-5, 754-10, PIC-4, 917-2, 917-3.
+5. Pages that move and cut focus rings: SEN-7 (members, organisation breadcrumb), UI-13.
+6. Words and type: D-31, DE-09/10/11/19, 747-3, 754-5, 754-10, PIC-4, 917-2, 917-3.
 
 Then the kit and the rest:
 
-6. Areas a feature will change first: K-1 (panel editor), K-2 (auth pages), K-3 (reports), K-4
+7. Areas a feature will change first: K-1 (panel editor), K-2 (auth pages), K-3 (reports), K-4
    (Start and shell).
-7. K-5 to K-14, one area per PR, each with its rows marked "0.9.1 (kit)".
-8. K-15 last: both baselines gone.
-9. The other rows marked "0.9.1 (not done for 0.9.0)": tests, CI and process, dependencies, and what
-   is only to be checked.
+8. K-5 to K-14, one area per PR, each with its rows marked "0.9.1 (kit)".
+9. K-15 last: both baselines gone.
+10. The other rows marked "0.9.1 (not done for 0.9.0)", and the open part of PERF-T1: tests, CI
+    and process, dependencies, and what is only to be checked.
 
 ### 0.9.2
 

@@ -70,7 +70,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-10 | minor | fixed for 0.9.0 |
 | UI-11 | minor | fixed for 0.9.0 |
 | UI-12 | minor | not fixed, moves to 0.9.1: needs a design decision |
-| UI-13 | minor | partly fixed for 0.9.0 |
+| UI-13 | minor | partly fixed in 0.9.0 (#825); the sign-in provider dialogs and widths other than 1280 and 1500 px, not checked yet, move to 0.9.1 |
 | UI-14 | minor | partly fixed: service accounts (#878); the other pages it names are not checked again |
 | UI-15 | polish | fixed (`a57bc1dd3`, #716) |
 | UI-16 | polish | fixed (`9b279d29e`, #914) |
@@ -266,7 +266,8 @@ blocker.
   scroll containers); then re-run the focus check.
 - Status: partly fixed for 0.9.0: the known list of `focus-rings.spec.ts` (1280 and 1500 px) is
   empty. The rings of the handbook's lists beside the article are whole (`handbook.spec.ts`), and
-  the spec does not open the sign-in provider dialogs or measure the other widths.
+  the spec does not open the sign-in provider dialogs or measure the other widths. That check
+  moves to 0.9.1.
 
 ### UI-14 Layout shifts on more pages (minor)
 
