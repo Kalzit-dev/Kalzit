@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { holdBack } from "../../test/holdBack";
 import { pickOption } from "../../test/select";
 import type { Setting } from "./api";
 import { nextWindow } from "./server/UpdatesPage";
@@ -493,6 +494,23 @@ describe("updates page", () => {
     expect((channel as HTMLSelectElement).value).toBe("preview");
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(stored).toMatchObject({ value: "stable", source: "default" }));
+  });
+
+  it("shows the strip with its settings, not before them", async () => {
+    let settings = { answer: () => {} };
+    await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        updatesRoutes(status());
+        admin.serverSettings.push(updateSetting("updates.channel", "stable"));
+        settings = holdBack(/\/admin\/settings(\?|$)/);
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Updates" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("combobox", { name: "Channel" })).toBeNull();
+    settings.answer();
+    expect(await screen.findByRole("combobox", { name: "Channel" })).toBeTruthy();
   });
 
   it("shows settings from kalzit.toml turned off, with where they are set", async () => {

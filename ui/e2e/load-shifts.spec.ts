@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { BackupRun, BackupsView } from "../src/features/settings/backupsApi";
 import { Api, fixturesDir, OWNER, SQL, unique } from "./support/api";
-import { t } from "./support/i18n";
+import { pattern, t } from "./support/i18n";
 import { expect, test } from "./support/test";
 
 /*
@@ -63,14 +63,17 @@ const BACKUPS: BackupsView = {
   lastRun: RUN,
 };
 
-/** More tables than Explore's schema list shows without scrolling, as most databases have. */
+/** More tables than Explore's schema list shows at all, so it ends in "n more". */
 const TABLES = {
   kind: "tables",
-  tables: Array.from({ length: 12 }, (_, index) => ({
+  tables: Array.from({ length: 70 }, (_, index) => ({
     name: `table_${index + 1}`,
     columns: [{ name: "amount", type: "REAL" }],
   })),
 };
+
+/** The tags of a trace source, which has a form of its own in place of a query's text. */
+const TAGS = { kind: "labels", labels: ["resource.service.name", "name"], values: {} };
 
 interface Answer {
   path: RegExp;
@@ -119,6 +122,11 @@ async function shiftsOf(
   await expect
     .poll(() => open === 0 && Date.now() - last > QUIET_MS, { timeout: 30_000 })
     .toBe(true);
+  return movedOn(page);
+}
+
+/** What moved on the page since it opened. */
+function movedOn(page: Page): Promise<Load> {
   return page.evaluate(
     () =>
       new Promise<Load>((resolve) => {
@@ -159,22 +167,32 @@ async function shiftsOf(
 
 let owner: Api;
 let ruleId = "";
+let reportId = "";
+let dashboardId = "";
+let teamId = "";
+let tracesId = "";
 let viewer: { id: string; email: string; password: string };
 /** What this file made on the shared server, to delete in this order. */
 const made: string[] = [];
 
 test.beforeAll(async ({ world }) => {
   owner = await Api.owner();
+  dashboardId = world.dashboardId;
   const org = `/api/orgs/${owner.orgId}`;
   viewer = await owner.createMember(unique("Vera Viewer"), "viewer");
   // Out of the organization: deleting the account itself takes an admin with a second factor.
   made.unshift(`${org}/members/${viewer.id}`);
+  teamId = await owner.createTeam(unique("Vertrieb"), [viewer.id]);
+  made.unshift(`${org}/teams/${teamId}`);
   // A source of its own: opting in the shared one would change what other specs see.
   const watched = await owner.createSqliteSource(
     unique("Überwacht"),
     join(fixturesDir(), "sales.db"),
   );
   made.unshift(`${org}/datasources/${watched}`, `${org}/datasources/${watched}/purge`);
+  // Nothing listens there: the page gets the tags from the test.
+  tracesId = await owner.createSource(unique("Tempo"), "tempo", { url: "http://127.0.0.1:3200" });
+  made.unshift(`${org}/datasources/${tracesId}`, `${org}/datasources/${tracesId}/purge`);
   const alerting = await owner.context.put(`${org}/datasources/${watched}/alerting`, {
     data: { enabled: true },
   });
@@ -212,6 +230,21 @@ test.beforeAll(async ({ world }) => {
   expect(rule.ok(), await rule.text()).toBe(true);
   ruleId = ((await rule.json()) as { id: string }).id;
   made.unshift(`${org}/alerting/rules/${ruleId}`);
+  const me = (await (await owner.context.get("/api/me")).json()) as { id: string };
+  const report = await owner.context.post(`${org}/reports`, {
+    data: {
+      name: unique("Wochenbericht"),
+      dashboardId: world.dashboardId,
+      schedule: { kind: "weekly", time: "07:00", weekdays: ["mon"] },
+      timeZone: "Europe/Berlin",
+      formats: ["pdf"],
+      language: "en",
+      recipients: [{ userId: me.id }],
+    },
+  });
+  expect(report.ok(), await report.text()).toBe(true);
+  reportId = ((await report.json()) as { id: string }).id;
+  made.unshift(`${org}/reports/${reportId}`);
 });
 
 test.afterAll(async () => {
@@ -265,6 +298,15 @@ const CASES: readonly Case[] = [
     ready: (page) => expect(page.locator(".help-start__footer")).toBeVisible(),
   },
   {
+    name: "Explore with traces",
+    path: () => `/explore?source=${tracesId}`,
+    answers: [{ path: /\/schema$/, json: TAGS }],
+    ready: async (page) => {
+      await expect(page.locator(".trace-query")).toBeVisible();
+      await expect(page.locator(".help-start__footer")).toBeVisible();
+    },
+  },
+  {
     name: "saved explorations",
     path: () => "/explore/saved",
     ready: (page) => expect(page.locator(".pattern-saved").first()).toBeVisible(),
@@ -287,6 +329,11 @@ const CASES: readonly Case[] = [
     ready: (page) => expect(page.locator(".rule-editor .cm-editor").first()).toBeVisible(),
   },
   {
+    name: "rule",
+    path: () => `/alerting/rules/${ruleId}`,
+    ready: heading("alerting.overview.recent"),
+  },
+  {
     name: "backups in use",
     path: () => "/admin/server/backups",
     answers: [
@@ -296,14 +343,68 @@ const CASES: readonly Case[] = [
     ready: heading("serverAdmin.backup.runs"),
   },
   {
+    name: "trusted plugin keys",
+    path: () => "/admin/server/plugins#trust",
+    ready: heading("plugins.trust.unsigned.title"),
+  },
+  {
     name: "new report",
     path: () => "/reports/new",
     ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
   },
   {
+    name: "new report for a dashboard",
+    path: () => `/reports/new?dashboard=${dashboardId}`,
+    ready: (page) => expect(page.locator(".report-editor__summary")).toBeVisible(),
+  },
+  {
+    name: "report preview",
+    path: () => `/reports/${reportId}/preview`,
+    ready: (page) =>
+      expect(page.getByText(pattern("reports.previewPage.drawn"))).toBeVisible({ timeout: 30_000 }),
+  },
+  {
     name: "network and HTTPS",
     path: () => "/admin/server/network",
     ready: heading("settings.acme.title"),
+  },
+  {
+    name: "updates",
+    path: () => "/admin/server/updates",
+    ready: async (page) => {
+      await expect(page.locator(".updates")).toBeVisible();
+      await expect(page.locator(".settings-row").first()).toBeVisible();
+    },
+  },
+  {
+    name: "plugins",
+    path: () => "/admin/server/plugins",
+    ready: (page) => expect(page.getByText(t("plugins.allOrgs"), { exact: true })).toBeVisible(),
+  },
+  {
+    name: "members",
+    path: () => "/admin/org/members",
+    ready: heading("admin.members.cardTitle"),
+  },
+  {
+    name: "service accounts",
+    path: () => "/admin/org/service-accounts",
+    ready: heading("admin.serviceAccounts.scimTitle"),
+  },
+  {
+    name: "team",
+    path: () => `/admin/org/teams/${teamId}`,
+    ready: heading("admin.teams.settings.title"),
+  },
+  {
+    name: "organization's members",
+    path: () => `/admin/server/organizations/${owner.orgId}?tab=members`,
+    ready: heading("admin.members.cardTitle"),
+  },
+  {
+    name: "organization's team",
+    path: () => `/admin/server/organizations/${owner.orgId}/teams/${teamId}`,
+    ready: heading("admin.teams.settings.title"),
   },
 ];
 
@@ -357,3 +458,62 @@ test("Explore's steps wait for a slow schema only where they stand below it", as
   await page.setViewportSize(WIDTHS[1]);
   await expect.poll(async () => (await steps.boundingBox())?.y).toBe(before?.y);
 });
+
+for (const size of WIDTHS) {
+  test(`the answer to a run in Explore moves nothing at ${size.width} px`, async ({
+    pageAs,
+    world,
+  }) => {
+    const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
+    // Slower than the half second in which the browser takes a shift for the answer to a click.
+    await page.route(/\/query$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_200));
+      await route.continue();
+    });
+    // A person who has seen no tip yet: the first result brings one.
+    await page.route(/\/api\/me\/preferences$/, async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.fallback();
+        return;
+      }
+      const response = await route.fetch();
+      const preferences = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({ response, json: { ...preferences, showTips: true, seenTips: [] } });
+    });
+    await page.goto(`/explore?source=${world.sourceId}`);
+    const start = page.locator(".help-start").getByRole("button").first();
+    await expect(start).toBeVisible();
+    // What moves while the page itself loads is measured above; here it counts from the click.
+    const loaded = await movedOn(page);
+    await start.click();
+    await expect(page.locator(".help-start")).toBeHidden();
+    await expect(page.locator(".explore__size")).toBeVisible();
+    await expect(page.getByRole("note")).toBeVisible();
+    const all = await movedOn(page);
+    const moved = all.total - loaded.total;
+    test.info().annotations.push({ type: "layout shift", description: moved.toFixed(3) });
+    expect(moved, all.parts.slice(loaded.parts.length).join("\n")).toBeLessThan(STILL);
+  });
+}
+
+for (const size of WIDTHS) {
+  test(`a handbook page at ${size.width} px: nothing moves while its text and pictures arrive`, async ({
+    pageAs,
+  }) => {
+    const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
+    // The text and the pictures are files of the app, which a server nearby gives in one frame.
+    await page.route(/\/assets\/[^?]+\.(md|png|webp)$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 4 * STEP_MS));
+      await route.continue();
+    });
+    const picture = page.locator(".hb-figure img").first();
+    const load = await shiftsOf(page, "/handbook/dashboards", async () => {
+      await expect(page.locator(".hb-footer")).toBeAttached();
+      await expect
+        .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+        .toBeGreaterThan(0);
+    });
+    test.info().annotations.push({ type: "layout shift", description: load.total.toFixed(3) });
+    expect(load.total, load.parts.join("\n")).toBeLessThan(STILL);
+  });
+}

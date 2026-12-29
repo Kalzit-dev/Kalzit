@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { failWhile } from "../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { holdBack } from "../../test/holdBack";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -384,6 +385,47 @@ it("says that what happened last could not be loaded, and loads it on another tr
   mend();
   await user.click(screen.getByRole("button", { name: t("common.retry") }));
   expect(await screen.findByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
+  // The button is gone with the notice: the keyboard goes on at the card, not at the page's top.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: t("alerting.overview.recent") }),
+    ),
+  );
+});
+
+it("shows the states and the last error while the source, the changes and the contact points load", async () => {
+  let rest = { answer: (_status?: number) => {} };
+  open("/alerting/rules/r1", "editor", (server) => {
+    server.areas.alerting.rules = [
+      { ...RULE, lastError: { code: "alerts.eval_timeout", message: "" } } as unknown as Record<
+        string,
+        unknown
+      >,
+    ];
+    rest = holdBack(/\/(datasources|history|contact-points)(\?|$)/);
+  });
+  const instances = await screen.findByRole("region", { name: t("alerting.overview.instances") });
+  expect(within(instances).getByText("region=west")).toBeTruthy();
+  expect(screen.getByText(/The last check failed/)).toBeTruthy();
+  expect(screen.getByText(/Fires when/)).toBeTruthy();
+  // The name of the source is not known yet: nothing says that it is deleted.
+  expect(screen.queryByText(/Checked every/)).toBeNull();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+  expect(screen.queryByRole("region", { name: t("alerting.overview.where") })).toBeNull();
+  rest.answer(500);
+  expect(await screen.findByRole("region", { name: t("alerting.overview.where") })).toBeTruthy();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+  expect(screen.getByText("a data source", { selector: "dd" })).toBeTruthy();
+});
+
+it("says that the source is deleted only to someone who would see it", async () => {
+  open("/alerting/rules/r1", "editor", (server) => {
+    server.areas.alerting.rules = [
+      { ...RULE, datasourceId: "gone", dataHidden: true } as unknown as Record<string, unknown>,
+    ];
+  });
+  expect(await screen.findByText("a data source", { selector: "dd" })).toBeTruthy();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
 });
 
 it("says that the contact points could not be loaded, not that nobody is told", async () => {

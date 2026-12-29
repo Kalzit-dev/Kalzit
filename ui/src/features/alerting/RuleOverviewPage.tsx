@@ -25,12 +25,14 @@ import {
 import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
-import { fill } from "../../lib/sentence";
+import { fill, fillText } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { Held } from "../../shell/Held";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
@@ -399,6 +401,9 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
   );
 }
 
+/** The length of a source's name the sentence holds room for until it is known, in letters. */
+const NAME_ROOM = 24;
+
 /** The tab "Übersicht" (frame 11). */
 function Overview({ rule }: { rule: Rule }) {
   const { t, language } = useI18n();
@@ -418,20 +423,41 @@ function Overview({ rule }: { rule: Rule }) {
     refetchInterval: REFRESH_MS,
   });
   const source = sources.data?.find((item) => item.id === rule.datasourceId);
-  const sourceName = source?.name ?? t("alerting.overview.sourceGone");
+  const naming = awaitsFirstAnswer(sources);
+  // Not in the list: gone, or closed to this person, which `dataHidden` says.
+  const sourceName =
+    source?.name ??
+    t(
+      sources.data === undefined || rule.dataHidden
+        ? "alerting.overview.source"
+        : "alerting.overview.sourceGone",
+    );
   const fires = ruleSentenceParts(t, language, rule);
-  const checks = checkSentenceParts(t, {
-    intervalSecs: rule.intervalSecs,
-    rangeSecs: rule.rangeSecs,
-    source: sourceName,
-    forSecs: rule.forSecs,
-  });
+  const checksOf = (name: string) =>
+    checkSentenceParts(t, {
+      intervalSecs: rule.intervalSecs,
+      rangeSecs: rule.rangeSecs,
+      source: name,
+      forSecs: rule.forSecs,
+    });
+  const checks = checksOf(sourceName);
+  // The second sentence comes with the source's name. Its room is held from the start, for a name
+  // of some length, so the states below stay where they are.
+  const [heldRoom, setHeldRoom] = useState(false);
+  if (naming && !heldRoom) setHeldRoom(true);
+  const wide = checksOf("n".repeat(NAME_ROOM));
+  const room = `${fillText(fires.template, fires.values)} ${fillText(wide.template, wide.values)}`;
+  // The states and the last error come with the rule. What stands below the list of changes, which
+  // is as long as what happened, waits for it.
+  const listing = [activity, points].some(awaitsFirstAnswer);
   return (
     <div className="rule-overview__body">
       <div className="rule-overview__main">
-        <p className="rule-overview__sentence">
-          {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}{" "}
-          {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}
+        <p className="rule-overview__sentence" data-room={naming || heldRoom ? room : undefined}>
+          <span>
+            {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}
+            {naming ? null : <> {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}</>}
+          </span>
         </p>
         {rule.lastError === null || rule.paused ? null : (
           <Notice tone="danger">
@@ -441,10 +467,15 @@ function Overview({ rule }: { rule: Rule }) {
           </Notice>
         )}
         <Instances rule={rule} activity={activity} canWrite={canWrite} language={language} />
-        <Recent rule={rule} activity={activity} points={points.data ?? []} />
-        <WhereItGoes rule={rule} points={points} />
+        <Recent rule={rule} activity={activity} points={points.data ?? []} waiting={listing} />
+        <Held until={!listing}>
+          <WhereItGoes rule={rule} points={points} />
+        </Held>
       </div>
-      <Facts rule={rule} sourceName={sourceName} />
+      {/* Beside the rest on a wide page, where nothing pushes them (ruleOverview.css). */}
+      <Held until={!listing} className="rule-overview__beside">
+        <Facts rule={rule} sourceName={naming ? "–" : sourceName} />
+      </Held>
     </div>
   );
 }
@@ -476,12 +507,14 @@ function Instances({
   );
   const firing = instances.filter((instance) => instance.state === "firing").length;
   const window = activity.data;
+  const waiting = awaitsFirstAnswer(activity);
+  const [opened] = useState(() => Date.now());
   const segments =
     window === undefined
       ? new Map<string, Segment[]>()
       : instanceSegments(window.entries, instances, window.from, window.to);
-  const span =
-    window === undefined ? undefined : t("alerting.overview.span", { from: time(window.from) });
+  const since = window?.from ?? (waiting ? opened - OVERVIEW_HOURS * 3_600_000 : undefined);
+  const span = since === undefined ? undefined : t("alerting.overview.span", { from: time(since) });
   const head =
     instances.length === 0
       ? span
@@ -523,6 +556,7 @@ function Instances({
                   segments={segments.get(instance.fingerprint)}
                   from={window?.from}
                   to={window?.to}
+                  waiting={waiting}
                   canSilence={canWrite && !hidden}
                   language={language}
                   clock={(ms) => clock.format(ms)}
@@ -543,6 +577,7 @@ function InstanceRow({
   segments,
   from,
   to,
+  waiting,
   canSilence,
   language,
   clock,
@@ -553,6 +588,8 @@ function InstanceRow({
   segments: readonly Segment[] | undefined;
   from: number | undefined;
   to: number | undefined;
+  /** The last day is on its way: the strip stands there empty. */
+  waiting: boolean;
   canSilence: boolean;
   language: string;
   clock: (ms: number) => string;
@@ -595,7 +632,9 @@ function InstanceRow({
         </span>
       </TableCell>
       <TableCell label={t("alerting.overview.col.day")}>
-        {from === undefined || to === undefined || segments === undefined ? (
+        {waiting ? (
+          <StateStrip className="rule-overview__strip" from={0} to={1} segments={[]} />
+        ) : from === undefined || to === undefined || segments === undefined ? (
           <span className="rule-overview__muted">–</span>
         ) : (
           <StateStrip
@@ -639,10 +678,13 @@ function Recent({
   rule,
   activity,
   points,
+  waiting,
 }: {
   rule: Rule;
   activity: ActivityQuery;
   points: readonly ContactPoint[];
+  /** The changes or the names of the contact points in them are on their way. */
+  waiting: boolean;
 }) {
   const { t, language } = useI18n();
   const time = useAlertTime();
@@ -668,7 +710,7 @@ function Recent({
         <div className="rule-overview__pad">
           <LoadFailedNotice text={t("alerting.overview.recentFailed")} failure={failure} />
         </div>
-      ) : activity.data === undefined ? (
+      ) : activity.data === undefined || waiting ? (
         <div className="rule-overview__pad">
           <Skeleton lines={3} />
         </div>

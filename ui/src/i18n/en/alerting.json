@@ -1070,6 +1070,7 @@
   "alerting.overview.actions": "Actions of the rule",
   "alerting.overview.toRules": "Go to the rules",
   "alerting.overview.paused": "The rule is paused and is not checked; it has no instances.",
+  "alerting.overview.source": "a data source",
   "alerting.overview.sourceGone": "a deleted data source",
   "alerting.overview.lastError": "The last check failed: {reason}",
   "alerting.overview.instances": "Instances",

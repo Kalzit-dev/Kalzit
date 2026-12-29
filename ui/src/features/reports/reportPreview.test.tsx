@@ -163,6 +163,36 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     ).toBeTruthy();
   });
 
+  it("offers the test and the note while the server still renders", async () => {
+    let render = () => {};
+    const { server, user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true };
+      s.areas.reports.testRefused = true;
+      const rendered = new Promise<void>((resolve) => {
+        render = resolve;
+      });
+      const answered = globalThis.fetch;
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (/\/reports\/preview/.test(String(input))) await rendered;
+        return answered(input, init);
+      });
+    });
+    const send = await screen.findByRole("button", { name: t("reports.previewPage.testRun") });
+    expect(screen.getByText(t("reports.previewPage.note"))).toBeTruthy();
+    expect(screen.queryByText("wochenbericht.pdf")).toBeNull();
+    // The room of the file's buttons is held, but nothing can be opened yet.
+    expect(screen.queryByRole("link", { name: t("reports.preview.open") })).toBeNull();
+    await user.click(send);
+    expect(
+      await screen.findByText(new RegExp(t("reports.previewPage.testRefusedHint"))),
+    ).toBeTruthy();
+    expect(server.areas.reports.previews).toHaveLength(0);
+    render();
+    expect(await screen.findByText("wochenbericht.pdf")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+  });
+
   it("keeps other refusals of a test out of that note: they come as an error (D6)", async () => {
     const { user } = open("/reports/r1/preview", (s) => {
       s.areas.reports.reports = [fakeReport("r1")];
@@ -186,6 +216,23 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
+  });
+
+  it("keeps the last file when drawing it again fails", async () => {
+    const { server, user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    expect(await screen.findByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    server.areas.reports.status = { ...FAKE_REPORTS_ON, enabled: false };
+    await user.click(screen.getByRole("button", { name: t("reports.previewPage.redraw") }));
+    expect(
+      await screen.findByText(
+        t("reports.previewPage.failed", { reason: t("reports.reason.disabled") }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("reports.preview.download") })).toBeTruthy();
   });
 
   it("says so above the frame where the browser has no PDF viewer", async () => {
