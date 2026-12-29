@@ -65,13 +65,19 @@ async function smallDashboard(sourceId: string): Promise<string> {
   }
 }
 
-/** How far a panel's drawing is from its box's width, two frames after the box changed by `px`. */
+/**
+ * How far a panel's drawing is from its box's width once the second frame after a change by `px` is
+ * painted: the first frame lays the box out and reports its size, the second draws the chart at it.
+ */
 const offAfter = (card: Locator, px: number) =>
   card.evaluate(async (element, change) => {
     const box = element.querySelector<HTMLElement>(".panel-content__viz");
     if (box === null) throw new Error("no drawing");
     box.style.marginInlineEnd = `${change}px`;
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    // At the start of the third frame, before anything it does.
+    for (let frame = 0; frame < 3; frame += 1) {
+      await new Promise((done) => requestAnimationFrame(done));
+    }
     const plot = element.querySelector(".ts__plot, .bar__svg");
     const drawn = element.querySelector(".u-wrap, .bar__svg");
     if (plot === null || drawn === null) throw new Error("no chart");
@@ -122,10 +128,7 @@ for (const width of [1440, 1024]) {
   });
 }
 
-test("charts have the size of their box two frames after it changed, and in full view", async ({
-  page,
-  world,
-}) => {
+test("charts follow their box in the second frame, and in full view", async ({ page, world }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
   const id = await smallDashboard(world.sourceId);
   await signInOwner(page);
