@@ -440,6 +440,7 @@ export function Address({
           id={id}
           className="share-address__url"
           mono
+          whole
           readOnly
           rows={2}
           value={url}

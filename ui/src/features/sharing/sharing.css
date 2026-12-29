@@ -126,10 +126,7 @@
 
   .share-address__url {
     flex: 1;
-    field-sizing: content;
     min-width: 0;
-    resize: none;
-    word-break: break-all;
   }
 
   .share-chips {

@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import { Api, SQL, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
@@ -148,7 +148,7 @@ test("a long table's rows hold still while it scrolls (UI-20)", async ({ page, w
 });
 
 /** Scrolls the page and answers how far the panel's upper edge is below the bar's lower one. */
-async function clearOfBar(page: Page, side: Locator): Promise<number> {
+async function clearOfBar(side: Locator): Promise<number> {
   return side.evaluate(async (element) => {
     const main = document.querySelector<HTMLElement>(".shell__main");
     const bar = document.querySelector(".top-bar");
@@ -184,7 +184,7 @@ test("side panels stay below the top bar while the page scrolls (UT-17, UT-16)",
     await page.goto(path);
     const side = page.locator(selector);
     await expect(side, path).toBeVisible();
-    expect(await clearOfBar(page, side), `${path}: ${selector}`).toBeGreaterThanOrEqual(0);
+    expect(await clearOfBar(side), `${path}: ${selector}`).toBeGreaterThanOrEqual(0);
   }
   // On the rule's page the preview's button is reachable there, not under the bar's "New".
   const run = page.getByRole("button", { name: t("alerting.preview.run"), exact: true });
