@@ -81,7 +81,9 @@ flowchart TD
    on the release commit (`tools/local-ci/run.sh --ref origin/main --full`) and one check that an
    update can go back: `server/tests/upgrades/make.mjs --back` fills databases with the program
    built from the release commit, then the published release before must open them and give the same
-   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). A
+   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). The same
+   check compares `stored-forms.txt` with the sources of that release
+   (`the_list_is_what_the_release_before_knows`). A
    migration that leaves no way back is agreed on before it is written and named in the release
    notes. The local run leaves out the contract cases of ArangoDB, Couchbase, Gremlin Server and
    Zabbix (`contract-real.sh more`); a release therefore uses the full run on GitHub, which has

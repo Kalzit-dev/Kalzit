@@ -798,9 +798,8 @@ fn stopped(reason: &'static str, message: &str) -> Detail {
     Detail::new(reason, message.to_string())
 }
 
-/// Sends the spooled file in chunks, then ends. It owns the spool file until the last byte is sent
-/// or the download is given up, gives the user's slot back just before that, and writes the audit
-/// entry.
+/// Sends the spooled file in chunks, then ends, and writes the audit entry. The spool file and then
+/// the user's slot go just before the end of the file is sent or the download is given up.
 async fn send_file(file: Finished, slot: SharedSlot, tx: mpsc::Sender<Msg>, pending: Pending, limits: Limits) {
     use tokio::io::AsyncReadExt;
     let started = Instant::now();
@@ -857,6 +856,7 @@ async fn send_file(file: Finished, slot: SharedSlot, tx: mpsc::Sender<Msg>, pend
         Ok(())
     }
     .await;
+    drop(path);
     drop(slot);
     match outcome {
         Ok(()) => {
@@ -912,8 +912,8 @@ fn attachment(file: Spooled, pending: Pending, title: &str) -> Response {
 
 /// Sends a finished spool file that needs no audit entry of its own at the end (the caller wrote
 /// it before), with the same bounds as an export's download: chunks of 1 MiB, a client that takes
-/// nothing for `Limits::stall` or needs longer than `Limits::download` loses it. The file is held
-/// until the sending ends, the user's slot until just before.
+/// nothing for `Limits::stall` or needs longer than `Limits::download` loses it. The file and the
+/// user's slot are held until just before the sending ends.
 pub(crate) fn send_spooled(
     path: tempfile::TempPath,
     len: u64,
@@ -925,7 +925,7 @@ pub(crate) fn send_spooled(
     let (tx, rx) = mpsc::channel::<Msg>(QUEUED_CHUNKS);
     let (slot, body_slot) = SharedSlot::pair(user);
     tokio::spawn(async move {
-        let end = send_chunks(&path, len, &tx, limits).await;
+        let end = send_chunks(path, len, &tx, limits).await;
         drop(slot);
         match end {
             Ok(()) => {
@@ -939,12 +939,13 @@ pub(crate) fn send_spooled(
     body_of(rx, body_slot, content_type, name)
 }
 
-/// Hands the file to the response body in chunks; an error says why the download ended early.
-async fn send_chunks(path: &FsPath, len: u64, tx: &mpsc::Sender<Msg>, limits: Limits) -> Result<(), String> {
+/// Hands the file to the response body in chunks and removes it; an error says why the download
+/// ended early.
+async fn send_chunks(path: tempfile::TempPath, len: u64, tx: &mpsc::Sender<Msg>, limits: Limits) -> Result<(), String> {
     use tokio::io::AsyncReadExt;
     let started = Instant::now();
     let mut sent: u64 = 0;
-    let mut source = tokio::fs::File::open(path).await.map_err(|e| format!("the spool file: {e}"))?;
+    let mut source = tokio::fs::File::open(&path).await.map_err(|e| format!("the spool file: {e}"))?;
     while sent < len {
         let mut chunk = Vec::with_capacity(CHUNK);
         let read = (&mut source).take(CHUNK as u64).read_to_end(&mut chunk).await;

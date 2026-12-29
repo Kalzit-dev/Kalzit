@@ -45,7 +45,12 @@ impl std::fmt::Display for Restored {
             writeln!(f, "the backup holds no database (PostgreSQL: restore it with pg_restore)")?;
         }
         for (i, kept) in self.kept_database.iter().enumerate() {
-            let what = if i == 0 { "the replaced database" } else { "its latest changes" };
+            let unread = kept.to_string_lossy().ends_with(crate::updates::install::UNREAD_WAL);
+            let what = match i {
+                0 => "the replaced database",
+                _ if unread => "changes of it that SQLite cannot read",
+                _ => "its latest changes",
+            };
             // The database URL has `/` on Windows too: shown with one kind of separator.
             let kept: PathBuf = kept.components().collect();
             writeln!(f, "kept {what} as {}", kept.display())?;
@@ -393,14 +398,7 @@ async fn restore_in(
     }
     restored.kept = moved.iter().map(|(_, kept)| kept.clone()).collect();
     for (folder, to) in &folders {
-        let copied = if *folder == "plugins" {
-            // Outside the data directory nothing private is inherited: the folder itself is.
-            crate::data_dir::create_private_dir(to).with_context(|| format!("creating {}", to.display()))
-        } else {
-            Ok(())
-        }
-        .and_then(|()| copy_dir(&staged.join(folder), to).with_context(|| format!("copying into {}", to.display())));
-        if let Err(e) = copied {
+        if let Err(e) = place_folder(&staged.join(folder), to, *folder == "plugins") {
             let before = moved.iter().find(|(from, _)| from == to).map(|(_, kept)| kept);
             let hint = match before {
                 Some(kept) => format!("the previous folder is kept as {}", kept.display()),
@@ -456,6 +454,51 @@ fn put_back(moved: &[(PathBuf, PathBuf)]) -> String {
         }
     }
     if stuck.is_empty() { String::new() } else { format!(" ({}; rename it back by hand)", stuck.join(", ")) }
+}
+
+/// The name a folder of the backup has until it is copied completely.
+fn half_copied(folder: &Path) -> PathBuf {
+    folder.with_file_name(format!("{}.restoring", folder.file_name().unwrap_or_default().to_string_lossy()))
+}
+
+/// Copies a folder of the backup to `to`, which is free: first beside it, so `to` is never there in
+/// part, wherever a cut comes.
+fn place_folder(from: &Path, to: &Path, private: bool) -> Result<()> {
+    let half = half_copied(to);
+    if half.exists() {
+        std::fs::remove_dir_all(&half).with_context(|| format!("removing {}", half.display()))?;
+    }
+    let copied = if private {
+        // Outside the data directory nothing private is inherited: the folder itself is.
+        crate::data_dir::create_private_dir(&half).with_context(|| format!("creating {}", half.display()))
+    } else {
+        Ok(())
+    }
+    .and_then(|()| copy_dir(from, &half).with_context(|| format!("copying into {}", half.display())))
+    .and_then(|()| std::fs::rename(&half, to).with_context(|| format!("renaming {}", half.display())));
+    if copied.is_err() {
+        let _ = std::fs::remove_dir_all(&half);
+    }
+    copied
+}
+
+/// The folders a restore replaces that are missing because it was cut off before the new one was
+/// there: the one from before the restore is beside it, the newest of those is named, or the new one
+/// is there in part.
+pub fn left_aside(config: &Config) -> Vec<(PathBuf, Option<PathBuf>)> {
+    let newest = |folder: &Path| {
+        let start = format!("{}.before-restore-", folder.file_name()?.to_string_lossy());
+        let beside = std::fs::read_dir(folder.parent()?).ok()?.flatten();
+        let time = |path: &Path| path.file_name()?.to_str()?.strip_prefix(&start)?.parse::<i64>().ok();
+        beside.map(|e| e.path()).filter(|path| path.is_dir()).filter_map(|path| Some((time(&path)?, path))).max()
+    };
+    [config.paths.data_dir.join("acme"), config.plugins_dir()]
+        .into_iter()
+        .filter(|folder| !folder.exists())
+        .map(|folder| (newest(&folder).map(|(_, kept)| kept), folder))
+        .filter(|(kept, folder)| kept.is_some() || half_copied(folder).exists())
+        .map(|(kept, folder)| (folder, kept))
+        .collect()
 }
 
 /// Copies a folder: new files take the data directory's private permissions, like a restore by
@@ -608,6 +651,51 @@ mod tests {
         config.database.url = Some("postgres://localhost/kalzit".into());
         let Err(e) = restore(&config, &backup, 1).await else { panic!("the restore went through") };
         assert!(e.to_string().contains("configured for PostgreSQL"), "{e:#}");
+    }
+
+    /// A restore that was cut off left the folders aside: the start names them.
+    #[test]
+    fn folders_left_aside_are_noticed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = Config::default();
+        config.paths.data_dir = dir.path().join("data");
+        config.paths.plugins_dir = Some(dir.path().join("own"));
+        assert!(left_aside(&config).is_empty(), "no folder at all");
+        let (acme, own) = (dir.path().join("data/acme"), dir.path().join("own"));
+        for made in ["data/acme.before-restore-9", "data/acme.before-restore-10", "data/acme.before-restore-x", "own"] {
+            std::fs::create_dir_all(dir.path().join(made)).unwrap();
+        }
+        std::fs::write(dir.path().join("data/acme.before-restore-11"), "a file").unwrap();
+        assert_eq!(left_aside(&config), [(acme.clone(), Some(dir.path().join("data/acme.before-restore-10")))]);
+        std::fs::rename(&own, dir.path().join("own.before-restore-10")).unwrap();
+        std::fs::create_dir(&acme).unwrap();
+        assert_eq!(left_aside(&config), [(own, Some(dir.path().join("own.before-restore-10")))]);
+    }
+
+    /// A folder of the backup has its name only when all of it is there. A cut before that is
+    /// noticed at the start, also when there was no folder before the restore.
+    #[test]
+    fn a_folder_copied_in_part_is_noticed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = Config::default();
+        config.paths.data_dir = dir.path().join("data");
+        let (acme, half) = (dir.path().join("data/acme"), dir.path().join("data/acme.restoring"));
+        // What a cut in the middle leaves.
+        std::fs::create_dir_all(&half).unwrap();
+        std::fs::write(half.join("old.enc"), "half").unwrap();
+        assert_eq!(left_aside(&config), [(acme.clone(), None)]);
+        // The next restore starts again.
+        let from = dir.path().join("staged");
+        std::fs::create_dir_all(from.join("deep")).unwrap();
+        std::fs::write(from.join("deep/new.enc"), "whole").unwrap();
+        place_folder(&from, &acme, false).unwrap();
+        assert_eq!(std::fs::read(acme.join("deep/new.enc")).unwrap(), b"whole");
+        assert!(!acme.join("old.enc").exists() && !half.exists());
+        assert!(left_aside(&config).is_empty());
+        // One that fails leaves nothing under the name of the folder, nor beside it.
+        std::fs::remove_dir_all(&acme).unwrap();
+        assert!(place_folder(&dir.path().join("none"), &acme, true).is_err());
+        assert!(!acme.exists() && !half.exists());
     }
 
     #[test]
