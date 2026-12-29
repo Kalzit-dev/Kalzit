@@ -43,6 +43,8 @@ export interface PanelPlugin<Options = Record<string, unknown>> {
    * a map), which fills the column.
    */
   sizing?: "content";
+  /** Starts loading code the panel draws with, while its queries still run. */
+  preload?: () => void;
   /** A small drawing for the panel picker, made of palette classes only. */
   Preview?: () => ReactNode;
   /**
