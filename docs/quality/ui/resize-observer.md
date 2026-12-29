@@ -30,7 +30,9 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   that frame, so the next case names its cause instead of only the error.
 - **Status:** partly fixed in 0.9.0 (#918). The dashboard's toolbar observed all its controls anew
   whenever one came or went; when a chart's commit in the callback changed one, all their reports
-  were due in the same frame. It now asks only for new controls, in the next frame.
+  were due in the same frame. It now asks only for new controls, in the next frame. The cut-text
+  tooltip (`useEllipsisTitle`, in every select) observed its element anew with each new text; it
+  now keeps observing it.
   `ui/e2e/size-reports.spec.ts` covers it. The commit inside the callback, the two workarounds and
   a control that really changes its size in that commit stay for 0.9.1: sizes rendered in the next
   frame draw a chart one frame after its panel, which has to be weighed first.
