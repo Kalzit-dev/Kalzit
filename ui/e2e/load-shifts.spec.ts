@@ -482,7 +482,9 @@ for (const size of WIDTHS) {
       const was = before[index];
       for (const side of ["x", "y", "width", "height"] as const) {
         // Fonts are measured in whole or in parts of a pixel, depending on the system.
-        expect(Math.abs(token[side] - (was?.[side] ?? 0)), `${token.text}: ${side}`).toBeLessThan(1);
+        expect(Math.abs(token[side] - (was?.[side] ?? 0)), `${token.text}: ${side}`).toBeLessThan(
+          1,
+        );
       }
     }
   });
