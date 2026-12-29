@@ -145,7 +145,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UI-13 | ui/ui-testkit-interactions | Cut focus rings, what #825 left: the dialogs of the sign-in providers and widths other than 1280 and 1500 px were not checked | low | S | no | 0.9.1 |
 | KL-tap | `e2e/phone-rules.known.json` | 30 phone targets under 44 px | medium | M | yes | 0.9.1 (not done for 0.9.0) |
 | KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.1 (not done for 0.9.0) |
-| KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px; fixed in #914, the list is empty (#920) | low | S | fixed | 0.9.0 |
 | KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.1 (not done for 0.9.0) |
 | SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 (#805) |
 | SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 (#805) |
@@ -398,7 +398,7 @@ What 0.9.0 left open that people can see comes first, each with the kit PR of it
 rebuilds the same part:
 
 1. Phones: M-4 (usage and alert history), PIC-3, M-8, M-10, M-11, M-14, M-18, M-25, KL-tiny, KL-tap,
-   KL-frames, 914-7. UI-12 needs a design decision.
+   914-7. UI-12 needs a design decision.
 2. Import and reports: GI-37 first (with a review of its own), then GI-39, GI-15, R671-N1, R671-N2.
 3. Panels and Explore: FR-47, FR-92, PANEL-47, KL-wrap, UI-20, 918-1, 914-3, 914-4, 914-6, 914-8, names
    in hierarchies (919-6), the legend of graphs (915-1, 915-2, 915-3, 915-5) and dates on time axes (UW-D1a, UW-D1b, UW-D1c). #680 waits
