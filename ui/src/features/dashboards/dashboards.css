@@ -1037,7 +1037,9 @@
    * titles and data, not rows of buttons. Hidden visually only: Tab still reaches them, and
    * touch screens (no hover, or any coarse pointer) always show them. They stay on the title's
    * row and never wrap, so a narrow panel keeps its title at the same height as its neighbours;
-   * hidden they take no width, shown the title ends in an ellipsis against them. The header
+   * hidden they take no width, shown the title ends in an ellipsis against them. Beside a title
+   * with an alert badge, a note or an error marker they keep their room while hidden: those are
+   * hover targets themselves and must not slide away from under the pointer (UT-11). The header
    * clips along its row only: it has no padding below, and a clip there cut the lower focus
    * ring of the panel's menu button.
    */
@@ -1065,9 +1067,20 @@
         :has([aria-expanded="true"])
       )
       .panel-card__actions {
-      max-width: 0;
       overflow: hidden;
       clip-path: inset(50%);
+    }
+
+    .panel-card:not(
+        .panel-card--editing,
+        .panel-card--menu,
+        :hover,
+        :focus-within,
+        :has([aria-expanded="true"])
+      )
+      .panel-card__heading:not(:has(> .panel-card__title + *))
+      + .panel-card__actions {
+      max-width: 0;
     }
   }
 

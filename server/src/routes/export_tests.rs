@@ -865,6 +865,7 @@ async fn the_next_export_may_start_at_once() {
             let r = t.post(path, whole.clone(), &t.owner).await;
             assert_eq!(r.status, StatusCode::OK, "{path}: {}", r.text());
             assert!(!busy(), "{path}: the slot is held after the end of the file");
+            assert_eq!(t.spool_files(), 0, "{path}: the spool file is there after the end of the file");
         }
         let r = t.raw(path, broken, &t.owner).await;
         assert_eq!(r.status(), StatusCode::OK, "{path}");

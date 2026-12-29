@@ -211,6 +211,19 @@ const EXTRA: Screen[] = [
       }
     },
   },
+  // The dashboards as cards, across the whole main area of a wide monitor (ONLY_AT, variants.ts).
+  {
+    name: "dashboards as cards",
+    path: () => "/dashboards",
+    signedOut: false,
+    ready: async (page, _seed, language) => {
+      await page
+        .getByRole("group", { name: t("dashboards.display.label", {}, language) })
+        .getByRole("button", { name: t("dashboards.display.tiles", {}, language) })
+        .click();
+      await expect(page.locator(".dashboard-tile").first()).toBeVisible();
+    },
+  },
   // A panel that failed: the marker in its header and its details, the icons at 16 px (D20).
   {
     name: "dashboard failed panels",

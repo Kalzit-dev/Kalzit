@@ -81,7 +81,9 @@ flowchart TD
    on the release commit (`tools/local-ci/run.sh --ref origin/main --full`) and one check that an
    update can go back: `server/tests/upgrades/make.mjs --back` fills databases with the program
    built from the release commit, then the published release before must open them and give the same
-   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). A
+   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). The same
+   check compares `stored-forms.txt` with the sources of that release
+   (`the_list_is_what_the_release_before_knows`). A
    migration that leaves no way back is agreed on before it is written and named in the release
    notes. The local run leaves out the contract cases of ArangoDB, Couchbase, Gremlin Server and
    Zabbix (`contract-real.sh more`); a release therefore uses the full run on GitHub, which has
@@ -214,8 +216,9 @@ looked at, and its summary names it first. Read the run's summary and `report.ht
 
 Every screen of the UI is photographed in light and dark at 360, 1280, 2560 and 3440 px wide
 (30 screens, one or two of each area, also at 1280 px with twice the device scale:
-`HIDPI_SCREENS` in `ui/e2e/visual/variants.ts`), and compared pixel by pixel with an approved
-baseline (`ui/e2e/visual.config.ts`). The screens are the pages of the UI sweep
+`HIDPI_SCREENS` in `ui/e2e/visual/variants.ts`; what looks different on a tablet held upright
+also at 820 px with touch, the dashboards as cards at 3440 px only), and compared pixel by pixel
+with an approved baseline (`ui/e2e/visual.config.ts`). The screens are the pages of the UI sweep
 (`ui/e2e/sweep/pages.ts`, held against the router, so a new route is photographed too), the
 four setup steps and Explore with each result shape.
 
@@ -251,8 +254,11 @@ four setup steps and Explore with each result shape.
   show it. Text is drawn in grayscale, scroll positions are whole pixels, and the font stacks end
   in Noto Sans and Noto Sans Mono from the dev dependencies instead of the system's fonts. Two
   runs on the same commit give no difference.
-- **Threshold.** Per pixel, a color distance of 0.1 (YIQ, 0 to 1) counts as equal; one pixel
-  beyond it fails the screen. The threshold is not raised to get a run green; a failing
+- **Threshold.** Per pixel, a color distance of 0.025 (YIQ, 0 to 1) counts as equal; one pixel
+  beyond it fails the screen. Playwright leaves out what it takes for the smoothing of an edge,
+  so a picture that passed is looked at once more without that exception
+  (`ui/e2e/visual/compare.ts`): more than 10 pixels beyond 0.1 fail it, which finds a hairline
+  that came, went or changed its color. Neither value is raised to get a run green; a failing
   comparison is never accepted on its own.
 - **When it fails.** The run lists the screens that differ (console, `summary.md`, the job
   summary on GitHub) and keeps expected, actual and diff pictures per screen: locally in

@@ -8,8 +8,8 @@
  * system (an identity provider, a plugin, a mail server) goes into its tables directly (rows.mjs),
  * before that second start. With `--postgres` the release then copies its database into PostgreSQL
  * (`kalzit db copy`), and must hold the same rows and give the same answers there. With `--back`
- * the release before starts on the finished databases and must answer the same: an update can then
- * go back to it without restoring a backup.
+ * the release before starts on the finished databases and must answer the same, and take and run
+ * every record of forms.mjs: an update can then go back to it without restoring a backup.
  *
  * All data is made up. The secrets key is 32 bytes of the value 7 and protects nothing.
  *
@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual, parseArgs } from "node:util";
+import { FORMS, lastHour } from "./forms.mjs";
 import { aad, ENCRYPTED, KEY, keyId, MAY_BE_EMPTY, rows } from "./rows.mjs";
 
 const { values: options } = parseArgs({
@@ -49,10 +50,10 @@ const LATE = 4_102_444_800_000;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-/** Whether the release is this version or a later one. */
-function since(version) {
+/** Whether the release (or the program of version `of`) is this version or a later one. */
+function since(version, of = VERSION) {
   const parts = (text) => text.split(".").map(Number);
-  const [a, b] = [parts(VERSION), parts(version)];
+  const [a, b] = [parts(of), parts(version)];
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return true;
 }
@@ -65,6 +66,32 @@ async function freePort() {
   const { port } = server.address();
   await new Promise((done) => server.close(done));
   return port;
+}
+
+/**
+ * Takes the greeting of a mail server on this machine while `work` runs with its port: Kalzit
+ * saves its mail settings only after a check, which sends no mail.
+ */
+async function greeting(work) {
+  const server = createServer((socket) => {
+    socket.on("error", () => {});
+    socket.write("220 mail.example.test\r\n");
+    let open = "";
+    socket.setEncoding("utf8").on("data", (text) => {
+      const lines = (open + text).split("\r\n");
+      open = lines.pop();
+      for (const line of lines) {
+        if (line === "QUIT") socket.end("221 bye\r\n");
+        else socket.write(line.startsWith("EHLO ") ? "250 mail.example.test\r\n" : "502 not known\r\n");
+      }
+    });
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  try {
+    return await work(server.address().port);
+  } finally {
+    await new Promise((done) => server.close(done));
+  }
 }
 
 /** A data directory with the secrets key and a configuration on `url` (none: SQLite). */
@@ -594,6 +621,36 @@ async function seed(at, work) {
       dryRun: false,
     }),
   );
+  await part("addresses outside", "0.9.0", async () => {
+    await setting(owner, `${org}/settings`, "reports.allow_external_recipients", true);
+    await setting(owner, `${org}/settings`, "reports.external_domains", ["example.org"]);
+  });
+  // A contact point by mail needs them.
+  await part("mail settings", "0.9.0", () =>
+    greeting((port) =>
+      owner.send("PUT", "/api/admin/mail", {
+        settings: {
+          host: "127.0.0.1",
+          port,
+          security: "none",
+          fromName: "Kalzit Nord",
+          fromAddress: "kalzit@example.test",
+          replyTo: "hilfe@example.test",
+        },
+        version: 0,
+      }),
+    ).then(({ status, text }) => {
+      if (status !== 200) throw new Error(`HTTP ${status} ${text}`);
+    }),
+  );
+  for (const form of FORMS) {
+    await part(`stored form ${form.name}`, "0.9.0", async () => {
+      made.forms ??= {};
+      const { id } = await owner.post(`${org}/${form.path}`, form.body(made));
+      made.forms[form.name] = id;
+      if (form.then !== undefined) await owner.post(`${org}/${form.path}/${id}/${form.then}`);
+    });
+  }
   made.people = Object.fromEntries(Object.entries(people).map(([key, p]) => [key, p.email]));
   return made;
 }
@@ -655,6 +712,7 @@ function questions(made) {
     ask("viewer", `${org}/alerting/rules`, `${org}/alerting/history`);
   }
   if (since("0.7.2")) ask("owner", `${org}/alerting/policies`);
+  if (since("0.9.0")) ask("owner", "/api/admin/mail");
   if (since("0.7.4")) {
     ask(
       "owner",
@@ -665,13 +723,26 @@ function questions(made) {
       `${org}/reports/${made.report}`,
       `${org}/provisioning/resources`,
     );
+    for (const { name, path } of FORMS) if (made.forms?.[name]) ask("owner", `${org}/${path}/${made.forms[name]}`);
     ask("visitor", `/api/public/dashboards/${made.publicToken}`, `/api/public/snapshots/${made.snapshotToken}`);
   }
   return list;
 }
 
-/** Fields that move with every sign-in or visit, the same in upgrades.rs. */
-const MOVES = new Set(["lastSignInAt", "lastSeenAt", "lastUsedAt", "lastActiveAt", "lastViewedAt", "views", "now"]);
+/**
+ * Fields that move with every sign-in, visit or query (`latency`: the measured times of the last
+ * 24 hours), the same in upgrades.rs.
+ */
+const MOVES = new Set([
+  "lastSignInAt",
+  "lastSeenAt",
+  "lastUsedAt",
+  "lastActiveAt",
+  "lastViewedAt",
+  "views",
+  "now",
+  "latency",
+]);
 
 async function answers(at, made) {
   const people = { visitor: new Person(at), service: new Person(at) };
@@ -831,8 +902,64 @@ function lost(at, before, now) {
   return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name]));
 }
 
+/** What a query of a table came to: rows, none, or the reason of its error. */
+function outcome({ error, result }) {
+  if (error !== undefined) return error.reason ?? error.code;
+  return result?.frame?.fields?.[0]?.values?.length > 0 ? "rows" : "no rows";
+}
+
+/**
+ * The running program `version` answers every record of forms.mjs as it was sent, with `save` also
+ * after taking it again, and runs its queries. A query it does not know yet is refused as unknown.
+ */
+async function checkForms(at, made, version, save) {
+  if (made.forms === undefined) return;
+  const org = `/api/orgs/${made.org}`;
+  const owner = await new Person(at, made.people.owner).signIn();
+  for (const form of FORMS) {
+    const id = made.forms[form.name];
+    const path = `${org}/${form.path}/${id}`;
+    const sent = form.body(made);
+    const shown = Object.fromEntries(Object.entries(sent).filter(([name]) => !form.hidden?.includes(name)));
+    const read = async (when) => {
+      const { status, json } = await owner.send("GET", path);
+      if (status !== 200) problems.push(`${version}, ${form.name} ${when}: HTTP ${status} ${JSON.stringify(json)}`);
+      else problems.push(...lost(`${version}, ${form.name} ${when}`, shown, json));
+      return json;
+    };
+    const now = await read("as sent");
+    if (save) {
+      const { method, body } = form.change?.(sent, now) ?? { method: "PUT", body: { ...sent, version: now.version } };
+      const { status, text } = await owner.send(method, path, body);
+      if (status >= 300) problems.push(`${version} does not take the ${form.name} again: HTTP ${status} ${text}`);
+      await read("saved again");
+    }
+    for (const { panel, since: from, unreachable } of form.runs ?? []) {
+      const { status, json, text } = await owner.send("POST", `${path}/panels/${panel}/query`, { timeRange: lastHour() });
+      if (status !== 200) problems.push(`${version}, ${form.name}, query of ${panel}: HTTP ${status} ${text}`);
+      const got = Object.values(json?.results ?? {}).map(outcome);
+      const known = from === undefined || since(from, version);
+      const expected = !known ? "query.invalid_form" : unreachable ? "source.connect_refused" : "rows";
+      if (got.length === 0 || got.some((one) => one !== expected)) {
+        problems.push(`${version}, ${form.name}, query of ${panel}: ${got.join(", ") || "nothing"}, not ${expected}`);
+      }
+    }
+  }
+  console.log(`${version} read${save ? ", saved" : ""} and ran ${FORMS.length} stored forms`);
+}
+
 async function goBack(at, made, answered) {
-  const before = await serving(at, () => answers(at, made), resolve(options.back));
+  const program = resolve(options.back);
+  const version = run(program, ["--version"]).trim().replace("kalzit ", "");
+  const before = await serving(
+    at,
+    async () => {
+      const list = await answers(at, made);
+      await checkForms(at, made, version, true);
+      return list;
+    },
+    program,
+  );
   for (const [i, answer] of before.entries()) {
     // Each start and sign-in adds to the audit log.
     if (answer.path.includes("/audit")) continue;
@@ -851,7 +978,10 @@ try {
   const made = await serving(at, () => seed(at, work));
   fill(at.database, made);
   if (problems.length > 0) throw new Error("the state is not complete");
-  const answered = await serving(at, () => answers(at, made));
+  const answered = await serving(at, async () => {
+    await checkForms(at, made, VERSION, false);
+    return answers(at, made);
+  });
   const madeAt = Date.now();
   // Back into one file, as a stopped server leaves it.
   const db = new DatabaseSync(at.database);

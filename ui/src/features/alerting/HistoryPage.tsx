@@ -11,6 +11,7 @@ import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
 import { loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
+import { timeLabeler } from "../../panels/timeseries/timeLabels";
 import {
   type AlertState,
   alertingKeys,
@@ -383,6 +384,9 @@ export const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
   ok: "none",
 };
 
+/** Where the timeline's axis has a time, as shares of the range; "now" stands at its end. */
+const AXIS_SHARES = [0, 0.25, 0.5, 0.75];
+
 function Timeline({
   entries,
   from,
@@ -399,6 +403,9 @@ function Timeline({
     return null;
   }
   const span = to - from;
+  // Each time names its day in a range over midnight: a narrow axis leaves some of them out.
+  const labels = timeLabeler(dateLocale, timeZone);
+  const marks = AXIS_SHARES.flatMap((share) => labels([from + share * span], 0, from, to));
   return (
     <section className="alert-card alert-pad alert-timeline" aria-labelledby="alert-timeline-title">
       <header className="alert-preview__head">
@@ -438,8 +445,12 @@ function Timeline({
       <div className="alert-timeline__row" aria-hidden="true">
         <span />
         <div className="alert-timeline__axis">
-          {[0, 0.25, 0.5, 0.75].map((share) => (
-            <span key={share}>{clock.format(from + share * span)}</span>
+          {marks.map(({ text, date }, i) => (
+            <span key={AXIS_SHARES[i]}>
+              {text}
+              {date === undefined ? null : <br />}
+              {date}
+            </span>
           ))}
           <span>{t("alerting.history.now")}</span>
         </div>

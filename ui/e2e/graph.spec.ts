@@ -933,6 +933,12 @@ test.describe("Neo4j canvas interaction", () => {
       exact: true,
     });
     await field.fill("clara");
+    // The box holds its field and the number of hits without scrolling sideways, and the field
+    // keeps room for what is typed (UI-3).
+    const box = customers.getByRole("search", { name: t("graphCanvas.search.label") });
+    await expect(box.getByRole("status")).not.toBeEmpty();
+    expect(await box.evaluate((search) => search.scrollWidth - search.clientWidth)).toBe(0);
+    expect((await field.boundingBox())?.width).toBeGreaterThan(80);
     await field.press("Enter");
     await expect(details("Clara")).toBeVisible({ timeout: STEP_MS });
     await field.press("Escape");

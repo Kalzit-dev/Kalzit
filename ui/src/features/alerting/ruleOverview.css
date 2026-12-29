@@ -148,7 +148,7 @@
 
   .rule-overview__side {
     position: sticky;
-    inset-block-start: var(--space-4);
+    inset-block-start: calc(var(--top-bar-height, 0px) + var(--space-4));
     min-width: 0;
   }
 

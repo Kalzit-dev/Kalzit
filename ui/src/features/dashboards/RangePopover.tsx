@@ -95,6 +95,7 @@ export function RangePopover({
   const fromId = useId();
   const toId = useId();
   const hintId = useId();
+  const formId = useId();
   const searchId = useId();
   const [from, setFrom] = useState(value.from);
   const [to, setTo] = useState(value.to);
@@ -312,6 +313,7 @@ export function RangePopover({
             {t("toolbar.time.absolute")}
           </h3>
           <form
+            id={formId}
             className="form time-picker__form"
             noValidate
             onSubmit={(event) => {
@@ -397,24 +399,25 @@ export function RangePopover({
                   ? problem
                   : ""}
             </p>
-            <div className="time-picker__actions">
-              <button type="submit" className="button button--primary">
-                {t("dashboards.time.apply")}
-              </button>
-              <IconButton
-                icon="copy"
-                label={t("toolbar.time.copy")}
-                shortcut="time.copy"
-                onClick={() => void copy()}
-              />
-              <IconButton
-                icon="paste"
-                label={t("toolbar.time.paste")}
-                shortcut="time.paste"
-                onClick={() => void paste()}
-              />
-            </div>
           </form>
+          {/* Beside the form, not in it, so toolbar.css can hold it at the picker's lower edge. */}
+          <div className="time-picker__actions">
+            <button type="submit" form={formId} className="button button--primary">
+              {t("dashboards.time.apply")}
+            </button>
+            <IconButton
+              icon="copy"
+              label={t("toolbar.time.copy")}
+              shortcut="time.copy"
+              onClick={() => void copy()}
+            />
+            <IconButton
+              icon="paste"
+              label={t("toolbar.time.paste")}
+              shortcut="time.paste"
+              onClick={() => void paste()}
+            />
+          </div>
           {recent.length === 0 ? null : (
             <div className="time-picker__recent">
               <h3 className="time-picker__heading" id={`${titleId}-recent`}>

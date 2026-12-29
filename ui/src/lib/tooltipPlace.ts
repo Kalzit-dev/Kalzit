@@ -36,6 +36,8 @@ export interface PointAnchor {
    * box (the pointer's tooltip) it floats freely in the viewport.
    */
   within?: Box;
+  /** The point is the pointer: when the page scrolls under it, it stands on something else. */
+  pointer?: true;
 }
 
 /** A control a tooltip names: below it (or above), or before it (or after), as room allows. */

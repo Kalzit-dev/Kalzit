@@ -473,6 +473,17 @@
     text-decoration: underline;
   }
 
+  /*
+   * "Forgot password?" on touch: a target as high as a finger needs, from the field above it to
+   * the field below it. The margins take back all of that room but --space-1.
+   */
+  @media (pointer: coarse) {
+    .field__label-row > .access__quiet-link {
+      margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-1));
+      padding-block: calc(var(--size-touch-target) - 1lh - var(--space-1)) var(--space-1);
+    }
+  }
+
   /* The link of a side path ("No account yet? Create account"): in the text color, underlined. */
   .access__link {
     color: var(--text);

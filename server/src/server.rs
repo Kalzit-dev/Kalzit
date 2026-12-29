@@ -295,6 +295,16 @@ pub async fn start_holding(
     for warning in &config.warnings {
         tracing::warn!("{warning}");
     }
+    // Before anything makes the folders again.
+    for (folder, kept) in crate::backups::restore::left_aside(&config) {
+        let old = kept.map(|kept| format!(", or rename {} back to have the old one", kept.display()));
+        tracing::warn!(
+            "{} is missing: a restore was probably interrupted before the folder was in its place. Stop Kalzit and \
+             run the same `kalzit backup restore` again{}",
+            folder.display(),
+            old.unwrap_or_default()
+        );
+    }
     crate::data_dir::prepare(&config.paths.data_dir)?;
     match crate::data_dir::prepare_plugins_dir(&config)? {
         crate::data_dir::PluginsMove::Nothing => {}

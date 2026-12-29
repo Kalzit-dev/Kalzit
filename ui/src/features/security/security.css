@@ -485,8 +485,14 @@
 
   /* Narrow by the room the component has, not by the window (the sidebar and panes vary it). */
   @container (width < 36rem) {
+    /* Out of sight only: each date names its column itself, a screen reader reads the header. */
     .security-passkeys__table thead {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .security-passkeys__table tr {
@@ -499,6 +505,23 @@
     .security-passkeys__table td {
       padding: 0;
       border-top: 0;
+    }
+
+    /* The column's name beside the date, as in the lists that stack (components/table.css). */
+    .security-passkeys__table td[data-label] {
+      padding-inline-start: var(--space-stack-label);
+      white-space: normal;
+    }
+
+    .security-passkeys__table td[data-label]::before {
+      content: attr(data-label) / "";
+      float: inline-start;
+      min-width: var(--size-label);
+      max-width: 50%;
+      margin-inline: calc(-1 * var(--space-stack-label)) var(--space-2);
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      line-height: calc(var(--font-size-sm) * var(--line-height));
     }
 
     .security-passkeys__actions {

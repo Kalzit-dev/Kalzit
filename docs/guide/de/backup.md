@@ -69,12 +69,19 @@ Unter Windows führst du `kalzit.exe backup restore <Datei> --yes` in einer Eing
 Administrator aus, während der Dienst gestoppt ist. Der Befehl ersetzt die Datenbank (SQLite) und
 die Ordner `acme/` und `plugins/`; die bisherige Datenbank und die bisherigen Ordner bleiben daneben
 als `<Name>.before-restore-<Zeit>`. Die aufbewahrte Datenbank ist eine einzige Datei mit allen
-Änderungen: Willst du zurück, stelle sie mit demselben Befehl wieder her. Lösche, was du nicht mehr
-brauchst. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
+Änderungen: Willst du zurück, stelle sie mit demselben Befehl wieder her. Das bringt nur die Datenbank
+zurück. Für die Ordner stoppst du Kalzit, entfernst die neuen Ordner `acme/` und `plugins/` und
+benennst `acme.before-restore-<Zeit>` in `acme` und `plugins.before-restore-<Zeit>` in `plugins` um.
+Eine Datenbank, die SQLite nicht lesen kann, bleibt als zwei Dateien erhalten,
+`kalzit.db.before-restore-<Zeit>` und derselbe Name mit `-wal`, und der Befehl lehnt sie ab. Kann
+SQLite einige der letzten Änderungen nicht lesen, bleiben sie als
+`kalzit.db.before-restore-<Zeit>.unread-wal` neben der Datenbank, und der Befehl nennt diese Datei.
+Lösche, was du nicht mehr brauchst. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
 im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben. Wurde eine
 Wiederherstellung unterbrochen, etwa durch einen Stromausfall, führe denselben Befehl noch einmal
 aus. Solange die Datenbank der Sicherung nicht an ihrem Platz ist, behält der nächste Start die alte
-mit allen Änderungen.
+mit allen Änderungen. `acme/` oder `plugins/` kann dann fehlen, auch wenn der Abbruch beim
+Kopieren kam: Das Log sagt es bei diesem Start und nennt den beiseitegelegten Ordner.
 
 Bis zu diesem Start liegen die letzten Änderungen der alten Datenbank in Dateien neben ihr, nicht in
 `kalzit.db` selbst. Kopierst du den Ordner vorher, kopiere ihn ganz: `kalzit.db` und jede Datei,
