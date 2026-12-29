@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -91,6 +91,27 @@ const wait = (milliseconds: number) =>
     setTimeout(resolved, milliseconds);
   });
 
+const WINDOWS = process.platform === "win32";
+
+/**
+ * Ends a git command and what it started: the transfer runs in a helper of its own, which goes on
+ * when only git ends.
+ */
+function end(child: ChildProcess, signal: "SIGTERM" | "SIGKILL"): void {
+  if (child.pid === undefined) {
+    return;
+  }
+  if (WINDOWS) {
+    spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    return;
+  }
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    // Everything in the group has ended already.
+  }
+}
+
 /** Runs a git command in `cwd`; fails when it fails and when it takes longer than the limit. */
 function run({ git, limit }: Download, cwd: string, ...args: string[]): Promise<void> {
   const [command = "git", ...first] = git;
@@ -98,17 +119,28 @@ function run({ git, limit }: Download, cwd: string, ...args: string[]): Promise<
     const child = spawn(command, [...first, ...args], {
       cwd,
       stdio: ["ignore", "ignore", "inherit"],
+      // A process group of its own, for `end`.
+      detached: !WINDOWS,
     });
     let late = false;
     let kill: ReturnType<typeof setTimeout> | undefined;
     const stop = setTimeout(() => {
       late = true;
-      child.kill("SIGTERM");
-      kill = setTimeout(() => child.kill("SIGKILL"), GRACE);
+      end(child, "SIGTERM");
+      kill = setTimeout(() => end(child, "SIGKILL"), GRACE);
     }, limit);
+    // Ctrl+C reaches this process only, not the group of its own.
+    const interrupted = () => {
+      end(child, "SIGTERM");
+      process.exit(130);
+    };
+    process.once("SIGINT", interrupted);
+    process.once("SIGTERM", interrupted);
     const ended = (problem?: string) => {
       clearTimeout(stop);
       clearTimeout(kill);
+      process.off("SIGINT", interrupted);
+      process.off("SIGTERM", interrupted);
       if (problem === undefined) {
         resolved();
       } else {
