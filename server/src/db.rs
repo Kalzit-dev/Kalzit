@@ -243,6 +243,7 @@ async fn refuse_newer_schema(pool: &AnyPool) -> Result<()> {
 #[derive(Debug)]
 pub struct InstanceLock {
     _file: std::fs::File,
+    path: PathBuf,
 }
 
 impl InstanceLock {
@@ -263,7 +264,7 @@ impl InstanceLock {
                 Some(e) => e,
             });
         }
-        let path = data_dir.join("kalzit-server.lock");
+        let path = data_dir.join(DATA_DIR_LOCK);
         Self::take(&path).map(Some).map_err(|busy| match busy {
             None => anyhow::anyhow!(
                 "another Kalzit server is already running with the data directory {}. Every server on one \
@@ -272,6 +273,15 @@ impl InstanceLock {
             ),
             Some(e) => e,
         })
+    }
+
+    /// Whether this is the lock `acquire` takes for `url` and `data_dir`.
+    pub fn is_for(&self, url: &str, data_dir: &Path) -> bool {
+        let path = match sqlite_file(url) {
+            Some(file) => lock_path(&file),
+            None => data_dir.join(DATA_DIR_LOCK),
+        };
+        self.path == path
     }
 
     /// The exclusive lock on `path`; `Err(None)` when another process holds it.
@@ -285,7 +295,7 @@ impl InstanceLock {
             .with_context(|| format!("opening the lock file {}", path.display()))
             .map_err(Some)?;
         match lock.try_lock() {
-            Ok(()) => Ok(Self { _file: lock }),
+            Ok(()) => Ok(Self { _file: lock, path: path.to_path_buf() }),
             Err(std::fs::TryLockError::WouldBlock) => Err(None),
             Err(std::fs::TryLockError::Error(e)) => {
                 Err(Some(anyhow::Error::new(e).context(format!("locking {}", path.display()))))
@@ -293,6 +303,9 @@ impl InstanceLock {
         }
     }
 }
+
+/// The lock file of a server on PostgreSQL, in its data directory.
+const DATA_DIR_LOCK: &str = "kalzit-server.lock";
 
 /// `kalzit.db.lock` for `kalzit.db`; links are resolved first, so two spellings of one database
 /// share the lock (before the first start only the folder exists, and is resolved instead).

@@ -573,6 +573,59 @@ async fn a_waiting_session_touch_does_not_delay_the_stop() {
     common::remove_dir(dir);
 }
 
+/// While a server runs, a second start next to it leaves an update in progress alone: it takes the
+/// database lock before it looks at the plan. The next start goes on with that lock.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_start_leaves_an_update_in_progress_alone() {
+    use kalzit::updates::boot::{Boot, guard};
+    use kalzit::updates::install::{self, Layout, Plan, PlanKind, PlanState};
+    let dir = common::private_tempdir();
+    let mut config = Config::default();
+    config.paths.data_dir = dir.path().to_path_buf();
+    config.server.http_addr = "127.0.0.1:0".into();
+    let server = kalzit::server::start(config.clone(), Some(SETUP_CODE.into())).await.unwrap();
+    let version = kalzit::updates::current_version().to_string();
+    let layout = Layout::new(dir.path());
+    std::fs::create_dir_all(layout.root()).unwrap();
+    let mut plan = Plan {
+        format: install::PLAN_FORMAT,
+        kind: PlanKind::Update,
+        from: "0.0.1".into(),
+        to: version.clone(),
+        exe: dir.path().join("bin").join("kalzit"),
+        previous_sha256: String::new(),
+        previous_size: 0,
+        backup: None,
+        database: Some(dir.path().join("kalzit.db")),
+        schema: 0,
+        migrated: false,
+        state: PlanState::Trial,
+        created_at: 0,
+        health_timeout_secs: 30,
+        actor: None,
+        source: "online".into(),
+        scheduled: false,
+        error: None,
+        recorded: false,
+    };
+    install::write_plan(&layout, &plan).unwrap();
+    let refused = guard(&config).unwrap_err().to_string();
+    assert!(refused.contains("another Kalzit server is already running"), "{refused}");
+    assert_eq!(install::read_plan(&layout), Some(plan.clone()));
+    server.shutdown();
+    server.wait().await.unwrap();
+
+    // The start of the previous version after a return.
+    (plan.from, plan.to, plan.state) = (version, "999.0.0".into(), PlanState::RolledBack);
+    install::write_plan(&layout, &plan).unwrap();
+    let (boot, lock) = guard(&config).unwrap();
+    assert!(matches!(boot, Boot::Run(None)));
+    assert!(lock.is_some());
+    let server = kalzit::server::start_holding(config, Some(SETUP_CODE.into()), lock).await.unwrap();
+    server.shutdown();
+    server.wait().await.unwrap();
+}
+
 /// The jobs the server runs at its start write too. One that waits for a lock another program
 /// holds does not hold up the stop: the server aborts it and bounds the close.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

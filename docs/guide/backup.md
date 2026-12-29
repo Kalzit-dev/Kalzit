@@ -132,6 +132,11 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 elevated prompt the same way, with the database at `%ProgramData%\Kalzit\data\kalzit.db`, and copy
 `acme` and `plugins` next to it. **Back up now** on the Updates page makes the same kind of copy
 (`VACUUM INTO`) in `updates/backups` and offers it for download; the download is in the audit log.
+`kalzit backup restore <file> --yes` takes such a `.db` file too and replaces only the database. The
+replaced one stays next to it as `kalzit.db.before-restore-<time>`; delete it when you no longer need
+it. Kalzit refuses a file that is damaged or that a newer version wrote. When stored passwords and
+tokens in it need a secrets key that is not loaded, it says which; with `--allow-unreadable-secrets`
+it restores the file anyway, and you enter them again.
 
 ### With Kalzit stopped
 
