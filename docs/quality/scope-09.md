@@ -140,7 +140,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | Cut focus rings: 97 when this list was made, 78 entries over 18 elements before the fix | high | M | yes | 0.9.0 (#825) |
 | KL-tap | `e2e/phone-rules.known.json` | 30 phone targets under 44 px | medium | M | yes | 0.9.0 |
 | KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.0 |
-| KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.0 |
+| KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px; fixed in #914, the list is empty | low | S | fixed | 0.9.0 |
 | KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.0 |
 | SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 |
 | SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 |

@@ -654,7 +654,11 @@ interface WorkerFixtures {
    */
   guardServer: boolean;
   world: World;
-  /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
+  /**
+   * Every context gets the quiet authenticator and lets its route handlers finish before it closes
+   * (`settleBeforeClose`): the test's own, which Playwright opens with `browser.newContext()` too,
+   * and those a test opens itself.
+   */
   quietBrowser: undefined;
 }
 
@@ -692,6 +696,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (...args: Parameters<typeof browser.newContext>) => {
         const context = await newContext(...args);
+        settleBeforeClose(context);
         await quietWebAuthn(context);
         return context;
       };
@@ -800,10 +805,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     // Checked while the pages are open, so pending style checks can still look at them.
     try {
       for (const context of contexts) {
-        for (const page of context.pages()) {
-          await settleRoutes(page, () => page.isClosed() || closed.has(context));
-        }
-        await settleRoutes(context, () => closed.has(context));
+        await settleContext(context, () => closed.has(context));
       }
       await guard.finish();
     } finally {
@@ -838,6 +840,34 @@ async function settleRoutes(
       throw error;
     }
   }
+}
+
+/**
+ * Lets the handlers of a context finish: those of its pages first, since a page's handler may hand
+ * its request on to the context's (route.fallback), then the context's own.
+ */
+async function settleContext(context: BrowserContext, closed: () => boolean): Promise<void> {
+  for (const page of context.pages()) {
+    await settleRoutes(page, () => page.isClosed() || closed());
+  }
+  await settleRoutes(context, closed);
+}
+
+/**
+ * Makes a context settle whenever it closes, whoever closes it. The page fixture settles the
+ * routes of its page alone; a route of the context (the guard clock's, support/guard-clock.ts)
+ * could still read an answer that closing the context had just thrown away.
+ */
+function settleBeforeClose(context: BrowserContext): void {
+  let closed = false;
+  context.once("close", () => {
+    closed = true;
+  });
+  const close = context.close.bind(context);
+  context.close = async (options) => {
+    await settleContext(context, () => closed);
+    await close(options);
+  };
 }
 
 /**
