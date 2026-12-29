@@ -544,7 +544,8 @@ type DialogState =
       folderId?: string | null | undefined;
       finish?: boolean | undefined;
     }
-  | { kind: "discard" }
+  /** `defaults`: the time range and the values on screen go back to the saved ones too. */
+  | { kind: "discard"; defaults?: boolean | undefined }
   | { kind: "delete" }
   | { kind: "row"; row: RowModel }
   | { kind: "removeRow"; row: RowModel }
@@ -1634,6 +1635,16 @@ function DashboardView({
     draft !== null &&
     (textRange.from !== draft.timeRange.from || textRange.to !== draft.timeRange.to);
   const valuesChanged = draft !== null && valuesDifferFromDefaults(draft.variables, values, chosen);
+  /** Puts back what `changedDefaults` names: the range and the values the dashboard opens with. */
+  function resetDefaults() {
+    if (rangeChanged) {
+      onDisplay({ from: undefined, to: undefined });
+    }
+    const start = Object.entries(initialVariables(dashboard.model.variables));
+    const back = Object.fromEntries(start.filter(([name]) => chosen.has(name)));
+    setValues((v) => ({ ...v, ...back }));
+    setChosen(new Set());
+  }
   const dirtyRef = useRef(dirty);
   useEffect(() => {
     dirtyRef.current = dirty;
@@ -2922,7 +2933,11 @@ function DashboardView({
               ]}
               saveDisabled={!(dirty || rangeChanged || valuesChanged)}
               onSave={toolbarActions.save}
-              onDiscard={toolbarActions.leaveEdit}
+              // All the bar names goes back: with a changed draft after a question, which also ends
+              // editing; the range and the values alone at once.
+              onDiscard={() =>
+                dirty ? setDialog({ kind: "discard", defaults: true }) : resetDefaults()
+              }
             />
           ) : null}
         </>
@@ -3297,6 +3312,7 @@ function DashboardView({
           confirmLabel={t("dashboards.discard.confirm")}
           onCancel={() => setDialog(null)}
           onConfirm={() => {
+            if (dialog.defaults === true) resetDefaults();
             setDraft(null);
             setDialog(null);
           }}

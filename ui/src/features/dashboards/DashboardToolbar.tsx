@@ -10,6 +10,7 @@ import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
+import { rangeLabel } from "./rangeLabel";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
@@ -169,7 +170,7 @@ export function DashboardToolbar({
   add,
   panelView,
 }: DashboardToolbarProps) {
-  const { t } = useI18n();
+  const { dateLocale, t, timeZone } = useI18n();
   // The toolbar sticks under the top bar; the inspector's drawer sticks under both.
   const toolbarRef = useRef<HTMLDivElement>(null);
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
@@ -247,18 +248,21 @@ export function DashboardToolbar({
       key: "time-back",
       label: t("toolbar.time.back"),
       icon: "chevronsLeft",
+      staysOpen: true,
       onSelect: steps.back,
     },
     {
       key: "time-forward",
       label: t("toolbar.time.forward"),
       icon: "chevronsRight",
+      staysOpen: true,
       onSelect: steps.forward,
     },
     {
       key: "time-zoomOut",
       label: t("toolbar.time.zoomOut"),
       icon: "zoomOut",
+      staysOpen: true,
       onSelect: steps.zoomOut,
     },
   ];
@@ -431,7 +435,13 @@ export function DashboardToolbar({
   const sheet = (): ToolbarMenuEntry[] => [
     ...(tv ? [refreshNow] : first),
     ...group("links", t("dashboardTools.links.title"), links),
-    ...group("time", t("toolbar.time.controls"), phoneTime),
+    // The heading names the range, as the steps change it behind the open sheet. Refresh is here
+    // too: the narrowest rows have no room for its button (usePhoneFold).
+    ...group(
+      "time",
+      t("dashboards.time.buttonLabel", { range: rangeLabel(t, dateLocale, range, timeZone) }),
+      tv ? phoneTime : [refreshNow, ...phoneTime],
+    ),
     ...(tv
       ? []
       : [
@@ -489,14 +499,16 @@ export function DashboardToolbar({
           {/* TV mode shows the dashboard alone: what runs it stays, and the way out. That takes
               the room of the refresh button, which is in the menu there, or the range is cut. */}
           {tv ? null : (
-            <RefreshControl
-              onRefresh={onRefresh}
-              busy={refreshing}
-              seconds={refreshSeconds}
-              live={live}
-              compact
-              framed
-            />
+            <div className="dash-toolbar__refresh">
+              <RefreshControl
+                onRefresh={onRefresh}
+                busy={refreshing}
+                seconds={refreshSeconds}
+                live={live}
+                compact
+                framed
+              />
+            </div>
           )}
           <MenuSheet label={t("toolbar.more")} icon="more" entries={sheet()} />
           {tvExit}
