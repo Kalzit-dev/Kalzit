@@ -302,6 +302,15 @@ impl TestApp {
         (id, Who::Cookie(cookie))
     }
 
+    /// Someone who writes reports without seeing the members' addresses.
+    async fn report_writer(&mut self) -> Who {
+        let body = json!({ "name": "Berichte", "permissions": ["dashboards:read", "reports:read", "reports:write"] });
+        let r = self.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        let role = r.body["id"].as_str().unwrap().to_string();
+        self.person("Rita Bericht", "rita@example.de", &role).await.1
+    }
+
     async fn set_role(&mut self, user_id: &str, role: &str) {
         let r =
             self.call(&Who::Owner, Method::PATCH, &format!("/members/{user_id}"), Some(json!({ "role": role }))).await;
@@ -1158,7 +1167,7 @@ async fn only_recipients_with_export_rights_get_the_csv_files() {
     assert_eq!(files("partner@example.com"), ["Lager-t-glich.pdf"], "outside addresses never get CSV files");
     let run = &t.runs(&id).await[0];
     assert_eq!((run["status"].as_str(), run["csvWithheld"].as_i64()), (Some("ok"), Some(2)), "{run}");
-    // An outside address that becomes an account later is left out at runs.
+    // An outside address stays one when it gets an account elsewhere on the server.
     let r = t
         .raw(
             Method::POST,
@@ -1171,8 +1180,9 @@ async fn only_recipients_with_export_rights_get_the_csv_files() {
     t.advance(24 * HOUR);
     t.run(&fake).await;
     let mails = fake.take();
-    assert!(mails.iter().all(|m| m.to != "partner@example.com"));
-    assert_eq!(t.runs(&id).await[0]["skippedRecipients"], 1);
+    let partner = mails.iter().find(|m| m.to == "partner@example.com").expect("the outside address got it");
+    assert!(partner.unsubscribe.is_some() && partner.files.len() == 1, "the PDF, as before");
+    assert_eq!(t.runs(&id).await[0]["skippedRecipients"], 0);
     t.finish().await;
 }
 
@@ -2300,5 +2310,260 @@ async fn a_variable_that_gets_no_value_is_named_in_the_reports_language() {
         "{}",
         r.body["outcome"]
     );
+    t.finish().await;
+}
+
+/// A typed address of an account is like any other to people who do not see the members'
+/// addresses. The run decides: only a member who may read the dashboard gets the report, and the
+/// creator learns how many were left out, not who or why.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_addresses_of_accounts_are_checked_by_the_run() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let owner_id = t.owner_id.clone();
+    let role = async |t: &mut TestApp, name: &str, permissions: Value| {
+        let body = json!({ "name": name, "permissions": permissions });
+        let r = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        r.body["id"].as_str().unwrap().to_string()
+    };
+    let writes = role(&mut t, "Berichte", json!(["dashboards:read", "reports:read", "reports:write"])).await;
+    let blind = role(&mut t, "Ohne Dashboards", json!(["reports:read"])).await;
+    let (_, rita) = t.person("Rita Bericht", "rita@example.de", &writes).await;
+    t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    t.person("Nils Ohne", "nils@example.de", &blind).await;
+    let elsewhere = json!({ "name": "Eva Extern", "email": "eva@example.de", "password": PASSWORD });
+    let r = t.raw(Method::POST, "/api/admin/users", Some(elsewhere), Some(&Who::Owner)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+
+    let to = |addresses: &[&str]| {
+        let list: Vec<_> = addresses.iter().map(|a| json!({ "email": a })).collect();
+        let mut body = t.report_body(&dashboard, json!(list));
+        body["formats"] = json!(["pdf"]);
+        body
+    };
+    let addresses = ["OLE@example.de", "nils@example.de", "eva@example.de", "partner@example.de"];
+    let bodies: Vec<_> = addresses.iter().map(|a| to(&[a])).collect();
+    let mut all = to(&addresses);
+    // Where outside addresses are off, every address gets the same answer.
+    for body in &bodies {
+        let r = t.create(&rita, body.clone()).await;
+        assert_eq!(reason(&r), "reports.external_not_allowed", "{}", r.body);
+    }
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+    // Who sees the members' addresses hears of a member, not of an account elsewhere.
+    for (body, wanted) in bodies.iter().zip([true, true, false, false]) {
+        let r = t.create(&Who::Owner, body.clone()).await;
+        assert_eq!(reason(&r) == "reports.recipient_is_account", wanted, "{}", r.body);
+        assert_eq!(r.status == StatusCode::CREATED, !wanted, "{}", r.body);
+        if !wanted {
+            let path = format!("/reports/{}", r.body["id"].as_str().unwrap());
+            assert_eq!(t.call(&Who::Owner, Method::DELETE, &path, None).await.status, StatusCode::NO_CONTENT);
+        }
+    }
+    // The member is on the report by account too: one mail.
+    all["recipients"].as_array_mut().unwrap().push(json!({ "userId": owner_id }));
+    let r = t.create(&rita, all).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let shown = r.body["recipients"].as_array().unwrap();
+    assert!(shown[..4].iter().all(|x| x["external"] == json!(true) && x.get("name").is_none()), "{}", r.body);
+
+    let fake = Fake::default();
+    t.advance(HOUR);
+    t.run(&fake).await;
+    let mails = fake.take();
+    let mut got: Vec<_> = mails.iter().map(|m| m.to.as_str()).collect();
+    got.sort_unstable();
+    assert_eq!(got, ["eva@example.de", "lea@example.de", "ole@example.de", "partner@example.de"]);
+    // Only the outside addresses have an unsubscribe link, an account elsewhere among them.
+    let outside = ["eva@example.de", "partner@example.de"];
+    assert!(mails.iter().all(|m| m.unsubscribe.is_some() == outside.contains(&m.to.as_str())));
+    let r = t.call(&rita, Method::GET, &format!("/reports/{id}/runs"), None).await;
+    let run = &r.body["items"][0];
+    assert_eq!((&run["status"], &run["sent"], &run["skippedRecipients"]), (&json!("partial"), &json!(4), &json!(1)));
+    for hidden in ["nils", "eva", "account"] {
+        assert!(!r.body.to_string().contains(hidden), "{hidden}: {}", r.body);
+    }
+    t.finish().await;
+}
+
+/// A report with one typed address: an account elsewhere on the server gives the same mail and the
+/// same run as an address nobody knows here.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_report_to_one_typed_address_treats_an_account_elsewhere_like_any_outside_address() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let body = json!({ "name": "Ohne Dashboards", "permissions": ["reports:read"] });
+    let blind = t.call(&Who::Owner, Method::POST, "/roles", Some(body)).await.body["id"].as_str().unwrap().to_string();
+    let writer = t.report_writer().await;
+    t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    t.person("Nils Ohne", "nils@example.de", &blind).await;
+    let elsewhere = json!({ "name": "Eva Extern", "email": "eva@example.de", "password": PASSWORD });
+    let r = t.raw(Method::POST, "/api/admin/users", Some(elsewhere), Some(&Who::Owner)).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+
+    let fake = Fake::default();
+    let mut seen = Vec::new();
+    for address in ["partner@example.de", "eva@example.de", "ole@example.de", "nils@example.de"] {
+        let mut body = t.report_body(&dashboard, json!([{ "email": address }]));
+        body["formats"] = json!(["pdf"]);
+        let r = t.create(&writer, body).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{address}: {}", r.body);
+        let id = r.body["id"].as_str().unwrap().to_string();
+        let r = t.call(&writer, Method::POST, &format!("/reports/{id}/send"), None).await;
+        assert!(r.status.is_success(), "{address}: {}", r.body);
+        t.run(&fake).await;
+        let mails: Vec<_> = fake.take().into_iter().map(|m| (m.to, m.unsubscribe.is_some())).collect();
+        let r = t.call(&writer, Method::GET, &format!("/reports/{id}/runs"), None).await;
+        let run = &r.body["items"][0];
+        let said = ["status", "error", "recipients", "sent", "skippedRecipients"].map(|k| run[k].clone());
+        seen.push((mails, said));
+    }
+    let [partner, eva, ole, nils] = &seen[..] else { unreachable!() };
+    assert_eq!(partner.0, [("partner@example.de".to_string(), true)]);
+    assert_eq!(eva.0, [("eva@example.de".to_string(), true)]);
+    assert_eq!(partner.1, eva.1);
+    // A member is held to the rules for members: with read rights a member's mail, without none.
+    assert_eq!(ole.0, [("ole@example.de".to_string(), false)]);
+    assert!(nils.0.iter().all(|(to, _)| to != "nils@example.de"), "{:?}", nils.0);
+    // The mark of a member's address is no unsubscribe.
+    let (unsubscribed,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM audit_events WHERE action = 'report.unsubscribed'")
+            .fetch_one(&t.state.db)
+            .await
+            .unwrap();
+    assert_eq!(unsubscribed, 0);
+    t.finish().await;
+}
+
+/// The recipients of a report in the database, read as 0.8.9 reads them: it refuses a field it does
+/// not know, and then the report has no recipients at all.
+async fn recipients_for_089(t: &TestApp, id: &str) -> Vec<(Option<String>, Option<String>)> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Recipient {
+        #[serde(default)]
+        user_id: Option<String>,
+        #[serde(default)]
+        email: Option<String>,
+    }
+    let (stored,): (String,) =
+        sqlx::query_as("SELECT recipients FROM reports WHERE id = $1").bind(id).fetch_one(&t.state.db).await.unwrap();
+    let list: Vec<Recipient> = serde_json::from_str(&stored).unwrap_or_else(|e| panic!("{e}: {stored}"));
+    list.into_iter().map(|r| (r.user_id, r.email)).collect()
+}
+
+/// An address that was a member's when the report was saved, or at a run, gets nothing once the
+/// account is deleted, leaves the organization or changes its address, also after a save.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_address_that_was_a_members_never_becomes_an_outside_address_by_itself() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let writer = t.report_writer().await;
+    let (gone, _) = t.person("Gero Weg", "gero@example.de", "viewer").await;
+    let (left, _) = t.person("Lina Raus", "lina@example.de", "viewer").await;
+    let (renamed, _) = t.person("Nora Neu", "nora@example.de", "viewer").await;
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+    let addresses =
+        ["gero@example.de", "lina@example.de", "nora@example.de", "spaeter@example.de", "partner@example.de"];
+    let list: Vec<_> = addresses.iter().map(|a| json!({ "email": a })).collect();
+    let mut body = t.report_body(&dashboard, json!(list));
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&writer, body.clone()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let as_typed: Vec<_> = addresses.iter().map(|a| (None, Some(a.to_string()))).collect();
+    assert_eq!(recipients_for_089(&t, &id).await, as_typed);
+    // One of them becomes a member after the save; the run notices.
+    let (later, _) = t.person("Sina Später", "spaeter@example.de", "viewer").await;
+    let fake = Fake::default();
+    let r = t.call(&writer, Method::POST, &format!("/reports/{id}/send"), None).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    t.run(&fake).await;
+    assert_eq!(fake.take().len(), 5);
+    assert_eq!(recipients_for_089(&t, &id).await, as_typed);
+
+    // The account goes with its membership, as when a server admin deletes it.
+    for sql in ["DELETE FROM org_members WHERE user_id = $1", "DELETE FROM users WHERE id = $1"] {
+        sqlx::query(sql).bind(&gone).execute(&t.state.db).await.unwrap();
+    }
+    for member in [&left, &later] {
+        let r = t.call(&Who::Owner, Method::DELETE, &format!("/members/{member}"), None).await;
+        assert!(r.status.is_success(), "{}", r.body);
+    }
+    sqlx::query("UPDATE users SET email = 'neu@example.de' WHERE id = $1")
+        .bind(&renamed)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    let only_partner = async |t: &mut TestApp, later: i64| {
+        t.advance(later);
+        t.run(&fake).await;
+        let got: Vec<_> = fake.take().into_iter().map(|m| m.to).collect();
+        assert_eq!(got, ["partner@example.de"]);
+        assert_eq!(t.runs(&id).await[0]["skippedRecipients"], 4);
+    };
+    only_partner(&mut t, HOUR).await;
+    // A save that keeps the addresses does not change that.
+    let path = format!("/reports/{id}");
+    body["version"] = t.call(&writer, Method::GET, &path, None).await.body["version"].clone();
+    let r = t.call(&writer, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(recipients_for_089(&t, &id).await, as_typed);
+    only_partner(&mut t, 24 * HOUR).await;
+
+    // Taken off the report and added again, it is an outside address like any other.
+    let mut version = r.body["version"].clone();
+    for list in [json!([{ "email": "partner@example.de" }]), body["recipients"].clone()] {
+        body["recipients"] = list;
+        body["version"] = version;
+        let r = t.call(&writer, Method::PUT, &path, Some(body.clone())).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        version = r.body["version"].clone();
+    }
+    t.advance(24 * HOUR);
+    t.run(&fake).await;
+    let got: Vec<_> = fake.take().into_iter().map(|m| (m.to, m.unsubscribe.is_some())).collect();
+    assert_eq!(got.len(), 5, "{got:?}");
+    assert!(got.iter().all(|(_, link)| *link), "{got:?}");
+    t.finish().await;
+}
+
+/// An admin, who sees the members' addresses, changes and resumes a report that has one of them,
+/// and is still told about a new one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_admin_changes_and_resumes_a_report_that_has_a_members_address() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let writer = t.report_writer().await;
+    t.person("Ole Viewer", "ole@example.de", "viewer").await;
+    t.person("Pia Viewer", "pia@example.de", "viewer").await;
+    t.org_setting("reports.allow_external_recipients", json!(true)).await;
+    let mut body = t.report_body(&dashboard, json!([{ "email": "ole@example.de" }]));
+    body["formats"] = json!(["pdf"]);
+    let r = t.create(&writer, body.clone()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let path = format!("/reports/{}", r.body["id"].as_str().unwrap());
+
+    body["version"] = r.body["version"].clone();
+    body["schedule"]["time"] = json!("11:00");
+    let r = t.call(&Who::Owner, Method::PUT, &path, Some(body.clone())).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    for step in ["pause", "resume"] {
+        let version = t.call(&Who::Owner, Method::GET, &path, None).await.body["version"].clone();
+        let send = json!({ "version": version });
+        let r = t.call(&Who::Owner, Method::POST, &format!("{path}/{step}"), Some(send)).await;
+        assert_eq!(r.status, StatusCode::OK, "{step}: {}", r.body);
+        body["version"] = r.body["version"].clone();
+    }
+    body["recipients"] = json!([{ "email": "ole@example.de" }, { "email": "pia@example.de" }]);
+    let r = t.call(&Who::Owner, Method::PUT, &path, Some(body)).await;
+    assert_eq!(reason(&r), "reports.recipient_is_account", "{}", r.body);
+    let fake = Fake::default();
+    t.advance(2 * HOUR);
+    t.run(&fake).await;
+    assert_eq!(fake.take().into_iter().map(|m| m.to).collect::<Vec<_>>(), ["ole@example.de"]);
     t.finish().await;
 }

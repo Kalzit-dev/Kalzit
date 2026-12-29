@@ -23,7 +23,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -282,7 +282,7 @@ impl DataSourcePlugin for MsSql {
         if binary {
             frame.notice(
                 NoticeSeverity::Warning,
-                Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+                Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
             );
         }
         if stopped_early {
@@ -351,6 +351,10 @@ fn convert(data: &ColumnData<'static>, field_type: &mut Option<FieldType>) -> (V
         ColumnData::Xml(Some(x)) => (FieldType::String, json!(x.to_string())),
         ColumnData::Binary(Some(b)) => match std::str::from_utf8(b) {
             Ok(t) => (FieldType::String, json!(t)),
+            // A column without a type before its first value holds binary data only.
+            Err(_) if *field_type.get_or_insert(FieldType::String) == FieldType::String => {
+                return (binary_cell(b.len() as u64), true);
+            }
             Err(_) => return (Value::Null, true),
         },
         ColumnData::DateTime(Some(_)) | ColumnData::SmallDateTime(Some(_)) | ColumnData::DateTime2(Some(_)) => {
@@ -407,7 +411,7 @@ mod tests {
         assert_eq!(convert(&ColumnData::String(Some("Grüße".into())), &mut t).0, json!("Grüße"));
         assert_eq!(convert(&ColumnData::I32(None), &mut t), (Value::Null, false));
         let mut t = None;
-        assert_eq!(convert(&ColumnData::Binary(Some(vec![0xff, 0x00].into())), &mut t), (Value::Null, true));
+        assert_eq!(convert(&ColumnData::Binary(Some(vec![0xff, 0x00].into())), &mut t), (binary_cell(2), true));
         let mut t = None;
         assert_eq!(convert(&ColumnData::F64(Some(f64::NAN)), &mut t).0, Value::Null);
     }

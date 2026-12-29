@@ -1492,6 +1492,53 @@ pub fn typed(kind: &str, value: impl Into<String>) -> Value {
     serde_json::json!({ "$type": kind, "value": value.into() })
 }
 
+/// The longest type name a marker of [`unread_cell`] carries, in characters.
+const MAX_UNREAD_TYPE_CHARS: usize = 64;
+
+/// The cell of a binary value that is not shown: `(binary, 12 B)`, so it is not taken for a missing
+/// one. `bytes` is the value's own length.
+pub fn binary_cell(bytes: u64) -> Value {
+    Value::String(format!("(binary, {bytes} B)"))
+}
+
+/// The cell of a value of a type that is not read: `(not read: GEOMETRY)`.
+pub fn unread_cell(type_name: &str) -> Value {
+    let name: String = type_name.chars().filter(|c| !c.is_control()).take(MAX_UNREAD_TYPE_CHARS).collect();
+    Value::String(format!("(not read: {name})"))
+}
+
+/// What the text of [`binary_cell`] or [`unread_cell`] says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unread<'a> {
+    Binary(&'a str),
+    Type(&'a str),
+}
+
+impl<'a> Unread<'a> {
+    pub fn parse(text: &'a str) -> Option<Self> {
+        let inner = text.strip_prefix('(')?.strip_suffix(')')?;
+        if let Some(bytes) = inner.strip_prefix("binary, ").and_then(|t| t.strip_suffix(" B")) {
+            return (!bytes.is_empty() && bytes.bytes().all(|b| b.is_ascii_digit())).then_some(Self::Binary(bytes));
+        }
+        let name = inner.strip_prefix("not read: ")?;
+        (!name.is_empty() && name.chars().count() <= MAX_UNREAD_TYPE_CHARS).then_some(Self::Type(name))
+    }
+
+    pub fn of(value: &'a Value) -> Option<Self> {
+        value.as_str().and_then(Self::parse)
+    }
+
+    /// The marker for a reader of German or English.
+    pub fn text(self, german: bool) -> String {
+        match (self, german) {
+            (Self::Binary(bytes), true) => format!("(binär, {bytes} B)"),
+            (Self::Binary(bytes), false) => format!("(binary, {bytes} B)"),
+            (Self::Type(name), true) => format!("(nicht gelesen: {name})"),
+            (Self::Type(name), false) => format!("(not read: {name})"),
+        }
+    }
+}
+
 /// A JSON cell as text, for files and other places that show it: compact JSON with typed `int64`
 /// values as the numbers they are.
 pub fn json_cell_text(value: &Value) -> String {
@@ -1521,6 +1568,19 @@ mod tests {
     use super::*;
     use serde_json::json;
     use ts_rs::TS;
+
+    #[test]
+    fn a_value_that_was_not_read_is_told_from_text() {
+        assert_eq!(binary_cell(12), "(binary, 12 B)");
+        assert_eq!(unread_cell("GEOMETRY"), "(not read: GEOMETRY)");
+        assert_eq!(Unread::of(&binary_cell(12)).unwrap().text(true), "(binär, 12 B)");
+        assert_eq!(Unread::of(&unread_cell("point")).unwrap().text(true), "(nicht gelesen: point)");
+        assert_eq!(Unread::of(&unread_cell(&"x".repeat(500))), Some(Unread::Type(&"x".repeat(64))));
+        for text in ["", "()", "(binary)", "(binary,  B)", "(binary, x B)", "(not read: )", "(not read)"] {
+            assert_eq!(Unread::parse(text), None, "{text}");
+        }
+        assert_eq!(Unread::of(&Value::Null), None);
+    }
 
     #[test]
     fn a_json_cell_shows_int64_values_as_numbers() {

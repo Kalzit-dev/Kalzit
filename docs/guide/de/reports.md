@@ -154,9 +154,10 @@ bei CSV-Dateien im Text der E-Mail. In den Dateien selbst stehen nur die Werte.
 Standardmäßig gehen Berichte nur an Mitglieder. Org-Admins schalten
 `reports.allow_external_recipients` ein und können Adressen auf Mail-Domains beschränken
 (`reports.external_domains`, zum Beispiel `example.com`). Externe Adressen brauchen außerdem die
-öffentliche Adresse des Servers (`server.public_url`). Eine Adresse, die zu einem Konto des Servers
-gehört, wird abgelehnt: Füge die Person über ihr Konto hinzu, damit die Leseprüfung gilt; eine
-Adresse, die später zu einem Konto wird, bleibt bei den Läufen außen vor. Mails an externe
+öffentliche Adresse des Servers (`server.public_url`). Füge Mitglieder über ihr Konto hinzu. Für
+die Adresse eines Mitglieds gelten bei jedem Lauf die Regeln für Mitglieder. Gehört sie der Person
+nicht mehr, nimm sie aus dem Bericht und füge sie neu hinzu, wenn sie ihn als externe Adresse
+bekommen soll. Ein Lauf zeigt, wie viele Empfänger ausgelassen wurden, nicht wer oder warum. Mails an externe
 Adressen enthalten keinen Link zu Kalzit außer einer Abmeldung mit einem Klick (der Link unten und
 die Abmelde-Schaltfläche von Mailprogrammen). Nach dem Abmelden bleibt die Adresse bei den Läufen
 dieses Berichts außen vor. Abmelde-Links funktionieren weiter, nachdem der Secrets-Schlüssel

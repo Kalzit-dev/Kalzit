@@ -83,7 +83,9 @@ flowchart TD
    built from the release commit, then the published release before must open them and give the same
    answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). A
    migration that leaves no way back is agreed on before it is written and named in the release
-   notes. Releases
+   notes. The local run leaves out the contract cases of ArangoDB, Couchbase, Gremlin Server and
+   Zabbix (`contract-real.sh more`); a release therefore uses the full run on GitHub, which has
+   them. Releases
    are published on GitHub only. Right after, the workflow `Upgrade state`, run on the tag,
    makes the new release's state for the upgrade tests, and a small pull request adds it; the pull request of
    the next release fails without it (`server/tests/upgrades/README.md`).

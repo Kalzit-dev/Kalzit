@@ -40,7 +40,7 @@ use super::markdown::Fill as TextFill;
 use super::model::ReportLanguage;
 use super::range::local;
 use crate::analysis::steps::{NamedFrame, number_at};
-use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, json_cell_text};
+use crate::shapes::{DocumentSet, FieldType, Frame, GraphSet, Unread, json_cell_text};
 
 mod text;
 
@@ -549,6 +549,9 @@ fn moment(ms: i64, zone: Tz, lang: ReportLanguage) -> String {
 
 /// A cell's text.
 fn cell(value: &Value, field_type: FieldType, zone: Tz, lang: ReportLanguage) -> String {
+    if let Some(unread) = Unread::of(value) {
+        return unread.text(lang == ReportLanguage::De);
+    }
     match (value, field_type) {
         (Value::Null, _) => String::new(),
         (_, FieldType::Time) => value.as_i64().map_or_else(|| value.to_string(), |ms| moment(ms, zone, lang)),
@@ -896,7 +899,7 @@ pub struct BarCategories {
 pub fn bar_categories(frames: &[NamedFrame], max: usize) -> BarCategories {
     let mut origins = Vec::new();
     let mut slots = Vec::with_capacity(frames.len());
-    let mut known: HashMap<(String, usize), Option<usize>> = HashMap::new();
+    let mut known: HashMap<(String, usize, Option<usize>), Option<usize>> = HashMap::new();
     for (index, f) in frames.iter().enumerate() {
         if !f.frame.fields().iter().any(|x| is_numeric(x.field_type)) {
             slots.push(None);
@@ -912,7 +915,9 @@ pub fn bar_categories(frames: &[NamedFrame], max: usize) -> BarCategories {
                 None => (row + 1).to_string(),
             };
             let nth = seen.entry(name.clone()).or_insert(0);
-            let key = (name, *nth);
+            // A value that was not read is not taken for the one another result has.
+            let own = Unread::parse(&name).is_some().then_some(index);
+            let key = (name, *nth, own);
             *nth += 1;
             let slot = *known.entry(key).or_insert_with(|| {
                 (origins.len() < max).then(|| {
@@ -3019,6 +3024,15 @@ mod tests {
     }
 
     #[test]
+    fn a_value_that_was_not_read_says_so_in_the_reports_language() {
+        let binary = crate::shapes::binary_cell(12);
+        let text = |v: &Value, lang| cell(v, FieldType::String, Tz::UTC, lang);
+        assert_eq!(text(&binary, ReportLanguage::De), "(binär, 12 B)");
+        assert_eq!(text(&binary, ReportLanguage::En), "(binary, 12 B)");
+        assert_eq!(text(&Value::Null, ReportLanguage::De), "");
+    }
+
+    #[test]
     fn a_huge_cell_does_not_stall_rendering() {
         let big = "x".repeat(200 * 1024);
         let words = (0..20_000).map(|i| format!("Wort{i}")).collect::<Vec<_>>().join(" ");
@@ -3178,6 +3192,17 @@ mod tests {
         let colors: Vec<Rgb> = b.series.iter().map(|s| s.color).collect();
         assert_eq!(colors, PALETTE[..3]);
         assert_eq!((b.more, b.more_series, b.stacking, b.show_values), (0, 0, Stacking::None, false));
+    }
+
+    #[test]
+    fn bars_of_values_that_were_not_read_are_not_shared_between_queries() {
+        let results = queries(vec![
+            ("A", vec![regions(&["(binary, 16 B)", "Nord"]), numbers("a", &[1.0, 2.0])]),
+            ("B", vec![regions(&["(binary, 16 B)", "Nord"]), numbers("b", &[3.0, 4.0])]),
+        ]);
+        let cats = bar_categories(&results.frames, MAX_BARS);
+        assert_eq!(cats.origins, [(0, 0), (0, 1), (1, 0)]);
+        assert_eq!(cats.slots, [Some(vec![Some(0), Some(1)]), Some(vec![Some(2), Some(1)])]);
     }
 
     #[test]

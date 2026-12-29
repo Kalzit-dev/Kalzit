@@ -28,7 +28,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -189,7 +189,7 @@ const SMALL_RESULT_BYTES: usize = 16 * 1024 * 1024;
 /// What a result needs to say about its values.
 #[derive(Default)]
 struct Notes {
-    /// Text that was not UTF-8, shown empty.
+    /// Text that was not UTF-8, shown as a marker.
     binary: bool,
 }
 
@@ -308,9 +308,9 @@ fn decode(t: &Type, v: ChValue, notes: &mut Notes) -> Value {
             Ok(text) if matches!(t, Type::Json(_)) => serde_json::from_str(&text).unwrap_or(Value::String(text)),
             Ok(text) if matches!(t, Type::FixedString(_)) => json!(text.trim_end_matches('\0')),
             Ok(text) => json!(text),
-            Err(_) => {
+            Err(e) => {
                 notes.binary = true;
-                Value::Null
+                binary_cell(e.as_bytes().len() as u64)
             }
         },
         ChValue::Uuid(u) => json!(u.to_string()),
@@ -526,7 +526,7 @@ impl DataSourcePlugin for ClickHouseNative {
         if notes.binary {
             frame.notice(
                 NoticeSeverity::Warning,
-                Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+                Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
             );
         }
         for (name, type_name) in unsupported {
@@ -603,7 +603,7 @@ mod tests {
         assert_eq!(one(Type::Json(String::new()), ChValue::String(br#"{"a":[1]}"#.to_vec())), json!({ "a": [1] }));
         assert_eq!(one(Type::Time, ChValue::Time(3_725)), json!("01:02:05"));
         let mut notes = Notes::default();
-        assert_eq!(decode(&Type::String, ChValue::String(vec![0xff]), &mut notes), Value::Null);
+        assert_eq!(decode(&Type::String, ChValue::String(vec![0xff]), &mut notes), binary_cell(1));
         assert!(notes.binary);
     }
 

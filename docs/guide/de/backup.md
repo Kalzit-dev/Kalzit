@@ -67,8 +67,10 @@ Mit einem älteren systemd (etwa Debian 12) nennst du stattdessen jede Datei:
 
 Unter Windows führst du `kalzit.exe backup restore <Datei> --yes` in einer Eingabeaufforderung als
 Administrator aus, während der Dienst gestoppt ist. Der Befehl ersetzt die Datenbank (SQLite) und
-die Ordner `acme/` und `plugins/`; die bisherigen Ordner bleiben daneben als
-`<Name>.before-restore-<Zeit>`. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
+die Ordner `acme/` und `plugins/`; die bisherige Datenbank und die bisherigen Ordner bleiben daneben
+als `<Name>.before-restore-<Zeit>`. Die aufbewahrte Datenbank ist eine einzige Datei mit allen
+Änderungen: Willst du zurück, stelle sie mit demselben Befehl wieder her. Lösche, was du nicht mehr
+brauchst. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
 im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben. Wurde eine
 Wiederherstellung unterbrochen, etwa durch einen Stromausfall, führe denselben Befehl noch einmal
 aus. Solange die Datenbank der Sicherung nicht an ihrem Platz ist, behält der nächste Start die alte
@@ -81,6 +83,15 @@ Datenbank an ihrem Inhalt. Wurde `kalzit.db` inzwischen ersetzt oder geändert, 
 Dateien, während andere da sind, rät Kalzit nicht: Es startet nicht, ändert nichts und sagt, um
 welche Dateien es geht und was du tun kannst. Kopierst du nur `kalzit.db`, kann Kalzit nicht
 bemerken, dass die letzten Änderungen fehlen.
+
+Bevor Kalzit etwas ändert, prüft es die Datenbank in der Sicherung und lehnt eine beschädigte ab,
+ebenso eine, die eine neuere Version geschrieben hat. Brauchen gespeicherte Passwörter und Tokens
+darin einen anderen Secrets-Schlüssel als den geladenen, sagt es, welche; mit
+`--allow-unreadable-secrets` stellt es die Sicherung trotzdem wieder her, und du gibst sie neu ein.
+Dafür muss ein Schlüssel gesetzt sein: Ist der alte verloren, setze zuerst einen neuen
+([Was du sichern solltest](#was-du-sichern-solltest)). Auch die Geheimnisse der Authenticator-Apps
+gehören dazu: Wer als zweiten Faktor nur eine App hat, meldet sich dann mit einem
+Wiederherstellungscode an und richtet die App neu ein.
 
 ## Was du sichern solltest
 
@@ -141,11 +152,7 @@ genauso aus einer Eingabeaufforderung mit Administratorrechten aus, mit der Date
 `%ProgramData%\Kalzit\data\kalzit.db`, und kopierst `acme` und `plugins` daneben. **Jetzt sichern**
 auf der Seite Updates legt dieselbe Art Kopie (`VACUUM INTO`) in `updates/backups` an und bietet sie
 zum Download an; der Download steht im Audit-Log. `kalzit backup restore <Datei> --yes` nimmt auch
-eine solche `.db`-Datei an und ersetzt dann nur die Datenbank. Die ersetzte bleibt daneben als
-`kalzit.db.before-restore-<Zeit>`; lösche sie, wenn du sie nicht mehr brauchst. Eine beschädigte Datei
-oder eine, die eine neuere Version geschrieben hat, lehnt Kalzit ab. Brauchen gespeicherte Passwörter
-und Tokens darin einen Secrets-Schlüssel, der nicht geladen ist, sagt es, welche; mit
-`--allow-unreadable-secrets` stellt es die Datei trotzdem wieder her, und du gibst sie neu ein.
+eine solche `.db`-Datei an, prüft sie genauso und ersetzt dann nur die Datenbank.
 
 ### Bei gestopptem Kalzit
 

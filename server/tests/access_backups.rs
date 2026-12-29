@@ -898,7 +898,16 @@ async fn the_program_restores_a_plain_database_file() {
     sqlx::query(add).bind("in the backup").execute(&db).await.unwrap();
     let locked = vacuum("locked.db").await;
     sqlx::query(add).bind("later").execute(&db).await.unwrap();
+    // As a server that was killed leaves it: the latest changes are only in the WAL.
+    let files = ["kalzit.db", "kalzit.db-wal"].map(|name| dir.path().join(name));
+    let killed = files.each_ref().map(|file| std::fs::read(file).unwrap());
+    assert!(!killed[1].is_empty());
     db.close().await;
+    let leave_killed = || {
+        for (file, bytes) in files.iter().zip(&killed) {
+            std::fs::write(file, bytes).unwrap();
+        }
+    };
     let owners = async |url: String| {
         let db = kalzit::db::connect(&url, 1).await.unwrap();
         let rows: Vec<(String,)> =
@@ -906,17 +915,24 @@ async fn the_program_restores_a_plain_database_file() {
         db.close().await;
         rows.into_iter().map(|(owner,)| owner).collect::<Vec<_>>()
     };
-    let restore = |file: &std::path::Path, more: &[&str]| {
-        let out = program(dir.path()).args(["backup", "restore"]).arg(file).arg("--yes").args(more).output().unwrap();
+    let new_key = data_encoding::BASE64.encode(&[7; 32]);
+    let restore = |file: &std::path::Path, key: &str, more: &[&str]| {
+        let mut command = program(dir.path());
+        command.env("KALZIT_SECRETS_KEY", key).args(["backup", "restore"]).arg(file).arg("--yes").args(more);
+        let out = command.output().unwrap();
         let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         (out.status.success(), format!("{stdout}{stderr}"))
     };
 
-    let (done, text) = restore(&locked, &[]);
+    let (done, text) = restore(&locked, &new_key, &[]);
     assert!(!done && text.contains("--allow-unreadable-secrets"), "{text}");
+    // Without any key the next start would refuse, so the option does not help.
+    let (done, text) = restore(&locked, "", &["--allow-unreadable-secrets"]);
+    assert!(!done && text.contains("none is loaded") && text.contains("Set a key first"), "{text}");
     assert_eq!(owners(url.clone()).await, ["in the backup", "later"]);
 
-    let (done, text) = restore(&locked, &["--allow-unreadable-secrets"]);
+    leave_killed();
+    let (done, text) = restore(&locked, &new_key, &["--allow-unreadable-secrets"]);
     assert!(done && text.contains("restored the database"), "{text}");
     assert_eq!(owners(url.clone()).await, ["in the backup"]);
     let kept: Vec<_> = std::fs::read_dir(dir.path())
@@ -927,9 +943,13 @@ async fn the_program_restores_a_plain_database_file() {
     assert_eq!(kept.len(), 1, "{kept:?}");
     let name = kept[0].file_name().unwrap().to_string_lossy();
     assert!(text.contains("kept the replaced database as") && text.contains(&*name), "{text}");
-    assert_eq!(owners(kalzit::config::sqlite_url(&kept[0])).await, ["in the backup", "later"]);
 
-    let (done, text) = restore(&good, &[]);
+    // The way back: the kept file is a backup like any other.
+    let (done, text) = restore(&kept[0], &new_key, &["--allow-unreadable-secrets"]);
+    assert!(done, "{text}");
+    assert_eq!(owners(url.clone()).await, ["in the backup", "later"]);
+
+    let (done, text) = restore(&good, "", &[]);
     assert!(done, "{text}");
     assert!(owners(url).await.is_empty());
     common::remove_dir(dir);
