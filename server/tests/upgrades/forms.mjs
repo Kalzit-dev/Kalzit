@@ -311,7 +311,7 @@ export const FORMS = [
       reduce: { shape: "frame", function: "min" },
       condition: { op: "outside", low: 10.5, high: 200 },
       intervalSecs: 3600,
-      forSecs: 600,
+      forSecs: 7200,
       labels: { stufe: "critical" },
       routing: "direct",
       contactPointIds: [forms["mail contact point"]],
