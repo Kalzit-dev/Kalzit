@@ -285,6 +285,18 @@
     --space-target-pad: var(--space-1);
     --space-target-pull: calc(-1 * var(--space-target-pad));
     /*
+     * Between two lines of tags that are chosen by touch: their touch areas are higher than the
+     * tags (tag.css), so the lines stand as far apart as it takes for the areas to meet, not
+     * overlap.
+     */
+    --space-tag-lines: calc(
+      var(--size-touch-target) -
+      var(--font-size-2xs) *
+      var(--line-height) -
+      2 *
+      var(--border-width)
+    );
+    /*
      * The room a frame that scrolls leaves for the focus rings of the controls at its edges (the
      * ring and its offset), and the margin that takes it back, so nothing around the frame moves.
      */
