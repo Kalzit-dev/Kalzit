@@ -663,12 +663,13 @@
    * Lane (horizontal, basic): no track and no value column; each value follows its bar's end.
    * A bar is its share of the lane less the widest value (--bargauge-value-room, from the code),
    * so the longest bar still leaves its value room. The lane is never narrower than that value:
-   * a long name is cut before the value would stand out of the list and scroll it sideways.
+   * a long name is cut before the value would stand out of the list and scroll it sideways. It
+   * leaves the names their least width; a value wider than that is drawn narrow (below).
    */
   .bargauge--lane .bargauge__list {
     grid-template-columns:
       minmax(var(--space-12), max-content)
-      minmax(var(--bargauge-value-room, 0), 1fr);
+      minmax(min(var(--bargauge-value-room, 0px), 100% - var(--space-12) - var(--space-3)), 1fr);
   }
 
   .bargauge--lane.bargauge--name-hidden .bargauge__list,
@@ -715,9 +716,11 @@
     font-size: var(--font-size-xl);
   }
 
-  /* Columns narrower than the widest value (bargauge--narrow, from the code): the values take
-     the small step, and an ellipsis where even that does not fit; the tooltip names them whole. */
-  .bargauge--vertical.bargauge--narrow .bargauge__item .bargauge__value {
+  /* Columns or a lane narrower than the widest value (bargauge--narrow, from the code): the
+     values take the small step, and an ellipsis where even that does not fit; the tooltip names
+     them whole. */
+  .bargauge--narrow .bargauge__item .bargauge__value {
+    flex: 0 1 auto;
     max-width: 100%;
     overflow: hidden;
     font-size: var(--font-size-sm);

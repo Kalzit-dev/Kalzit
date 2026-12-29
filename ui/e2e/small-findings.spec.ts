@@ -102,7 +102,11 @@ async function clearOfBar(side: Locator): Promise<number> {
   return side.evaluate(async (element) => {
     const main = document.querySelector<HTMLElement>(".shell__main");
     const bar = document.querySelector(".top-bar");
-    const column = element.parentElement;
+    // The box the panel sticks in: a wrapper with `display: contents` has none.
+    let column = element.parentElement;
+    while (column !== null && getComputedStyle(column).display === "contents") {
+      column = column.parentElement;
+    }
     if (main === null || bar === null || column === null) throw new Error("no page");
     // Room to scroll whatever the page holds: only the side panel's own place is in question.
     column.style.minHeight = "3000px";

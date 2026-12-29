@@ -15,6 +15,7 @@ import {
   gaugeRows,
   MAX_GAUGE_ROWS,
   narrowColumns,
+  narrowLane,
   valueSize,
 } from "./bargauge";
 import { DEFAULT_THRESHOLDS, type FieldConfig } from "./fieldConfig/fieldConfig";
@@ -411,6 +412,14 @@ describe("gauge and bar gauge", () => {
   it("takes the small value step when the widest value is wider than a column", () => {
     expect(narrowColumns(236, 4, 60)).toBe(true);
     expect(narrowColumns(600, 4, 60)).toBe(false);
+  });
+
+  // A quarter of a dashboard at 1100 px: 170 px for a name of 48 px, a gap of 12 and the value.
+  it("takes the small value step when the widest value is wider than its lane", () => {
+    expect(narrowLane(170, 137, 48)).toBe(true);
+    expect(narrowLane(170, 110, 48)).toBe(false);
+    expect(narrowLane(170, 137, 0)).toBe(false);
+    expect(narrowLane(0, 137, 48)).toBe(false);
   });
 
   // A 2-row panel: value, bar and name of a column do not fit in 18 px.
