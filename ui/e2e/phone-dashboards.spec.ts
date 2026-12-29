@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { APIResponse, Page } from "@playwright/test";
 import { Api, regionDashboard, unique } from "./support/api";
 import { type Language, t } from "./support/i18n";
 import { expectPhoneClean } from "./support/phoneClean";
@@ -207,7 +207,7 @@ for (const width of [320, 360, 390]) {
         ];
         let folderId: string | null = null;
         for (const name of names) {
-          const answer = await owner.context.post(`${org}/folders`, {
+          const answer: APIResponse = await owner.context.post(`${org}/folders`, {
             data: { name, parentId: folderId },
           });
           expect(answer.ok(), await answer.text()).toBe(true);
