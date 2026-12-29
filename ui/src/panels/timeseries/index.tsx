@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { isRecord } from "../../api/client";
 import { useI18n } from "../../i18n/i18n";
 import { usePanelAlertMarks } from "../alertMarks";
@@ -18,6 +18,7 @@ import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { chartData } from "./align";
 import { planAxes, skippedPoints } from "./axes";
 import type { TimeSeriesChartProps } from "./ChartShell";
+import { canvasChart } from "./canvasChart";
 import { SvgTimeSeriesChart } from "./SvgTimeSeriesChart";
 import { buildSeries } from "./series";
 import { resolveStyles } from "./styles";
@@ -41,21 +42,14 @@ export interface TimeSeriesOptions {
 /** jsdom, where the tests run, has no canvas; there the SVG chart draws. */
 const HAS_CANVAS = typeof navigator !== "undefined" && !/jsdom/i.test(navigator.userAgent);
 
-// uPlot loads with the first time series, so the start bundle does not carry it.
-const LazyUplotChart = lazy(() =>
-  import("./UplotTimeSeriesChart").then((module) => ({ default: module.UplotTimeSeriesChart })),
+// uPlot loads with the first time series panel, so pages without one never fetch it.
+const UplotChart = canvasChart(() =>
+  import("./UplotTimeSeriesChart").then((module) => module.UplotTimeSeriesChart),
 );
 
-/** uPlot draws the chart; the SVG chart shows meanwhile and where there is no canvas. */
+/** uPlot draws the chart; the SVG chart where there is no canvas. */
 function TimeSeriesChart(props: TimeSeriesChartProps): ReactNode {
-  if (!HAS_CANVAS) {
-    return <SvgTimeSeriesChart {...props} />;
-  }
-  return (
-    <Suspense fallback={<SvgTimeSeriesChart {...props} />}>
-      <LazyUplotChart {...props} />
-    </Suspense>
-  );
+  return HAS_CANVAS ? <UplotChart {...props} /> : <SvgTimeSeriesChart {...props} />;
 }
 
 /** The line widths the panel's own option took before the graph style. */
@@ -103,7 +97,10 @@ function TimeSeriesPanel({
   // (every drop of a dragged panel) would build new series and draw the chart again.
   const { axes, axisOf, skipped } = useMemo(() => {
     const plan = planAxes(series, styles, config.defaults);
-    const skipped = skippedPoints(chartData(series, styles).stacked.ys, plan.axes, plan.axisOf);
+    // Only a log axis leaves points out; without one the data is not worked out a second time.
+    const skipped = plan.axes.some((axis) => axis.spec.scale === "log")
+      ? skippedPoints(chartData(series, styles).stacked.ys, plan.axes, plan.axisOf)
+      : 0;
     return { ...plan, skipped };
   }, [series, styles, config.defaults]);
   const left = axes.find(({ key }) => key === "y");
@@ -216,4 +213,7 @@ export const timeseriesPanel: PanelPlugin<TimeSeriesOptions> = {
     "overrides",
   ],
   Preview: TimeSeriesPreview,
+  preload: () => {
+    if (HAS_CANVAS) UplotChart.preload();
+  },
 };
