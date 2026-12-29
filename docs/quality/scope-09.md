@@ -176,6 +176,8 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | UW-S3 | same | No text-measure token; hints run past 80 characters | low | M | yes | 0.9.0 |
 | UW-E2 | ultrawide/explore | Explore query hints stretch over the full width | low | S | yes | 0.9.0 |
 | PANEL-47 | ui/panel-clipping | Map status line cut in a 2-row panel | low | S | yes | 0.9.0 |
+| 917-2 | review of #917 | Characters the bundled code font has no glyphs for (Cyrillic, Greek, most arrows, box drawing) are drawn with another system font than before; check how they look next to the code font | low | S | yes | 0.9.1 |
+| 917-3 | same | The stand-ins of the code font have no italic faces; the browser slants the upright ones, with the same width | low | S | yes | 0.9.1 |
 | UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls; fixed in `4f49ab95` (#553) | low | S | fixed | 0.9.0 |
 | UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold; fixed in #913 | low | S | fixed | 0.9.0 |
 | UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 (#914) |
