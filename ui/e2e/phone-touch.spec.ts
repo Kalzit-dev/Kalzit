@@ -124,8 +124,19 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       expect(await past(tokens), "the tokens").toBeLessThanOrEqual(1);
     });
 
-    test("the touch areas of the alert rules' filters do not overlap", async ({ page }) => {
+    test("alert rules: states wait behind Filter, their touch areas apart", async ({ page }) => {
       await open(page, "alert rules", language);
+      const button = page.getByRole("button", { name: t("common.filter.title", {}, language) });
+      // One row with the search, and the rules right below it.
+      const search = page.getByRole("searchbox", {
+        name: t("alerting.rules.search", {}, language),
+      });
+      const [field, beside] = [await search.boundingBox(), await button.boundingBox()];
+      const middle = (box: typeof field) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
+      expect(Math.abs(middle(field) - middle(beside))).toBeLessThanOrEqual(2);
+      await expect(page.locator(".rule-list__filters")).toHaveCount(0);
+      await button.click();
+      await settle(page);
       const tags = page.locator(".rule-list__filters .tag--selectable");
       await expect(tags.first()).toBeVisible();
       const [rows, overlaps] = await tags.evaluateAll((all) => {
@@ -151,6 +162,23 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       });
       expect(rows).toBeGreaterThan(1);
       expect(overlaps).toEqual([]);
+
+      // The longest state on the button: whole, and the search beside it stays usable.
+      const state = t("alerting.state.no_data", {}, language);
+      await tags.filter({ hasText: state }).click();
+      await page.keyboard.press("Escape");
+      const named = page.getByRole("button", {
+        name: t("common.filter.named", { name: state }, language),
+      });
+      await expect(named).toBeVisible();
+      await settle(page);
+      const cut = await named
+        .locator(".truncate")
+        .evaluate((one) => one.scrollWidth - one.clientWidth);
+      expect(cut).toBeLessThanOrEqual(0);
+      const [left, right] = [await search.boundingBox(), await named.boundingBox()];
+      expect(left?.width ?? 0).toBeGreaterThanOrEqual(112);
+      expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThanOrEqual(right?.x ?? 0);
     });
 
     test("the views of a panel's options stand whole in their row", async ({ page }) => {

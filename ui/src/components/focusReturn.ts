@@ -173,6 +173,52 @@ export function returnWhenClosed(box: HTMLElement | null, opener: HTMLElement): 
   };
 }
 
+/**
+ * As the `ref` of a button that leaves with what it did (the retry of a part that then loads): the
+ * focus it had goes to the heading of the area it was in. A focus elsewhere stays there.
+ */
+export function returnWhenRemoved(button: HTMLElement | null): (() => void) | undefined {
+  if (button === null) {
+    return undefined;
+  }
+  // Runs before the browser takes the button out, so it still knows what stood around it.
+  return () => {
+    if (document.activeElement === button) {
+      returnFocus(originAt(button), { preventScroll: true });
+    }
+  };
+}
+
+/**
+ * As `returnWhenRemoved`, for a button with a better place to go on than the heading around it:
+ * `next` finds it once the button is gone. Without one, the heading it is.
+ */
+export function returnWhenRemovedTo(
+  next: () => HTMLElement | null,
+): (button: HTMLElement | null) => (() => void) | undefined {
+  return (button) => {
+    if (button === null) {
+      return undefined;
+    }
+    return () => {
+      if (document.activeElement !== button) {
+        return;
+      }
+      const origin = originAt(button);
+      // After the change is on the page: what replaces the button is there only then.
+      queueMicrotask(() => {
+        if (button.isConnected || !lost()) {
+          return;
+        }
+        const place = next();
+        if (place === null || !land(place)) {
+          returnFocus(origin, { preventScroll: true });
+        }
+      });
+    };
+  };
+}
+
 /** Whether the browser lets `element` keep the focus: enabled, shown and not in an inert part. */
 function canHoldFocus(element: HTMLElement): boolean {
   return (

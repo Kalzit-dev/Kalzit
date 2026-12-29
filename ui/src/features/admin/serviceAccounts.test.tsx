@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { holdBack } from "../../test/holdBack";
 import { checkAllowList, validAccountName, validIpEntry } from "./org/serviceAccountRules";
 import { openAdmin, sent } from "./test/openAdmin";
 
@@ -24,6 +25,23 @@ describe("service accounts", () => {
     // Owner is never offered for a service account.
     const role = within(detail).getByRole("combobox", { name: "Role of export-nightly" });
     expect(within(role).queryByRole("option", { name: "Owner" })).toBeNull();
+  });
+
+  it.each([
+    ["list", /\/service-accounts(\?|$)/],
+    ["SCIM state", /\/scim(\?|$)/],
+  ])("draws the SCIM card once, below the list, when the %s is there", async (_, address) => {
+    let part = { answer: (_status?: number) => {} };
+    await openAdmin("/admin/org/service-accounts", {
+      setup: () => {
+        part = holdBack(address);
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Service accounts" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("region", { name: "SCIM provisioning" })).toBeNull();
+    part.answer(500);
+    expect(await screen.findByRole("region", { name: "SCIM provisioning" })).toBeTruthy();
   });
 
   it("creates an account and checks its name first", async () => {

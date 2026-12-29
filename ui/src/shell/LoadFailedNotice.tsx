@@ -1,4 +1,5 @@
 import { Button } from "../components/Button";
+import { returnWhenRemoved } from "../components/focusReturn";
 import { Notice } from "../components/Notice";
 import { useI18n } from "../i18n/i18n";
 import type { LoadFailure } from "../lib/loadFailure";
@@ -12,7 +13,7 @@ export function LoadFailedNotice({ text, failure }: { text: string; failure: Loa
       tone="danger"
       role="alert"
       actions={
-        <Button size="small" loading={asking} onClick={failure.retry}>
+        <Button ref={returnWhenRemoved} size="small" loading={asking} onClick={failure.retry}>
           {t("common.retry")}
         </Button>
       }

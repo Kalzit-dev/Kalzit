@@ -1071,6 +1071,7 @@
   "alerting.overview.actions": "Aktionen der Regel",
   "alerting.overview.toRules": "Zu den Regeln",
   "alerting.overview.paused": "Die Regel ist pausiert und wird nicht geprüft; sie hat keine Alert-Instanzen.",
+  "alerting.overview.source": "einer Datenquelle",
   "alerting.overview.sourceGone": "einer gelöschten Datenquelle",
   "alerting.overview.lastError": "Die letzte Prüfung ist fehlgeschlagen: {reason}",
   "alerting.overview.instances": "Alert-Instanzen",
