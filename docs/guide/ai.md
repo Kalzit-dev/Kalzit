@@ -114,6 +114,13 @@ On a data source's page, the **AI** part (KI) appears while AI is on:
   panel whose steps read one. Values that serve as the id of a graph node or edge, or as a
   document's `_id`, are not replaced. Data that must never reach a provider belongs in a source
   that stays closed.
+- **Excluded fields in the schema**: names of tables and fields stay. Values a schema lists for an
+  excluded field are removed, for example the values of a label, the services of a trace source or
+  the choices spelled out in a column type, and so are the names below an excluded object, since
+  they can be data themselves.
+- In a **Jira** source, excluding `project` removes the projects but leaves the names of boards and
+  the issue keys, which begin with the project's key (`SHOP-12`). Exclude `board`, `key` and `issue`
+  too if these must not go along.
 - For **HTTP JSON** and **plugin** sources the part warns that the source sends requests
   outward: there the query decides where a request goes and what it carries, so a query written
   by the AI could carry data from the chat outward. **Ask** therefore runs only the stored queries

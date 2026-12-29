@@ -529,7 +529,7 @@ person had made the request: nothing is decided by the model. Results keep their
 | `get_schema` | `datasourceId` | `datasources:query` on the source (as `GET .../schema`), the source open to AI and chosen |
 | `run_query` | `datasourceId`, `query` (the source's form), `timeRange` | `datasources:query`, the source open to AI and chosen; runs through the normal query path (read-only checks, limits, timeouts). Refused on outward-facing sources, HTTP JSON and every plugin kind (`ai.outward_source_free_query`): there the model would choose where a request goes and what it carries, so a query could carry data from the chat outward; stored panel queries (`run_panel`) still run on them. A query that names an excluded field is refused (`ai.query_names_excluded_field`), since an alias or an expression would pass its values under another name. The check is best effort: it looks for the field as a whole word in any case, in the query as written and once more without its single-quoted literals and comments (a MongoDB pipeline as written, quoted names included), so a literal naming the field refuses the query too; for an entry with a table (`kunden.email`), a query that names that table anywhere (as a whole word, any case) is refused for any mention of the field, qualified or not, so no alias, subquery or CTE leads around it; a query that does not name the table lets the field through under another qualifier (`users.email`) and refuses it bare, except for generic names (`id`, `name`, `title`, `label`, `type`, `kind`, `key`, `value`, `status`, `date`, `time`, `count`, `created_at`, `updated_at`), which then pass; a bare generic entry without a table never refuses a query. A query can still reach a value without naming its field (a whole-row cast, `FOR JSON`, `$$ROOT`, `keys(n)`, escaped identifiers): data that must never reach a provider belongs in a source closed to AI |
 | `find_panels` | `search` | lists dashboards the caller may read whose title contains `search` (at most 20), with their panels |
-| `run_panel` | `dashboardId`, `panelId`, `timeRange` | `dashboards:read` on the dashboard, as its stored queries run, with the saved current value of each variable (the dashboard's defaults when one is no longer valid); every source of the panel open to AI (and chosen, when sources are chosen). The panel's enabled steps run on the server as for its summary and export; every result of the panel is redacted with the rules of all its sources merged (excluded fields of all of them, the smallest row limit); hidden queries are left out, unless a step reads them. A stored query that names an excluded field is refused as for `run_query` (`ai.query_names_excluded_field`), and so is a panel whose enabled steps read an excluded field (a projection or aggregation that renames it, a calculation, grouping, pivot, statistics or join over it: `ai.panel_step_reads_excluded_field`), since the step could pass its values on under another name. The one way to query HTTP JSON and plugin sources in the chat; for a panel that reads one, `timeRange` takes only the dashboard's saved range or a preset start (`now-5m`, `now-15m`, `now-30m`, `now-1h`, `now-3h`, `now-6h`, `now-12h`, `now-24h`, `now-2d`, `now-7d`, `now-30d`, `now-90d`, `now-1y`) up to `now`, since the range travels with the request and the model could otherwise put data into its digits; anything else is refused (`ai.outward_source_time_range`) |
+| `run_panel` | `dashboardId`, `panelId`, `timeRange` | `dashboards:read` on the dashboard, as its stored queries run, with the value each variable opens with on the dashboard: the saved one, else "All" where it is offered, else the first option (a query variable's from its stored options query, run as the signed-in person); every source of the panel, and of the options queries it needs, open to AI (and chosen, when sources are chosen). A variable without any option is refused by name (`variables.no_options`); a failed options query answers `variables.options_failed`, with the source's own words only for people who may read or query that source. A variable takes no value or label from an excluded field: a `valuesFrom` that reads one, or an options query whose first two columns are one, is refused (`ai.query_names_excluded_field`, with the variable's `name`). The panel's enabled steps run on the server as for its summary and export; every result of the panel is redacted with the rules of all its sources merged (excluded fields of all of them, the smallest row limit); hidden queries are left out, unless a step reads them. A stored query that names an excluded field is refused as for `run_query` (`ai.query_names_excluded_field`), and so is a panel whose enabled steps read an excluded field (a projection or aggregation that renames it, a calculation, grouping, pivot, statistics or join over it: `ai.panel_step_reads_excluded_field`), since the step could pass its values on under another name. The one way to query HTTP JSON and plugin sources in the chat; for a panel that reads one, `timeRange` takes only the dashboard's saved range or a preset start (`now-5m`, `now-15m`, `now-30m`, `now-1h`, `now-3h`, `now-6h`, `now-12h`, `now-24h`, `now-2d`, `now-7d`, `now-30d`, `now-90d`, `now-1y`) up to `now`, since the range travels with the request and the model could otherwise put data into its digits; anything else is refused (`ai.outward_source_time_range`) |
 | `propose_query` | `datasourceId`, `query`, `title`, `explanation` | `datasources:query` on the source, chosen; never runs, the UI offers "Open in Explore" |
 
 Viewers have no free queries (`datasources:query`), so for them `get_schema`, `run_query` and
@@ -538,9 +538,25 @@ Viewers have no free queries (`datasources:query`), so for them `get_schema`, `r
 days) or epoch milliseconds; the default is the last 24 hours. A refused or failed call is not an
 error of the answer: its record has `status` `error` and `error` (the error envelope's body, with
 its `reason`), and the model reads it. A source of a panel that is closed to AI is named only to a
-caller who may read the source. For a source with excluded fields, quoted parts of its error
-messages (`'...'`, `"..."`) are replaced by `[excluded]`, since a database error may quote a
-value; for a panel with steps, the errors of its queries and of its steps too.
+caller who may read the source. When a source has excluded fields, none of its own error text goes
+to the model or into the stored chat, since a database error may quote a value in any form. The
+record then keeps the `code`, and `reason` is `ai.error_withheld` (`ai.error_withheld_at_line` where
+Kalzit counted a line): its params hold only what Kalzit made itself, `cause` (the original reason
+or, without one, the code), `line` and the `name` of the variable. This holds for every tool: free
+queries, panels (the rules of all their sources), their steps, the options queries of their
+variables and `get_schema`. The full error is on the panel and in Explore. Without excluded fields
+errors stay as they are. Of a plugin's error the `cause` is only the `code` or a `plugin.*` reason,
+since a plugin chooses its reasons and params itself. Where the rules of the source are not known
+(a call refused before a source was asked), an error that may hold a source's text loses its details
+as well, with the reason `ai.error_details_left_out`.
+
+A schema keeps the names of excluded fields and loses their values, wherever it lists some
+(`get_schema`, explain and draft, and the schemas of stored chats when they are read): label and tag
+values, the services and operations of a trace source, metric, item and key names where the field
+that holds them is excluded, and column types and index expressions that spell out their values.
+`rootService` and `rootOperation` count like `service` and `operation`. The paths below an excluded
+object are left out, since its keys can be data. Of a plugin's schema only
+the members of the known forms go on.
 
 The record of a call (`toolResult`, and in the stored answer) holds only what went to the
 provider: `status`, `datasource` or `dashboard` (`id`, `title`, `panelId`, `panelTitle`,
@@ -552,10 +568,10 @@ again. When a chat is read or continued, every record is checked again: a query'
 schema needs the source to exist (not in the trash), to be open to AI and `datasources:query` for
 the caller; a panel's results need `dashboards:read` and its sources existing and open to AI.
 Otherwise the record is withheld: it says `"withheld": true` and keeps no data and no error
-message, and the model gets a note instead. What is still shown follows the source's AI rules as
+message (nor the values of its reason), and the model gets a note instead. What is still shown follows the source's AI rules as
 they are now (for a panel, the rules of all its sources merged): a field excluded since loses its
 stored values (`excludedValues` counts them), a lower `ai.max_rows_to_model` cuts the stored rows
-(`truncated`), and error messages are redacted again. Lists keep only the sources the caller may
+(`truncated`), and errors lose the source's own text once a field is excluded. Lists keep only the sources the caller may
 still read and the dashboards they may still read.
 
 When one record of an answer is withheld or shows less than the model saw, the model's own words
@@ -570,7 +586,9 @@ change them (the audit log is for administrators only).
 
 Each tool call is audited as `ai.tool_called`: the tool, the chat, the source or the dashboard
 and panel, the query (at most 4000 characters), the number of rows, the outcome and its reason;
-never result data, the question or the answer. A call cut off when the person stops the answer is
+never result data, the question or the answer. When a panel call fails on a variable's options
+query, the summary names that query's source (`datasourceId`); for `ai.error_withheld` it names the
+`cause` too. A call cut off when the person stops the answer is
 audited too, with the outcome `stopped`, the query the model gave and `"unverified": true`: the
 ids the model named are in the summary (`datasourceId`, `dashboardId`, `panelId`), not as the
 entry's resource, since they were not checked yet. So a query sent to a source always leaves an
@@ -634,7 +652,10 @@ sources' own.
 | `ai.chat_tool_unknown` | `name` | the model called a tool that does not exist |
 | `ai.chat_tool_arguments` | | the model called a tool with missing or malformed arguments |
 | `ai.chat_tool_limit` | `max` | the answer used its `max` tool calls (`ai.max_tool_calls`) |
-| `ai.query_names_excluded_field` | `field` | a chat query, or a stored query of a panel the chat runs, names a field excluded from AI |
+| `ai.query_names_excluded_field` | `field`, `name` (a variable's options) | a chat query, or a stored query of a panel the chat runs, names a field excluded from AI, or a variable of the panel takes its options from one |
+| `ai.error_withheld` | `cause`, `name` (a variable's options) | a tool call of the chat failed on a source with fields excluded from AI; the source's own text is left out |
+| `ai.error_withheld_at_line` | `cause`, `line` | the same, at a line Kalzit counted (a file) |
+| `ai.error_details_left_out` | `cause`, `line`, `name` | a tool call of the chat failed and its error may hold a data source's text, while the rules of that source are not known |
 | `ai.panel_step_reads_excluded_field` | `field` | an enabled step of a panel the chat runs reads a field excluded from AI, or joins a frame that holds one |
 | `ai.outward_source_time_range` | | the chat ran a panel that reads an outward-facing source with a time range that is neither a preset nor the dashboard's own |
 | `ai.outward_source_free_query` | `name` | the model wrote a query for an outward-facing source (HTTP JSON, plugin kinds); only stored panel queries run there |

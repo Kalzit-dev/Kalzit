@@ -235,7 +235,7 @@ UI, with `message` as the English fallback.
 | `reports.dashboard_unavailable` | | run failed: the dashboard is gone |
 | `reports.panel_link_missing` | | run failed: a panel's library panel or saved analysis is gone |
 | `reports.query_missing` | | run failed: a query gave no answer |
-| `variables.no_options` | `name` | a panel failed: a query variable the report leaves open has no saved value, and its options query found none |
+| `variables.no_options` | `name` | a panel failed: a variable the report leaves open has no saved value and nothing to choose from (its options query found nothing); also when it is only needed by another variable's options query |
 | `variables.options_failed` | `name`, `id` | a panel failed: that options query failed; `id` finds the cause in the server log |
 | `variables.all_options_failed` | `name`, `id` | a panel failed: the options query of a variable at "All" failed |
 | `variables.options_forbidden` | `name` | a panel failed: the creator may not query the data source of that options query |

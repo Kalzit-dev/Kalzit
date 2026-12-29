@@ -14,9 +14,9 @@ pub fn text(code: &str, params: &BTreeMap<String, String>, language: ReportLangu
     let de = language == ReportLanguage::De;
     Some(match code {
         "variables.no_options" if de => {
-            format!("Die Variable {name} hat keinen Wert: Die Abfrage für ihre Auswahl findet nichts.")
+            format!("Die Variable {name} hat keinen Wert: Für sie gibt es nichts zur Auswahl.")
         }
-        "variables.no_options" => format!("The variable {name} has no value: its query finds nothing to choose from."),
+        "variables.no_options" => format!("The variable {name} has no value: there is nothing to choose from."),
         "variables.options_failed" | "variables.all_options_failed" if de => {
             format!(
                 "Die Werte der Variable {name} ließen sich nicht lesen. Die Ursache steht im Server-Log unter {id}."

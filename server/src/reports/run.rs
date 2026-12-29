@@ -525,6 +525,9 @@ fn report_mail(
     let lang = report.language();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     let left: Vec<&str> = left_out.iter().map(|l| l.panel.as_str()).collect();
+    // The CSV files hold only the values: what is not raw or exact among them is said here.
+    let has_csv = files.iter().any(|f| f.content_type != "application/pdf");
+    let csv_notes = if has_csv { super::value_notes::csv_lines(g, lang) } else { Vec::new() };
     let mut paragraphs = Vec::new();
     let (subject, footer) = match lang {
         ReportLanguage::De => {
@@ -549,6 +552,7 @@ fn report_mail(
                     left.join(", ")
                 ));
             }
+            paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
                 paragraphs.push("Diese Adresse ist als Empfänger des Berichts eingetragen. Abmelden kannst du dich mit einem Klick über den Link unten oder die Abmeldefunktion deines Mailprogramms.".to_string());
             }
@@ -580,6 +584,7 @@ fn report_mail(
                     left.join(", ")
                 ));
             }
+            paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
                 paragraphs.push("This address is listed as a recipient of the report. Unsubscribe with one click through the link below or your mail program's unsubscribe function.".to_string());
             }
