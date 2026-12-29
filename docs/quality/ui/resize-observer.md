@@ -5,8 +5,9 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, RO-1) |
-| RO-2 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, RO-2) |
+| RO-1 | major | fixed in 0.9.0 |
+| RO-2 | minor | fixed in 0.9.0 |
+| RO-3 | minor | not fixed, moves to 0.9.1 |
 
 ## RO-1 useElementSize still commits inside the observer callback
 
@@ -27,7 +28,11 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   before-paint behaviour only where a layout jump is visible), then remove the two workarounds.
   Add an e2e diagnostic that, when the loop error fires, records which observed boxes changed in
   that frame, so the next case names its cause instead of only the error.
-- **Status:** not fixed, moves to 0.9.0 (docs/quality/scope-09.md, RO-1).
+- **Status:** fixed in 0.9.0. The callback only notes the sizes; the next frame renders them
+  together, before that frame is laid out. A box measured for the first time is measured once more
+  before it is painted, after the page has placed it. The tooltip is observed plainly again; the
+  code editor keeps its layout effect, because the editor then exists in the first painted frame.
+  `ui/e2e/size-reports.spec.ts` provokes the case; `ui/e2e/support/resizeLoops.ts` names the boxes.
 
 ## RO-2 Missing unit tests for useElementSize
 
@@ -38,4 +43,13 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   reported as 0 x 0 that comes back with a different size.
 - **Proposed fix:** unit tests for these three cases with a fake ResizeObserver, asserting how
   many renders each report causes and which size the hook returns.
-- **Status:** not fixed, moves to 0.9.0 (docs/quality/scope-09.md, RO-2).
+- **Status:** fixed in 0.9.0 (`ui/src/panels/useElementSize.test.tsx`).
+
+## RO-3 SegmentedControl changes its layout inside its observer callback
+
+- **Where:** `ui/src/components/SegmentedControl.tsx`, the width check (`check`).
+- **Problem:** the callback stacks or unstacks the group at once and observes the group's parent,
+  whose height changes with it. A resize that crosses that width can report the loop error. Found
+  by reading the code; no test has failed on it.
+- **Proposed fix:** run the check in the next frame, as RO-1 does.
+- **Status:** not fixed, moves to 0.9.1.

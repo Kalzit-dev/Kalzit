@@ -142,9 +142,8 @@ export function CodeMirrorEditor({
     }
   });
 
-  // A layout effect: the editor exists before paint in the commit that inserts its host. As a
-  // passive effect, useElementSize's flushSync could run it inside a ResizeObserver callback and
-  // grow a pane just measured (ResizeObserver loop).
+  // A layout effect: the editor exists before paint in the commit that inserts its host, so the
+  // pane around it does not grow a moment later.
   // biome-ignore lint/correctness/useExhaustiveDependencies: built once per language; later props arrive through propsRef and the effects below
   useLayoutEffect(() => {
     const host = hostRef.current;
