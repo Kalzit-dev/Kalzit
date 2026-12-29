@@ -2395,11 +2395,8 @@ async fn recipients_for_089(t: &TestApp, id: &str) -> Vec<(Option<String>, Optio
         #[serde(default)]
         email: Option<String>,
     }
-    let (stored,): (String,) = sqlx::query_as("SELECT recipients FROM reports WHERE id = $1")
-        .bind(id)
-        .fetch_one(&t.state.db)
-        .await
-        .unwrap();
+    let (stored,): (String,) =
+        sqlx::query_as("SELECT recipients FROM reports WHERE id = $1").bind(id).fetch_one(&t.state.db).await.unwrap();
     let list: Vec<Recipient> = serde_json::from_str(&stored).unwrap_or_else(|e| panic!("{e}: {stored}"));
     list.into_iter().map(|r| (r.user_id, r.email)).collect()
 }
