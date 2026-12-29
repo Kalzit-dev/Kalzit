@@ -162,6 +162,15 @@ Update installiert wurden (im Verlauf aufgeführt) und deren signiertes Manifest
 einer von Hand installierten Version kehrst du über die Seite zurück. Auf PostgreSQL braucht eine
 Rückkehr über eine Schemaänderung hinweg dein eigenes `pg_restore` eines Dumps aus dieser Zeit.
 
+Eine frühere Version kennt nicht jede Auswahl einer neueren:
+
+- Zabbix, zurück zu 0.8.9 oder früher: Eine Abfrage, in der du unter **Werte** **Rohwerte** oder
+  **Stundenwerte (Trends)** oder unter **Stundenwert** **Minimum** oder **Maximum** gewählt hast,
+  zeigt dort einen Fehler statt Daten, und eine Alert-Regel mit ihr lässt sich nicht prüfen. Die
+  gespeicherte Abfrage bleibt, wie sie ist, und läuft nach dem nächsten Update wieder. Bearbeitest und
+  speicherst du die Abfrage in der früheren Version, geht die Auswahl verloren, und die Abfrage liest
+  Rohwerte. Abfragen mit **Automatisch** und **Mittelwert** sind nicht betroffen.
+
 ### Wenn eine neue Version nicht gesund ist
 
 Der erste Start einer neuen Version muss sich innerhalb von `updates.health_timeout_secs` (15 bis

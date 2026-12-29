@@ -63,6 +63,28 @@ programs themselves: the new one fills the databases, then the old one starts on
 the same answers. It is part of every release (`docs/process.md`), on Linux x64 with Node 24, `psql`
 and an empty PostgreSQL database.
 
+### New fields and values in stored JSON
+
+Much of what people make is stored as JSON: dashboards, saved analyses, alert rules, contact points,
+reports, the settings of data sources. A new field or value there needs no migration, and still the
+release before may refuse it, or read the whole value as empty and store that on the next save. Two
+checks look for it:
+
+- The unit tests in `server/src/stored_forms.rs` compare the types of the stored JSON with
+  `stored-forms.txt`, the fields and values the published releases know. A new one fails until `NEW`
+  names it with what the release before does with it. Choose a form it can still read the rest of. The
+  pull request that raises the version after a release moves the lines from `NEW` into the file; the
+  failing test lists them. A form behind a value of any type (`Value`) is not seen: when such a form
+  gets a type of its own that is not strict, add it to `ALSO_STORED`.
+- `make.mjs` stores one record of each kind with fields and values that are not the defaults
+  (`forms.mjs`). Both programs must answer it as it was sent; the one before must also take it again and
+  run its queries. So a new field also belongs into `forms.mjs`.
+
+A query the release before cannot run is a known exception with the version that brought it (`since`
+under `runs` in `forms.mjs`). That release must then refuse exactly this query and keep everything
+else. Each exception is named in `docs/operations/updates.md`, "Returning to an earlier version", and in
+the release notes. Known today: the values a Zabbix query reads (`values`, `trend`), from 0.9.0 on.
+
 ## Adding a table
 
 `make.mjs` fails when a table has no row. So a pull request that adds a table also adds its record,

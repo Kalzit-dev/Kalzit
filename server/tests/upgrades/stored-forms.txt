@@ -1,0 +1,1 @@
+# The fields and values of the stored JSON that published releases know (server/src/stored_forms.rs).

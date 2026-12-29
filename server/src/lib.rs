@@ -57,6 +57,8 @@ pub mod settings;
 pub mod shapes;
 pub mod sharing;
 pub mod sso;
+#[cfg(test)]
+mod stored_forms;
 pub mod text;
 pub mod tls;
 pub mod updates;

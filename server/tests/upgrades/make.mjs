@@ -8,8 +8,8 @@
  * system (an identity provider, a plugin, a mail server) goes into its tables directly (rows.mjs),
  * before that second start. With `--postgres` the release then copies its database into PostgreSQL
  * (`kalzit db copy`), and must hold the same rows and give the same answers there. With `--back`
- * the release before starts on the finished databases and must answer the same: an update can then
- * go back to it without restoring a backup.
+ * the release before starts on the finished databases and must answer the same, and take and run
+ * every record of forms.mjs: an update can then go back to it without restoring a backup.
  *
  * All data is made up. The secrets key is 32 bytes of the value 7 and protects nothing.
  *
@@ -24,6 +24,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual, parseArgs } from "node:util";
+import { FORMS, lastHour } from "./forms.mjs";
 import { aad, ENCRYPTED, KEY, keyId, MAY_BE_EMPTY, rows } from "./rows.mjs";
 
 const { values: options } = parseArgs({
@@ -49,10 +50,10 @@ const LATE = 4_102_444_800_000;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-/** Whether the release is this version or a later one. */
-function since(version) {
+/** Whether the release (or the program of version `of`) is this version or a later one. */
+function since(version, of = VERSION) {
   const parts = (text) => text.split(".").map(Number);
-  const [a, b] = [parts(VERSION), parts(version)];
+  const [a, b] = [parts(of), parts(version)];
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return true;
 }
@@ -594,6 +595,18 @@ async function seed(at, work) {
       dryRun: false,
     }),
   );
+  await part("addresses outside", "0.9.0", async () => {
+    await setting(owner, `${org}/settings`, "reports.allow_external_recipients", true);
+    await setting(owner, `${org}/settings`, "reports.external_domains", ["example.org"]);
+  });
+  for (const form of FORMS) {
+    await part(`stored form ${form.name}`, "0.9.0", async () => {
+      made.forms ??= {};
+      const { id } = await owner.post(`${org}/${form.path}`, form.body(made));
+      made.forms[form.name] = id;
+      if (form.then !== undefined) await owner.post(`${org}/${form.path}/${id}/${form.then}`);
+    });
+  }
   made.people = Object.fromEntries(Object.entries(people).map(([key, p]) => [key, p.email]));
   return made;
 }
@@ -665,6 +678,7 @@ function questions(made) {
       `${org}/reports/${made.report}`,
       `${org}/provisioning/resources`,
     );
+    for (const { name, path } of FORMS) if (made.forms?.[name]) ask("owner", `${org}/${path}/${made.forms[name]}`);
     ask("visitor", `/api/public/dashboards/${made.publicToken}`, `/api/public/snapshots/${made.snapshotToken}`);
   }
   return list;
@@ -831,8 +845,57 @@ function lost(at, before, now) {
   return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name]));
 }
 
+/**
+ * The running program `version` answers every record of forms.mjs as it was sent, with `save` also
+ * after taking it again, and runs its queries. A query it does not know yet is refused as unknown.
+ */
+async function checkForms(at, made, version, save) {
+  if (made.forms === undefined) return;
+  const org = `/api/orgs/${made.org}`;
+  const owner = await new Person(at, made.people.owner).signIn();
+  for (const form of FORMS) {
+    const id = made.forms[form.name];
+    const path = `${org}/${form.path}/${id}`;
+    const sent = form.body(made);
+    const shown = Object.fromEntries(Object.entries(sent).filter(([name]) => !form.hidden?.includes(name)));
+    const read = async (when) => {
+      const { status, json } = await owner.send("GET", path);
+      if (status !== 200) problems.push(`${version}, ${form.name} ${when}: HTTP ${status} ${JSON.stringify(json)}`);
+      else problems.push(...lost(`${version}, ${form.name} ${when}`, shown, json));
+      return json;
+    };
+    const now = await read("as sent");
+    if (save) {
+      const { method, body } = form.change?.(sent, now) ?? { method: "PUT", body: { ...sent, version: now.version } };
+      const { status, text } = await owner.send(method, path, body);
+      if (status >= 300) problems.push(`${version} does not take the ${form.name} again: HTTP ${status} ${text}`);
+      await read("saved again");
+    }
+    for (const { panel, since: from } of form.runs ?? []) {
+      const { status, json, text } = await owner.send("POST", `${path}/panels/${panel}/query`, { timeRange: lastHour() });
+      if (status !== 200) problems.push(`${version}, ${form.name}, query of ${panel}: HTTP ${status} ${text}`);
+      const reasons = Object.values(json?.results ?? {}).map((result) => result.error?.reason);
+      const refused = reasons.includes("query.invalid_form");
+      if (refused === (from === undefined || since(from, version))) {
+        problems.push(`${version}, ${form.name}, query of ${panel}: ${refused ? "refused" : "not refused"} (${reasons})`);
+      }
+    }
+  }
+  console.log(`${version} read${save ? ", saved" : ""} and ran ${FORMS.length} stored forms`);
+}
+
 async function goBack(at, made, answered) {
-  const before = await serving(at, () => answers(at, made), resolve(options.back));
+  const program = resolve(options.back);
+  const version = run(program, ["--version"]).trim().replace("kalzit ", "");
+  const before = await serving(
+    at,
+    async () => {
+      const list = await answers(at, made);
+      await checkForms(at, made, version, true);
+      return list;
+    },
+    program,
+  );
   for (const [i, answer] of before.entries()) {
     // Each start and sign-in adds to the audit log.
     if (answer.path.includes("/audit")) continue;
@@ -851,7 +914,10 @@ try {
   const made = await serving(at, () => seed(at, work));
   fill(at.database, made);
   if (problems.length > 0) throw new Error("the state is not complete");
-  const answered = await serving(at, () => answers(at, made));
+  const answered = await serving(at, async () => {
+    await checkForms(at, made, VERSION, false);
+    return answers(at, made);
+  });
   const madeAt = Date.now();
   // Back into one file, as a stopped server leaves it.
   const db = new DatabaseSync(at.database);
