@@ -903,9 +903,9 @@ function lost(at, before, now) {
 }
 
 /** What a query of a table came to: rows, none, or the reason of its error. */
-function outcome({ error, frame }) {
+function outcome({ error, result }) {
   if (error !== undefined) return error.reason ?? error.code;
-  return frame?.fields?.[0]?.values?.length > 0 ? "rows" : "no rows";
+  return result?.frame?.fields?.[0]?.values?.length > 0 ? "rows" : "no rows";
 }
 
 /**
