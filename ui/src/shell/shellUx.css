@@ -2003,7 +2003,7 @@
       height: var(--size-touch-target);
     }
 
-    .shell__sidebar .nav-link {
+    .shell__sidebar :is(.nav-link, .nav-sublink, .shell__pin-add) {
       min-height: var(--size-touch-target);
     }
 

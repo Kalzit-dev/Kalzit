@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  type PointAnchor,
   placeTooltip,
   type Size,
   type TooltipAnchor,
@@ -38,6 +39,10 @@ interface Entry {
   size: Size | null;
   /** The width it is held to (the chart it has to stay in), as last written. */
   room: number | null;
+  /** Where the pointer is, when the tooltip belongs to it. */
+  point: PointAnchor | null;
+  /** What the pointer stood on scrolled away under it; until it moves again, nothing is shown. */
+  away: boolean;
   /** The place last written, so the same place is not written twice. */
   placed: string;
   /** The frame it is observed from again, while one is asked for. */
@@ -62,6 +67,18 @@ function request(entry: Entry) {
   }
 }
 
+function isPointer(anchor: TooltipAnchor | null): anchor is PointAnchor {
+  return anchor !== null && "pointer" in anchor && anchor.pointer === true;
+}
+
+/** Whether a scroll of `scroller` moves what lies at the point: another list's scroll does not. */
+function scrollsUnder(scroller: EventTarget | null, point: PointAnchor): boolean {
+  if (!(scroller instanceof Element)) {
+    return true;
+  }
+  return scroller.contains(document.elementFromPoint?.(point.x, point.y) ?? null);
+}
+
 function placeAll() {
   scheduled = false;
   const entries = [...waiting].filter((entry) => entry.tip?.isConnected === true);
@@ -70,7 +87,11 @@ function placeAll() {
     return;
   }
   const viewport = viewportSize();
-  const anchors = entries.map((entry) => entry.anchor());
+  const anchors = entries.map((entry) => {
+    const anchor = entry.anchor();
+    entry.point = isPointer(anchor) ? anchor : null;
+    return entry.away && entry.point !== null ? null : anchor;
+  });
   entries.forEach((entry, index) => {
     const room = tooltipRoom(anchors[index] ?? null);
     if (room !== entry.room && entry.tip !== null) {
@@ -180,7 +201,9 @@ function stopObserving(entry: Entry) {
  * tooltip layer, so the panel it belongs to (or a neighbour, a sticky heading, a bar) can neither
  * clip nor cover it. It is placed from `anchor` after every render, when the owner calls `place`
  * (the pointer moved, which renders nothing) and when the page scrolls or the window changes
- * size. Screen readers get the same text from the owner (its live region or the control's name),
+ * size. What belongs to the pointer goes when the page scrolls under it: it would describe a
+ * point that is no longer there. The next move (browsers send one once the scrolling ends)
+ * brings it back. Screen readers get the same text from the owner (its live region or the control's name),
  * so the tooltip is hidden from them.
  */
 export function FloatingTooltip({ ref, className, anchor, children }: FloatingTooltipProps) {
@@ -190,6 +213,8 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
     anchor,
     size: null,
     room: null,
+    point: null,
+    away: false,
     placed: "",
     frame: null,
   });
@@ -205,18 +230,33 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
     request(entry);
   });
 
-  useImperativeHandle(ref, () => ({ place: () => request(entryRef.current) }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      place: () => {
+        entryRef.current.away = false;
+        request(entryRef.current);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     const entry = entryRef.current;
     const place = () => request(entry);
+    const scrolled = (event: Event) => {
+      if (entry.point !== null && scrollsUnder(event.target, entry.point)) {
+        entry.away = true;
+      }
+      request(entry);
+    };
     // Capture: scroll events do not bubble, and dashboards scroll inside the page.
-    document.addEventListener("scroll", place, { capture: true, passive: true });
+    document.addEventListener("scroll", scrolled, { capture: true, passive: true });
     window.addEventListener("resize", place);
     return () => {
       stopObserving(entry);
       waiting.delete(entry);
-      document.removeEventListener("scroll", place, { capture: true });
+      document.removeEventListener("scroll", scrolled, { capture: true });
       window.removeEventListener("resize", place);
     };
   }, []);

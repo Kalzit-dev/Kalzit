@@ -19,14 +19,17 @@ export const PX_PER_TIME_TICK = 110;
  */
 export const TIME_AXIS_GAP = 8;
 
+/** Room for the second line of the time labels (the day) in the SVG charts, in px. */
+export const TIME_LABEL_LINE = 18;
+
 /**
- * Height of the time axis: the gap and one line of its labels at the axis font, in px. uPlot's
- * default of 50 px left an empty band between the labels and a legend below the chart. Where the
- * font size cannot be read, the size of a 12 px font.
+ * Height of the time axis: the gap and the lines of its labels at the axis font (two where they
+ * name the day), in px. uPlot's default of 50 px left an empty band between the labels and a
+ * legend below the chart. Where the font size cannot be read, the size of a 12 px font.
  */
-export function timeAxisSize(fontPx: number): number {
+export function timeAxisSize(fontPx: number, lines = 1): number {
   const size = Number.isFinite(fontPx) && fontPx > 0 ? fontPx : 12;
-  return TIME_AXIS_GAP + Math.ceil(size * 1.5);
+  return TIME_AXIS_GAP + lines * Math.ceil(size * 1.5);
 }
 
 /** Roughly one value label per this many px, so labels never collide. */

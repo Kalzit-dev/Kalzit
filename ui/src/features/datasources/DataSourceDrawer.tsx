@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
+import { CutText } from "../../components/CutText";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { useTabsFit } from "../../components/Tabs";
@@ -220,7 +221,7 @@ export function DataSourceDrawer({
             {source.name}
           </h2>
           {source.details?.address === undefined ? null : (
-            <span className="ds-table__address">{source.details.address}</span>
+            <CutText className="ds-table__address" text={source.details.address} />
           )}
           <span className="ds-drawer__meta">
             <StatusLabel status={status} latencyMs={latencyMs} />

@@ -60,7 +60,7 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 |---|---|---|
 | UI-1 | major | fixed for 0.9.0 |
 | UI-2 | major | fixed (`3b4709f43`, #495) |
-| UI-3 | major | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-3) |
+| UI-3 | major | fixed (`9b279d29e`, #914) |
 | UI-4 | minor | fixed (`859384342`, #668) |
 | UI-5 | minor | fixed (`3b4709f43`, #495) |
 | UI-6 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-3) |
@@ -69,17 +69,17 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-9 | minor | fixed (`0d43aa3cc`, #517) |
 | UI-10 | minor | fixed for 0.9.0 |
 | UI-11 | minor | fixed for 0.9.0 |
-| UI-12 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-12) |
+| UI-12 | minor | not fixed, moves to 0.9.1: needs a design decision |
 | UI-13 | minor | partly fixed for 0.9.0 |
 | UI-14 | minor | partly fixed: service accounts (#878); the other pages it names are not checked again |
 | UI-15 | polish | fixed (`a57bc1dd3`, #716) |
-| UI-16 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-16) |
-| UI-17 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-17) |
-| UI-18 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-18) |
+| UI-16 | polish | fixed (`9b279d29e`, #914) |
+| UI-17 | polish | fixed (`9b279d29e`, #914) |
+| UI-18 | polish | fixed (`4f49ab95`, #553) |
 | UI-19 | polish | fixed (`534a487f0`, #533) |
-| UI-20 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-20) |
-| UI-21 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-21) |
-| UI-22 | polish | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-22) |
+| UI-20 | polish | not fixed, moves to 0.9.1: the columns of a long table take new widths from the rows drawn while it scrolls, so its heading moves; holding them needs the kit's table |
+| UI-21 | polish | fixed (`9b279d29e`, #914) |
+| UI-22 | polish | fixed (`9b279d29e`, #914) |
 
 Severity: 3 major (UI-1 to UI-3), 11 minor (UI-4 to UI-14), 8 polish (UI-15 to UI-22). No
 blocker.
@@ -135,7 +135,7 @@ blocker.
 - Proposed fix: let the field row shrink (`min-width: 0` on the grid item, the count with
   `flex: none` outside the input's box) or put the count on its own line; then
   `overflow-x: hidden`.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-3)
+- Status: fixed (`9b279d29e`, #914)
 
 ### UI-4 Panel menu and panel header in edit mode on phones (minor)
 
@@ -250,7 +250,7 @@ blocker.
 - Proposed fix: below 48rem show the details as a bottom sheet with a peek height (title and
   type, expandable), and keep the toolbar above it. Re-check on main after `0d5a75ca` (#464
   reworks the floating bar and the list over the minimap).
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-12)
+- Status: not fixed, moves to 0.9.1: a sheet from below with a peek height is a new layout and needs a design decision
 
 ### UI-13 Focus rings cut at more places (minor)
 
@@ -301,7 +301,7 @@ blocker.
   about, are at the end and not visible.
 - Proposed fix: a read-only field that wraps (textarea with `rows` fitted to the content) or the
   full link in `title`; the copy button stays.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-16)
+- Status: fixed (`9b279d29e`, #914)
 
 ### UI-17 Bar gauge list scrolls sideways by 4 px (polish)
 
@@ -309,7 +309,7 @@ blocker.
   `dash-graph-panels`. Check: horizontal-scroll.
 - Problem: `ul.bargauge__list` overflows by 4 px and shows a horizontal scroll bar.
 - Proposed fix: `min-width: 0` on the value column or `overflow-x: hidden` on the list.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-17)
+- Status: fixed (`9b279d29e`, #914)
 
 ### UI-18 Menus stick out of the window while the page scrolls (polish)
 
@@ -319,7 +319,7 @@ blocker.
   of the window before it is repositioned.
 - Proposed fix: close menus on scroll of the page on phones, or reposition them in the same
   frame (`position: fixed` with the anchor's position updated on scroll).
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-18)
+- Status: fixed (`4f49ab95`, #553): the account menu keeps its place under the bar, which stays at the top; the organization menu opens inside the drawer
 
 ### UI-19 Dashboard edit toolbar on phones: "…" alone on its own line (polish)
 
@@ -339,7 +339,7 @@ blocker.
   swapped, and the rows jump.
 - Proposed fix: fixed row height for the virtual table, or compute the spacer from the measured
   height of the rows that left.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-20)
+- Status: not fixed, moves to 0.9.1: the columns of a long table take new widths from the rows drawn while it scrolls, so its heading moves; holding them needs the kit's table
 
 ### UI-21 Query completion list jumps while scrolling (polish)
 
@@ -349,7 +349,7 @@ blocker.
   the page scrolls with the list open.
 - Proposed fix: close the completion on scroll of the page (CodeMirror `closeOnBlur` does not
   cover it) or keep the editor's scroll parent as the tooltip parent.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-21)
+- Status: fixed (`9b279d29e`, #914)
 
 ### UI-22 Chart tooltip stays and jumps while scrolling (polish)
 
@@ -358,7 +358,7 @@ blocker.
 - Problem: the time series tooltip (`div.floating-tooltip.ts__tooltip`) stays on screen when the
   page scrolls and jumps with it, detached from the point it describes.
 - Proposed fix: hide the chart tooltip on scroll and on pointer leave.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UI-22)
+- Status: fixed (`9b279d29e`, #914)
 
 ## Known items seen again
 
@@ -366,23 +366,23 @@ Not repeated above; the run confirms them in the interaction states too.
 
 | Item | Seen in | Status |
 |---|---|---|
-| UT-1 Time picker clipped on the left at 1024 and 1440 | `dash-time-picker*`, `ex-time-picker` | fixed in af42fa50 (re-check) |
-| UT-21 Time picker on phones: apply below the fold; calendar days out of the window at 360 to 768 | `dash-time-picker-calendar` | fixed in af42fa50 (re-check) |
-| UT-2 Panel editor query options scroll sideways (62 px) | all `pe-*` states, 360 to 1024 | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, QS-1: check first whether it is fixed) |
+| UT-1 Time picker clipped on the left at 1024 and 1440 | `dash-time-picker*`, `ex-time-picker` | fixed in af42fa50 (checked for 0.9.0) |
+| UT-21 Time picker on phones: apply below the fold; calendar days out of the window at 360 to 768 | `dash-time-picker-calendar` | calendar fixed in af42fa50, the apply row in #913 |
+| UT-2 Panel editor query options scroll sideways (62 px) | all `pe-*` states, 360 to 1024 | fixed (`1221e7dc0`, #751) |
 | UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | fixed for 0.9.0 |
 | UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | fixed for 0.9.0 |
-| UT-5 Minimap toggle and "Wichtigste Knoten" overlap on phones; path controls over "Graph" at 390 and 768 | `g-*` | not fixed; re-check on main after 0d5a75ca |
+| UT-5 Minimap toggle and "Wichtigste Knoten" overlap on phones; path controls over "Graph" at 390 and 768 | `g-*` | fixed in 0d5a75ca (checked for 0.9.0) |
 | UT-6 Explore layout shift on load | all `ex-*` and `g-*` states, 768 to 1440 | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-5) |
 | UT-8 Account layout shift | `acc-*` | not fixed, moves to 0.9.1 (docs/quality/scope-09.md, SEN-6) |
 | UT-9 Handbook layout shift | `handbook-*` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-7) |
 | UT-10 Alert rule and audit layout shift | `al-rule-preview`, `admin-audit-*` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-2; UI-14 adds widths) |
-| UT-11 Panel header actions move the badge and the limit note | dashboard states, viewer | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UT-11) |
+| UT-11 Panel header actions move the badge and the limit note | dashboard states, viewer | fixed (`9b279d29e`, #914) |
 | UT-12 to UT-14 Cut focus rings | sidebar pin buttons in 108 states, panel menus | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, KL-focus; UI-13 adds places) |
-| UT-15 No focus ring on the query editor | 12 states with CodeMirror | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, QS-1: check first whether it is fixed) |
-| UT-16 "Jetzt auswerten" under "Neu" | `al-rule-*`, 1440 | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, QS-1: check first whether it is fixed) |
-| UT-17 Sticky side panels under the top bar | `al-rule-datasource-select`, `al-policy-edit`, handbook | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, UT-17) |
-| UT-18 Touch targets below 44 px on phones | every state at 360 and 390 (8 014 raw), sign-in, public time picker | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, QS-1: check first whether it is fixed) |
-| UT-19 Truncated addresses and summaries | `ds-list-selected`, `admin` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, QS-1: check first whether it is fixed) |
+| UT-15 No focus ring on the query editor | 12 states with CodeMirror | fixed (`18ea7cb0e`, #581) |
+| UT-16 "Jetzt auswerten" under "Neu" | `al-rule-*`, 1440 | fixed (`9b279d29e`, #914: the button stood under the top bar, UT-17) |
+| UT-17 Sticky side panels under the top bar | `al-rule-datasource-select`, `al-policy-edit`, handbook | fixed (`9b279d29e`, #914) |
+| UT-18 Touch targets below 44 px on phones | every state at 360 and 390 (8 014 raw), sign-in, public time picker | partly fixed, the rest moves to 0.9.1 (ui-testkit-2026-11-30.md, UT-18) |
+| UT-19 Truncated addresses and summaries | `ds-list-selected`, `admin` | fixed (`c38f4f63e`, #547, and `17bd88298`, #648; the tiles' notes and the side panel with `9b279d29e`, #914) |
 | #464 Explore result height, split floating bar, content-sized tables and traces | graph and trace states | fixed in 0d5a75ca |
 
 ## Kit false positives and kit bugs

@@ -335,6 +335,8 @@ describe("graph panel", () => {
     const legend = screen.getByRole("list", { name: "Rules" });
     // One size entry, a plain sentence without when it applies.
     expect(within(legend).getAllByText("Size: pagerank")).toHaveLength(1);
+    // The rule sizes every node, so the options' size is not named next to it.
+    expect(screen.queryByText("Size by number of edges")).toBeNull();
     const shown = [...legend.querySelectorAll(".graph-style-legend__text")].map(
       (e) => e.textContent,
     );

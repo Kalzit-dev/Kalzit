@@ -86,7 +86,7 @@
 
   .report-preview-page__side {
     position: sticky;
-    inset-block-start: var(--space-4);
+    inset-block-start: calc(var(--top-bar-height, 0px) + var(--space-4));
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
