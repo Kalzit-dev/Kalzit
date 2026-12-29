@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
-import { optionLabels, pickOption, waitForOption } from "../../test/select";
+import { openOptions, optionLabels, pickOption, waitForOption } from "../../test/select";
 import { fakeProvisioned } from "../provisioning/test/fakeProvisioning";
 import { emptyModel } from "./model";
 import { addDashboard, addFolder, latest } from "./test/fakeDashboards";
@@ -405,6 +406,134 @@ describe("the dashboards page", () => {
   });
 });
 
+/*
+ * On a phone (phone audit of 18 Dec 2026, D5): the side column is one select, search and filters
+ * stand behind a Filter button with their count, and what acts on folders is in "…".
+ */
+describe("the dashboards page on a phone", () => {
+  const place = () => screen.getByRole("combobox", { name: "Folder or view" });
+
+  it("lists every place of the side column in one select, with its numbers", async () => {
+    stubPhone();
+    const server = setup("admin");
+    server.areas.shell.stars.push({ dashboardId: "d-load", at: 1 });
+    renderApp("/dashboards");
+    await screen.findByRole("link", { name: "Orders live" });
+    // The side column and the row of filters are gone; the heading stays for screen readers.
+    expect(screen.queryByRole("navigation", { name: "Show dashboards" })).toBeNull();
+    expect(screen.queryByRole("tree")).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Search dashboards" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "All dashboards" })).toBeTruthy();
+    await waitForOption(place(), "All dashboards 4");
+    expect(optionLabels(place())).toEqual([
+      "All dashboards",
+      "Favorites",
+      "Recently opened",
+      "Operations",
+      "Sales",
+      "Sales / DACH",
+      "Playlists",
+      "Library panels",
+      "Trash",
+    ]);
+    const names = openOptions(place()).map((option) => option.textContent);
+    expect(names.slice(0, 6)).toEqual([
+      "All dashboards 4",
+      "Favorites 1",
+      "Recently opened",
+      "Operations 1",
+      "Sales 2",
+      "Sales / DACH 1",
+    ]);
+    // The closed control shows the name alone.
+    expect(place().querySelector(".select__label")?.textContent).toBe("All dashboards");
+  });
+
+  it("opens folders, views and the pages of the side column from the select", async () => {
+    stubPhone();
+    setup("admin");
+    const { user, location } = renderApp("/dashboards");
+    await screen.findByRole("link", { name: "Orders live" });
+    await waitForOption(place(), "Sales / DACH 1");
+    await pickOption(user, place(), "Sales / DACH");
+    await waitFor(() => expect(location().search).toEqual({ folder: "f-dach" }));
+    await waitFor(() => expect(listedTitles()).toEqual(["Revenue by region"]));
+    // A folder's own name stands in full above the list.
+    expect(screen.getByRole("heading", { level: 2, name: "DACH" })).toBeTruthy();
+    await pickOption(user, place(), "Favorites");
+    await waitFor(() => expect(location().search).toEqual({ view: "starred" }));
+    await pickOption(user, place(), "All dashboards");
+    await waitFor(() => expect(location().search).toEqual({}));
+    await pickOption(user, place(), "Trash");
+    await waitFor(() => expect(location().pathname).toBe("/dashboards/trash"));
+  });
+
+  it("filters in the sheet, counts the filters on the button and clears them", async () => {
+    stubPhone();
+    setup();
+    const { user, location } = renderApp("/dashboards");
+    await screen.findByRole("link", { name: "Orders live" });
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    const tag = within(sheet).getByRole("combobox", { name: "Tag" });
+    await waitForOption(tag, "kpi");
+    await pickOption(user, tag, "kpi");
+    await waitFor(() => expect(location().search).toEqual({ tag: "kpi" }));
+    await user.type(within(sheet).getByRole("searchbox", { name: "Search dashboards" }), "load");
+    await waitFor(() => expect(location().search).toEqual({ tag: "kpi", q: "load" }));
+    // Order and display are there too; they are no filters.
+    await pickOption(user, within(sheet).getByRole("combobox", { name: "Sort" }), "Name");
+    expect(within(sheet).getByRole("group", { name: "Display" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull();
+    await waitFor(() => expect(listedTitles()).toEqual(["Server load"]));
+    await user.click(screen.getByRole("button", { name: "Filter (2)" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(location().search).toEqual({ sort: "title" }));
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+    await waitFor(() => expect(listedTitles()).toHaveLength(4));
+  });
+
+  it("keeps the folder actions in one menu, with new folders", async () => {
+    stubPhone();
+    setup("admin");
+    const { user } = renderApp("/dashboards");
+    await screen.findByRole("link", { name: "Orders live" });
+    const labels = async () => {
+      await user.click(screen.getByRole("button", { name: "Folder actions" }));
+      const menu = await screen.findByRole("menu", { name: "Folder actions" });
+      return [...menu.querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent);
+    };
+    expect(await labels()).toContain("New folder…");
+    await user.keyboard("{Escape}");
+    await waitForOption(place(), "Operations 1");
+    await pickOption(user, place(), "Operations");
+    await screen.findByRole("heading", { level: 2, name: "Operations" });
+    expect(await labels()).toEqual(
+      expect.arrayContaining([
+        "New folder…",
+        "Rename or move…",
+        "Restricted: visible only to members with access",
+        "Access…",
+        "Delete folder…",
+      ]),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "Rename or move…" }));
+    expect(await screen.findByRole("dialog", { name: "Rename or move folder" })).toBeTruthy();
+  });
+
+  it("shows a viewer the select and the filters, without a menu of actions", async () => {
+    stubPhone();
+    setup("viewer");
+    renderApp("/dashboards?folder=f-ops");
+    await screen.findByRole("link", { name: "Server load" });
+    expect(place().textContent).toContain("Operations");
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Folder actions" })).toBeNull();
+    expect(optionLabels(place())).not.toContain("Trash");
+  });
+});
+
 describe("a change of rights a server admin confirms", () => {
   const FOLDERS = "/api/orgs/o1/folders";
   const OPS = { id: "t-ops", name: "Operations team", member: false, maintainer: false };
@@ -467,5 +596,24 @@ describe("a change of rights a server admin confirms", () => {
     await confirm(user, server.security.code);
     const space = server.areas.dashboards.folders.find((f) => f.name === OPS.name);
     expect([space?.ownerTeamId, sent()]).toEqual([OPS.id, 2]);
+  });
+
+  it("restricts a folder from a phone's menu once confirmed", async () => {
+    const { server, folder, sent } = start(`${FOLDERS}/f-ops`, "PATCH");
+    stubPhone();
+    const { user } = renderApp("/dashboards?folder=f-ops");
+    await screen.findByRole("heading", { level: 2, name: "Operations" });
+    await user.click(await screen.findByRole("button", { name: "Folder actions" }));
+    await user.click(
+      await screen.findByRole("menuitemcheckbox", {
+        name: "Restricted: visible only to members with access",
+      }),
+    );
+    // By name: the closed navigation is a dialog of its own at this width.
+    const name = "Confirm with your second factor";
+    const dialog = await screen.findByRole("dialog", { name });
+    await user.type(within(dialog).getByLabelText("Six-digit code"), server.security.code);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull());
+    expect([folder()?.restricted, sent()]).toEqual([true, 2]);
   });
 });

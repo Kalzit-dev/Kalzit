@@ -15,7 +15,9 @@ folder or last saved, and pick a folder in the tree on the left (**All dashboard
 folder**). Folders can be created (**New folder...**), renamed and moved, and marked
 **Restricted**: a restricted folder and everything in it is visible only to members with access
 (see [Administration](administration.md#roles-and-permissions)). **Access...** on a folder or
-dashboard decides who may use it beyond their role.
+dashboard decides who may use it beyond their role. On a phone the list comes first: a select above
+it holds the places of the tree, **Filter** opens search, tags, sorting and the view, and the menu
+beside it the folder's actions.
 
 ![The dashboard list](../screenshots/dashboards.png)
 
@@ -35,8 +37,11 @@ mode**, **TV mode** or **Full screen**.
 **More** holds Settings..., History, **Dashboard info** (folder, version, last saved, tags, number
 of panels, time zone), **Pin to sidebar**, Access..., Team and visibility, Save as..., Create
 report... (and the dashboard's reports once there are some) and Delete...; what you see depends on
-your rights. On a phone the toolbar takes two rows and More also holds Edit and the entries of
-View.
+your rights. On a phone the toolbar is one row: the time range, **Filter** with the number of
+variables, which opens them from below, Refresh and More. Where the row is tight, the time range
+shows its shorter name ("6 hours"). More opens from below too, in groups: Edit, Share and the
+favorite first, then the dashboard's links, the time range with **Refresh automatically**, View,
+sharing and export, and the dashboard itself.
 
 A panel's actions sit in a menu button in its title bar and appear when you point at the panel or
 reach it with the keyboard: its links, view alone, **Annotate**, **Inspect**, export, **Save
@@ -48,7 +53,8 @@ source's row limit.
 
 Press **Edit** (needs write access). An **Editing** tag follows the dashboard's name, and the
 toolbar shows **Settings**, **Finish editing** (it asks first when something changed) and
-**Save dashboard**.
+**Save dashboard**. On a phone **Save** and **Discard** stand in a bar at the lower edge instead,
+and More holds the rest.
 
 - Drag a panel by its title to move it, or use the arrange button and the arrow keys (Shift and
   arrows resize). Rows move by drag or with the up and down arrows.

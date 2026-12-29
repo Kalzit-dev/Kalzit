@@ -170,9 +170,7 @@ export const MAIN_PAGES: readonly MainPage[] = [
     path: (w) => `/dashboards/${w.dashboardId}`,
     ready: async (page, world, language) => {
       await dashboardReady(page, world);
-      await page
-        .getByRole("button", { name: t("toolbar.shareButton", {}, language), exact: true })
-        .click();
+      await toolbarButton(page, "toolbar.shareButton", language);
       await expect(tabsOrSelect(page, t("sharing.dialog.tabs", {}, language))).toBeVisible();
     },
   },
