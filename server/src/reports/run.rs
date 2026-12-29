@@ -441,9 +441,20 @@ impl Mailer for SmtpMailer {
 /// The hash an outside address is kept as among the unsubscribes: an HMAC of the normalized
 /// address with the report's own key, so it holds across a rotation of the secrets key.
 pub fn address_hash(report_key: &str, email: &str) -> String {
+    hash_as(b"kalzit-report-address\0", report_key, email)
+}
+
+/// The hash that marks a typed address as a member's (`note_members`), in the table of the
+/// unsubscribes: no unsubscribe address carries it, so it never counts as an unsubscribe, and
+/// `reports.recipients` stays as servers from before 0.9.0 read it.
+fn member_hash(report_key: &str, email: &str) -> String {
+    hash_as(b"kalzit-report-member\0", report_key, email)
+}
+
+fn hash_as(purpose: &[u8], report_key: &str, email: &str) -> String {
     use hmac::{KeyInit, Mac};
     let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(report_key.as_bytes()).expect("HMAC takes any key");
-    mac.update(b"kalzit-report-address\0");
+    mac.update(purpose);
     mac.update(email.trim().to_lowercase().as_bytes());
     hex::encode(mac.finalize().into_bytes())
 }
@@ -652,13 +663,68 @@ struct Target {
     csv: bool,
 }
 
-/// Whether `email` belongs to an account of the server (any organization), case-insensitively.
-pub async fn is_account(db: &sqlx::AnyPool, email: &str) -> ApiResult<bool> {
-    let row: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE LOWER(email) = $1")
-        .bind(email.trim().to_lowercase())
-        .fetch_optional(db)
-        .await?;
+/// The member of the organization, active or not, that `email` belongs to, case-insensitively: the
+/// account's id, and whether it is a technical one.
+pub async fn member_of<'e, E>(db: E, org_id: &str, email: &str) -> ApiResult<Option<(String, bool)>>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Any>,
+{
+    let row: Option<(String, i64)> = sqlx::query_as(
+        "SELECT u.id, u.technical FROM users u JOIN org_members m ON m.user_id = u.id \
+         WHERE m.org_id = $1 AND LOWER(u.email) = $2",
+    )
+    .bind(org_id)
+    .bind(email.trim().to_lowercase())
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|(id, technical)| (id, technical != 0)))
+}
+
+/// Whether the report has `hash` among its unsubscribes and marks.
+async fn marked(state: &AppState, report_id: &str, hash: &str) -> ApiResult<bool> {
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2")
+            .bind(report_id)
+            .bind(hash)
+            .fetch_optional(&state.db)
+            .await?;
     Ok(row.is_some())
+}
+
+/// Marks the typed addresses of a saved report that are a member's, so they get nothing once they
+/// stop being one, instead of counting as outside addresses. `before` are the recipients until
+/// this save: an address taken off the report or added again starts without a mark. Nothing but a
+/// run reads the marks; no answer, export or log names them.
+pub async fn note_members(
+    db: &mut sqlx::AnyConnection,
+    report: &Stored,
+    before: &[super::model::Recipient],
+    now: i64,
+) -> ApiResult<()> {
+    let typed =
+        |list: &[super::model::Recipient]| list.iter().filter_map(|r| r.email.clone()).collect::<BTreeSet<String>>();
+    let (before, after) = (typed(before), typed(&report.recipients()));
+    for email in before.union(&after) {
+        let hash = member_hash(&report.unsubscribe_key, email);
+        if after.contains(email) && member_of(&mut *db, &report.org_id, email).await?.is_some() {
+            sqlx::query(
+                "INSERT INTO report_unsubscribes (report_id, email_hash, created_at) VALUES ($1, $2, $3) \
+                 ON CONFLICT (report_id, email_hash) DO NOTHING",
+            )
+            .bind(&report.id)
+            .bind(&hash)
+            .bind(now)
+            .execute(&mut *db)
+            .await?;
+        } else if !(before.contains(email) && after.contains(email)) {
+            sqlx::query("DELETE FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2")
+                .bind(&report.id)
+                .bind(&hash)
+                .execute(&mut *db)
+                .await?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether `user_id` is a person with a mailbox: an account that exists and is no service account.
@@ -668,10 +734,10 @@ pub async fn is_person(db: &sqlx::AnyPool, user_id: &str) -> ApiResult<bool> {
     Ok(matches!(row, Some((0,))))
 }
 
-/// The one recipient of a test run: the person who started it, while they are an active member
-/// who may read the dashboard (checked like any member among the recipients), never a service
-/// account. `None` when they may not receive it now.
-async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
+/// One person as a recipient: the one who started a test run, or whose address is on the report.
+/// They get it while they are an active member who may read the dashboard (checked like any member
+/// among the recipients), never a service account. `None` when they may not receive it now.
+async fn person_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
     if !is_person(&state.db, user_id).await? {
         return Ok(None);
     }
@@ -687,7 +753,7 @@ async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiRes
 /// to the person who started it (`test_for`) and nobody else.
 async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> ApiResult<(Vec<Target>, i64)> {
     if let Some(user_id) = test_for {
-        return Ok(match test_target(state, report, user_id).await? {
+        return Ok(match person_target(state, report, user_id).await? {
             Some(t) => (vec![t], 0),
             None => (Vec::new(), 1),
         });
@@ -716,26 +782,42 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
                 }
             }
             (None, Some(email)) => {
+                let member = member_of(&state.db, &report.org_id, &email).await?;
+                let mark = member_hash(&report.unsubscribe_key, &email);
+                if member.is_some() {
+                    // Somebody may have become a member since the save. Not when a save changed the
+                    // recipients meanwhile: it sets the marks itself.
+                    sqlx::query(
+                        "INSERT INTO report_unsubscribes (report_id, email_hash, created_at) \
+                         SELECT id, CAST($1 AS TEXT), CAST($2 AS BIGINT) FROM reports \
+                         WHERE id = $3 AND recipients = $4 \
+                         ON CONFLICT (report_id, email_hash) DO NOTHING",
+                    )
+                    .bind(&mark)
+                    .bind(state.clock.now_ms())
+                    .bind(&report.id)
+                    .bind(&report.recipients)
+                    .execute(&state.db)
+                    .await?;
+                }
                 let hash = address_hash(&report.unsubscribe_key, &email);
-                let unsubscribed: Option<(i64,)> = sqlx::query_as(
-                    "SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2",
-                )
-                .bind(&report.id)
-                .bind(&hash)
-                .fetch_optional(&state.db)
-                .await?;
-                // An address of an account goes by its account, with its read check; never as an
-                // outside address.
-                let account = is_account(&state.db, &email).await?;
-                if !external_ok
-                    || !public
-                    || account
-                    || unsubscribed.is_some()
-                    || !super::domain_allowed(&email, &domains)
-                {
+                let unsubscribed = marked(state, &report.id, &hash).await?;
+                if !external_ok || !public || unsubscribed || !super::domain_allowed(&email, &domains) {
                     skipped += 1;
-                } else if seen.insert(email.to_lowercase()) {
-                    out.push(Target { email, external: true, csv: false });
+                    continue;
+                }
+                // A member's address goes by the account, with its read check. One that was a
+                // member's gets nothing. The run counts who was left out and does not say why.
+                let target = match member {
+                    Some((_, true)) => None,
+                    Some((user_id, false)) => person_target(state, report, &user_id).await?,
+                    None if marked(state, &report.id, &mark).await? => None,
+                    None => Some(Target { email, external: true, csv: false }),
+                };
+                match target {
+                    Some(target) if seen.insert(target.email.to_lowercase()) => out.push(target),
+                    Some(_) => {}
+                    None => skipped += 1,
                 }
             }
             (None, None) => skipped += 1,
