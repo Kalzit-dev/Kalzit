@@ -882,7 +882,7 @@
   "datasources.reason.token.ip_too_many": "Enter at most {max} addresses or ranges.",
   "datasources.reason.token.not_for_this_route": "API tokens cannot manage service accounts or tokens.",
   "datasources.reason.token.org_routes_only": "An API token works only in the organization of its service account.",
-  "datasources.reason.token.rights_automate": "An API token changes members, roles, teams, invitations, grants, team spaces, restricted folders and the team of a folder, dashboard or analysis only when its service account may automate rights.",
+  "datasources.reason.token.rights_automate": "An API token may do this only when its service account may automate rights. That goes for everything that changes rights, such as members, roles, teams and grants, and for moving or restoring content that other people see afterwards.",
   "datasources.reason.request.bulk_action": "There is no such bulk action.",
   "datasources.reason.request.bulk_ids": "Choose 1 to {max} data sources.",
   "datasources.reason.arangodb.empty": "The AQL query is empty.",

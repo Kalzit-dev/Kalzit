@@ -140,7 +140,12 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 genauso aus einer Eingabeaufforderung mit Administratorrechten aus, mit der Datenbank unter
 `%ProgramData%\Kalzit\data\kalzit.db`, und kopierst `acme` und `plugins` daneben. **Jetzt sichern**
 auf der Seite Updates legt dieselbe Art Kopie (`VACUUM INTO`) in `updates/backups` an und bietet sie
-zum Download an; der Download steht im Audit-Log.
+zum Download an; der Download steht im Audit-Log. `kalzit backup restore <Datei> --yes` nimmt auch
+eine solche `.db`-Datei an und ersetzt dann nur die Datenbank. Die ersetzte bleibt daneben als
+`kalzit.db.before-restore-<Zeit>`; lösche sie, wenn du sie nicht mehr brauchst. Eine beschädigte Datei
+oder eine, die eine neuere Version geschrieben hat, lehnt Kalzit ab. Brauchen gespeicherte Passwörter
+und Tokens darin einen Secrets-Schlüssel, der nicht geladen ist, sagt es, welche; mit
+`--allow-unreadable-secrets` stellt es die Datei trotzdem wieder her, und du gibst sie neu ein.
 
 ### Bei gestopptem Kalzit
 

@@ -72,7 +72,9 @@ Actions on a whole folder subtree (trash, restore, purge, move):
 - moving a folder into or out of a restricted folder changes who sees it, so it needs
   `folders:permissions` on the folder and on the new parent; the same holds for moving a
   dashboard (on its folder and on the target folder). Moves between the open tree and team spaces
-  need edit rights on both sides instead (`docs/api/access.md`, "Team spaces").
+  need edit rights on both sides instead (`docs/api/access.md`, "Team spaces");
+- an API token needs `rights:automate` for a move that changes who sees the content, and for some
+  restores (`docs/api/access.md`, "API tokens and `rights:automate`").
 
 Team spaces and team ownership (a team's folders and dashboards, shared read only or team only)
 add to these rules; see `docs/api/access.md`, "Team spaces".

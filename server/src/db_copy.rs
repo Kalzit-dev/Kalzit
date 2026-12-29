@@ -89,6 +89,10 @@ pub struct Encrypted {
     owner: fn(&str) -> String,
 }
 
+/// What a lost key means for open invitations.
+pub const INVITATION_LINKS: &str =
+    "open invitations can still be accepted, but their links cannot be shown again: send them again instead";
+
 enum Field {
     Column(&'static str),
     Fixed(&'static str),
@@ -168,9 +172,7 @@ pub const ENCRYPTED: &[Encrypted] = &[
     Encrypted {
         table: "invitations",
         what: "invitations",
-        spare: Some(
-            "open invitations can still be accepted, but their links cannot be shown again: send them again instead",
-        ),
+        spare: Some(INVITATION_LINKS),
         id: "id",
         field: Field::Fixed(crate::mail::links::TOKEN_FIELD),
         key_id: "token_key_id",
@@ -201,6 +203,8 @@ pub struct Summary {
     pub tables: Vec<(&'static str, i64)>,
     /// Stored secrets, every one decrypted with this machine's key (0: none stored).
     pub secrets_checked: usize,
+    /// Open invitations copied without their link: its key is not loaded.
+    pub links_left_out: u64,
     /// Texts copied without their NUL characters: table, column, how many.
     pub without_nul: Vec<(&'static str, String, u64)>,
 }
@@ -224,6 +228,13 @@ impl fmt::Display for Summary {
                 f,
                 "{table}: NUL characters left out of {texts} texts in {column}, PostgreSQL cannot store them; \
                  everything else is copied as it is"
+            )?;
+        }
+        if self.links_left_out > 0 {
+            writeln!(
+                f,
+                "invitation links left out, whose secrets key is not loaded: {} ({INVITATION_LINKS})",
+                self.links_left_out
             )?;
         }
         if self.secrets_checked == 0 {
@@ -320,10 +331,10 @@ async fn copy_from(
         bail!("the SQLite database's tables differ from schema {latest} (unknown: {unknown:?}, missing: {missing:?})");
     }
 
-    let secrets_checked = check_secrets(&mut src, keyring).await?;
+    let secrets = check_secrets(&mut src, keyring).await?;
 
     let mut target = PgConnection::connect(target_url).await.with_context(|| format!("connecting to {target_name}"))?;
-    let result = copy_into(&mut src, &mut target, target_name, secrets_checked).await;
+    let result = copy_into(&mut src, &mut target, target_name, secrets).await;
     target.close().await.ok();
     result
 }
@@ -334,7 +345,7 @@ async fn copy_into(
     src: &mut SqliteConnection,
     target: &mut PgConnection,
     target_name: &str,
-    secrets_checked: usize,
+    secrets: Checked,
 ) -> Result<Summary> {
     let latest = crate::db::latest_migration();
     let schema: Option<String> = sqlx::query_scalar("SELECT current_schema()::text").fetch_one(&mut *target).await?;
@@ -371,6 +382,17 @@ async fn copy_into(
         without_nul.extend(changed.into_iter().map(|(column, texts)| (*table, column, texts)));
     }
     reset_sequences(&mut tx).await?;
+    let mut links_left_out = 0;
+    for key_id in &secrets.lost_links {
+        links_left_out += sqlx::query(
+            "UPDATE invitations SET token_key_id = NULL, token_nonce = NULL, token_ciphertext = NULL \
+             WHERE token_key_id = $1",
+        )
+        .bind(key_id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    }
 
     let mut tables = Vec::with_capacity(TABLES.len());
     let mut mismatches = Vec::new();
@@ -388,7 +410,14 @@ async fn copy_into(
         bail!("the row counts differ, nothing was written to the target: {}", mismatches.join("; "));
     }
     commit(tx).await.context("committing the copy")?;
-    Ok(Summary { target: target_name.to_string(), schema_version: latest, tables, secrets_checked, without_nul })
+    Ok(Summary {
+        target: target_name.to_string(),
+        schema_version: latest,
+        tables,
+        secrets_checked: secrets.decrypted,
+        links_left_out,
+        without_nul,
+    })
 }
 
 /// A read transaction on the source: its first read fixes the snapshot every later read sees.
@@ -407,10 +436,19 @@ async fn commit(tx: sqlx::Transaction<'_, Postgres>) -> Result<()> {
     Ok(tx.commit().await?)
 }
 
+/// What `check_secrets` found.
+#[derive(Default)]
+struct Checked {
+    decrypted: usize,
+    /// The keys of invitation links that are not loaded. The links stay out of the copy.
+    lost_links: BTreeSet<String>,
+}
+
 /// Checks that this machine's secrets key reads the stored secrets, which stay encrypted in the
 /// copy: every key id must be loaded and every value of `ENCRYPTED` must decrypt. Nothing of them
-/// is printed. Returns how many were decrypted.
-async fn check_secrets(src: &mut SqliteConnection, keyring: impl FnOnce() -> Result<Keyring>) -> Result<usize> {
+/// is printed. Only the link of an open invitation may have another key: it is there to be shown
+/// again, and the invitation is accepted without it.
+async fn check_secrets(src: &mut SqliteConnection, keyring: impl FnOnce() -> Result<Keyring>) -> Result<Checked> {
     let mut rows = Vec::new();
     for e in ENCRYPTED {
         // A fixed field reads the id twice, to keep one row shape.
@@ -433,15 +471,23 @@ async fn check_secrets(src: &mut SqliteConnection, keyring: impl FnOnce() -> Res
                 Field::Column(_) => field,
                 Field::Fixed(fixed) => fixed.to_string(),
             };
-            rows.push(((e.owner)(&id), field, Blob { key_id, nonce, ciphertext }));
+            rows.push((e.table, (e.owner)(&id), field, Blob { key_id, nonce, ciphertext }));
         }
     }
     if rows.is_empty() {
-        return Ok(0);
+        return Ok(Checked::default());
     }
     let ring = keyring().context("loading the secrets key, which the stored secrets need")?;
+    let mut lost_links = BTreeSet::new();
+    rows.retain(|(table, _, _, blob)| {
+        let lost = *table == "invitations" && !ring.knows(&blob.key_id);
+        if lost {
+            lost_links.insert(blob.key_id.clone());
+        }
+        !lost
+    });
     let foreign: BTreeSet<&str> =
-        rows.iter().map(|(_, _, blob)| blob.key_id.as_str()).filter(|id| !ring.knows(id)).collect();
+        rows.iter().map(|(_, _, _, blob)| blob.key_id.as_str()).filter(|id| !ring.knows(id)).collect();
     if !foreign.is_empty() {
         bail!(
             "the stored secrets are encrypted with keys {foreign:?}, but this machine's secrets key is {} (from {}). \
@@ -452,11 +498,11 @@ async fn check_secrets(src: &mut SqliteConnection, keyring: impl FnOnce() -> Res
             crate::secrets::KEY_ENV
         );
     }
-    for (owner, field, blob) in &rows {
+    for (_, owner, field, blob) in &rows {
         ring.decrypt(owner, field, blob)
             .with_context(|| format!("the stored secret {field} of {owner} cannot be read with this machine's key"))?;
     }
-    Ok(rows.len())
+    Ok(Checked { decrypted: rows.len(), lost_links })
 }
 
 /// The PostgreSQL types of Kalzit's columns, and what the copy writes into them.

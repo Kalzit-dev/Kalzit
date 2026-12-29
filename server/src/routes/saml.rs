@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use axum::extract::{Form, Path, Query, State};
+use axum::extract::{Form, Path, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
@@ -24,7 +24,7 @@ use super::sso::{
     clear_binding, complete_sign_in, field_error, hash, kind_mismatch, record_failure,
     refuse_unconfirmed_issuer_change, remove_links, see_other, set_binding, sign_in_page, test_outcome_for,
 };
-use super::support::{Actor, audit, conflict, is_unique_violation};
+use super::support::{Actor, QueryParams, audit, conflict, is_unique_violation};
 use super::table::{RouteDef, route};
 use crate::app::AppState;
 use crate::auth::{SessionUser, session};
@@ -859,7 +859,7 @@ pub async fn finish(
     Extension(info): Extension<RequestInfo>,
     Path(slug): Path<String>,
     headers: HeaderMap,
-    Query(query): Query<HashMap<String, String>>,
+    QueryParams(query): QueryParams<HashMap<String, String>>,
 ) -> Response {
     match finish_inner(&state, &info, &slug, &headers, &query).await {
         Ok(response) => response,
