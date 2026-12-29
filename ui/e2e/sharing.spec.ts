@@ -69,6 +69,12 @@ test("an admin shares a dashboard in public, a visitor opens it, and revoking en
   const address = dialog.getByRole("textbox", { name: t("sharing.org.link"), exact: true });
   await expect(address).toHaveValue(new RegExp(`/dashboards/${dashboardId}\\?from=now-6h`));
   await expect(address).toHaveValue(/var-region=Nord/);
+  // All of it shows, its end with the range and the variables too (UI-16).
+  const hidden = await address.evaluate((field) => ({
+    across: field.scrollWidth - field.clientWidth,
+    down: field.scrollHeight - field.clientHeight,
+  }));
+  expect(hidden).toEqual({ across: 0, down: 0 });
 
   await dialog.getByRole("tab", { name: t("sharing.tab.public") }).click();
   await expect(dialog.getByText(t("sharing.public.lead"))).toBeVisible();

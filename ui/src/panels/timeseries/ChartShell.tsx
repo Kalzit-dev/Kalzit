@@ -238,7 +238,7 @@ export function ChartShell({
   function tooltipAnchor(): TooltipAnchor | null {
     const pointer = pointerRef.current;
     if (cursorX !== null && !byKeyboard && pointer !== null) {
-      return { ...pointer, gapX: POINTER_GAP_PX, gapY: POINTER_GAP_PX };
+      return { ...pointer, gapX: POINTER_GAP_PX, gapY: POINTER_GAP_PX, pointer: true };
     }
     const box = boxRef.current;
     const shown = box === null || shownX === null ? null : visibleBox(box);

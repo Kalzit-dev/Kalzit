@@ -700,7 +700,12 @@
     justify-content: flex-end;
   }
 
+  /*
+   * Only room, nothing to see: hidden, so the browser does not take its new size for content that
+   * moved when rows are swapped while scrolling.
+   */
   .vt__spacer td {
+    visibility: hidden;
     height: var(--vt-spacer, 0);
     padding: 0;
     border: 0;

@@ -662,10 +662,13 @@
   /*
    * Lane (horizontal, basic): no track and no value column; each value follows its bar's end.
    * A bar is its share of the lane less the widest value (--bargauge-value-room, from the code),
-   * so the longest bar still leaves its value room.
+   * so the longest bar still leaves its value room. The lane is never narrower than that value:
+   * a long name is cut before the value would stand out of the list and scroll it sideways.
    */
   .bargauge--lane .bargauge__list {
-    grid-template-columns: minmax(var(--space-12), max-content) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(var(--space-12), max-content)
+      minmax(var(--bargauge-value-room, 0), 1fr);
   }
 
   .bargauge--lane.bargauge--name-hidden .bargauge__list,
@@ -681,14 +684,17 @@
     min-width: 0;
   }
 
+  /* Gives way to its value when that is wider than measured (a font that arrived since). */
   .bargauge__lane-bar {
     display: block;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     width: calc((100% - var(--bargauge-value-room, 0px)) * var(--share, 0));
     height: var(--size-bargauge-bar);
   }
 
   .bargauge--lane .bargauge__value {
+    flex: none;
     padding: 0;
     text-align: start;
   }
