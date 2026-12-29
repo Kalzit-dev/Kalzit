@@ -304,8 +304,13 @@
    * width the page is as wide as with the list, and this changes nothing.
    */
   @container dashboards-layout (min-width: 72rem) {
-    .dashboards-browser .browser__main > :not(.dashboard-tiles) {
+    .dashboards-browser .browser__main > :not(.dashboard-tiles, .dashboard-tiles ~ .button) {
       max-width: calc(var(--content-max-width) - var(--size-column) - var(--space-6));
+    }
+
+    /* "Load more" belongs to the cards above it: in their middle, not stretched over them all. */
+    .dashboards-browser .dashboard-tiles ~ .button {
+      justify-self: center;
     }
   }
 

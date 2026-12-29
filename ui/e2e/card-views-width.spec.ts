@@ -53,6 +53,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const owner = await Api.owner();
   for (const id of dashboardIds) await owner.trashDashboard(id);
+  const folder = await owner.context.delete(`/api/orgs/${owner.orgId}/folders/${folderId}`);
+  expect(folder.ok(), await folder.text()).toBe(true);
   await owner.dispose();
 });
 
@@ -183,4 +185,27 @@ test("at 3440 px one card keeps its size, and loading or no match moves nothing"
   await expect(page.locator(".dashboard-tile")).toHaveCount(DASHBOARDS);
   expect(await box(page, ".page__actions")).toEqual(actions);
   expect(await steadyParts(page)).toEqual(parts);
+});
+
+test("at 3440 px Load more stands in the middle of the cards and is as wide as the list", async ({
+  page,
+}) => {
+  // The first page says that another one follows.
+  await page.route(/\/dashboards\?/, async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({
+      response: answer,
+      json: { ...((await answer.json()) as object), nextCursor: "next" },
+    });
+  });
+  await openFolder(page, 3440);
+  const more = ".browser__main > .button";
+  await expect(page.locator(more)).toHaveText(t("dashboards.loadMore"));
+  expect((await box(page, more)).width).toBe((await box(page, ".dashboard-table-frame")).width);
+
+  await showCards(page);
+  const button = await box(page, more);
+  const grid = await box(page, ".dashboard-tiles");
+  expect(Math.abs(button.left + button.right - (grid.left + grid.right))).toBeLessThanOrEqual(2);
+  expect(button.width).toBeLessThanOrEqual((await box(page, ".dashboard-tile")).width);
 });
