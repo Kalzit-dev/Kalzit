@@ -519,6 +519,8 @@
     max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* What gets the focus is scrolled clear of the row held at the lower edge. */
+    scroll-padding-block-end: calc(var(--control-height) + 2 * var(--space-2));
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -587,7 +589,10 @@
     font-weight: var(--font-weight-medium);
   }
 
+  /* A column, so the row at its end can stay in view (below) while the calendar is long. */
   .time-picker__form {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-2);
   }
 
@@ -602,11 +607,21 @@
     min-width: 0;
   }
 
+  /*
+   * Where the picker is longer than its room it scrolls, and the row that applies the range stays
+   * at its lower edge (UT-21). It covers what scrolls behind it with room of its own, which its
+   * margins take back: where everything fits, it stands as before.
+   */
   .time-picker__actions {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--space-3));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
+    margin-block: calc(-1 * var(--space-2));
+    padding-block: var(--space-2);
+    background: var(--bg-raised);
   }
 
   .time-picker__actions .button--primary {
@@ -627,14 +642,26 @@
     font-size: var(--font-size-xs);
   }
 
+  /*
+   * One column of its own on a phone: the boxes around the form step back, so the row that
+   * applies the range is held within the whole picker, from the first quick range on.
+   */
   @media (width < 48rem) {
     .time-picker {
+      display: flex;
+      flex-direction: column;
       inset-inline: var(--space-4);
       width: auto;
     }
 
-    .time-picker__body {
-      grid-template-columns: minmax(0, 1fr);
+    .time-picker__body,
+    .time-picker__absolute,
+    .time-picker__form {
+      display: contents;
+    }
+
+    .time-picker__quick {
+      margin-block-end: var(--space-2);
     }
 
     /* One column: the lists take their height and the popover is the one scroller. */

@@ -1244,6 +1244,43 @@
       grid-column: 1 / -1;
     }
 
+    /*
+     * The header row stays with what still works there: the check box for every source shown,
+     * above those of the rows, and the names' heading. Clipped away with the rest, it took the
+     * focus out of sight and was out of a finger's reach (UT-22).
+     */
+    .ds-table.data-table--stack thead {
+      position: static;
+      display: block;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+
+    .ds-table.data-table--stack thead tr {
+      position: relative;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: var(--space-2);
+      background: var(--bg-surface);
+    }
+
+    .ds-table.data-table--stack thead th {
+      width: auto;
+      height: auto;
+      padding: 0;
+      border-bottom: 0;
+    }
+
+    .ds-table.data-table--stack thead th:nth-child(n + 3) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
     .ds-table tbody td.ds-table__check {
       grid-row: 1;
       grid-column: 1;
