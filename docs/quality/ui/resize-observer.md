@@ -5,8 +5,8 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | fixed in 0.9.0 |
-| RO-2 | minor | fixed in 0.9.0 |
+| RO-1 | major | fixed in 0.9.0 (#918) |
+| RO-2 | minor | fixed in 0.9.0 (#918) |
 | RO-3 | minor | not fixed, moves to 0.9.1 |
 
 ## RO-1 useElementSize still commits inside the observer callback

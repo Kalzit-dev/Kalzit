@@ -118,7 +118,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | 0.9.0 |
+| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | 0.9.0 (#918) |
 | SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 (#824) |
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 (#847) |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
@@ -311,7 +311,7 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 | 754-R2 | review of #754 | No test for the 12-hour clock of the browser layout | low | S | yes | 0.8.9 (#767) |
 | 751-R1 | review of #751 | Confirm dialog fit is checked only by reading CSS | low | S | no | 0.9.0 |
 | VIS-1 | visual/masks | Sidebar masked on one visual screen | low | M | yes | 0.9.0 |
-| RO-2 | ui/resize-observer | Two unit tests for element sizes missing | low | S | yes | 0.9.0 |
+| RO-2 | ui/resize-observer | Two unit tests for element sizes missing | low | S | yes | 0.9.0 (#918) |
 | 746-1 | review of #746 | About 17 screenshots no longer referenced | low | S | yes | 0.9.0 |
 | PG-1 | process/gaps | No written limit on PR size | low | S | yes | 0.9.0 |
 | PG-2 | same | No server-side feature flag registry | low | M | yes | 0.9.0 |
