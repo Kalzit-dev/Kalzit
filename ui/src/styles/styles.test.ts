@@ -1022,19 +1022,37 @@ describe("motion and typography", () => {
         "ascent-override": "76%",
         "descent-override": "27.4%",
       },
+      '"JetBrains Mono as Consolas"': {
+        "size-adjust": "109.13%",
+        "ascent-override": "93.47%",
+        "descent-override": "27.49%",
+      },
+      '"JetBrains Mono as Menlo"': {
+        "size-adjust": "99.66%",
+        "ascent-override": "102.35%",
+        "descent-override": "30.1%",
+      },
+      '"JetBrains Mono as Liberation"': {
+        "size-adjust": "99.98%",
+        "ascent-override": "102.02%",
+        "descent-override": "30%",
+      },
     };
     const tokens = rulesByFile.find(({ name }) => name === TOKENS_FILE)?.rules ?? [];
     for (const [family, metrics] of Object.entries(measured)) {
-      const face = tokens.find(
+      const faces = tokens.filter(
         (rule) =>
           rule.selector === "@font-face" &&
           rule.declarations.some((d) => d.property === "font-family" && d.value === family),
       );
-      for (const [property, value] of Object.entries(metrics)) {
-        expect(
-          face?.declarations.find((d) => d.property === property)?.value,
-          `${family} ${property}`,
-        ).toBe(value);
+      expect(faces.length, family).toBeGreaterThan(0);
+      for (const face of faces) {
+        for (const [property, value] of Object.entries(metrics)) {
+          expect(
+            face.declarations.find((d) => d.property === property)?.value,
+            `${family} ${property}`,
+          ).toBe(value);
+        }
       }
     }
   });

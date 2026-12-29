@@ -61,6 +61,39 @@ function shownWidth(toolbar: Element, selector: string): number {
 }
 
 /**
+ * What an observer measures of a row whose controls come and go. A control that is gone is let go
+ * at once: the browser would report it with no size. A new one is asked for in the next frame, and
+ * the others stay as they are. A chart that takes its new size in its own observer's callback can
+ * render a control of this row there; a control asked for in that moment cannot be reported any
+ * more in the same frame, which the browser calls a "ResizeObserver loop".
+ */
+export function observedControls(
+  observer: Pick<ResizeObserver, "observe" | "unobserve">,
+  controls: () => readonly Element[],
+): { dropGone: () => void; addNew: () => void } {
+  const observed = new Set<Element>();
+  return {
+    dropGone: () => {
+      const present = new Set(controls());
+      for (const element of observed) {
+        if (!present.has(element)) {
+          observed.delete(element);
+          observer.unobserve(element);
+        }
+      }
+    },
+    addNew: () => {
+      for (const element of controls()) {
+        if (!observed.has(element)) {
+          observed.add(element);
+          observer.observe(element);
+        }
+      }
+    },
+  };
+}
+
+/**
  * Keeps the toolbar in one row where it can: on a change of its size or of any control in it, it
  * drops only as much of the words (TOOLBAR_FOLDS) as the row needs, and takes them back when there
  * is room. The level is the row's `data-fold`. Off a wide screen (`wide`) the row is
@@ -109,25 +142,27 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
     // Sizes are reported while the page lays out; a level changed then would change the sizes of
     // the row and its controls in the same frame, which the browser reports as a loop (to every
     // observer of them, the row's height variable too). The row lays out in the next frame.
-    const sizes = new ResizeObserver(() => {
+    const later = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        controls.addNew();
         layOut();
       });
-    });
-    const watch = () => {
-      sizes.disconnect();
-      sizes.observe(toolbar);
-      if (start !== null) sizes.observe(start);
-      for (const child of Array.from(tools.children)) sizes.observe(child);
     };
-    watch();
+    const sizes = new ResizeObserver(later);
+    const controls = observedControls(sizes, () => [
+      toolbar,
+      ...(start === null ? [] : [start]),
+      ...tools.children,
+    ]);
+    controls.addNew();
     layOut();
     // Controls added or removed (filters that load later, an error under the time range): laid
     // out at once, before the row is drawn again.
     const children = new MutationObserver(() => {
-      watch();
+      controls.dropGone();
       layOut();
+      later();
     });
     children.observe(tools, { childList: true, subtree: true });
     if (start !== null) children.observe(start, { childList: true, subtree: true });
@@ -174,22 +209,25 @@ export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: b
     };
     const later = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(layOut);
+      frame = requestAnimationFrame(() => {
+        controls.addNew();
+        layOut();
+      });
     };
     // The row's width, and its buttons' (a font that arrives late changes theirs).
     const sizes = new ResizeObserver(later);
-    const watch = () => {
-      sizes.disconnect();
-      sizes.observe(toolbar);
-      for (const button of toolbar.querySelectorAll("button")) sizes.observe(button);
-    };
-    watch();
+    const controls = observedControls(sizes, () => [
+      toolbar,
+      ...toolbar.querySelectorAll("button"),
+    ]);
+    controls.addNew();
     layOut();
     // Another range, another count beside "Filter", a refresh that runs: laid out before the
     // row is drawn again.
     const texts = new MutationObserver(() => {
-      watch();
+      controls.dropGone();
       layOut();
+      later();
     });
     texts.observe(toolbar, { childList: true, subtree: true, characterData: true });
     return () => {

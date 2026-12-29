@@ -429,6 +429,67 @@ for (const one of CASES) {
   }
 }
 
+for (const size of WIDTHS) {
+  test(`a query keeps its lines when the font of the code arrives at ${size.width} px`, async ({
+    pageAs,
+  }) => {
+    const page = await pageAs(OWNER.email, OWNER.password, { viewport: size });
+    let send = () => {};
+    const slow = new Promise<void>((resolve) => {
+      send = resolve;
+    });
+    await page.route(/jetbrains-mono-latin-wght-normal[^/]*\.woff2$/, async (route) => {
+      await slow;
+      await route.continue();
+    });
+    await page.goto(`/alerting/rules/${ruleId}/edit`);
+    const text = page.locator(".rule-editor .cm-content").first();
+    await expect(text).toContainText("ORDER BY");
+    await text.scrollIntoViewIfNeeded();
+    /** Where each token of the query stands in the editor, in tenths of a pixel. */
+    const tokens = () =>
+      text.evaluate((content) => {
+        const box = content.getBoundingClientRect();
+        const tenths = (value: number) => Math.round(value * 10) / 10;
+        return [...content.querySelectorAll(".code-token")].map((token) => {
+          const at = token.getBoundingClientRect();
+          return {
+            text: token.textContent,
+            x: tenths(at.x - box.x),
+            y: tenths(at.y - box.y),
+            width: tenths(at.width),
+            height: tenths(at.height),
+          };
+        });
+      });
+    const loaded = () =>
+      page.evaluate(() =>
+        [...document.fonts].some(
+          (face) => face.family.includes("JetBrains Mono Variable") && face.status === "loaded",
+        ),
+      );
+    expect(await loaded()).toBe(false);
+    const before = await tokens();
+    send();
+    await expect.poll(loaded).toBe(true);
+    // The browser draws the text in the new font in its next frame.
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const after = await tokens();
+    expect(after.map((token) => token.text)).toEqual(before.map((token) => token.text));
+    for (const [index, token] of after.entries()) {
+      const was = before[index];
+      for (const side of ["x", "y", "width", "height"] as const) {
+        // Fonts are measured in whole or in parts of a pixel, depending on the system.
+        expect(Math.abs(token[side] - (was?.[side] ?? 0)), `${token.text}: ${side}`).toBeLessThan(
+          1,
+        );
+      }
+    }
+  });
+}
+
 test("Explore's steps wait for a slow schema only where they stand below it", async ({
   pageAs,
   world,

@@ -37,7 +37,7 @@ The counts are from the day of the list. Since then seven rows of 0.9.0 were set
 TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
 FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither. With the release of 0.9.0, the 114
 rows it did not get to moved to 0.9.1 and say so in their row; the reviews of its last pull requests
-added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 917-3. Two rows are owner questions (TG-6,
+added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 918-1. Two rows are owner questions (TG-6,
 #680) and have no release. One row may stand for several ids or many places (the known lists). No open exploitable security hole was found in these sources; this was no
 security review.
 
@@ -120,8 +120,9 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | toolbar 0.9.0 (#918), rest 0.9.1 |
+| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | toolbar and selects 0.9.0 (#918), rest 0.9.1 |
 | RO-3 | ui/resize-observer | `SegmentedControl` changes its layout inside its own size report; found by reading, no test failed on it | low | S | no | 0.9.1 |
+| 918-1 | review of #918 | A time range that was asked for but never shown stays remembered for the next press on "Back", "Forward" or "Zoom out" | low | S | yes | 0.9.1 |
 | SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 (#824) |
 | SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 (#847) |
 | SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.1 (not done for 0.9.0) |
@@ -395,7 +396,7 @@ rebuilds the same part:
 1. Phones: M-4 (usage and alert history), PIC-3, M-8, M-10, M-11, M-14, M-18, M-25, KL-tiny, KL-tap,
    KL-frames, 914-7. UI-12 needs a design decision.
 2. Import and reports: GI-37 first (with a review of its own), then GI-39, GI-15, R671-N1, R671-N2.
-3. Panels and Explore: FR-47, FR-92, PANEL-47, KL-wrap, UI-20, 914-3, 914-4, 914-6, 914-8, the legend
+3. Panels and Explore: FR-47, FR-92, PANEL-47, KL-wrap, UI-20, 918-1, 914-3, 914-4, 914-6, 914-8, the legend
    of graphs (915-1, 915-2, 915-3, 915-5) and dates on time axes (UW-D1a, UW-D1b, UW-D1c). #680 waits
    for the owner's decision.
 4. Very wide screens: UW-D3, UW-D4, UW-A3, UW-S2, UW-S3, UW-E2.
