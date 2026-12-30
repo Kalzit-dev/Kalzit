@@ -48,15 +48,15 @@ fn runs_after(addition: &sqlx::migrate::Migration) -> i64 {
 /// Brings the database to migration `schema` and addition `addition`, both kinds in the one order
 /// every database gets: a migration that changes a table of an earlier addition finds it there on a
 /// new database too.
-pub async fn migrate_to(
-    conn: &mut sqlx::AnyConnection,
+pub async fn migrate_to<C: sqlx::migrate::Migrate>(
+    conn: &mut C,
     migrations: &sqlx::migrate::Migrator,
     additions: &sqlx::migrate::Migrator,
     schema: i64,
     addition: i64,
 ) -> Result<(), sqlx::migrate::MigrateError> {
     let wanted: Vec<_> = additions.iter().filter(|a| a.version <= addition).collect();
-    // `run_direct`: `run_to` would not pass as part of a future that has to be `Send`.
+    // `run_direct` takes the connection itself, so this works inside a transaction too.
     for (i, one) in wanted.iter().enumerate() {
         let after = runs_after(one).min(schema);
         // Several after the same migration run together.
@@ -72,7 +72,7 @@ pub async fn migrate_to(
 }
 
 /// Brings the database to this build.
-pub(crate) async fn migrate(conn: &mut sqlx::AnyConnection) -> Result<(), sqlx::migrate::MigrateError> {
+pub(crate) async fn migrate<C: sqlx::migrate::Migrate>(conn: &mut C) -> Result<(), sqlx::migrate::MigrateError> {
     migrate_to(conn, &MIGRATOR, &ADDITIONS, latest_migration(), i64::MAX).await
 }
 
@@ -252,7 +252,7 @@ pub async fn connect_tuned(url: &str, max_connections: u32, busy_timeout: Durati
         return Err(e);
     }
     let mut conn = pool.acquire().await.context("connecting to the database")?;
-    migrate(&mut conn).await.context("running database migrations")?;
+    migrate(&mut *conn).await.context("running database migrations")?;
     drop(conn);
     crate::collation::refresh(&pool).await?;
     crate::routes::dashboards::backfill_import_file_uids(&pool).await?;
@@ -1699,7 +1699,7 @@ mod tests {
             let mut conn = db.acquire().await.unwrap();
             // The second time there is nothing left to do.
             for _ in 0..2 {
-                migrate_to(&mut conn, &migrations, &additions, schema + 1, i64::MAX).await.unwrap();
+                migrate_to(&mut *conn, &migrations, &additions, schema + 1, i64::MAX).await.unwrap();
             }
             let stars: Vec<(String, String)> =
                 sqlx::query_as("SELECT item, note FROM analysis_stars").fetch_all(&mut *conn).await.unwrap();

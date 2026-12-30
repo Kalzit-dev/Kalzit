@@ -376,7 +376,7 @@ async fn copy_into(
     }
 
     let mut tx = begin_write(target).await?;
-    crate::db::migrate(&mut tx).await.context("creating the schema in the target database")?;
+    crate::db::migrate(&mut *tx).await.context("creating the schema in the target database")?;
     let (target_version,): (i64,) =
         sqlx::query_as("SELECT COALESCE(MAX(version), 0) FROM _sqlx_migrations WHERE success")
             .fetch_one(&mut *tx)
