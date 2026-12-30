@@ -1,7 +1,9 @@
 manifest = 1
 id = "dev.kalzit.csv-http"
 name = "CSV and JSON over HTTP"
-version = "0.1.0"
+# Every release builds the programs anew, so the package changes with each one: raise the version
+# (here, in Cargo.toml and Cargo.lock) for every release that should reach the plugin catalog.
+version = "0.1.1"
 kind = "datasource"
 min_kalzit = "0.4.0"
 shapes = ["frame"]
