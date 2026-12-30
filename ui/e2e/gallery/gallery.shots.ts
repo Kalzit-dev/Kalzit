@@ -2274,7 +2274,7 @@ for (const scheme of SCHEMES) {
     const text = page.locator(".pattern__text");
     if (!(await text.isVisible({ timeout: 5_000 }).catch(() => false))) {
       await page
-        .getByRole("button", { name: t("datasources.editor.pattern.pattern"), exact: true })
+        .getByRole("radio", { name: t("datasources.editor.pattern.pattern"), exact: true })
         .click();
     }
     await expect(text).toContainText("UPLINK");

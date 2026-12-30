@@ -140,7 +140,7 @@ export interface ButtonProps
    * button's name.
    */
   detail?: ReactNode;
-  ref?: Ref<HTMLButtonElement>;
+  ref?: Ref<HTMLButtonElement> | undefined;
 }
 
 /**

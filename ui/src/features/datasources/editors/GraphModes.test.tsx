@@ -56,6 +56,33 @@ function renderModes(query: unknown, onChange = vi.fn()) {
   return onChange;
 }
 
+/** The framed editor with a query of its own, and a field of the page after it. */
+function FramedPage() {
+  const [query, setQuery] = useState<unknown>({ pattern: { nodes: [{ id: "k" }] } });
+  const { cypher = "" } = query as { cypher?: string };
+  return (
+    <>
+      <QueryEditorFrame>
+        <GraphModes
+          orgId="org"
+          datasource={{ id: "ds", kind: "neo4j" }}
+          query={query}
+          onChange={setQuery}
+          language="Cypher"
+          text={cypher}
+          textQuery={(text) => ({ cypher: text })}
+          drawable
+        >
+          <TextEditorShell>
+            <p>text editor</p>
+          </TextEditorShell>
+        </GraphModes>
+      </QueryEditorFrame>
+      <input aria-label="Elsewhere" />
+    </>
+  );
+}
+
 /** The editor in a frame, with the page's own field after it; the text can be written late. */
 function renderFramed() {
   let write: (compiled: object) => void = () => undefined;
@@ -64,35 +91,10 @@ function renderFramed() {
       write = resolve;
     }),
   );
-  function Page() {
-    const [query, setQuery] = useState<unknown>({ pattern: { nodes: [{ id: "k" }] } });
-    const { cypher = "" } = query as { cypher?: string };
-    return (
-      <>
-        <QueryEditorFrame>
-          <GraphModes
-            orgId="org"
-            datasource={{ id: "ds", kind: "neo4j" }}
-            query={query}
-            onChange={setQuery}
-            language="Cypher"
-            text={cypher}
-            textQuery={(text) => ({ cypher: text })}
-            drawable
-          >
-            <TextEditorShell>
-              <p>text editor</p>
-            </TextEditorShell>
-          </GraphModes>
-        </QueryEditorFrame>
-        <input aria-label="Elsewhere" />
-      </>
-    );
-  }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <Page />
+      <FramedPage />
     </QueryClientProvider>,
   );
   return () => write({ text: "MATCH (k) RETURN k", parameters: {}, limit: 500 });

@@ -306,12 +306,7 @@ export function AiAnswer({
 
   return (
     <>
-      <section
-        className={look}
-        aria-labelledby={titleId}
-        aria-busy={running}
-        onKeyDown={onKeyDown}
-      >
+      <section className={look} aria-labelledby={titleId} aria-busy={running} onKeyDown={onKeyDown}>
         <header className="ai-answer__head">
           <Icon name="sparkle" className="ai-answer__mark" />
           <h3 id={titleId} className="ai-answer__title">

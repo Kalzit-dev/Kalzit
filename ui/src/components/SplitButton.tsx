@@ -71,7 +71,9 @@ export function SplitButton({
       {tip === undefined ? (
         main
       ) : (
-        <WithTooltip label={tip} detail={iconOnly ? disabledReason : undefined}>{main}</WithTooltip>
+        <WithTooltip label={tip} detail={iconOnly ? disabledReason : undefined}>
+          {main}
+        </WithTooltip>
       )}
       {blocked ? (
         <span id={reasonId} className="visually-hidden">

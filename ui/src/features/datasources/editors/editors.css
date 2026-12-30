@@ -305,7 +305,7 @@
 
   .code-editor__input::placeholder,
   .code-editor--cm .cm-placeholder {
-    color: var(--text-muted);
+    color: var(--text-placeholder);
   }
 
   /* A graph source's two forms of query (Graph083 board, decision 1): "Muster" and the text. */

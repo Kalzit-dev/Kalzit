@@ -386,7 +386,8 @@ export function Waterfall({
         className={place === null ? "trace-body" : `trace-body trace-body--${place}`}
         onKeyDown={(event) => {
           const inTrace = place === "beside" || place === "below";
-          if (inTrace && event.key === "Escape" && !event.defaultPrevented) {
+          const closes = event.key === "Escape" && !isComposingKey(event) && !event.defaultPrevented;
+          if (inTrace && closes) {
             event.stopPropagation();
             closeDetail();
           }

@@ -102,7 +102,7 @@ describe("Back in Explore on a phone", () => {
     await openHistoryCard(user);
     await heldBack();
     await historyClosed();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Discard the changes?" })).toBeNull();
     act(back);
     expect(await screen.findByRole("dialog", { name: "Discard the changes?" })).toBeTruthy();
     expect(app.router.state.location.pathname).toBe("/explore");

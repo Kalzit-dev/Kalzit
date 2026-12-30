@@ -11,7 +11,7 @@ import { useI18n } from "../../i18n/i18n";
 import { shortcutAria, shortcutText } from "../../shortcuts/registry";
 import { usePhone } from "../../styles/breakpoints";
 import type { Analysis } from "../analyses/api";
-import { type SaveState, saveEntries, savedAgoText } from "../analyses/ExploreSaved";
+import { type SaveState, savedAgoText, saveEntries } from "../analyses/ExploreSaved";
 import { TimeRangePicker } from "../dashboards/TimeRangePicker";
 import type { TextRange } from "../dashboards/timeRange";
 import type { DatasourceSummary } from "../datasources/api";
@@ -88,7 +88,7 @@ export function WorkBar({
   const phone = usePhone();
   const pickSource = (
     <Select
-      className="work-bar__source"
+      className={phone ? undefined : "work-bar__source"}
       aria-label={t("explore.datasource")}
       value={source.id}
       onChange={onSource}

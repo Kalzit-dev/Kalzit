@@ -97,9 +97,7 @@ export function FramedEditor({
     <EditorFrame
       head={head}
       headEnd={
-        phone && draws(head) && page?.headEndShort !== undefined
-          ? page.headEndShort
-          : page?.headEnd
+        phone && draws(head) && page?.headEndShort !== undefined ? page.headEndShort : page?.headEnd
       }
       assist={
         draws(page?.assist) || draws(around.note) ? (

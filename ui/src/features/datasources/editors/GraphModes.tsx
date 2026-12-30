@@ -308,7 +308,7 @@ export function GraphModes({
                 {
                   key: "openPattern",
                   label: t("datasources.editor.pattern.open"),
-                  icon: "graph",
+                  icon: "network",
                   disabled: back?.state === "busy",
                   onSelect: () => void openAsPattern(),
                 },
