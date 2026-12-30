@@ -11,6 +11,9 @@ describe("values in units a person counts in", () => {
     expect(shown("graph.max_exploration_bytes", 2_000_000)).toBe("2 MB");
     expect(shown("alerting.webhook_max_bytes", 256 * 1024)).toBe("256 KB");
     expect(shown("security.login_window_secs", 900)).toBe("15 minutes");
+    // Never rounded: the largest unit that divides the seconds evenly.
+    expect(shown("security.hsts_max_age_secs", 300)).toBe("5 minutes");
+    expect(shown("security.setup_window_secs", 100)).toBe("100 seconds");
     expect(shown("security.hsts_max_age_secs", 31_536_000)).toBe("365 days");
     expect(shown("datasources.query_timeout_secs", 30)).toBe("30");
   });

@@ -454,7 +454,7 @@ describe("server settings rows", () => {
     });
     const status = await screen.findByText(/12 answers kept/);
     expect(status.textContent).toBe(
-      "12 answers kept, 3.4 MB of 268.4 MB. 75% of 40 loads came from the cache (30) since the server started.",
+      "12 answers kept, 3.2 MB of 256 MB. 75% of 40 loads came from the cache (30) since the server started.",
     );
     await user.click(screen.getByRole("button", { name: "Empty cache" }));
     await waitFor(() => expect(admin.queryCache.entries).toBe(0));

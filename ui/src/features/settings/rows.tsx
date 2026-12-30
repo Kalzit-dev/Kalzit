@@ -83,11 +83,31 @@ const UNITS: Readonly<Record<string, { scale: number; unit: string }>> = {
 };
 
 /** Times kept in seconds that only the file sets: read in a unit a person counts in. */
-const DURATIONS: Readonly<Record<string, { seconds: number; unit: "minute" | "day" }>> = {
-  "security.hsts_max_age_secs": { seconds: 86_400, unit: "day" },
-  "security.login_window_secs": { seconds: 60, unit: "minute" },
-  "security.setup_window_secs": { seconds: 60, unit: "minute" },
-};
+const DURATIONS: ReadonlySet<string> = new Set([
+  "security.hsts_max_age_secs",
+  "security.login_window_secs",
+  "security.setup_window_secs",
+]);
+
+/**
+ * Seconds in the largest unit that divides them evenly, so no time is rounded: 900 are
+ * "15 minutes", 300 "5 minutes" and 100 stay "100 seconds".
+ */
+function durationText(language: string, seconds: number): string {
+  const [size, unit] =
+    (
+      [
+        [86_400, "day"],
+        [3600, "hour"],
+        [60, "minute"],
+      ] as const
+    ).find(([size]) => seconds >= size && seconds % size === 0) ?? ([1, "second"] as const);
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+  }).format(seconds / size);
+}
 
 /** A number as the language writes it (10,000 or 10.000). */
 export function numberText(language: string, value: number): string {
@@ -279,14 +299,8 @@ export function shownValue(
     return rangeLabel(t, extra.language as "de" | "en", value, extra.timeZone);
   }
   if (typeof value === "number") {
-    const time = DURATIONS[key];
-    if (time !== undefined) {
-      return new Intl.NumberFormat(extra.language, {
-        style: "unit",
-        unit: time.unit,
-        unitDisplay: "long",
-        maximumFractionDigits: 2,
-      }).format(value / time.seconds);
+    if (DURATIONS.has(key)) {
+      return durationText(extra.language, value);
     }
     const unit = UNITS[key];
     return unit === undefined

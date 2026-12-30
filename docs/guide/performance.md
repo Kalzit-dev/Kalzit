@@ -51,7 +51,7 @@ Under **Administration > Server > Data sources and targets**, server administrat
 
 - **Query cache**: on or off for the whole server. Off, nothing is kept and what was kept is let
   go.
-- **Query cache memory (bytes)**: how much memory all kept answers may take together (256 MiB by
+- **Query cache memory (MB)**: how much memory all kept answers may take together (256 MB by
   default). When it is full, the answers used least recently go first; one answer larger than a
   quarter of it is not kept.
 - **Query cache now**: how many answers are kept, how much memory they take and how often loads
