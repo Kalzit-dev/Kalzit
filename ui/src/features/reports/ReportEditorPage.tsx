@@ -498,13 +498,13 @@ function ReportEditor({
       />
       {draft.kind === "weekly" ? (
         // biome-ignore lint/a11y/useSemanticElements: a row of toggle buttons, not a form's field set
-        <div className="alert-filters" role="group" aria-label={t("reports.schedule.days")}>
+        <div className="report-days" role="group" aria-label={t("reports.schedule.days")}>
           {WEEKDAYS.map((day) => (
-            <button
+            <Button
               key={day}
-              type="button"
-              className="alert-filter"
-              aria-pressed={draft.weekdays.includes(day)}
+              variant="ghost"
+              size="small"
+              pressed={draft.weekdays.includes(day)}
               title={weekdayName(dateLocale, day, "long")}
               onClick={() =>
                 update({
@@ -515,7 +515,7 @@ function ReportEditor({
               }
             >
               {weekdayName(dateLocale, day, "short")}
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}

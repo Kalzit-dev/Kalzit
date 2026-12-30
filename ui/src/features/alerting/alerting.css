@@ -194,34 +194,6 @@
     margin-bottom: var(--space-3);
   }
 
-  .alert-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .alert-filter {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
-    padding: var(--space-1) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .alert-filter:hover {
-    background: var(--bg-hover);
-  }
-
-  .alert-filter[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .alert-search {
     display: inline-flex;
     flex: 1 1 var(--size-field);
