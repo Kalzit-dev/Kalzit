@@ -107,6 +107,7 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
   return (
     <>
       <Notice notice={notice.notice} onDismiss={notice.clear} />
+      <div className="invitations">
       <Hint>{t("serverAdmin.requests.lead")}</Hint>
       <div className="admin-table-card">
         <TableScroll title={t("serverAdmin.requests.title")}>

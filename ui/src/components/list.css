@@ -179,8 +179,9 @@
   }
 
   /*
-   * A record as a compact entry on a phone: two lines and the actions beside them. The link in
-   * the title is drawn over the whole row.
+   * A record as a compact entry on a phone: the title, at most two lines of facts
+   * (the ones that matter first) and the actions beside them. The link in the title is drawn over
+   * the whole row.
    */
   @media (width < 48rem) {
     .list__row--entry {
@@ -195,9 +196,11 @@
     }
 
     .list__row--entry .list__main > .list__meta {
+      display: -webkit-box;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
     }
 
     .list__row--entry .list__title > :is(a, button)::after {

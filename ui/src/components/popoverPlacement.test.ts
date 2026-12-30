@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { keepInArea, placePopover } from "./popoverPlacement";
 
@@ -14,6 +16,17 @@ describe("keepInArea", () => {
   it("leaves it where the room right of the sidebar is too narrow, and without an area", () => {
     expect(keepInArea(16, 900, { left: 240 }, 1024, 16)).toBe(16);
     expect(keepInArea(16, 704, null, 1280, 16)).toBe(16);
+  });
+});
+
+describe("the popover's width", () => {
+  it("leaves the gutter on both sides of the window, as the placement does", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "popover.css"), "utf8");
+    const limits = css.match(/100vw - [^;]*?var\(--space-4\)/g) ?? [];
+    expect(limits).toHaveLength(2);
+    for (const limit of limits) {
+      expect(limit).toBe("100vw - 2 * var(--space-4)");
+    }
   });
 });
 

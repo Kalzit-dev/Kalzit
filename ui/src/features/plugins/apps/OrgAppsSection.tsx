@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card } from "../../../components/Card";
 import { EmptyState } from "../../../components/EmptyState";
 import { Select } from "../../../components/Select";
-import { SettingRow, SettingRows } from "../../../components/SettingRow";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { Switch } from "../../../components/Switch";
 import { useI18n } from "../../../i18n/i18n";
 import { formatBytes } from "../../../lib/bytes";
@@ -89,46 +89,42 @@ function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
     },
   });
   return (
-    <Card aria-label={app.name}>
-      <div className="app-setting__head">
-        <span className="app-mark" aria-hidden="true">
-          {appInitials(app.name)}
+    <SettingCard
+      title={
+        <span className="app-setting__title">
+          <span className="app-mark" aria-hidden="true">
+            {appInitials(app.name)}
+          </span>
+          {app.name}
         </span>
-        <div>
-          <h3 className="app-setting__name">{app.name}</h3>
-          <p className="app-setting__sub">
-            {t("apps.storageUsed", { size: formatBytes(app.usedBytes, language) })}
-          </p>
-        </div>
-      </div>
-      <div className="app-setting__rows">
-        <SettingRows>
-          <SettingRow label={t("apps.block")} help={t("apps.blockHint")}>
-            <Switch
-              checked={app.blocked}
-              aria-disabled={change.isPending}
-              onChange={(event) =>
-                change.mutate({ patch: { blocked: event.currentTarget.checked }, undo: false })
-              }
-            />
-          </SettingRow>
-          <SettingRow label={t("apps.who")} help={t("apps.whoHint")} width="field">
-            <Select
-              value={app.minRole}
-              disabled={app.blocked || change.isPending}
-              onChange={(role) =>
-                change.mutate({ patch: { minRole: role as AppRole }, undo: false })
-              }
-            >
-              {APP_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {t("apps.roleUp", { role: t(`admin.role.${role}`) })}
-                </option>
-              ))}
-            </Select>
-          </SettingRow>
-        </SettingRows>
-      </div>
-    </Card>
+      }
+      titleAs="h3"
+      lead={t("apps.storageUsed", { size: formatBytes(app.usedBytes, language) })}
+    >
+      <SettingRow label={t("apps.block")} help={t("apps.blockHint")}>
+        <Switch
+          checked={app.blocked}
+          aria-disabled={change.isPending}
+          onChange={(event) =>
+            change.mutate({ patch: { blocked: event.currentTarget.checked }, undo: false })
+          }
+        />
+      </SettingRow>
+      <SettingRow label={t("apps.who")} help={t("apps.whoHint")} width="field">
+        <Select
+          value={app.minRole}
+          disabled={app.blocked || change.isPending}
+          onChange={(role) =>
+            change.mutate({ patch: { minRole: role as AppRole }, undo: false })
+          }
+        >
+          {APP_ROLES.map((role) => (
+            <option key={role} value={role}>
+              {t("apps.roleUp", { role: t(`admin.role.${role}`) })}
+            </option>
+          ))}
+        </Select>
+      </SettingRow>
+    </SettingCard>
   );
 }

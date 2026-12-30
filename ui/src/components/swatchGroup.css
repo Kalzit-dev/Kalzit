@@ -1,6 +1,11 @@
 /* One colour out of a few, as swatches (SwatchGroup.tsx). */
 @layer kit.parts {
   .swatch-group {
+    /* How far a swatch's target reaches past its chip on each side. */
+    --swatch-reach: calc(
+      (max(var(--size-color-swatch), var(--size-tap)) - var(--size-color-swatch)) / 2
+    );
+
     display: grid;
     gap: var(--space-2);
     min-width: 0;
@@ -21,7 +26,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    /* On touch the target reaches past the chip: the chips still start on the text's edge. */
+    margin-inline-start: calc(-1 * var(--swatch-reach));
+  }
+
+  /* The action after the swatches is as wide as it looks: wrapped, it keeps to that edge too. */
+  .swatch-group__options > :not(.swatch-group__option) {
+    margin-inline-start: var(--swatch-reach);
   }
 
   .swatch-group--compact .swatch-group__options {

@@ -45,10 +45,13 @@ describe("server users", () => {
     const facts = (row: HTMLElement | undefined) =>
       row?.querySelector(".list__meta")?.textContent ?? "";
     expect(facts(rows[0])).toMatch(/ · Second factor: App$/);
-    expect(facts(rows[1])).toMatch(/ · No second factor$/);
+    // None at all comes first: a phone shows two lines of the facts.
+    expect(facts(rows[1])).toMatch(/^No second factor · /);
     // Required and not set up: a warning beside the name, not one fact of many.
-    expect(facts(rows[2])).not.toContain("second factor");
-    expect(rows[2]?.querySelector(".list__title")?.textContent).toContain("Missing");
+    expect(facts(rows[2])).not.toMatch(/second factor/i);
+    expect(rows[2]?.querySelector(".list__title")?.textContent).toContain(
+      "Second factor missing",
+    );
   });
 
   it("makes someone a server admin after confirming, with undo", async () => {

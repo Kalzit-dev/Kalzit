@@ -247,6 +247,21 @@ describe("outside-frame", () => {
   it("leaves one inside", () => {
     expect(judgeGlitch(menu(box(100, 100, 200, 300)))).toEqual([]);
   });
+
+  it("reports a popup across a phone that touches one edge of the window only", () => {
+    expect(judgeGlitch(menu(box(16, 100, 344, 300)))[0]?.detail).toBe(
+      "touches the right edge of the window, with 16 px left on the left",
+    );
+    expect(judgeGlitch(menu(box(0, 100, 344, 300)))[0]?.detail).toBe(
+      "touches the left edge of the window, with 16 px left on the right",
+    );
+  });
+
+  it("leaves even gutters, a sheet across the window and a drawer from the side", () => {
+    expect(judgeGlitch(menu(box(16, 100, 328, 300)))).toEqual([]);
+    expect(judgeGlitch(menu(box(0, 500, 360, 400)))).toEqual([]);
+    expect(judgeGlitch(menu(box(0, 0, 300, 900)))).toEqual([]);
+  });
 });
 
 describe("pane-too-tall", () => {

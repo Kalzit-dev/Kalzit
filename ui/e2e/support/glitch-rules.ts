@@ -17,7 +17,8 @@
  * - `text-clipped`: text cut by its own box (`scrollWidth > clientWidth`) without an ellipsis, or
  *   cut at the bottom without a line clamp.
  * - `outside-frame`: something drawn past its dialog, a popup cut by a box that clips, or a popup
- *   or dialog past the viewport.
+ *   or dialog past the viewport. Also a popup as wide as the window allows that touches one side
+ *   edge of the window and keeps a gap to the other.
  * - `pane-too-tall`: a pane, popover or dialog much taller than what it holds, unless it says it
  *   fills on purpose (`data-layout-fill="<reason>"`).
  * - `edge-misaligned`: a box's text and its controls below or above it start a few pixels apart
@@ -62,6 +63,14 @@ export const OVERLAP_MIN_PX = 2;
 export const CLIP_MIN_PX = 1;
 /** An element past its dialog, clip or the viewport by more than this is outside. */
 export const OUTSIDE_MIN_PX = 2;
+/** A popup this close to a side edge of the window touches it for the eye. */
+export const TOUCH_MAX_PX = 4;
+/**
+ * The gap at the other side that shows the touch was not meant: a sheet touches both edges, and a
+ * drawer from the side leaves more than this.
+ */
+export const GUTTER_MIN_PX = 8;
+export const GUTTER_MAX_PX = 32;
 /** Panes lower than this are not judged for empty room. */
 export const PANE_MIN_HEIGHT_PX = 200;
 /** A pane whose bottom this share of its height (and at least PANE_EMPTY_MIN_PX) is empty. */
@@ -379,10 +388,32 @@ function judgeClipped(one: MeasuredClipped): GlitchViolation[] {
   ];
 }
 
+/** A popup across the window, inside it, but against one of its side edges only. */
+function judgeGutter(one: MeasuredOutside): GlitchViolation[] {
+  if (one.how !== "past the viewport") {
+    return [];
+  }
+  const left = one.box.x - one.frameBox.x;
+  const gapRight = right(one.frameBox) - right(one.box);
+  const wide = Math.max(left, gapRight);
+  if (Math.min(left, gapRight) > TOUCH_MAX_PX || wide < GUTTER_MIN_PX || wide > GUTTER_MAX_PX) {
+    return [];
+  }
+  const [touched, other] = left < gapRight ? ["left", "right"] : ["right", "left"];
+  return [
+    {
+      rule: "outside-frame",
+      element: one.element,
+      box: one.box,
+      detail: `touches the ${touched} edge of the window, with ${px(wide)} left on the ${other}`,
+    },
+  ];
+}
+
 function judgeOutside(one: MeasuredOutside): GlitchViolation[] {
   const sides = pastSides(one.frameBox, one.box, OUTSIDE_MIN_PX);
   if (sides.length === 0) {
-    return [];
+    return judgeGutter(one);
   }
   return [
     {

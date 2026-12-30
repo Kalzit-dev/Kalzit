@@ -68,19 +68,6 @@ export function UsagePage() {
       title="usage.title"
       lead="usage.lead"
       allowed={allowedWhen(access, allowed)}
-      actions={
-        access.isServerAdmin ? (
-          <Field label={t("usage.org")} id={orgFilterId} className="usage-org">
-            <PagedSelect
-              id={orgFilterId}
-              value={serverOrg}
-              onChange={setOrgChoice}
-              anyLabel={t("usage.allOrgs")}
-              {...orgs.picker((org) => ({ id: org.id, label: org.name }))}
-            />
-          </Field>
-        ) : undefined
-      }
     >
       {allowed && scope !== undefined ? (
         <UsageView
@@ -88,6 +75,19 @@ export function UsagePage() {
           currentOrgId={access.orgId}
           showOrg={scope.orgId === undefined}
           canChangeSettings={access.isServerAdmin}
+          filter={
+            access.isServerAdmin ? (
+              <Field label={t("usage.org")} id={orgFilterId} className="usage-org">
+                <PagedSelect
+                  id={orgFilterId}
+                  value={serverOrg}
+                  onChange={setOrgChoice}
+                  anyLabel={t("usage.allOrgs")}
+                  {...orgs.picker((org) => ({ id: org.id, label: org.name }))}
+                />
+              </Field>
+            ) : undefined
+          }
         />
       ) : null}
     </Section>
@@ -99,6 +99,7 @@ function UsageView({
   currentOrgId,
   showOrg,
   canChangeSettings,
+  filter,
 }: {
   scope: UsageScope;
   /** Rows of this organization link to their dashboard, panel or source. */
@@ -107,6 +108,8 @@ function UsageView({
   showOrg: boolean;
   /** Server administrators may turn recording on; only they get the link to its setting. */
   canChangeSettings: boolean;
+  /** Whose usage shows, beside the period: a filter of the page, not an action. */
+  filter: ReactNode;
 }) {
   const { dateLocale, t, timeZone } = useI18n();
   const periodId = useId();
@@ -127,18 +130,21 @@ function UsageView({
         {t("usage.privacy")}
       </Notice>
       <div className="usage-toolbar">
-        <span className="usage-toolbar__label" id={periodId}>
-          {t("usage.period")}
-        </span>
-        <Segmented
-          labelled={{ "aria-labelledby": periodId }}
-          value={String(days)}
-          options={PERIODS.map((value) => ({
-            value: String(value),
-            label: value === 1 ? t("usage.period.day") : t("usage.period.days", { days: value }),
-          }))}
-          onChange={(value) => setDays(Number(value))}
-        />
+        <div className="usage-period">
+          <span className="usage-toolbar__label" id={periodId}>
+            {t("usage.period")}
+          </span>
+          <Segmented
+            labelled={{ "aria-labelledby": periodId }}
+            value={String(days)}
+            options={PERIODS.map((value) => ({
+              value: String(value),
+              label: value === 1 ? t("usage.period.day") : t("usage.period.days", { days: value }),
+            }))}
+            onChange={(value) => setDays(Number(value))}
+          />
+        </div>
+        {filter}
       </div>
       {data === undefined ? (
         <LoadState error={report.error} onRetry={() => void report.refetch()} />

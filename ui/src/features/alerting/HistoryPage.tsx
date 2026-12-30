@@ -252,6 +252,8 @@ export function HistoryView({
           </FilterSheet>
         ) : null}
         <span className="alert-muted">
+          {/* On a phone the range stands behind "Filter": the page still names it. */}
+          {phone ? `${t(RANGE_KEYS[hours] ?? "alerting.history.range.day")} · ` : null}
           {t("alerting.history.retention", { days: status?.limits.historyRetentionDays ?? 90 })}
         </span>
       </div>

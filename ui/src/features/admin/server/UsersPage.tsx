@@ -117,17 +117,20 @@ function needsLook({ secondFactor }: AdminUser): boolean {
   );
 }
 
-/** An ordinary second factor as one of the facts: the methods in use, or that there is none. */
+/** No second factor where none is required: the first of the facts. */
+function lacksSecondFactor(user: AdminUser): boolean {
+  return user.secondFactor?.methods.length === 0 && !needsLook(user);
+}
+
+/** An ordinary second factor as one of the facts: the methods in use. */
 function secondFactorFact(t: Translate, user: AdminUser): string | undefined {
-  if (user.secondFactor === undefined || needsLook(user)) {
+  const methods = user.secondFactor?.methods ?? [];
+  if (methods.length === 0 || needsLook(user)) {
     return undefined;
   }
-  const { methods } = user.secondFactor;
-  return methods.length === 0
-    ? t("security.admin.none")
-    : `${t("security.admin.label")}: ${methods
-        .map((method) => t(method === "passkey" ? "security.admin.passkey" : "security.admin.app"))
-        .join(", ")}`;
+  return `${t("security.admin.label")}: ${methods
+    .map((method) => t(method === "passkey" ? "security.admin.passkey" : "security.admin.app"))
+    .join(", ")}`;
 }
 
 /** Every account on the server: create, rename, lock, make server admin, set a password. */
@@ -406,10 +409,12 @@ export function UsersPage() {
                   {user.technical === true ? (
                     <Badge>{t("admin.users.technicalLabel")}</Badge>
                   ) : null}
-                  {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} /> : null}
+                  {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} named /> : null}
                 </>
               }
+              // On a phone two lines show: that there is no second factor is never cut.
               meta={[
+                lacksSecondFactor(user) ? t("security.admin.none") : undefined,
                 user.email,
                 (user.orgs ?? []).length === 0
                   ? t("admin.users.noOrg")

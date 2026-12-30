@@ -213,15 +213,15 @@ export function OrgsPage() {
                 t("admin.orgs.membersQuota", {
                   usage: quotaText(org.memberCount, org.memberLimit),
                 }),
-                t("admin.orgs.content", {
-                  dashboards: org.dashboards,
-                  datasources: org.datasources,
-                }),
                 org.lastActiveAt === null
                   ? t("admin.orgs.neverActive")
                   : t("admin.orgs.lastActive", {
                       date: formatDateTime(org.lastActiveAt, dateLocale, timeZone),
                     }),
+                t("admin.orgs.content", {
+                  dashboards: org.dashboards,
+                  datasources: org.datasources,
+                }),
               ].join(" · ")}
               actions={
                 org.deletedAt !== null ? (

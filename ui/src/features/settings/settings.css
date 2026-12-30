@@ -882,7 +882,7 @@
       overflow: hidden;
       border: var(--border-width) solid var(--border);
       border-radius: var(--radius-lg);
-      background: var(--bg-surface);
+      background: var(--bg-raised);
     }
 
     .settings-nav--page .settings-nav__list ul > li + li {

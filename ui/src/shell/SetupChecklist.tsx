@@ -170,7 +170,7 @@ export function SetupChecklist({
       <Link
         to={next.to}
         search={next.search ?? {}}
-        className={buttonClass({ variant: "ghost", className: "setup__action" })}
+        className={buttonClass({ className: "setup__action" })}
       >
         {t(next.action)}
       </Link>

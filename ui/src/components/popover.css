@@ -10,8 +10,9 @@
     inset-inline-start: 0;
     z-index: var(--z-popover-box);
     display: grid;
-    width: min(var(--size-popover), calc(100vw - var(--space-4)));
-    max-height: calc(100dvh - var(--space-4));
+    /* The placement keeps a --space-4 gutter to the window's edge on each side. */
+    width: min(var(--size-popover), calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-4));
     overflow-y: auto;
     gap: var(--space-2);
     padding: var(--space-4);
@@ -25,7 +26,7 @@
   }
 
   .popover--wide {
-    width: min(var(--size-popover-wide), calc(100vw - var(--space-4)));
+    width: min(var(--size-popover-wide), calc(100vw - 2 * var(--space-4)));
   }
 
   /* Two columns; the width is the window's without the scroll bar. */
