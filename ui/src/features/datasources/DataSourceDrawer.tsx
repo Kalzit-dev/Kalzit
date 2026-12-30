@@ -378,14 +378,17 @@ export function AccessSection({
         <Icon name="members" />
         {t("datasources.drawer.manageAccess")}
       </Button>
-      <dl className="ds-levels">
-        {(["query", "edit", "admin"] as const).map((level) => (
-          <div key={level}>
-            <dt>{t(LEVEL_TEXT[level])}</dt>
-            <dd>{t(`datasources.drawer.level.${level}`)}</dd>
-          </div>
-        ))}
-      </dl>
+      <details>
+        <summary>{t("datasources.drawer.levels")}</summary>
+        <dl className="ds-levels">
+          {(["query", "edit", "admin"] as const).map((level) => (
+            <div key={level}>
+              <dt>{t(LEVEL_TEXT[level])}</dt>
+              <dd>{t(`datasources.drawer.level.${level}`)}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
       {open ? (
         <AccessDialog
           open

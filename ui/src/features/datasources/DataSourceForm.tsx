@@ -401,9 +401,7 @@ function NewDataSource({ orgId }: { orgId: string }) {
               error={create.error}
               submitLabel={t("datasources.form.create")}
               title={t("datasources.new.connect", { kind: kind.name })}
-              subtitle={[t("datasources.new.step", { step: 2, count: 3 }), kindLine(t, kind)]
-                .filter(Boolean)
-                .join(" · ")}
+              subtitle={kindLine(t, kind) ?? undefined}
               onSubmit={(output) => create.mutate(output)}
               offerDefault
               // This page is for members who may add sources, which is what testing takes.

@@ -190,7 +190,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
     },
   });
   const submit = (output: FormOutput) => save.mutate({ output, expected: base });
-  // The header's test checks the saved source.
+  // The test of the saved source; the server keeps its result for the list.
   const test = useMutation({
     mutationFn: () => checkHealth(orgId, datasourceId),
     onMutate: () => {
@@ -211,8 +211,8 @@ function EditDataSource({ orgId }: { orgId: string }) {
     },
     onError: () => setTestedAt(Date.now()),
   });
-  // The form's test checks what is entered; without changes that is the saved source. Nothing
-  // is saved either way, and a result for unsaved changes stays out of the header and the list.
+  // A test of unsaved changes: nothing is saved, and its result stays out of the header and the
+  // list. The form's button tests the saved source (`test`) while nothing is changed.
   const testForm = useMutation({
     mutationFn: (output: FormOutput) =>
       testDatasource(orgId, {
@@ -225,15 +225,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
       setDraft(null);
       test.reset();
     },
-    onSuccess: (result, output) => {
-      if (output.settings === undefined && Object.keys(output.secrets).length === 0) {
-        setHealth(result);
-        setTestedAt(Date.now());
-        queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, result);
-      } else {
-        setDraft(result);
-      }
-    },
+    onSuccess: setDraft,
   });
   const remove = useMutation({
     mutationFn: (expected: number | undefined) => deleteDatasource(orgId, datasourceId, expected),
@@ -370,7 +362,8 @@ function EditDataSource({ orgId }: { orgId: string }) {
           ) : null}
         </div>
         <div className="ds-edit__actions">
-          {canTest ? (
+          {/* Who may change the source tests at the foot of its form, once on the page. */}
+          {canTest && !access.write ? (
             <Button
               disabled={test.isPending || dirty}
               title={dirty ? t("datasources.edit.saveFirst") : undefined}
@@ -416,7 +409,14 @@ function EditDataSource({ orgId }: { orgId: string }) {
             readOnly={!access.write}
             targetLocked={targetLocked}
             // Exactly when the server allows it: the right to change this source.
-            {...(access.write ? { onTest: (output: FormOutput) => testForm.mutate(output) } : {})}
+            {...(access.write
+              ? {
+                  onTest: (output: FormOutput) =>
+                    output.settings === undefined && Object.keys(output.secrets).length === 0
+                      ? test.mutate()
+                      : testForm.mutate(output),
+                }
+              : {})}
             onEdited={() => {
               setDraft(null);
               testForm.reset();
@@ -478,10 +478,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
             </h2>
             <dl className="ds-facts">
               <div>
-                <dt>{t("datasources.column.kind")}</dt>
-                <dd>{kind.name}</dd>
-              </div>
-              <div>
                 <dt>{t("datasources.drawer.shapes")}</dt>
                 <dd>{kind.shapes.map((shape) => t(SHAPE_TEXT[shape])).join(", ")}</dd>
               </div>
@@ -502,10 +498,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
               <AccessSection orgId={orgId} source={source.data} />
             </section>
           ) : null}
-          <p className="ds-drawer__note">
-            <Icon name="shieldCheck" />
-            <span>{t("datasources.drawer.note")}</span>
-          </p>
         </aside>
       </div>
       {confirmDelete ? (
