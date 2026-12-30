@@ -57,6 +57,7 @@ import { showErrorToast, showToast } from "../lib/toasts";
 import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Forms } from "./GalleryForms";
+import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
@@ -928,6 +929,7 @@ export function Gallery() {
     <main className="kit-gallery">
       <h1 className="kit-gallery__heading">{g("kitGallery.kitGallery")}</h1>
       <Buttons />
+      <IconButtons />
       <Fields />
       <Choices />
       <Menus />

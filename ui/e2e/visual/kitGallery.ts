@@ -23,6 +23,7 @@ export const kitProject = (width: Width): string => `kit ${width.name}`;
 /** The group of the page that each picture is of: the id of its section. */
 export const GROUPS = [
   "buttons",
+  "icon-buttons",
   "fields",
   "choices",
   "menus",
@@ -109,6 +110,18 @@ export const STEPS: readonly Step[] = [
         page,
         inGroup(page, "buttons").getByRole("button", { name: "Secondary", exact: true }).first(),
       );
+    },
+  },
+  {
+    group: "icon-buttons",
+    name: "blocked, tooltip",
+    run: async (page) => {
+      await toTop(page, "icon-buttons");
+      await focusByKey(
+        page,
+        inGroup(page, "icon-buttons").getByRole("button", { name: "Send, blocked", exact: true }),
+      );
+      await page.locator(".tip").waitFor();
     },
   },
   {
