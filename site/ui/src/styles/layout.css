@@ -1,0 +1,298 @@
+/*
+ * Header, navigation, the columns of a page and the footer, as on kalzit.dev (board UiSite, note
+ * 15). A page has one column on phones, the navigation beside it from 56rem, and "On this page" as
+ * a third column from 76rem; before that it is a row of links under the page's head. The header's
+ * links stand in the bar from 76rem and in the menu below that.
+ */
+@layer s-layout {
+  .s-container {
+    width: 100%;
+    max-width: var(--s-page-max);
+    margin-inline: auto;
+    padding-inline: var(--s-gutter);
+  }
+
+  /* The header stays at the top edge: a plain bar on the page's own ground, without a line. */
+  .s-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--s-z-header);
+    background: var(--s-bg);
+    font-size: var(--s-text-md);
+  }
+
+  .s-header__inner {
+    display: flex;
+    align-items: center;
+    gap: var(--s-space-4);
+    min-height: var(--s-header-height);
+  }
+
+  .s-brand {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s-space-2);
+    min-height: var(--s-tap);
+    font-size: 1.125rem;
+    font-weight: var(--s-weight-semibold);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .s-brand__mark {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .s-header__nav {
+    display: none;
+  }
+
+  .s-header__list,
+  .s-header__tools {
+    display: flex;
+    align-items: center;
+  }
+
+  .s-header__tools {
+    gap: var(--s-space-1);
+    margin-inline-start: auto;
+  }
+
+  /* The theme icon, last in a wide header, ends at the page's edge. */
+  @media (min-width: 56rem) {
+    .s-header__tools {
+      margin-inline-end: calc(-1 * var(--s-space-3));
+    }
+  }
+
+  /* Two classes: these links are also .s-nav-link, whose display comes later in this file. */
+  .s-header .s-header__wide {
+    display: none;
+  }
+
+  /* After the theme menu, which the kit's own sheet orders on narrow screens. */
+  .s-header__narrow {
+    order: 3;
+    margin-inline-start: var(--s-space-1);
+  }
+
+  @media (min-width: 76rem) {
+    .s-header__nav {
+      display: block;
+    }
+
+    .s-header .s-header__wide {
+      display: inline-flex;
+    }
+
+    .s-header__narrow {
+      display: none;
+    }
+  }
+
+  /* Links of the header and the navigation: the current one in the text's color, with more weight. */
+  .s-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--s-control);
+    padding-inline: 0.625rem;
+    border-radius: var(--s-radius-md);
+    color: var(--s-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .s-nav-link:hover {
+    background: var(--s-hover);
+    color: var(--s-text);
+  }
+
+  .s-nav-link[aria-current="page"],
+  .s-nav-link[aria-current="true"] {
+    color: var(--s-text);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* The columns of a page. */
+  .s-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: var(--s-page-max);
+    margin-inline: auto;
+    padding: var(--s-space-5) var(--s-gutter) 0;
+  }
+
+  .s-page__nav,
+  .s-page__toc {
+    display: none;
+  }
+
+  .s-page__content {
+    min-width: 0;
+  }
+
+  @media (min-width: 56rem) {
+    .s-page {
+      grid-template-columns: var(--s-nav-width) minmax(0, 1fr);
+      gap: 3.5rem;
+      padding-block-start: var(--s-space-7);
+    }
+
+    .s-page__nav {
+      display: block;
+    }
+  }
+
+  @media (min-width: 76rem) {
+    .s-page {
+      grid-template-columns: var(--s-nav-width) minmax(0, 1fr) var(--s-toc-width);
+      gap: var(--s-space-8);
+    }
+
+    .s-page__toc {
+      display: block;
+    }
+  }
+
+  /* Both side columns stand still and scroll on their own. */
+  .s-page__nav,
+  .s-page__toc {
+    position: sticky;
+    top: calc(var(--s-header-height) + var(--s-space-3));
+    align-self: start;
+    max-height: calc(100dvh - var(--s-header-height) - var(--s-space-3));
+    padding-block-end: var(--s-space-6);
+    overflow: auto;
+    scrollbar-width: thin;
+    font-size: var(--s-text-sm);
+  }
+
+  /* The side navigation: the sections, and the pages of the section the reader is in. */
+  .s-sidenav {
+    display: grid;
+    gap: 1px;
+    /* Room for the focus ring of the links, which the scrolling column would cut. */
+    padding: 3px;
+  }
+
+  /* The text of both side columns lines up with the page's edges and with their titles. */
+  @media (min-width: 56rem) {
+    .s-page__nav {
+      margin-inline-start: calc(-0.625rem - 3px);
+    }
+  }
+
+  .s-sidenav .s-nav-link {
+    display: flex;
+    min-height: 2rem;
+    white-space: normal;
+  }
+
+  .s-sidenav__pages {
+    display: grid;
+    gap: var(--s-space-4);
+    padding-block: var(--s-space-2) var(--s-space-4);
+    padding-inline-start: var(--s-space-3);
+  }
+
+  .s-sidenav__heading {
+    margin-block-end: var(--s-space-1);
+    padding-inline: 0.625rem;
+    font-weight: var(--s-weight-semibold);
+  }
+
+  .s-sidenav__list {
+    display: grid;
+    gap: 1px;
+  }
+
+  /* In the drawer the links are as high as a finger needs. */
+  .s-drawer .s-sidenav .s-nav-link {
+    min-height: var(--s-tap);
+    font-size: var(--s-text-md);
+  }
+
+  /* "On this page" */
+  .s-toc__title {
+    margin-block-end: var(--s-space-1);
+    padding: calc(0.3125rem + 3px) calc(0.625rem + 3px) 0.3125rem;
+    font-weight: var(--s-weight-semibold);
+  }
+
+  .s-toc__list {
+    display: grid;
+    gap: 1px;
+    padding: 3px;
+  }
+
+  .s-toc__list a {
+    display: block;
+    padding: 0.3125rem 0.625rem;
+    border-radius: var(--s-radius-md);
+    color: var(--s-text-muted);
+    text-decoration: none;
+  }
+
+  .s-toc__list a:hover {
+    background: var(--s-hover);
+    color: var(--s-text);
+  }
+
+  .s-toc__list a[aria-current="true"] {
+    color: var(--s-text);
+    font-weight: var(--s-weight-semibold);
+  }
+
+  /* The footer: one sentence, and the links under a hairline. */
+  .s-footer {
+    margin-block-start: var(--s-space-section);
+    color: var(--s-text-muted);
+    font-size: 0.9375rem;
+  }
+
+  .s-footer__inner {
+    display: grid;
+    gap: var(--s-space-3);
+    padding-block: var(--s-space-5) var(--s-space-7);
+    border-block-start: var(--s-line-width) solid var(--s-line);
+  }
+
+  .s-footer__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-space-5);
+  }
+
+  .s-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--s-tap);
+  }
+
+  .s-footer a:hover {
+    color: var(--s-text);
+  }
+
+  .s-footer__fonts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--s-space-3);
+    font-size: var(--s-text-sm);
+  }
+
+  @media (min-width: 48rem) {
+    .s-footer__list {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .s-footer a {
+      min-height: 2rem;
+    }
+  }
+}

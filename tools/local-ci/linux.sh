@@ -426,6 +426,7 @@ audit() {
   [ "$status" -eq 0 ]
   node --test .github/scripts/npm-audit.test.mjs
   if [ -f ui/package-lock.json ]; then node .github/scripts/npm-audit.mjs ui; fi
+  if [ -f site/ui/package-lock.json ]; then node .github/scripts/npm-audit.mjs site/ui; fi
 }
 
 # One job after another, the jobs with services under the services lock. The gate stops after
@@ -437,6 +438,7 @@ job sdk sdk -- sdk
 job roadmap roadmap -- roadmap
 job devkit devkit -- devkit
 job devgen devgen server ui -- devgen
+job site-ui site_ui -- site_ui
 if [ "$STAGE" = gate ]; then
   # The audit only when a lock file changed (run.sh sets `lockfiles`).
   job audit lockfiles -- audit

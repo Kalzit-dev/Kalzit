@@ -1,0 +1,109 @@
+---
+import { GROUPS, slugOf } from "../data/groups";
+import { t } from "../i18n";
+import { FOUNDATION_IDS, type Locale, PATTERN_IDS, pathFor } from "../i18n/routes";
+import { StageTheme } from "../islands/StageTheme";
+import Base from "../layouts/Base.astro";
+import ExampleFrame from "./ExampleFrame.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.home;
+const STAGE = "home-screen";
+const basics = [
+  {
+    title: text.foundations.title,
+    page: "foundations" as const,
+    links: FOUNDATION_IDS.map((id) => ({
+      label: text.foundations.pages[id].title,
+      href: pathFor(`foundation:${id}`, locale),
+    })),
+  },
+  {
+    title: text.patterns.title,
+    page: "patterns" as const,
+    links: PATTERN_IDS.map((id) => ({
+      label: text.patterns.pages[id].title,
+      href: pathFor(`pattern:${id}`, locale),
+    })),
+  },
+];
+---
+
+{/*
+  The start page (board UiSite, note 15): what the site is in one headline, the state of the kit in
+  one plain sentence, then a small screen of real components to use at once, every component by
+  group, and the values and rules behind them. No figures, no logos, no quotes.
+*/}
+<Base locale={locale} page="home" title={text.meta.homeTitle} description={text.meta.homeDescription}>
+  <main id="main" tabindex="-1" class="s-container">
+    <section class="s-hero" aria-labelledby="home-title">
+      <h1 id="home-title" class="s-hero__title">{words.title}</h1>
+      <p class="s-hero__lead">{words.lead}</p>
+      <div class="s-actions">
+        <a class="s-button s-button--large" href={pathFor("components", locale)}>{words.browse}</a>
+        <a class="s-button s-button--quiet s-button--large" href={pathFor("getting-started", locale)}>{words.start}</a>
+      </div>
+      <p class="s-hero__note">{words.note}</p>
+    </section>
+
+    <section aria-labelledby="stage">
+      <h2 id="stage" class="s-sr-only">{words.stageTitle}</h2>
+      <div class="s-stage-bar">
+        <p class="s-stage-bar__text">{words.stage}</p>
+        <StageTheme client:only="react" example={STAGE} label={text.component.theme} names={{ ...text.theme }} />
+      </div>
+      <div class="s-example-host">
+        <ExampleFrame name={STAGE} locale={locale} title={words.stageTitle} />
+      </div>
+    </section>
+
+    <section class="s-home__section" aria-labelledby="all">
+      <h2 id="all" class="s-home__title">{words.allTitle}</h2>
+      <p class="s-home__lead">{words.all}</p>
+      <div class="s-index">
+        {
+          GROUPS.map((group) => (
+            <div>
+              <h3 class="s-index__title">{group.title[locale]}</h3>
+              <ul role="list">
+                {group.files.map((file) => (
+                  <li>
+                    <a href={pathFor(`component:${slugOf(file)}`, locale)}>{file}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="s-home__section" aria-labelledby="basics">
+      <h2 id="basics" class="s-home__title">{words.basicsTitle}</h2>
+      <p class="s-home__lead">{words.basics}</p>
+      <div class="s-index">
+        {
+          basics.map((entry) => (
+            <div>
+              <h3 class="s-index__title">
+                <a href={pathFor(entry.page, locale)}>{entry.title}</a>
+              </h3>
+              <ul role="list">
+                {entry.links.map((link) => (
+                  <li>
+                    <a href={link.href}>{link.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+</Base>

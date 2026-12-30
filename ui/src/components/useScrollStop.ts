@@ -62,7 +62,12 @@ export function useScrollStop({
         typeof MutationObserver === "undefined" ? undefined : new MutationObserver(watch);
       added?.observe(box, { childList: true, characterData: text, subtree: text });
       watch();
+      // A font that arrives after the first look makes text narrower or wider, but neither the box
+      // nor the `code` in it changes its own size: the observer does not see it.
+      const fonts = typeof document === "undefined" ? undefined : document.fonts;
+      fonts?.addEventListener?.("loadingdone", check);
       return () => {
+        fonts?.removeEventListener?.("loadingdone", check);
         resize.disconnect();
         added?.disconnect();
       };

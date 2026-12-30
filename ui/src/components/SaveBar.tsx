@@ -15,6 +15,7 @@ export interface SaveBarProps {
   onDiscard?: (() => void) | undefined;
   /** The save button's word when it is not "Speichern" ("Bericht anlegen"). */
   saveLabel?: string | undefined;
+  /** Saving runs: the save button shows it, and Discard waits. */
   saving?: boolean | undefined;
   /** The bar stands (`always`), but there is nothing to save yet. */
   saveDisabled?: boolean | undefined;
@@ -33,6 +34,7 @@ export interface SaveBarProps {
    * only on a phone, where the editor's own place for it lies far down the page.
    */
   extra?: ReactNode;
+  /** Shows `extra` only on a phone. */
   extraOnPhone?: boolean | undefined;
   /** The region's name for screen readers; "Speichern" unless given. */
   label?: string | undefined;

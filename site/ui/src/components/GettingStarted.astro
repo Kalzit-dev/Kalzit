@@ -1,0 +1,68 @@
+---
+import { slugOf } from "../data/groups";
+import { guideSections } from "../data/guide";
+import { componentPages } from "../data/pages";
+import { t } from "../i18n";
+import { type Locale, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const page = text.gettingStarted;
+const sections = guideSections(locale);
+const last = sections.at(-1);
+if (last === undefined) throw new Error("The kit's guide has no sections");
+
+/** A component's name in a table of the guide leads to its page. */
+const pages = new Set(componentPages());
+const withLinks = (html: string) =>
+  html.replace(/<code>([A-Z][A-Za-z]+)<\/code>/g, (code, name: string) =>
+    pages.has(name) ? `<a href="${pathFor(`component:${slugOf(name)}`, locale)}">${code}</a>` : code,
+  );
+
+const toc = [
+  { id: "status", label: page.statusTitle },
+  { id: "audience", label: page.audienceTitle },
+  ...sections.map((section) => ({ id: section.id, label: section.title })),
+];
+---
+
+{/*
+  Getting started (board UiSite, frame 3): the status, then the whole of the kit's guide
+  (ui/src/components/README.md, embedded, never copied by hand). The German version is the
+  translation in src/content/guide, checked against its English source.
+*/}
+<Docs locale={locale} page="getting-started" title={`${page.title} · ${text.meta.siteName}`} description={page.description} toc={toc}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{page.title}</h1>
+    <p class="s-head__lead">{page.lead}</p>
+  </header>
+
+  <p>{text.internalKit}</p>
+
+  <section class="s-section" aria-labelledby="status">
+    <h2 id="status">{page.statusTitle}</h2>
+    <p>{page.status}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="audience">
+    <h2 id="audience">{page.audienceTitle}</h2>
+    <p>{page.audience}</p>
+  </section>
+
+  {
+    sections.map((section, at) => (
+      <section class:list={["s-section", "s-prose", at === 0 && "s-rules"]} aria-labelledby={section.id}>
+        <h2 id={section.id}>{section.title}</h2>
+        <Fragment set:html={withLinks(section.html)} />
+        {section === last && <p>{page.addingNote}</p>}
+      </section>
+    ))
+  }
+
+  <p class="s-source">{page.source}</p>
+</Docs>
