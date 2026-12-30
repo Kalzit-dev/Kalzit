@@ -845,6 +845,12 @@
       forced-color-adjust: none;
     }
 
+    /* Their ring lies on the fill. */
+    .hb-nav__link[aria-current="page"],
+    .hb-toc__link[aria-current="location"] {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+    }
+
     .hb-callout,
     .hb-note,
     .hb-mark {

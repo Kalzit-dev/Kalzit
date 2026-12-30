@@ -178,3 +178,33 @@ test("graph labels keep a background apart from their text", async ({ page, cons
   expect(await probe("active")).not.toEqual(text);
   expect(await probe("edge")).not.toEqual(background);
 });
+
+for (const [name, path, selector, text] of [
+  [
+    "settings",
+    "/admin/server/appearance",
+    '.settings-nav__link[aria-current="page"]',
+    "SelectedItemText",
+  ],
+  ["handbook", "/handbook/explore", '.hb-nav__link[aria-current="page"]', "HighlightText"],
+] as const) {
+  test(`the ring of the current page in the list of the ${name} is a system color`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ forcedColors: "active" });
+    await signInOwner(page);
+    await page.goto(path);
+    const link = page.locator(selector).first();
+    await expect(link).toBeVisible();
+    await link.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    const ring = await link.evaluate((node) => {
+      const { outlineColor, outlineStyle } = getComputedStyle(node);
+      return `${outlineStyle} ${outlineColor}`;
+    });
+    expect(ring).toBe(`solid ${await systemColor(page, text)}`);
+  });
+}

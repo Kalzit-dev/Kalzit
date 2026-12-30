@@ -169,7 +169,12 @@
     text-align: end;
   }
 
+  /* Without the opt-out the browser puts a box in the page's color behind the words. */
   @media (forced-colors: active) {
+    .select-option--active {
+      forced-color-adjust: none;
+    }
+
     .select-option--active,
     .select-option--active .select-option__detail {
       background: Highlight;

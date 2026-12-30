@@ -136,6 +136,9 @@
   /* Forced colours drop tints: the current section takes the system's colours for a choice. */
   @media (forced-colors: active) {
     .settings-nav__link[aria-current="page"] {
+      /* The ring lies on the fill. */
+      --focus-outline: var(--focus-ring-width) solid SelectedItemText;
+
       background: SelectedItem;
       color: SelectedItemText;
       forced-color-adjust: none;

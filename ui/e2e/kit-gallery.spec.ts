@@ -98,6 +98,16 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(await shareBehindText(all.nth(i), "Highlight"), label).toBeGreaterThan(0.5);
       }
     }
+    // The option the keys are on, in the list of a select.
+    await page.getByRole("combobox").and(page.locator("button:enabled")).first().click();
+    const option = page.locator(".select-option--active");
+    await expect(option).toHaveCount(1);
+    expect(
+      await shareBehindText(option.locator(".select-option__label"), "Highlight"),
+      "option",
+    ).toBeGreaterThan(0.5);
+    await page.keyboard.press("Escape");
+    await expect(option).toHaveCount(0);
     // The focus ring is a system color as well: these elements keep the colors they are given.
     const ringed = { ...chosen, switch: page.locator(".settings-switch:enabled") };
     for (const [name, all] of Object.entries(ringed)) {
