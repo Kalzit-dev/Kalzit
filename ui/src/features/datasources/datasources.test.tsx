@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
-import { renderApp } from "../../test/renderApp";
 import { stubPhone } from "../../test/matchMedia";
+import { renderApp } from "../../test/renderApp";
 import { optionLabels, pickOption } from "../../test/select";
 import { fakeAdmin } from "../admin/test/fakeAdmin";
 import { profileView } from "../settings/test/fakeNetwork";

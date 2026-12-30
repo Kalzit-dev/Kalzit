@@ -599,7 +599,7 @@ function SourceOverview({
   }
 
   // The filters that are set, by name, for the button on a phone; the order is not a filter.
-  const chosen = [
+  const setFilters = [
     filter.team === "all" ? undefined : teams.find((team) => team.id === filter.team)?.name,
     filter.status === "all" ? undefined : t(`datasources.status.${filter.status}`),
     filter.group === "all" ? undefined : t(`datasources.group.${filter.group}`),
@@ -649,8 +649,8 @@ function SourceOverview({
           className="ds-toolbar"
           label={t("datasources.filter.label")}
           filters={{
-            count: chosen.length,
-            chosen: chosen[0],
+            count: setFilters.length,
+            chosen: setFilters[0],
             onReset: () =>
               setFilter((prev) => ({ ...prev, team: "all", status: "all", group: "all" })),
             controls: (

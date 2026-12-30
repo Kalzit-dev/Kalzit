@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
@@ -220,6 +221,30 @@ describe("the conflict on save", () => {
 });
 
 describe("the list of saved analyses", () => {
+  it("keeps the filters behind one button on a phone, which counts and clears them", async () => {
+    stubPhone();
+    const server = setup();
+    addAnalysis(server.areas.analyses, { title: "Customers", datasourceId: PG_ID, query: {} });
+    const { user, location } = renderApp("/explore/saved");
+    await screen.findByRole("table");
+    expect(screen.queryByRole("combobox", { name: "Data source" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    const source = within(sheet).getByRole("combobox", { name: "Data source" });
+    await pickOption(user, source, "Sales DB");
+    await waitFor(() => expect(location().search).toEqual({ source: PG_ID }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter: Sales DB" }));
+    const again = screen.getByRole("dialog", { name: "Filter" });
+    await pickOption(user, within(again).getByRole("combobox", { name: "Owner" }), "Me");
+    await waitFor(() => expect(location().search).toEqual({ source: PG_ID, mine: true }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter (2)" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => expect(location().search).toEqual({}));
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+  });
+
   it("lists analyses with their source and opens them read-only without the query right", async () => {
     const server = setup();
     addAnalysis(server.areas.analyses, {
