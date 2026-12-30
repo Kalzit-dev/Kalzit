@@ -631,16 +631,19 @@ function SourceOverview({
 
   return (
     <>
-      <StatusTiles
-        items={items}
-        statusById={statusById}
-        entries={entries}
-        partial={partial}
-        status={filter.status}
-        onStatus={(status) =>
-          setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
-        }
-      />
+      {/* Figures only once there is a measurement; before that they would all say nothing. */}
+      {items.every((source) => statusById(source.id) === "untested") ? null : (
+        <StatusTiles
+          items={items}
+          statusById={statusById}
+          entries={entries}
+          partial={partial}
+          status={filter.status}
+          onStatus={(status) =>
+            setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
+          }
+        />
+      )}
       <div className="ds-filters">
         <ListToolbar
           className="ds-toolbar"
@@ -774,7 +777,7 @@ function SourceOverview({
                   <col className="ds-table__col-check" />
                   <col />
                   <col className="ds-table__col-kind" />
-                  <col className="ds-table__col-team" />
+                  {teams.length > 0 ? <col className="ds-table__col-team" /> : null}
                   <col className="ds-table__col-status" />
                   <col className="ds-table__col-used" />
                   <col className="ds-table__col-changed" />
@@ -802,9 +805,11 @@ function SourceOverview({
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.kind")}
                     </th>
-                    <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
-                      {t("datasources.column.team")}
-                    </th>
+                    {teams.length > 0 ? (
+                      <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
+                        {t("datasources.column.team")}
+                      </th>
+                    ) : null}
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.status24")}
                     </th>
@@ -907,13 +912,15 @@ function SourceOverview({
                             </span>
                           </span>
                         </td>
-                        <td
-                          {...STACK_ROLES.cell}
-                          className="ds-table__team"
-                          data-label={t("datasources.column.team")}
-                        >
-                          <TeamCell teams={details?.teams} />
-                        </td>
+                        {teams.length > 0 ? (
+                          <td
+                            {...STACK_ROLES.cell}
+                            className="ds-table__team"
+                            data-label={t("datasources.column.team")}
+                          >
+                            <TeamCell teams={details?.teams} />
+                          </td>
+                        ) : null}
                         <td {...STACK_ROLES.cell} data-label={t("datasources.column.status24")}>
                           {access.query || details?.lastTest !== undefined ? (
                             <StatusCell

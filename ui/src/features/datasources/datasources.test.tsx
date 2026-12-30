@@ -148,9 +148,10 @@ describe("data source list", () => {
     server.areas.datasources.health[PG_ID] = { ok: true, message: "", latencyMs: 12 };
     server.areas.datasources.health[PROM_ID] = { ok: true, message: "", latencyMs: 840 };
     const table = await screen.findByRole("table");
-    const tiles = screen.getByRole("region", { name: "Status overview" });
-    expect(within(tiles).getAllByText("Not tested yet")).toHaveLength(3);
+    // Nothing measured yet: no figures over the list.
+    expect(screen.queryByRole("region", { name: "Status overview" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Test all" }));
+    const tiles = await screen.findByRole("region", { name: "Status overview" });
     await waitFor(() =>
       expect(within(tiles).getByRole("button", { name: /Slow/ }).textContent).toContain(
         "Metrics · 840 ms",

@@ -31,6 +31,7 @@ import { errorMessage } from "./ui/errors";
 import "./dashboards.css";
 import "./dashboardTools.css";
 import { Select } from "../../components/Select";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 
 /** Interval choices in seconds; a wall screen rarely needs less than half a minute. */
 const INTERVALS = [10, 30, 60, 120, 300, 600, 1800, 3600];
@@ -134,29 +135,30 @@ function PlaylistList({ orgId }: { orgId: string }) {
                 <Link
                   to="/dashboards/playlists/$playlistId/play"
                   params={{ playlistId: playlist.id }}
-                  className={buttonClass({ variant: "primary", size: "small" })}
+                  className={buttonClass({ size: "small" })}
                   aria-label={t("playlists.playNamed", { name: playlist.name })}
                 >
                   {t("playlists.play")}
                 </Link>
                 {canWrite ? (
-                  <>
-                    <Button
-                      size="small"
-                      onClick={() => setEditing(playlist)}
-                      aria-label={t("playlists.editNamed", { name: playlist.name })}
-                    >
-                      {t("playlists.edit")}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="small"
-                      onClick={() => setDeleting(playlist)}
-                      aria-label={t("playlists.deleteNamed", { name: playlist.name })}
-                    >
-                      {t("playlists.delete")}
-                    </Button>
-                  </>
+                  <ToolbarMenu
+                    label={t("dashboards.panel.actionsFor", { title: playlist.name })}
+                    icon="more"
+                    entries={[
+                      {
+                        key: "edit",
+                        label: t("playlists.edit"),
+                        onSelect: () => setEditing(playlist),
+                      },
+                      { kind: "separator", key: "end" },
+                      {
+                        key: "delete",
+                        label: t("playlists.delete"),
+                        danger: true,
+                        onSelect: () => setDeleting(playlist),
+                      },
+                    ]}
+                  />
                 ) : null}
               </div>
             </li>

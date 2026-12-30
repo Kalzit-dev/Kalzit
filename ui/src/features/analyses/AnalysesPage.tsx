@@ -226,6 +226,9 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
     !awaitsFirstAnswer(folders) &&
     !awaitsFirstAnswer(sources);
 
+  // Without a folder the tree would be one bar saying "All analyses": the list takes the room.
+  const flat = folders.data?.length === 0 && search.folder === undefined;
+
   return (
     <div className="analyses-layout">
       <PageActions>
@@ -245,26 +248,32 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
       </PageActions>
       {placed ? null : <p className="loading">{t("common.loading")}</p>}
       <Held until={placed}>
-        <div className="browser analyses-browser">
-          <aside className="browser__side">
-            {folders.isError ? (
-              <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
-            ) : (
-              <FolderTree
-                folders={allFolders}
-                selected={search.folder}
-                onSelect={select}
-                storageKey={`kalzit.analysisTree.${me.id}`}
-                activeTeam={teams.scope}
-                allLabel={t("analyses.list.all")}
-                counts={
-                  counts.data === undefined
-                    ? undefined
-                    : { all: counts.data.total, folders: counts.data.folders }
-                }
-              />
-            )}
-          </aside>
+        <div
+          className={
+            flat ? "browser analyses-browser analyses-browser--flat" : "browser analyses-browser"
+          }
+        >
+          {flat ? null : (
+            <aside className="browser__side">
+              {folders.isError ? (
+                <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
+              ) : (
+                <FolderTree
+                  folders={allFolders}
+                  selected={search.folder}
+                  onSelect={select}
+                  storageKey={`kalzit.analysisTree.${me.id}`}
+                  activeTeam={teams.scope}
+                  allLabel={t("analyses.list.all")}
+                  counts={
+                    counts.data === undefined
+                      ? undefined
+                      : { all: counts.data.total, folders: counts.data.folders }
+                  }
+                />
+              )}
+            </aside>
+          )}
           <section className="browser__main" aria-labelledby={`${searchId}-title`}>
             {/* All analyses: the page's title already says it, so only screen readers get it. A
                 folder's row is there before its name is, so nothing moves when it arrives. */}

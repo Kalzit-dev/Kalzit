@@ -161,6 +161,10 @@
     }
   }
 
+  .browser.analyses-browser--flat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .analysis-row__title {
     display: grid;
     gap: var(--space-half);
