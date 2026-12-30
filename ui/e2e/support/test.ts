@@ -654,7 +654,11 @@ interface WorkerFixtures {
    */
   guardServer: boolean;
   world: World;
-  /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
+  /**
+   * Every context gets the quiet authenticator and lets its route handlers finish before it closes
+   * (`settleBeforeClose`): the test's own, which Playwright opens with `browser.newContext()` too,
+   * and those a test opens itself.
+   */
   quietBrowser: undefined;
 }
 
@@ -692,6 +696,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (...args: Parameters<typeof browser.newContext>) => {
         const context = await newContext(...args);
+        settleBeforeClose(context);
         await quietWebAuthn(context);
         return context;
       };
@@ -709,7 +714,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await quietPage(page);
     }
     await use(page);
-    await settleRoutes(page, () => page.isClosed());
+    await settleContext(page.context());
   },
   world: [
     // On the guard server the world is the seed's: one made per worker would add a dashboard
@@ -785,12 +790,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   ],
   pageAs: async ({ browser, consoleGuard, glitches }, use) => {
     const contexts: BrowserContext[] = [];
-    const closed = new Set<BrowserContext>();
     const guard = new Guard(consoleGuard.allowed);
     await use(async (email, password, options = {}) => {
       const context = await browser.newContext({ baseURL: baseUrl(), locale: "en-US", ...options });
       contexts.push(context);
-      context.once("close", () => closed.add(context));
       await guard.watch(context);
       await glitches.watch(context);
       const page = await context.newPage();
@@ -800,10 +803,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     // Checked while the pages are open, so pending style checks can still look at them.
     try {
       for (const context of contexts) {
-        for (const page of context.pages()) {
-          await settleRoutes(page, () => page.isClosed() || closed.has(context));
-        }
-        await settleRoutes(context, () => closed.has(context));
+        await settleContext(context);
       }
       await guard.finish();
     } finally {
@@ -838,6 +838,37 @@ async function settleRoutes(
       throw error;
     }
   }
+}
+
+/** The contexts that have closed, whoever closed them. */
+const closedContexts = new WeakSet<BrowserContext>();
+
+/**
+ * Lets every handler of a context and its pages finish. The context comes first: a page's handler
+ * may hand its request on to the context's (route.fallback), and Playwright answers a request
+ * itself once the routes of the page it came through are gone, so the context's handler would fail
+ * with "Route is already handled". Handed on after the context's routes are gone, it simply goes
+ * to the server.
+ */
+async function settleContext(context: BrowserContext): Promise<void> {
+  const closed = () => closedContexts.has(context);
+  await settleRoutes(context, closed);
+  for (const page of context.pages()) {
+    await settleRoutes(page, () => page.isClosed() || closed());
+  }
+}
+
+/**
+ * Makes a context settle whenever it closes, whoever closes it: closing throws away the answers a
+ * handler has fetched and not read yet, those of the guard clock (support/guard-clock.ts) too.
+ */
+function settleBeforeClose(context: BrowserContext): void {
+  context.once("close", () => closedContexts.add(context));
+  const close = context.close.bind(context);
+  context.close = async (options) => {
+    await settleContext(context);
+    await close(options);
+  };
 }
 
 /**
