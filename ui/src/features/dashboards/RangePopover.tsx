@@ -3,6 +3,7 @@
 // picker shows (TimeRangePicker.tsx), so a page with a picker does not wait for it.
 import { type RefObject, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
+import { Calendar, type Day, dayText } from "../../components/Calendar";
 import { Field, FieldHint, Input } from "../../components/Field";
 import { Form } from "../../components/Form";
 import { IconButton } from "../../components/IconButton";
