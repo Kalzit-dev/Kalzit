@@ -421,7 +421,10 @@ describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", 
     const name = "Network and HTTPS";
     for (const back of [
       () => user.click(screen.getByRole("link", { name: "Back to Server" })),
-      () => act(() => app.router.history.back()),
+      // Not returned: outside its own call React's `act` has no test environment to wait in.
+      () => {
+        act(() => app.router.history.back());
+      },
     ]) {
       await user.click(await screen.findByRole("link", { name }));
       await screen.findByRole("heading", { level: 1, name });
