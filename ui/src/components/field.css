@@ -136,10 +136,7 @@
     --input-frame: calc(2 * var(--space-1) + 2 * var(--border-width));
 
     field-sizing: content;
-    min-height: max(
-      var(--control-height),
-      calc(var(--input-rows-min) * 1lh + var(--input-frame))
-    );
+    min-height: max(var(--control-height), calc(var(--input-rows-min) * 1lh + var(--input-frame)));
     max-height: calc(var(--input-rows-max) * 1lh + var(--input-frame));
     resize: none;
   }

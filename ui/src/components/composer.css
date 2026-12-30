@@ -53,12 +53,12 @@
   }
 
   /* Stop is no main action: the text color as a fill, apart from the accent of Send. */
-  .composer .composer__button.is-stop {
+  .composer .composer__row .composer__button.is-stop {
     background: var(--text);
     color: var(--bg);
   }
 
-  .composer .composer__button.is-stop:hover {
+  .composer .composer__row .composer__button.is-stop:hover {
     background: var(--text-muted);
   }
 
