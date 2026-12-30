@@ -87,6 +87,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/iconButton.css",
   "components/listToolbar.css",
   "components/menuSheet.css",
+  "components/numberStepper.css",
   "components/pagination.css",
   "components/queryPreview.css",
   "components/toast.css",
@@ -152,6 +153,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Textarea: ["input"],
   ToolbarMenu: ["button", "icon-button", "toolbar-menu__button"],
   ValueButton: ["value-button"],
+  Slider: ["slider"],
 };
 
 /** The kit's components (components/*.tsx) that take a `className`, from their parameters. */

@@ -809,33 +809,6 @@
     list-style: none;
   }
 
-  .graph-legend__item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .graph-legend__item:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-legend__item[aria-pressed="false"] {
-    color: var(--text-muted);
-    text-decoration: line-through;
-  }
-
-  .graph-legend__item:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   /* The node's shape in the label's color; currentColor keeps it visible with forced colors. */
   .graph-legend__swatch {
     flex: none;
@@ -1089,11 +1062,6 @@
   .graph__time-range {
     flex: 1;
     min-width: var(--size-card-min);
-    accent-color: var(--text-muted);
-  }
-
-  .graph__time-value {
-    font-variant-numeric: tabular-nums;
   }
 
   /* Below 640 px of panel width the sheet lies over the drawing instead of beside it. */

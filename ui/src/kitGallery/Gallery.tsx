@@ -56,6 +56,7 @@ import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
+import { Legends } from "./GalleryLegends";
 import { Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Values } from "./GalleryValues";
@@ -935,6 +936,7 @@ export function Gallery() {
       <Pickers />
       <Forms />
       <Values />
+      <Legends />
     </main>
   );
 }

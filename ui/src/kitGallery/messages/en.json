@@ -259,5 +259,10 @@
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
   "kitGallery.typesHint": "A node with any of the types is found.",
-  "kitGallery.valuesAndSorting": "Values and sorting"
+  "kitGallery.valuesAndSorting": "Values and sorting",
+  "kitGallery.legendsAndSliders": "Legends, sliders and numbers",
+  "kitGallery.hideOrShow": "Hide or show",
+  "kitGallery.pointInTime": "As of",
+  "kitGallery.less": "One less",
+  "kitGallery.oneMore": "One more"
 }

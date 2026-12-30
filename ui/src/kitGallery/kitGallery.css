@@ -192,4 +192,24 @@
   .kit-gallery__narrow {
     inline-size: var(--size-label);
   }
+
+  /* A legend's mark in a color of the data. */
+  .kit-gallery__mark {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--text-muted);
+  }
+
+  .kit-gallery__mark--1 {
+    background: var(--chart-1);
+  }
+
+  .kit-gallery__mark--2 {
+    background: var(--chart-2);
+  }
+
+  .kit-gallery__mark--3 {
+    background: var(--chart-3);
+  }
 }

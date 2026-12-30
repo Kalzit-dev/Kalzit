@@ -162,37 +162,6 @@
     list-style: none;
   }
 
-  .graph-style-legend__item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-  }
-
-  .graph-style-legend__item--button {
-    cursor: pointer;
-  }
-
-  .graph-style-legend__item--button:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-style-legend__item--button:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .graph-style-legend__swatch {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-half);
-  }
-
   /* The editor: list of rules, the open rule. */
   .graph-style-editor {
     display: flex;
@@ -428,16 +397,6 @@
     width: var(--icon-size);
     height: var(--icon-size);
     color: var(--bg-raised);
-  }
-
-  .graph-style-range {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .graph-style-range input {
-    flex: 1;
   }
 
   .graph-style-values {

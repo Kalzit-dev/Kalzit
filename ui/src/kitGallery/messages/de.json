@@ -259,5 +259,10 @@
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
   "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
-  "kitGallery.valuesAndSorting": "Werte und Sortierung"
+  "kitGallery.valuesAndSorting": "Werte und Sortierung",
+  "kitGallery.legendsAndSliders": "Legenden, Schieberegler und Zahlen",
+  "kitGallery.hideOrShow": "Ein- oder ausblenden",
+  "kitGallery.pointInTime": "Stand",
+  "kitGallery.less": "Eins weniger",
+  "kitGallery.oneMore": "Eins mehr"
 }
