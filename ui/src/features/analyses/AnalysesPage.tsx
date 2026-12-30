@@ -266,8 +266,9 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
             )}
           </aside>
           <section className="browser__main" aria-labelledby={`${searchId}-title`}>
-            {/* All analyses: the page's title already says it, so only screen readers get it. */}
-            {folder === undefined ? (
+            {/* All analyses: the page's title already says it, so only screen readers get it. A
+                folder's row is there before its name is, so nothing moves when it arrives. */}
+            {search.folder === undefined ? (
               <h2 className="visually-hidden" id={`${searchId}-title`}>
                 {where}
               </h2>

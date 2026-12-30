@@ -263,7 +263,7 @@ describe("the list of saved analyses", () => {
     expect(screen.getByRole("region", { name: "All analyses" })).toBeTruthy();
     all.view.unmount();
     renderApp("/explore/saved?folder=f-sales");
-    const folder = await screen.findByRole("heading", { level: 2, name: /Sales/ });
+    const folder = await screen.findByRole("heading", { level: 2, name: "Sales" });
     expect(folder.className).toBe("section-title");
   });
 
