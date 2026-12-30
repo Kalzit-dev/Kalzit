@@ -13,11 +13,6 @@
     block-size: var(--size-target-min);
   }
 
-  /* The upper handle steps back behind the lower one, still in the slider's own layers. */
-  .range-slider__handle--front + .range-slider__handle {
-    z-index: var(--z-below);
-  }
-
   .range-slider__handle {
     position: absolute;
     inset: 0;
@@ -26,6 +21,11 @@
     background: none;
     pointer-events: none;
     appearance: none;
+  }
+
+  /* The upper handle steps back behind the lower one, still in the slider's own layers. */
+  .range-slider__handle--front + .range-slider__handle {
+    z-index: var(--z-below);
   }
 
   .range-slider__handle::-webkit-slider-runnable-track {

@@ -1,5 +1,5 @@
+import { dayText } from "../../../components/Calendar";
 import { wallOf } from "../../../lib/zonedTime";
-import { dayText } from "../../dashboards/Calendar";
 import { startOfDay, startOfNextDay } from "./format";
 
 /** "" for every entry; "own" for the days typed or picked. */

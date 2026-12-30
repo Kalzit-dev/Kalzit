@@ -261,8 +261,8 @@ describe("the dashboards page", () => {
 
     cleanup();
     renderApp("/dashboards");
-    const again = await screen.findByRole("group", { name: "Display" });
-    expect(within(again).getByRole("button", { name: "Cards" }).getAttribute("aria-pressed")).toBe(
+    const again = await screen.findByRole("radiogroup", { name: "Display" });
+    expect(within(again).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     expect(document.querySelector(".page")?.classList.contains("page--full")).toBe(true);
@@ -554,7 +554,7 @@ describe("the dashboards page on a phone", () => {
     await waitFor(() => expect(location().search).toEqual({ tag: "kpi", q: "load" }));
     // Order and display are there too; they are no filters.
     await pickOption(user, within(sheet).getByRole("combobox", { name: "Sort" }), "Name");
-    expect(within(sheet).getByRole("group", { name: "Display" })).toBeTruthy();
+    expect(within(sheet).getByRole("radiogroup", { name: "Display" })).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull();
     await waitFor(() => expect(listedTitles()).toEqual(["Server load"]));

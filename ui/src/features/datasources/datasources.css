@@ -114,15 +114,6 @@
     background: var(--bg-raised);
   }
 
-  /* The headings of the teams and the people read like the card's other headings. */
-  .ds-side .ds-drawer__section {
-    color: var(--text);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-    letter-spacing: normal;
-    text-transform: none;
-  }
-
   .ds-side__title {
     margin: 0;
     font-size: var(--font-size-md);
@@ -220,10 +211,6 @@
     grid-template-columns: minmax(0, var(--size-settings-column));
   }
 
-  .ds-new--chosen > .ds-kinds {
-    display: none;
-  }
-
   .ds-new__form {
     display: grid;
     gap: var(--space-3);
@@ -237,6 +224,10 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
+  }
+
+  .ds-new--chosen > .ds-kinds {
+    display: none;
   }
 
   .ds-kinds__head {
@@ -1190,6 +1181,15 @@
     font-weight: var(--font-weight-medium);
     letter-spacing: var(--letter-spacing-caps);
     text-transform: uppercase;
+  }
+
+  /* The headings of the teams and the people read like the card's other headings. */
+  .ds-side .ds-drawer__section {
+    color: var(--text);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   .ds-access {
