@@ -1,11 +1,6 @@
 ## Fixed
 
-- **Plugins after restoring a backup.** Data source plugins run again after `kalzit backup restore`
-  and after copying the `plugins` folder back by hand. Before, the plugin's program had lost the rights
-  it needs, so the plugin did not start until it was installed again. Plugins that already stopped
-  this way run again with this version.
-
-## Checklist for Windows (manual)
-
-- Restore a backup of a server with a data source plugin, start Kalzit, and open a dashboard that
-  uses it: the panels show data.
+- **Plugins after restoring a backup.** On Linux, data source plugins start again after
+  `kalzit backup restore`. Before, the plugin's program was no longer executable ("Permission
+  denied"). Plugins that stopped this way run again with this version, without a new installation.
+- On Windows, a plugin can read the files of its own package again after `kalzit backup restore`.

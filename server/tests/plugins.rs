@@ -1180,7 +1180,11 @@ async fn a_plugin_runs_again_after_a_backup_is_restored() {
     t.allow_unsigned().await;
     t.ready(&Pkg::default()).await;
     let ds = t.datasource(ID, 10).await;
-    t.doc(&ds, ID, json!({ "do": "documents" })).await;
+    let packages = t.dir.path().join("plugins/packages");
+    let package = std::fs::read_dir(&packages).unwrap().map(|e| e.unwrap().path()).find(|p| p.is_dir()).unwrap();
+    let own_file = json!({ "do": "read", "path": package.join("kalzit-plugin.toml") });
+    let doc = t.doc(&ds, ID, own_file.clone()).await;
+    assert_eq!(doc["ok"], true, "{doc}");
     let path = target.path().to_string_lossy().into_owned();
     for (key, value) in [("backups.allowed_dirs", json!([&path])), ("backups.encrypt", json!(false))] {
         let r = t
@@ -1205,8 +1209,9 @@ async fn a_plugin_runs_again_after_a_backup_is_restored() {
     assert!(restored.database && restored.folders.contains(&"plugins".to_string()), "{restored}");
     let mut t = open_app(dir).await;
     (t.cookie, t.org) = (cookie, org);
-    let doc = t.doc(&ds, ID, json!({ "do": "documents" })).await;
-    assert_eq!(doc["a"], "zwei", "{doc}");
+    // On Unix the program was not executable, on Windows the plugin could not read its package.
+    let doc = t.doc(&ds, ID, own_file).await;
+    assert_eq!(doc["ok"], true, "{doc}");
     t.finish().await;
 }
 
