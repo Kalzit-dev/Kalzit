@@ -65,6 +65,8 @@ only, nothing that takes focus or a click of its own.
 | Need                                                                                | Use                                                                                                                            | Not                                                          |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
 | A labelled field with help and error                                                | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case                                 | a raw `<input>` with a local label                           |
+| A text of any length in a field                                                     | `Textarea` with `autoGrow` (`minRows`, `maxRows`)                                                                              | a fixed height with a grip                                   |
+| Writing a message to send                                                           | `Composer` (`controls`, `note`, `disabledReason`; Send is Stop while `busy`)                                                   | a `Textarea` with a button beside it                         |
 | A link at the end of a field's label ("Forgot password?")                           | `labelEnd` of the `Field`                                                                                                      | a label row in a local class                                 |
 | An input with one small action inside it (show the password, clear)                 | `InputWithButton` (`pressed` for on and off)                                                                                   | a button placed over an `Input` by hand                      |
 | An input that is part of another control in a field (the search of a list)          | `Input` with `standalone` and its own `aria-label`                                                                             | a raw `<input>` to keep out of the field's id                |
@@ -156,6 +158,10 @@ directly except for chart overlays (the time series tooltip).
 
 Each component brings its keyboard handling; a screen adds none of its own.
 
+- **Composer**: Enter sends, Shift+Enter starts a new line, a word an input method is composing
+  gets both keys; Escape in the field stops a running answer (an open layer takes Escape first).
+  Send and Stop are one button, so the focus stays on it; blocked, it says why.
+- **IconButton** with `disabledReason`: stays in the tab order, reads the reason, does nothing.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.

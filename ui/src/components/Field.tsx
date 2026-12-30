@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   createContext,
   type InputHTMLAttributes,
   type ReactNode,
@@ -405,6 +406,14 @@ export interface TextareaProps extends Without<TextareaHTMLAttributes<HTMLTextAr
   mono?: boolean;
   /** As high as its text, broken anywhere: for a link to read and copy, whose end matters too. */
   whole?: boolean;
+  /** Grows with its text from `minRows` to `maxRows` lines, then scrolls; no handle to resize. */
+  autoGrow?: boolean;
+  /** The least height with `autoGrow`, in lines (1). */
+  minRows?: number;
+  /** The greatest height with `autoGrow`, in lines (8). */
+  maxRows?: number;
+  /** Without a frame of its own, inside a box that has one and shows the focus (Composer). */
+  bare?: boolean;
   className?: string | undefined;
   id?: string | undefined;
   ref?: Ref<HTMLTextAreaElement> | undefined;
@@ -414,13 +423,33 @@ export interface TextareaProps extends Without<TextareaHTMLAttributes<HTMLTextAr
 export function Textarea({
   mono = false,
   whole = false,
+  autoGrow = false,
+  minRows = 1,
+  maxRows = 8,
+  bare = false,
   className,
   id,
   ref,
   ...rest
 }: TextareaProps) {
-  const base = `input${mono ? " input--mono" : ""}${whole ? " input--whole" : ""}`;
-  return <textarea ref={ref} {...controlProps(useFieldControl(), rest, base, className, id)} />;
+  const base = [
+    "input",
+    mono ? "input--mono" : null,
+    whole ? "input--whole" : null,
+    autoGrow ? "input--grow" : null,
+    bare ? "input--bare" : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
+  const lines = { "--input-rows-min": minRows, "--input-rows-max": maxRows } as CSSProperties;
+  return (
+    <textarea
+      ref={ref}
+      {...controlProps(useFieldControl(), rest, base, className, id)}
+      // The rows count where the browser cannot size a field by its content.
+      {...(autoGrow ? { rows: minRows, style: { ...lines, ...rest.style } } : {})}
+    />
+  );
 }
 
 export interface NativeSelectProps extends Without<SelectHTMLAttributes<HTMLSelectElement>> {

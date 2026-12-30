@@ -162,6 +162,50 @@
   }
 
   /*
+   * A text area that grows with its text between two numbers of lines (Field.tsx sets them) and
+   * scrolls above. Where the browser cannot size it by its content it shows three lines and gets
+   * the handle back.
+   */
+  .input--grow {
+    --input-rows-low: var(--input-rows-min);
+    --input-frame: calc(2 * var(--space-1) + 2 * var(--border-width));
+
+    field-sizing: content;
+    min-height: max(var(--control-height), calc(var(--input-rows-low) * 1lh + var(--input-frame)));
+    max-height: calc(var(--input-rows-max) * 1lh + var(--input-frame));
+    resize: none;
+  }
+
+  @supports not (field-sizing: content) {
+    .input--grow {
+      --input-rows-low: max(3, var(--input-rows-min));
+
+      resize: vertical;
+    }
+  }
+
+  /* Inside a box with the frame: the box shows the focus (`:has(:focus-visible)`), once. */
+  .input--bare,
+  .input--bare:hover:not(:disabled, [readonly]) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .input--bare.input--grow {
+    --input-frame: 0rem;
+
+    min-height: calc(var(--input-rows-low) * 1lh + var(--input-frame));
+  }
+
+  .input--bare:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
+  /*
    * A native select: as wide as its longest option, but never wider than its container, so a
    * long data source or dashboard name cannot push the page or a dialog past a phone's width. A
    * percentage maximum also lets the select shrink inside grid and flex layouts.

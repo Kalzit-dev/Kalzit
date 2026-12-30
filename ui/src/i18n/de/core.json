@@ -2,6 +2,8 @@
   "app.name": "Kalzit",
   "common.cell.binary": "(binär, {bytes} B)",
   "common.cell.unread": "(nicht gelesen: {type})",
+  "common.composer.empty": "Schreib zuerst etwas.",
+  "common.composer.busy": "Warte, bis das fertig ist.",
   "common.orgUnavailable.title": "Die Organisation antwortet gerade nicht",
   "common.orgUnavailable.text": "Kalzit konnte deine Rechte in {org} nicht laden. Versuche es gleich noch einmal.",
   "common.setting.saving": "Wird gespeichert…",

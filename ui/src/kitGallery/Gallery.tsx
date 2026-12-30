@@ -56,6 +56,7 @@ import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
+import { Writings } from "./GalleryComposer";
 import { Forms } from "./GalleryForms";
 import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
@@ -931,6 +932,7 @@ export function Gallery() {
       <Buttons />
       <IconButtons />
       <Fields />
+      <Writings />
       <Choices />
       <Menus />
       <Navigation />

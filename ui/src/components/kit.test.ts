@@ -32,6 +32,7 @@ const KIT_SHEETS = [
   "components/contextMenu.css",
   "components/list.css",
   "components/card.css",
+  "components/composer.css",
   "components/badge.css",
   "components/notice.css",
   "components/dialog.css",

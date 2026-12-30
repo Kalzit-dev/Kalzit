@@ -81,6 +81,7 @@ export function layerOfSheet(file: string): string {
 /** The kit's building blocks made of other building blocks; the rest of components/ are parts. */
 export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/combobox.css",
+  "components/composer.css",
   "components/contextMenu.css",
   "components/dialog.css",
   "components/drawer.css",
