@@ -56,12 +56,7 @@ export function ChoiceCards() {
       </Case>
       <Case name="PictureTile: with and without a second line">
         <div className="kit-gallery__fill">
-          <RadioGroup
-            columns={3}
-            label={g("kitGallery.name")}
-            value={look}
-            onChange={setLook}
-          >
+          <RadioGroup columns={3} label={g("kitGallery.name")} value={look} onChange={setLook}>
             <PictureTile
               value="north"
               label={g("kitGallery.north")}
