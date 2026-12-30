@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /** A system color keyword (`CanvasText`, `LinkText`, ...) as the browser resolves it now. */
 export function systemColor(page: Page, keyword: string): Promise<string> {
@@ -11,4 +11,50 @@ export function systemColor(page: Page, keyword: string): Promise<string> {
     probe.remove();
     return color;
   }, keyword);
+}
+
+/**
+ * How much of the picture behind and between an element's words is drawn in a system color, 0 to
+ * 1. What the browser puts between a fill and its text in forced colors stands in no computed
+ * style, only in the picture.
+ */
+export async function shareBehindText(element: Locator, keyword: string): Promise<number> {
+  const page = element.page();
+  const color = await systemColor(page, keyword);
+  await element.scrollIntoViewIfNeeded();
+  const clip = await element.evaluate((node) => {
+    const words = document.createRange();
+    words.selectNodeContents(node);
+    const { x, y, width, height } = words.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  const picture = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(
+    async ({ picture, color }) => {
+      const bytes = Uint8Array.from(atob(picture), (char) => char.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (context === null) {
+        return 0;
+      }
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let hits = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const near =
+          Math.abs((data[i] ?? 0) - r) < 24 &&
+          Math.abs((data[i + 1] ?? 0) - g) < 24 &&
+          Math.abs((data[i + 2] ?? 0) - b) < 24;
+        if (near) hits += 1;
+      }
+      return hits / (data.length / 4);
+    },
+    { picture, color },
+  );
 }

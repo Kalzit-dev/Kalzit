@@ -54,13 +54,6 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (forced-colors: active) {
-    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
-      background: Highlight;
-      color: HighlightText;
-    }
-  }
-
   /*
    * Phones (phone audit D1): the tabs stay on one line and never scroll sideways. Where they do
    * not fit, Tabs.tsx marks the row `data-collapsed` and puts one select after it: the row then
@@ -124,5 +117,34 @@
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     font-weight: var(--font-weight-regular);
+  }
+
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it.
+   */
+  @media (forced-colors: active) {
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
+      --focus-ring: CanvasText;
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .tabs__tab[aria-selected="true"]:disabled {
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) > .tabs__count {
+      color: inherit;
+    }
+  }
+
+  /* There the ring is drawn inside the tab, so on its fill. */
+  @media (width < 48rem) and (forced-colors: active) {
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
+      --focus-ring: HighlightText;
+    }
   }
 }

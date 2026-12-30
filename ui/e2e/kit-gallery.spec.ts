@@ -1,6 +1,7 @@
 import type { Browser } from "@playwright/test";
 import { baseUrl } from "./support/api";
 import { seriousViolations } from "./support/axe";
+import { shareBehindText } from "./support/colors";
 import { expect, test } from "./support/test";
 import { GALLERY_PATH, STEPS } from "./visual/kitGallery";
 
@@ -62,5 +63,39 @@ for (const variant of VARIANTS) {
         await context.close();
       });
     }
+  });
+}
+
+/**
+ * Forced colors (Windows high contrast): the browser puts a box in the color of the page behind
+ * the text of a control, unless the control opts out. On the selection's fill that box hid the
+ * text: nothing of the fill is left there. Without the box it is everything but the letters.
+ */
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`forced colors, ${colorScheme}: a chosen tab or part is readable`, async ({ browser }) => {
+    const context = await browser.newContext({
+      baseURL: baseUrl(),
+      locale: "en-US",
+      colorScheme,
+      forcedColors: "active",
+      reducedMotion: "reduce",
+      viewport: { width: 1280, height: 800 },
+    });
+    const page = await context.newPage();
+    await page.goto(GALLERY_PATH);
+    await expect(page.getByRole("heading", { name: "Kit gallery", level: 1 })).toBeVisible();
+    const chosen = {
+      tab: page.locator('.tabs__tab[aria-selected="true"]:enabled'),
+      part: page.locator('.segmented-control__option[aria-checked="true"]:enabled'),
+    };
+    for (const [name, all] of Object.entries(chosen)) {
+      const count = await all.count();
+      expect(count, name).toBeGreaterThan(0);
+      for (let i = 0; i < count; i += 1) {
+        const label = `${name} "${await all.nth(i).innerText()}"`;
+        expect(await shareBehindText(all.nth(i), "Highlight"), label).toBeGreaterThan(0.5);
+      }
+    }
+    await context.close();
   });
 }
