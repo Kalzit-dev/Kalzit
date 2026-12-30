@@ -506,17 +506,30 @@ event: text
 data: {"text":"Süd liegt vorn "}
 
 event: done
-data: {"usage":{"inputTokens":5120,"outputTokens":410},"outcome":"ok","toolCalls":1}
+data: {"usage":{"inputTokens":5120,"outputTokens":410},"outcome":"ok","toolCalls":1,"followUps":["Und je Monat?"]}
 ```
 
 - `tool` comes when a call starts, `toolResult` when it ended, with its record (below). Every
   call is shown; none runs unseen.
 - `text` carries the next part of the answer's words.
 - `done` ends every answer: `usage` is the tokens of all its rounds, `outcome` is `ok`, `stopped`
-  (the request was closed), `failed` (with `error`) or `toolLimit`. An `error` event comes before
+  (the request was closed), `failed` (with `error`) or `toolLimit`, and `followUps` the questions
+  to go on with (below), absent without any. An `error` event comes before
   `done` when a round failed or was refused (a limit reached between rounds).
 - Closing the request stops the answer: the running round is cancelled (counted and audited as
   `cancelled`), a running tool call is dropped, and what was reached is stored as `stopped`.
+
+`followUps` holds at most three questions the person could ask next, each one line of plain text
+with at most 120 characters. The model writes them in the same answer, in a block at the end that
+the server takes out of the text, so they cost no call of their own (their tokens count with the
+answer's) and work with every provider. A question that is longer or has control characters is
+left out, not cut, and so is one with characters nobody sees; a block that did not arrive whole
+offers none (words of the answer after a wrongly closed one are shown), and neither does an answer
+that was stopped, failed or reached the tool limit. They are only offered: nothing runs or is sent until
+the person asks one. They are stored with the answer and never sent to a provider; while the
+answer is withheld they are left out like its text. A question whose text is one of them was taken
+over from the answer and goes with it: while the answer is withheld the question has an empty
+`text` and `"withheld": true`, and the provider gets a note in its place.
 
 ### Tools
 
@@ -577,8 +590,8 @@ stored values (`excludedValues` counts them), a lower `ai.max_rows_to_model` cut
 still read and the dashboards they may still read.
 
 When one record of an answer is withheld or shows less than the model saw, the model's own words
-may quote what is gone: the answer then says `"withheld": true`, and its rounds' `text`, the
-`arguments` of its calls, the queries the model wrote (`query` of `run_query` records and their
+may quote what is gone: the answer then says `"withheld": true`, and its `followUps`, its rounds'
+`text`, the `arguments` of its calls, the queries the model wrote (`query` of `run_query` records and their
 results; a panel's stored queries stay) and its proposals (withheld as a whole) are left out, both
 from what the chat shows and from what is sent to the provider again. Every later answer of the
 chat is treated the same way, since the model had the withheld data in front of it when it wrote
@@ -608,7 +621,8 @@ longer than the chat's.
   "content": { "rounds": [{ "text": "", "calls": [{ "id": "call_1", "name": "run_query", "arguments": {},
                                                     "record": {} }] },
                           { "text": "Süd liegt vorn ...", "calls": [] }],
-               "usage": { "inputTokens": 5120, "outputTokens": 410 }, "provider": {}, "outcome": "ok" } }
+               "usage": { "inputTokens": 5120, "outputTokens": 410 }, "provider": {}, "outcome": "ok",
+               "followUps": ["Und je Monat?"] } }
 ```
 
 A call without `record` was stopped before it finished. An answer the person rated carries

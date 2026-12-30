@@ -47,6 +47,12 @@ const NEW: &[New] = &[
     New { form: "datasources/zabbix/trends.rs Values", since: "0.9.0", before: "only in `ZabbixQuery.values`" },
     New { form: "datasources/zabbix/trends.rs TrendValue", since: "0.9.0", before: "only in `ZabbixQuery.trend`" },
     New { form: "reports/model.rs Recipient.key", since: "0.9.0", before: "only in requests, never stored" },
+    New {
+        form: "ai/chats.rs Turn.follow_ups",
+        since: "0.9.1",
+        before: "shows the answer without them: the form is not strict, and a stored answer is never written again",
+    },
+    New { form: "ai/chats.rs Question.withheld", since: "0.9.1", before: "only in answers, never stored" },
     New { form: "reports/model.rs RunError.params", since: "0.9.0", before: "leaves it out: the form is not strict" },
 ];
 

@@ -64,6 +64,10 @@ pub struct Question {
     /// Kalzit's own then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result_id: Option<String>,
+    /// Set when the question is read and its text came from an answer withheld now (`Offered`);
+    /// the text is empty then. Never stored.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub withheld: bool,
 }
 
 /// A dashboard given as context: its id and title, and its panels as the model got them.
@@ -102,6 +106,10 @@ pub struct Turn {
     pub outcome: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorBody>,
+    /// Questions the model offers to go on with (`ai::follow_ups`): shown, never run, and never
+    /// part of a conversation sent to a provider.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub follow_ups: Vec<String>,
     /// Set when the answer is read or continued and one of its tool results shows less than when
     /// the model saw it (withheld, or rules tightened since): the model's words and the arguments
     /// of its calls may quote that data, so they are neither shown nor sent again. Never stored.
@@ -373,6 +381,7 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
     let mut visibility = Visibility::default();
     let mut out = Vec::new();
     let mut tainted = false;
+    let mut offered = Offered::default();
     let ratings: std::collections::HashMap<i64, bool> = sqlx::query_as::<_, (i64, i64)>(
         "SELECT seq, helpful FROM ai_chat_feedback WHERE chat_id = $1 AND user_id = $2",
     )
@@ -388,7 +397,11 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
         let content = if role == "assistant" {
             match serde_json::from_value::<Turn>(content.clone()) {
                 Ok(turn) => {
+                    let questions = turn.follow_ups.clone();
                     let (turn, taints) = checked_turn(state, ctx, &mut visibility, turn, tainted).await;
+                    if turn.withheld {
+                        offered.withhold(&questions);
+                    }
                     tainted |= taints;
                     serde_json::to_value(turn).unwrap_or(Value::Null)
                 }
@@ -396,6 +409,11 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
                 // answers after it are treated as if it were withheld.
                 Err(_) => {
                     tainted = true;
+                    let mut content = content;
+                    offered.withhold(&stored_follow_ups(&content));
+                    if let Some(content) = content.as_object_mut() {
+                        content.remove("followUps");
+                    }
                     content
                 }
             }
@@ -408,6 +426,10 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
                     {
                         question.dashboard = None;
                     }
+                    if offered.holds(&question.text) {
+                        question.text.clear();
+                        question.withheld = true;
+                    }
                     serde_json::to_value(question).unwrap_or(Value::Null)
                 }
                 Err(_) => content,
@@ -417,6 +439,36 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
     }
     Ok(out)
 }
+
+/// The follow-up questions of the withheld answers so far. A question of the person with the same
+/// text was taken over from one: those are the model's words and may quote what is gone, so they
+/// are left out like the answer, also where they are sent to the provider.
+#[derive(Default)]
+struct Offered(BTreeSet<String>);
+
+impl Offered {
+    fn withhold(&mut self, questions: &[String]) {
+        self.0.extend(questions.iter().map(|q| Self::plain(q)));
+    }
+
+    fn holds(&self, question: &str) -> bool {
+        !self.0.is_empty() && self.0.contains(&Self::plain(question))
+    }
+
+    fn plain(text: &str) -> String {
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+}
+
+/// The follow-up questions of a stored answer that cannot be read as a whole.
+fn stored_follow_ups(content: &Value) -> Vec<String> {
+    let questions = content.get("followUps").and_then(Value::as_array).into_iter().flatten();
+    questions.filter_map(|q| q.as_str().map(String::from)).collect()
+}
+
+/// What the provider gets in place of a question left out (`Offered`).
+const WITHHELD_QUESTION: &str = "[This question came from an answer that is withheld now, so its text is left out. If nothing \
+     else was asked since, ask the person to put it in their own words.]";
 
 /// An answer as the person may see it now: each record checked again (`Visibility::check`), and
 /// the model's words withheld where a record shows less than the model saw, or where an earlier
@@ -455,11 +507,13 @@ async fn checked_turn(
     (turn, taints)
 }
 
-/// Takes out of an answer what the model wrote: its text, the arguments of its calls, the
-/// queries it wrote (a panel's stored queries stay) and its proposals; and the queries the person
-/// made from them. What is left are the records, each as `Visibility::check` left it.
+/// Takes out of an answer what the model wrote: its text, its follow-up questions, the arguments
+/// of its calls, the queries it wrote (a panel's stored queries stay) and its proposals; and the
+/// queries the person made from them. What is left are the records, each as `Visibility::check`
+/// left it.
 fn withhold_words(turn: &mut Turn) {
     turn.withheld = true;
+    turn.follow_ups.clear();
     for round in &mut turn.rounds {
         round.text.clear();
         for call in &mut round.calls {
@@ -485,9 +539,10 @@ fn withhold_words(turn: &mut Turn) {
 /// The conversation the provider gets: the newest `MAX_PAST_QUESTIONS` questions with their
 /// answers, each answer as its rounds of text and tool calls followed by their results, with
 /// results the person may no longer see withheld, and with them the model's words around them
-/// (`checked_turn`): withheld text is never sent again. A query the person changed follows its
-/// answer as a call of its own with its result, the newest one for each query. Messages of the
-/// same role in a row are joined, as the Messages API wants them alternating.
+/// (`checked_turn`): withheld text is never sent again, nor a question taken over from it. A query
+/// the person changed follows its answer as a call of its own with its result, the newest one for
+/// each query. Messages of the same role in a row are joined, as the Messages API wants them
+/// alternating.
 pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiResult<Vec<Message>> {
     let stored = messages(state, chat_id).await?;
     let first_kept = stored
@@ -518,18 +573,32 @@ pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiR
     // Answers before the newest twelve questions are not sent, but one of them withheld still
     // withholds the words of every answer after it.
     let mut tainted = false;
+    let mut offered = Offered::default();
     for (_, role, _, content) in &stored[..first_kept] {
-        if role == "assistant" && !tainted {
-            tainted = match serde_json::from_value::<Turn>(content.clone()) {
-                Ok(turn) => checked_turn(state, ctx, &mut visibility, turn, false).await.1,
-                Err(_) => true,
+        if role != "assistant" {
+            continue;
+        }
+        let mut withheld = tainted;
+        if !tainted {
+            (withheld, tainted) = match serde_json::from_value::<Turn>(content.clone()) {
+                Ok(turn) => {
+                    let (turn, taints) = checked_turn(state, ctx, &mut visibility, turn, false).await;
+                    (turn.withheld, taints)
+                }
+                Err(_) => (true, true),
             };
+        }
+        if withheld {
+            offered.withhold(&stored_follow_ups(content));
         }
     }
     for (_, role, _, content) in stored.into_iter().skip(first_kept) {
         match role.as_str() {
             "user" => {
-                let question: Question = serde_json::from_value(content).unwrap_or_default();
+                let mut question: Question = serde_json::from_value(content).unwrap_or_default();
+                if offered.holds(&question.text) {
+                    question.text = WITHHELD_QUESTION.into();
+                }
                 // A dashboard the person may no longer read is left out of the question.
                 let text = match &question.dashboard {
                     Some(d) if visibility.dashboard_readable(state, ctx, &d.id).await => d.message(&question.text),
@@ -538,11 +607,16 @@ pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiR
                 push(Message::user(text), &mut out);
             }
             "assistant" => {
+                let questions = stored_follow_ups(&content);
                 let Ok(turn) = serde_json::from_value::<Turn>(content) else {
+                    offered.withhold(&questions);
                     tainted = true;
                     continue;
                 };
                 let (turn, taints) = checked_turn(state, ctx, &mut visibility, turn, tainted).await;
+                if turn.withheld {
+                    offered.withhold(&questions);
+                }
                 tainted |= taints;
                 let mut changed: Vec<Changed> = Vec::new();
                 for round in turn.rounds {
@@ -927,10 +1001,11 @@ mod tests {
                 ],
             }],
             outcome: "ok".into(),
+            follow_ups: vec!["Schreibt ana@x.de noch andere an?".into()],
             ..Default::default()
         };
         withhold_words(&mut turn);
-        assert!(turn.withheld);
+        assert!(turn.withheld && turn.follow_ups.is_empty());
         let text = serde_json::to_string(&turn).unwrap();
         assert!(!text.contains("ana@x.de"), "{text}");
         let calls = &turn.rounds[0].calls;
@@ -957,10 +1032,12 @@ mod tests {
             provider: None,
             outcome: "ok".into(),
             error: None,
+            follow_ups: vec!["Und je Monat?".into()],
             withheld: false,
             text_of_first_query: false,
         };
         let value = serde_json::to_value(&turn).unwrap();
+        assert_eq!(value["followUps"], serde_json::json!(["Und je Monat?"]));
         assert!(value.get("withheld").is_none(), "only set when read");
         assert_eq!(value["usage"]["inputTokens"], 3);
         assert_eq!(serde_json::from_value::<Turn>(value).unwrap(), turn);

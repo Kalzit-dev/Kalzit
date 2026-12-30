@@ -1381,9 +1381,12 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   redacted again with the rules as they are now (`redact::restrict_stored`). Where a result shows
   less than the model saw, the answer's text, call arguments, model-written queries and proposals
   are withheld too (`chats::checked_turn`), so they are neither shown nor sent again; the stored
-  chat itself never changes. A chat answers one question at a
-  time. A question may name a dashboard as context (`dashboards:read`); its title and panels go
-  to the model fenced. `run_panel` runs the panel's enabled steps on the server, as summaries do.
+  chat itself never changes. The model offers up to three questions to go on with in a block at the
+  end of its answer; `ai::follow_ups` takes it out of the stream, and they are shown, withheld with
+  the answer and never run or sent to a provider. A question taken over from them is withheld with
+  that answer (`chats::Offered`). A chat answers one question at a time. A question may name a
+  dashboard as context (`dashboards:read`); its title and panels go to the model fenced.
+  `run_panel` runs the panel's enabled steps on the server, as summaries do.
 - **A changed query** (docs/api/ai.md, "A changed query"). The person may change a query of an
   answer and run it. No model is asked, but the stored result goes to the model with the next
   question, so `tools::run_changed` shares every check, the run and the redaction with the tool
