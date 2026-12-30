@@ -71,7 +71,11 @@ export function PanelPicker({
   const { dashboards, dashboardsFailure, dashboardFailure } = source;
   return (
     <>
-      <Field id={`${id}-dashboardId`} label={t("dashboards.picker.dashboard")} error={dashboardError}>
+      <Field
+        id={`${id}-dashboardId`}
+        label={t("dashboards.picker.dashboard")}
+        error={dashboardError}
+      >
         <Select value={dashboardId} onChange={onDashboard}>
           <option value="" hidden>
             {t("dashboards.picker.choose")}

@@ -332,7 +332,9 @@ function ReportEditor({
       id={ids}
       source={source}
       dashboardId={draft.dashboardId}
-      onDashboard={(id) => update({ dashboardId: id, panelIds: [], allPanels: true, variables: {} })}
+      onDashboard={(id) =>
+        update({ dashboardId: id, panelIds: [], allPanels: true, variables: {} })
+      }
       storedTitle={stored?.dashboardTitle}
       pick={{
         kind: "several",
