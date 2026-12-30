@@ -5,7 +5,7 @@
  */
 export type TagInputDraft = string | readonly string[];
 
-/** Between the values of a list in the input. It is part of no value, also where one has a comma. */
+/** Between the values of a list in the input. No value has it, even one with a comma. */
 const JOINT = ", ";
 
 /** The values of a draft; an empty input has none. */

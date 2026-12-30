@@ -54,8 +54,8 @@ export interface TagInputProps {
   separators?: readonly ("," | ";")[] | undefined;
   /**
    * Waits for the running save: nothing is added or removed meanwhile, and what is typed stays in
-   * the input. A list pasted meanwhile is added when the save ends, unless `value` was changed since
-   * (typed on, or set by the place after a failure). The reason is the remove buttons' tooltip.
+   * the input. A list pasted meanwhile is added when the save ends, unless `value` was changed
+   * since (typed on, or set by the place after a failure). The reason is the remove buttons' tooltip.
    */
   busy?: string | undefined;
   /** Shows the tags only; `empty` stands there when there are none. */
