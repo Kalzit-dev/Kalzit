@@ -164,9 +164,7 @@ test.describe("graph filter bar", () => {
           (response.request().postData() ?? "").includes('"hide"'),
         { timeout: STEP_MS },
       );
-      await filters
-        .getByRole("radio", { name: t("graphCanvas.filter.hide"), exact: true })
-        .click();
+      await filters.getByRole("radio", { name: t("graphCanvas.filter.hide"), exact: true }).click();
       await expect(filters).toContainText(
         t("graphCanvas.filter.countHidden", { nodes: 11, totalNodes: NODES, hidden: 6 }),
       );
