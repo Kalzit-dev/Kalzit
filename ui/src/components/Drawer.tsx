@@ -20,6 +20,11 @@ export interface DrawerProps {
    * for a result on a phone that belongs under the form it came from (board Redesign089, D17).
    */
   edge?: "end" | "bottom";
+  /**
+   * From the bottom: at most 60 % of the window, so what it belongs to stays in sight above it (a
+   * span's detail under its bar).
+   */
+  low?: boolean;
   children: ReactNode;
 }
 
@@ -36,6 +41,7 @@ export function Drawer({
   open = true,
   className,
   edge = "end",
+  low = false,
   children,
 }: DrawerProps) {
   const { t } = useI18n();
@@ -100,7 +106,12 @@ export function Drawer({
       <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
       <div
         ref={ref}
-        className={["drawer", edge === "bottom" ? "drawer--bottom" : null, className ?? null]
+        className={[
+          "drawer",
+          edge === "bottom" ? "drawer--bottom" : null,
+          edge === "bottom" && low ? "drawer--low" : null,
+          className ?? null,
+        ]
           .filter((part) => part !== null)
           .join(" ")}
         role="dialog"

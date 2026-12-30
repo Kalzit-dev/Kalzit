@@ -41,6 +41,10 @@
     border-start-end-radius: var(--radius-lg);
   }
 
+  .drawer--bottom.drawer--low {
+    max-height: 60dvh;
+  }
+
   .drawer__header {
     display: flex;
     align-items: center;

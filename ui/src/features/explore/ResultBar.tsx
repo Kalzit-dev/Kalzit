@@ -98,7 +98,7 @@ export function ResultBar<K extends string>({
         )}
         {size === null ? null : (
           <ToolbarItem key="size" fold={FOOT_FROM}>
-            <Hint className="result-bar__size">{size}</Hint>
+            <Size text={size} />
           </ToolbarItem>
         )}
         {live === null ? null : (
@@ -178,6 +178,15 @@ export function ResultBar<K extends string>({
   );
 }
 
+/** A quiet line whose figures keep their width as they change. */
+function Size({ text }: { text: string }) {
+  return (
+    <Hint>
+      <span className="result-bar__size">{text}</span>
+    </Hint>
+  );
+}
+
 /** Size, time and live state below the result, where the row above has no room for them. */
 export function ResultFoot({ size, live }: { size: string | null; live: string | null }) {
   if (size === null && live === null) {
@@ -185,7 +194,7 @@ export function ResultFoot({ size, live }: { size: string | null; live: string |
   }
   return (
     <div className="result-foot">
-      {size === null ? null : <Hint className="result-bar__size">{size}</Hint>}
+      {size === null ? null : <Size text={size} />}
       {size === null || live === null ? null : <span aria-hidden="true">·</span>}
       {live === null ? null : <LiveNote>{live}</LiveNote>}
     </div>

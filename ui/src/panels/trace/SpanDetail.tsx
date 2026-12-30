@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
@@ -35,6 +35,7 @@ export function SpanDetail({
   trace,
   overlay = false,
   split = false,
+  takesFocus = false,
   id: ownId,
   actions,
   onClose,
@@ -45,6 +46,8 @@ export function SpanDetail({
   overlay?: boolean | undefined;
   /** A part of the trace with a line to drag before it (SpanSplit.tsx); never over the bars. */
   split?: boolean | undefined;
+  /** Its heading takes the focus as it opens (opened with the keyboard). */
+  takesFocus?: boolean | undefined;
   id?: string | undefined;
   actions: SpanActions;
   onClose: () => void;
@@ -82,6 +85,13 @@ export function SpanDetail({
       behind.removeAttribute("inert");
     };
   }, [split]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const onOpened = useEffectEvent(() => {
+    if (takesFocus) {
+      heading.current?.focus();
+    }
+  });
+  useEffect(() => onOpened(), []);
   // The row takes the focus as the detail closes: it has to be reachable again by then.
   const close = () => {
     sheet.current?.previousElementSibling?.removeAttribute("inert");
@@ -111,7 +121,7 @@ export function SpanDetail({
       <div className="span-detail__head">
         <div className="span-detail__names">
           <p className="span-detail__kicker">{t("traces.span")}</p>
-          <h3 className="span-detail__title">
+          <h3 className="span-detail__title" ref={heading} tabIndex={-1}>
             {span.service}: {span.operation}
           </h3>
         </div>

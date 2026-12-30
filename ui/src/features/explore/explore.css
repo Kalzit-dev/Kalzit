@@ -305,6 +305,11 @@
     min-height: var(--size-trace-body-least);
   }
 
+  /* With the span's detail below the waterfall, room for the least height of both (trace.css). */
+  .explore__panel > .panel-content[data-sizing="content"] .trace-body--below {
+    min-height: calc(var(--size-trace-body-least) + var(--size-splitter) + 10rem);
+  }
+
   /*
    * Desktop: the graph schema drawn as a graph fills the box like a graph result; the drawing
    * takes the room below the schema's bar and notes, beside the chosen label's details. On a
@@ -342,6 +347,11 @@
           )
       ) {
       max-height: calc(100dvh - var(--space-16));
+    }
+
+    /* Room below a trace while a span's sheet is open: its last rows can scroll to above it too. */
+    .explore__panel:has(.trace-body--sheet) {
+      margin-block-end: 60dvh;
     }
   }
 
