@@ -19,8 +19,9 @@ const OPEN_LIMIT = 20;
 
 /**
  * Explore's "Open" (Ctrl+O): the saved analyses as a quick picker, newest change first. Typing
- * filters, Up and Down move, Enter opens (not while the list still belongs to the search before). Analyses whose data source the user may not query are
- * listed but cannot be opened here, as in the list.
+ * filters, Up and Down move, Enter opens (not while the list still belongs to the search before).
+ * Analyses whose data source the user may not query are listed but cannot be opened here, as in the
+ * list.
  */
 export function OpenDialog({
   orgId,
