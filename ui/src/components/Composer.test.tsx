@@ -61,6 +61,30 @@ describe("Composer", () => {
     expect(onStop).not.toHaveBeenCalled();
   });
 
+  it("forgets a refusal once something is sent", async () => {
+    const user = userEvent.setup();
+    const at = (value: string) => (
+      <Composer
+        label="Question"
+        value={value}
+        onChange={() => undefined}
+        onSubmit={() => undefined}
+        submitLabel="Send"
+        stopLabel="Stop"
+      />
+    );
+    const { container, rerender } = render(at(""));
+    const said = () => container.querySelector(".composer > [role=status]")?.textContent;
+    await user.click(field());
+    await user.keyboard("{Enter}");
+    expect(said()).toBe("Write something first.");
+    // The page puts a question in, it is sent with the button, and the field is empty again.
+    rerender(at("Which rack is the warmest?"));
+    await user.click(send());
+    rerender(at(""));
+    expect(said()).toBe("");
+  });
+
   it("keeps Send reachable while the field is empty, and says why it does nothing", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

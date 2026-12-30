@@ -13,10 +13,13 @@ const MAX_ROWS_PHONE = 5;
 export interface ComposerProps {
   /** Names the field ("Ask your data"). */
   label: string;
+  /** What stands in the field; the caller holds it and empties it once it is sent. */
   value: string;
+  /** Called with the whole text on every change. */
   onChange: (value: string) => void;
   /** Sends what stands in the field; called only with text in it and nothing in the way. */
   onSubmit: () => void;
+  /** An example or invitation in the empty field ("Ask your data …"); never its only name. */
   placeholder?: string | undefined;
   /** What the message goes with, at the start of the row under the field (sources, context). */
   controls?: ReactNode;
@@ -26,7 +29,9 @@ export interface ComposerProps {
   busy?: boolean;
   /** Stops the answer; without it the button says that the answer is still running. */
   onStop?: (() => void) | undefined;
+  /** The button's name and tooltip while it sends ("Send"). */
   submitLabel: string;
+  /** Its name and tooltip while it stops a running answer ("Stop"). */
   stopLabel: string;
   /** Shown in the tooltips and announced; the keys are those the field answers to anyway. */
   submitShortcut?: ShortcutKeys | undefined;
@@ -35,6 +40,7 @@ export interface ComposerProps {
   submitDetail?: string | undefined;
   /** Why nothing can be sent now (a limit is reached). The field stays writable. */
   disabledReason?: string | undefined;
+  /** The most characters the field takes; the browser stops typing there. */
   maxLength?: number | undefined;
   /** Quiet lines under the box: at its start (rights) and at its end (where the data goes). */
   footerStart?: ReactNode;
@@ -84,6 +90,8 @@ export function Composer({
 
   function submit() {
     if (blocked === undefined) {
+      // A refusal from before is over; it would be read out again once the field is empty.
+      setRefused(false);
       onSubmit();
     }
   }

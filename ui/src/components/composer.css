@@ -21,7 +21,10 @@
   .composer__field {
     --input-frame: var(--space-3);
 
-    min-height: max(var(--control-height), calc(var(--input-rows-min) * 1lh + var(--input-frame)));
+    min-height: max(
+      var(--control-height),
+      calc(var(--input-rows-shown) * 1lh + var(--input-frame))
+    );
     padding: var(--space-3) var(--space-3) 0;
   }
 
