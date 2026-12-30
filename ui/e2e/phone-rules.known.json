@@ -269,7 +269,7 @@
     "page": "saved analysis",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.vt__sort",
+    "element": "button.sort-button.sort-button--fill",
     "reason": "seed 2026-12-18 (M-19); 147 px x 32 px (\"region\"), under 44 x 44 px (light)"
   },
   {
@@ -297,7 +297,7 @@
     "page": "trace dashboard",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.trace-list__sort.target-pad",
+    "element": "button.sort-button.target-pad",
     "reason": "seed 2026-12-18 (M-19); 77 px x 26 px (\"Duration\"), under 44 x 44 px (light)"
   },
   {
@@ -325,7 +325,7 @@
     "page": "trace search",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.trace-list__id.target-pad",
+    "element": "button.value-button.value-button--mono",
     "reason": "seed 2026-12-18 (M-19); 70 px x 28 px (\"Open trace 4bf92f35\"), under 44 x 44 px (light)"
   },
   {
