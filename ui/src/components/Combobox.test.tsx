@@ -27,7 +27,9 @@ function Cities({
 }: {
   onChoose?: (key: string) => void;
   grouped?: boolean;
-} & Partial<Pick<ComboboxSettings<City>, "open" | "onOpen" | "onEscape" | "selected" | "start" | "waiting">>) {
+} & Partial<
+  Pick<ComboboxSettings<City>, "open" | "onOpen" | "onEscape" | "selected" | "start" | "waiting">
+>) {
   const [text, setText] = useState("");
   const found = CITIES.filter((city) => city.name.toLowerCase().includes(text.toLowerCase()));
   const combobox = useCombobox({
