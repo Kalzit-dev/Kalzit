@@ -48,6 +48,11 @@ interface RefreshControlProps {
   compact?: boolean;
   /** The lone button with the frame of the secondary buttons beside it (a phone's row). */
   framed?: boolean;
+  /**
+   * One button for all of it, where the row is narrow and something runs on its own: it says what
+   * runs, and its menu starts with "Refresh now".
+   */
+  joined?: boolean;
   /** While the queries run: the icon turns (aria-busy). */
   busy?: boolean;
 }
@@ -65,6 +70,7 @@ export function RefreshControl({
   onLive,
   compact = false,
   framed = false,
+  joined = false,
   busy = false,
 }: RefreshControlProps) {
   const { t } = useI18n();
@@ -101,6 +107,21 @@ export function RefreshControl({
           : { key: "pause", label: t("live.menu.pause"), onSelect: () => onLive("paused") },
       );
     }
+  }
+  if (joined && running !== null) {
+    return (
+      <ToolbarMenu
+        framed
+        icon="refresh"
+        label={running.label}
+        text={running.text}
+        entries={[
+          { key: "now", label: t("dashboards.refresh"), icon: "refresh", onSelect: onRefresh },
+          { kind: "separator", key: "now-sep" },
+          ...entries,
+        ]}
+      />
+    );
   }
   const alone = entries.length === 0;
   const word = compact ? undefined : (

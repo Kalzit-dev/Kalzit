@@ -10,11 +10,12 @@ import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
+import { EditTools } from "./EditTools";
 import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
 import { rangeLabel } from "./rangeLabel";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
-import { usePhoneFold, useToolbarFold } from "./toolbarFold";
+import { usePhoneFold, useSameRows, useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
 
 /** What the toolbar can start; the page decides what each does. */
@@ -112,8 +113,11 @@ interface DashboardToolbarProps {
   snap?: { on: boolean; onToggle: () => void } | undefined;
   /** Pin to the sidebar, once the pins are loaded. */
   pin?: DashboardPin | undefined;
-  /** While editing on a wide screen: the Add button with its popover (AddPopover.tsx). */
-  add?: ReactNode;
+  /**
+   * While editing on a wide screen: the Add button with its popover (AddPopover.tsx), `short` as
+   * its icon alone.
+   */
+  add?: ((short: boolean) => ReactNode) | undefined;
   /**
    * A panel shown alone (board Panels, frame 7; owner decision 2026-12-10: one row): `start`
    * holds the way back and the panel's title, `end` its actions after the time range and
@@ -127,7 +131,8 @@ interface DashboardToolbarProps {
  * The dashboard's toolbar row, under the top bar that names the dashboard in its trail: the star
  * on the left; on the right the time range with its neighbors, refresh and share as split
  * buttons, "View" (what the dashboard shows, kiosk, TV, full screen), Edit and one overflow
- * menu (Save is the one copper button, in edit mode, after Add and the settings).
+ * menu. While editing the tools are those of EditTools.tsx, with Save as the one copper button.
+ * Where the filters have no room beside the tools they stand below them, in both modes alike.
  *
  * On a phone it is one row (board MobileNav, frame 4; phone audit D7): the time range, "Filter"
  * with the count of the variables, refresh and the overflow menu, which holds everything else:
@@ -175,7 +180,9 @@ export function DashboardToolbar({
   const toolbarRef = useRef<HTMLDivElement>(null);
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
   const wide = useWideLayout();
-  useToolbarFold(toolbarRef, wide);
+  const editTools = editing && wide && mode !== "tv" && panelView === undefined;
+  useToolbarFold(toolbarRef, wide && !editTools);
+  useSameRows(toolbarRef, wide && panelView === undefined, editTools);
   usePhoneFold(toolbarRef, !wide);
   const tv = mode === "tv";
   // A phone's row; a panel shown alone keeps a row of its own there (board Panels, frame 7).
@@ -235,7 +242,8 @@ export function DashboardToolbar({
           },
         ];
 
-  // What a phone's row has no room for beside the time range and refresh.
+  // What a phone's row has no room for beside the time range and refresh; while editing on a wide
+  // screen the steps of the range are in the overflow menu as well.
   const phoneTime: ToolbarMenuEntry[] = [
     {
       key: "auto-refresh",
@@ -246,6 +254,7 @@ export function DashboardToolbar({
     },
     {
       key: "time-back",
+      shortcut: wide ? "time.back" : undefined,
       label: t("toolbar.time.back"),
       icon: "chevronsLeft",
       staysOpen: true,
@@ -253,6 +262,7 @@ export function DashboardToolbar({
     },
     {
       key: "time-forward",
+      shortcut: wide ? "time.forward" : undefined,
       label: t("toolbar.time.forward"),
       icon: "chevronsRight",
       staysOpen: true,
@@ -260,12 +270,20 @@ export function DashboardToolbar({
     },
     {
       key: "time-zoomOut",
+      shortcut: wide ? "time.zoomOut" : undefined,
       label: t("toolbar.time.zoomOut"),
       icon: "zoomOut",
       staysOpen: true,
       onSelect: steps.zoomOut,
     },
   ];
+
+  const share: ToolbarMenuEntry = {
+    key: "share",
+    label: t("toolbar.shareButton"),
+    icon: "share",
+    onSelect: actions.share,
+  };
 
   // The first entries of a phone's sheet: what is done most, and what the row has no room for.
   const first: ToolbarMenuEntry[] = [];
@@ -295,12 +313,7 @@ export function DashboardToolbar({
         onSelect: () => undefined,
       });
     }
-    first.push({
-      key: "share",
-      label: t("toolbar.shareButton"),
-      icon: "share",
-      onSelect: actions.share,
-    });
+    first.push(share);
     if (star !== undefined) {
       first.push({
         key: "star",
@@ -315,13 +328,14 @@ export function DashboardToolbar({
 
   const more: ToolbarMenuEntry[] = [];
   // While editing on a wide screen the settings are a button of their own, as on the board.
-  if (can.edit && !(editing && wide)) {
-    more.push({
-      key: "settings",
-      label: t("dashboards.settings"),
-      icon: "settings",
-      onSelect: actions.settings,
-    });
+  const settings: ToolbarMenuEntry = {
+    key: "settings",
+    label: t("dashboards.settings"),
+    icon: "settings",
+    onSelect: actions.settings,
+  };
+  if (can.edit && !editTools) {
+    more.push(settings);
   }
   // Kiosk and TV are in "View"; while editing there is no "View", so they stay here.
   const editingView: ToolbarMenuEntry[] =
@@ -456,6 +470,21 @@ export function DashboardToolbar({
         ]),
   ];
 
+  // While editing the overflow menu starts with what the row has no room for (EditTools.tsx).
+  const [autoRefresh, ...timeSteps] = phoneTime;
+  const editMore = (folded: { refresh: boolean; settings: boolean }): ToolbarMenuEntry[] => [
+    ...timeSteps,
+    { key: "time-sep", kind: "separator" },
+    ...(folded.refresh && autoRefresh !== undefined
+      ? [refreshNow, autoRefresh, { key: "refresh-sep", kind: "separator" as const }]
+      : []),
+    share,
+    ...shareEntries,
+    { key: "share-sep", kind: "separator" },
+    ...(folded.settings && can.edit ? [settings] : []),
+    ...more,
+  ];
+
   const tvExit = !tv ? null : !wide ? (
     <IconButton
       framed
@@ -527,14 +556,70 @@ export function DashboardToolbar({
     );
   }
 
+  const heading = (
+    <h1 className="visually-hidden" id={headingId}>
+      {title}
+    </h1>
+  );
+  if (editTools) {
+    return (
+      <div ref={toolbarRef} className={className} data-sticky-bar="">
+        {heading}
+        <div className="dash-toolbar__start">
+          {filters}
+          {controls}
+        </div>
+        <EditTools
+          time={(short) => (
+            <TimeControls
+              value={range}
+              onChange={onRange}
+              userId={userId}
+              dashboardZone={dashboardZone}
+              nowDelay={nowDelay}
+              shortcuts={shortcuts}
+              chip={short ? "brief" : "whole"}
+            />
+          )}
+          refresh={(short) => (
+            <RefreshControl
+              onRefresh={onRefresh}
+              busy={refreshing}
+              seconds={refreshSeconds}
+              onSeconds={onRefreshSeconds}
+              live={live}
+              onLive={onLive}
+              intervals={refreshIntervals}
+              compact
+              joined={short}
+            />
+          )}
+          refreshRuns={refreshSeconds > 0 || live !== "off"}
+          add={add}
+          onSettings={can.edit ? actions.settings : undefined}
+          onLeave={actions.leaveEdit}
+          onSave={actions.save}
+          savable={savable}
+          more={editMore}
+          rangeError={rangeError}
+        />
+        <AutoRefreshSheet
+          open={autoRefreshOpen}
+          onClose={() => setAutoRefreshOpen(false)}
+          seconds={refreshSeconds}
+          onSeconds={onRefreshSeconds}
+          intervals={refreshIntervals}
+          live={live}
+          onLive={onLive}
+        />
+      </div>
+    );
+  }
+
   return (
     <div ref={toolbarRef} className={className} data-sticky-bar="">
       {/* A panel shown alone brings its own heading: the panel's title. */}
-      {panelView === undefined ? (
-        <h1 className="visually-hidden" id={headingId}>
-          {title}
-        </h1>
-      ) : null}
+      {panelView === undefined ? heading : null}
       <div className="dash-toolbar__start">
         {panelView === undefined ? filters : panelView.start}
         {controls}
@@ -606,24 +691,7 @@ export function DashboardToolbar({
                 entries={viewEntries}
               />
             ) : null}
-            {editing ? (
-              <>
-                {wide ? (
-                  <>
-                    {add}
-                    {can.edit ? (
-                      <Button onClick={actions.settings}>{t("dashboards.settings")}</Button>
-                    ) : null}
-                    {/* It takes the place of "Edit", so a second click on that spot never adds;
-                        with unsaved changes it asks before they are dropped. */}
-                    <Button onClick={actions.leaveEdit}>{t("dashboards.doneEditing")}</Button>
-                  </>
-                ) : null}
-                <Button variant="primary" onClick={actions.save} disabled={!savable}>
-                  {t("dashboards.save")}
-                </Button>
-              </>
-            ) : can.edit && wide ? (
+            {can.edit && wide ? (
               // Secondary: copper is for Save, the one main action while editing.
               <Button icon="edit" onClick={actions.edit}>
                 {t("dashboards.edit")}

@@ -454,12 +454,10 @@ describe("saving the range and values on screen as defaults", () => {
     await screen.findByRole("heading", { level: 1, name: "Main" });
     const save = screen.getByRole("button", { name: "Save dashboard" });
     expect(save).toHaveProperty("disabled", true);
-    const controls = screen.getByRole("group", { name: "Time range" });
-    await user.click(
-      within(controls).getByRole("button", {
-        name: "Move the time range back, T, then Left arrow",
-      }),
-    );
+    // While editing the steps of the range are in the overflow menu, which stays open for more.
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Move the time range back/ }));
+    await user.keyboard("{Escape}");
     await pickOption(user, screen.getByRole("combobox", { name: "region" }), "us");
     // Nothing else changed, yet there is something Save may keep.
     expect(save).toHaveProperty("disabled", false);
@@ -534,12 +532,10 @@ describe("saving the range and values on screen as defaults", () => {
     const { stored } = setup("editor");
     const { user } = renderApp("/dashboards/d-main?edit=true");
     await screen.findByRole("heading", { level: 1, name: "Main" });
-    const controls = screen.getByRole("group", { name: "Time range" });
-    await user.click(
-      within(controls).getByRole("button", {
-        name: "Move the time range back, T, then Left arrow",
-      }),
-    );
+    // While editing the steps of the range are in the overflow menu, which stays open for more.
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Move the time range back/ }));
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Save dashboard" }));
     const dialog = screen.getByRole("dialog", { name: "Save dashboard" });
     const submit = within(dialog).getByRole("button", { name: "Save" });
