@@ -9,9 +9,9 @@ import { describe, expect, it } from "vitest";
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { Tag } from "./Tag";
 
-async function trail(crumbs: readonly Crumb[]): Promise<HTMLElement> {
+async function trail(crumbs: readonly Crumb[], label?: string): Promise<HTMLElement> {
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <Breadcrumbs crumbs={crumbs} /> }),
+    routeTree: createRootRoute({ component: () => <Breadcrumbs crumbs={crumbs} label={label} /> }),
     history: createMemoryHistory({ initialEntries: ["/query"] }),
   });
   render(<RouterProvider router={router} />);
@@ -43,5 +43,11 @@ describe("Breadcrumbs", () => {
     const nav = await trail([...PLACE, { label: "Inlet per hall" }]);
     expect(nav.className).toBe("breadcrumbs");
     expect(nav.querySelector(".breadcrumbs__mark")).toBeNull();
+    expect(nav.getAttribute("aria-label")).toBe("Breadcrumbs");
+  });
+
+  it("takes a name of its own as a second trail of a page", async () => {
+    const nav = await trail([...PLACE, { label: "Inlet per hall" }], "Place of the copy");
+    expect(nav.getAttribute("aria-label")).toBe("Place of the copy");
   });
 });

@@ -23,9 +23,12 @@ export interface Crumb {
  */
 export function Breadcrumbs({
   crumbs,
+  label,
   extra,
 }: {
   crumbs: readonly Crumb[];
+  /** Names the landmark; only for a second trail on one page, which needs a name of its own. */
+  label?: string | undefined;
   /** A control right after the current page's name (the dashboard's star). */
   extra?: ReactNode;
 }) {
@@ -38,7 +41,7 @@ export function Breadcrumbs({
   const nav = (
     <nav
       className={marked ? "breadcrumbs breadcrumbs--marked" : "breadcrumbs"}
-      aria-label={t("shell.breadcrumbs")}
+      aria-label={label ?? t("shell.breadcrumbs")}
     >
       <ol className="breadcrumbs__list">
         {crumbs.map((crumb, index) => {
