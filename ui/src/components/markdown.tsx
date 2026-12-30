@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { isSafeHref } from "./safeHref";
+import { isSafeHref } from "../lib/safeHref";
+import "./markdown.css";
 
 /**
  * A small Markdown renderer that builds React elements and never HTML strings, so nothing a
  * panel's text contains can become markup or script: raw HTML shows as the text it is. It knows
  * headings, paragraphs, emphasis, inline code, code blocks, lists, quotes, rules, tables and
  * links. Links are kept only for web, mail and same-site addresses, and pictures are never loaded.
- * The text panel (panels/text), the kit's Prose and the guides use it; its classes are styled
- * there.
+ * The text panel (panels/text), the kit's Prose and the guides use it.
  */
 
 export function safeHref(href: string): string | null {
@@ -255,7 +255,7 @@ export function markdown(
         i++;
       }
       blocks.push(
-        <div key={key()} className="text-panel__table">
+        <div key={key()} className="md-table">
           <table>
             <thead>
               <tr>

@@ -17,7 +17,12 @@ class FakeResizeObserver {
 /** The toasts of the page, as text. */
 function Toasts() {
   const { confirmation, error } = useToasts();
-  return <output>{confirmation?.message ?? error?.message ?? ""}</output>;
+  return (
+    <>
+      <output>{confirmation?.message}</output>
+      <output>{error?.message}</output>
+    </>
+  );
 }
 
 const TEN = Array.from({ length: 10 }, (_, line) => `line ${line + 1}`).join("\n");
@@ -61,7 +66,7 @@ describe("CodeBlock", () => {
     expect(more.getAttribute("aria-expanded")).toBe("false");
     expect(more.getAttribute("aria-controls")).toBe(code.id);
     expect(code.className).toContain("code-block__code--cut");
-    expect(code.style.getPropertyValue("--code-lines")).toBe("4");
+    expect(screen.getByRole("figure").style.getPropertyValue("--code-lines")).toBe("4");
     await user.click(more);
     const less = screen.getByRole("button", { name: "Show less" });
     expect(less).toBe(more);

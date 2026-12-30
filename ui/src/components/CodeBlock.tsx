@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/i18n";
 import { writeClipboard } from "../lib/clipboard";
 import { showErrorToast, showToast } from "../lib/toasts";
@@ -56,6 +56,10 @@ export function CodeBlock({
     text: true,
     ...(name === undefined ? {} : { name: { labelledBy: name } }),
   });
+  const boxRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    boxRef.current?.style.setProperty("--code-lines", maxLines === undefined ? null : `${maxLines}`);
+  }, [maxLines]);
   const limited = maxLines !== undefined && !whole;
   const folds = maxLines !== undefined && rest === "button";
   // Counted, and measured too: a few long lines wrap to many.
@@ -78,7 +82,7 @@ export function CodeBlock({
   }
 
   return (
-    <figure className="code-block" aria-labelledby={name}>
+    <figure ref={boxRef} className="code-block" aria-labelledby={name}>
       {head || copyLabel !== undefined || actions !== undefined ? (
         <figcaption className="code-block__head">
           <span id={`${id}-name`} className="code-block__name">
@@ -96,7 +100,6 @@ export function CodeBlock({
         ref={ref}
         id={`${id}-code`}
         className={classes}
-        style={maxLines === undefined ? undefined : ({ "--code-lines": maxLines } as CSSProperties)}
         translate="no"
         // Cut off is no scroll box: the button below shows the rest.
         {...(cut ? {} : stop)}

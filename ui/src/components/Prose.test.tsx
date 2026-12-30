@@ -70,10 +70,10 @@ describe("Prose", () => {
     expect(container.querySelector(".skeleton-group")).toBeNull();
     expect(container.querySelector(".prose--streaming")).not.toBeNull();
     // The word is only for the eye (prose.css shows it); the text itself is announced.
-    expect(screen.getByText("writing …").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("writing…").getAttribute("aria-hidden")).toBe("true");
     rerender(<Prose text="Hall B." />);
     expect(container.querySelector(".prose--streaming")).toBeNull();
-    expect(screen.queryByText("writing …")).toBeNull();
+    expect(screen.queryByText("writing…")).toBeNull();
     rerender(<Prose text="" />);
     expect(container.querySelector(".prose")?.childElementCount).toBe(0);
   });

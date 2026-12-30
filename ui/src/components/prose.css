@@ -81,27 +81,6 @@
     background: var(--bg-surface);
   }
 
-  /* Where a link would leave this server: text, with where it leads (lib/markdown.tsx). */
-  .prose .md-link-text__host {
-    color: var(--text-muted);
-  }
-
-  .prose .text-panel__table {
-    overflow-x: auto;
-    overflow-wrap: normal;
-  }
-
-  .prose .text-panel__table table {
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  .prose .text-panel__table :is(th, td) {
-    padding: var(--space-1) var(--space-2);
-    border-block-end: var(--border-width) solid var(--border);
-    text-align: start;
-  }
-
   /* The mark behind the last word while the text is written. */
   .prose--streaming > .prose__text > :not(ul, ol):last-child::after,
   .prose--streaming > .prose__text > :is(ul, ol):last-child > li:last-child::after {

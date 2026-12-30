@@ -76,6 +76,6 @@
   "common.code.copyFailed": "Kopieren hat nicht geklappt. Markiere stattdessen den Text.",
   "common.code.more": "Ganz zeigen",
   "common.code.less": "Weniger zeigen",
-  "common.prose.writing": "schreibt …",
+  "common.prose.writing": "schreibt…",
   "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren."
 }

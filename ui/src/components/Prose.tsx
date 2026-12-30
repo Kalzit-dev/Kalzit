@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/i18n";
-import { markdown } from "../lib/markdown";
 import { nextAnnouncement, spoken, withoutCode } from "../lib/readAloud";
+import { markdown } from "./markdown";
 import { Skeleton } from "./Skeleton";
 import "./prose.css";
 
@@ -41,11 +41,7 @@ export type ProseProps = ProseLook &
  */
 export function Prose({ children, text, streaming = false, muted = false, announce }: ProseProps) {
   const { t } = useI18n();
-  const classes = [
-    "prose",
-    streaming ? "prose--streaming" : null,
-    muted ? "prose--muted" : null,
-  ]
+  const classes = ["prose", streaming ? "prose--streaming" : null, muted ? "prose--muted" : null]
     .filter((part) => part !== null)
     .join(" ");
   const empty = text !== undefined && text.trim() === "";

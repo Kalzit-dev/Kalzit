@@ -76,6 +76,6 @@
   "common.code.copyFailed": "Copying did not work. Select the text instead.",
   "common.code.more": "Show all",
   "common.code.less": "Show less",
-  "common.prose.writing": "writing …",
+  "common.prose.writing": "writing…",
   "common.leave.lostMany": "Your {count} changes are not saved yet and will be lost."
 }

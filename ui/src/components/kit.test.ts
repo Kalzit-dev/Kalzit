@@ -48,6 +48,7 @@ const KIT_SHEETS = [
   "components/tag.css",
   "components/popover.css",
   "components/prose.css",
+  "components/markdown.css",
   "components/drawer.css",
   "components/menuSheet.css",
   "components/pagination.css",
