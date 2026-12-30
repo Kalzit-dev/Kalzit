@@ -8,7 +8,7 @@ import { fakeAdmin } from "../admin/test/fakeAdmin";
 import { profileView } from "../settings/test/fakeNetwork";
 import { FAKE_KINDS, PG_ID, PROM_ID } from "./test/fakeDatasources";
 
-/** The source page's header test; the form's footer offers the same action under the same name. */
+/** The source page's first test button: the form's, or the header's where the form is read-only. */
 function headerTest(): HTMLElement {
   return screen.getAllByRole("button", { name: "Test connection" })[0] as HTMLElement;
 }
@@ -1604,12 +1604,37 @@ describe("editing a data source", () => {
     await user.click(
       (await screen.findAllByRole("button", { name: "Test connection" })).at(-1) as HTMLElement,
     );
+    // The saved source's own test, which the server keeps for the list.
+    expect(await screen.findByText("Connected in 12 ms")).toBeTruthy();
+    expect(server.areas.datasources.healthChecks).toEqual([PG_ID]);
+    expect(server.areas.datasources.tests).toEqual([]);
+    expect(screen.queryByText(/Tested with the settings you entered/)).toBeNull();
+  });
+
+  it("tests a changed secret alone as an unsaved change", async () => {
+    const { server, user } = open(`/data-sources/${PG_ID}`);
+    await user.click(await screen.findByRole("button", { name: "Change" }));
+    await user.type(screen.getByLabelText("Password (optional)"), "new-secret");
+    await user.click(formTest());
     expect(await screen.findByText("Connected in 7 ms")).toBeTruthy();
-    expect(server.areas.datasources.tests.at(-1)).toEqual({
-      kind: "postgres",
-      datasourceId: PG_ID,
-      secrets: {},
+    expect(server.areas.datasources.tests).toEqual([
+      { kind: "postgres", datasourceId: PG_ID, secrets: { password: "new-secret" } },
+    ]);
+    expect(server.areas.datasources.healthChecks).toEqual([]);
+  });
+
+  it("tests what the form holds for who may change a source but not query it", async () => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: asRole("maintainer"),
+      rolePermissions: { maintainer: ["datasources:read", "datasources:write"] },
     });
+    const { user } = renderApp(`/data-sources/${PG_ID}`);
+    await screen.findByRole("textbox", { name: "Name" });
+    await user.click(formTest());
+    expect(await screen.findByText("Connected in 7 ms")).toBeTruthy();
+    expect(server.areas.datasources.tests).toHaveLength(1);
+    expect(server.areas.datasources.healthChecks).toEqual([]);
     expect(screen.queryByText(/Tested with the settings you entered/)).toBeNull();
   });
 
@@ -1687,7 +1712,8 @@ describe("the data source page", () => {
     expect(within(menu).getByRole("menuitem", { name: "Duplicate" })).toBeTruthy();
     expect(within(menu).getByRole("menuitem", { name: "Move to trash" })).toBeTruthy();
     const overview = screen.getByRole("complementary", { name: "Overview" });
-    expect(within(overview).getByText("PostgreSQL")).toBeTruthy();
+    // The header names the kind; the overview does not say it again.
+    expect(within(overview).queryByText("PostgreSQL")).toBeNull();
     expect(within(overview).getByRole("button", { name: "Manage access…" })).toBeTruthy();
   });
 
@@ -1737,8 +1763,8 @@ describe("the data source page", () => {
     const { user, location } = open(`/data-sources/${PG_ID}`);
     const name = await screen.findByRole("textbox", { name: "Name" });
     await user.type(name, " 2");
-    // Testing checks what is stored, so it waits for the change to be saved.
-    expect(headerTest()).toHaveProperty("disabled", true);
+    // One test on the page: the form's, which tries what is entered.
+    expect(screen.getAllByRole("button", { name: "Test connection" })).toHaveLength(1);
     await user.click(screen.getByRole("link", { name: "Cancel" }));
     const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));

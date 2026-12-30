@@ -114,6 +114,15 @@
     background: var(--bg-raised);
   }
 
+  /* The headings of the teams and the people read like the card's other headings. */
+  .ds-side .ds-drawer__section {
+    color: var(--text);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
   .ds-side__title {
     margin: 0;
     font-size: var(--font-size-md);
@@ -206,17 +215,13 @@
     }
   }
 
-  /* Narrow: once a kind is chosen the form takes the page; "Change kind" leads back. */
-  @media (max-width: 71.99rem) {
-    .ds-new--chosen > .ds-kinds {
-      display: none;
-    }
+  /* Once a kind is chosen the form takes the page; "Change kind" leads back. */
+  .ds-new.ds-new--chosen {
+    grid-template-columns: minmax(0, var(--size-settings-column));
   }
 
-  @media (min-width: 72rem) {
-    .ds-new__change {
-      display: none;
-    }
+  .ds-new--chosen > .ds-kinds {
+    display: none;
   }
 
   .ds-new__form {

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { CutText } from "../../components/CutText";
+import { Disclosure } from "../../components/Disclosure";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Tabs } from "../../components/Tabs";
@@ -378,14 +379,16 @@ export function AccessSection({
         <Icon name="members" />
         {t("datasources.drawer.manageAccess")}
       </Button>
-      <dl className="ds-levels">
-        {(["query", "edit", "admin"] as const).map((level) => (
-          <div key={level}>
-            <dt>{t(LEVEL_TEXT[level])}</dt>
-            <dd>{t(`datasources.drawer.level.${level}`)}</dd>
-          </div>
-        ))}
-      </dl>
+      <Disclosure summary={t("datasources.drawer.levels")}>
+        <dl className="ds-levels">
+          {(["query", "edit", "admin"] as const).map((level) => (
+            <div key={level}>
+              <dt>{t(LEVEL_TEXT[level])}</dt>
+              <dd>{t(`datasources.drawer.level.${level}`)}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
       {open ? (
         <AccessDialog
           open
