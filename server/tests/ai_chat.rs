@@ -641,20 +641,35 @@ async fn follow_up_questions_come_with_the_answer(kind: &str) {
     let sent = mock.requests().last().unwrap()["messages"].to_string();
     assert!(sent.contains("Ana liegt vorn.") && !sent.contains("Wer schreibt an Ana?"), "{sent}");
 
-    // Withheld with the answer, for the person and the model; back when the rules allow it again.
+    // One of them asked is the person's question like any other, while the answer is shown.
+    mock.script(vec![text("Bo.")]);
+    t.ask(&org, &chat, " Wer schreibt  an Ana?", &editor).await;
+    let sent = mock.requests().last().unwrap()["messages"].to_string();
+    assert!(sent.contains("Wer schreibt  an Ana?"), "{sent}");
+    let asked = t.get(&path, &editor).await.body["messages"][4]["content"].clone();
+    assert_eq!(asked["text"], "Wer schreibt  an Ana?", "{asked}");
+
+    // Withheld with the answer, for the person and the model, and so is the question taken over
+    // from it; back when the rules allow it again.
     for (readable, excluded) in [(true, vec!["kunden.email"]), (false, vec![])] {
         t.access(&org, &ds, readable, &excluded, &owner).await;
         let r = t.get(&path, &editor).await;
         assert_eq!(r.body["messages"][1]["content"]["withheld"], true, "{}", r.body);
-        assert!(!r.text.contains("followUps") && !r.text.contains("Wer schreibt an Ana?"), "{}", r.text);
+        assert!(!r.text.contains("followUps") && !r.text.contains("Wer schreibt"), "{}", r.text);
+        let taken = &r.body["messages"][4]["content"];
+        assert_eq!((&taken["text"], &taken["withheld"]), (&json!(""), &json!(true)), "{taken}");
+        assert_eq!(r.body["messages"][0]["content"]["text"], "Wer liegt vorn?", "their own words stay");
         mock.script(vec![text("Gut.")]);
         t.ask(&org, &chat, "Weiter", &editor).await;
         let sent = mock.requests().last().unwrap()["messages"].to_string();
-        assert!(!sent.contains("Wer schreibt an Ana?") && !sent.contains("Ana liegt vorn."), "{sent}");
+        assert!(!sent.contains("Wer schreibt") && !sent.contains("Ana liegt vorn."), "{sent}");
+        assert!(sent.contains("This question came from an answer that is withheld now"), "{sent}");
+        assert!(sent.contains("Wer liegt vorn?") && sent.contains("Weiter"), "{sent}");
     }
     t.access(&org, &ds, true, &[], &owner).await;
     let r = t.get(&path, &editor).await;
     assert_eq!(r.body["messages"][1]["content"]["followUps"], wanted, "{}", r.body);
+    assert_eq!(r.body["messages"][4]["content"], asked, "nothing stored was changed");
 
     // A block cut short is neither shown nor offered.
     mock.script(vec![Answer::Pieces(vec!["Moment.<follow".into(), "_ups>\n- Eine ganze Frage?\n- Halb".into()])]);

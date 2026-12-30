@@ -6,8 +6,9 @@
 //!
 //! The answer streams as server-sent events: `meta` (the chat and the provider), `text` deltas,
 //! `tool` when a tool call starts and `toolResult` when it ends (with the record the chat shows),
-//! then `done` (tokens, outcome, follow-up questions) or `error`. The answer runs in a task of its own, so it is stored
-//! with what it reached also when the person stops it by closing the request (`stopped`).
+//! then `done` (tokens, outcome, follow-up questions) or `error`. The answer runs in a task of its
+//! own, so it is stored with what it reached also when the person stops it by closing the request
+//! (`stopped`).
 
 use std::collections::HashSet;
 use std::convert::Infallible;
@@ -347,7 +348,7 @@ async fn ask(
         Some(id) => Some(dashboard_context(&state, &ctx, id).await?),
         None => None,
     };
-    let question = Question { text, datasource_ids: selection.clone(), dashboard };
+    let question = Question { text, datasource_ids: selection.clone(), dashboard, withheld: false };
     chats::append(&state, &chat, "user", &json!(question), Some(&selection)).await?;
     let history = chats::conversation(&state, &ctx, &chat.id).await?;
     let max_calls = service::max_tool_calls(&state).await?;

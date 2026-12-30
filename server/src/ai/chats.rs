@@ -57,6 +57,10 @@ pub struct Question {
     /// The dashboard the question was asked about ("Dashboard als Kontext").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dashboard: Option<DashboardContext>,
+    /// Set when the question is read and its text came from an answer withheld now (`Offered`);
+    /// the text is empty then. Never stored.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub withheld: bool,
 }
 
 /// A dashboard given as context: its id and title, and its panels as the model got them.
@@ -347,6 +351,7 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
     let mut visibility = Visibility::default();
     let mut out = Vec::new();
     let mut tainted = false;
+    let mut offered = Offered::default();
     let ratings: std::collections::HashMap<i64, bool> = sqlx::query_as::<_, (i64, i64)>(
         "SELECT seq, helpful FROM ai_chat_feedback WHERE chat_id = $1 AND user_id = $2",
     )
@@ -362,7 +367,11 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
         let content = if role == "assistant" {
             match serde_json::from_value::<Turn>(content.clone()) {
                 Ok(turn) => {
+                    let questions = turn.follow_ups.clone();
                     let turn = checked_turn(state, ctx, &mut visibility, turn, tainted).await;
+                    if turn.withheld {
+                        offered.withhold(&questions);
+                    }
                     tainted |= turn.withheld;
                     serde_json::to_value(turn).unwrap_or(Value::Null)
                 }
@@ -371,6 +380,7 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
                 Err(_) => {
                     tainted = true;
                     let mut content = content;
+                    offered.withhold(&stored_follow_ups(&content));
                     if let Some(content) = content.as_object_mut() {
                         content.remove("followUps");
                     }
@@ -386,6 +396,10 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
                     {
                         question.dashboard = None;
                     }
+                    if offered.holds(&question.text) {
+                        question.text.clear();
+                        question.withheld = true;
+                    }
                     serde_json::to_value(question).unwrap_or(Value::Null)
                 }
                 Err(_) => content,
@@ -395,6 +409,36 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
     }
     Ok(out)
 }
+
+/// The follow-up questions of the withheld answers so far. A question of the person with the same
+/// text was taken over from one: those are the model's words and may quote what is gone, so they
+/// are left out like the answer, also where they are sent to the provider.
+#[derive(Default)]
+struct Offered(BTreeSet<String>);
+
+impl Offered {
+    fn withhold(&mut self, questions: &[String]) {
+        self.0.extend(questions.iter().map(|q| Self::plain(q)));
+    }
+
+    fn holds(&self, question: &str) -> bool {
+        !self.0.is_empty() && self.0.contains(&Self::plain(question))
+    }
+
+    fn plain(text: &str) -> String {
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+}
+
+/// The follow-up questions of a stored answer that cannot be read as a whole.
+fn stored_follow_ups(content: &Value) -> Vec<String> {
+    let questions = content.get("followUps").and_then(Value::as_array).into_iter().flatten();
+    questions.filter_map(|q| q.as_str().map(String::from)).collect()
+}
+
+/// What the provider gets in place of a question left out (`Offered`).
+const WITHHELD_QUESTION: &str = "[This question came from an answer that is withheld now, so its text is left out. If nothing \
+     else was asked since, ask the person to put it in their own words.]";
 
 /// An answer as the person may see it now: each record checked again (`Visibility::check`), and
 /// the model's words withheld where a record shows less than the model saw, or where an earlier
@@ -424,8 +468,8 @@ async fn checked_turn(
 }
 
 /// Takes out of an answer what the model wrote: its text, its follow-up questions, the arguments
-/// of its calls, the queries it wrote (a panel's stored queries stay) and its proposals. What is left are the
-/// records, each as `Visibility::check` left it.
+/// of its calls, the queries it wrote (a panel's stored queries stay) and its proposals. What is
+/// left are the records, each as `Visibility::check` left it.
 fn withhold_words(turn: &mut Turn) {
     turn.withheld = true;
     turn.follow_ups.clear();
@@ -450,8 +494,8 @@ fn withhold_words(turn: &mut Turn) {
 /// The conversation the provider gets: the newest `MAX_PAST_QUESTIONS` questions with their
 /// answers, each answer as its rounds of text and tool calls followed by their results, with
 /// results the person may no longer see withheld, and with them the model's words around them
-/// (`checked_turn`): withheld text is never sent again. Messages of the same role in a row are joined,
-/// as the Messages API wants them alternating.
+/// (`checked_turn`): withheld text is never sent again, nor a question taken over from it. Messages
+/// of the same role in a row are joined, as the Messages API wants them alternating.
 pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiResult<Vec<Message>> {
     let stored = messages(state, chat_id).await?;
     let first_kept = stored
@@ -482,18 +526,28 @@ pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiR
     // Answers before the newest twelve questions are not sent, but one of them withheld still
     // withholds the words of every answer after it.
     let mut tainted = false;
+    let mut offered = Offered::default();
     for (_, role, _, content) in &stored[..first_kept] {
-        if role == "assistant" && !tainted {
+        if role != "assistant" {
+            continue;
+        }
+        if !tainted {
             tainted = match serde_json::from_value::<Turn>(content.clone()) {
                 Ok(turn) => checked_turn(state, ctx, &mut visibility, turn, false).await.withheld,
                 Err(_) => true,
             };
         }
+        if tainted {
+            offered.withhold(&stored_follow_ups(content));
+        }
     }
     for (_, role, _, content) in stored.into_iter().skip(first_kept) {
         match role.as_str() {
             "user" => {
-                let question: Question = serde_json::from_value(content).unwrap_or_default();
+                let mut question: Question = serde_json::from_value(content).unwrap_or_default();
+                if offered.holds(&question.text) {
+                    question.text = WITHHELD_QUESTION.into();
+                }
                 // A dashboard the person may no longer read is left out of the question.
                 let text = match &question.dashboard {
                     Some(d) if visibility.dashboard_readable(state, ctx, &d.id).await => d.message(&question.text),
@@ -502,11 +556,16 @@ pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiR
                 push(Message::user(text), &mut out);
             }
             "assistant" => {
+                let questions = stored_follow_ups(&content);
                 let Ok(turn) = serde_json::from_value::<Turn>(content) else {
+                    offered.withhold(&questions);
                     tainted = true;
                     continue;
                 };
                 let turn = checked_turn(state, ctx, &mut visibility, turn, tainted).await;
+                if turn.withheld {
+                    offered.withhold(&questions);
+                }
                 tainted |= turn.withheld;
                 for round in turn.rounds {
                     let mut parts = Vec::new();

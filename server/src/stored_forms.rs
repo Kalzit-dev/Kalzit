@@ -43,6 +43,7 @@ const NEW: &[New] = &[
         since: "0.9.1",
         before: "shows the answer without them: the form is not strict, and a stored answer is never written again",
     },
+    New { form: "ai/chats.rs Question.withheld", since: "0.9.1", before: "only in answers, never stored" },
     New { form: "reports/model.rs RunError.params", since: "0.9.0", before: "leaves it out: the form is not strict" },
 ];
 

@@ -521,10 +521,13 @@ data: {"usage":{"inputTokens":5120,"outputTokens":410},"outcome":"ok","toolCalls
 with at most 120 characters. The model writes them in the same answer, in a block at the end that
 the server takes out of the text, so they cost no call of their own (their tokens count with the
 answer's) and work with every provider. A question that is longer or has control characters is
-left out, not cut; a block that did not arrive whole offers none, and so does an answer that was
-stopped, failed or reached the tool limit. They are only offered: nothing runs or is sent until
+left out, not cut, and so is one with characters nobody sees; a block that did not arrive whole
+offers none (words of the answer after a wrongly closed one are shown), and neither does an answer
+that was stopped, failed or reached the tool limit. They are only offered: nothing runs or is sent until
 the person asks one. They are stored with the answer and never sent to a provider; while the
-answer is withheld they are left out like its text.
+answer is withheld they are left out like its text. A question whose text is one of them was taken
+over from the answer and goes with it: while the answer is withheld the question has an empty
+`text` and `"withheld": true`, and the provider gets a note in its place.
 
 ### Tools
 
@@ -585,8 +588,8 @@ stored values (`excludedValues` counts them), a lower `ai.max_rows_to_model` cut
 still read and the dashboards they may still read.
 
 When one record of an answer is withheld or shows less than the model saw, the model's own words
-may quote what is gone: the answer then says `"withheld": true`, and its `followUps`, its rounds' `text`, the
-`arguments` of its calls, the queries the model wrote (`query` of `run_query` records and their
+may quote what is gone: the answer then says `"withheld": true`, and its `followUps`, its rounds'
+`text`, the `arguments` of its calls, the queries the model wrote (`query` of `run_query` records and their
 results; a panel's stored queries stay) and its proposals (withheld as a whole) are left out, both
 from what the chat shows and from what is sent to the provider again. Every later answer of the
 chat is treated the same way, since the model had the withheld data in front of it when it wrote

@@ -1383,8 +1383,10 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   are withheld too (`chats::checked_turn`), so they are neither shown nor sent again; the stored
   chat itself never changes. The model offers up to three questions to go on with in a block at the
   end of its answer; `ai::follow_ups` takes it out of the stream, and they are shown, withheld with
-  the answer and never run or sent to a provider. A chat answers one question at a time. A question may name a dashboard as context (`dashboards:read`); its title and panels go
-  to the model fenced. `run_panel` runs the panel's enabled steps on the server, as summaries do.
+  the answer and never run or sent to a provider. A question taken over from them is withheld with
+  that answer (`chats::Offered`). A chat answers one question at a time. A question may name a
+  dashboard as context (`dashboards:read`); its title and panels go to the model fenced.
+  `run_panel` runs the panel's enabled steps on the server, as summaries do.
 - **A provider per function.** `ai.provider_explain`, `ai.provider_summarize` and
   `ai.provider_chat` choose a server provider per function (`service::in_effect_for`, from the
   call's purpose); an organization's own provider still applies to all functions. The notice is

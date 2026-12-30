@@ -6,7 +6,8 @@
 //! What is left are plain texts: at most `MAX_QUESTIONS`, each one line of at most `MAX_CHARS`
 //! characters. They are shown and nothing else: a question becomes one only when the person sends
 //! it. They are the model's words like the answer itself, so they are left out where the answer is
-//! withheld (`chats::checked_turn`), and no request to a model ever holds them.
+//! withheld (`chats::checked_turn`), and no request to a model ever holds them. A question the
+//! person took over from an answer goes with that answer too (`chats::Offered`).
 
 const OPEN: &str = "<follow_ups>";
 const CLOSE: &str = "</follow_ups>";
@@ -34,7 +35,9 @@ impl Splitter {
         loop {
             if self.inside {
                 if let Some(at) = self.held.find(CLOSE) {
-                    self.block = Some(self.held[..at].to_string());
+                    let (text, block) = answer_text(&self.held[..at]);
+                    shown.push_str(&text);
+                    self.block = Some(block);
                     self.held.drain(..at + CLOSE.len());
                     self.inside = false;
                     continue;
@@ -61,11 +64,74 @@ impl Splitter {
     }
 
     /// The end of the round: the text held back, and the questions of the last whole block. A
-    /// block cut short is left out as a whole, since its last question may be half of one.
+    /// block that did not end offers none, since its last question may be half of one; words of the
+    /// answer that follow it are shown.
     pub fn finish(self) -> (String, Vec<String>) {
-        let rest = if self.inside { String::new() } else { self.held };
+        let rest = if self.inside { unclosed_text(&self.held) } else { self.held };
         (rest, self.block.as_deref().map(questions).unwrap_or_default())
     }
+}
+
+/// The words of the answer that a block holds because an earlier one was closed wrongly
+/// (`</followups>`, a second `<follow_ups>`), and the block without them.
+fn answer_text(block: &str) -> (String, String) {
+    let parts = between_markers(block);
+    if parts.len() == 1 {
+        return (String::new(), block.to_string());
+    }
+    let last = parts.last().map_or("", |part| &part[..items_end(part)]);
+    (parts.iter().map(|part| after_items(part)).collect(), last.to_string())
+}
+
+/// The words of the answer in a block that never ended.
+fn unclosed_text(block: &str) -> String {
+    between_markers(block).into_iter().map(after_items).collect()
+}
+
+/// `block` cut at everything that looks like one of the markers.
+fn between_markers(block: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut from = 0;
+    for (at, _) in block.match_indices('<') {
+        let tag = &block[at + 1..];
+        let named = tag.trim_start_matches([' ', '/']).get(..6).is_some_and(|n| n.eq_ignore_ascii_case("follow"));
+        if let Some(end) = tag.find('>').filter(|end| named && *end <= 20 && at >= from) {
+            parts.push(&block[from..at]);
+            from = at + 1 + end + 1;
+        }
+    }
+    parts.push(&block[from..]);
+    parts
+}
+
+/// What follows the questions at the start of `part`, on a line of its own.
+fn after_items(part: &str) -> String {
+    match items_end(part) {
+        0 => part.to_string(),
+        end if end == part.len() => String::new(),
+        end => format!("\n{}", &part[end..]),
+    }
+}
+
+/// Where the list of questions at the start of `part` ends: empty lines, list items and lines that
+/// start with a tag belong to it.
+fn items_end(part: &str) -> usize {
+    let mut end = 0;
+    for line in part.split_inclusive('\n') {
+        let text = line.trim();
+        let numbered = text.trim_start_matches(|c: char| c.is_ascii_digit());
+        let bullet =
+            |mark: &str, text: &str| text.strip_prefix(mark).is_some_and(|t| t.is_empty() || t.starts_with(' '));
+        let item = text.is_empty()
+            || text.starts_with('<')
+            || ["-", "*", "\u{2022}"].iter().any(|mark| bullet(mark, text))
+            || (numbered != text && (numbered.is_empty() || bullet(".", numbered) || bullet(")", numbered)));
+        if !item {
+            break;
+        }
+        end += line.len();
+    }
+    end
 }
 
 /// The questions of a block, one per line, with or without a list marker.
@@ -96,6 +162,9 @@ fn without_marker(line: &str) -> &str {
 fn unseen(c: char) -> bool {
     c.is_control()
         || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+        // The soft hyphen, letters without a shape, variation selectors and the tag characters.
+        || matches!(c, '\u{00AD}' | '\u{061C}' | '\u{115F}' | '\u{1160}' | '\u{180E}' | '\u{3164}')
+        || matches!(c, '\u{FE00}'..='\u{FE0F}' | '\u{E0000}'..='\u{E007F}' | '\u{E0100}'..='\u{E01EF}')
 }
 
 #[cfg(test)]
@@ -135,6 +204,55 @@ mod tests {
     fn a_block_cut_short_offers_nothing() {
         assert_eq!(split(&["Gut.<follow_ups>\n- Eins?\n- Zw"]), ("Gut.".to_string(), Vec::new()));
         assert_eq!(split(&["Gut.<follow_ups>\n- Eins?\n</follow"]), ("Gut.".to_string(), Vec::new()));
+    }
+
+    #[test]
+    fn a_block_closed_wrongly_swallows_no_words_of_the_answer() {
+        for (answer, words, offered) in [
+            ("Gut.<follow_ups>\n- Eins?\n</followups>\nMehr dazu.", "Gut.\nMehr dazu.", vec![]),
+            ("Gut.<follow_ups>\n- Eins?\n<follow_ups> Mehr dazu.", "Gut. Mehr dazu.", vec![]),
+            ("Gut.<follow_ups>\n- Eins?\n\nMehr dazu.\n- Punkt", "Gut.\nMehr dazu.\n- Punkt", vec![]),
+            ("Gut.<follow_ups>\n- Eins?\n**Fazit:** 2.5 Mio.", "Gut.\n**Fazit:** 2.5 Mio.", vec![]),
+            (
+                "Gut.<follow_ups>- Eins?</Follow-ups> Mehr.<follow_ups>\n- Zwei?\n</follow_ups>",
+                "Gut. Mehr.",
+                vec!["Zwei?"],
+            ),
+            ("Gut.<follow_ups>- Eins?<follow_ups>Mehr.</follow_ups> Ende.", "Gut.Mehr. Ende.", vec![]),
+        ] {
+            let (shown, questions) = split(&[answer]);
+            assert_eq!(
+                (shown.as_str(), questions),
+                (words, offered.into_iter().map(String::from).collect()),
+                "{answer}"
+            );
+        }
+    }
+
+    #[test]
+    fn questions_with_characters_nobody_sees_are_left_out() {
+        for c in [
+            '\u{00AD}',
+            '\u{061C}',
+            '\u{115F}',
+            '\u{1160}',
+            '\u{180E}',
+            '\u{200B}',
+            '\u{202E}',
+            '\u{2066}',
+            '\u{3164}',
+            '\u{FE00}',
+            '\u{FE0F}',
+            '\u{FEFF}',
+            '\u{E0000}',
+            '\u{E0041}',
+            '\u{E007F}',
+            '\u{E0100}',
+            '\u{E01EF}',
+        ] {
+            assert!(questions(&format!("- Wie{c} viel?")).is_empty(), "{:x}", c as u32);
+        }
+        assert_eq!(questions("- Größe in m² je Straße?"), ["Größe in m² je Straße?"]);
     }
 
     #[test]
