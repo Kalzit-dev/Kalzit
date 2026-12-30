@@ -22,29 +22,11 @@ struct New {
 
 const NEW: &[New] = &[
     New {
-        form: "alerting/eval/mod.rs EvalError::Unread",
-        since: "0.9.0",
-        before: "leaves out the last error and the error in the history, the state stays; gives up a waiting message \
-                 with it as failed, for a group with its other alerts",
-    },
-    New { form: "alerting/eval/mod.rs EvalError::Unread.field", since: "0.9.0", before: "as `EvalError::Unread`" },
-    New { form: "ai/tool_error.rs ToolError", since: "0.9.0", before: "reads it: it is written as its `ErrorBody`" },
-    New {
-        form: "datasources/zabbix.rs ZabbixQuery.values",
-        since: "0.9.0",
-        before: "refuses to run the query; the stored text stays (`runs` in forms.mjs)",
-    },
-    New { form: "datasources/zabbix.rs ZabbixQuery.trend", since: "0.9.0", before: "as `values`" },
-    New { form: "datasources/zabbix/trends.rs Values", since: "0.9.0", before: "only in `ZabbixQuery.values`" },
-    New { form: "datasources/zabbix/trends.rs TrendValue", since: "0.9.0", before: "only in `ZabbixQuery.trend`" },
-    New { form: "reports/model.rs Recipient.key", since: "0.9.0", before: "only in requests, never stored" },
-    New {
         form: "ai/chats.rs Turn.follow_ups",
-        since: "0.9.1",
+        since: "0.9.2",
         before: "shows the answer without them: the form is not strict, and a stored answer is never written again",
     },
-    New { form: "ai/chats.rs Question.withheld", since: "0.9.1", before: "only in answers, never stored" },
-    New { form: "reports/model.rs RunError.params", since: "0.9.0", before: "leaves it out: the form is not strict" },
+    New { form: "ai/chats.rs Question.withheld", since: "0.9.2", before: "only in answers, never stored" },
 ];
 
 /// Strict types that are never stored: a file, or one type of it.

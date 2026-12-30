@@ -50,6 +50,8 @@ ai/mod.rs Usage
 ai/mod.rs Usage rename_all=camelCase
 ai/mod.rs Usage.input_tokens
 ai/mod.rs Usage.output_tokens
+ai/tool_error.rs ToolError
+ai/tool_error.rs ToolError.0
 ai/tools.rs PanelRef
 ai/tools.rs PanelRef rename_all=camelCase
 ai/tools.rs PanelRef.datasource_ids
@@ -123,6 +125,8 @@ alerting/eval/mod.rs EvalError::TraceNeedsTable
 alerting/eval/mod.rs EvalError::Truncated
 alerting/eval/mod.rs EvalError::Truncated.limit
 alerting/eval/mod.rs EvalError::Truncated.reason
+alerting/eval/mod.rs EvalError::Unread
+alerting/eval/mod.rs EvalError::Unread.field
 alerting/eval/mod.rs EvalError::WrongShape
 alerting/eval/mod.rs EvalError::WrongShape.expected
 alerting/eval/mod.rs EvalError::WrongShape.got
@@ -2035,6 +2039,18 @@ datasources/zabbix.rs ZabbixQuery.host
 datasources/zabbix.rs ZabbixQuery.itemid
 datasources/zabbix.rs ZabbixQuery.key
 datasources/zabbix.rs ZabbixQuery.latest
+datasources/zabbix.rs ZabbixQuery.trend
+datasources/zabbix.rs ZabbixQuery.values
+datasources/zabbix/trends.rs TrendValue
+datasources/zabbix/trends.rs TrendValue rename_all=camelCase
+datasources/zabbix/trends.rs TrendValue::Avg
+datasources/zabbix/trends.rs TrendValue::Max
+datasources/zabbix/trends.rs TrendValue::Min
+datasources/zabbix/trends.rs Values
+datasources/zabbix/trends.rs Values rename_all=camelCase
+datasources/zabbix/trends.rs Values::Auto
+datasources/zabbix/trends.rs Values::History
+datasources/zabbix/trends.rs Values::Trends
 explorations.rs Camera
 explorations.rs Camera.ratio
 explorations.rs Camera.x
@@ -2166,6 +2182,7 @@ reports/model.rs PanelResult::LeftOut
 reports/model.rs Recipient
 reports/model.rs Recipient rename_all=camelCase
 reports/model.rs Recipient.email
+reports/model.rs Recipient.key
 reports/model.rs Recipient.user_id
 reports/model.rs ReportFormat
 reports/model.rs ReportFormat rename_all=camelCase
@@ -2183,6 +2200,7 @@ reports/model.rs ReportTimeRange.to
 reports/model.rs RunError
 reports/model.rs RunError.code
 reports/model.rs RunError.message
+reports/model.rs RunError.params
 reports/schedule.rs Schedule
 reports/schedule.rs Schedule rename_all=camelCase
 reports/schedule.rs Schedule tag=kind

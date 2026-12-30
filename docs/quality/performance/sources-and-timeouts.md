@@ -18,7 +18,7 @@ cargo test --lib datasources::jira::perf_tests -- --ignored --nocapture --test-t
 | Id | Area | Severity | Status |
 |---|---|---|---|
 | PERF-J1 | Jira reads pages of 100 issues one after another | major | fixed: steps 1 to 3 in 9063cabfe (#617), step 4 for 0.9.0 (`perf/jira-series-counts`) |
-| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | waiting and running separated in 0.9.0 (#823); one deadline for Jira and Zabbix, and in the error how far they had come, move to 0.9.1 |
+| PERF-T1 | One timeout for queueing and running; the error says nothing useful | major | waiting and running separated in 0.9.0 (#823); one deadline for Jira and Zabbix, and in the error how far they had come, move to 0.9.2 |
 | PERF-U1 | Six panel requests at once for the whole UI: slow panels hold up fast ones | major | fixed (#811) |
 | PERF-U2 | Auto refresh cancels and restarts a query that is still running | major | fixed (#811) |
 | PERF-C1 | HTTP API sources start without the query cache and nothing joins equal queries in flight | major | fixed for 0.9.0; Zabbix still starts without the cache |
@@ -178,7 +178,7 @@ Checked and not a cause: see "Checked without findings" at the end.
      for Jira "raise the time limit of this source or lower its issue limit").
   4. Kind-aware advice in `errors.query_timeout`: time range only for kinds whose queries are
      bound by it.
-- **Status:** steps 1 and 4 fixed for 0.9.0: the wait has its own limit and error (`query.queued`, `query.queued_server`), the time limit starts with the slot, and the texts say what helps. Steps 2 and 3 are open and move to 0.9.1: they change the Jira and Zabbix sources (one deadline, and what they had read so far in the error).
+- **Status:** steps 1 and 4 fixed for 0.9.0: the wait has its own limit and error (`query.queued`, `query.queued_server`), the time limit starts with the slot, and the texts say what helps. Steps 2 and 3 are open and move to 0.9.2: they change the Jira and Zabbix sources (one deadline, and what they had read so far in the error).
 
 ## PERF-U1 Six panel requests at once for the whole UI
 
