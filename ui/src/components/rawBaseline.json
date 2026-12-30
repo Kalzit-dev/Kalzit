@@ -30,9 +30,6 @@
   "features/admin/org/ServiceAccountsPage.tsx": {
     "button": 1
   },
-  "features/admin/server/UpdatesPage.tsx": {
-    "button": 1
-  },
   "features/admin/sso/KindDialog.tsx": {
     "button": 1
   },

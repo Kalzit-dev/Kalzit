@@ -1339,13 +1339,8 @@ function ConfirmDialog({
           <Button ref={cancel} onClick={onClose}>
             {t("admin.updates.cancel")}
           </Button>
-          <button
-            type="button"
-            className={
-              confirm.kind === "rollback" && confirm.restore
-                ? "button button--danger"
-                : "button button--primary"
-            }
+          <Button
+            variant={confirm.kind === "rollback" && confirm.restore ? "danger" : "primary"}
             disabled={needsAck && !acknowledged}
             onClick={() => onConfirm(confirm, needsAck && acknowledged)}
           >
@@ -1354,7 +1349,7 @@ function ConfirmDialog({
               : confirm.kind === "schedule"
                 ? t("admin.updates.confirm.schedule")
                 : t("admin.updates.history.returnTo")}
-          </button>
+          </Button>
         </>
       }
     >
