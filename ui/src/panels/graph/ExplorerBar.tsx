@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Input } from "../../components/Field";
-import { ConfirmDialog } from "../../features/dashboards/ui/Dialog";
+import { ConfirmDialog } from "../../components/Dialog";
+import { Field, Input } from "../../components/Field";
 import { useI18n } from "../../i18n/i18n";
 import { Keys } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
@@ -197,7 +197,6 @@ function NextStep({
   const { t, language } = useI18n();
   const number = new Intl.NumberFormat(language);
   const limitId = useId();
-  const directionId = useId();
   const { settings } = explorer;
   const [limitText, setLimitText] = useState(String(settings.limit));
   const set = (patch: Partial<StepSettings>) => explorer.setSettings({ ...settings, ...patch });
@@ -205,12 +204,8 @@ function NextStep({
   return (
     <div className="graph-steps__settings" id={id}>
       <div className="graph-steps__next">
-        <div className="graph-steps__field">
-          <label className="field__label" htmlFor={limitId}>
-            {t("graph.steps.limit")}
-          </label>
+        <Field id={limitId} label={t("graph.steps.limit")}>
           <Input
-            id={limitId}
             className="graph-steps__limit"
             inputMode="numeric"
             value={limitText}
@@ -229,7 +224,7 @@ function NextStep({
               if (/^\d+$/.test(next.trim()) && n >= 1 && n <= MAX_EXPAND_LIMIT) set({ limit: n });
             }}
           />
-        </div>
+        </Field>
         {edgeTypes.length === 0 ? null : (
           <fieldset className="graph-steps__types">
             <legend className="field__label">{t("graph.steps.types")}</legend>
@@ -256,12 +251,8 @@ function NextStep({
             ))}
           </fieldset>
         )}
-        <div className="graph-steps__field">
-          <label className="field__label" htmlFor={directionId}>
-            {t("graph.steps.direction")}
-          </label>
+        <Field label={t("graph.steps.direction")}>
           <Select
-            id={directionId}
             value={settings.direction}
             onChange={(next) => set({ direction: next as Direction })}
           >
@@ -271,7 +262,7 @@ function NextStep({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </div>
       <p className="graph__note" id={`${limitId}-hint`}>
         {t("graph.steps.limitHint", { max: number.format(MAX_EXPAND_LIMIT) })}{" "}
