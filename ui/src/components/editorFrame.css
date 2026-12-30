@@ -31,6 +31,13 @@
     background: transparent;
   }
 
+  /* Forced colors draw a transparent border too: the field's takes the color of the page. */
+  @media (forced-colors: active) {
+    .editor-frame__text .input {
+      border-color: Canvas;
+    }
+  }
+
   /* What the field says about its own text keeps the frame's inset. */
   .editor-frame__text .field__error {
     padding: 0 var(--space-3) var(--space-2);
