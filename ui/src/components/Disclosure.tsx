@@ -1,10 +1,4 @@
-import {
-  type HTMLAttributes,
-  type ReactNode,
-  type Ref,
-  type SyntheticEvent,
-  useId,
-} from "react";
+import { type HTMLAttributes, type ReactNode, type Ref, type SyntheticEvent, useId } from "react";
 import { Icon } from "./Icon";
 import "./disclosure.css";
 
