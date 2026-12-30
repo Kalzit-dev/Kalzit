@@ -258,8 +258,14 @@ describe("an icon button's variants", () => {
     const { rerender } = render(<IconButton icon="thumbUp" label="Helpful" pressed={false} />);
     const button = () => screen.getByRole("button", { name: "Helpful" });
     expect(button().getAttribute("aria-pressed")).toBe("false");
+    expect(button().className).not.toContain("button--pressed");
     rerender(<IconButton icon="thumbUp" label="Helpful" pressed />);
     expect(button().getAttribute("aria-pressed")).toBe("true");
+    // The look of on is the Button's, also for the attribute given by hand.
+    expect(button().className).toContain("button--pressed");
+    rerender(<IconButton icon="thumbUp" label="Helpful" aria-pressed />);
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(button().className).toContain("button--pressed");
     rerender(<IconButton icon="thumbUp" label="Helpful" />);
     expect(button().hasAttribute("aria-pressed")).toBe(false);
   });

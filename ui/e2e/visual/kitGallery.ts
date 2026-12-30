@@ -54,6 +54,9 @@ export const GROUPS = [
   "combobox",
   "tag-inputs",
   "triggers",
+  "toggles",
+  "toolbar",
+  "editor-frame",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -389,6 +392,17 @@ export const STEPS: readonly Step[] = [
       await focusByKey(
         page,
         inGroup(page, "inputs").getByRole("button", { name: "Show password" }).first(),
+    group: "toggles",
+    name: "pressed, hover",
+      await toTop(page, "toggles");
+      await inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }).hover();
+    },
+  },
+  {
+    group: "toggles",
+    name: "pressed, focus",
+      await toTop(page, "toggles");
+        inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }),
       );
     },
   },
@@ -444,6 +458,42 @@ export const STEPS: readonly Step[] = [
       await toTop(page, "tag-inputs");
       await inGroup(page, "tag-inputs").getByRole("button", { name: "eu", exact: true }).click();
       await page.getByRole("dialog", { name: "Change the filter" }).waitFor();
+    group: "toolbar",
+    name: "more open",
+      await toTop(page, "toolbar");
+      await inGroup(page, "toolbar")
+        .getByRole("group", { name: "Query, step 2", exact: true })
+        .getByRole("button", { name: "More", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    group: "toolbar",
+    name: "split menu open",
+      await toTop(page, "toolbar");
+      await inGroup(page, "toolbar")
+        .getByRole("button", { name: "More ways to save", exact: true })
+        .first()
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    group: "toolbar",
+    name: "split focus",
+      await toTop(page, "toolbar");
+      await focusByKey(
+        page,
+        inGroup(page, "toolbar").getByRole("button", { name: "Save", exact: true }).first(),
+      );
+    group: "editor-frame",
+    name: "text focus",
+      await toTop(page, "editor-frame");
+      await focusByKey(
+        page,
+        inGroup(page, "editor-frame").getByRole("textbox", { name: "Text and foot", exact: true }),
+      );
+    group: "editor-frame",
+    name: "help open",
+      await toTop(page, "editor-frame");
+      await inGroup(page, "editor-frame")
+        .getByRole("button", { name: "Editor help", exact: true })
+        .click();
     },
   },
 ];

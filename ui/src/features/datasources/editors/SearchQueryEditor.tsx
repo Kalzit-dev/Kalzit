@@ -7,8 +7,8 @@ import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { datasourceQuery, schemaQuery } from "../api";
 import { type Reason, reasonText } from "../reasons";
 import { CodeEditor } from "./CodeEditor";
+import { FormEditorShell } from "./EditorShell";
 import { JsonField, PendingTextContext } from "./JsonField";
-import { MacroHelp } from "./MacroHelp";
 import type { QueryEditorProps } from "./QueryEditor";
 import { StoredProblems } from "./StoredProblems";
 import { dslCompletions, luceneCompletions, SEARCH_MACROS, searchFields } from "./searchCompletion";
@@ -203,206 +203,221 @@ export function SearchQueryEditor({
   const indexHelp = `${id}-index-help`;
 
   return (
-    <fieldset className="query-editor source-query">
-      <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
-      <StoredProblems problems={problems} onRemove={() => onChange(value)} />
-      <div className="source-query__head">
-        <Field
-          id={`${id}-index`}
-          label={t("datasources.editor.search.index")}
-          className="source-query__wide"
-        >
-          <Input
-            mono
-            list={`${id}-indices`}
-            value={indexText}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={
-              defaults === undefined || defaults.index === ""
-                ? t("datasources.editor.search.indexPlaceholder")
-                : defaults.index
-            }
-            aria-invalid={indexError === null ? undefined : true}
-            aria-describedby={indexHelp}
-            onChange={(event) => {
-              const text = event.currentTarget.value;
-              setIndexText(text);
-              if (text.trim() === "") {
-                update({}, ["index"]);
-              } else if (indexProblem(text) === null) {
-                update({ index: text });
-              }
-            }}
-          />
-          <datalist id={`${id}-indices`}>
-            {indices.map((index) => (
-              <option key={index.name} value={index.name} />
-            ))}
-          </datalist>
-          {indexError !== null ? (
-            <FieldError id={indexHelp} announce={false}>
-              {reason(indexError)}
-            </FieldError>
-          ) : indexMissing ? (
-            <FieldError id={indexHelp} announce={false}>
-              {reason({ reason: "elasticsearch.index_missing" })}
-            </FieldError>
-          ) : (
-            <FieldHint id={indexHelp}>
-              {t("datasources.editor.search.indexHint")}
-              {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-            </FieldHint>
-          )}
-        </Field>
-        <fieldset className="source-query__choice">
-          <legend className="field__label">{t("datasources.editor.search.mode")}</legend>
-          {(["lucene", "dsl"] as const).map((name) => (
-            <label key={name} className="radio">
-              <input
-                type="radio"
-                name={`${id}-mode`}
-                value={name}
-                checked={mode === name}
-                onChange={() => switchMode(name)}
-              />
-              <span>{t(`datasources.editor.search.mode.${name}`)}</span>
-            </label>
-          ))}
-        </fieldset>
-      </div>
-      {mode === "lucene" ? (
-        <CodeEditor
-          language="lucene"
-          label={label ?? t("datasources.editor.label")}
-          describedBy={hintId}
-          rows={3}
-          value={value.lucene ?? ""}
-          onChange={(lucene) => update({ lucene })}
-          complete={(text, cursor, explicit) => luceneCompletions(text, cursor, fields, explicit)}
-          {...(onRun === undefined ? {} : { onRun })}
-        />
-      ) : (
-        <PendingTextContext value={reportDsl}>
-          <DslField
-            id={id}
-            label={label ?? t("datasources.editor.label")}
-            dsl={value.dsl}
-            fields={fields}
-            hasKeyword={keyword !== undefined}
-            hintId={hintId}
-            onRun={onRun}
-            onChange={(dsl) => update({ dsl })}
-            onTemplate={(name) => {
-              setReplaced(value);
-              setLuceneKept(false);
-              update({ dsl: searchTemplate(name, effectiveTime || DEFAULT_TIME_FIELD, fields) });
-            }}
-          />
-        </PendingTextContext>
-      )}
-      {luceneKept ? (
-        <p className="source-query__status" role="status">
-          {t("datasources.editor.search.luceneKept")}
-        </p>
-      ) : null}
-      {replaced === null ? null : (
-        <div className="source-query__status" role="status">
-          <span>{t("datasources.editor.search.templateApplied")}</span>
-          <Button
-            variant="ghost"
-            size="small"
-            onClick={() => {
-              onChange(replaced);
-              setReplaced(null);
-            }}
-          >
-            {t("documents.pipeline.undo")}
-          </Button>
-        </div>
-      )}
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t(
-          mode === "lucene"
-            ? "datasources.editor.search.luceneHint"
-            : "datasources.editor.search.dslHint",
-        )}{" "}
-        {fields.length > 0
-          ? t("datasources.editor.search.fieldsHint", {
-              pattern: pattern === undefined || pattern === "" ? "*" : pattern,
-            })
-          : ""}
-      </FieldHint>
-      <div className="query-editor__options">
-        <Field
-          id={`${id}-size`}
-          label={t("datasources.editor.search.size")}
-          className="query-editor__step"
-        >
-          <Input
-            inputMode="numeric"
-            value={sizeText}
-            placeholder={String(DEFAULT_SIZE)}
-            disabled={aggregations || sizeInBody}
-            aria-invalid={size === "invalid" ? true : undefined}
-            aria-describedby={`${id}-size-help`}
-            onChange={(event) => {
-              const text = event.currentTarget.value;
-              setSizeText(text);
-              if (text.trim() === "") {
-                update({}, ["size"]);
-              } else if (sizeState(text) !== "invalid") {
-                update({ size: Number(text.trim()) });
-              }
-            }}
-          />
-          {size === "invalid" ? (
-            <FieldError id={`${id}-size-help`} announce={false}>
-              {t("datasources.editor.search.sizeInvalid")}
-            </FieldError>
-          ) : (
-            <FieldHint id={`${id}-size-help`}>
-              {aggregations
-                ? t("datasources.editor.search.sizeAggregations")
-                : sizeInBody
-                  ? t("datasources.editor.search.sizeInBody")
-                  : size === "capped"
-                    ? t("datasources.editor.search.sizeCapped", { max: MAX_SIZE })
-                    : t("datasources.editor.search.sizeHint", { max: MAX_SIZE })}
-            </FieldHint>
-          )}
-        </Field>
-        <TimeFieldControl
-          id={id}
-          value={value}
-          defaults={defaults}
-          effective={effectiveTime}
-          timeFields={fields.filter((f) => TIME_TYPES.has(f.type)).map((f) => f.name)}
-          onChange={(timeField) =>
-            timeField === undefined ? update({}, ["timeField"]) : update({ timeField })
-          }
-        />
-      </div>
-      <p className="source-query__shape">
-        {t(
-          aggregations
-            ? "datasources.editor.search.resultFrame"
-            : "datasources.editor.search.resultDocuments",
-        )}
-      </p>
-      <MacroHelp
-        macros={SEARCH_MACROS.filter((m) => mode === "dsl" || m.dslOnly !== true).map((m) => ({
+    <FormEditorShell
+      hintId={hintId}
+      hint={
+        <>
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t(
+            mode === "lucene"
+              ? "datasources.editor.search.luceneHint"
+              : "datasources.editor.search.dslHint",
+          )}{" "}
+          {fields.length > 0
+            ? t("datasources.editor.search.fieldsHint", {
+                pattern: pattern === undefined || pattern === "" ? "*" : pattern,
+              })
+            : ""}
+        </>
+      }
+      macros={{
+        macros: SEARCH_MACROS.filter((m) => mode === "dsl" || m.dslOnly !== true).map((m) => ({
           name: m.name,
           help: m.help,
-        }))}
-        lead={
+        })),
+        lead:
           mode === "lucene"
             ? "datasources.editor.search.luceneMacrosLead"
-            : "datasources.editor.search.dslMacrosLead"
-        }
-      />
-    </fieldset>
+            : "datasources.editor.search.dslMacrosLead",
+      }}
+    >
+      {(plain) => (
+        <fieldset className="query-editor source-query">
+          <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
+          <StoredProblems problems={problems} onRemove={() => onChange(value)} />
+          <div className="source-query__head">
+            <Field
+              id={`${id}-index`}
+              label={t("datasources.editor.search.index")}
+              className="source-query__wide"
+            >
+              <Input
+                mono
+                list={`${id}-indices`}
+                value={indexText}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={
+                  defaults === undefined || defaults.index === ""
+                    ? t("datasources.editor.search.indexPlaceholder")
+                    : defaults.index
+                }
+                aria-invalid={indexError === null ? undefined : true}
+                aria-describedby={indexHelp}
+                onChange={(event) => {
+                  const text = event.currentTarget.value;
+                  setIndexText(text);
+                  if (text.trim() === "") {
+                    update({}, ["index"]);
+                  } else if (indexProblem(text) === null) {
+                    update({ index: text });
+                  }
+                }}
+              />
+              <datalist id={`${id}-indices`}>
+                {indices.map((index) => (
+                  <option key={index.name} value={index.name} />
+                ))}
+              </datalist>
+              {indexError !== null ? (
+                <FieldError id={indexHelp} announce={false}>
+                  {reason(indexError)}
+                </FieldError>
+              ) : indexMissing ? (
+                <FieldError id={indexHelp} announce={false}>
+                  {reason({ reason: "elasticsearch.index_missing" })}
+                </FieldError>
+              ) : (
+                <FieldHint id={indexHelp}>
+                  {t("datasources.editor.search.indexHint")}
+                  {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+                </FieldHint>
+              )}
+            </Field>
+            <fieldset className="source-query__choice">
+              <legend className="field__label">{t("datasources.editor.search.mode")}</legend>
+              {(["lucene", "dsl"] as const).map((name) => (
+                <label key={name} className="radio">
+                  <input
+                    type="radio"
+                    name={`${id}-mode`}
+                    value={name}
+                    checked={mode === name}
+                    onChange={() => switchMode(name)}
+                  />
+                  <span>{t(`datasources.editor.search.mode.${name}`)}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
+          {mode === "lucene" ? (
+            <CodeEditor
+              language="lucene"
+              label={label ?? t("datasources.editor.label")}
+              describedBy={hintId}
+              rows={3}
+              value={value.lucene ?? ""}
+              onChange={(lucene) => update({ lucene })}
+              complete={(text, cursor, explicit) =>
+                luceneCompletions(text, cursor, fields, explicit)
+              }
+              {...(onRun === undefined ? {} : { onRun })}
+            />
+          ) : (
+            <PendingTextContext value={reportDsl}>
+              <DslField
+                id={id}
+                label={label ?? t("datasources.editor.label")}
+                dsl={value.dsl}
+                fields={fields}
+                hasKeyword={keyword !== undefined}
+                hintId={hintId}
+                onRun={onRun}
+                onChange={(dsl) => update({ dsl })}
+                onTemplate={(name) => {
+                  setReplaced(value);
+                  setLuceneKept(false);
+                  update({
+                    dsl: searchTemplate(name, effectiveTime || DEFAULT_TIME_FIELD, fields),
+                  });
+                }}
+              />
+            </PendingTextContext>
+          )}
+          {luceneKept ? (
+            <p className="source-query__status" role="status">
+              {t("datasources.editor.search.luceneKept")}
+            </p>
+          ) : null}
+          {replaced === null ? null : (
+            <div className="source-query__status" role="status">
+              <span>{t("datasources.editor.search.templateApplied")}</span>
+              <Button
+                variant="ghost"
+                size="small"
+                onClick={() => {
+                  onChange(replaced);
+                  setReplaced(null);
+                }}
+              >
+                {t("documents.pipeline.undo")}
+              </Button>
+            </div>
+          )}
+          {plain.hint}
+          <div className="query-editor__options">
+            <Field
+              id={`${id}-size`}
+              label={t("datasources.editor.search.size")}
+              className="query-editor__step"
+            >
+              <Input
+                inputMode="numeric"
+                value={sizeText}
+                placeholder={String(DEFAULT_SIZE)}
+                disabled={aggregations || sizeInBody}
+                aria-invalid={size === "invalid" ? true : undefined}
+                aria-describedby={`${id}-size-help`}
+                onChange={(event) => {
+                  const text = event.currentTarget.value;
+                  setSizeText(text);
+                  if (text.trim() === "") {
+                    update({}, ["size"]);
+                  } else if (sizeState(text) !== "invalid") {
+                    update({ size: Number(text.trim()) });
+                  }
+                }}
+              />
+              {size === "invalid" ? (
+                <FieldError id={`${id}-size-help`} announce={false}>
+                  {t("datasources.editor.search.sizeInvalid")}
+                </FieldError>
+              ) : (
+                <FieldHint id={`${id}-size-help`}>
+                  {aggregations
+                    ? t("datasources.editor.search.sizeAggregations")
+                    : sizeInBody
+                      ? t("datasources.editor.search.sizeInBody")
+                      : size === "capped"
+                        ? t("datasources.editor.search.sizeCapped", { max: MAX_SIZE })
+                        : t("datasources.editor.search.sizeHint", { max: MAX_SIZE })}
+                </FieldHint>
+              )}
+            </Field>
+            <TimeFieldControl
+              id={id}
+              value={value}
+              defaults={defaults}
+              effective={effectiveTime}
+              timeFields={fields.filter((f) => TIME_TYPES.has(f.type)).map((f) => f.name)}
+              onChange={(timeField) =>
+                timeField === undefined ? update({}, ["timeField"]) : update({ timeField })
+              }
+            />
+          </div>
+          <p className="source-query__shape">
+            {t(
+              aggregations
+                ? "datasources.editor.search.resultFrame"
+                : "datasources.editor.search.resultDocuments",
+            )}
+          </p>
+          {plain.macros}
+        </fieldset>
+      )}
+    </FormEditorShell>
   );
 }
 

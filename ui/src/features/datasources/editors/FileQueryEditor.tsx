@@ -5,6 +5,7 @@ import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useOrgPermissions } from "../../../org/useOrg";
 import { datasourceQuery, type SourceSchema, schemaQuery, sourceAccess } from "../api";
+import { FormEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -46,34 +47,38 @@ export function FileQueryEditor({ orgId, datasource, label }: QueryEditorProps) 
   const path = typeof settings?.path === "string" ? settings.path : undefined;
 
   return (
-    <section className="query-editor source-query" aria-labelledby={`${id}-title`}>
-      <h3 className="visually-hidden" id={`${id}-title`}>
-        {label ?? t("datasources.editor.label")}
-      </h3>
-      <FieldHint>{t("datasources.editor.file.hint")}</FieldHint>
-      {settings === undefined ? null : (
-        <dl className="source-query__summary">
-          <div>
-            <dt>{t("datasources.settings.path")}</dt>
-            <dd className="source-query__mono">{path ?? ""}</dd>
-          </div>
-          {READ_SETTINGS.map((name) => (
-            <div key={name}>
-              <dt>{t(`datasources.settings.${name}`)}</dt>
-              <dd>{value(name)}</dd>
-            </div>
-          ))}
-        </dl>
+    <FormEditorShell hint={t("datasources.editor.file.hint")}>
+      {(plain) => (
+        <section className="query-editor source-query" aria-labelledby={`${id}-title`}>
+          <h3 className="visually-hidden" id={`${id}-title`}>
+            {label ?? t("datasources.editor.label")}
+          </h3>
+          {plain.hint}
+          {settings === undefined ? null : (
+            <dl className="source-query__summary">
+              <div>
+                <dt>{t("datasources.settings.path")}</dt>
+                <dd className="source-query__mono">{path ?? ""}</dd>
+              </div>
+              {READ_SETTINGS.map((name) => (
+                <div key={name}>
+                  <dt>{t(`datasources.settings.${name}`)}</dt>
+                  <dd>{value(name)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {mayEdit ? (
+            <FieldHint>
+              <Link to="/data-sources/$datasourceId" params={{ datasourceId: datasource.id }}>
+                {t("datasources.editor.file.change")}
+              </Link>
+            </FieldHint>
+          ) : null}
+          <FileSchema schema={schema.data} failed={schema.isError} pending={schema.isPending} />
+        </section>
       )}
-      {mayEdit ? (
-        <FieldHint>
-          <Link to="/data-sources/$datasourceId" params={{ datasourceId: datasource.id }}>
-            {t("datasources.editor.file.change")}
-          </Link>
-        </FieldHint>
-      ) : null}
-      <FileSchema schema={schema.data} failed={schema.isError} pending={schema.isPending} />
-    </section>
+    </FormEditorShell>
   );
 }
 

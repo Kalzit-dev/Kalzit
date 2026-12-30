@@ -161,6 +161,31 @@
     border-block-end: var(--border-width) solid var(--border);
   }
 
+  /* A toolbar in less room than it needs, one width per step. */
+  .kit-gallery__bar {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .kit-gallery__bar--1 {
+    width: 41rem;
+  }
+
+  .kit-gallery__bar--2 {
+    width: 30rem;
+  }
+
+  .kit-gallery__bar--3 {
+    width: 23rem;
+  }
+
+  /* A trail with less room than its names need. */
+  .kit-gallery__trail {
+    width: 20rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   /* Two panes and the splitter between them. */
   .kit-gallery__split {
     flex-direction: row;

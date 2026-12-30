@@ -29,6 +29,7 @@ import "../../../documents/documents.css";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
+import { FormEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /** Documents a stage preview asks for: enough to see the shape, cheap to run. */
@@ -149,87 +150,98 @@ export function MongoQueryEditor({
   return (
     <PreviewContext value={previewRun ?? fallback}>
       <PendingTextContext value={reportPending}>
-        <fieldset className="pipeline">
-          <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
-          <div className="pipeline__head">
-            <Field
-              id={collectionId}
-              label={t("documents.pipeline.collection")}
-              className="pipeline__collection"
-            >
-              <Input
-                mono
-                list={listId}
-                value={value.collection}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => onChange({ ...value, collection: event.currentTarget.value })}
-              />
-              <datalist id={listId}>
-                {collections.map((collection) => (
-                  <option key={collection.name} value={collection.name} />
-                ))}
-              </datalist>
-            </Field>
-            <fieldset className="pipeline__mode">
-              <legend className="field__label">{t("documents.pipeline.mode")}</legend>
-              {(["aggregate", "find"] as const).map((name) => (
-                <label key={name} className="radio">
-                  <input
-                    type="radio"
-                    name={`${collectionId}-mode`}
-                    value={name}
-                    checked={mode === name}
-                    onChange={() => switchMode(name)}
+        <FormEditorShell
+          hintId={hintId}
+          hint={
+            <>
+              <span className="keyboard-only">
+                {t("datasources.editor.shortcuts", editorHintKeys())}
+              </span>{" "}
+              {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
+              {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+            </>
+          }
+        >
+          {(plain) => (
+            <fieldset className="pipeline">
+              <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
+              <div className="pipeline__head">
+                <Field
+                  id={collectionId}
+                  label={t("documents.pipeline.collection")}
+                  className="pipeline__collection"
+                >
+                  <Input
+                    mono
+                    list={listId}
+                    value={value.collection}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) =>
+                      onChange({ ...value, collection: event.currentTarget.value })
+                    }
                   />
-                  <span>{t(`documents.pipeline.mode.${name}`)}</span>
-                </label>
-              ))}
+                  <datalist id={listId}>
+                    {collections.map((collection) => (
+                      <option key={collection.name} value={collection.name} />
+                    ))}
+                  </datalist>
+                </Field>
+                <fieldset className="pipeline__mode">
+                  <legend className="field__label">{t("documents.pipeline.mode")}</legend>
+                  {(["aggregate", "find"] as const).map((name) => (
+                    <label key={name} className="radio">
+                      <input
+                        type="radio"
+                        name={`${collectionId}-mode`}
+                        value={name}
+                        checked={mode === name}
+                        onChange={() => switchMode(name)}
+                      />
+                      <span>{t(`documents.pipeline.mode.${name}`)}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              </div>
+              {setAside === null ? null : (
+                <div className="pipeline__set-aside" role="status">
+                  <span>{t(`documents.pipeline.switched.${mode}`)}</span>
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    onClick={() => {
+                      onChange(setAside);
+                      setSetAside(null);
+                    }}
+                  >
+                    {t("documents.pipeline.undo")}
+                  </Button>
+                </div>
+              )}
+              {plain.hint}
+              {mode === "aggregate" ? (
+                <PipelineEditor
+                  orgId={orgId}
+                  datasourceId={datasource.id}
+                  query={value}
+                  fields={fields}
+                  hintId={hintId}
+                  onChange={onChange}
+                  onRun={onRun}
+                  onSampled={setSampled}
+                />
+              ) : (
+                <FindEditor
+                  query={value}
+                  fields={fields}
+                  hintId={hintId}
+                  onChange={onChange}
+                  onRun={onRun}
+                />
+              )}
             </fieldset>
-          </div>
-          {setAside === null ? null : (
-            <div className="pipeline__set-aside" role="status">
-              <span>{t(`documents.pipeline.switched.${mode}`)}</span>
-              <Button
-                variant="ghost"
-                size="small"
-                onClick={() => {
-                  onChange(setAside);
-                  setSetAside(null);
-                }}
-              >
-                {t("documents.pipeline.undo")}
-              </Button>
-            </div>
           )}
-          <FieldHint id={hintId}>
-            <span className="keyboard-only">
-              {t("datasources.editor.shortcuts", editorHintKeys())}
-            </span>{" "}
-            {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
-            {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-          </FieldHint>
-          {mode === "aggregate" ? (
-            <PipelineEditor
-              orgId={orgId}
-              datasourceId={datasource.id}
-              query={value}
-              fields={fields}
-              hintId={hintId}
-              onChange={onChange}
-              onRun={onRun}
-              onSampled={setSampled}
-            />
-          ) : (
-            <FindEditor
-              query={value}
-              fields={fields}
-              hintId={hintId}
-              onChange={onChange}
-              onRun={onRun}
-            />
-          )}
-        </fieldset>
+        </FormEditorShell>
       </PendingTextContext>
     </PreviewContext>
   );

@@ -57,6 +57,7 @@ import { showErrorToast, showToast } from "../lib/toasts";
 import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Writings } from "./GalleryComposer";
+import { EditorFrames, Toggles, Toolbars } from "./GalleryExplore";
 import { Forms } from "./GalleryForms";
 import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
@@ -965,6 +966,9 @@ export function Gallery() {
       <Comboboxes />
       <TagInputs />
       <Triggers />
+      <Toggles />
+      <Toolbars />
+      <EditorFrames />
     </main>
   );
 }

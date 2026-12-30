@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider, queryOptions } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadAllPieces } from "../../../components/LazyPiece";
 import { SHOP_SCHEMA, t } from "../../graphPatterns/test/fixtures";
@@ -22,6 +23,7 @@ vi.mock("../../graphPatterns/api", () => ({
 }));
 
 const { GraphModes } = await import("./GraphModes");
+const { QueryEditorFrame, TextEditorShell } = await import("./EditorShell");
 
 // The builder, the mode notes and "Was der Baukasten kann" are lazy pieces that import the pattern
 // builder with its texts (GraphModes.tsx). Loaded here, before the tests, as renderApp does for
@@ -52,6 +54,48 @@ function renderModes(query: unknown, onChange = vi.fn()) {
     </QueryClientProvider>,
   );
   return onChange;
+}
+
+/** The editor in a frame, with the page's own field after it; the text can be written late. */
+function renderFramed() {
+  let write: (compiled: object) => void = () => undefined;
+  api.compile.mockReturnValue(
+    new Promise((resolve) => {
+      write = resolve;
+    }),
+  );
+  function Page() {
+    const [query, setQuery] = useState<unknown>({ pattern: { nodes: [{ id: "k" }] } });
+    const { cypher = "" } = query as { cypher?: string };
+    return (
+      <>
+        <QueryEditorFrame>
+          <GraphModes
+            orgId="org"
+            datasource={{ id: "ds", kind: "neo4j" }}
+            query={query}
+            onChange={setQuery}
+            language="Cypher"
+            text={cypher}
+            textQuery={(text) => ({ cypher: text })}
+            drawable
+          >
+            <TextEditorShell>
+              <p>text editor</p>
+            </TextEditorShell>
+          </GraphModes>
+        </QueryEditorFrame>
+        <input aria-label="Elsewhere" />
+      </>
+    );
+  }
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <Page />
+    </QueryClientProvider>,
+  );
+  return () => write({ text: "MATCH (k) RETURN k", parameters: {}, limit: 500 });
 }
 
 const mode = () => screen.getByRole("group", { name: t("datasources.editor.pattern.mode") });
@@ -119,5 +163,29 @@ describe("the two forms of a graph query", () => {
         cypher: "MATCH kz_p0 = (k:Kunde)\nWHERE k.name = 'Tom'\nRETURN kz_p0\nLIMIT 500",
       }),
     );
+  });
+});
+
+describe("the focus after a switch in a frame", () => {
+  it("comes back to the switch, whose frame is another one", async () => {
+    const write = renderFramed();
+    const cypher = screen.getByRole("radio", { name: "Cypher" });
+    cypher.focus();
+    fireEvent.click(cypher);
+    write();
+    await screen.findByText("text editor");
+    expect(document.activeElement).toBe(
+      screen.getByRole("radio", { name: "Cypher", checked: true }),
+    );
+  });
+
+  it("stays where the person went while the text was being written", async () => {
+    const write = renderFramed();
+    fireEvent.click(screen.getByRole("radio", { name: "Cypher" }));
+    const elsewhere = screen.getByRole("textbox", { name: "Elsewhere" });
+    elsewhere.focus();
+    write();
+    await screen.findByText("text editor");
+    expect(document.activeElement).toBe(elsewhere);
   });
 });

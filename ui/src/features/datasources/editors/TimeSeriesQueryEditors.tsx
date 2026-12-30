@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
+import { Field, FieldError, Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { schemaQuery } from "../api";
 import {
@@ -21,12 +21,12 @@ import {
   SQL_MACROS,
   sqlCompletions,
 } from "./completion";
-import { MacroHelp } from "./MacroHelp";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Checkbox } from "../../../components/Checkbox";
 import { Select } from "../../../components/Select";
+import { TextEditorShell, useInFrame } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /**
@@ -48,24 +48,59 @@ export function InfluxQueryEditor({
   const tables = schema.data?.kind === "tables" ? schema.data : undefined;
   const { language, text } = parseInfluxQuery(query);
   const flux = language === "flux";
+  const framed = useInFrame();
+  const languages = INFLUX_LANGUAGES.map((l) => (
+    <option key={l} value={l}>
+      {t(`datasources.editor.influx.${l}`)}
+    </option>
+  ));
 
   return (
-    <div className="query-editor">
-      <div className="query-editor__options">
-        <Field id={languageId} label={t("datasources.editor.influx.language")}>
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t(`datasources.editor.influx.${language}Hint`)}
+          {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={
+        language === "flux"
+          ? { macros: FLUX_MACROS, lead: "datasources.editor.promMacrosLead" }
+          : language === "influxql"
+            ? { macros: INFLUXQL_MACROS, lead: "datasources.editor.promMacrosLead" }
+            : {
+                macros: SQL_MACROS.map((m) => ({ name: m.detail, help: m.help })),
+                lead: "datasources.editor.macrosLead",
+              }
+      }
+      head={
+        framed ? (
           <Select
-            className="query-editor__fill"
             value={language}
+            aria-label={t("datasources.editor.influx.language")}
             onChange={(next) => onChange(influxQuery(next as InfluxLanguage, text))}
           >
-            {INFLUX_LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {t(`datasources.editor.influx.${l}`)}
-              </option>
-            ))}
+            {languages}
           </Select>
-        </Field>
-      </div>
+        ) : (
+          <div className="query-editor__options">
+            <Field id={languageId} label={t("datasources.editor.influx.language")}>
+              <Select
+                className="query-editor__fill"
+                value={language}
+                onChange={(next) => onChange(influxQuery(next as InfluxLanguage, text))}
+              >
+                {languages}
+              </Select>
+            </Field>
+          </div>
+        )
+      }
+    >
       <CodeEditor
         // A new editor per language, so highlighting and completion follow the choice.
         key={language}
@@ -82,22 +117,7 @@ export function InfluxQueryEditor({
         }
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t(`datasources.editor.influx.${language}Hint`)}
-        {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      {language === "flux" ? (
-        <MacroHelp macros={FLUX_MACROS} lead="datasources.editor.promMacrosLead" />
-      ) : language === "influxql" ? (
-        <MacroHelp macros={INFLUXQL_MACROS} lead="datasources.editor.promMacrosLead" />
-      ) : (
-        <MacroHelp
-          macros={SQL_MACROS.map((m) => ({ name: m.detail, help: m.help }))}
-          lead="datasources.editor.macrosLead"
-        />
-      )}
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -163,7 +183,90 @@ export function LokiQueryEditor({
   }
 
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t("datasources.editor.loki.hint")}
+          {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={{ macros: LOGQL_MACROS, lead: "datasources.editor.promMacrosLead" }}
+      options={
+        <div className="query-editor__options">
+          <Field
+            id={limitId}
+            label={t("datasources.editor.loki.limit")}
+            className="query-editor__step"
+          >
+            <Input
+              inputMode="numeric"
+              value={limit}
+              aria-invalid={limitValid ? undefined : true}
+              aria-describedby={limitValid ? undefined : `${limitId}-error`}
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setLimit(text);
+                if (text.trim() === "") {
+                  update({ limit: 0 });
+                } else {
+                  const lines = lineLimit(text);
+                  if (lines !== null) {
+                    update({ limit: lines });
+                  }
+                }
+              }}
+            />
+            {limitValid ? null : (
+              <FieldError id={`${limitId}-error`} announce={false}>
+                {t("datasources.editor.loki.limitInvalid")}
+              </FieldError>
+            )}
+          </Field>
+          <Field id={directionId} label={t("datasources.editor.loki.direction")}>
+            <Select
+              className="query-editor__fill"
+              value={value.direction ?? "backward"}
+              onChange={(next) => update({ direction: next as "backward" | "forward" })}
+            >
+              <option value="backward">{t("datasources.editor.loki.backward")}</option>
+              <option value="forward">{t("datasources.editor.loki.forward")}</option>
+            </Select>
+          </Field>
+          <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
+            <Input
+              inputMode="decimal"
+              value={step}
+              aria-invalid={stepValid ? undefined : true}
+              aria-describedby={stepValid ? undefined : `${stepId}-error`}
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setStep(text);
+                if (text.trim() === "") {
+                  update({ minStepMs: 0 });
+                } else if (/^\d+(\.\d+)?$/.test(text.trim())) {
+                  update({ minStepMs: Math.round(Number(text) * 1000) });
+                }
+              }}
+            />
+            {stepValid ? null : (
+              <FieldError id={`${stepId}-error`} announce={false}>
+                {t("datasources.editor.minStepInvalid")}
+              </FieldError>
+            )}
+          </Field>
+          <Checkbox
+            id={instantId}
+            checked={value.instant === true}
+            onChange={(event) => update({ instant: event.currentTarget.checked })}
+            label={t("datasources.editor.loki.instant")}
+          />
+        </div>
+      }
+    >
       <CodeEditor
         language="logql"
         label={label ?? t("datasources.editor.label")}
@@ -174,81 +277,6 @@ export function LokiQueryEditor({
         complete={(text, cursor, explicit) => logqlCompletions(text, cursor, labels, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.loki.hint")}
-        {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      <div className="query-editor__options">
-        <Field
-          id={limitId}
-          label={t("datasources.editor.loki.limit")}
-          className="query-editor__step"
-        >
-          <Input
-            inputMode="numeric"
-            value={limit}
-            aria-invalid={limitValid ? undefined : true}
-            aria-describedby={limitValid ? undefined : `${limitId}-error`}
-            onChange={(event) => {
-              const text = event.currentTarget.value;
-              setLimit(text);
-              if (text.trim() === "") {
-                update({ limit: 0 });
-              } else {
-                const lines = lineLimit(text);
-                if (lines !== null) {
-                  update({ limit: lines });
-                }
-              }
-            }}
-          />
-          {limitValid ? null : (
-            <FieldError id={`${limitId}-error`} announce={false}>
-              {t("datasources.editor.loki.limitInvalid")}
-            </FieldError>
-          )}
-        </Field>
-        <Field id={directionId} label={t("datasources.editor.loki.direction")}>
-          <Select
-            className="query-editor__fill"
-            value={value.direction ?? "backward"}
-            onChange={(next) => update({ direction: next as "backward" | "forward" })}
-          >
-            <option value="backward">{t("datasources.editor.loki.backward")}</option>
-            <option value="forward">{t("datasources.editor.loki.forward")}</option>
-          </Select>
-        </Field>
-        <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
-          <Input
-            inputMode="decimal"
-            value={step}
-            aria-invalid={stepValid ? undefined : true}
-            aria-describedby={stepValid ? undefined : `${stepId}-error`}
-            onChange={(event) => {
-              const text = event.currentTarget.value;
-              setStep(text);
-              if (text.trim() === "") {
-                update({ minStepMs: 0 });
-              } else if (/^\d+(\.\d+)?$/.test(text.trim())) {
-                update({ minStepMs: Math.round(Number(text) * 1000) });
-              }
-            }}
-          />
-          {stepValid ? null : (
-            <FieldError id={`${stepId}-error`} announce={false}>
-              {t("datasources.editor.minStepInvalid")}
-            </FieldError>
-          )}
-        </Field>
-        <Checkbox
-          id={instantId}
-          checked={value.instant === true}
-          onChange={(event) => update({ instant: event.currentTarget.checked })}
-          label={t("datasources.editor.loki.instant")}
-        />
-      </div>
-      <MacroHelp macros={LOGQL_MACROS} lead="datasources.editor.promMacrosLead" />
-    </div>
+    </TextEditorShell>
   );
 }

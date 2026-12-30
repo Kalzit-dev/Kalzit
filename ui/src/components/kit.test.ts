@@ -91,6 +91,9 @@ const KIT_SHEETS = [
   "components/combobox.css",
   "components/tagInput.css",
   "components/filterChip.css",
+  "components/splitButton.css",
+  "components/toolbar.css",
+  "components/editorFrame.css",
 ];
 
 function classesOf(selector: string): string[] {

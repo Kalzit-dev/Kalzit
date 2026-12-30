@@ -7,6 +7,8 @@ import "./pageHeader.css";
 export interface PageHeaderProps {
   /** The page's h1. */
   title: ReactNode;
+  /** The h1 is for screen readers only: the page's name stands elsewhere on the screen already. */
+  titleHidden?: boolean | undefined;
   /** The id of the h1, for a section that is named by it. */
   titleId?: string | undefined;
   /** At most one sentence; the rest belongs into a `Hint` at its setting or into the handbook. */
@@ -34,6 +36,7 @@ export interface PageHeaderProps {
  */
 export function PageHeader({
   title,
+  titleHidden = false,
   titleId,
   lead,
   help,
@@ -47,19 +50,29 @@ export function PageHeader({
   const hasHelp = help !== undefined && help !== null;
   const hasMenu = menu !== undefined && menu.length > 0;
   const hasOwn = hasMenu || (action !== undefined && action !== null);
-  const header = (
+  const heading = (
+    <h1 id={titleId} className={titleHidden ? "visually-hidden" : undefined}>
+      {title}
+    </h1>
+  );
+  const row = (
     // data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts).
-    <div className="page__top" data-layout="header">
-      <div className="page__header" data-layout-part="title">
-        <h1 id={titleId}>{title}</h1>
-        {hasLead || hasHelp ? (
-          <p className="page__lead">
-            {lead}
-            {hasLead && hasHelp ? " " : null}
-            {hasHelp ? <span className="page-header__help">{help}</span> : null}
-          </p>
-        ) : null}
-      </div>
+    <div
+      className={titleHidden ? "page__top page__top--bare" : "page__top"}
+      data-layout={titleHidden ? undefined : "header"}
+    >
+      {titleHidden ? null : (
+        <div className="page__header" data-layout-part="title">
+          {heading}
+          {hasLead || hasHelp ? (
+            <p className="page__lead">
+              {lead}
+              {hasLead && hasHelp ? " " : null}
+              {hasHelp ? <span className="page-header__help">{help}</span> : null}
+            </p>
+          ) : null}
+        </div>
+      )}
       {hasOwn || actionsRef !== undefined ? (
         <div className="page__actions" data-layout="row" data-layout-part="actions">
           {hasMenu ? (
@@ -74,6 +87,14 @@ export function PageHeader({
         </div>
       ) : null}
     </div>
+  );
+  const header = titleHidden ? (
+    <>
+      {heading}
+      {row}
+    </>
+  ) : (
+    row
   );
   if (back === undefined || back === null) {
     return header;
