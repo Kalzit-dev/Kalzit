@@ -1046,7 +1046,7 @@
 
   /* Room for a password manager's icon next to "Show password". */
   .access .password__control {
-    --input-button-room: var(--space-access-reveal);
+    --input-button-room: calc(var(--space-access-reveal) - var(--space-1));
   }
 
   .password__status:empty {
