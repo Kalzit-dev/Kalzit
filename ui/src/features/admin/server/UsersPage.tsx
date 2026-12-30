@@ -108,6 +108,15 @@ const CONFIRM_TEXT: Record<
   },
 };
 
+/** A second factor that is locked, or missing where it is required, stands beside the name. */
+function needsLook({ secondFactor }: AdminUser): boolean {
+  return (
+    secondFactor !== undefined &&
+    (secondFactor.lockedUntil !== null ||
+      (secondFactor.required && secondFactor.methods.length === 0))
+  );
+}
+
 /** Every account on the server: create, rename, lock, make server admin, set a password. */
 export function UsersPage() {
   const { dateLocale, t, timeZone } = useI18n();
@@ -384,27 +393,37 @@ export function UsersPage() {
                   {user.technical === true ? (
                     <Badge>{t("admin.users.technicalLabel")}</Badge>
                   ) : null}
-                  <SecondFactorBadge summary={user.secondFactor} />
+                  {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} /> : null}
                 </>
               }
-              meta={[
-                user.email,
-                (user.orgs ?? []).length === 0
-                  ? t("admin.users.noOrg")
-                  : (user.orgs ?? [])
-                      .map((org) =>
-                        t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
-                      )
-                      .join(", "),
-                user.lastActiveAt == null
-                  ? t("admin.users.neverActive")
-                  : t("admin.users.lastActive", {
-                      date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
-                    }),
-                user.signInProvider == null
-                  ? t("admin.users.viaPassword")
-                  : t("admin.users.viaProvider", { provider: user.signInProvider }),
-              ].join(" · ")}
+              meta={
+                <>
+                  {[
+                    user.email,
+                    (user.orgs ?? []).length === 0
+                      ? t("admin.users.noOrg")
+                      : (user.orgs ?? [])
+                          .map((org) =>
+                            t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
+                          )
+                          .join(", "),
+                    user.lastActiveAt == null
+                      ? t("admin.users.neverActive")
+                      : t("admin.users.lastActive", {
+                          date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
+                        }),
+                    user.signInProvider == null
+                      ? t("admin.users.viaPassword")
+                      : t("admin.users.viaProvider", { provider: user.signInProvider }),
+                  ].join(" · ")}
+                  {user.secondFactor === undefined || needsLook(user) ? null : (
+                    <>
+                      {" · "}
+                      <SecondFactorBadge summary={user.secondFactor} />
+                    </>
+                  )}
+                </>
+              }
               actions={
                 <ToolbarMenu
                   label={t("admin.users.moreFor", { name: user.name })}
