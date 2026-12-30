@@ -82,7 +82,11 @@ export function ResultFrame<V extends string = string>({
   if (has !== had) {
     setHad(has);
   }
-  const idle = state === "ready" ? undefined : loading ? "loading" : state;
+  const reason = loading
+    ? "common.result.loading"
+    : state === "ready"
+      ? undefined
+      : MESSAGES[state][0];
   return (
     <figure
       className={`result-frame result-frame--${variant} result-frame--${height}`}
@@ -108,7 +112,7 @@ export function ResultFrame<V extends string = string>({
               <IconButton
                 icon="expand"
                 label={t("common.result.enlarge")}
-                disabledReason={idle === undefined ? undefined : t(`common.result.${idle}`)}
+                disabledReason={reason === undefined ? undefined : t(reason)}
                 onClick={onEnlarge}
               />
             )}
