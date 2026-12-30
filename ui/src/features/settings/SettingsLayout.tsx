@@ -661,7 +661,9 @@ export function AdminStart() {
   const { t } = useI18n();
   const access = useSettingsAccess();
   const { pathname } = useLocation();
-  if (!access.permissions.loaded) {
+  // The address changes before the page does: on a phone the list gives way to this page while the
+  // section it opens still loads. Then someone is on the way already and must not be sent back.
+  if (!access.permissions.loaded || !atStart(pathname)) {
     return null;
   }
   const level = levelAt(pathname);
@@ -678,7 +680,11 @@ export function AdminStart() {
 
 /** `/account`: Profile and language. */
 export function AccountStart() {
-  return <Navigate to="/account/$section" params={{ section: "profile" }} replace />;
+  const { pathname } = useLocation();
+  // As in AdminStart: not while a section opened from the phone's list still loads.
+  return atStart(pathname) ? (
+    <Navigate to="/account/$section" params={{ section: "profile" }} replace />
+  ) : null;
 }
 
 /**

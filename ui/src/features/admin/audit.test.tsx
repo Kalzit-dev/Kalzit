@@ -138,7 +138,9 @@ describe("audit log", () => {
     const { user, server } = await openAdmin("/admin/org/audit");
     await screen.findByRole("list", { name: "Events" });
     expect(screen.queryByLabelText("Action")).toBeNull();
-    const sheet = await openFilter(user, "Filter");
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    // By name: the closed navigation is a dialog on a phone too.
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
     expect(within(sheet).getByLabelText("Done by")).toBeTruthy();
     // A time range of one's own counts as a filter once a day is set.
     await user.click(within(sheet).getByRole("radio", { name: "Own time range" }));

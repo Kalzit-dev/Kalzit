@@ -725,7 +725,8 @@ describe("the Grafana import", () => {
     const { user } = await openAdmin("/dashboards/import/grafana", { permissions: ADMIN });
     const drop = await screen.findByLabelText(/^Drag a JSON file here/);
     await user.upload(drop, new File(["no json"], "notes.json", { type: "application/json" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(t("provisioning.import.notJson"));
+    const why = await screen.findByText(t("provisioning.import.notJson"));
+    expect(why.closest("[role=alert]")).not.toBeNull();
     expect(drop.getAttribute("aria-invalid")).toBe("true");
     const file = new File([JSON.stringify(GRAFANA)], "lager.json", { type: "application/json" });
     await user.upload(drop, file);
