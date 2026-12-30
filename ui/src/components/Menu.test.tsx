@@ -6,6 +6,7 @@ import {
   MenuGroup,
   MenuHeading,
   MenuItem,
+  type MenuItemProps,
   MenuSeparator,
   menuItemClass,
 } from "./Menu";
@@ -42,6 +43,39 @@ describe("Menu", () => {
     expect(first?.querySelector(".toolbar-menu__check svg")).not.toBeNull();
     expect(second?.querySelector(".toolbar-menu__check")).not.toBeNull();
     expect(second?.querySelector(".toolbar-menu__check svg")).toBeNull();
+  });
+
+  it("shows content of its own instead of the slot and the label", () => {
+    const select = vi.fn();
+    render(
+      <Menu label="Layout">
+        <MenuItem kind="radio" checked tabStop onSelect={select}>
+          <span>Kräfte</span>
+        </MenuItem>
+        <MenuItem current="step" onSelect={select}>
+          <span>Ausgeblendet: Anna</span>
+        </MenuItem>
+      </Menu>,
+    );
+    const chosen = screen.getByRole("menuitemradio", { name: "Kräfte" });
+    expect(chosen.querySelector(".toolbar-menu__check")).toBeNull();
+    expect(chosen.className).toBe("menu__item menu__item--own");
+    expect(chosen.tabIndex).toBe(0);
+    expect(chosen.hasAttribute("aria-current")).toBe(false);
+    const step = screen.getByRole("menuitem", { name: "Ausgeblendet: Anna" });
+    expect(step.getAttribute("aria-current")).toBe("step");
+    expect(step.tabIndex).toBe(-1);
+    fireEvent.click(step);
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes either a label or content of its own (types)", () => {
+    const select = () => {};
+    // @ts-expect-error an item without a label or content has no name
+    const nameless: MenuItemProps = { onSelect: select };
+    // @ts-expect-error the icon's slot belongs to the label, not to own content
+    const both: MenuItemProps = { onSelect: select, children: "Kräfte", icon: "pin" };
+    expect([nameless, both]).toHaveLength(2);
   });
 
   it("checks radio and checkbox items, in their group", () => {

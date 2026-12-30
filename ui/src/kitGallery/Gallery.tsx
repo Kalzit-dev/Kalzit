@@ -57,7 +57,7 @@ import { showErrorToast, showToast } from "../lib/toasts";
 import { Comboboxes } from "./GalleryCombobox";
 import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
-import { Layout, Parts } from "./GalleryParts";
+import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { TagInputs } from "./GalleryTagInputs";
 import { TextInputs } from "./GalleryTextInputs";
@@ -932,10 +932,12 @@ export function Gallery() {
       <Misc />
       <Parts />
       <Layout />
+      <Entries />
       <Colors />
       <Files />
       <Pickers />
       <Forms />
+      <CutLines />
       <TextInputs />
       <Comboboxes />
       <TagInputs />

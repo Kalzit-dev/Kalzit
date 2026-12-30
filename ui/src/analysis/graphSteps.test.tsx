@@ -279,10 +279,12 @@ describe("the step catalog (Parity board, frame 14)", () => {
     expect(document.activeElement).toBe(search);
     await user.type(search, "zzz");
     expect(within(dialog).getByText("No step for Graph matches “zzz”.")).toBeTruthy();
+    expect(within(dialog).getByRole("status").textContent).toBe("0 steps found");
     await user.clear(search);
     // "in common" is in the description, not the name.
     await user.type(search, "in common");
     expect(catalogNames(dialog)).toEqual(["Shared neighbours"]);
+    expect(within(dialog).getByRole("status").textContent).toBe("1 step found");
     expect(within(dialog).getByText("Match in the description")).toBeTruthy();
     await user.keyboard("{Enter}");
     expect(seen.steps.map((s) => s.type)).toEqual(["sharedNeighbours"]);

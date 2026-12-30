@@ -333,7 +333,7 @@ function CatalogDialog({
 
   const empty =
     hits.length === 0 ? (
-      <div className="step-catalog__empty" role="status">
+      <div className="step-catalog__empty">
         <p>
           {t("analysis.catalog.noMatchShape", { shape: shapeName(shape), query: query.trim() })}
         </p>
@@ -386,6 +386,13 @@ function CatalogDialog({
           placeholder={t("analysis.catalog.searchHint")}
           value={query}
           onValueChange={setQuery}
+          status={
+            searching
+              ? t(hits.length === 1 ? "analysis.catalog.foundOne" : "analysis.catalog.foundMany", {
+                  count: hits.length,
+                })
+              : ""
+          }
           data-autofocus
         />
         <div className="step-catalog__bar">

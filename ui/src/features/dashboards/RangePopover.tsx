@@ -11,6 +11,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../../components/Button";
+import { Field, FieldHint, Input } from "../../components/Field";
 import { returnWhenClosed } from "../../components/focusReturn";
 import { IconButton } from "../../components/IconButton";
 import { ListSearch } from "../../components/ListToolbar";
@@ -321,17 +323,11 @@ export function RangePopover({
               applyTyped();
             }}
           >
-            <p className="field__hint" id={hintId}>
-              {t("dashboards.time.hint")}
-            </p>
-            <div className="field">
-              <label className="field__label" htmlFor={fromId}>
-                {t("dashboards.time.from")}
-              </label>
+            <FieldHint id={hintId}>{t("dashboards.time.hint")}</FieldHint>
+            <Field label={t("dashboards.time.from")} id={fromId}>
               <div className="time-picker__end">
-                <input
-                  id={fromId}
-                  className="input input--mono"
+                <Input
+                  mono
                   value={from}
                   onChange={(event) => setFrom(event.currentTarget.value)}
                   aria-describedby={hintId}
@@ -348,15 +344,11 @@ export function RangePopover({
                   onClick={() => setCalendar((c) => (c === "from" ? null : "from"))}
                 />
               </div>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={toId}>
-                {t("dashboards.time.to")}
-              </label>
+            </Field>
+            <Field label={t("dashboards.time.to")} id={toId}>
               <div className="time-picker__end">
-                <input
-                  id={toId}
-                  className="input input--mono"
+                <Input
+                  mono
                   value={to}
                   onChange={(event) => setTo(event.currentTarget.value)}
                   aria-describedby={hintId}
@@ -373,7 +365,7 @@ export function RangePopover({
                   onClick={() => setCalendar((c) => (c === "to" ? null : "to"))}
                 />
               </div>
-            </div>
+            </Field>
             {calendar === null ? null : (
               <Calendar
                 key={calendar}
@@ -402,9 +394,9 @@ export function RangePopover({
           </form>
           {/* Beside the form, not in it, so toolbar.css can hold it at the picker's lower edge. */}
           <div className="time-picker__actions">
-            <button type="submit" form={formId} className="button button--primary">
+            <Button variant="primary" type="submit" form={formId}>
               {t("dashboards.time.apply")}
-            </button>
+            </Button>
             <IconButton
               icon="copy"
               label={t("toolbar.time.copy")}

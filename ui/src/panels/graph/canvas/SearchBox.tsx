@@ -29,8 +29,9 @@ export interface SearchBoxProps {
 /**
  * The search on the canvas (Graph 0.8.1 board, frame 5): a field with the count and the two
  * arrows, the hits with the place they matched underlined (not colored), and three switches for
- * what is searched. Enter jumps to the next hit, Shift+Enter to the one before, the arrow keys
- * walk the list, Escape closes and leaves the selection. It sees only what the panel has loaded.
+ * what is searched. The arrow keys mark a hit of the list, Enter or a click jumps to it; without
+ * another mark Enter jumps to the next hit, Shift+Enter to the one before. Escape closes and leaves
+ * the selection. It sees only what the panel has loaded.
  */
 export function SearchBox({
   query,
@@ -76,11 +77,14 @@ export function SearchBox({
       { key: "hits", options: listed.map((hit, index) => ({ key: keyOf(hit), hit, index })) },
     ],
     onChoose: ({ index }) => onJump(index),
-    search: query,
+    // After a jump the mark stands on the hit the canvas shows.
+    search: `${current} ${query}`,
     open: listed.length > 0,
-    // The marked hit is the one the canvas shows, so the arrow keys jump at once.
-    selected: at === undefined ? null : keyOf(at),
+    // The first hit before the first jump; none where the canvas is past the end of the list.
+    start: at !== undefined ? keyOf(at) : current < 0 ? undefined : null,
   });
+  // A jump selects, moves the canvas and shows what was hidden, so the arrow keys only mark.
+  const marked = combobox.active;
   return (
     <search className="graph-search" aria-label={t("graphCanvas.search.label")}>
       <div className="graph-search__field">
@@ -99,7 +103,10 @@ export function SearchBox({
             event.stopPropagation();
             // All hits in turn, also the ones past the end of the list.
             const next = matchesShortcut("graph.searchNext", event);
-            if (next || matchesShortcut("graph.searchPrevious", event)) {
+            if (next && marked !== undefined && marked.index !== current) {
+              event.preventDefault();
+              onJump(marked.index);
+            } else if (next || matchesShortcut("graph.searchPrevious", event)) {
               event.preventDefault();
               step(next ? 1 : -1);
             } else if (event.key === "Escape") {

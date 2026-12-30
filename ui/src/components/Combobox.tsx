@@ -21,6 +21,7 @@ export function Combobox({
   className?: string | undefined;
   /** The focus left the field and its popup: the place to close it. */
   onLeave?: (() => void) | undefined;
+  /** The `ComboboxField` and its `ComboboxPopup`. */
   children: ReactNode;
 }) {
   return (
@@ -43,17 +44,26 @@ export function Combobox({
 
 export interface ComboboxFieldProps<T extends ComboboxOption>
   extends Omit<InputProps, "value" | "onChange" | "onKeyDown" | "standalone" | "mono" | "type"> {
+  /** What `useCombobox` returned. */
   combobox: ComboboxState<T>;
   /** What it searches ("Search the handbook"): its name, also the placeholder unless one is given. */
   label: string;
+  /** What is typed. */
   value: string;
+  /** Something else was typed. */
   onValueChange: (value: string) => void;
+  /**
+   * How many entries were found ("3 steps found"), read out when it changes and never shown. Give
+   * it from the start, empty while there is no answer yet.
+   */
+  status?: string | undefined;
   /** Keys the place adds; one it handles (`preventDefault`) does not reach the list. */
   onKeyDown?: KeyboardEventHandler<HTMLInputElement> | undefined;
   /** At the end of the field, not for the pointer: the keys that lead here (`Keys`). */
   end?: ReactNode;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** The input, for the place that puts the focus there. */
   ref?: Ref<HTMLInputElement> | undefined;
 }
 
@@ -64,6 +74,7 @@ export function ComboboxField<T extends ComboboxOption>({
   value,
   onValueChange,
   onKeyDown,
+  status,
   end,
   placeholder,
   className,
@@ -103,6 +114,11 @@ export function ComboboxField<T extends ComboboxOption>({
         }}
       />
       {end === undefined ? null : <span className="combobox-field__end">{end}</span>}
+      {status === undefined ? null : (
+        <span className="visually-hidden" role="status">
+          {status}
+        </span>
+      )}
     </div>
   );
 }
@@ -119,9 +135,11 @@ export function ComboboxList<T extends ComboboxOption>({
   layout = "rows",
   scroll = false,
 }: {
+  /** What `useCombobox` returned. */
   combobox: ComboboxState<T>;
   /** Names the list for screen readers. */
   label: string;
+  /** What stands in an entry. */
   renderOption: (option: T) => ReactNode;
   /** `grid`: as many columns as fit, for short entries in a wide dialog. */
   layout?: "rows" | "grid" | undefined;
@@ -205,6 +223,7 @@ export function ComboboxPopup({
   open?: boolean | undefined;
   /** Further classes for its place (a width of its own); never a new look. */
   className?: string | undefined;
+  /** The `ComboboxList` and what belongs to it. */
   children: ReactNode;
 }) {
   return (

@@ -19,7 +19,7 @@ const OPEN_LIMIT = 20;
 
 /**
  * Explore's "Open" (Ctrl+O): the saved analyses as a quick picker, newest change first. Typing
- * filters, Up and Down move, Enter opens. Analyses whose data source the user may not query are
+ * filters, Up and Down move, Enter opens (not while the list still belongs to the search before). Analyses whose data source the user may not query are
  * listed but cannot be opened here, as in the list.
  */
 export function OpenDialog({
@@ -45,6 +45,8 @@ export function OpenDialog({
     placeholderData: keepPreviousData,
   });
   const items = list.data?.items ?? [];
+  // The list still shows the search before: the pause in typing, then the answer on its way.
+  const waiting = text.trim() !== q || list.isPlaceholderData;
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const now = Date.now();
 
@@ -57,6 +59,7 @@ export function OpenDialog({
     ],
     onChoose: ({ item }) => onOpen(item),
     search: text,
+    waiting,
   });
 
   return (
@@ -81,6 +84,13 @@ export function OpenDialog({
           label={t("analyses.list.search")}
           value={text}
           onValueChange={setText}
+          status={
+            waiting || !list.isSuccess
+              ? ""
+              : t(items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany", {
+                  count: items.length,
+                })
+          }
           data-autofocus
         />
         {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}

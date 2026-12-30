@@ -10,6 +10,7 @@ export interface InputWithButtonProps extends InputProps {
   buttonLabel: string;
   /** For a button that turns something on and off: its state. The name stays the same. */
   pressed?: boolean | undefined;
+  /** The button was pressed, by pointer or keyboard. The focus stays on it. */
   onPress: () => void;
 }
 

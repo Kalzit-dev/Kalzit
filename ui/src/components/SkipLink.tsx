@@ -11,7 +11,9 @@ export function SkipLink({
   target,
   children,
 }: {
+  /** What takes the focus: the page's `main`, with `tabIndex={-1}`. */
   target: RefObject<HTMLElement | null>;
+  /** The words of the link ("Skip to content"). */
   children: ReactNode;
 }) {
   return (

@@ -50,6 +50,12 @@ page says when to use which.
 | Actions on a right click or long press | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                | an own `onContextMenu`                  |
 | A menu's entries                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                   | hand-built `menu__item` rows            |
 
+`Button variant="entry"` is one entry of a list in a popover (a property to filter by, a time
+source): the name at the start, cut with an ellipsis where it is too long, a quieter fact at the end
+(`detail`), `aria-pressed` for the chosen one. A `MenuItem` with children draws content of its own
+instead of a label with its icon slot (`current` marks a step of a history): text, icons and spans
+only, nothing that takes focus or a click of its own.
+
 ### Choices and input
 
 | Need                                                                                | Use                                                                                            | Not                                                  |
@@ -151,7 +157,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Combobox**: one tab stop, the field; the arrow keys move through the list and around its ends,
   Enter chooses, Escape does what `onEscape` says. Where the list shows what is chosen
   (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled
-  entry is read out with its reason.
+  entry is read out with its reason. `start` says where the mark stands first, `waiting` holds Enter
+  back while the entries belong to the search before, and the field's `status` reads out the count.
 - **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
   same, `aria-pressed` says whether it is on.
 - **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
