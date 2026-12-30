@@ -172,7 +172,8 @@ import {
   withDefaultSource,
   writeTimeBar,
 } from "./timebar/model";
-import type { BarRange, TimeBarProps, TimeChange } from "./timebar/TimeBar";
+import type { BarRange } from "./timebar/modePass";
+import type { TimeBarProps, TimeChange } from "./timebar/TimeBar";
 import { TimeHelp } from "./timebar/TimeHelp";
 import { useTimeBar } from "./timebar/useTimeBar";
 import type { Explorer, ExplorerStep } from "./useExplorer";
@@ -356,6 +357,8 @@ export function GraphPanelBody({
   // pinned nodes with their places, and what they hid. In the panel editor the pinned nodes are
   // the panel's options, saved for everyone.
   const history = useHistory();
+  // The history's step of the time bar's last change of mode, which the next one may go on with.
+  const timeModeStep = useRef<number | null>(null);
   // A held result's group steps (open, close, pull out) are steps of this history too, so Ctrl+Z
   // takes them back like every step on the canvas (board Graph087, frames 6 and 25).
   const heldRecorder = held?.setRecorder;
@@ -1719,19 +1722,22 @@ export function GraphPanelBody({
     if (open) setTimeBarOpen(true);
     timeBarState.change(barNow);
     filters.change(nextSet);
-    if (step !== undefined) {
-      history.record(
-        step,
-        () => {
-          timeBarState.change(beforeBar);
-          filters.change(beforeSet);
-        },
-        () => {
-          timeBarState.change(barNow);
-          filters.change(nextSet);
-        },
-      );
-    }
+    if (step === undefined) return;
+    const redo = () => {
+      timeBarState.change(barNow);
+      filters.change(nextSet);
+    };
+    const goesOn = change.goesOn === true ? timeModeStep.current : null;
+    if (goesOn !== null && history.goOn(goesOn, step, redo)) return;
+    const id = history.record(
+      step,
+      () => {
+        timeBarState.change(beforeBar);
+        filters.change(beforeSet);
+      },
+      redo,
+    );
+    timeModeStep.current = barNow.mode === beforeBar.mode ? null : id;
   }
 
   /** Starts or ends a playback; where it stopped is kept as one step. */

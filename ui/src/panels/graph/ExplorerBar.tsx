@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ConfirmDialog } from "../../components/Dialog";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldLabel, Input } from "../../components/Field";
 import { useI18n } from "../../i18n/i18n";
 import { Keys } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
@@ -12,6 +12,7 @@ import type { Explorer, StepSettings } from "./useExplorer";
 import "./graph.css";
 import "../../features/dashboards/ui/shared.css";
 import { Select } from "../../components/Select";
+import { ValueButton } from "../../components/ValueButton";
 
 /** Taking back this many steps or more at once asks first. */
 export const CONFIRM_STEPS = 3;
@@ -76,34 +77,34 @@ export function ExplorerBar({
       <div className="graph-steps__row">
         <ol className="graph-steps__list">
           <li>
-            <button
-              type="button"
-              className="graph-steps__step"
-              aria-current={steps.length === 0 && pending === null ? "step" : undefined}
-              onClick={() => backTo(0)}
-            >
-              {t("graph.steps.base", { nodes: countText(t, language, "node", baseNodes) })}
-            </button>
+            <span className="graph-steps__step">
+              <ValueButton
+                current={steps.length === 0 && pending === null ? "step" : false}
+                onClick={() => backTo(0)}
+              >
+                {t("graph.steps.base", { nodes: countText(t, language, "node", baseNodes) })}
+              </ValueButton>
+            </span>
           </li>
           {steps.map((step, i) => (
             <li key={step.id}>
-              <button
-                type="button"
-                className="graph-steps__step"
-                aria-current={i === steps.length - 1 && pending === null ? "step" : undefined}
-                onClick={() => backTo(i + 1)}
-              >
-                {step.total === null
-                  ? t("graph.steps.step", {
-                      name: step.caption,
-                      count: number.format(step.loaded),
-                    })
-                  : t("graph.steps.stepOf", {
-                      name: step.caption,
-                      count: number.format(step.loaded),
-                      total: number.format(step.total),
-                    })}
-              </button>
+              <span className="graph-steps__step">
+                <ValueButton
+                  current={i === steps.length - 1 && pending === null ? "step" : false}
+                  onClick={() => backTo(i + 1)}
+                >
+                  {step.total === null
+                    ? t("graph.steps.step", {
+                        name: step.caption,
+                        count: number.format(step.loaded),
+                      })
+                    : t("graph.steps.stepOf", {
+                        name: step.caption,
+                        count: number.format(step.loaded),
+                        total: number.format(step.total),
+                      })}
+                </ValueButton>
+              </span>
             </li>
           ))}
           {pending === null ? null : (
@@ -227,7 +228,7 @@ function NextStep({
         </Field>
         {edgeTypes.length === 0 ? null : (
           <fieldset className="graph-steps__types">
-            <legend className="field__label">{t("graph.steps.types")}</legend>
+            <FieldLabel>{t("graph.steps.types")}</FieldLabel>
             <Checkbox
               label={t("graph.steps.allTypes", { count: number.format(edgeTypes.length) })}
               checked={allTypes}

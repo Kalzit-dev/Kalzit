@@ -217,14 +217,15 @@ export function Field({
 /**
  * A group's name in the label's look, where a `FieldGroup` does not fit: a fieldset whose own
  * layout places its controls (check boxes that wrap, rows of a list) takes it as its `legend`, or
- * as a `span` it points at with `aria-labelledby`. It draws the name only.
+ * as a `span` it points at with `aria-labelledby`. As `h4` it heads a small section among fields.
+ * It draws the name only.
  */
 export function FieldLabel({
   as: Element = "legend",
   id,
   children,
 }: {
-  as?: "legend" | "span";
+  as?: "legend" | "span" | "h4";
   id?: string | undefined;
   children: ReactNode;
 }) {

@@ -14,8 +14,9 @@ import type {
   PatternNode,
 } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
-import { Field, FieldError, FieldHint, Input } from "../../components/Field";
+import { Field, FieldError, FieldGroup, FieldHint, FieldPart, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { Select } from "../../components/Select";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
@@ -142,13 +143,12 @@ function NodeFields({
       <h3 className="pattern-panel__title" id={`${id}-title`}>
         {t("graphPatterns.panel.node", { id: node.id })}
       </h3>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-label`}>
-          {t("graphPatterns.panel.type")}
-        </label>
+      <Field
+        label={t("graphPatterns.panel.type")}
+        hint={t(several ? "graphPatterns.panel.typeHint" : "graphPatterns.panel.typeHintGsql")}
+      >
         {schema === undefined ? (
           <Input
-            id={`${id}-label`}
             value={labels.join(", ")}
             onChange={(event) => {
               const next = event.currentTarget.value
@@ -160,7 +160,6 @@ function NodeFields({
           />
         ) : (
           <Select
-            id={`${id}-label`}
             value={labels[0] ?? ""}
             onChange={(label) =>
               onChange(
@@ -206,31 +205,29 @@ function NodeFields({
           </ul>
         ) : null}
         {several && schema !== undefined && labels.length > 0 ? (
-          <Select
-            aria-label={t("graphPatterns.panel.addLabel")}
-            value=""
-            onChange={(label) =>
-              label === ""
-                ? undefined
-                : onChange(updateNode(pattern, node.id, { labels: [...labels, label] }))
-            }
-          >
-            <option value="" hidden>
-              {t("graphPatterns.panel.addLabel")}
-            </option>
-            {schema.labels
-              .filter((l) => !labels.includes(l.name))
-              .map((l) => (
-                <option key={l.name} value={l.name}>
-                  {l.name}
-                </option>
-              ))}
-          </Select>
+          <FieldPart label={t("graphPatterns.panel.addLabel")}>
+            <Select
+              value=""
+              onChange={(label) =>
+                label === ""
+                  ? undefined
+                  : onChange(updateNode(pattern, node.id, { labels: [...labels, label] }))
+              }
+            >
+              <option value="" hidden>
+                {t("graphPatterns.panel.addLabel")}
+              </option>
+              {schema.labels
+                .filter((l) => !labels.includes(l.name))
+                .map((l) => (
+                  <option key={l.name} value={l.name}>
+                    {l.name}
+                  </option>
+                ))}
+            </Select>
+          </FieldPart>
         ) : null}
-        <Hint>
-          {t(several ? "graphPatterns.panel.typeHint" : "graphPatterns.panel.typeHintGsql")}
-        </Hint>
-      </div>
+      </Field>
       <ConditionsFields
         owner={node.id}
         pattern={pattern}
@@ -386,26 +383,21 @@ function EdgeFields({
       <h3 className="pattern-panel__title" id={`${id}-title`}>
         {t("graphPatterns.panel.edge", { id: edge.id, types: types.join(" | ") || "" }).trim()}
       </h3>
-      <fieldset className="pattern-panel__choices">
-        <legend className="field__label">{t("graphPatterns.panel.direction")}</legend>
-        {(
-          [
-            ["out", t("graphPatterns.panel.directionOut", { from: edge.from, to: edge.to })],
-            ["in", t("graphPatterns.panel.directionIn", { from: edge.from, to: edge.to })],
-            ["both", t("graphPatterns.panel.directionBoth")],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="radio">
-            <input
-              type="radio"
-              name={`${id}-direction`}
-              checked={edge.direction === value}
-              onChange={() => onChange(updateEdge(pattern, edge.id, { direction: value }))}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
+      <RadioGroup
+        label={t("graphPatterns.panel.direction")}
+        value={edge.direction}
+        onChange={(direction) => onChange(updateEdge(pattern, edge.id, { direction }))}
+      >
+        <Radio
+          value="out"
+          label={t("graphPatterns.panel.directionOut", { from: edge.from, to: edge.to })}
+        />
+        <Radio
+          value="in"
+          label={t("graphPatterns.panel.directionIn", { from: edge.from, to: edge.to })}
+        />
+        <Radio value="both" label={t("graphPatterns.panel.directionBoth")} />
+      </RadioGroup>
       <Field
         label={t("graphPatterns.panel.type")}
         hint={t("graphPatterns.panel.typeEdgeHint", { from: fromName, to: toName })}
@@ -476,35 +468,26 @@ function EdgeFields({
           </Select>
         )}
       </Field>
-      <fieldset className="pattern-panel__choices">
-        <legend className="field__label">{t("graphPatterns.panel.length")}</legend>
-        <label className="radio">
-          <input
-            type="radio"
-            name={`${id}-length`}
-            checked={!path}
-            onChange={() => onChange(updateEdge(pattern, edge.id, { minHops: 1, maxHops: 1 }))}
-          />
-          {t("graphPatterns.panel.lengthOne")}
-        </label>
-        <label className="radio">
-          <input
-            type="radio"
-            name={`${id}-length`}
-            checked={path}
-            onChange={() => {
-              setHopsText({ min: String(DEFAULT_PATH.min), max: String(DEFAULT_PATH.max) });
-              onChange(
-                updateEdge(pattern, edge.id, {
-                  minHops: DEFAULT_PATH.min,
-                  maxHops: DEFAULT_PATH.max,
-                  conditions: [],
-                }),
-              );
-            }}
-          />
-          {t("graphPatterns.panel.lengthRange")}
-        </label>
+      <RadioGroup
+        label={t("graphPatterns.panel.length")}
+        value={path ? "range" : "one"}
+        onChange={(length) => {
+          if (length === "one") {
+            onChange(updateEdge(pattern, edge.id, { minHops: 1, maxHops: 1 }));
+            return;
+          }
+          setHopsText({ min: String(DEFAULT_PATH.min), max: String(DEFAULT_PATH.max) });
+          onChange(
+            updateEdge(pattern, edge.id, {
+              minHops: DEFAULT_PATH.min,
+              maxHops: DEFAULT_PATH.max,
+              conditions: [],
+            }),
+          );
+        }}
+      >
+        <Radio value="one" label={t("graphPatterns.panel.lengthOne")} />
+        <Radio value="range" label={t("graphPatterns.panel.lengthRange")} />
         {path ? (
           <div className="pattern-panel__row">
             {(["min", "max"] as const).map((end) => (
@@ -543,8 +526,8 @@ function EdgeFields({
         ) : (
           <FieldHint id={`${id}-hops`}>{t("graphPatterns.panel.lengthHint")}</FieldHint>
         )}
-      </fieldset>
-      <div className="field">
+      </RadioGroup>
+      <div className="pattern-panel__optional">
         <Checkbox
           label={t("graphPatterns.panel.optional")}
           checked={edge.optional === true}
@@ -621,7 +604,6 @@ function ConditionsFields({
   onPaste: (parameter: string, type?: ParameterType) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const properties = propertiesOf(pattern, schema, selection);
   const set = (index: number, condition: Condition) =>
     onChange(
@@ -629,65 +611,57 @@ function ConditionsFields({
       matches,
     );
   return (
-    <fieldset className="pattern-panel__conditions">
-      <legend className="field__label">{t("graphPatterns.panel.conditions")}</legend>
-      {conditions.length > 1 ? (
-        <div
-          className="pattern-panel__row"
-          role="radiogroup"
-          aria-label={t("graphPatterns.panel.matches")}
-        >
-          <span>{t("graphPatterns.panel.matches")}</span>
-          {(["all", "any"] as const).map((value) => (
-            <label key={value} className="radio">
-              <input
-                type="radio"
-                name={`${id}-matches`}
-                checked={matches === value}
-                onChange={() => onChange(conditions, value)}
+    <FieldGroup label={t("graphPatterns.panel.conditions")}>
+      <div className="pattern-panel__conditions">
+        {conditions.length > 1 ? (
+          <RadioGroup
+            layout="row"
+            label={t("graphPatterns.panel.matches")}
+            value={matches}
+            onChange={(value) => onChange(conditions, value)}
+          >
+            <Radio value="all" label={t("graphPatterns.panel.matchAll")} />
+            <Radio value="any" label={t("graphPatterns.panel.matchAny")} />
+          </RadioGroup>
+        ) : null}
+        {conditions.length === 0 ? (
+          <Hint>{t("graphPatterns.panel.noConditions")}</Hint>
+        ) : (
+          <ul className="pattern-panel__list">
+            {conditions.map((condition, index) => (
+              <ConditionRow
+                // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no id; their place is it
+                key={`${owner}-${index}`}
+                owner={owner}
+                condition={condition}
+                properties={properties}
+                dialect={dialect}
+                onChange={(next) => set(index, next)}
+                onRemove={() =>
+                  onChange(
+                    conditions.filter((_, i) => i !== index),
+                    matches,
+                  )
+                }
+                onPaste={onPaste}
               />
-              {t(value === "all" ? "graphPatterns.panel.matchAll" : "graphPatterns.panel.matchAny")}
-            </label>
-          ))}
-        </div>
-      ) : null}
-      {conditions.length === 0 ? (
-        <Hint>{t("graphPatterns.panel.noConditions")}</Hint>
-      ) : (
-        <ul className="pattern-panel__list">
-          {conditions.map((condition, index) => (
-            <ConditionRow
-              // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no id; their place is it
-              key={`${owner}-${index}`}
-              owner={owner}
-              condition={condition}
-              properties={properties}
-              dialect={dialect}
-              onChange={(next) => set(index, next)}
-              onRemove={() =>
-                onChange(
-                  conditions.filter((_, i) => i !== index),
-                  matches,
-                )
-              }
-              onPaste={onPaste}
-            />
-          ))}
-        </ul>
-      )}
-      <Button
-        size="small"
-        onClick={() => {
-          const first = properties[0];
-          const kind = valueKind(first?.types);
-          const op = operatorsFor(kind, dialect)[0] ?? "eq";
-          onChange([...conditions, { property: first?.name ?? "", op }], matches);
-        }}
-      >
-        {t("graphPatterns.panel.addCondition")}
-      </Button>
-      <Hint>{t("graphPatterns.panel.conditionsHint")}</Hint>
-    </fieldset>
+            ))}
+          </ul>
+        )}
+        <Button
+          size="small"
+          onClick={() => {
+            const first = properties[0];
+            const kind = valueKind(first?.types);
+            const op = operatorsFor(kind, dialect)[0] ?? "eq";
+            onChange([...conditions, { property: first?.name ?? "", op }], matches);
+          }}
+        >
+          {t("graphPatterns.panel.addCondition")}
+        </Button>
+        <Hint>{t("graphPatterns.panel.conditionsHint")}</Hint>
+      </div>
+    </FieldGroup>
   );
 }
 

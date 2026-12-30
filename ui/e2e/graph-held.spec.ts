@@ -750,7 +750,7 @@ test.describe("Large graph results on the canvas", () => {
     ]);
 
     // The tables: the groups as a tree, a row opened below; the nodes a page at a time.
-    await panel.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    await panel.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
     const tabs = panel.getByRole("tablist");
     await expect(tabs.getByRole("tab", { name: t("graphCanvas.held.table.groups") })).toBeVisible();
     const tree = panel.getByRole("tabpanel");

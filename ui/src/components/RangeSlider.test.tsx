@@ -42,4 +42,48 @@ describe("RangeSlider", () => {
     fireEvent.change(screen.getByRole("slider", { name: "To" }), { target: { value: "60" } });
     expect(onHigh).toHaveBeenCalledWith(60);
   });
+
+  it("stops each handle at the other one, and says nothing when it stands there already", () => {
+    const onLow = vi.fn();
+    const onHigh = vi.fn();
+    const slider = (low: number, high: number) => (
+      <RangeSlider
+        min={0}
+        max={100}
+        low={{ value: low, label: "From" }}
+        high={{ value: high, label: "To" }}
+        onLow={onLow}
+        onHigh={onHigh}
+      />
+    );
+    const { rerender } = render(slider(20, 80));
+    fireEvent.change(screen.getByRole("slider", { name: "From" }), { target: { value: "90" } });
+    expect(onLow).toHaveBeenLastCalledWith(80);
+    fireEvent.change(screen.getByRole("slider", { name: "To" }), { target: { value: "10" } });
+    expect(onHigh).toHaveBeenLastCalledWith(20);
+    rerender(slider(80, 80));
+    fireEvent.change(screen.getByRole("slider", { name: "From" }), { target: { value: "90" } });
+    expect(onLow).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the lower handle in front where only that one can still move", () => {
+    const slider = (low: number) => (
+      <RangeSlider
+        min={0}
+        max={100}
+        low={{ value: low, label: "From" }}
+        high={{ value: 100, label: "To" }}
+        onLow={() => undefined}
+        onHigh={() => undefined}
+      />
+    );
+    const { rerender } = render(slider(99));
+    const inFront = () =>
+      screen
+        .getByRole("slider", { name: "From" })
+        .classList.contains("range-slider__handle--front");
+    expect(inFront()).toBe(false);
+    rerender(slider(100));
+    expect(inFront()).toBe(true);
+  });
 });

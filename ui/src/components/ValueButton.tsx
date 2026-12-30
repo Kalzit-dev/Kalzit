@@ -14,8 +14,8 @@ export interface ValueButtonProps
   look?: "name" | "value";
   /** It stands for something that can be selected, several at a time (`aria-pressed`). */
   pressed?: boolean | undefined;
-  /** The one of its list that is shown now (`aria-current`). */
-  current?: boolean | undefined;
+  /** The one of its list that is shown now, or the step of a way (`aria-current`). */
+  current?: boolean | "step" | undefined;
   /** Ids and keys: the monospaced font, without ligatures. */
   mono?: boolean;
   /** The name that opens a row: the medium weight of the names in a table. */
@@ -67,7 +67,7 @@ export function ValueButton({
       type="button"
       className={classes}
       aria-pressed={pressed}
-      aria-current={current ? "true" : undefined}
+      aria-current={current === "step" ? "step" : current ? "true" : undefined}
       {...rest}
     >
       {children}

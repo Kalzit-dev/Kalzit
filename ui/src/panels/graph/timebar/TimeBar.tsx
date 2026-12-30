@@ -13,6 +13,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Input, NativeSelect } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { matchesShortcut } from "../../../shortcuts/registry";
 import { filterName, propertyName, targetName } from "../filters/describe";
@@ -44,6 +45,7 @@ import {
   type TimeSource,
   timeEntries,
 } from "./model";
+import { type BarRange, type ModePass, modeStateOf, passTo } from "./modePass";
 import { formatName, ReadAsTime } from "./ReadAsTime";
 import { type TimeBin, timeBins, timeSeries } from "./series";
 import { firstOf, moveEnd, playPosition, playStep, type Range, shift, snap, stepMs } from "./steps";
@@ -53,17 +55,13 @@ import "../filters/filters.css";
 import "./timebar.css";
 import { type DateLocale, dateTimeFormat } from "../../../lib/regionalFormat";
 
-/** A range of the bar: open where an end is absent. */
-export interface BarRange {
-  from?: number;
-  to?: number;
-}
-
 /** A change of the bar's settings, its range, or both: one step of the view's history. */
 export interface TimeChange {
   bar?: TimeBarSettings;
   /** The new range; null takes it away (everything). */
   range?: BarRange | null;
+  /** Goes on with the change of mode right before it: the two are one step of the history. */
+  goesOn?: boolean;
 }
 
 export interface TimeBarProps {
@@ -221,6 +219,7 @@ export function TimeBar(props: TimeBarProps) {
   const [zoom, setZoom] = useState<Range | null>(null);
   const histogramRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const modePass = useRef<ModePass | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -345,20 +344,29 @@ export function TimeBar(props: TimeBarProps) {
   function setMode(mode: TimeMode) {
     if (mode === bar.mode) return;
     onPlaying(false);
-    if (mode === "difference") {
-      const a = bar.a ?? range.from ?? data?.from ?? Date.now();
-      const b = bar.b ?? range.to ?? data?.to ?? Date.now();
-      // The difference compares two dates; the range steps aside (one filter less).
-      onChange({ bar: { ...bar, mode, a, b }, range: null }, t(`graphCanvas.time.step.${mode}`));
-    } else if (mode === "date") {
-      const at = range.to ?? data?.to;
-      onChange(
-        { bar: { ...bar, mode }, ...(at === undefined ? {} : { range: dateRange(source, at) }) },
-        t(`graphCanvas.time.step.${mode}`),
-      );
-    } else {
-      onChange({ bar: { ...bar, mode } }, t(`graphCanvas.time.step.${mode}`));
-    }
+    const now = modeStateOf(bar, range);
+    const { pass, goesOn } = passTo(modePass.current, now, mode, data, (at) =>
+      dateRange(source, at),
+    );
+    modePass.current = pass;
+    const { a, b, range: next } = pass.made;
+    const { a: _a, b: _b, ...rest } = bar;
+    const open = next.from === undefined && next.to === undefined;
+    const kept = next.from === range.from && next.to === range.to;
+    onChange(
+      {
+        bar: {
+          ...rest,
+          mode,
+          ...(a === undefined ? {} : { a }),
+          ...(b === undefined ? {} : { b }),
+        },
+        // A range that stays is not written again: it may be the dashboard's.
+        ...(kept && mode !== "difference" ? {} : { range: open ? null : next }),
+        ...(goesOn ? { goesOn } : {}),
+      },
+      t(`graphCanvas.time.step.${mode}`),
+    );
     announce(t(`graphCanvas.time.announceMode.${mode}`));
   }
 
@@ -648,19 +656,17 @@ export function TimeBar(props: TimeBarProps) {
               <span className="graph-timebar__source-name">{sourceText}</span>
               <Icon name="chevronDown" size="small" />
             </Button>
-            {/* biome-ignore lint/a11y/useSemanticElements: three toggle buttons, not a field set */}
-            <div className="graph__segmented" role="group" aria-label={t("graphCanvas.time.mode")}>
-              {(["range", "date", "difference"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="graph__segment"
-                  aria-pressed={bar.mode === mode}
-                  onClick={() => setMode(mode)}
-                >
-                  {t(`graphCanvas.time.mode.${mode}`)}
-                </button>
-              ))}
+            <div className="graph__choice">
+              <SegmentedControl
+                size="small"
+                label={t("graphCanvas.time.mode")}
+                value={bar.mode}
+                options={(["range", "date", "difference"] as const).map((mode) => ({
+                  value: mode,
+                  label: t(`graphCanvas.time.mode.${mode}`),
+                }))}
+                onChange={setMode}
+              />
             </div>
             <Button
               variant="ghost"
@@ -1350,19 +1356,17 @@ function DiffSummary({
     });
   return (
     <div className="graph-timebar__diff">
-      {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set */}
-      <div className="graph__segmented" role="group" aria-label={t("graphCanvas.time.diff.show")}>
-        {([false, true] as const).map((only) => (
-          <button
-            key={String(only)}
-            type="button"
-            className="graph__segment"
-            aria-pressed={onlyChanges === only}
-            onClick={() => onOnlyChanges(only)}
-          >
-            {t(only ? "graphCanvas.time.diff.onlyChanges" : "graphCanvas.time.diff.all")}
-          </button>
-        ))}
+      <div className="graph__choice">
+        <SegmentedControl
+          size="small"
+          label={t("graphCanvas.time.diff.show")}
+          value={onlyChanges ? "changes" : "all"}
+          options={[
+            { value: "all", label: t("graphCanvas.time.diff.all") },
+            { value: "changes", label: t("graphCanvas.time.diff.onlyChanges") },
+          ]}
+          onChange={(shown) => onOnlyChanges(shown === "changes")}
+        />
       </div>
       <ul className="graph-timebar__diff-list">
         <li>
@@ -1676,19 +1680,17 @@ function PlayMenu({
   ) => (
     <div className="graph-timebar__play-row">
       <span className="graph-timebar__play-label">{label}</span>
-      {/* biome-ignore lint/a11y/useSemanticElements: toggle buttons, not a field set */}
-      <div className="graph__segmented" role="group" aria-label={label}>
-        {values.map((value) => (
-          <button
-            key={String(value)}
-            type="button"
-            className="graph__segment"
-            aria-pressed={play[key] === value}
-            onClick={() => onPlay({ ...play, [key]: value })}
-          >
-            {word(value)}
-          </button>
-        ))}
+      <div className="graph__choice">
+        <SegmentedControl
+          size="small"
+          label={label}
+          value={String(play[key])}
+          options={values.map((value) => ({ value: String(value), label: word(value) }))}
+          onChange={(next) => {
+            const value = values.find((one) => String(one) === next);
+            if (value !== undefined) onPlay({ ...play, [key]: value });
+          }}
+        />
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Hint } from "../../../components/Hint";
 import { IconButton } from "../../../components/IconButton";
+import { RowButton } from "../../../components/RowButton";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { errorReason, reasonText } from "../../../features/datasources/reasons";
 import { useI18n } from "../../../i18n/i18n";
@@ -608,18 +609,13 @@ export function QuickSheet({
             {paths.map((p, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: paths are listed in the server's order
               <li key={i}>
-                <button
-                  type="button"
-                  className="graph-quick__item"
-                  aria-pressed={i === state.current}
-                  onClick={() => quick.choose(i)}
-                >
+                <RowButton pressed={i === state.current} onClick={() => quick.choose(i)}>
                   {t("graphCanvas.quick.pathItem", {
                     n: String(i + 1),
                     nodes: p.nodes.map(caption).join(" › "),
                     edges: String(p.edges.length),
                   })}
-                </button>
+                </RowButton>
               </li>
             ))}
           </ol>

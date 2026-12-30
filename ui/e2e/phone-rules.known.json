@@ -105,13 +105,6 @@
     "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 24 x 24 px (light)"
   },
   {
-    "page": "graph canvas",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.graph__segment",
-    "reason": "seed 2026-12-18 (M-19); 62 px x 24 px (\"Graph\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "help: getting started",
     "width": 360,
     "rule": "tap-target",

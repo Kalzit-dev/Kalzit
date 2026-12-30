@@ -8,6 +8,8 @@ import {
   useRef,
 } from "react";
 import { useEscapeLayer } from "../lib/layers";
+import { isPhone } from "../styles/breakpoints";
+import { focusables } from "./focus";
 import { returnWhenClosed } from "./focusReturn";
 import { isInsideSelectPopup } from "./selectPopup";
 import "./popover.css";
@@ -51,10 +53,27 @@ export interface PopoverProps {
   hideTitle?: boolean;
   /**
    * A control inside that takes the focus on opening in place of the heading: for a box opened to
-   * change one value (a filter's chip), where the control's label says what it is.
+   * change one value (a filter's chip), where the control's label says what it is. `control`
+   * takes the one with `data-autofocus`, else the first Tab reaches, as a dialog does.
    */
-  initialFocus?: RefObject<HTMLElement | null> | undefined;
+  initialFocus?: RefObject<HTMLElement | null> | "control" | undefined;
+  /**
+   * On a phone a sheet at the bottom edge, as wide as the window: for a box with more than a few
+   * lines, which has no room beside its button there.
+   */
+  sheet?: boolean;
   children: ReactNode;
+}
+
+/** The control marked with `data-autofocus`, else the first one Tab reaches. */
+function firstControl(box: HTMLElement | null): HTMLElement | undefined {
+  if (box === null) {
+    return undefined;
+  }
+  return (
+    box.querySelector<HTMLElement>("[data-autofocus]") ??
+    focusables(box).find((element) => element.tabIndex >= 0)
+  );
 }
 
 /**
@@ -76,6 +95,7 @@ export function Popover({
   size = "medium",
   hideTitle = false,
   initialFocus,
+  sheet = false,
   children,
 }: PopoverProps) {
   const generated = useId();
@@ -90,9 +110,11 @@ export function Popover({
   const Heading = `h${headingLevel}` as const;
 
   useEffect(() => {
-    if (open) {
-      (initialFocus?.current ?? titleRef.current)?.focus();
+    if (!open) {
+      return;
     }
+    const control = initialFocus === "control" ? firstControl(ref.current) : initialFocus?.current;
+    (control ?? titleRef.current)?.focus();
   }, [open, initialFocus]);
 
   // Closed by something inside it (a choice, a button that opens a dialog), the focus goes back
@@ -112,6 +134,12 @@ export function Popover({
     const anchor = anchorRef.current;
     const box = ref.current;
     if (anchor === null || box === null) {
+      return;
+    }
+    if (sheet && isPhone()) {
+      // The style sheet puts it at the bottom edge.
+      box.style.removeProperty("left");
+      box.style.removeProperty("top");
       return;
     }
     const at = anchor.getBoundingClientRect();
@@ -191,7 +219,13 @@ export function Popover({
       id={id ?? generated}
       role="dialog"
       aria-labelledby={titleId}
-      className={size === "wide" ? "popover popover--wide" : "popover"}
+      className={[
+        "popover",
+        size === "wide" ? "popover--wide" : null,
+        sheet ? "popover--sheet" : null,
+      ]
+        .filter((name) => name !== null)
+        .join(" ")}
       // Focusable, so a click on its text keeps focus inside instead of closing it.
       tabIndex={-1}
     >

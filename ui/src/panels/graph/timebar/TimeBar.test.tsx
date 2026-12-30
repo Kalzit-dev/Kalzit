@@ -19,7 +19,8 @@ import {
   withBarRange,
   withDefaultSource,
 } from "./model";
-import { type BarRange, TimeBar, type TimeChange } from "./TimeBar";
+import { type BarRange, modeStateOf, passTo } from "./modePass";
+import { TimeBar, type TimeChange } from "./TimeBar";
 
 /** Six purchases, one a month from January to June 2026. */
 const SHOP: GraphSet = {
@@ -161,12 +162,12 @@ describe("the time bar", () => {
   it("switches to a date and to the difference of two dates", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
-    await userEvent.click(screen.getByRole("button", { name: "Date" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Date" }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ bar: expect.objectContaining({ mode: "date" }) }),
       "Date",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Difference" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Difference" }));
     const [change] = onChange.mock.lastCall as [TimeChange];
     expect(change.range).toBeNull();
     expect(change.bar?.mode).toBe("difference");
@@ -176,13 +177,74 @@ describe("the time bar", () => {
     expect((screen.getByRole("button", { name: "Play" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("keeps the range for A and B when the arrow keys pass the date", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    screen.getByRole("application", { name: /KAUFT/ }).focus();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}{ArrowLeft}");
+    const { range } = (onChange.mock.lastCall as [TimeChange])[0];
+    expect(range?.from).toBeGreaterThan(day(2026, 1, 15));
+    expect(range?.to).toBeLessThan(day(2026, 6, 15));
+
+    screen.getByRole("radio", { name: "Range" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    const [date] = onChange.mock.lastCall as [TimeChange];
+    expect(date.bar?.mode).toBe("date");
+    expect(date.goesOn).toBeUndefined();
+    await userEvent.keyboard("{ArrowRight}");
+    const [difference] = onChange.mock.lastCall as [TimeChange];
+    expect(difference.bar).toMatchObject({ mode: "difference", a: range?.from, b: range?.to });
+    // The second change goes on with the first: one step of the history.
+    expect(difference.goesOn).toBe(true);
+    // Back again, the range is the one from before.
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    const [back] = onChange.mock.lastCall as [TimeChange];
+    expect(back.bar?.mode).toBe("range");
+    expect(back.bar?.a).toBeUndefined();
+    expect(back.range).toEqual(range);
+  });
+
+  it("starts anew from a date set by hand", () => {
+    const data = { from: 0, to: 100 };
+    const upTo = (to: number) => ({ to });
+    const start = modeStateOf(EMPTY_TIME_BAR, { from: 10, to: 20 });
+    const date = passTo(null, start, "date", data, upTo).pass;
+    expect(date.made).toMatchObject({ mode: "date", range: { to: 20 } });
+    const moved = { ...date.made, range: { to: 50 } };
+    const { pass, goesOn } = passTo(date, moved, "difference", data, upTo);
+    expect(goesOn).toBe(false);
+    expect(pass.made).toMatchObject({ mode: "difference", a: 0, b: 50, range: {} });
+  });
+
+  it("does not carry the range of one source over to another", () => {
+    const data = { from: 0, to: 100 };
+    const upTo = (to: number) => ({ to });
+    const target = { kind: "edge" as const, type: "KAUFT" };
+    const on = (property: string) => ({ target, property });
+    const bar = { ...EMPTY_TIME_BAR, sources: [on("am"), on("bezahlt")] };
+    const start = modeStateOf(bar, { from: 10, to: 20 });
+    const { pass } = passTo(null, start, "difference", data, upTo);
+    const compared = { ...bar, mode: "difference" as const, a: 10, b: 20 };
+    // The same source: back at the range from before.
+    const same = passTo(pass, modeStateOf(compared, {}), "range", data, upTo);
+    expect(same.pass.made.range).toEqual({ from: 10, to: 20 });
+    // Another one picked, or the first one removed: its range went, and it stays gone.
+    const picked = { ...compared, source: 1 };
+    const removed = { ...compared, sources: [on("bezahlt")] };
+    for (const next of [picked, removed]) {
+      const back = passTo(pass, modeStateOf(next, {}), "range", data, upTo);
+      expect(back.goesOn).toBe(false);
+      expect(back.pass.made.range).toEqual({});
+    }
+  });
+
   it("offers a saved exploration's snapshot as A in place of a date", async () => {
     const onPick = vi.fn();
     const onEnd = vi.fn();
     const { rerender } = render(<Harness snapshot={{ title: null, onPick, onEnd }} />);
     // Only the difference compares: no choice in the range.
     expect(screen.queryByRole("button", { name: "Snapshot as A…" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Difference" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Difference" }));
     await userEvent.click(screen.getByRole("button", { name: "Snapshot as A…" }));
     expect(onPick).toHaveBeenCalledTimes(1);
     // While one is compared it stands for A, and the dates come back on request.

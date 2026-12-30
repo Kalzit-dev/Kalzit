@@ -179,7 +179,7 @@ export function Parts() {
           {g("kitGallery.kalzitChecksTheAddress")}
         </Toggletip>
       </Case>
-      <Case name="Popover: wide, at the start, without a visible title; FormDialog">
+      <Case name="Popover: wide, at the start, without a visible title, a sheet on a phone; FormDialog">
         <Button
           ref={anchor}
           variant="secondary"
@@ -198,6 +198,7 @@ export function Parts() {
           align="start"
           size="wide"
           hideTitle
+          sheet
         >
           <Hint>{g("kitGallery.aWideBoxFor")}</Hint>
         </Popover>

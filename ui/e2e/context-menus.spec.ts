@@ -400,8 +400,8 @@ test.describe("a graph node's context menu", () => {
     await expect(atFocus).toHaveCount(0);
 
     // The table: an entry of the list has the node's menu by right click and from its cells.
-    const views = panel.getByRole("group", { name: t("graph.view.label"), exact: true });
-    await views.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    const views = panel.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+    await views.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
     const nodes = panel.getByRole("table", {
       name: t("graph.table.nodes", { title, count: 2 }),
       exact: true,

@@ -47,7 +47,7 @@ page says when to use which.
 | A side path beside the main action                     | `Button` or `LinkButton` with `variant="link-muted"` ("Use a recovery code", "Forgot password?")                                                                | a small gray link in a local class          |
 | "Skip to content"                                      | `SkipLink` (first in a layout, `target` is its `main`)                                                                                                          | a hash link or a clipped button             |
 | A value or a name that is a button and reads as text   | `ValueButton` (`look="value"` for data that sets something; `pressed`, `current`; `target` for the pointer target); it adds no height, so it fits measured rows | a raw `<button>` with its frame taken off   |
-| An action as an icon                                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                               | an icon in a raw button                     |
+| An action as an icon                                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys; `icon` also takes a drawing of another set)                                   | an icon in a raw button                     |
 | An icon button with a look or state                    | `IconButton` with `variant`, `shape="round"` for a box's main action, `size`, `pressed` for on and off, `disabledReason`                                        | an own round or lit button                  |
 | A few actions behind one button                        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                  | an own `role="menu"` list                   |
 | An action with variants of it beside it                | `SplitButton` (`entries`, `header`; without entries a plain button)                                                                                             | a button and a menu joined by a local class |
@@ -158,18 +158,18 @@ only, nothing that takes focus or a click of its own.
 
 ### Layers
 
-| Need                                                  | Use                                                                                         | Not                                          |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                         | a `Dialog` with its own buttons              |
-| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
-| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
-| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
-| Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                 | a column of its own                          |
-| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page` (`focusAfter`)                           | a fixed button of its own                    |
-| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it)  | a local popup                                |
-| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
-| A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
-| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                               | a banner of its own                          |
+| Need                                                  | Use                                                                                                                           | Not                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                                                           | a `Dialog` with its own buttons              |
+| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`)                                   | a `Dialog` with a hand-built form and footer |
+| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                                                       | `role="dialog"` on a `div`                   |
+| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                                                       | a fixed panel of its own                     |
+| Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                                                   | a column of its own                          |
+| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page` (`focusAfter`)                                                             | a fixed button of its own                    |
+| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it; `sheet` for a tall one on a phone) | a local popup                                |
+| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                                                     | `title` alone                                |
+| A text of a few lines about something (a description) | `Toggletip`                                                                                                                   | an own `role="tooltip"`                      |
+| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                                                                 | a banner of its own                          |
 
 `FloatingTooltip` is the placement engine for tooltips and chart readouts; screens do not use it
 directly except for chart overlays (the time series tooltip).
@@ -224,7 +224,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
   the radios.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
-- **RangeSlider**: two tab stops, each with the keys of a `Slider`; the ends may pass each other.
+- **RangeSlider**: two tab stops, each with the keys of a `Slider`; each handle stops at the other.
 - **NumberStepper**, **NumberInput**: typing and the arrow keys change only the text; it counts on
   Enter or on leaving the field. Enter does not send the form around it. The two buttons move by
   one at once and keep the focus at a limit (`aria-disabled`).

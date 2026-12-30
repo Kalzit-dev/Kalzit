@@ -68,15 +68,15 @@ async function drawnResult(
 
 /** Picks the rows of `names` in the graph's table (Ctrl adds), and back to the drawing. */
 async function choose(result: Locator, names: readonly string[]): Promise<void> {
-  const view = result.getByRole("group", { name: t("graph.view.label"), exact: true });
-  await view.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+  const view = result.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+  await view.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
   for (const [i, name] of names.entries()) {
     await result
       .getByRole("button", { name: new RegExp(`^${name}\\b`) })
       .first()
       .click({ modifiers: i === 0 ? [] : ["ControlOrMeta"], timeout: STEP_MS });
   }
-  await view.getByRole("button", { name: t("graph.view.graph"), exact: true }).click();
+  await view.getByRole("radio", { name: t("graph.view.graph"), exact: true }).click();
 }
 
 test.describe("Explore result height and the graph's floating parts", () => {

@@ -94,8 +94,8 @@ async function showTables(card: Locator): Promise<void> {
   const noWebgl = card.getByText(t("graph.notice.noWebgl"), { exact: true });
   await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
   if (await drawing.isVisible()) {
-    const view = card.getByRole("group", { name: t("graph.view.label"), exact: true });
-    await view.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    const view = card.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+    await view.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
   }
 }
 

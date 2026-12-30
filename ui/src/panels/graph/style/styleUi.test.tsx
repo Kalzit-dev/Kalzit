@@ -98,7 +98,7 @@ describe("style editor", () => {
     render(<Editor initial={parseGraphStyle(undefined)} />);
     expect(screen.getByText("No rules yet")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Rule" }));
-    await user.click(screen.getByRole("button", { name: "Condition" }));
+    await user.click(screen.getByRole("radio", { name: "Condition" }));
     const property = screen.getByLabelText("Property");
     await user.clear(property);
     await user.paste("price");

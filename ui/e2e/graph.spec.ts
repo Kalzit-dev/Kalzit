@@ -61,13 +61,13 @@ async function showTables(scope: Locator, title: string): Promise<void> {
   await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
   if (await drawing.isVisible()) {
     // Graph and Table are one segmented choice in the panel's tools (Graph board, frame 1).
-    const view = scope.getByRole("group", { name: t("graph.view.label"), exact: true });
-    const table = view.getByRole("button", { name: t("graph.view.table"), exact: true });
+    const view = scope.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+    const table = view.getByRole("radio", { name: t("graph.view.table"), exact: true });
     await expect(
-      view.getByRole("button", { name: t("graph.view.graph"), exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+      view.getByRole("radio", { name: t("graph.view.graph"), exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
     await table.click({ timeout: STEP_MS });
-    await expect(table).toHaveAttribute("aria-pressed", "true");
+    await expect(table).toHaveAttribute("aria-checked", "true");
   }
   await expect(
     scope.getByRole("table", {

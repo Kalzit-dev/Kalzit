@@ -136,13 +136,19 @@
   }
 
   /*
-   * Alone in a header or beside text, on a phone: an invisible layer around the pill and its rim (`target-pad`)
-   * takes the touch, as on a chosen tag (tag.css); the pill keeps its size.
+   * Alone in a title line or beside text, on a phone: an invisible layer around the pill takes the
+   * touch, as on a chosen tag (tag.css); the pill keeps its height. Beside text it is at least
+   * 44 px wide itself, so its layer reaches up and down only and covers no neighbour in the line.
    */
   @media (width < 48rem) {
     .badge-button--pad,
     .badge-button--text {
       position: relative;
+    }
+
+    .badge.badge-button--text {
+      justify-content: center;
+      min-width: var(--size-touch-target);
     }
 
     .badge-button--pad::before,
@@ -154,6 +160,10 @@
       block-size: max(100% + 2 * var(--space-target-pad), var(--size-touch-target));
       content: "";
       translate: -50% -50%;
+    }
+
+    .badge-button--text::before {
+      inline-size: 100%;
     }
   }
 
