@@ -117,6 +117,88 @@
     cursor: default;
   }
 
+  /* The head of a dialog that is searched: no box, a hairline below. */
+  .combobox-field--line {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    overflow: hidden;
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .combobox-field--line:has(:focus-visible) {
+    border-block-end-color: var(--focus-ring);
+  }
+
+  .combobox-field.combobox-field--line > .icon {
+    position: static;
+  }
+
+  .combobox-field.combobox-field--line > .input {
+    flex: 1;
+    min-width: 0;
+    min-height: calc(var(--control-height) + var(--space-1));
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    /* The ring is pushed out of the head and clipped by it; the hairline turns instead. */
+    outline: var(--focus-outline);
+    outline-offset: var(--space-16);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
+    font-size: var(--font-size-md);
+  }
+
+  /* What is at the end stands in the line itself, so keys that are hidden leave no gap. */
+  .combobox-field--line > .combobox-field__end {
+    display: contents;
+  }
+
+  .combobox-field--line:has(.input:not(:placeholder-shown)) > .combobox-field__end {
+    visibility: visible;
+  }
+
+  /* The list of a command palette: one line per entry, headings that stay at the top. */
+  .combobox-list--commands {
+    /* Holds the entries' visually hidden texts, so they never make the dialog itself scroll. */
+    position: relative;
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--space-2) var(--space-2);
+  }
+
+  .combobox-list--commands:empty {
+    display: block;
+  }
+
+  .combobox-list--commands > [role="presentation"]:first-child {
+    margin-block-start: var(--space-2);
+  }
+
+  .combobox-list--commands .combobox-list__heading {
+    position: sticky;
+    inset-block-start: 0;
+    padding: var(--space-3) var(--space-2) var(--space-1);
+    background: var(--bg-raised);
+    text-transform: none;
+  }
+
+  .combobox-list--commands .combobox-list__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    scroll-margin-block: 0;
+  }
+
+  .combobox-list--commands .combobox-list__option[aria-selected="true"] {
+    font-weight: var(--font-weight-medium);
+  }
+
   /*
    * The same raised surface as a menu, framed a step stronger: in the dark themes a card behind
    * it and a raised surface are close.

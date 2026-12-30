@@ -59,6 +59,13 @@ export interface ComboboxFieldProps<T extends ComboboxOption>
   status?: string | undefined;
   /** Keys the place adds; one it handles (`preventDefault`) does not reach the list. */
   onKeyDown?: KeyboardEventHandler<HTMLInputElement> | undefined;
+  /**
+   * `box` (default): a field of its own. `line`: the head of a dialog that is searched, without a
+   * box, over a hairline that takes the focus color; what stands at the end stays while typing.
+   */
+  look?: "box" | "line" | undefined;
+  /** `text`: Escape leaves what is typed and reaches the dialog around the field. */
+  type?: "search" | "text" | undefined;
   /** At the end of the field, not for the pointer: the keys that lead here (`Keys`). */
   end?: ReactNode;
   /** Further classes for the place it sits in (layout only). */
@@ -77,6 +84,8 @@ export function ComboboxField<T extends ComboboxOption>({
   status,
   end,
   placeholder,
+  look = "box",
+  type = "search",
   className,
   id,
   ref,
@@ -85,8 +94,9 @@ export function ComboboxField<T extends ComboboxOption>({
   const generated = useId();
   const fieldId = id ?? generated;
   const { open, active, listId, optionId } = combobox;
+  const base = look === "line" ? "combobox-field combobox-field--line" : "combobox-field";
   return (
-    <div className={className === undefined ? "combobox-field" : `combobox-field ${className}`}>
+    <div className={className === undefined ? base : `${base} ${className}`}>
       <Icon name="search" />
       <label className="visually-hidden" htmlFor={fieldId}>
         {label}
@@ -99,7 +109,7 @@ export function ComboboxField<T extends ComboboxOption>({
         id={fieldId}
         // Its own label names it, also in a field of a form.
         standalone
-        type="search"
+        type={type}
         role="combobox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -141,8 +151,12 @@ export function ComboboxList<T extends ComboboxOption>({
   label: string;
   /** What stands in an entry. */
   renderOption: (option: T) => ReactNode;
-  /** `grid`: as many columns as fit, for short entries in a wide dialog. */
-  layout?: "rows" | "grid" | undefined;
+  /**
+   * `grid`: as many columns as fit, for short entries in a wide dialog. `commands`: the list of a
+   * command palette, the body of its dialog: one line per entry (icon, name, detail, keys),
+   * headings that stay at the top while their entries scroll.
+   */
+  layout?: "rows" | "grid" | "commands" | undefined;
   /** The list scrolls on its own from a set height on; in a popup it always does. */
   scroll?: boolean | undefined;
 }) {
@@ -150,6 +164,7 @@ export function ComboboxList<T extends ComboboxOption>({
   const classes = [
     "combobox-list",
     layout === "grid" ? "combobox-list--grid" : null,
+    layout === "commands" ? "combobox-list--commands" : null,
     scroll ? "combobox-list--scroll" : null,
     selects ? "combobox-list--selects" : null,
   ]
@@ -165,6 +180,7 @@ export function ComboboxList<T extends ComboboxOption>({
       className="combobox-list__option"
       aria-selected={option.key === active?.key}
       aria-disabled={option.disabled === true ? true : undefined}
+      aria-keyshortcuts={option.keyshortcuts}
       data-dim={option.dim === true ? "true" : undefined}
       onPointerMove={() => point(option)}
       onClick={() => choose(option)}

@@ -72,6 +72,11 @@ export function Comboboxes() {
     open,
     onEscape: open ? () => setSearch("") : undefined,
   });
+  const commands = useCombobox({
+    groups: [{ key: "regions", heading: g("kitGallery.regions"), options: regions }],
+    onChoose: none,
+    search: "",
+  });
   return (
     <Group id="kit-combobox" title={g("kitGallery.searchWithItsList")}>
       <Case name="ComboboxField, ComboboxList: groups, columns, disabled, does not fit">
@@ -126,6 +131,24 @@ export function Comboboxes() {
             </ComboboxPopup>
           </Combobox>
           <div className="kit-gallery__popup-room" />
+        </div>
+      </Case>
+      <Case name="ComboboxField line, ComboboxList commands: the body of a command palette">
+        <div className="kit-gallery__fill">
+          <ComboboxField
+            combobox={commands}
+            look="line"
+            type="text"
+            label={g("kitGallery.findARegion")}
+            value=""
+            onValueChange={none}
+          />
+          <ComboboxList
+            combobox={commands}
+            label={g("kitGallery.foundRegions")}
+            layout="commands"
+            renderOption={(region) => <span>{region.name}</span>}
+          />
         </div>
       </Case>
     </Group>

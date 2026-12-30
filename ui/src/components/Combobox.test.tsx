@@ -294,3 +294,68 @@ describe("a combobox with a popup", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
+
+function Commands({ late }: { late: boolean }) {
+  const [text, setText] = useState("");
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "all",
+        options: [
+          ...(late ? [{ key: "late", name: "Late" }] : []),
+          { key: "a", name: "Alpha", keyshortcuts: "g h" },
+          { key: "b", name: "Beta" },
+          { key: "c", name: "Gamma" },
+        ],
+      },
+    ],
+    onChoose: () => undefined,
+    search: text,
+    holds: "place",
+  });
+  return (
+    <>
+      <ComboboxField
+        combobox={combobox}
+        look="line"
+        type="text"
+        label="Command"
+        value={text}
+        onValueChange={(value) => {
+          setText(value);
+          combobox.rest();
+        }}
+      />
+      <ComboboxList
+        combobox={combobox}
+        layout="commands"
+        label="Commands"
+        renderOption={(command) => command.name}
+      />
+    </>
+  );
+}
+
+describe("a combobox of commands", () => {
+  const selected = () => screen.getByRole("option", { selected: true }).textContent;
+
+  it("keeps the mark in its place for late entries and starts over with typing", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Commands late={false} />);
+    const input = screen.getByRole("combobox", { name: "Command" });
+    expect(input.getAttribute("type")).toBe("text");
+    expect(input.parentElement?.className).toBe("combobox-field combobox-field--line");
+    expect(screen.getByRole("option", { name: "Alpha" }).getAttribute("aria-keyshortcuts")).toBe(
+      "g h",
+    );
+    await user.click(input);
+    await user.keyboard("{ArrowDown}");
+    expect(selected()).toBe("Beta");
+    rerender(<Commands late />);
+    expect(selected()).toBe("Alpha");
+    await user.keyboard("a");
+    expect(selected()).toBe("Late");
+    await user.keyboard("{Backspace}");
+    expect(selected()).toBe("Late");
+  });
+});
