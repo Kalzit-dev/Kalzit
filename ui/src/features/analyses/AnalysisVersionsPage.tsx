@@ -50,7 +50,9 @@ export function AnalysisVersionsPage() {
         // To where the analysis is worked on: Explore for who may query its source, its own page
         // for everyone else. Until it is known, or when it is gone, the list.
         analysis.data === undefined ? (
-          <BackLink link={{ to: "/explore/saved", search: {} }}>{t("analyses.trash.back")}</BackLink>
+          <BackLink link={{ to: "/explore/saved", search: {} }}>
+            {t("analyses.trash.back")}
+          </BackLink>
         ) : (
           <BackLink
             link={
