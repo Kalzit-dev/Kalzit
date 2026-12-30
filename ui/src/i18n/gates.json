@@ -337,15 +337,7 @@
     "sso",
     "toolbar"
   ],
-  "features/settings/MapSection.tsx": [
-    "admin",
-    "core",
-    "dashboards",
-    "map",
-    "security",
-    "settings",
-    "toolbar"
-  ],
+  "features/settings/MapSection.tsx": ["admin", "core", "dashboards", "map"],
   "features/settings/OutboundSection.tsx": ["admin", "core", "serverAdmin"],
   "features/settings/RegistrationSection.tsx": [
     "access",
