@@ -9,40 +9,48 @@
     font-size: var(--font-size-md);
   }
 
-  .disclosure-section__toggle {
-    display: flex;
-    flex-wrap: wrap;
+  /* What the head of a section and the line for a part laid out elsewhere share. */
+  .disclosure-section__toggle,
+  .disclosure-button {
     align-items: center;
-    gap: var(--space-2) var(--space-3);
-    width: 100%;
-    min-height: var(--size-tap);
-    padding: var(--space-3) var(--space-4);
     border: 0;
     background: transparent;
     color: var(--text);
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
   }
 
-  .disclosure-section__toggle:hover {
+  .disclosure-section__toggle:hover,
+  .disclosure-button:hover,
+  .disclosure-button--menu {
     background: var(--bg-hover);
+  }
+
+  .disclosure-button__chevron {
+    flex: none;
+    color: var(--text-muted);
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  [aria-expanded="true"] > .disclosure-button__chevron {
+    rotate: 90deg;
+  }
+
+  .disclosure-section__toggle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    width: 100%;
+    min-height: var(--size-tap);
+    padding: var(--space-3) var(--space-4);
+    transition: background-color var(--duration-fast) var(--easing);
   }
 
   /* Inside its own edge: the row fills the card, which would cut a ring around it. */
   .disclosure-section__toggle:focus-visible {
     outline: var(--focus-outline);
     outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  .disclosure-section__chevron {
-    color: var(--text-muted);
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .disclosure-section__toggle[aria-expanded="true"] .disclosure-section__chevron {
-    rotate: 90deg;
   }
 
   .disclosure-section__title {
@@ -122,34 +130,12 @@
   .disclosure-button {
     display: inline-flex;
     flex: 1 1 var(--size-field);
-    align-items: center;
     gap: var(--space-2);
     min-width: 0;
     min-height: var(--control-height);
     padding: var(--space-1) var(--space-2);
-    border: 0;
     border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
     font-weight: var(--font-weight-semibold);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .disclosure-button:hover,
-  .disclosure-button--menu {
-    background: var(--bg-hover);
-  }
-
-  .disclosure-button__chevron {
-    flex: none;
-    color: var(--text-muted);
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .disclosure-button[aria-expanded="true"] > .disclosure-button__chevron {
-    rotate: 90deg;
   }
 
   .disclosure-button__title {
