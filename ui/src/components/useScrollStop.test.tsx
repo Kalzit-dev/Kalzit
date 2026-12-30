@@ -36,6 +36,7 @@ function size(box: HTMLElement, content: [number, number], place: [number, numbe
 describe("useScrollStop", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, "fonts");
   });
 
   it("puts a box in the tab order while its content is higher or wider than it", () => {
@@ -68,6 +69,25 @@ describe("useScrollStop", () => {
     const query = screen.getByText("SELECT 1");
     size(query, [600, 100], [200, 100]);
     expect(screen.getByRole("group", { name: "Abfrage" })).toBe(query);
+  });
+
+  it("looks again when a font arrives, which changes no box's size", () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+    const { unmount } = render(<CodeSample label="Befehl">apt install</CodeSample>);
+    const code = screen.getByText("apt install");
+    size(code, [330, 100], [328, 100]);
+    expect(code.getAttribute("tabindex")).toBe("0");
+    // The real font is narrower: the text fits, and no observer reports it.
+    Object.defineProperty(code, "scrollWidth", { configurable: true, value: 328 });
+    act(() => {
+      fonts.dispatchEvent(new Event("loadingdone"));
+    });
+    expect(code.getAttribute("tabindex")).toBeNull();
+    const removed = vi.spyOn(fonts, "removeEventListener");
+    unmount();
+    expect(removed).toHaveBeenCalledWith("loadingdone", expect.any(Function));
   });
 
   it("leaves the height out for a box that only scrolls sideways", () => {

@@ -22,24 +22,6 @@ struct New {
 
 const NEW: &[New] = &[
     New {
-        form: "alerting/eval/mod.rs EvalError::Unread",
-        since: "0.9.0",
-        before: "leaves out the last error and the error in the history, the state stays; gives up a waiting message \
-                 with it as failed, for a group with its other alerts",
-    },
-    New { form: "alerting/eval/mod.rs EvalError::Unread.field", since: "0.9.0", before: "as `EvalError::Unread`" },
-    New { form: "ai/tool_error.rs ToolError", since: "0.9.0", before: "reads it: it is written as its `ErrorBody`" },
-    New {
-        form: "datasources/zabbix.rs ZabbixQuery.values",
-        since: "0.9.0",
-        before: "refuses to run the query; the stored text stays (`runs` in forms.mjs)",
-    },
-    New { form: "datasources/zabbix.rs ZabbixQuery.trend", since: "0.9.0", before: "as `values`" },
-    New { form: "datasources/zabbix/trends.rs Values", since: "0.9.0", before: "only in `ZabbixQuery.values`" },
-    New { form: "datasources/zabbix/trends.rs TrendValue", since: "0.9.0", before: "only in `ZabbixQuery.trend`" },
-    New { form: "reports/model.rs Recipient.key", since: "0.9.0", before: "only in requests, never stored" },
-    New { form: "reports/model.rs RunError.params", since: "0.9.0", before: "leaves it out: the form is not strict" },
-    New {
         form: "start/document.rs StoredView",
         since: "0.9.2",
         before: "does not know the table `start_views` (an addition, `migrations/additions`) and leaves it as it is",
