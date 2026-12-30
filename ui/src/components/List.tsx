@@ -110,7 +110,8 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
   /**
    * A record that opens on its own page or in a drawer, compact on a phone: the title and one
    * line of `meta` (cut there; the record itself says everything), the actions beside them on the
-   * same line, at best one "…" menu, and the link or button in the title answers the whole row.
+   * same line, at best one "…" menu, and the link or button in the title answers the whole row; other links and controls in the
+   * row keep their own place.
    * From a tablet's width on it is a row like any other.
    */
   entry?: boolean;
