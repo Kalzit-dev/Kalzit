@@ -1,16 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { FieldError, Input } from "../../components/Field";
-import { Icon } from "../../components/Icon";
+import { Field } from "../../components/Field";
+import { TagInput } from "../../components/TagInput";
+import { draftValues, type TagInputDraft } from "../../components/tagInputDraft";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { useOrgPermissions } from "../../org/useOrg";
 import { listPickableMembers, MAX_PAGE_SIZE } from "../admin/api";
 import { REPORTS_KEY, type ReportsStatus } from "./api";
 import { type DraftRecipient, initials, looksLikeEmail } from "./model";
-import "../alerting/alerting.css";
 import "./reports.css";
+
+/** What ends an address besides Enter; a member's name may have one in it ("Hopper, Grace"). */
+const SEPARATORS = [",", ";"] as const;
+
+/** Tells the recipients of one report apart. */
+const keyOf = (recipient: DraftRecipient) => recipient.userId ?? recipient.key ?? recipient.email;
 
 /** Every member of the organization, for the picker; read page by page. */
 async function allMembers(orgId: string, signal: AbortSignal) {
@@ -26,8 +31,8 @@ async function allMembers(orgId: string, signal: AbortSignal) {
 
 /**
  * The recipients of a report (board Reports.dc.html, frames 2 and 3): members and outside
- * addresses as chips with a remove button each, and one field that takes a person's name or an
- * address. The server decides who may receive the report; its refusal shows here, at the chip it
+ * addresses as tags in one field that takes a person's name or an address, or a pasted list of
+ * them. The server decides who may receive the report; its refusal shows here, at the tag it
  * names.
  */
 export function RecipientsField({
@@ -60,17 +65,10 @@ export function RecipientsField({
     enabled: canList && orgId !== "" && !disabled,
     staleTime: 60_000,
   });
-  const [text, setText] = useState("");
+  const [text, setText] = useState<TagInputDraft>("");
   const [own, setOwn] = useState<string | undefined>(undefined);
   const chosen = new Set(recipients.map((recipient) => recipient.userId ?? recipient.email));
   const open = (members.data ?? []).filter((member) => !chosen.has(member.userId));
-  const shownError = own ?? error;
-
-  function add(recipient: DraftRecipient) {
-    onChange([...recipients, recipient]);
-    setText("");
-    setOwn(undefined);
-  }
 
   function memberFor(value: string) {
     const needle = value.trim().toLowerCase();
@@ -79,102 +77,82 @@ export function RecipientsField({
     );
   }
 
-  function submit() {
-    const value = text.trim();
-    if (value === "") return;
-    const member = memberFor(value);
-    if (member !== undefined) {
-      add(member);
-    } else if (chosen.has(value.toLowerCase())) {
-      setOwn(t("reports.reason.recipient_duplicate"));
-    } else if (!looksLikeEmail(value)) {
-      setOwn(t("reports.reason.recipient_email_invalid"));
-    } else if (status !== undefined && !status.allowExternalRecipients) {
-      setOwn(t("reports.reason.external_not_allowed"));
-    } else {
-      add({ email: value.toLowerCase() });
+  /** Adds what may be added in one change; the rest stays in the input with the first reason. */
+  function add(texts: readonly string[]) {
+    const added: DraftRecipient[] = [];
+    const refused: string[] = [];
+    let reason: string | undefined;
+    const taken = new Set(chosen);
+    const values = texts
+      .flatMap((entry) => (memberFor(entry) === undefined ? entry.split(/[,;]/) : [entry]))
+      .map((entry) => entry.trim())
+      .filter((entry) => entry !== "");
+    for (const value of values) {
+      const member = memberFor(value);
+      const address = value.toLowerCase();
+      const problem =
+        member !== undefined
+          ? taken.has(member.userId)
+            ? t("reports.reason.recipient_duplicate")
+            : undefined
+          : taken.has(address)
+            ? t("reports.reason.recipient_duplicate")
+            : !looksLikeEmail(value)
+              ? t("reports.reason.recipient_email_invalid")
+              : status !== undefined && !status.allowExternalRecipients
+                ? t("reports.reason.external_not_allowed")
+                : undefined;
+      if (problem !== undefined) {
+        refused.push(value);
+        reason ??= problem;
+      } else {
+        added.push(member ?? { email: address });
+        taken.add(member?.userId ?? address);
+      }
     }
+    if (added.length > 0) {
+      onChange([...recipients, ...added]);
+    }
+    setText(refused);
+    setOwn(reason);
   }
 
   return (
-    <div className="report-recipients">
-      {recipients.length === 0 ? null : (
-        <ul className="report-chips" aria-label={t("reports.col.recipients")}>
-          {recipients.map((recipient, index) => {
-            const name = recipient.name ?? recipient.email;
-            return (
-              <li
-                key={recipient.userId ?? recipient.key ?? recipient.email}
-                className={
-                  index === errorIndex ? "report-chip report-chip--refused" : "report-chip"
-                }
-              >
-                <span className="report-chip__mark" aria-hidden="true">
-                  {recipient.userId === undefined ? "@" : initials(name)}
-                </span>
-                <span className="report-chip__name" title={recipient.email || undefined}>
-                  {name}
-                </span>
-                {index === errorIndex ? (
-                  <span className="visually-hidden">{t("reports.recipients.refused")}</span>
-                ) : null}
-                <button
-                  type="button"
-                  className="alert-chip__remove target-pad"
-                  aria-label={t("reports.recipients.remove", { name })}
-                  onClick={() => {
-                    onChange(recipients.filter((_, i) => i !== index));
-                    setOwn(undefined);
-                  }}
-                >
-                  <Icon name="close" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <div className="report-recipients__add">
-        <label className="visually-hidden" htmlFor={id}>
-          {t("reports.recipients.add")}
-        </label>
-        <Input
-          id={id}
-          list={`${id}-members`}
-          value={text}
-          placeholder={t("reports.recipients.add")}
-          autoComplete="off"
-          aria-invalid={shownError === undefined ? undefined : true}
-          aria-describedby={shownError === undefined ? undefined : `${id}-error`}
-          onChange={(event) => {
-            const value = event.target.value;
-            setOwn(undefined);
-            // Picked from the list: a member's whole address arrives at once.
-            const member = open.find((item) => item.email === value);
-            if (member !== undefined && value.length - text.length > 1) {
-              add(member);
-            } else {
+    <Field id={id} label={t("reports.recipients.add")} error={own ?? error} announceError>
+      <div className="report-recipients">
+        <div className="report-recipients__field">
+          <TagInput
+            label={t("reports.col.recipients")}
+            tags={recipients.map((recipient, index) => {
+              const name = recipient.name ?? recipient.email;
+              return {
+                key: keyOf(recipient),
+                text: name,
+                title: recipient.email || undefined,
+                lead: recipient.userId === undefined ? "@" : initials(name),
+                refused: index === errorIndex ? t("reports.recipients.refused") : undefined,
+                removeLabel: t("reports.recipients.remove", { name }),
+              };
+            })}
+            value={text}
+            onValueChange={(value) => {
               setText(value);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (isComposingKey(event)) return;
-            if (event.key === "Enter") {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <datalist id={`${id}-members`}>
-          {open.map((member) => (
-            <option key={member.userId} value={member.email}>
-              {member.name}
-            </option>
-          ))}
-        </datalist>
-        <Button onClick={submit}>{t("reports.recipients.addButton")}</Button>
+              setOwn(undefined);
+            }}
+            onAdd={add}
+            onRemove={(key) => {
+              onChange(recipients.filter((recipient) => keyOf(recipient) !== key));
+              setOwn(undefined);
+            }}
+            // A name with a comma in it can only be typed where a comma does not end it.
+            separators={open.some(({ name }) => /[,;]/.test(name)) ? undefined : SEPARATORS}
+            suggestions={open
+              .filter(({ email }) => email !== "")
+              .map(({ email, name }) => ({ value: email, label: name }))}
+          />
+        </div>
+        <Button onClick={() => add(draftValues(text))}>{t("reports.recipients.addButton")}</Button>
       </div>
-      {shownError === undefined ? null : <FieldError id={`${id}-error`}>{shownError}</FieldError>}
-    </div>
+    </Field>
   );
 }
