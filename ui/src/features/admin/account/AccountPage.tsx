@@ -10,6 +10,7 @@ import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { ConfirmDialog } from "../../../components/Dialog";
 import { Input } from "../../../components/Field";
+import { Form, FormActions } from "../../../components/Form";
 import { List, Row, useRowKeys } from "../../../components/List";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
@@ -262,7 +263,7 @@ function PasswordSection() {
   return (
     <AccountSection title={t("admin.account.password")} lead={t("admin.account.passwordLead")}>
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <form className="form admin-account__form" noValidate onSubmit={submit}>
+      <Form className="admin-account__form" onSubmit={submit}>
         <TextField
           ref={refs.current}
           label={t("admin.account.currentPassword")}
@@ -291,12 +292,12 @@ function PasswordSection() {
           onValueChange={edit("confirm")}
           error={errors.confirm}
         />
-        <div className="form__actions">
+        <FormActions>
           <Button type="submit" variant="primary" loading={change.isPending}>
             {t("admin.account.changePassword")}
           </Button>
-        </div>
-      </form>
+        </FormActions>
+      </Form>
       {confirming && security.data !== undefined ? (
         <ConfirmFactorDialog
           open
@@ -392,7 +393,7 @@ function SessionsSection() {
         <Button onClick={sessions.loadMore}>{t("admin.common.showMore")}</Button>
       ) : null}
       {others.length === 0 ? null : (
-        <div className="form__actions">
+        <FormActions>
           <Button
             onClick={() => {
               revokeOthers.reset();
@@ -401,7 +402,7 @@ function SessionsSection() {
           >
             {t("admin.account.revokeOthers")}
           </Button>
-        </div>
+        </FormActions>
       )}
       <ConfirmDialog
         open={confirming}

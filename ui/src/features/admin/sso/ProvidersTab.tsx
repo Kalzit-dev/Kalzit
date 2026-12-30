@@ -4,6 +4,7 @@ import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
 import { Icon } from "../../../components/Icon";
+import { Notice } from "../../../components/Notice";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useEllipsisTitle } from "../../../components/useEllipsisTitle";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -455,10 +456,7 @@ export function ProvidersTab({
           </div>
         </Card>
       )}
-      <p className="notice sso-info">
-        <Icon name="info" />
-        <span>{t("sso.providers.note")}</span>
-      </p>
+      <Notice className="sso-info">{t("sso.providers.note")}</Notice>
       {adding && addingKind === null && editing === null ? (
         <KindDialog onClose={onAdded} onChoose={(kind) => setEditing({ mode: "add", kind })} />
       ) : null}

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Field } from "./Field";
 import { useScrollStop } from "./useScrollStop";
 
 /** Keys whose text is the whole query of a source's query form. */
@@ -28,15 +29,12 @@ export function QueryPreview({ label, query }: { label: string; query: unknown }
   const id = useId();
   const { ref, stop } = useScrollStop({ text: true, name: { labelledBy: id } });
   return (
-    <div className="field">
-      <span className="field__label" id={id}>
-        {label}
-      </span>
-      <figure className="query-preview__frame" aria-labelledby={id}>
+    <Field label={label} id={id} readOnlyValue>
+      <figure className="query-preview__frame" aria-labelledby={`${id}-label`}>
         <pre ref={ref} className="query-preview" translate="no" {...stop}>
           {fullQueryText(query)}
         </pre>
       </figure>
-    </div>
+    </Field>
   );
 }
