@@ -6,6 +6,7 @@ import { Checkbox } from "../../components/Checkbox";
 import { Dialog } from "../../components/Dialog";
 import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Switch } from "../../components/Switch";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -627,20 +628,14 @@ function Browse({
           />
         </nav>
         <div className="catalog-results">
-          <label className="catalog-search">
-            <Icon name="search" />
-            <input
-              type="search"
-              className="catalog-search__input"
+          <ListToolbar result={t("plugins.catalog.results", { count: items.length })}>
+            <ListSearch
+              label={t("plugins.catalog.search")}
               placeholder={t("plugins.catalog.searchPlaceholder")}
-              aria-label={t("plugins.catalog.search")}
               value={search}
-              onChange={(event) => onSearch(event.currentTarget.value)}
+              onChange={onSearch}
             />
-            <span className="plugins-muted plugins-small">
-              {t("plugins.catalog.results", { count: items.length })}
-            </span>
-          </label>
+          </ListToolbar>
           {items.length === 0 ? (
             <p className="plugins-hint">{t("plugins.catalog.none")}</p>
           ) : (

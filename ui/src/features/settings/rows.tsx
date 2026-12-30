@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import {
   ACCENTS,
   checkAccent,
@@ -8,9 +8,9 @@ import {
 } from "../../appearance/contrast";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { ColorInput } from "../../components/ColorInput";
 import { Dialog } from "../../components/Dialog";
-import { Field, Input, Textarea } from "../../components/Field";
-import { Icon } from "../../components/Icon";
+import { Input, Textarea } from "../../components/Field";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import {
@@ -18,6 +18,7 @@ import {
   SettingRow,
   type SettingState,
 } from "../../components/SettingRow";
+import { SwatchGroup } from "../../components/SwatchGroup";
 import { Switch } from "../../components/Switch";
 import { getLanguage, LANGUAGES, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { REGIONAL_FORMATS } from "../../lib/regionalFormat";
@@ -832,67 +833,59 @@ function AccentPicker({
 }: {
   value: string;
   inheritable: boolean;
-  labelled: { "aria-labelledby": string };
+  labelled: SettingControlProps;
   onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const [customOpen, setCustomOpen] = useState(false);
   const custom = value !== INHERIT && !(ACCENTS as readonly string[]).includes(value);
-  const swatches: { value: string; label: string }[] = [
-    ...(inheritable ? [{ value: INHERIT, label: t("settings.accent.inheritSwatch") }] : []),
-    ...ACCENTS.map((accent) => ({ value: accent, label: t(`settings.accent.${accent}`) })),
-  ];
+  const swatch = (accent: string) => (
+    <span
+      className={
+        accent === INHERIT
+          ? "settings-accent-chip settings-accent-chip--inherit"
+          : "settings-accent-chip"
+      }
+      data-accent={accent === INHERIT ? undefined : accent}
+    />
+  );
   return (
-    <div className="settings-accent">
-      <div
-        className="settings-swatches"
-        role="radiogroup"
-        aria-labelledby={labelled["aria-labelledby"]}
-      >
-        {swatches.map((swatch) => {
-          const checked = swatch.value === value;
-          return (
-            // biome-ignore lint/a11y/useSemanticElements: radio buttons as buttons, so a choice applies at once
-            <button
-              key={swatch.value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              aria-label={swatch.label}
-              title={swatch.label}
-              className={
-                swatch.value === INHERIT
-                  ? "settings-swatch settings-swatch--inherit"
-                  : "settings-swatch"
-              }
-              data-accent={swatch.value === INHERIT ? undefined : swatch.value}
-              onClick={() => {
-                if (!checked) {
-                  onChange(swatch.value);
-                }
-              }}
-            >
-              {checked ? <Icon name="check" /> : null}
-            </button>
-          );
-        })}
-        <Button
-          size="small"
-          className="settings-custom-color"
-          role="radio"
-          aria-checked={custom}
-          onClick={() => setCustomOpen(true)}
-        >
-          {custom ? (
-            <span
-              className="settings-custom-color__chip"
-              data-accent="custom"
-              ref={(element) => element?.style.setProperty("--accent-custom", value)}
-            />
-          ) : null}
-          {custom ? value : t("settings.accent.custom")}
-        </Button>
-      </div>
+    <>
+      <SwatchGroup<string>
+        label={t("settings.accent.label")}
+        hideLabel
+        {...labelled}
+        value={custom ? null : value}
+        onChange={onChange}
+        options={[
+          ...(inheritable
+            ? [
+                {
+                  value: INHERIT,
+                  label: t("settings.accent.inheritSwatch"),
+                  swatch: swatch(INHERIT),
+                },
+              ]
+            : []),
+          ...ACCENTS.map((accent) => ({
+            value: accent,
+            label: t(`settings.accent.${accent}`),
+            swatch: swatch(accent),
+          })),
+        ]}
+        action={
+          <Button size="small" aria-pressed={custom} onClick={() => setCustomOpen(true)}>
+            {custom ? (
+              <span
+                className="settings-accent-chip settings-accent-chip--small"
+                data-accent="custom"
+                ref={(element) => element?.style.setProperty("--accent-custom", value)}
+              />
+            ) : null}
+            {custom ? value : t("settings.accent.custom")}
+          </Button>
+        }
+      />
       {customOpen ? (
         <CustomAccentDialog
           initial={custom ? value : "#2563eb"}
@@ -903,7 +896,7 @@ function AccentPicker({
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -917,16 +910,11 @@ function CustomAccentDialog({
   onApply: (hex: string) => void;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
-  const [hex, setHex] = useState(initial);
-  const normalized = /^#?[0-9a-fA-F]{6}$/.test(hex.trim())
-    ? `#${hex.trim().replace(/^#/, "").toLowerCase()}`
-    : null;
-  const check = normalized === null ? null : checkAccent(normalized);
+  const [hex, setHex] = useState<string | null>(initial);
   const problem =
-    normalized === null
+    hex === null
       ? t("settings.accent.invalidHex")
-      : check?.passes === false
+      : checkAccent(hex)?.passes === false
         ? t("settings.accent.tooLow")
         : undefined;
   return (
@@ -941,8 +929,8 @@ function CustomAccentDialog({
             variant="primary"
             aria-disabled={problem !== undefined}
             onClick={() => {
-              if (problem === undefined && normalized !== null) {
-                onApply(normalized);
+              if (problem === undefined && hex !== null) {
+                onApply(hex);
               }
             }}
           >
@@ -952,33 +940,21 @@ function CustomAccentDialog({
       }
     >
       <p>{t("settings.accent.customLead")}</p>
-      <div className="settings-custom">
-        <Field id={`${id}-picker`} label={t("settings.accent.picker")}>
-          <input
-            id={`${id}-picker`}
-            type="color"
-            className="settings-color-input"
-            value={normalized ?? "#000000"}
-            onChange={(event) => setHex(event.currentTarget.value)}
-          />
-        </Field>
-        <Field id={`${id}-hex`} label={t("settings.accent.hex")}>
-          <Input
-            mono
-            value={hex}
-            spellCheck={false}
-            aria-invalid={problem === undefined ? undefined : true}
-            aria-describedby={`${id}-contrast`}
-            onChange={(event) => setHex(event.currentTarget.value)}
-          />
-        </Field>
-      </div>
-      <p id={`${id}-contrast`} className="settings-hint" role="status">
-        {normalized === null
-          ? ""
-          : contrastText(t, language, normalized, "settings.accent.contrast")}
-        {problem === undefined ? null : <span className="field__error"> {problem}</span>}
-      </p>
+      <ColorInput
+        labelled
+        hashOptional
+        value={hex}
+        onChange={setHex}
+        pickerLabel={t("settings.accent.picker")}
+        hexLabel={t("settings.accent.hex")}
+        status={() => {
+          const contrast =
+            hex === null ? "" : contrastText(t, language, hex, "settings.accent.contrast");
+          return problem === undefined
+            ? { text: contrast }
+            : { text: `${contrast} ${problem}`.trim(), problem: true, invalid: true };
+        }}
+      />
     </Dialog>
   );
 }

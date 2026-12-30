@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { characterCount, trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Field, Textarea } from "../../../components/Field";
+import { Form, FormActions } from "../../../components/Form";
 import { Icon } from "../../../components/Icon";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
@@ -206,8 +207,7 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
     },
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     if (create.isPending) {
       return;
     }
@@ -230,7 +230,7 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
       : errorText(t, create.error, ROLE_ERRORS);
 
   return (
-    <form className="form admin-form" noValidate onSubmit={submit}>
+    <Form className="admin-form" onSubmit={submit}>
       <TextField
         ref={nameRef}
         label={t("admin.roles.name")}
@@ -267,12 +267,12 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
           {formError}
         </KitNotice>
       )}
-      <div className="form__actions">
+      <FormActions>
         <Button variant="primary" type="submit" aria-disabled={create.isPending}>
           {t("admin.roles.createSubmit")}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </Form>
   );
 }
 
@@ -411,7 +411,7 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
   }
 
   return (
-    <div className="form admin-form">
+    <Form className="admin-form">
       <Notice notice={notice.notice} onDismiss={notice.clear} />
       <TextField
         label={t("admin.roles.name")}
@@ -451,7 +451,7 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
           })
         }
       />
-    </div>
+    </Form>
   );
 }
 

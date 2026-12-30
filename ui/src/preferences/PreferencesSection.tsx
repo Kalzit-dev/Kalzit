@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Field } from "../components/Field";
+import { Form } from "../components/Form";
 import { FormAlert } from "../components/FormAlert";
 import { SettingCard, SettingRow } from "../components/SettingRow";
 import { Skeleton } from "../components/Skeleton";
@@ -344,7 +345,7 @@ function PreferenceFields({
   startChoices.sort((a, b) => a.label.localeCompare(b.label));
 
   return (
-    <div className="form admin-account__form preferences">
+    <Form className="admin-account__form preferences">
       <ThemeChoice preferences={preferences} busy={busy} onChange={onChange} />
       <Choice
         label={t("shell.preferences.startDashboard")}
@@ -386,7 +387,7 @@ function PreferenceFields({
           </Button>
         </div>
       ) : null}
-    </div>
+    </Form>
   );
 }
 

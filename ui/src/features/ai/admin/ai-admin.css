@@ -423,11 +423,6 @@
   }
 
   /* The provider dialog. */
-  .ai-dialog {
-    display: grid;
-    gap: var(--space-4);
-  }
-
   .ai-dialog__value {
     margin: 0;
   }

@@ -513,33 +513,7 @@
     white-space: pre-wrap;
   }
 
-  /* Install: the drop area and the check, step by step. */
-  .plugin-drop {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    padding: var(--space-6) var(--space-4);
-    border: var(--border-width) dashed var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--bg-surface);
-    text-align: center;
-  }
-
-  .plugin-drop[data-over="true"],
-  .plugin-drop:hover {
-    background: var(--bg-hover);
-    cursor: pointer;
-  }
-
-  .plugin-drop:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .plugin-drop .icon {
-    color: var(--text-muted);
-  }
-
+  /* Install: the check, step by step. */
   .plugin-steps {
     display: grid;
     gap: var(--space-2);

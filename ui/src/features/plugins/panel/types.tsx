@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId } from "react";
-import { Field, Textarea } from "../../../components/Field";
+import { Field, FieldLabel, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { useI18n } from "../../../i18n/i18n";
 import { usePanelHost } from "../../../panels/host";
@@ -72,7 +72,7 @@ export function PluginOptionsEditor({
           noneLabel={t("panelPlugins.options.unset")}
         />
       ))}
-      <p className="field__label">{t("panelPlugins.click.title")}</p>
+      <FieldLabel as="span">{t("panelPlugins.click.title")}</FieldLabel>
       <ClickVariableOptions
         id={`${idBase}-click`}
         names={variableNames}

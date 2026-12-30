@@ -316,6 +316,12 @@
     display: none;
   }
 
+  /* The metadata file: its buttons, then the hint and what is wrong with it. */
+  .sso-file {
+    display: grid;
+    gap: var(--space-1);
+  }
+
   .sso-copy {
     display: flex;
     flex-wrap: wrap;

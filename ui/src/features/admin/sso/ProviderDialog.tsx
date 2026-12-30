@@ -4,7 +4,8 @@ import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
-import { Input, Field as KitField } from "../../../components/Field";
+import { FieldHint, FieldLabel, Input, Field as KitField } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
@@ -479,14 +480,7 @@ function ProviderForm({
           </div>
         }
       >
-        <form
-          className="form sso-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSave();
-          }}
-        >
+        <Form onSubmit={() => void onSave()}>
           <div role="alert" aria-atomic="true">
             {formError === undefined ? null : (
               <p className="sso-alarm">
@@ -585,14 +579,14 @@ function ProviderForm({
             onChange={(event) => setCreateAccounts(event.currentTarget.checked)}
           />
           <div className="sso-switch-row">
-            <span className="sso-switch-row__text">
-              <span className="field__label" id={`${ids}-mfa`}>
+            <div className="sso-switch-row__text">
+              <FieldLabel as="span" id={`${ids}-mfa`}>
                 {t("sso.form.trustMfa")}
-              </span>
-              <span className="field__hint" id={`${ids}-mfa-hint`}>
+              </FieldLabel>
+              <FieldHint id={`${ids}-mfa-hint`}>
                 {t(trustMfa ? "sso.form.trustMfaOnHint" : "sso.form.trustMfaOffHint")}
-              </span>
-            </span>
+              </FieldHint>
+            </div>
             <span className="sso-switch-row__control">
               <Switch
                 checked={trustMfa}
@@ -657,7 +651,7 @@ function ProviderForm({
             )}
           </div>
           {canSave ? null : <Hint id={`${ids}-save-hint`}>{t("sso.form.saveNeedsCheck")}</Hint>}
-        </form>
+        </Form>
       </Dialog>
       {confirmed.dialog}
     </>

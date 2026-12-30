@@ -20,10 +20,10 @@ import { createPortal } from "react-dom";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { LabelledSelect } from "../../components/ListToolbar";
 import { type PageFrame, PageFrameContext } from "../../components/pageFrame";
 import { ActionBar } from "../../components/SaveBar";
 import { SegmentedControl } from "../../components/SegmentedControl";
-import { Select } from "../../components/Select";
 import {
   loadAllLanguages,
   type MessageKey,
@@ -454,29 +454,29 @@ function SectionList({
         <SettingsSearch access={access} orgName={orgName} />
         {asPage ? null : (
           <div className="settings-nav__pick">
-            <label className="settings-nav__select field">
-              <span className="visually-hidden">{t("settings.sectionSelect")}</span>
-              <Select
-                value={currentPath ?? ""}
-                onChange={(next) => void navigate({ to: next as "/" })}
-              >
-                {currentPath === undefined ? <option value="" /> : null}
-                {groups.map(({ group, sections: inGroup }) => {
-                  const options = inGroup.map((section) => (
-                    <option key={section.slug} value={framePath(section)}>
-                      {t(section.label)}
-                    </option>
-                  ));
-                  return group === undefined ? (
-                    options
-                  ) : (
-                    <optgroup key={group} label={t(group)}>
-                      {options}
-                    </optgroup>
-                  );
-                })}
-              </Select>
-            </label>
+            <LabelledSelect
+              label={t("settings.sectionSelect")}
+              long
+              className="settings-nav__select"
+              value={currentPath ?? ""}
+              onChange={(next) => void navigate({ to: next as "/" })}
+            >
+              {currentPath === undefined ? <option value="" /> : null}
+              {groups.map(({ group, sections: inGroup }) => {
+                const options = inGroup.map((section) => (
+                  <option key={section.slug} value={framePath(section)}>
+                    {t(section.label)}
+                  </option>
+                ));
+                return group === undefined ? (
+                  options
+                ) : (
+                  <optgroup key={group} label={t(group)}>
+                    {options}
+                  </optgroup>
+                );
+              })}
+            </LabelledSelect>
           </div>
         )}
       </div>

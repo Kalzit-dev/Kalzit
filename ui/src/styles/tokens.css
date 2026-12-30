@@ -1427,28 +1427,9 @@
     --size-strip-min: 8rem;
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
-    --size-swatch: 1.625rem;
-    /*
-     * The room around a swatch's circle up to the control height, and the gap that is left, so
-     * the circles stand --space-2 apart in every density. Where the room around two circles is
-     * wider than that (comfortable), the gap is none and each swatch's box is squeezed at its
-     * sides by the rest (a negative margin); the pull takes the first circle to the row's edge.
-     */
-    --space-swatch-pad: calc((var(--control-height) - var(--size-swatch)) / 2);
-    --space-swatch-gap: max(0px, calc(var(--space-2) - 2 * var(--space-swatch-pad)));
-    --space-swatch-squeeze: min(0px, calc(var(--space-2) / 2 - var(--space-swatch-pad)));
-    --space-swatch-pull: calc(-1 * var(--space-swatch-pad) - var(--space-swatch-squeeze));
     --size-logo-tile: 2.5rem;
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
-  }
-
-  /* On touch the swatches' 44 px targets stand side by side instead of overlapping (D6). */
-  @media (pointer: coarse) {
-    :root,
-    [data-density] {
-      --space-swatch-squeeze: 0rem;
-    }
   }
 }
 
