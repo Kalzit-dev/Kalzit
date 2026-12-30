@@ -125,10 +125,7 @@ export function EdgeSheet({
             { node: drawn.target, caption: to?.caption ?? "", role: t("graphCanvas.edge.end") },
           ].map((end) => (
             <li key={end.role} className="graph-sheet__item">
-              <ValueButton
-                target="line"
-                onClick={() => actions.selectNode(end.node)}
-              >
+              <ValueButton target="line" onClick={() => actions.selectNode(end.node)}>
                 {end.caption}
               </ValueButton>
               <span className="graph-sheet__muted">{end.role}</span>
@@ -181,10 +178,7 @@ export function EdgeSheet({
                       return (
                         <li key={otherData.id} className="graph-sheet__item">
                           {at >= 0 ? (
-                            <ValueButton
-                              target="line"
-                              onClick={() => actions.selectEdge(at)}
-                            >
+                            <ValueButton target="line" onClick={() => actions.selectEdge(at)}>
                               {otherData.type}
                             </ValueButton>
                           ) : (
