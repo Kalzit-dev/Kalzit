@@ -6,6 +6,7 @@ import { Icon } from "../components/Icon";
 import { Menu, MenuEntries, type MenuEntry } from "../components/Menu";
 import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
 import { NavToggle } from "../components/NavToggle";
+import { useI18n } from "../i18n/i18n";
 import { useMenuButton } from "../shell/useMenuButton";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
@@ -18,6 +19,7 @@ import "./kitGallery.css";
 
 export function Triggers() {
   const g = useGalleryText();
+  const { t } = useI18n();
   const menu = useMenuButton();
   const [shown, setShown] = useState(true);
   const [open, setOpen] = useState(false);
@@ -67,7 +69,7 @@ export function Triggers() {
           <DialogSearchHead
             title={g("kitGallery.entries")}
             titleId="kit-search-head"
-            closeLabel={g("kitGallery.navigation")}
+            closeLabel={t("common.dialog.close")}
             onClose={() => undefined}
           >
             <DialogSearchField
