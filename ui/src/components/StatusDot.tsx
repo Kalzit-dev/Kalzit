@@ -16,7 +16,9 @@ export function StatusDot({
   label,
   className,
 }: {
+  /** The state it shows. */
   tone: StatusDotTone;
+  /** The state's name, only where no word beside the dot says it. */
   label?: string | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;

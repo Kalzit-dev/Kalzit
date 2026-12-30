@@ -36,12 +36,7 @@ function Favorites({ named = false }: { named?: boolean }) {
   return (
     <FitList link={toDashboards} linkLabel={named ? g("kitGallery.allDashboards") : undefined}>
       {favorites.map((item) => (
-        <Row
-          key={item.name}
-          leading={<Icon name="star" />}
-          title={item.name}
-          detail={item.place}
-        />
+        <Row key={item.name} leading={<Icon name="star" />} title={item.name} detail={item.place} />
       ))}
     </FitList>
   );

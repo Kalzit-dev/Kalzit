@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
 import { FitList, fitRows, type LinkLook } from "./FitList";
@@ -60,6 +60,17 @@ describe("which rows fit", () => {
     expect(rowsIn({ rows: laidOut(5) })).toEqual({ shown: 5, all: 5, rest: "none" });
   });
 });
+
+/** Two rows, and five once the window says "grow": a change this part draws by itself. */
+function Growing() {
+  const [names, setNames] = useState(["One", "Two"]);
+  useEffect(() => {
+    const grow = () => setNames(["One", "Two", "Three", "Four", "Five"]);
+    window.addEventListener("grow", grow);
+    return () => window.removeEventListener("grow", grow);
+  }, []);
+  return names.map((name) => <Row key={name} title={name} />);
+}
 
 describe("FitList", () => {
   let room = 0;
@@ -182,12 +193,6 @@ describe("FitList", () => {
 
   it("measures rows that change without the list being drawn again", async () => {
     room = 150;
-    let grow: () => void = () => undefined;
-    function Growing() {
-      const [count, setCount] = useState(2);
-      grow = () => setCount(5);
-      return rows.slice(0, count);
-    }
     render(
       <FitList link={link}>
         <Growing />
@@ -195,7 +200,7 @@ describe("FitList", () => {
     );
     drawFrames();
     expect(visible()).toHaveLength(2);
-    act(() => grow());
+    act(() => void window.dispatchEvent(new Event("grow")));
     await waitFor(() => expect(frames.length).toBeGreaterThan(0));
     drawFrames();
     expect(visible()).toEqual(["One", "Two", "Three"]);

@@ -19,6 +19,7 @@ interface FitListProps {
   link?: LinkLook | undefined;
   /** Its words while every row fits ("All dashboards"); without them there is no link then. */
   linkLabel?: string | undefined;
+  /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
   /** The `Row`s, the most important first; a quiet word at the end of one is its `detail`. */
   children: ReactNode;

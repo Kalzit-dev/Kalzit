@@ -33,7 +33,9 @@ export type StartBlockState =
 
 export interface StartBlockProps
   extends Omit<HTMLAttributes<HTMLElement>, "className" | "title" | "children"> {
+  /** The block's name, which also names its section; one line, cut with an ellipsis. */
   title: string;
+  /** The heading level of the title within the page. */
   titleAs?: "h2" | "h3";
   /** How many the block is about, beside its title. */
   count?: number | undefined;
@@ -41,12 +43,15 @@ export interface StartBlockProps
   headerEnd?: ReactNode;
   /** The block's menu; without entries there is none. */
   entries?: readonly ToolbarMenuEntry[] | undefined;
+  /** What shows in place of the content, or that it is from before the connection was lost. */
   state?: StartBlockState | undefined;
   /** Text and controls straight in the block get its inset; rows bring their own. */
   padded?: boolean;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
+  /** The block's section. */
   ref?: Ref<HTMLElement>;
+  /** The content: a `FitList`, a figure, a text. */
   children?: ReactNode;
 }
 
