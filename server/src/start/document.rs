@@ -477,7 +477,8 @@ mod tests {
             block("n", "note", [0, 3, 4, 3]),
         ]);
         let saved = check(sent.clone(), &base, &person).unwrap();
-        assert!(saved.references.is_empty());
+        // Only the new block is asked for.
+        assert_eq!(saved.references, [(2, References::default())]);
         assert_eq!(saved.view.blocks[0].settings, json!({ "states": ["firing"] }));
         assert_eq!(saved.view.blocks[0].grid, StartGrid { x: 2, y: 9, w: 7, h: 4 });
         assert_eq!(saved.view.blocks[1].settings, json!({ "ort": "Kiel" }));

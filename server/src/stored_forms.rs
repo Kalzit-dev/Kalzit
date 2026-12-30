@@ -44,6 +44,7 @@ const NEW: &[New] = &[
         since: "0.9.1",
         before: "does not know the table `start_views` (an addition, `migrations/additions`) and leaves it as it is",
     },
+    New { form: "shapes.rs Shape", since: "0.9.1", before: "only in the settings of `StoredView`" },
     New { form: "start/document.rs StoredBlock", since: "0.9.1", before: "as `StoredView`" },
     New { form: "start/document.rs StartGrid", since: "0.9.1", before: "as `StoredView`" },
     New { form: "start/settings.rs AttentionPart", since: "0.9.1", before: "as `StoredView`" },
