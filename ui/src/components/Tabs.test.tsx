@@ -95,7 +95,7 @@ function Counted() {
 }
 
 describe("Tabs", () => {
-  it("points each tab at its own panel and takes a class for its place", () => {
+  it("points each tab at its own panel where all of them stay mounted", () => {
     render(
       <Tabs
         label="Parts"
@@ -103,11 +103,9 @@ describe("Tabs", () => {
         tabs={TABS}
         value="one"
         onChange={() => undefined}
-        className="placed"
         panelIdOf={(key) => `parts-${key}`}
       />,
     );
-    expect(screen.getByRole("tablist", { name: "Parts" }).className).toBe("tabs placed");
     const panels = screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-controls"));
     expect(panels).toEqual(["parts-one", "parts-two", "parts-three"]);
   });

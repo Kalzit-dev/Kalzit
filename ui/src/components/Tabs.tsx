@@ -38,7 +38,6 @@ export function Tabs<K extends string>({
   value,
   onChange,
   size = "medium",
-  className,
   panelIdOf,
 }: {
   /** The tab set's name for screen readers. */
@@ -50,8 +49,6 @@ export function Tabs<K extends string>({
   onChange: (key: K) => void;
   /** `small` for a pane's or a dialog's tabs inside a dense area (the lower pane, a drawer). */
   size?: "medium" | "small";
-  /** Further classes for the place it sits in (layout only). */
-  className?: string | undefined;
   /**
    * The id of each tab's panel, for panels that all stay mounted and keep their state, each with
    * `role="tabpanel"` and labelled by its tab (`${idBase}-${key}-tab`). Left out, the tabs share
@@ -109,9 +106,7 @@ export function Tabs<K extends string>({
   const row = (
     <div
       ref={listRef}
-      className={["tabs", size === "small" ? "tabs--small" : null, className ?? null]
-        .filter((part) => part !== null)
-        .join(" ")}
+      className={size === "small" ? "tabs tabs--small" : "tabs"}
       role="tablist"
       aria-label={label}
       data-collapsed={collapsed ? "" : undefined}
