@@ -195,8 +195,8 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
   const queryClient = useQueryClient();
   const notice = useNotice();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  // An offline package is on its way to the server.
-  const [uploading, setUploading] = useState(false);
+  // Whether the step started last is the upload of an offline package.
+  const [uploadStep, setUploadStep] = useState(false);
   const status = useQuery({
     queryKey: updateKeys.status,
     queryFn: getUpdates,
@@ -227,10 +227,15 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
       void queryClient.invalidateQueries({ queryKey: updateKeys.status });
     },
   });
-  const run = (call: () => Promise<UpdateStatus>, done?: string) =>
+  const run = (call: () => Promise<UpdateStatus>, done?: string, upload = false) => {
+    setUploadStep(upload);
     act.mutate(call, {
       onSuccess: () => (done === undefined ? undefined : notice.show({ message: done })),
     });
+  };
+  // Derived from the running step, so it falls in the same render as `act.isPending`: the file
+  // input is never disabled in between and keeps the focus.
+  const uploading = act.isPending && uploadStep;
 
   // Channel, daily check and window have their one place here (the settings section links to
   // this page). They apply at once with undo, like every other setting; the status follows.
@@ -348,13 +353,9 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
               data={data}
               busy={act.isPending}
               uploading={uploading}
-              onFile={(file) => {
-                setUploading(true);
-                run(
-                  () => uploadPackage(file).finally(() => setUploading(false)),
-                  t("admin.updates.offline.verified"),
-                );
-              }}
+              onFile={(file) =>
+                run(() => uploadPackage(file), t("admin.updates.offline.verified"), true)
+              }
             />
             <Backups
               data={data}
