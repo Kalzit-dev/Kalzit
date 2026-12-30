@@ -3,7 +3,9 @@ import { useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Field, FieldHint } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { TEAM_CONTEXT_KEY, type TeamChoice, useTeamContext } from "../../org/teamContext";
@@ -80,12 +82,9 @@ export function TeamSpaceDialog({
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (name.trim() === "") {
             setError(t("dashboards.folders.nameRequired"));
             return;
@@ -125,7 +124,7 @@ export function TeamSpaceDialog({
           data-autofocus
           autoComplete="off"
         />
-      </form>
+      </Form>
       {confirmed.dialog}
     </Dialog>
   );
@@ -197,12 +196,9 @@ export function OwnerDialog({
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           save.mutate();
         }}
       >
@@ -217,22 +213,12 @@ export function OwnerDialog({
             ))}
           </Select>
         </Field>
-        <fieldset className="tool-choices">
-          <legend className="field__label">{t("dashboards.team.visibility")}</legend>
+        <RadioGroup label={t("dashboards.team.visibility")} value={shown} onChange={setShown}>
           {(["shared", "team"] as const).map((option) => (
-            <label key={option} className="radio">
-              <input
-                type="radio"
-                name={`${formId}-visibility`}
-                value={option}
-                checked={shown === option}
-                onChange={() => setShown(option)}
-              />
-              <span>{t(`dashboards.team.visibility.${option}`)}</span>
-            </label>
+            <Radio key={option} value={option} label={t(`dashboards.team.visibility.${option}`)} />
           ))}
-        </fieldset>
-      </form>
+        </RadioGroup>
+      </Form>
       {confirmed.dialog}
     </Dialog>
   );

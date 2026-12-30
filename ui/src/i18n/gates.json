@@ -156,7 +156,7 @@
     "shell"
   ],
   "features/dashboards/LibraryPanelsPage.tsx": ["core", "dashboards", "libraryPanels"],
-  "features/dashboards/PanelSaveDialogs.tsx": ["dashboards", "panelSave", "toolbar"],
+  "features/dashboards/PanelSaveDialogs.tsx": ["core", "dashboards", "panelSave", "toolbar"],
   "features/dashboards/PlaylistPlayer.tsx": [
     "admin",
     "ai",

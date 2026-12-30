@@ -39,12 +39,6 @@
     "role=dialog": 1
   },
   "features/dashboards/Calendar.tsx": {
-    "button": 3
-  },
-  "features/dashboards/DashboardsPage.tsx": {
-    "button": 4
-  },
-  "features/dashboards/FolderTree.tsx": {
     "button": 1
   },
   "features/dashboards/PanelEditor.tsx": {
@@ -60,14 +54,7 @@
     "button": 1
   },
   "features/dashboards/RangePopover.tsx": {
-    "button": 2,
     "role=dialog": 1
-  },
-  "features/dashboards/SaveDialogs.tsx": {
-    "button": 1
-  },
-  "features/dashboards/TeamDialogs.tsx": {
-    "input": 1
   },
   "features/datasources/DataSourceForm.tsx": {
     "button": 1

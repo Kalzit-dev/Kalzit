@@ -237,17 +237,17 @@ describe("the dashboards page", () => {
     ];
     const { user } = renderApp("/dashboards");
     await screen.findByRole("link", { name: "Orders live" });
-    const display = screen.getByRole("group", { name: "Display" });
-    expect(within(display).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe(
+    const display = screen.getByRole("radiogroup", { name: "Display" });
+    expect(within(display).getByRole("radio", { name: "List" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     // The list stops at the content width, cards take the whole width (Page).
     const page = document.querySelector(".page") as HTMLElement;
     expect(page.classList.contains("page--full")).toBe(false);
-    await user.click(within(display).getByRole("button", { name: "Cards" }));
+    await user.click(within(display).getByRole("radio", { name: "Cards" }));
     expect(page.classList.contains("page--full")).toBe(true);
     expect(
-      within(display).getByRole("button", { name: "Cards" }).getAttribute("aria-pressed"),
+      within(display).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked"),
     ).toBe("true");
     await waitFor(() => expect(document.querySelectorAll(".dashboard-tile")).toHaveLength(4));
     const tiles = document.querySelector(".dashboard-tiles") as HTMLElement;

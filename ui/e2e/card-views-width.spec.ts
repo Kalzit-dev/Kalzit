@@ -67,8 +67,8 @@ async function openFolder(page: Page, width: number): Promise<void> {
 
 const display = (page: Page, name: "list" | "tiles") =>
   page
-    .getByRole("group", { name: t("dashboards.display.label") })
-    .getByRole("button", { name: t(`dashboards.display.${name}`) });
+    .getByRole("radiogroup", { name: t("dashboards.display.label") })
+    .getByRole("radio", { name: t(`dashboards.display.${name}`) });
 
 async function showCards(page: Page): Promise<void> {
   await display(page, "tiles").click();

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
-import { Field, FieldError, FieldHint } from "../../components/Field";
+import { Field, FieldError, FieldHint, FieldLabel } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
@@ -271,7 +271,7 @@ export function VariablePreview({
   return (
     <section className="variable-preview" aria-label={t("dashboards.variables.preview")}>
       <div className="variable-preview__head">
-        <span className="field__label">{t("dashboards.variables.preview")}</span>
+        <FieldLabel as="span">{t("dashboards.variables.preview")}</FieldLabel>
         {data === undefined ? null : (
           <span className="variable-preview__meta">
             {t("dashboards.variables.previewMeta", {

@@ -14,8 +14,10 @@ import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
 import { Field, FieldHint, Input } from "../../components/Field";
 import { returnWhenClosed } from "../../components/focusReturn";
+import { Form } from "../../components/Form";
 import { IconButton } from "../../components/IconButton";
 import { ListSearch } from "../../components/ListToolbar";
+import { RowButton } from "../../components/RowButton";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { useEscapeLayer } from "../../lib/layers";
@@ -297,14 +299,12 @@ export function RangePopover({
             <ul className="time-picker__presets" data-scroll-nested={PRESETS_NESTED}>
               {presets.map((preset) => (
                 <li key={`${preset.from}|${preset.to}`}>
-                  <button
-                    type="button"
-                    className="time-picker__preset"
-                    aria-pressed={preset === current}
+                  <RowButton
+                    pressed={preset === current}
                     onClick={() => onApply({ from: preset.from, to: preset.to })}
                   >
                     {presetLabel(t, preset)}
-                  </button>
+                  </RowButton>
                 </li>
               ))}
             </ul>
@@ -314,15 +314,7 @@ export function RangePopover({
           <h3 className="time-picker__heading" id={`${titleId}-absolute`}>
             {t("toolbar.time.absolute")}
           </h3>
-          <form
-            id={formId}
-            className="form time-picker__form"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              applyTyped();
-            }}
-          >
+          <Form id={formId} className="time-picker__form" onSubmit={applyTyped}>
             <FieldHint id={hintId}>{t("dashboards.time.hint")}</FieldHint>
             <Field label={t("dashboards.time.from")} id={fromId}>
               <div className="time-picker__end">
@@ -391,7 +383,7 @@ export function RangePopover({
                   ? problem
                   : ""}
             </p>
-          </form>
+          </Form>
           {/* Beside the form, not in it, so toolbar.css can hold it at the picker's lower edge. */}
           <div className="time-picker__actions">
             <Button variant="primary" type="submit" form={formId}>
@@ -422,13 +414,9 @@ export function RangePopover({
               >
                 {recent.map((range) => (
                   <li key={`${range.from}|${range.to}`}>
-                    <button
-                      type="button"
-                      className="time-picker__preset"
-                      onClick={() => onApply(range)}
-                    >
+                    <RowButton onClick={() => onApply(range)}>
                       {rangeLabel(t, dateLocale, range, settings.timeZone)}
-                    </button>
+                    </RowButton>
                   </li>
                 ))}
               </ul>

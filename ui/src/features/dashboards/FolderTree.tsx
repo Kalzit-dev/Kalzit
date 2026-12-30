@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Button } from "../../components/Button";
 import { CutText } from "../../components/CutText";
 import { Icon, type IconName } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
@@ -398,14 +399,14 @@ export function FolderTree({
           {t("dashboards.folders.label")}
         </span>
         {withChildren.length === 0 ? null : (
-          <button
-            type="button"
-            className="folder-tree__fold-all"
+          <Button
+            variant="ghost"
+            size="small"
             disabled={withChildren.every((f) => !isOpen(f.id) || path.includes(f.id))}
             onClick={() => fold(withChildren.map((f) => f.id))}
           >
             {t("dashboards.folders.foldAll")}
-          </button>
+          </Button>
         )}
       </div>
       <div

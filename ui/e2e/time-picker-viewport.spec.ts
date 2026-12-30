@@ -81,7 +81,8 @@ async function checkWidths(page: Page, language: Language) {
     await search.focus();
     await expect(search).toBeFocused();
     await search.fill("7");
-    await expect(dialog.locator(".time-picker__preset").first()).toBeInViewport({ ratio: 1 });
+    const presets = dialog.locator(".time-picker__presets").first().getByRole("button");
+    await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   }
