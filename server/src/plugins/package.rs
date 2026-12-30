@@ -265,12 +265,16 @@ pub fn read_unpacked(dir: &Path) -> Result<Unpacked, HostError> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => return Err(e.into()),
     };
-    let entries = list(dir)?;
-    manifest.check_package(&entries).map_err(|e| {
+    check_files(&manifest, dir)?;
+    Ok(Unpacked { manifest, manifest_text, signature })
+}
+
+/// Checks every entry in `dir` against `manifest`: no changed, missing or unlisted file, no link.
+fn check_files(manifest: &Manifest, dir: &Path) -> Result<(), HostError> {
+    manifest.check_package(&list(dir)?).map_err(|e| {
         let issues: Vec<String> = e.0.iter().map(|i| format!("{} ({})", i, i.code)).collect();
         invalid(issues)
-    })?;
-    Ok(Unpacked { manifest, manifest_text, signature })
+    })
 }
 
 fn read_limited(path: &Path, limit: u64) -> std::io::Result<Vec<u8>> {
@@ -451,30 +455,74 @@ pub fn make_executable(program: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Gives the package of plugin `id` in `dir` back what its process needs to run `program`, when it
-/// is missing. A backup holds the files' content only, so after `kalzit backup restore`, or a copy
-/// by hand, the program is not executable (Unix) and the plugin's SID may not read it (Windows).
-/// Only for a program that `verify_binary` accepted.
-pub fn repair_access(dir: &Path, program: &Path, id: &str) -> std::io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if std::fs::metadata(program)?.permissions().mode() & 0o100 == 0 {
-            make_executable(program)?;
-            tracing::info!(plugin = %id, "made the plugin's program executable again");
-        }
-        let _ = dir;
+/// Gives a plugin's package in `dir` back what its process needs to run `program`, when it is
+/// missing. A backup holds the files' content only, so after `kalzit backup restore`, or a copy by
+/// hand, the program is not executable (Unix) and the plugin's SID may not read the package
+/// (Windows). Then the whole package must match `manifest`, the installed one and not the one in
+/// `dir`, before anything is granted.
+#[cfg(unix)]
+pub fn repair_access(manifest: &Manifest, dir: &Path, program: &Path) -> Result<(), HostError> {
+    use std::os::unix::fs::PermissionsExt;
+    let failed = |e: std::io::Error| {
+        let path = program.display();
+        HostError::new("plugin.start_failed", format!("the plugin's program {path} cannot be made executable: {e}"))
+            .with("path", path)
+            .with("detail", e)
+    };
+    if std::fs::metadata(program).map_err(failed)?.permissions().mode() & 0o100 != 0 {
+        return Ok(());
     }
-    #[cfg(windows)]
-    {
-        use crate::data_dir::acl;
-        let sid = plugin_sid(id);
-        let (_, dacl) = acl::read(program)?;
-        if !dacl.is_some_and(|d| d.iter().any(|e| e.sid == sid)) {
-            // The files inherit the entries of the package directory.
-            acl::restrict(dir, &PluginAccess::ReadExecute(sid).sddl()?)?;
-            tracing::info!(plugin = %id, "gave the plugin access to its package again");
+    check_files(manifest, dir)?;
+    make_executable(program).map_err(failed)?;
+    tracing::info!(plugin = %manifest.id, "made the plugin's program executable again");
+    Ok(())
+}
+
+/// As on Unix. Access that cannot be read or set (a service account that may only modify the
+/// folder) is a warning: a plugin that reads no file of its package runs without it.
+#[cfg(windows)]
+pub fn repair_access(manifest: &Manifest, dir: &Path, program: &Path) -> Result<(), HostError> {
+    use crate::data_dir::acl;
+    /// `ALL APPLICATION PACKAGES`, the entry for the plugin's AppContainer.
+    const APP_PACKAGES: &str = "S-1-15-2-1";
+    /// Read and execute, as `PluginAccess::ReadExecute` grants it.
+    const READ_EXECUTE: u32 = 0x12_00a9;
+    let sid = plugin_sid(&manifest.id);
+    let granted = |path: &Path| -> std::io::Result<bool> {
+        let (_, dacl) = acl::read_effective(path)?;
+        let entries = dacl.unwrap_or_default();
+        let has = |sid: &str| entries.iter().any(|e| e.sid == sid && e.mask & READ_EXECUTE == READ_EXECUTE);
+        Ok(has(&sid) && has(APP_PACKAGES))
+    };
+    let warn = |e: &dyn std::fmt::Display| {
+        tracing::warn!(
+            plugin = %manifest.id,
+            "the plugin may not read its package {}, and Kalzit's account cannot change that: {e}; installing the \
+             plugin again helps",
+            dir.display()
+        );
+    };
+    match granted(dir).and_then(|folder| Ok(folder && granted(program)?)) {
+        Ok(true) => return Ok(()),
+        Ok(false) => {}
+        Err(e) => {
+            warn(&e);
+            return Ok(());
         }
+    }
+    match check_files(manifest, dir) {
+        Ok(()) => {}
+        // A file that cannot be read, not one that differs.
+        Err(e) if e.reason == "plugin.io" => {
+            warn(&e.message);
+            return Ok(());
+        }
+        Err(e) => return Err(e),
+    }
+    // The files inherit the entries of the package directory.
+    match PluginAccess::ReadExecute(sid.clone()).sddl().and_then(|sddl| acl::restrict(dir, &sddl)) {
+        Ok(()) => tracing::info!(plugin = %manifest.id, "gave the plugin access to its package again"),
+        Err(e) => warn(&e),
     }
     Ok(())
 }
@@ -645,6 +693,96 @@ mod tests {
         verify_binary(&manifest, dir.path()).unwrap();
         std::fs::write(&program, b"swapped by someone else").unwrap();
         assert_eq!(verify_binary(&manifest, dir.path()).unwrap_err().reason, "plugin.binary_changed");
+    }
+
+    /// A package as a restore leaves it: the right content, no rights of its own.
+    fn restored_package() -> (tempfile::TempDir, Manifest, PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let text = manifest_for(&[(binary_path(), BINARY), ("data.json", b"{}")]);
+        let manifest = manifest::parse(&text).unwrap();
+        let program = binary_path().split('/').fold(dir.path().to_path_buf(), |p, part| p.join(part));
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        std::fs::write(dir.path().join(MANIFEST_FILE), text).unwrap();
+        std::fs::write(&program, BINARY).unwrap();
+        std::fs::write(dir.path().join("data.json"), b"{}").unwrap();
+        (dir, manifest, program)
+    }
+
+    /// Whether the package has the rights its plugin needs.
+    fn usable(dir: &Path, program: &Path) -> bool {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = dir;
+            std::fs::metadata(program).unwrap().permissions().mode() & 0o100 != 0
+        }
+        #[cfg(windows)]
+        {
+            let sid = plugin_sid("dev.example.test");
+            [dir, program].iter().all(|path| {
+                let (_, dacl) = crate::data_dir::acl::read_effective(path).unwrap();
+                dacl.unwrap().iter().any(|e| e.sid == sid)
+            })
+        }
+    }
+
+    #[test]
+    fn a_restored_package_gets_its_rights_back() {
+        let (dir, manifest, program) = restored_package();
+        assert!(!usable(dir.path(), &program));
+        repair_access(&manifest, dir.path(), &program).unwrap();
+        assert!(usable(dir.path(), &program));
+        // A package that has its rights is left as it is, and not read again.
+        std::fs::write(dir.path().join("data.json"), b"{ }").unwrap();
+        repair_access(&manifest, dir.path(), &program).unwrap();
+    }
+
+    #[test]
+    fn a_changed_package_gets_no_rights() {
+        type Change = fn(&Path, &Path);
+        let changes: [Change; 4] = [
+            |_, program| std::fs::write(program, b"swapped by someone else").unwrap(),
+            |dir, _| std::fs::write(dir.join("data.json"), b"[]").unwrap(),
+            |dir, _| std::fs::write(dir.join("added.json"), b"{}").unwrap(),
+            // The manifest in the folder changed along with the file.
+            |dir, _| {
+                let text = manifest_for(&[(binary_path(), BINARY), ("data.json", b"[]")]);
+                std::fs::write(dir.join(MANIFEST_FILE), text).unwrap();
+                std::fs::write(dir.join("data.json"), b"[]").unwrap();
+            },
+        ];
+        for (i, change) in changes.iter().enumerate() {
+            let (dir, manifest, program) = restored_package();
+            change(dir.path(), &program);
+            let refused = repair_access(&manifest, dir.path(), &program).unwrap_err();
+            assert_eq!(refused.reason, invalid(vec![]).reason, "change {i}: {}", refused.message);
+            assert!(!usable(dir.path(), &program), "change {i}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_package_folder_needs_its_entries_too() {
+        use crate::data_dir::acl;
+        let (dir, manifest, program) = restored_package();
+        let sddl = PluginAccess::ReadExecute(plugin_sid(&manifest.id)).sddl().unwrap();
+        // Only the program has them.
+        acl::restrict(&program, &sddl).unwrap();
+        assert!(!usable(dir.path(), &program));
+        repair_access(&manifest, dir.path(), &program).unwrap();
+        assert!(usable(dir.path(), &program));
+    }
+
+    /// An account that may only modify the folder cannot repair it; the start goes on.
+    #[cfg(windows)]
+    #[test]
+    fn a_repair_that_windows_refuses_does_not_stop_the_plugin() {
+        use crate::data_dir::acl;
+        let (dir, manifest, program) = restored_package();
+        let me = acl::current_user().unwrap();
+        acl::restrict(dir.path(), &format!("D:P(A;OICI;0x1301bf;;;{me})(A;OICI;0x1301bf;;;OW)")).unwrap();
+        repair_access(&manifest, dir.path(), &program).unwrap();
+        assert!(!usable(dir.path(), &program));
     }
 
     fn zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
