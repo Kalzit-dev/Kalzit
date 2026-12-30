@@ -6,7 +6,6 @@
   "features/admin/access/AccessDialog.tsx": 1,
   "features/admin/org/RoleEditorPage.tsx": 3,
   "features/admin/org/ServiceAccountsPage.tsx": 1,
-  "features/admin/server/OrgsPage.tsx": 3,
   "features/admin/sso/KindDialog.tsx": 1,
   "features/admin/sso/LdapDialog.tsx": 5,
   "features/admin/sso/LocalTab.tsx": 3,

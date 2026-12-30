@@ -5,7 +5,8 @@ import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Hint } from "../../../components/Hint";
+import { Field } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { List, Row } from "../../../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Notice as KitNotice } from "../../../components/Notice";
@@ -466,7 +467,7 @@ function CreateOrgDialog({
         </>
       }
     >
-      <form id={formId} className="form" noValidate onSubmit={submit}>
+      <Form id={formId} onSubmit={submit}>
         <TextField
           ref={nameRef}
           label={t("admin.orgs.name")}
@@ -478,10 +479,13 @@ function CreateOrgDialog({
           }}
           error={nameError}
         />
-        <div className="field">
-          <label className="field__label" htmlFor={ownerId}>
-            {t("admin.orgs.owner")}
-          </label>
+        <Field
+          id={ownerId}
+          label={t("admin.orgs.owner")}
+          hint={t("admin.orgs.ownerHint")}
+          // Nobody to choose: a word stands in place of the select, and the label names that.
+          readOnlyValue={noOwner}
+        >
           {noOwner ? (
             <p className="admin-error">{t("admin.orgs.noOwner")}</p>
           ) : (
@@ -493,14 +497,13 @@ function CreateOrgDialog({
               options={options}
             />
           )}
-          <Hint>{t("admin.orgs.ownerHint")}</Hint>
-        </div>
+        </Field>
         {formError === null ? null : (
           <KitNotice tone="danger" role="alert">
             {formError}
           </KitNotice>
         )}
-      </form>
+      </Form>
     </Dialog>
   );
 }
