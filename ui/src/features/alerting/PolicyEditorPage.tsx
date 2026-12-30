@@ -592,7 +592,6 @@ function PolicyEditor({
             <div id={`${ids}-groupBy`} tabIndex={-1}>
               <FieldGroup
                 label={t("alerting.policies.groupBy")}
-                className="policy-editor__group-by"
                 hint={
                   draft.groupMode === "inherit" && inherited.groupBy !== null
                     ? t("alerting.policies.groupInherit", {
@@ -617,17 +616,19 @@ function PolicyEditor({
                   onChange={(value) => update({ groupMode: value as GroupMode })}
                 />
                 {draft.groupMode === "labels" ? (
-                  <Input
-                    mono
-                    aria-label={t("alerting.policies.groupByLabels")}
-                    value={draft.groupBy.join(", ")}
-                    readOnly={readOnly}
-                    onChange={(event) =>
-                      update({
-                        groupBy: event.target.value.split(",").map((part) => part.trimStart()),
-                      })
-                    }
-                  />
+                  <div className="policy-editor__group-labels">
+                    <Input
+                      mono
+                      aria-label={t("alerting.policies.groupByLabels")}
+                      value={draft.groupBy.join(", ")}
+                      readOnly={readOnly}
+                      onChange={(event) =>
+                        update({
+                          groupBy: event.target.value.split(",").map((part) => part.trimStart()),
+                        })
+                      }
+                    />
+                  </div>
                 ) : null}
               </FieldGroup>
             </div>
