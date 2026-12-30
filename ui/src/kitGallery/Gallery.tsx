@@ -56,7 +56,7 @@ import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
-import { Entries, Layout, Parts } from "./GalleryParts";
+import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -931,6 +931,7 @@ export function Gallery() {
       <Files />
       <Pickers />
       <Forms />
+      <CutLines />
     </main>
   );
 }

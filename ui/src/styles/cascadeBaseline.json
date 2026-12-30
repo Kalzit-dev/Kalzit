@@ -721,8 +721,6 @@
     "features/dashboards/toolbar.css .time-picker__button[aria-expanded=\"true\"] { background }",
     "features/dashboards/toolbar.css .time-picker__chevron { color }",
     "features/dashboards/toolbar.css .time-picker__form { gap }",
-    "features/dashboards/toolbar.css .variables__anchor { display }",
-    "features/dashboards/toolbar.css .variables__anchor { position }",
     "features/dashboards/toolbar.css .variables__chevron { color }",
     "features/dashboards/toolbar.css .variables__menu.menu { display }",
     "features/dashboards/toolbar.css .variables__menu.menu { flex-direction }",

@@ -259,5 +259,7 @@
   "kitGallery.language": "Sprache",
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
-  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen."
+  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
+  "kitGallery.cutLines": "Gekürzte Zeilen",
+  "kitGallery.aLongError": "Die Adresse ist nicht erreichbar: Der Server hat nicht rechtzeitig geantwortet."
 }
