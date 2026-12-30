@@ -71,8 +71,7 @@ export function ResultFrame<V extends string = string>({
   const loading = state === "loading";
   // Nothing to look at another way or to enlarge while there is no result and none on its way.
   const head =
-    (state === "ready" || loading) &&
-    (legend !== undefined || choice || onEnlarge !== undefined);
+    (state === "ready" || loading) && (legend !== undefined || choice || onEnlarge !== undefined);
   return (
     <figure
       className={`result-frame result-frame--${variant} result-frame--${height}`}
