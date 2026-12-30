@@ -30,7 +30,7 @@ to the [latest release](https://github.com/Kalzit-dev/Kalzit/releases/latest).
 
 | Version | Security fixes |
 |---|---|
-| The latest release of the newest minor version (0.8.x until 0.9.0 is out) | Yes |
+| The latest release of the newest minor version (0.9.x) | Yes |
 | Every older release | No |
 
 After each milestone release, two independent security reviews look at the new code; their
