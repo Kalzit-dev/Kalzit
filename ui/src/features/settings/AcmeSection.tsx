@@ -8,6 +8,7 @@ import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { Switch } from "../../components/Switch";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { formatDateTime } from "../admin/components/format";
 import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
@@ -50,7 +51,7 @@ export function AcmeSection({ after }: { after?: ReactNode }) {
     return (
       <>
         <LoadState error={view.error} onRetry={() => void view.refetch()} />
-        {view.error === null ? null : after}
+        {awaitsFirstAnswer(view) ? null : after}
       </>
     );
   }

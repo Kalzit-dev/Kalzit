@@ -4,6 +4,8 @@ import { useId, useRef, useState } from "react";
 import { appRoute } from "../../app/baseRoutes";
 import { Button, buttonClass } from "../../components/Button";
 import { useRowContextMenu } from "../../components/ContextMenu";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { FieldError } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { PageActions } from "../../components/Page";
@@ -12,7 +14,6 @@ import { useI18n } from "../../i18n/i18n";
 import { browserZone } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { ConfirmDialog, Dialog } from "../admin/components/Dialog";
 import {
   deleteReport,
   REPORTS_KEY,
@@ -27,6 +28,7 @@ import { useTakeover } from "./ReportTakeover";
 import { reportErrorText } from "./reasons";
 import { REPORT_FILTERS, type ReportFilter, type ReportsSearch } from "./routes";
 import { ReportsFrame, useReports } from "./shared";
+import "../admin/admin.css";
 import "../alerting/alerting.css";
 import "./reports.css";
 
@@ -153,7 +155,7 @@ export function ReportsPage() {
         busy={remove.isPending}
         error={remove.isError ? reportErrorText(t, remove.error) : null}
         onConfirm={() => deleting !== null && remove.mutate(deleting)}
-        onClose={() => {
+        onCancel={() => {
           setDeleting(null);
           remove.reset();
         }}
@@ -268,12 +270,7 @@ export function SendDialog({
       <p id={textId}>
         {t("reports.send.text", { count: report?.recipients.filter(reachable).length ?? 0 })}
       </p>
-      {error === null ? null : (
-        <p className="field__error" role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
+      {error === null ? null : <FieldError>{error}</FieldError>}
     </Dialog>
   );
 }
