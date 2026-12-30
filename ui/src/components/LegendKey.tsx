@@ -48,7 +48,12 @@ export function LegendKey({
           <span className="legend-key__count">{count}</span>
         </>
       )}
-      {hiddenText === undefined ? null : <span className="visually-hidden">{` ${hiddenText}`}</span>}
+      {hiddenText === undefined ? null : (
+        <>
+          {" "}
+          <span className="visually-hidden">{hiddenText}</span>
+        </>
+      )}
     </>
   );
   if (onClick === undefined) {

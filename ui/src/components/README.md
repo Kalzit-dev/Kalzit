@@ -39,15 +39,15 @@ page says when to use which.
 
 ### Actions
 
-| Need                                   | Use                                                                                                                                                      | Not                                     |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| An action in words                     | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs) | a styled `<button>` or `<a>`            |
-| A link that looks like a button        | `LinkButton`                                                                                                                                             | `buttonClass()` on an `<a>` in a screen |
+| Need                                                 | Use                                                                                                                                                             | Not                                       |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| An action in words                                   | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs)        | a styled `<button>` or `<a>`              |
+| A link that looks like a button                      | `LinkButton`                                                                                                                                                    | `buttonClass()` on an `<a>` in a screen   |
 | A value or a name that is a button and reads as text | `ValueButton` (`look="value"` for data that sets something; `pressed`, `current`; `target` for the pointer target); it adds no height, so it fits measured rows | a raw `<button>` with its frame taken off |
-| An action as an icon                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                        | an icon in a raw button                 |
-| A few actions behind one button        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                           | an own `role="menu"` list               |
-| Actions on a right click or long press | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                | an own `onContextMenu`                  |
-| A menu's entries                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                   | hand-built `menu__item` rows            |
+| An action as an icon                                 | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                               | an icon in a raw button                   |
+| A few actions behind one button                      | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                  | an own `role="menu"` list                 |
+| Actions on a right click or long press               | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                       | an own `onContextMenu`                    |
+| A menu's entries                                     | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                          | hand-built `menu__item` rows              |
 
 ### Choices and input
 
@@ -91,21 +91,21 @@ page says when to use which.
 
 ### Structure
 
-| Need                          | Use                                                                                                           | Not                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
-| A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
-| A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
-| Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
-| The head of a column that sorts | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend) | a button with an arrow by hand                      |
-| An entry of a legend apart from its chart | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
+| Need                                                      | Use                                                                                                             | Not                                                 |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| A page with title and actions                             | `Page`, `PageActions`, `Breadcrumbs`                                                                            | an own header row                                   |
+| A section with its own action                             | `Card` (header with the action), `CardGrid`                                                                     | a bare row under the title                          |
+| A list of things                                          | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`     | `<ul>` with local rows                              |
+| Rows and columns                                          | `Table` and its parts (sortable, compact, stacked on phones)                                                    | `<table>` with local classes                        |
+| The head of a column that sorts                           | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend) | a button with an arrow by hand                      |
+| An entry of a legend apart from its chart                 | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
 | A number judged by what it does (a size, a point in time) | `Slider` (`valueText` for a value in words)                                                                     | `<input type="range">`                              |
 | A whole number typed or moved by one                      | `NumberStepper`                                                                                                 | an input between two buttons by hand                |
-| Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
-| Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
-| Two resizable parts           | `Splitter`                                                                                                    | a local drag handle                                 |
-| Text that may be long         | `CutText`                                                                                                     | `text-overflow` in a local class                    |
+| Views of one thing                                        | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)   | an own `role="tablist"`                             |
+| Pages of one area as tabs                                 | `TabLinks` (links with their own address, the current page marked)                                              | a `<nav>` of links with `tabs__tab` written by hand |
+| More that is folded away                                  | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed             | `<details>` or a hand-made `aria-expanded`          |
+| Two resizable parts                                       | `Splitter`                                                                                                      | a local drag handle                                 |
+| Text that may be long                                     | `CutText`                                                                                                       | `text-overflow` in a local class                    |
 
 ### Layers
 
