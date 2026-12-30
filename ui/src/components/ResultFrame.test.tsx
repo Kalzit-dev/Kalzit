@@ -73,8 +73,8 @@ describe("ResultFrame", () => {
     const { rerender } = render(frame("loading"));
     expect(figure().getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByText("B2-06")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
     rerender(frame("empty"));
+    expect(screen.queryByRole("button")).toBeNull();
     expect(figure().hasAttribute("aria-busy")).toBe(false);
     expect(screen.getByRole("status").textContent).toBe("No rows");
     rerender(frame("error"));
@@ -87,6 +87,41 @@ describe("ResultFrame", () => {
     expect(screen.queryByText("B2-06")).toBeNull();
     rerender(frame("ready"));
     expect(screen.getByText("B2-06")).toBeTruthy();
+  });
+
+  it("keeps its controls and their focus while another view or more rows load", async () => {
+    const user = userEvent.setup();
+    const onEnlarge = vi.fn();
+    const frame = (state: ResultState) => (
+      <ResultFrame
+        label="Result: table, 5 rows"
+        views={VIEWS}
+        view="table"
+        onView={() => undefined}
+        onEnlarge={onEnlarge}
+        note={<button type="button">More rows</button>}
+        state={state}
+      />
+    );
+    const { rerender } = render(frame("ready"));
+    const chosen = screen.getByRole("radio", { name: "Table" });
+    chosen.focus();
+    rerender(frame("loading"));
+    expect(document.activeElement).toBe(chosen);
+    const enlarge = screen.getByRole("button", { name: "View large" });
+    expect(enlarge.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(enlarge.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe("The result is still loading.");
+    await user.click(enlarge);
+    expect(onEnlarge).not.toHaveBeenCalled();
+    rerender(frame("ready"));
+    const more = screen.getByRole("button", { name: "More rows" });
+    more.focus();
+    rerender(frame("loading"));
+    expect(document.activeElement).toBe(more);
+    // Nothing is said about a result that may not be seen.
+    rerender(frame("withheld"));
+    expect(screen.queryByRole("button", { name: "More rows" })).toBeNull();
   });
 
   it("lets Tab reach a pane while its result is higher than it, and never a frame in the text", () => {

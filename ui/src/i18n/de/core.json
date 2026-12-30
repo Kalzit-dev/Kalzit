@@ -62,6 +62,7 @@
   "common.table.scrollLabel": "{title}, Tabelle",
   "common.result.view": "Darstellung",
   "common.result.enlarge": "Groß ansehen",
+  "common.result.loading": "Das Ergebnis lädt noch.",
   "common.result.empty": "Keine Zeilen",
   "common.result.error": "Das Ergebnis konnte nicht geladen werden.",
   "common.result.withheld": "Du kannst dieses Ergebnis nicht mehr sehen.",

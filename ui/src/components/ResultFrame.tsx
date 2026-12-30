@@ -25,9 +25,12 @@ export interface ResultFrameProps<V extends string = string> {
   views?: readonly { id: V; label: string }[] | undefined;
   view?: V | undefined;
   onView?: ((view: V) => void) | undefined;
-  /** Shows the button that opens the result large. */
+  /** Shows the button that opens the result large; while the result loads it says so instead. */
   onEnlarge?: (() => void) | undefined;
-  /** A line under the result: what was cut, how to get more rows. */
+  /**
+   * A line under the result: what was cut, how to get more rows. It stays while more loads, and
+   * goes when the result is withheld.
+   */
   note?: ReactNode;
   /** `auto` (default) is as high as a table; a chart and a canvas have a height of their own. */
   height?: "auto" | "chart" | "canvas";
@@ -43,7 +46,9 @@ export interface ResultFrameProps<V extends string = string> {
 /**
  * A result in running text (board Ask091, K3): a table, chart or graph in one frame, with a quiet
  * head for its legend and views, and a note below. No title: the words around it say what it is.
- * While it loads and when it fails it keeps its height, so nothing below it jumps.
+ * With the height of a chart or a canvas it keeps that height in every state, so nothing below it
+ * jumps; `auto` is as high as what stands in it. The head and the note stay while it loads: the
+ * button that asked for another view or more rows keeps the focus.
  */
 export function ResultFrame<V extends string = string>({
   label,
@@ -63,13 +68,16 @@ export function ResultFrame<V extends string = string>({
   // Only a pane scrolls here; Tab reaches it while it does.
   const { ref, stop } = useScrollStop({ text: true, name: { label } });
   const choice = views !== undefined && views.length > 1 && view !== undefined;
-  // Nothing to look at another way or to enlarge while there is no result.
-  const head = state === "ready" && (legend !== undefined || choice || onEnlarge !== undefined);
+  const loading = state === "loading";
+  // Nothing to look at another way or to enlarge while there is no result and none on its way.
+  const head =
+    (state === "ready" || loading) &&
+    (legend !== undefined || choice || onEnlarge !== undefined);
   return (
     <figure
       className={`result-frame result-frame--${variant} result-frame--${height}`}
       aria-label={label}
-      aria-busy={state === "loading" || undefined}
+      aria-busy={loading || undefined}
     >
       {head ? (
         <div className="result-frame__head">
@@ -87,7 +95,12 @@ export function ResultFrame<V extends string = string>({
               </div>
             ) : null}
             {onEnlarge === undefined ? null : (
-              <IconButton icon="expand" label={t("common.result.enlarge")} onClick={onEnlarge} />
+              <IconButton
+                icon="expand"
+                label={t("common.result.enlarge")}
+                disabledReason={loading ? t("common.result.loading") : undefined}
+                onClick={onEnlarge}
+              />
             )}
           </div>
         </div>
@@ -99,7 +112,7 @@ export function ResultFrame<V extends string = string>({
       >
         {state === "ready" ? (
           children
-        ) : state === "loading" ? (
+        ) : loading ? (
           <div className="result-frame__loading">
             <Skeleton variant={height === "auto" ? "lines" : "panel"} lines={4} />
           </div>
@@ -107,7 +120,7 @@ export function ResultFrame<V extends string = string>({
           <Message state={state}>{message}</Message>
         )}
       </div>
-      {note === undefined || note === null || state === "loading" ? null : (
+      {note === undefined || note === null || state === "withheld" ? null : (
         <div className="result-frame__note">{note}</div>
       )}
     </figure>
