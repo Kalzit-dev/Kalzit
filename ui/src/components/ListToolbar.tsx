@@ -56,8 +56,11 @@ export function ListSearch({
   placeholder?: string | undefined;
   id?: string | undefined;
   ref?: Ref<HTMLInputElement> | undefined;
+  /** Keys of the field, for a search that moves in a list below it. */
   onKeyDown?: KeyboardEventHandler<HTMLInputElement> | undefined;
+  /** The browser's own suggestions; `off` where the list below is the suggestion. */
   autoComplete?: string | undefined;
+  /** `false` for names and keys that no dictionary knows. */
   spellCheck?: boolean | undefined;
   /** The id of the list it searches, where that does not follow right after it. */
   "aria-controls"?: string | undefined;
