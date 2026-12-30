@@ -62,6 +62,11 @@ const KIT_SHEETS = [
   "components/swatchGroup.css",
   "components/radio.css",
   "components/disclosure.css",
+  "components/inputWithButton.css",
+  "components/skipLink.css",
+  "components/combobox.css",
+  "components/tagInput.css",
+  "components/filterChip.css",
   "components/valueButton.css",
   "components/sortButton.css",
   "components/legendKey.css",
@@ -73,11 +78,7 @@ const KIT_SHEETS = [
   "components/addPlace.css",
   "components/rangeSlider.css",
   "components/nextStep.css",
-  "components/inputWithButton.css",
-  "components/skipLink.css",
-  "components/combobox.css",
-  "components/tagInput.css",
-  "components/filterChip.css",
+  "components/calendar.css",
 ];
 
 function classesOf(selector: string): string[] {

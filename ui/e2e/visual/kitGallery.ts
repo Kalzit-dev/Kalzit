@@ -39,13 +39,14 @@ export const GROUPS = [
   "pickers",
   "forms",
   "cut",
+  "inputs",
+  "combobox",
+  "tag-inputs",
   "values",
   "legends",
   "choice-cards",
   "rows",
-  "inputs",
-  "combobox",
-  "tag-inputs",
+  "calendar",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 

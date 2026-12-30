@@ -23,7 +23,6 @@ import { isComposingKey } from "../../lib/ime";
 import { useEscapeLayer } from "../../lib/layers";
 import { type TimeSettings, useTimeSettings, zoneOption } from "../../lib/timeSettings";
 import { wallOf } from "../../lib/zonedTime";
-import { Calendar, type Day, dayText } from "./Calendar";
 import { placePopover } from "./popoverPlacement";
 import { useRangeClipboard } from "./rangeClipboard";
 import { presetLabel, rangeLabel, zoneOffset } from "./rangeLabel";
@@ -257,7 +256,6 @@ export function RangePopover({
     const w = wallOf(ms, settings.timeZone);
     return { year: w.year, month: w.month, day: w.day };
   };
-  const firstDay = settings.weekStart === "sunday" ? 0 : settings.weekStart === "saturday" ? 6 : 1;
 
   return createPortal(
     <div
@@ -364,7 +362,6 @@ export function RangePopover({
                 start={dayOf(fromTime)}
                 end={dayOf(toTime)}
                 today={{ year: today.year, month: today.month, day: today.day }}
-                firstDay={firstDay}
                 label={
                   calendar === "from"
                     ? t("toolbar.calendar.pickStart")

@@ -32,9 +32,5 @@
       border-radius: 0;
       background: none;
     }
-
-    .admin-date-field__calendar .calendar__grid td {
-      padding: 0;
-    }
   }
 }
