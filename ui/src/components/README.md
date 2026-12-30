@@ -62,7 +62,7 @@ page says when to use which.
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
 | On or off in a form, or several of a list                         | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
 | One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
-| Several values out of a list                                      | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
+| Several values out of a list | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame; per entry `leading`, `detail`, `disabledReason`; `max` with `maxHint`; `soleAsText`) | a hand-built menu of checkboxes |
 | A choice from a list the server hands out in pages                | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
 | One color out of a few                                            | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
 | Any color                                                         | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
@@ -93,6 +93,7 @@ page says when to use which.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
 | A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
+| A page of running text | `Page` with `width="reading"` (`footer` stays at the lower edge, `aside` beside it) | a centred column by hand |
 | A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
@@ -108,7 +109,8 @@ page says when to use which.
 | A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                         | a `Dialog` with its own buttons              |
 | A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
 | A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
-| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
+| Details beside the page (a sheet) | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone; `docked` with `onDock`: a column beside the page) | a fixed panel of its own |
+| One action over the text it belongs to | `FloatingAction` in the footer of a reading `Page` | a fixed button of its own |
 | Facts or a few controls next to a button              | `Popover` (`align`, `size="wide"`, `hideTitle` where the button already names it)           | a local popup                                |
 | A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
 | A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
@@ -124,6 +126,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
+- **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
+  keeps the focus when the drawer changes place. On a phone it stays modal.
 - **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
   click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
@@ -134,6 +138,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **MultiSelect**: a button with a menu of check boxes; the arrow keys move, Space or Enter toggles
   and the menu stays open, Escape or Tab closes it. A long list has a search with the focus on
   opening, and what it finds is announced. On a phone a long list is a sheet from below.
+  An entry that cannot be chosen stays in the arrow-key order with its reason; reaching `max` is
+  announced.
 - **PagedSelect**: a `Select`; the focus goes to it when "Show more" or "Try again" goes away, and
   the number of loaded entries is announced. Give `valueLabel` for a value that may stand on a
   later page.

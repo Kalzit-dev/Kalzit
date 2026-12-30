@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
 import { useBackGuard } from "../lib/useBackGuard";
+import { usePhone } from "../styles/breakpoints";
 import { focusables } from "./focus";
-import { focusOrigin, keepFocusInside, returnFocus } from "./focusReturn";
+import { type FocusOrigin, focusOrigin, keepFocusInside, returnFocus } from "./focusReturn";
 import { IconButton } from "./IconButton";
 import "./drawer.css";
 
@@ -20,6 +21,20 @@ export interface DrawerProps {
    * for a result on a phone that belongs under the form it came from (board Redesign089, D17).
    */
   edge?: "end" | "bottom";
+  /**
+   * A column where it stands in the page, not modal: no dimmed page, Tab goes through it, and
+   * Escape leaves it open. On a phone there is no room beside the page; it stays modal there.
+   * Its content is built anew when this changes: keep what is typed or loaded outside.
+   */
+  docked?: boolean;
+  /** Shows the pin: docks the drawer, or lets it float again. Not on a phone. */
+  onDock?: (() => void) | undefined;
+  /** What the pin does now, needed with `onDock` ("Pin", "Unpin"). */
+  dockLabel?: string | undefined;
+  /** Controls at the end of the title line, before the pin and the X. */
+  headerEnd?: ReactNode;
+  /** Actions below the body, always in view. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -29,6 +44,7 @@ export interface DrawerProps {
  * button (the X), then the body, which scrolls on its own. Escape closes it (only when it is the
  * topmost layer), a click on the dimmed page and the browser's Back button too, which then leaves
  * the page behind where it is; Tab stays inside, and focus returns to where it was when it opened.
+ * `docked`, it is a column beside the page instead (board Ask091, K13).
  */
 export function Drawer({
   title,
@@ -36,36 +52,58 @@ export function Drawer({
   open = true,
   className,
   edge = "end",
+  docked = false,
+  onDock,
+  dockLabel,
+  headerEnd,
+  footer,
   children,
 }: DrawerProps) {
   const { t } = useI18n();
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLButtonElement>(null);
+  const phone = usePhone();
+  const kind = !open ? "closed" : docked && !phone ? "column" : "modal";
+  const modal = kind === "modal";
 
-  useEscapeLayer(open, onClose);
+  useEscapeLayer(modal, onClose);
   // Back closes the drawer, as Escape does, rather than leaving the page behind it.
-  useBackGuard(open, { onClose, hasInput: () => false, onKept: () => {} });
+  useBackGuard(modal, { onClose, hasInput: () => false, onKept: () => {} });
 
+  const lastKind = useRef<"closed" | "column" | "modal">("closed");
+  const origin = useRef<FocusOrigin>({ element: null, around: [] });
   useLayoutEffect(() => {
-    if (!open) {
+    const switched = kind !== "closed" && lastKind.current !== "closed" && lastKind.current !== kind;
+    lastKind.current = kind;
+    const drawer = ref.current;
+    if (kind === "closed" || drawer === null) {
       return;
     }
-    const origin = focusOrigin();
-    const drawer = ref.current;
-    if (drawer !== null) {
-      const body = drawer.querySelector(".drawer__body");
-      const target =
-        drawer.querySelector<HTMLElement>("[data-autofocus]") ??
-        (body === null ? undefined : focusables(body)[0]) ??
-        drawer;
-      target.focus();
+    if (switched) {
+      // The pin was pressed: the same pin in the drawer's new place has the focus.
+      (pinRef.current ?? drawer).focus();
+    } else {
+      origin.current = focusOrigin();
+      if (kind === "modal") {
+        const body = drawer.querySelector(".drawer__body");
+        const target =
+          drawer.querySelector<HTMLElement>("[data-autofocus]") ??
+          (body === null ? undefined : focusables(body)[0]) ??
+          drawer;
+        target.focus();
+      }
     }
-    const release = drawer === null ? undefined : keepFocusInside(drawer);
+    const release = kind === "modal" ? keepFocusInside(drawer) : undefined;
     return () => {
       release?.();
-      returnFocus(origin);
+      const active = document.activeElement;
+      // A column leaves the focus alone unless it was in it.
+      if (kind === "modal" || active === document.body || drawer.contains(active)) {
+        returnFocus(origin.current);
+      }
     };
-  }, [open]);
+  }, [kind]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Tab" || ref.current === null) {
@@ -94,28 +132,54 @@ export function Drawer({
   if (!open) {
     return null;
   }
+  const content = (
+    <>
+      <div className="drawer__header">
+        <h2 className="drawer__title" id={titleId}>
+          {title}
+        </h2>
+        <div className="drawer__tools">
+          {headerEnd}
+          {onDock === undefined || dockLabel === undefined || phone ? null : (
+            <IconButton ref={pinRef} icon="pin" label={dockLabel} onClick={onDock} />
+          )}
+          <IconButton icon="close" label={t("common.dialog.close")} onClick={onClose} />
+        </div>
+      </div>
+      <div className="drawer__body">{children}</div>
+      {footer === undefined || footer === null ? null : (
+        <div className="drawer__footer">{footer}</div>
+      )}
+    </>
+  );
+  const classes = [
+    "drawer",
+    modal ? (edge === "bottom" ? "drawer--bottom" : null) : "drawer--docked",
+    className ?? null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
+  if (!modal) {
+    return (
+      <aside ref={ref} className={classes} aria-labelledby={titleId} tabIndex={-1}>
+        {content}
+      </aside>
+    );
+  }
   return createPortal(
     <>
       {/* The page behind is dimmed; a click on it closes the drawer, Escape does from the keyboard. */}
       <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
       <div
         ref={ref}
-        className={["drawer", edge === "bottom" ? "drawer--bottom" : null, className ?? null]
-          .filter((part) => part !== null)
-          .join(" ")}
+        className={classes}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <div className="drawer__header">
-          <h2 className="drawer__title" id={titleId}>
-            {title}
-          </h2>
-          <IconButton icon="close" label={t("common.dialog.close")} onClick={onClose} />
-        </div>
-        <div className="drawer__body">{children}</div>
+        {content}
       </div>
     </>,
     document.body,

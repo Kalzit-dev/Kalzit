@@ -58,6 +58,7 @@ import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
 import { Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { Reading } from "./GalleryReading";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -925,6 +926,7 @@ export function Gallery() {
       <Data />
       <Misc />
       <Parts />
+      <Reading />
       <Layout />
       <Colors />
       <Files />

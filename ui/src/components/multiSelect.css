@@ -80,4 +80,29 @@
   .multi-select__search {
     flex: none;
   }
+
+  /* An entry's mark before its name. */
+  .multi-select__entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .multi-select__hint {
+    flex: none;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  /* The one entry there is, as text in the place of the button. */
+  .multi-select--sole {
+    display: inline-flex;
+    align-items: center;
+    align-self: auto;
+    gap: var(--space-2);
+    min-width: 0;
+  }
 }

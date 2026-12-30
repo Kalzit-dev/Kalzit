@@ -32,6 +32,7 @@ export const GROUPS = [
   "data",
   "misc",
   "parts",
+  "reading",
   "layout",
   "colors",
   "files",
@@ -188,6 +189,24 @@ export const STEPS: readonly Step[] = [
       await toTop(page, "overlays");
       await inGroup(page, "overlays").getByRole("button", { name: "Open confirmation" }).click();
       await page.getByRole("dialog", { name: "Delete the dashboard?" }).waitFor();
+    },
+  },
+  {
+    group: "reading",
+    name: "drawer with a pin",
+    run: async (page) => {
+      await toTop(page, "reading");
+      await inGroup(page, "reading").getByRole("button", { name: "Show past chats" }).click();
+      await page.getByRole("dialog", { name: "Past chats" }).waitFor();
+    },
+  },
+  {
+    group: "reading",
+    name: "sources open",
+    run: async (page) => {
+      await toTop(page, "reading");
+      await inGroup(page, "reading").getByRole("button", { name: /^Sources: / }).click();
+      await page.getByRole("menu", { name: "Sources" }).waitFor();
     },
   },
   {

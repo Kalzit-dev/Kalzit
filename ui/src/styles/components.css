@@ -733,6 +733,11 @@
     }
   }
 
+  /* The footer of a page to read stands on the window's edge as well, and keeps its own room. */
+  .shell__main:has(.page__footer) {
+    padding-block-end: 0;
+  }
+
   /* The page keeps the second column while the sidebar floats out of the grid (peek, focus mode). */
   .shell[data-layout="rail"] > .shell__main,
   .shell[data-layout="hidden"] > .shell__main {
@@ -916,6 +921,60 @@
 
   .page--full {
     max-width: none;
+  }
+
+  /*
+   * A page to read (Page width="reading"): one column of running text in the middle of the main
+   * area, at least a window high, so its footer stands at the lower edge from the start. A place
+   * with another height than the window sets --page-height.
+   */
+  .page-frame {
+    --page-room: var(--page-height, calc(100dvh - var(--top-bar-height, 0px)));
+
+    display: flex;
+    min-width: 0;
+    min-height: var(--page-room);
+  }
+
+  .page--reading {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    max-width: var(--size-reading);
+    margin-inline: auto;
+  }
+
+  @media (width >= 120rem) {
+    .page--reading {
+      max-width: var(--size-reading-wide);
+    }
+  }
+
+  .page--reading > * {
+    flex: none;
+    min-width: 0;
+  }
+
+  /* The page's ground behind it: the text goes away under it. */
+  .page__footer {
+    position: sticky;
+    inset-block-end: var(--keyboard-inset, 0px);
+    z-index: var(--z-sticky);
+    margin-block-start: auto;
+    padding-block: var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+  }
+
+  .page-frame__aside {
+    position: sticky;
+    inset-block-start: var(--top-bar-height, 0px);
+    flex: none;
+    align-self: flex-start;
+    width: var(--size-drawer);
+    height: var(--page-room);
+    margin-inline-start: var(--space-5);
+    padding-block-end: var(--space-3);
   }
 
   /* The heading on the left, the page's actions on the right (PageActions). */

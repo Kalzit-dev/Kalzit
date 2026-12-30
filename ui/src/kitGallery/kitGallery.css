@@ -119,6 +119,27 @@
     border-radius: var(--radius-md);
   }
 
+  /* A page as in a small window: it scrolls in it. */
+  .kit-gallery__window {
+    --page-height: calc(var(--space-8) * 7);
+    --top-bar-height: 0px;
+
+    flex: 1 1 100%;
+    min-width: 0;
+    max-block-size: calc(var(--space-8) * 7);
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  /* The edge a floating action stands above. */
+  .kit-gallery__float {
+    position: relative;
+    flex: 1 1 100%;
+    margin-block-start: var(--space-12);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
   /* Two panes and the splitter between them. */
   .kit-gallery__split {
     flex-direction: row;
