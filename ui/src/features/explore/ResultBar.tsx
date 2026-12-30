@@ -247,11 +247,7 @@ export function PhoneResultBar<K extends string>({ views, look, entries }: Phone
           <LookSelect look={look} />
         </div>
       )}
-      <MenuSheet
-        icon="more"
-        label={t("explore.result.actions")}
-        entries={entries.map(explained)}
-      />
+      <MenuSheet icon="more" label={t("explore.result.actions")} entries={entries.map(explained)} />
     </div>
   );
 }

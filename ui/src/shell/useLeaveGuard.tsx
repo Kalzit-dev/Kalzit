@@ -50,6 +50,8 @@ export function useLeaveGuard(
       cancelLabel={labels?.cancel}
       onCancel={() => blocker.reset()}
       onConfirm={() => blocker.proceed()}
+      // A second Back must reach the blocker: answered by the dialog, it would go forward twice.
+      backGuard={false}
     >
       {text}
     </ConfirmDialog>

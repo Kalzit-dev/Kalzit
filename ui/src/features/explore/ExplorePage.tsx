@@ -3,6 +3,7 @@ import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
   type ComponentProps,
   type KeyboardEvent,
+  type SetStateAction,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -20,8 +21,8 @@ import {
   runPanelSteps,
   useAnalysisCalendar,
 } from "../../analysis/panel";
-import { StepsEditor } from "../../analysis/StepsEditor";
-import { asSteps, isTraceStep, MAX_STEPS, type Step } from "../../analysis/steps";
+import { offersSteps, StepsEditor } from "../../analysis/StepsEditor";
+import { asSteps, isTraceStep, type Step } from "../../analysis/steps";
 import { isRecord } from "../../api/client";
 import type { DocumentSet, PatternParameter, QueryResult, Shape } from "../../api/generated/shapes";
 import { dropOlderResults, RESULT_GC_MS } from "../../api/resultCache";
@@ -57,6 +58,7 @@ import { readPreference, writePreference } from "../../lib/storage";
 import { switchOn } from "../../lib/switches";
 import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
+import { useBackGuard } from "../../lib/useBackGuard";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useSettled } from "../../lib/useSettled";
 import { type LiveSpec, liveClient } from "../../live/client";
@@ -391,7 +393,18 @@ function Explore({
   const [resultLevel, setResultLevel] = useState(0);
   // On a phone a card stands in the result's place, one at a time (frame 14).
   const phone = usePhone() && redesigned;
-  const [phoneCard, setPhoneCard] = useState<SideCardName | null>(null);
+  const [phoneCard, setCardOnPhone] = useState<SideCardName | null>(null);
+  /** Another card, or none: no step waits to be added in a card that is gone. */
+  const setPhoneCard = (next: SetStateAction<SideCardName | null>) => {
+    setCardOnPhone(next);
+    setAddingStep(false);
+  };
+  // Back closes the list of steps to add first; on a phone the card has the guard.
+  useBackGuard(addingStep && !phone, {
+    onClose: () => setAddingStep(false),
+    hasInput: () => false,
+    onKept: () => undefined,
+  });
   const switchPhoneCard = (name: SideCardName) =>
     setPhoneCard((current) => (current === name ? null : name));
   useHelpPanelShortcut(() => {
@@ -1884,14 +1897,19 @@ function Explore({
           })),
           onChange: setPanelType,
         };
+  function showSteps(open: boolean) {
+    setStepsOpen(open);
+    setAddingStep(false);
+  }
   function addStep() {
     // Both: turning a phone on its side keeps the card, beside the result then.
     setStepsOpen(true);
     if (phone) {
       setPhoneCard("steps");
     }
-    // A full list says so in the card; there is no dialog that could wait for room.
-    setAddingStep(steps.length < MAX_STEPS);
+    // Documents need a projection first, and a full list says so in the card: there is no
+    // dialog then, so none is waited for.
+    setAddingStep(offersSteps(steps, stepsProps.inputs, stepsProps.run));
   }
   // The schema of the source stands apart from the schema of the documents in the result.
   const schemaName = tabNames.includes("schema")
@@ -2010,7 +2028,7 @@ function Explore({
         </Toggletip>
       }
       closeLabel={t("explore.steps.close")}
-      onClose={() => hideCard("steps", undefined, () => setStepsOpen(false))}
+      onClose={() => hideCard("steps", undefined, () => showSteps(false))}
     >
       <StepsEditor
         {...stepsProps}
@@ -2034,7 +2052,8 @@ function Explore({
         startAt={
           shownCard === "steps" && startedNoCode ? ".steps__add-button, button.select" : undefined
         }
-        onClose={() => setPhoneCard(null)}
+        // Back closes the list of steps to add before the card it belongs to.
+        onClose={() => (addingStep ? setAddingStep(false) : setPhoneCard(null))}
       >
         {shownCard === "help" ? cheatSheet(cardId("help")) : null}
         {shownCard === "history" ? historyPanel(cardId("history")) : null}
@@ -2062,7 +2081,7 @@ function Explore({
         count: steps.length,
         open: stepsShown,
         controls: stepsShown ? cardId("steps") : undefined,
-        onToggle: () => setStepsOpen(!stepsShown),
+        onToggle: () => showSteps(!stepsShown),
         onAdd: addStep,
         ref: stepsButton,
       }}

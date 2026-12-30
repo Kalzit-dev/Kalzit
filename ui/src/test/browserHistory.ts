@@ -6,8 +6,32 @@ import { createBrowserHistory } from "@tanstack/react-router";
  * not ask blockers about Back.) Call `destroy` at the end of the test.
  */
 export function browserHistoryAt(before: string, path: string) {
-  window.history.replaceState({ __TSR_index: 0, __TSR_key: "before" }, "", before);
-  window.history.pushState({ __TSR_index: 1, __TSR_key: "page" }, "", path);
+  enter([before, path]);
+  return started();
+}
+
+/** The same with pages on both sides: as after going back to the page `at` of `paths`. */
+export async function browserHistoryAmong(paths: readonly string[], at: number) {
+  enter(paths);
+  await new Promise<void>((done) => {
+    window.addEventListener("popstate", () => done(), { once: true });
+    window.history.go(at - (paths.length - 1));
+  });
+  return started();
+}
+
+function enter(paths: readonly string[]) {
+  paths.forEach((path, index) => {
+    const state = { __TSR_index: index, __TSR_key: `page-${index}` };
+    if (index === 0) {
+      window.history.replaceState(state, "", path);
+    } else {
+      window.history.pushState(state, "", path);
+    }
+  });
+}
+
+function started() {
   const history = createBrowserHistory();
   return {
     history,
