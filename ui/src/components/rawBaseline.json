@@ -199,18 +199,9 @@
     "button": 2,
     "role=listbox": 1
   },
-  "panels/graph/canvas/QuickActions.tsx": {
-    "button": 1
-  },
   "panels/graph/canvas/SearchBox.tsx": {
     "button": 2,
     "input": 1
-  },
-  "panels/graph/ExplorerBar.tsx": {
-    "button": 2
-  },
-  "panels/graph/export/ExportDialogs.tsx": {
-    "input": 4
   },
   "panels/graph/filters/FilterBar.tsx": {
     "button": 2,
@@ -229,8 +220,7 @@
     "button": 1
   },
   "panels/graph/style/StyleEditor.tsx": {
-    "button": 4,
-    "input": 1
+    "button": 3
   },
   "panels/graph/timebar/TimeBar.tsx": {
     "button": 3

@@ -687,28 +687,14 @@
     color: var(--text-muted);
   }
 
+  /* The step that is shown, on a quiet tint. */
   .graph-steps__step {
     padding: 0 var(--space-2);
-    border: 0;
     border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
   }
 
-  .graph-steps__step:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-steps__step[aria-current="step"] {
+  .graph-steps__step:has([aria-current]) {
     background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .graph-steps__step:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* The step still loading, set apart by a dashed neutral line, not a color. */

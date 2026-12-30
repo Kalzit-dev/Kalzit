@@ -33,6 +33,8 @@ describe("ValueButton", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
     rerender(<ValueButton current>Ada</ValueButton>);
     expect(button.getAttribute("aria-current")).toBe("true");
+    rerender(<ValueButton current="step">Ada</ValueButton>);
+    expect(button.getAttribute("aria-current")).toBe("step");
     rerender(<ValueButton current={false}>Ada</ValueButton>);
     expect(button.hasAttribute("aria-current")).toBe(false);
   });

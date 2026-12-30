@@ -381,29 +381,6 @@
     list-style: none;
   }
 
-  /* The chosen path: a quiet neutral tint and weight, never an accent (board, decision 3). */
-  .graph-quick__item {
-    width: 100%;
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .graph-quick__item[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .graph-quick__item:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .graph-quick__rank {
     display: inline-block;
     min-width: 1.5em;

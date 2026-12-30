@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { FieldLabel } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { useI18n } from "../../../i18n/i18n";
 import { useStyleSources } from "../../styleSources";
@@ -69,7 +70,7 @@ export function StyleSection({
   if (!table) return editor;
   return (
     <section aria-label={t("graphStyle.title")}>
-      <h4 className="field__label">{t("graphStyle.title")}</h4>
+      <FieldLabel as="h4">{t("graphStyle.title")}</FieldLabel>
       <Hint>{t("graphStyle.table.hint")}</Hint>
       {editor}
     </section>

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Input } from "../../../components/Field";
+import { FieldLabel, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { useI18n } from "../../../i18n/i18n";
 import { useIcons } from "./icons/load";
@@ -39,7 +39,7 @@ export function IconPicker({
   }
   return (
     <fieldset className="graph-style-icons">
-      <legend className="field__label">{label}</legend>
+      <FieldLabel>{label}</FieldLabel>
       <label className="visually-hidden" htmlFor={searchId}>
         {t("graphStyle.icon.search")}
       </label>

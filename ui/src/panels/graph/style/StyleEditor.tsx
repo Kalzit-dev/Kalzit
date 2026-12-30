@@ -10,12 +10,14 @@ import {
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog } from "../../../components/Dialog";
-import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
+import { Field, FieldError, FieldHint, FieldLabel, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
+import { RowButton } from "../../../components/RowButton";
 import { Select } from "../../../components/Select";
 import { Slider } from "../../../components/Slider";
+import { SwatchGroup } from "../../../components/SwatchGroup";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
 import { matchesShortcut, shortcutProps } from "../../../shortcuts/registry";
@@ -381,19 +383,19 @@ function RuleRow({
           {index + 1}
         </span>
         <RuleSwatch rule={rule} kind={kind} />
-        <button
-          type="button"
+        <RowButton
           ref={headerRef}
-          className="graph-style-rule__text"
           {...shortcutProps("graphStyle.move")}
           onKeyDown={onKey}
           aria-expanded={open}
           aria-controls={open ? formId : undefined}
           onClick={onToggleOpen}
         >
-          <span className="visually-hidden">{ruleNames(index)}: </span>
-          {sentence}
-        </button>
+          <span className="graph-style-rule__text">
+            <span className="visually-hidden">{ruleNames(index)}: </span>
+            {sentence}
+          </span>
+        </RowButton>
         <span
           className={`graph-style-rule__state${report?.state === "dormant" || report?.state === "invalid" ? " graph-style-rule__state--rest" : ""}`}
         >
@@ -583,7 +585,7 @@ function RuleForm({
         </Select>
       </Field>
       <fieldset className="graph-style-form__group">
-        <legend className="field__label">{t("graphStyle.form.when")}</legend>
+        <FieldLabel>{t("graphStyle.form.when")}</FieldLabel>
         {/* biome-ignore lint/a11y/useSemanticElements: toggle buttons inside the field set */}
         <div className="graph__segmented" role="group" aria-label={t("graphStyle.form.when")}>
           {WHEN_KINDS.map((k) => (
@@ -635,7 +637,7 @@ function RuleForm({
         ) : null}
       </fieldset>
       <fieldset className="graph-style-form__group">
-        <legend className="field__label">{t("graphStyle.form.then")}</legend>
+        <FieldLabel>{t("graphStyle.form.then")}</FieldLabel>
         {when.kind === "values" ? <Hint>{t("graphStyle.form.colorPerValue")}</Hint> : null}
         {targetList
           .filter((key) => set[key] !== undefined)
@@ -1042,7 +1044,7 @@ function TargetField({
       const by = value as { property: string; color: StyleColor };
       control = (
         <fieldset className="graph-style-size-by">
-          <legend className="field__label">{name}</legend>
+          <FieldLabel>{name}</FieldLabel>
           <TextField
             label={t("graphStyle.sizeBy.property")}
             value={by.property}
@@ -1063,7 +1065,7 @@ function TargetField({
       const by = value as { property: string; min: number; max: number };
       control = (
         <fieldset className="graph-style-size-by">
-          <legend className="field__label">{name}</legend>
+          <FieldLabel>{name}</FieldLabel>
           <TextField
             label={t("graphStyle.sizeBy.property")}
             value={by.property}
@@ -1182,31 +1184,21 @@ function ColorPalette({
   onChange: (color: StyleColor) => void;
 }) {
   const { t } = useI18n();
-  const name = useId();
   return (
-    <fieldset className="graph-style-palette">
-      <legend className="field__label">{label}</legend>
-      <div className="graph-style-palette__colors">
-        {STYLE_COLORS.map((color) => (
-          <label
-            key={color}
-            className="graph-style-palette__color"
-            title={t(`graphStyle.color.${color}`)}
-          >
-            <input
-              type="radio"
-              name={name}
-              className="visually-hidden"
-              checked={value === color}
-              onChange={() => onChange(color)}
-            />
+    <SwatchGroup
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={STYLE_COLORS.map((color) => ({
+        value: color,
+        label: t(`graphStyle.color.${color}`),
+        swatch: (
+          <span className="graph-style-palette__swatch">
             <NodeSwatch color={color} />
-            {value === color ? <Icon name="check" className="graph-style-palette__check" /> : null}
-            <span className="visually-hidden">{t(`graphStyle.color.${color}`)}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+          </span>
+        ),
+      }))}
+    />
   );
 }
 
@@ -1227,7 +1219,7 @@ function ChoiceRow({
 }) {
   return (
     <fieldset className="graph-style-choices">
-      <legend className="field__label">{label}</legend>
+      <FieldLabel>{label}</FieldLabel>
       {/* biome-ignore lint/a11y/useSemanticElements: toggle buttons inside the field set */}
       <div className="graph__segmented" role="group" aria-label={label}>
         {choices.map((choice) => (

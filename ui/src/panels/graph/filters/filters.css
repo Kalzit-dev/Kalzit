@@ -214,6 +214,13 @@
     block-size: var(--size-graph-filter-histogram);
   }
 
+  /* Over the way of the range's handles, whose touch areas take room at both sides. */
+  @media (pointer: coarse) {
+    .graph-filterbar__bars {
+      padding-inline: calc(var(--size-touch-target) - var(--space-4));
+    }
+  }
+
   .graph-filterbar__bar {
     fill: var(--border);
   }

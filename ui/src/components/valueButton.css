@@ -58,7 +58,7 @@
   }
 
   /* Selected or current: the weight alone; the tint is the row's. */
-  .value-button:is([aria-pressed="true"], [aria-current="true"]) {
+  .value-button:is([aria-pressed="true"], [aria-current]) {
     font-weight: var(--font-weight-semibold);
   }
 }
