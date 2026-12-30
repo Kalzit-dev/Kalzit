@@ -103,7 +103,7 @@
   "graphSteps.algo.varies": "Das Ergebnis kann zwischen Läufen leicht abweichen. Die Zahl der Gruppen und die Werte bleiben nah beieinander; einzelne Knoten am Rand können wechseln.",
   "graphSteps.algo.computeOnServer": "Auf dem Server berechnen",
   "graphSteps.algo.filterBefore": "Filter davor einfügen",
-  "graphSteps.algo.limitAdmin": "Die Grenze stellt ein Server-Admin ein: Einstellungen › Datenquellen › Graph-Schritte.",
+  "graphSteps.algo.limitAdmin": "Die Grenze stellt ein Server-Admin ein: Verwaltung › Server › Datenquellen und Ziele.",
   "graphSteps.algo.useSize": "Als Größe zeigen",
   "graphSteps.algo.useColor": "Als Farbe zeigen",
   "graphSteps.algo.useGroups": "Farbe je Community",

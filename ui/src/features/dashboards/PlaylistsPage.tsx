@@ -12,8 +12,10 @@ import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { fetchDashboards } from "./api";
 import {
   createPlaylist,
@@ -76,6 +78,7 @@ function PlaylistList({ orgId }: { orgId: string }) {
     },
   });
   const items = list.data ?? [];
+  const failure = loadFailure(list);
   return (
     <>
       <div className="browser__header">
@@ -91,9 +94,15 @@ function PlaylistList({ orgId }: { orgId: string }) {
           </Button>
         </PageActions>
       ) : null}
-      {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
-      {list.isPending ? <p className="loading">{t("common.loading")}</p> : null}
-      {!list.isPending && items.length === 0 ? (
+      {failure === null ? null : isMissing(failure.error) ? (
+        <FormAlert>{errorMessage(t, failure.error)}</FormAlert>
+      ) : (
+        <LoadFailedNotice text={t("playlists.listFailed")} failure={failure} />
+      )}
+      {list.data === undefined && failure === null ? (
+        <p className="loading">{t("common.loading")}</p>
+      ) : null}
+      {list.data !== undefined && items.length === 0 ? (
         <EmptyState
           icon="dashboards"
           title={t("playlists.empty")}
@@ -204,9 +213,27 @@ function PlaylistDialog({
     queryKey: ["dashboards", orgId, "playlist-titles"],
     queryFn: ({ signal }) => fetchDashboards(orgId, {}, signal),
   });
-  const titleOf = (id: string) =>
+  const searchFailure = loadFailure(all);
+  const titlesFailure = loadFailure(known);
+  const failure =
+    searchFailure === null && titlesFailure === null
+      ? null
+      : {
+          // Null, so "loading", only once nothing that failed is left but what is asked again.
+          error: searchFailure?.error ?? titlesFailure?.error ?? null,
+          retry: () => {
+            searchFailure?.retry();
+            titlesFailure?.retry();
+          },
+        };
+  // Without the titles an entry says so by its place; its id would tell nobody anything.
+  const titleOf = (id: string, index: number) =>
     [...(known.data?.items ?? []), ...(all.data?.items ?? [])].find((d) => d.id === id)?.title ??
-    id;
+    (titlesFailure !== null
+      ? t("playlists.titleFailed", { n: index + 1 })
+      : known.data === undefined
+        ? t("common.loading")
+        : id);
   const save = useMutation({
     mutationFn: () => {
       const input = { name: name.trim(), intervalSeconds: interval, items };
@@ -227,9 +254,9 @@ function PlaylistDialog({
         next.splice(Math.max(0, Math.min(list.length - 1, index + by)), 0, item);
       return next;
     });
-  const itemLabel = (item: PlaylistItem) =>
+  const itemLabel = (item: PlaylistItem, index: number) =>
     item.type === "dashboard"
-      ? titleOf(item.dashboardId)
+      ? titleOf(item.dashboardId, index)
       : t("playlists.tagItem", { tag: item.tag });
 
   return (
@@ -291,8 +318,8 @@ function PlaylistDialog({
             {items.map((item, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order and may repeat
               <li key={index} className="tool-list__item">
-                <span className="truncate" title={itemLabel(item)}>
-                  {itemLabel(item)}
+                <span className="truncate" title={itemLabel(item, index)}>
+                  {itemLabel(item, index)}
                 </span>
                 <span className="tool-list__actions">
                   <Button
@@ -301,7 +328,7 @@ function PlaylistDialog({
                     icon="arrowUp"
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
-                    aria-label={t("playlists.up", { name: itemLabel(item) })}
+                    aria-label={t("playlists.up", { name: itemLabel(item, index) })}
                   />
                   <Button
                     variant="ghost"
@@ -309,13 +336,13 @@ function PlaylistDialog({
                     icon="arrowDown"
                     disabled={index === items.length - 1}
                     onClick={() => move(index, 1)}
-                    aria-label={t("playlists.down", { name: itemLabel(item) })}
+                    aria-label={t("playlists.down", { name: itemLabel(item, index) })}
                   />
                   <Button
                     variant="ghost"
                     size="small"
                     onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
-                    aria-label={t("playlists.remove", { name: itemLabel(item) })}
+                    aria-label={t("playlists.remove", { name: itemLabel(item, index) })}
                   >
                     {t("dashboards.editor.remove")}
                   </Button>
@@ -330,6 +357,9 @@ function PlaylistDialog({
             onValueChange={setQ}
             autoComplete="off"
           />
+          {failure === null ? null : (
+            <LoadFailedNotice text={t("playlists.dashboardsFailed")} failure={failure} />
+          )}
           <ul className="tool-list">
             {(all.data?.items ?? []).slice(0, 8).map((d) => (
               <li key={d.id} className="tool-list__item">

@@ -11,8 +11,10 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg } from "../../org/useOrg";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { foldersQuery } from "./api";
 import {
   deleteLibraryPanel,
@@ -76,6 +78,7 @@ function LibraryList({ orgId }: { orgId: string }) {
     },
   });
   const items = list.data ?? [];
+  const failure = loadFailure(list);
   const folderName = (id: string | null) =>
     id === null
       ? t("dashboards.folders.none")
@@ -104,8 +107,12 @@ function LibraryList({ orgId }: { orgId: string }) {
           />
         </div>
       </PageActions>
-      {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
-      {!list.isPending && items.length === 0 ? (
+      {failure === null ? null : isMissing(failure.error) ? (
+        <FormAlert>{errorMessage(t, failure.error)}</FormAlert>
+      ) : (
+        <LoadFailedNotice text={t("libraryPanels.loadFailed")} failure={failure} />
+      )}
+      {list.data !== undefined && items.length === 0 ? (
         <EmptyState
           icon="dashboards"
           title={t("libraryPanels.empty")}
@@ -180,12 +187,16 @@ function Uses({ orgId, panel }: { orgId: string; panel: LibraryPanel }) {
     queryFn: ({ signal }) => fetchLibraryUses(orgId, panel.id, signal),
     enabled: open,
   });
+  const failure = loadFailure(uses);
   if (panel.uses === 0) {
     return null;
   }
   return (
     <details className="tool-uses" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{t("libraryPanels.showUses")}</summary>
+      {failure === null ? null : (
+        <LoadFailedNotice text={t("libraryPanels.usesFailed")} failure={failure} />
+      )}
       <ul className="tool-list">
         {(uses.data?.items ?? []).map((d) => (
           <li key={d.id}>

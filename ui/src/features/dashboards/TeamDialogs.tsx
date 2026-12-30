@@ -8,6 +8,7 @@ import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { TEAM_CONTEXT_KEY, type TeamChoice, useTeamContext } from "../../org/teamContext";
 import { useOrgPermissions } from "../../org/useOrg";
+import { useConfirmedCalls } from "../security/ConfirmFactorDialog";
 import {
   createTeamSpace,
   DASHBOARDS_KEY,
@@ -49,8 +50,11 @@ export function TeamSpaceDialog({
   const [error, setError] = useState<string | undefined>(undefined);
   const queryClient = useQueryClient();
   const formId = useId();
+  // A server admin in an organization without a membership confirms a change of rights.
+  const confirmed = useConfirmedCalls();
   const create = useMutation({
-    mutationFn: () => createTeamSpace(orgId, { name: name.trim(), ownerTeamId: teamId }),
+    mutationFn: () =>
+      confirmed.run(() => createTeamSpace(orgId, { name: name.trim(), ownerTeamId: teamId })),
     onSuccess: async ({ id }) => {
       await queryClient.invalidateQueries({ queryKey: [FOLDERS_KEY, orgId] });
       await queryClient.invalidateQueries({ queryKey: [TEAM_CONTEXT_KEY, orgId] });
@@ -122,6 +126,7 @@ export function TeamSpaceDialog({
           autoComplete="off"
         />
       </form>
+      {confirmed.dialog}
     </Dialog>
   );
 }
@@ -162,13 +167,17 @@ export function OwnerDialog({
     ...context.teams.map((team) => ({ id: team.id, name: team.name })),
     ...(owner !== null && !context.teams.some((team) => team.id === owner.id) ? [owner] : []),
   ];
+  // As for a new team space.
+  const confirmed = useConfirmedCalls();
   const save = useMutation({
     mutationFn: () =>
-      setOwner(orgId, kind, id, {
-        ownerTeamId: teamId === "" ? null : teamId,
-        visibility: shown,
-        version,
-      }),
+      confirmed.run(() =>
+        setOwner(orgId, kind, id, {
+          ownerTeamId: teamId === "" ? null : teamId,
+          visibility: shown,
+          version,
+        }),
+      ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: [FOLDERS_KEY, orgId] });
       await queryClient.invalidateQueries({ queryKey: [DASHBOARDS_KEY, orgId] });
@@ -224,6 +233,7 @@ export function OwnerDialog({
           ))}
         </fieldset>
       </form>
+      {confirmed.dialog}
     </Dialog>
   );
 }

@@ -253,8 +253,11 @@ result.
 
 A step that fails, or does not even parse, answers the neutral error instead of being skipped.
 Answers keep their shape (`frame`, `documents`, `graph`, `trace`) but lose the executed
-statement, paging cursors, notices and step reports; a failed query answers only its code
-(`datasource_error`, also for a failed step, or `query_timeout`) with the message "the query
+statement, paging cursors, notices and step reports; of a frame's notices those that say what its
+values are (`values.*`: hourly averages, for example) stay as a bare code with an empty `text`,
+without params and without naming the source. A failed query answers only its code
+(`datasource_error`, also for a failed step, `query_timeout`, or `busy` when no query slot was
+free in time) with the message "the query
 failed". Panels repeated per variable value are shown once, with the stored value.
 
 Known limitation: documents and trace answers are not trimmed to the fields their panel

@@ -278,7 +278,8 @@ function serverVars(
     // Accounts without a language of their own read English; the German runs sign in as an
     // account whose preference is German (support/api.ts, OWNER_DE).
     KALZIT_SETTING_APPEARANCE_DEFAULT_LANGUAGE: "en",
-    KALZIT_LOG_LEVEL: "info",
+    // The UI sweep logs every request, to tell whether one a page waits for ever arrived.
+    KALZIT_LOG_LEVEL: process.env.KALZIT_E2E_LOG_LEVEL ?? "info",
   };
 }
 

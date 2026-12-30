@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type DragEvent, type ReactNode, useId, useRef, useState } from "react";
+import { isApiError } from "../../../api/client";
+import { shouldRetryQuery } from "../../../api/retry";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
@@ -9,6 +11,7 @@ import { Icon } from "../../../components/Icon";
 import { Progress as ProgressBar } from "../../../components/Progress";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { formatBytes } from "../../../lib/bytes";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import { fromWall, wallOf } from "../../../lib/zonedTime";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { resetSetting } from "../../settings/api";
@@ -56,6 +59,14 @@ import { type DateLocale, dateTimeFormat } from "../../../lib/regionalFormat";
 
 /** Phases in which the status changes by itself; the page asks again every second. */
 const BUSY = new Set(["checking", "downloading", "applying", "restarting"]);
+
+/** What a proxy answers while the server behind it is away. */
+const PROXY_DOWN = new Set([502, 503, 504]);
+
+/** Nothing answered, or a proxy in front of the server said that it does not answer. */
+function serverAway(error: unknown): boolean {
+  return isApiError(error, "network") || (isApiError(error) && PROXY_DOWN.has(error.status));
+}
 
 /** The text of a reason the server reported, else its English message. */
 function reasonOf(t: Translate, view: ReasonView): string {
@@ -186,7 +197,13 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
     enabled: access.isServerAdmin,
     refetchInterval: (query) =>
       query.state.data !== undefined && BUSY.has(query.state.data.job.phase) ? 1000 : false,
-    retry: (count) => count < 30,
+    // While an update restarts the server the page waits for it to come back, also when it was
+    // loaded anew meanwhile. A first read the server itself refuses or fails is tried again like
+    // any other: half a minute of "Loading…" would say nothing.
+    retry: (count, error) =>
+      queryClient.getQueryData(updateKeys.status) !== undefined || serverAway(error)
+        ? count < 30
+        : shouldRetryQuery(count, error),
     retryDelay: 1000,
   });
   const settings = useQuery({
@@ -249,6 +266,8 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
   };
 
   const data = status.data;
+  // A locked setting adds a line to the strip, so what stands below it waits for the settings too.
+  const waiting = awaitsFirstAnswer(settings);
   return (
     <Section
       title="admin.updates.title"
@@ -275,7 +294,7 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
         </>
       }
     >
-      {data === undefined ? (
+      {data === undefined || waiting ? (
         <LoadState error={status.error} onRetry={() => void status.refetch()} />
       ) : (
         <div className="updates">
@@ -337,7 +356,9 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
           />
         </div>
       )}
-      {after}
+      {/* Once the status above was answered (or failed): shown earlier, the settings would be
+          pushed down as it arrives. They stay while it is asked again. */}
+      {(status.isFetched || status.failureCount > 0) && !waiting ? after : null}
       <ConfirmDialog
         confirm={confirm}
         data={data}

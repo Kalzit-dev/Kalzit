@@ -222,6 +222,51 @@ async fn copies_sqlite_into_postgres() {
     common::remove_dir(dir);
 }
 
+/// An open invitation whose link was sealed with a key that is gone is copied without the link.
+#[tokio::test]
+async fn copies_an_invitation_without_a_link_nobody_can_read() {
+    let Some(base) = common::postgres_url("SQLite to PostgreSQL copy") else { return };
+    let dir = common::private_tempdir();
+    let file = source(dir.path()).await;
+    let db = kalzit::db::connect(&sqlite_url(&file), 1).await.unwrap();
+    for (id, key) in [("readable", &KEY), ("lost", &[9; 32])] {
+        let link = kalzit::mail::links::seal(&keyring(key), id, "token");
+        sqlx::query(
+            "INSERT INTO invitations (id, org_id, email, role, token_hash, token_key_id, token_nonce, \
+             token_ciphertext, created_at, expires_at, delivery) \
+             VALUES ($1, $2, 'vera@example.de', 'viewer', $1, $3, $4, $5, 0, $6, 'none')",
+        )
+        .bind(id)
+        .bind(ORG)
+        .bind(&link.key_id)
+        .bind(&link.nonce)
+        .bind(&link.ciphertext)
+        .bind(i64::MAX)
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+    db.close().await;
+    let target = common::postgres_schema(&base).await;
+    let summary = copy_file(&file, &target.url, || Ok(keyring(&KEY))).await.unwrap();
+    assert_eq!((summary.secrets_checked, summary.links_left_out), (4, 1));
+    assert!(summary.to_string().contains("whose secrets key is not loaded: 1 ("), "{summary}");
+
+    let links = "SELECT id, token_hash, token_key_id, token_nonce, token_ciphertext FROM invitations ORDER BY id";
+    type Link = (String, String, Option<String>, Option<String>, Option<String>);
+    let pg = kalzit::db::connect(&target.url, 1).await.unwrap();
+    let copied: Vec<Link> = sqlx::query_as(links).fetch_all(&pg).await.unwrap();
+    pg.close().await;
+    let db = kalzit::db::connect(&sqlite_url(&file), 1).await.unwrap();
+    let kept: Vec<Link> = sqlx::query_as(links).fetch_all(&db).await.unwrap();
+    db.close().await;
+    assert_eq!(copied[0], ("lost".into(), "lost".into(), None, None, None));
+    assert_eq!(copied[1], kept[1]);
+    assert!(kept[0].2.is_some(), "the source stays as it was");
+    target.drop_now().await;
+    common::remove_dir(dir);
+}
+
 #[tokio::test]
 async fn refuses_a_target_that_is_not_postgres() {
     let dir = common::private_tempdir();

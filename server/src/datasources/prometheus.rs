@@ -40,6 +40,9 @@ const SETTINGS: &[SettingField] = &[
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(3600);
 /// Prometheus refuses range queries with more than 11,000 points per series.
 pub(crate) const MAX_POINTS_PER_SERIES: i64 = 11_000;
+/// How much longer than Kalzit waits Prometheus may work on a query: Kalzit gives up first, so its
+/// own message about the time limit is the one people see.
+const DEADLINE_MARGIN: Duration = Duration::from_secs(1);
 const MAX_SCHEMA_NAMES: usize = 10_000;
 /// Schema and health answers are small; this keeps a misbehaving server from filling memory.
 const MAX_SMALL_RESPONSE: usize = 16 * 1024 * 1024;
@@ -258,14 +261,15 @@ impl DataSourcePlugin for Prometheus {
         let max_bytes = req.limits.budget.remaining();
         let mut charge = req.limits.budget.charge();
         let (data, warnings) = if q.instant {
-            let time = seconds(req.range.to);
-            c.api("api/v1/query", &[("query", expr.clone()), ("time", time)], max_bytes, Some(&mut charge)).await?
+            let params = [("query", expr.clone()), ("time", seconds(req.range.to)), deadline(&req)];
+            c.api("api/v1/query", &params, max_bytes, Some(&mut charge)).await?
         } else {
             let params = [
                 ("query", expr.clone()),
                 ("start", seconds(aligned_start(req.range.from, req.range.to, step_ms))),
                 ("end", seconds(req.range.to)),
                 ("step", seconds(step_ms)),
+                deadline(&req),
             ];
             c.api("api/v1/query_range", &params, max_bytes, Some(&mut charge)).await?
         };
@@ -452,7 +456,7 @@ fn helper_request(helper: &Helper, req: &SourceQuery) -> Result<HelperRequest, S
             let expr = inject_filters(&expand(expr, req)?, &req.filters, true)?;
             Ok(HelperRequest {
                 path: "api/v1/query".into(),
-                params: vec![("query", expr.clone()), ("time", seconds(req.range.to))],
+                params: vec![("query", expr.clone()), ("time", seconds(req.range.to)), deadline(req)],
                 shown: format!("query_result({expr})"),
                 column: "result",
                 lines: true,
@@ -580,6 +584,14 @@ pub(crate) fn aligned_start(from: i64, to: i64, step: i64) -> i64 {
 pub(crate) fn seconds(ms: i64) -> String {
     let sign = if ms < 0 { "-" } else { "" };
     format!("{sign}{}.{:03}", ms.unsigned_abs() / 1000, ms.unsigned_abs() % 1000)
+}
+
+/// The time after which Prometheus gives up on a query (at the latest: its own limit still holds).
+/// Behind a proxy that keeps a request going it would not notice that Kalzit no longer waits. Only
+/// the two query endpoints know the parameter.
+fn deadline(req: &SourceQuery) -> (&'static str, String) {
+    let ms = (req.limits.timeout + DEADLINE_MARGIN).as_millis();
+    ("timeout", seconds(i64::try_from(ms).unwrap_or(i64::MAX)))
 }
 
 /// A PromQL duration (`30s`, `250ms`, `5m`).

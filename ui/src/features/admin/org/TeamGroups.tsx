@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
@@ -21,10 +21,19 @@ import {
 } from "../api";
 import { Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
+import { JUST_ASKED_MS } from "../components/lists";
 import type { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
+
+/** The sign-in groups of a team; the team's page asks for them too, to draw its cards at once. */
+export const teamGroupsQuery = (orgId: string, teamId: string) =>
+  queryOptions({
+    queryKey: [...adminKeys.team(orgId, teamId), "groups"],
+    queryFn: () => fetchTeamGroups(orgId, teamId),
+    staleTime: JUST_ASKED_MS,
+  });
 
 /**
  * "Gruppen aus der Anmeldung" (board Access084, frame 11; D7): the groups of the providers a
@@ -46,10 +55,10 @@ export function TeamGroupsCard({
 }) {
   const { dateLocale, t, timeZone } = useI18n();
   const queryClient = useQueryClient();
-  const key = [...adminKeys.team(orgId, teamId), "groups"];
-  const groups = useQuery({ queryKey: key, queryFn: () => fetchTeamGroups(orgId, teamId) });
+  const query = teamGroupsQuery(orgId, teamId);
+  const groups = useQuery(query);
   const [linking, setLinking] = useState(false);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: query.queryKey });
 
   const unlink = useMutation({
     mutationFn: (link: TeamGroupLink) => unlinkTeamGroup(orgId, teamId, link.id),

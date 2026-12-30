@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { isRecord } from "../api/client";
 import { useI18n } from "../i18n/i18n";
 import { clipChars } from "../lib/chars";
+import { isUnread } from "../lib/unread";
 import { setVariableFromClick, usePanelHost } from "./host";
 import "../features/dashboards/ui/shared.css";
 import { Input } from "../components/Field";
@@ -12,9 +13,11 @@ import { OptionField } from "./optionFilter";
 /**
  * A clicked value as the text a variable takes: text as is, numbers and booleans as their text,
  * typed values (`{"$type": "int64", "value": "..."}`, object ids, dates) as their value. Objects,
- * lists and missing values give none: a variable holds one plain value.
+ * lists and missing values give none: a variable holds one plain value. Nor does a value that was
+ * not read.
  */
 export function variableText(value: unknown): string | null {
+  if (isUnread(value)) return null;
   if (typeof value === "string") {
     return value;
   }

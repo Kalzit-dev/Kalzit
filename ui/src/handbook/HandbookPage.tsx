@@ -222,6 +222,7 @@ function Handbook() {
             className="hb-toc"
             aria-label={t("handbook.onThisPage")}
             data-open={tocOpen || undefined}
+            data-waiting={loaded === undefined || undefined}
           >
             <button
               type="button"
@@ -295,55 +296,58 @@ function Handbook() {
             titleRef={titleRef}
           />
         )}
-        <footer className="hb-footer" lang={language}>
-          <nav className="hb-pager" aria-label={t("handbook.title")}>
-            {next === undefined ? null : (
-              <Link
-                to="/handbook/$page"
-                params={{ page: next.slug }}
-                className="hb-pager__link hb-pager__link--next"
-                {...shortcutProps("handbook.turnForward")}
+        {/* Below the text, so not before it: the text would push it out of the window. */}
+        {loaded === undefined ? null : (
+          <footer className="hb-footer" lang={language}>
+            <nav className="hb-pager" aria-label={t("handbook.title")}>
+              {next === undefined ? null : (
+                <Link
+                  to="/handbook/$page"
+                  params={{ page: next.slug }}
+                  className="hb-pager__link hb-pager__link--next"
+                  {...shortcutProps("handbook.turnForward")}
+                >
+                  <span className="hb-pager__label">{t("handbook.next")}</span>
+                  <span className="hb-pager__page">{pageLabel(next, language)}</span>
+                </Link>
+              )}
+              {previous === undefined ? null : (
+                <Link
+                  to="/handbook/$page"
+                  params={{ page: previous.slug }}
+                  className="hb-pager__link hb-pager__link--previous"
+                  {...shortcutProps("handbook.turnBack")}
+                >
+                  <span className="hb-pager__label">{t("handbook.previous")}</span>
+                  <span className="hb-pager__page">{pageLabel(previous, language)}</span>
+                </Link>
+              )}
+            </nav>
+            <p className="hb-footer__meta">
+              <span>{t("handbook.version", { version: __KALZIT_VERSION__ })}</span>
+              <a
+                href={githubUrl(version)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t("handbook.opensGithub")}
               >
-                <span className="hb-pager__label">{t("handbook.next")}</span>
-                <span className="hb-pager__page">{pageLabel(next, language)}</span>
-              </Link>
-            )}
-            {previous === undefined ? null : (
-              <Link
-                to="/handbook/$page"
-                params={{ page: previous.slug }}
-                className="hb-pager__link hb-pager__link--previous"
-                {...shortcutProps("handbook.turnBack")}
-              >
-                <span className="hb-pager__label">{t("handbook.previous")}</span>
-                <span className="hb-pager__page">{pageLabel(previous, language)}</span>
-              </Link>
-            )}
-          </nav>
-          <p className="hb-footer__meta">
-            <span>{t("handbook.version", { version: __KALZIT_VERSION__ })}</span>
-            <a
-              href={githubUrl(version)}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t("handbook.opensGithub")}
-            >
-              {t("handbook.github")}
-              <Icon name="external" />
-            </a>
-            {hasOther ? (
-              <Link
-                to="/handbook/$page"
-                params={{ page: page.slug }}
-                search={otherLanguage === language ? {} : { lang: otherLanguage }}
-                {...(resolved === undefined ? {} : { hash: resolved })}
-                lang={otherLanguage}
-              >
-                {t(`handbook.readIn.${otherLanguage}`)}
-              </Link>
-            ) : null}
-          </p>
-        </footer>
+                {t("handbook.github")}
+                <Icon name="external" />
+              </a>
+              {hasOther ? (
+                <Link
+                  to="/handbook/$page"
+                  params={{ page: page.slug }}
+                  search={otherLanguage === language ? {} : { lang: otherLanguage }}
+                  {...(resolved === undefined ? {} : { hash: resolved })}
+                  lang={otherLanguage}
+                >
+                  {t(`handbook.readIn.${otherLanguage}`)}
+                </Link>
+              ) : null}
+            </p>
+          </footer>
+        )}
       </article>
     </Layout>
   );

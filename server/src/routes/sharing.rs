@@ -158,7 +158,7 @@ async fn panel_stream(
             let run = crate::audit::as_server_admin_if(link.ctx.via_server_admin(), run);
             let response = match crate::datasources::with_slot_owner(format!("public:{org_id}"), run).await {
                 Ok(response) => response,
-                Err(e) if e.code == "busy" => return Err(e),
+                Err(e) if e.code == "busy" => return Err(sharing::busy_for_visitors()),
                 Err(_) => return Err(unavailable()),
             };
             let ms = i64::try_from(started.elapsed().as_millis()).unwrap_or(i64::MAX);
@@ -1244,7 +1244,7 @@ async fn panel_answer(
     let response = match crate::datasources::with_slot_owner(owner, run).await {
         Ok(response) => response,
         // A busy server says nothing about the link and may be asked again.
-        Err(e) if e.code == "busy" => return Err(e),
+        Err(e) if e.code == "busy" => return Err(sharing::busy_for_visitors()),
         // A stored value that no longer fits the dashboard, or an options query for "All" that
         // failed: the link is broken, not the request. Its message, the variable and the source's
         // error are the creator's to see, never a visitor's.
@@ -1982,24 +1982,28 @@ async fn get_snapshot(
     Ok(Json(SnapshotView { snapshot: row.view(true, status), dashboard: raw(dashboard)?, results: raw(results)? }))
 }
 
-/// A snapshot the caller manages. Members who may read the dashboard see its snapshots, but
-/// change and revoke only their own.
-async fn managed_snapshot(
-    state: &AppState,
-    conn: &mut sqlx::AnyConnection,
-    ctx: &OrgCtx,
-    id: &str,
-) -> ApiResult<SnapshotRow> {
-    let row = fetch_snapshot(conn, &ctx.org_id, id).await?.ok_or_else(ApiError::not_found)?;
-    if !manages(ctx, row.created_by.as_deref()) {
-        let readable = readable_dashboards(state, ctx, std::iter::once(row.dashboard_id.as_str())).await?;
-        return Err(if readable.is_empty() {
-            ApiError::not_found()
-        } else {
-            ApiError::forbidden("only its creator or an organization admin changes or revokes a snapshot")
-        });
+/// The answer to someone who may see a snapshot but does not manage it.
+fn not_their_snapshot() -> ApiError {
+    ApiError::forbidden("only its creator or an organization admin changes or revokes a snapshot")
+}
+
+/// Checks that the caller manages a snapshot, before the transaction that changes it
+/// (`managed_snapshot`). Members who may read the dashboard see its snapshots, but change and
+/// revoke only their own.
+async fn check_managed_snapshot(state: &AppState, ctx: &OrgCtx, id: &str) -> ApiResult<()> {
+    let row = fetch_snapshot(&mut *state.db.acquire().await?, &ctx.org_id, id).await?;
+    let row = row.ok_or_else(ApiError::not_found)?;
+    if manages(ctx, row.created_by.as_deref()) {
+        return Ok(());
     }
-    Ok(row)
+    let readable = readable_dashboards(state, ctx, std::iter::once(row.dashboard_id.as_str())).await?;
+    Err(if readable.is_empty() { ApiError::not_found() } else { not_their_snapshot() })
+}
+
+/// The snapshot as it is inside the transaction, still managed by the caller.
+async fn managed_snapshot(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, id: &str) -> ApiResult<SnapshotRow> {
+    let row = fetch_snapshot(conn, &ctx.org_id, id).await?.ok_or_else(ApiError::not_found)?;
+    if manages(ctx, row.created_by.as_deref()) { Ok(row) } else { Err(not_their_snapshot()) }
 }
 
 async fn change_snapshot(
@@ -2016,8 +2020,9 @@ async fn change_snapshot(
     current_views(&state).await;
     let now = state.clock.now_ms();
     let expires_at = sharing::expiry(&state, Some(body.expires_at), now).await?;
+    check_managed_snapshot(&state, &ctx, &id).await?;
     let mut tx = crate::db::begin(&state.db).await?;
-    let row = managed_snapshot(&state, &mut tx, &ctx, &id).await?;
+    let row = managed_snapshot(&mut tx, &ctx, &id).await?;
     if let Some(status) = ended_status(row.revoked_at, row.expires_at, now) {
         return Err(ended(status));
     }
@@ -2044,8 +2049,9 @@ async fn revoke_snapshot(
     Path((_, id)): Path<(String, String)>,
 ) -> ApiResult<StatusCode> {
     let now = state.clock.now_ms();
+    check_managed_snapshot(&state, &ctx, &id).await?;
     let mut tx = crate::db::begin(&state.db).await?;
-    let row = managed_snapshot(&state, &mut tx, &ctx, &id).await?;
+    let row = managed_snapshot(&mut tx, &ctx, &id).await?;
     if row.revoked_at.is_some() {
         return Err(ended(ShareStatus::Revoked));
     }

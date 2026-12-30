@@ -70,7 +70,7 @@ scrape_configs:
 | `kalzit_http_requests_total{code}` | counter | Beantwortete Anfragen nach Statusklasse (`2xx`, `4xx`, …) |
 | `kalzit_http_requests_in_flight` | gauge | Anfragen, die gerade beantwortet werden |
 | `kalzit_http_request_duration_seconds` | histogram | Zeit, um eine Anfrage zu beantworten |
-| `kalzit_query_duration_seconds{kind,outcome}` | histogram | Abfragen an Datenquellen nach Art der Quelle (`postgres`, `neo4j`, die Art eines Plugins) und `ok`, `error` oder `timeout`; Antworten aus dem Cache zählen nicht mit |
+| `kalzit_query_duration_seconds{kind,outcome}` | histogram | Abfragen an Datenquellen nach Art der Quelle (`postgres`, `neo4j`, die Art eines Plugins) und `ok`, `error`, `timeout` oder `queued` (rechtzeitig war kein Platz frei, sie lief also nie; gemessen ist die Wartezeit, die bei den anderen nicht zählt); Antworten aus dem Cache zählen nicht mit |
 | `kalzit_query_cache_hits_total`, `kalzit_query_cache_misses_total` | counter | Nachschlagen im Abfrage-Cache |
 | `kalzit_query_cache_entries`, `kalzit_query_cache_bytes` | gauge | Was der Abfrage-Cache enthält |
 | `kalzit_sessions_active` | gauge | Anmeldesitzungen, die nicht beendet sind |

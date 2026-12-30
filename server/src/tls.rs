@@ -91,8 +91,9 @@ pub fn spawn_reload(rustls: RustlsConfig, cfg: TlsConfig) {
         tick.tick().await;
         loop {
             tick.tick().await;
-            let Some(read) = watch.check(&cfg) else { continue };
-            match read.and_then(|files| config_from(&cfg, &files)) {
+            let look = async { watch.check(&cfg).map(|read| read.and_then(|files| config_from(&cfg, &files))) };
+            let Some(Some(read)) = crate::panic_log::caught("TLS certificate reload", look).await else { continue };
+            match read {
                 Ok(new) => {
                     rustls.reload_from_config(new);
                     tracing::info!("TLS certificate reloaded");

@@ -297,12 +297,24 @@ describe("Explore's tips", () => {
     await user.click(within(start).getByRole("button", { name: "Count all rows" }));
     const tip = await screen.findByRole("note", { name: "Tip" });
     expect(tip.textContent).toMatch(/Add WHERE after FROM/);
-    // Seen as soon as it shows, on the server, so it follows the person.
+    // Below the result, which it would push down above it.
+    const [result] = screen.getAllByRole("region", { name: "Result" });
+    expect(
+      (result?.compareDocumentPosition(tip) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Before the result there is a way to it, for the keyboard and screen readers.
+    const jump = screen.getByRole("button", { name: "Go to the tip below the result" });
+    expect(
+      (result?.compareDocumentPosition(jump) ?? 0) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    // Seen once it was in view, on the server, so it follows the person.
     await waitFor(() =>
       expect(server.state.preferences.seenTips).toContain("explore.first-result"),
     );
     await user.click(within(tip).getByRole("button", { name: "Turn off tips" }));
     expect(screen.queryByRole("note", { name: "Tip" })).toBeNull();
+    // The button went with it: the keyboard goes on at the result.
+    await waitFor(() => expect(document.activeElement).toBe(result));
     await waitFor(() => expect(server.state.preferences.showTips).toBe(false));
   });
 

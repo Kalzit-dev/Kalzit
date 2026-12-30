@@ -741,8 +741,9 @@
   }
 
   /*
-   * The content uses the whole width: dashboards and Explore are canvases. Pages (`.page`),
-   * lists, forms, settings and running text stop at the content width (--content-max-width).
+   * The content uses the whole width: dashboards and Explore are canvases, and the dashboards
+   * page's cards fill it. Pages (`.page`), lists, forms, settings and running text stop at the
+   * content width (--content-max-width).
    */
   .shell__content {
     min-width: 0;
@@ -902,8 +903,9 @@
   /*
    * One column for the page's header and body, up to the content width and on the main area's
    * starting edge (final UI run FR-1, FR-2): lists, tables, forms and notices stop there, and the
-   * header's actions stay above them instead of at the window's far edge. Canvases (Explore)
-   * take `.page--full`; dashboards are no `.page`.
+   * header's actions stay above them instead of at the window's far edge. Canvases (Explore) and
+   * galleries of cards (the dashboards page with cards) take `.page--full`; dashboards are no
+   * `.page`.
    */
   .page {
     display: grid;
@@ -1126,6 +1128,15 @@
   .loading {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  /* A part held back until its place is known (shell/Held.tsx): no box of its own once it shows. */
+  .held {
+    display: contents;
+  }
+
+  .held[hidden] {
+    display: none;
   }
 
   /*

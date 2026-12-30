@@ -72,7 +72,9 @@ Actions on a whole folder subtree (trash, restore, purge, move):
 - moving a folder into or out of a restricted folder changes who sees it, so it needs
   `folders:permissions` on the folder and on the new parent; the same holds for moving a
   dashboard (on its folder and on the target folder). Moves between the open tree and team spaces
-  need edit rights on both sides instead (`docs/api/access.md`, "Team spaces").
+  need edit rights on both sides instead (`docs/api/access.md`, "Team spaces");
+- an API token needs `rights:automate` for a move that changes who sees the content, and for some
+  restores (`docs/api/access.md`, "API tokens and `rights:automate`").
 
 Team spaces and team ownership (a team's folders and dashboards, shared read only or team only)
 add to these rules; see `docs/api/access.md`, "Team spaces".
@@ -293,7 +295,7 @@ three settings below are the proxy of the built-in profile `standard`, which Kal
 use unless a route says otherwise. They stay ordinary server settings, with undo and lockable by
 `KALZIT_SETTING_*`; a locked one locks the profile `standard`. The proxy's password is the
 profile's password (`PUT /api/admin/network/profiles/standard`; the older
-`/api/admin/network/proxy-password` still sets it until 0.9).
+`/api/admin/network/proxy-password` still sets it until 0.10).
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -739,8 +741,9 @@ The projection step turns the documents of one query into a frame (docs/PLAN.md,
   without an index reads nothing. `name` (1 to 200 characters) defaults to the path. Neither holds
   control characters, and no two columns have the same name (their own, or the path where they
   have none). `type` is `time`, `number`, `int64`, `string` or `bool`; without it the type is taken
-  from the first value. `json` is not a stored type: an object or array read without a type shows
-  as JSON, but a step naming `json` is refused. A value that does not fit the type is `null`.
+  from the first value, and a column of integers is `int64` when one of them is an `int64`. `json` is
+  not a stored type: an object or array read without a type shows as JSON, but a step naming `json`
+  is refused. A value that does not fit the type is `null`.
   Numbers in text are read as decimal or hexadecimal numbers, dates as Unix milliseconds or
   RFC 3339 text.
 - The UI leaves columns without a path out when it stores the step, and leaves out a step with no
@@ -802,6 +805,11 @@ interface DashboardLayout {
 interface Dashboard extends DashboardSummary {
   model: DashboardModel;          // migrated to the current schemaVersion
   createdBy: string | null;
+  answerWithinSecs?: number;      // the longest a panel's answer may take, see the GET below
+  variablesNamed?: string[];      // ids of the panels whose queries take a variable only where they
+                                  // name it: no other variable can change their answer. Not listed:
+                                  // library panels, saved analyses, sources that get every variable.
+                                  // Absent when there are none or the dashboard has no variables
 }
 interface DashboardVersionSummary {
   version: number;
@@ -876,7 +884,11 @@ permission); data source check (see above).
 Any member; needs `dashboards:read` on the dashboard. Answers the `Dashboard`, also while it is in
 the trash (`deletedAt` set). `404 not_found` for ids of other organizations and dashboards the
 caller cannot see. `publicLinksBlockSave: true` tells someone who may edit it that a save is
-refused for now: it has live public links and they lack `dashboards:public`.
+refused for now: it has live public links and they lack `dashboards:public`. `answerWithinSecs` is
+the longest a panel's answer may take, from the server's time limit for a query
+(`datasources.query_timeout_secs`: twice the limit and 10 s); the UI gives up a panel request that
+sent nothing for that long. An open page keeps the value it read until it reads the dashboard
+again, so after a change of the setting it has to be reloaded. The answers to changes and the lists leave it out.
 
 ### `PUT /orgs/{orgId}/dashboards/{dashboardId}`
 
@@ -1036,7 +1048,7 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
 - **calculate** adds the field `name`, typed by its expression.
 - **join** matches the rows of `right` to those of `left`, by the first `time` field of each or by
   key fields (`number` and `int64` keys match each other, other types only their own; empty keys
-  never match). `inner` keeps matched rows, `left` all rows of `left`, `outer` all rows of both.
+  and values that were not read never match). `inner` keeps matched rows, `left` all rows of `left`, `outer` all rows of both.
   The result takes the place of `left`, `right` is used up. Its first field is the key; the other
   fields are named `<refId>.<field>` (`A.revenue`, `B.sessions`), so a later formula can span both
   queries. A join by time is sorted by time; at most 500,000 rows.
@@ -1084,7 +1096,8 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
   number text, for times also ISO 8601 text), text by code point, true and false only with `eq`
   and `ne`; `between` takes both ends. `contains` and `matches` read the cell as text (times in ISO
   8601); `matches` takes the pattern syntax of **filterFields** and reads the first 150
-  characters of the cell. An empty cell passes only `ne` and `empty`. A value that cannot be
+  characters of the cell. An empty cell passes only `ne` and `empty`. A value that was not read
+  (`(binary, 16 B)`) is found by `eq` and `ne` with its exact text only. A value that cannot be
   compared answers `steps.filter_value`.
 - **limit** keeps the first or the last `count` rows.
 - **convert** turns fields into another type in their place: to `number` (text by the number
@@ -1096,7 +1109,8 @@ type Agg = "count" | "sum" | "mean" | "median" | "min" | "max" | "stddev" | "var
   `rows` answers `field` and one field per calculation (numbers only), `columns` one row with a
   field per series and calculation (`calc(field)`, the field's name for a single calculation).
 - **stack** puts the rows of `frames` one under the other at the place of the first; the others
-  are used up. Fields of the same name become one (different types answer `steps.stack_types`).
+  are used up. Fields of the same name become one: `int64` and `number` together are `number`, other
+  different types answer `steps.stack_types`.
 - **seriesToRows** makes `time`, `metric` (the field's name and its labels, `cpu{host="a"}`) and
   `value` of every number field next to the first time field of its table, by time, at the place
   of the first of `frames`. Both answer at most 500,000 rows (`steps.result_rows`).
@@ -1399,6 +1413,10 @@ Positions count characters from 1.
 - Empty values: arithmetic and comparisons with an empty value are empty; `and`/`or` use
   three-valued logic; division by zero and results that are not finite are empty; comparing with
   the literal `null` is refused (use `isnull`).
+- Values that were not read (`(binary, 16 B)`, `(not read: point)`; docs/api/datasources.md) are not
+  empty, but nothing is known about them: comparisons, `contains` and `length` with one are empty,
+  `min` and `max` leave it out (so do the measures `min` and `max`), and text made with one is its
+  text.
 - Functions: `if`, `coalesce`, `isnull`, `round(x, digits?)` (half away from zero, 0 to 15
   digits), `floor`, `ceil`, `abs`, `sqrt`, `exp`, `ln`, `log10`, `pow`, `min`, `max` (numbers,
   text or times; empty values left out), `year`, `month`, `day`, `hour`, `minute`, `second`,

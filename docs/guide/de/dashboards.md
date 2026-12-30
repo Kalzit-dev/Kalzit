@@ -16,6 +16,8 @@ Dashboards**, **Kein Ordner**). Ordner lassen sich anlegen (**Neuer Ordner…**)
 verschieben und als **Eingeschränkt** markieren: Ein eingeschränkter Ordner und alles darin ist
 nur für Mitglieder mit Zugriff sichtbar (siehe [Verwaltung](administration.md#rollen-und-rechte)).
 **Zugriff…** an einem Ordner oder Dashboard legt fest, wer es über seine Rolle hinaus nutzen darf.
+Auf dem Handy kommt zuerst die Liste: Eine Auswahl darüber enthält die Orte des Baums, **Filter**
+öffnet Suche, Schlagwörter, Sortierung und Ansicht, und das Menü daneben die Aktionen des Ordners.
 
 ![Die Liste der Dashboards](../../screenshots/dashboards.png)
 
@@ -35,8 +37,12 @@ aus und startet **Kioskmodus**, **TV-Modus** oder **Vollbild**.
 **Mehr** enthält Einstellungen…, Verlauf, **Dashboard-Infos** (Ordner, Version, zuletzt
 gespeichert, Schlagwörter, Anzahl der Panels, Zeitzone), **An Seitenleiste anheften**, Zugriff…,
 Team und Sichtbarkeit, Speichern unter…, Bericht anlegen… (und die Berichte des Dashboards, sobald
-es welche gibt) und Löschen…; was du siehst, hängt von deinen Rechten ab. Auf dem Handy nimmt die
-Werkzeugzeile zwei Zeilen ein, und Mehr enthält auch Bearbeiten und die Einträge von Ansicht.
+es welche gibt) und Löschen…; was du siehst, hängt von deinen Rechten ab. Auf dem Handy ist die
+Werkzeugzeile eine Zeile: der Zeitraum, **Filter** mit der Anzahl der Variablen, das sie von unten
+öffnet, Aktualisieren und Mehr. Wo die Zeile knapp ist, zeigt der Zeitraum seinen kürzeren Namen
+(„6 Stunden“). Auch Mehr öffnet sich von unten, in Gruppen: zuerst Bearbeiten, Teilen und der
+Favorit, dann die Links des Dashboards, der Zeitraum mit **Automatisch aktualisieren**, Ansicht,
+Teilen und Exportieren und das Dashboard selbst.
 
 Die Aktionen eines Panels liegen in einer Menüschaltfläche in seiner Titelleiste und erscheinen,
 wenn du auf das Panel zeigst oder es mit der Tastatur erreichst: seine Links, allein ansehen,
@@ -49,7 +55,9 @@ Zeilenlimit der Datenquelle abgeschnitten wurde.
 
 Drücke **Bearbeiten** (braucht Schreibzugriff). Hinter dem Namen des Dashboards steht dann die
 Markierung **Bearbeiten**, und die Werkzeugzeile zeigt **Einstellungen**, **Bearbeiten beenden**
-(fragt vorher, wenn sich etwas geändert hat) und **Dashboard speichern**.
+(fragt vorher, wenn sich etwas geändert hat) und **Dashboard speichern**. Auf dem Handy stehen
+**Speichern** und **Verwerfen** stattdessen in einer Leiste am unteren Rand, und Mehr enthält den
+Rest.
 
 - Zieh ein Panel an seinem Titel, um es zu verschieben, oder nimm die Schaltfläche zum Anordnen
   und die Pfeiltasten (Umschalt und Pfeiltasten ändern die Größe). Zeilen verschiebst du per
@@ -234,7 +242,9 @@ direkt darunter eine Kopie unter einem freien Namen ein. Namen bestehen aus Buch
 und Unterstrichen. Abfragen nutzen eine Variable als `$name` (MongoDB-Pipelines schreiben
 `"${name}"`); sie ändert nie den Aufbau der Abfrage: SQL, Cypher und MongoDB bekommen sie als
 Parameter, PromQL, LogQL, InfluxQL und Lucene als maskierten Text. Die Variablen erscheinen als
-Filterleiste in der Werkzeugzeile. Eine Variable mit mehreren Werten ist ein Listenfeld, in dem
+Filterleiste in der Werkzeugzeile. Ein neuer Wert führt die Panels aus, die die Variable nutzen,
+und lässt die anderen, wie sie sind; Bibliothekspanels, gespeicherte Analysen und Panels auf
+TigerGraph oder Plugin-Quellen laufen immer. Eine Variable mit mehreren Werten ist ein Listenfeld, in dem
 Strg oder Umschalt mit einem Klick, oder die Leertaste, weitere auswählen. Panels und Zeilen
 können sich je ausgewähltem Wert wiederholen.
 
@@ -276,7 +286,15 @@ Die Schaltfläche für den Zeitraum öffnet die Zeitauswahl.
   zoomen auf die doppelte Länge heraus. Relative Zeiträume bleiben relativ, wo es geht.
 - **Aktualisieren** führt alle Abfragen jetzt aus; sein Menü stellt automatisches Aktualisieren
   ein (alle 5 Sekunden bis einmal am Tag, aus der Liste der Intervalle des Dashboards) oder
-  **Live**, siehe unten.
+  **Live**, siehe unten. Laufen die Abfragen eines Panels noch, wenn die nächste automatische
+  Aktualisierung kommt, wird das Panel dabei ausgelassen: Die Abfragen laufen zu Ende, die
+  Kopfzeile des Panels sagt, von wann seine Daten sind („Stand 09:41“), und die nächste
+  Aktualisierung führt sie wieder aus. Ein anderer Zeitraum, ein anderer Variablenwert und
+  **Aktualisieren** selbst ersetzen laufende Abfragen sofort.
+- Panels laden nacheinander in kleinen Gruppen, zuerst die sichtbaren und die schneller
+  Datenquellen: fünf gleichzeitig über HTTP/1.1, damit das Speichern nicht hinter ihnen wartet, und
+  acht über HTTPS mit HTTP/2 (siehe [HTTPS](https.md)). Ein Dashboard mit vielen langsamen Panels
+  lädt über HTTP/2 schneller.
 - **Teilen** > **Link mit Zeitraum kopieren** kopiert einen Link, der das Dashboard mit dem
   Zeitraum öffnet.
 

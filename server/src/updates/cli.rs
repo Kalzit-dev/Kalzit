@@ -209,6 +209,8 @@ pub async fn rollback(config: &Config, version: &str, restore_database: bool) ->
     refuse_packaged(&exe, &format!("version {version}"))?;
     let exe_file = std::fs::File::open(&exe).with_context(|| format!("opening {}", exe.display()))?;
     let (layout, _lock) = enter(data_dir, &rights)?;
+    // A server takes this one before it opens the database, so none starts in the middle.
+    let _database = crate::db::InstanceLock::acquire(&config.database_url(), data_dir)?;
     let current = current_version();
     if version == current.to_string() {
         bail!("{version} is the installed version");
@@ -515,6 +517,22 @@ mod tests {
             .unwrap();
             assert_eq!(health_timeout(&db).await, expected, "{stored}");
         }
+    }
+
+    /// A return may restore the database, so it holds the lock a server takes before it opens it.
+    #[tokio::test]
+    async fn a_return_does_not_run_next_to_a_server_on_the_same_database() {
+        let dir = tempfile::tempdir().unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(dir.path(), std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+        let mut config = Config::default();
+        config.paths.data_dir = dir.path().to_path_buf();
+        let server = crate::db::InstanceLock::acquire(&config.database_url(), dir.path()).unwrap();
+        let error = rollback(&config, "0.0.1", true).await.unwrap_err();
+        assert!(format!("{error:#}").contains("another Kalzit server is already running"), "{error:#}");
+        drop(server);
+        let error = rollback(&config, "0.0.1", true).await.unwrap_err();
+        assert!(format!("{error:#}").contains("was not installed through an update"), "{error:#}");
     }
 
     #[test]

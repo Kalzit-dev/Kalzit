@@ -261,6 +261,29 @@ describe("settings, About (board About088)", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("keeps the places of a server admin's details while they load", async () => {
+    noCanvas();
+    let release = () => {};
+    await openAdmin("/admin/server/about", {
+      isServerAdmin: true,
+      setupServer: (server) => {
+        release = server.holdNext("/api/about");
+        serveUpdates(updateStatus());
+      },
+    });
+    const install = await screen.findByRole("region", { name: "This installation" });
+    const titles = ["Server", "Database", "Data folder"];
+    for (const title of titles) {
+      const line = within(install).getByRole("heading", { name: title }).closest("li");
+      expect(line?.querySelector("[aria-busy]"), title).not.toBeNull();
+    }
+    release();
+    await waitFor(() => expect(install.querySelector("[aria-busy]")).toBeNull());
+    for (const title of titles) {
+      expect(within(install).getByRole("heading", { name: title }), title).toBeTruthy();
+    }
+  });
+
   it("stays readable when the details of this installation do not load", async () => {
     noCanvas();
     const { user, server } = await openAdmin("/account/profile", VIEWER);

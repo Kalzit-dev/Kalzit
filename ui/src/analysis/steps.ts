@@ -10,6 +10,7 @@ import type {
   StepSummary,
   TraceSet,
 } from "../api/generated/shapes";
+import { isUnread } from "../lib/unread";
 import { ALGO_STEP_TYPES, type AlgoStepKind, isAlgoType } from "./algoSteps";
 import {
   AGGS,
@@ -33,6 +34,7 @@ import {
   daysInMonth,
   detail,
   FIELD_TYPE_OF,
+  isoDate,
   isoTime,
   MAX_TIME_MS,
   MIN_TIME_MS,
@@ -782,6 +784,13 @@ function keyOf(value: unknown, type: FieldType): string | null {
   return null;
 }
 
+/**
+ * The text a join compares: as `keyOf`, but none for a value that was not read, since two with the
+ * same text need not be the same value.
+ */
+const joinKeyOf = (value: unknown, type: FieldType): string | null =>
+  isUnread(value) ? null : keyOf(value, type);
+
 function keyable(field: Field): void {
   if (field.type === "json") throw wrongType(field);
 }
@@ -1201,7 +1210,7 @@ function pivot(
       cf.type === "time" && ms !== null
         ? isoTime(Math.trunc(ms))
         : cf.type === "date" && ms !== null
-          ? isoTime(Math.trunc(ms)).slice(0, 10)
+          ? isoDate(Math.trunc(ms))
           : (keyOf(first, cf.type) ?? "null");
     if (fields.some((f) => f.name === name)) {
       throw detail("steps.name_taken", `a field is already named ${name}`, { name });
@@ -1571,8 +1580,7 @@ function cellText(v: unknown, t: FieldType): string | null {
   if (t === "time" || t === "date") {
     const ms = numberAt(v);
     if (ms === null) return null;
-    const iso = isoTime(Math.floor(ms));
-    return t === "date" ? iso.slice(0, 10) : iso;
+    return t === "date" ? isoDate(Math.floor(ms)) : isoTime(Math.floor(ms));
   }
   return keyOf(v, t);
 }
@@ -1672,6 +1680,12 @@ function compareOp(op: RowOp, ord: number | null, upper: number | null): boolean
 }
 
 function passes(test: Test, v: unknown, t: FieldType): boolean {
+  // Only its exact text finds a value that was not read: what it contains, or what it comes
+  // before or after, is not known.
+  if (isUnread(v)) {
+    if (test.kind === "contains" || test.kind === "matches") return false;
+    if (test.kind === "text" && test.op !== "eq" && test.op !== "ne") return false;
+  }
   switch (test.kind) {
     case "empty":
       return isEmptyCell(v);
@@ -2047,6 +2061,10 @@ const tooManyResultRows = () =>
     max: MAX_RESULT_ROWS,
   });
 
+/** Whether fields of these types can be one: the same type, or int64 with number. */
+const stackable = (a: FieldType, b: FieldType) =>
+  a === b || (a === "int64" && b === "number") || (a === "number" && b === "int64");
+
 function stack(frames: NamedFrame[], names: readonly string[], budget: Budget): NamedFrame[] {
   const at = names.map((n) => position(frames, n));
   const fields: Field[] = [];
@@ -2057,13 +2075,16 @@ function stack(frames: NamedFrame[], names: readonly string[], budget: Budget): 
       const g = fields.find((x) => x.name === f.name);
       if (g === undefined) {
         fields.push(copyWith(f, []));
-      } else if (g.type !== f.type) {
+      } else if (!stackable(g.type, f.type)) {
         throw detail(
           "steps.stack_types",
           `field ${f.name} is ${g.type} in one table and ${f.type} in another`,
           { field: f.name, first: g.type, other: f.type },
         );
       } else {
+        // Whole numbers with other numbers are numbers: whether a source answers int64 can depend
+        // on its data.
+        if (g.type !== f.type) g.type = "number";
         if (g.unit !== f.unit) delete g.unit;
         if (labelText(g.labels) !== labelText(f.labels)) delete g.labels;
       }
@@ -2080,9 +2101,10 @@ function stack(frames: NamedFrame[], names: readonly string[], budget: Budget): 
       if (f === undefined) {
         for (let r = 0; r < rowsOf(frame); r++) g.values.push(null);
       } else {
+        const toNumber = g.type === "number" && f.type === "int64";
         for (const v of f.values) {
           text += textUnits(v);
-          g.values.push(v ?? null);
+          g.values.push(toNumber ? numCell(numberAt(v)) : (v ?? null));
         }
       }
     }
@@ -2209,7 +2231,7 @@ function join(
   }
   const byKey = new Map<string, number[]>();
   rkf.values.forEach((v, row) => {
-    const k = keyOf(v, rkf.type);
+    const k = joinKeyOf(v, rkf.type);
     if (k === null) return;
     const list = byKey.get(k);
     if (list === undefined) byKey.set(k, [row]);
@@ -2229,7 +2251,7 @@ function join(
   const pairs: [number | null, number | null][] = [];
   const matched = new Array<boolean>(rowsOf(r.frame)).fill(false);
   lkf.values.forEach((v, row) => {
-    const k = keyOf(v, lkf.type);
+    const k = joinKeyOf(v, lkf.type);
     const hits = k === null ? undefined : byKey.get(k);
     if (hits !== undefined) {
       for (const j of hits) {

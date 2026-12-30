@@ -28,7 +28,15 @@ import {
   findMapping,
 } from "../fieldConfig/fieldConfig";
 import { colorLook, displayColor, freeColorVars } from "../fieldConfig/seriesColor";
-import { compareValues, formatValue, int64Key, isNumeric, rowCount, toNumber } from "../frame";
+import {
+  compareValues,
+  formatValue,
+  int64Key,
+  isNumeric,
+  jsonCellText,
+  rowCount,
+  toNumber,
+} from "../frame";
 import { type GraphStyle, parseGraphStyle, ruleCount } from "../graph/style/schema";
 import type * as TableStyle from "../graph/style/tableStyle";
 import type { CellLook } from "../graph/style/tableStyle";
@@ -332,7 +340,7 @@ export function parseFilter(
   return (raw) => {
     if (raw === null || raw === undefined) return false;
     const text =
-      typeof raw === "string" ? raw : field.type === "json" ? JSON.stringify(raw) : String(raw);
+      typeof raw === "string" ? raw : field.type === "json" ? jsonCellText(raw) : String(raw);
     if (text.toLocaleLowerCase().includes(needle)) return true;
     const mapped = mappings === undefined ? undefined : findMapping(raw, mappings)?.text;
     return mapped?.toLocaleLowerCase().includes(needle) === true;

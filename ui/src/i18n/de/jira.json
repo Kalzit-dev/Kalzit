@@ -20,7 +20,7 @@
   "jira.editor.interval.hour": "Stunde",
   "jira.editor.interval.day": "Tag",
   "jira.editor.interval.week": "Woche",
-  "jira.editor.seriesHint": "Jira kennt keine Zeitreihen. Kalzit holt von den Treffern nur die beiden Zeitfelder und zählt auf dem Server, bis 10.000 Vorgänge.",
+  "jira.editor.seriesHint": "Jira kennt keine Zeitreihen. Kalzit holt von den Treffern nur die beiden Zeitfelder und zählt sie. Viele Vorgänge zählt Jira selbst, je Intervall: bei Data Center genau, bei Jira Cloud ungefähr (ab etwa 3.000 Vorgängen und immer beim Anfang des offenen Bestands). Das Panel sagt es dann. Alert-Regeln nutzen für erstellte und erledigte Vorgänge nur genaue Zahlen.",
   "jira.editor.board": "Jira-Board",
   "jira.editor.boardId": "Jira-Board-ID",
   "jira.editor.chooseBoard": "Jira-Board wählen",

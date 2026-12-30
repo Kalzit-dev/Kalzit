@@ -3,6 +3,7 @@ import { Api, baseUrl, OWNER, SQL } from "./support/api";
 import { graphDashboard, PLUGIN_BINARY } from "./support/glitch-states";
 import { writeGuardSeed } from "./support/guard-server";
 import { seedRoutes } from "./support/routeSeed";
+import { SWEEP_MODE } from "./support/sweep-mode";
 import { expect, test } from "./support/test";
 
 /**
@@ -155,6 +156,14 @@ test("the guard server is set up and seeded", { tag: "@smoke" }, async () => {
         { timeout: EVALUATED_MS, intervals: [1_000] },
       )
       .toEqual(["firing", "no_data", "ok"]);
+
+    // The UI sweep in German: the same owner, so the lists stay as they are, in German.
+    if (SWEEP_MODE.language === "de") {
+      const german = await seeded.context.patch("/api/me/preferences", {
+        data: { language: "de" },
+      });
+      expect(german.ok(), await german.text()).toBe(true);
+    }
 
     writeGuardSeed({ graphDashboardId, layoutTeamId, orgId: seeded.orgId });
   } finally {

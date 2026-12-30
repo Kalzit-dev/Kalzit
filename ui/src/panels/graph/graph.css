@@ -34,6 +34,12 @@
     align-items: center;
   }
 
+  /* The room of a menu that still loads: as wide as its button, neither seen nor reached. */
+  .graph__menu-wait {
+    display: inline-flex;
+    visibility: hidden;
+  }
+
   .graph__row-tools-probe {
     position: absolute;
     inset-block-start: 0;

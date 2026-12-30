@@ -96,7 +96,9 @@ export interface RedisQuery {
 /**
  * Zabbix: the history of items, found by item key (with an optional host) or by item ID. The
  * history type is the item's own unless set (0 float, 1 character, 2 log, 3 unsigned, 4 text);
- * `latest` reads only the newest value of each item.
+ * `latest` reads only the newest value of each item. `values` chooses raw values or hourly trends
+ * (unset: raw, and trends for long ranges whose raw values are gone or too many), `trend` which
+ * value of the hour a trend gives (unset: the average).
  */
 export interface ZabbixQuery {
   key?: string;
@@ -104,9 +106,13 @@ export interface ZabbixQuery {
   host?: string;
   history?: number;
   latest?: boolean;
+  values?: "history" | "trends";
+  trend?: "min" | "max";
 }
 
 export const ZABBIX_HISTORY_TYPES = [0, 1, 2, 3, 4] as const;
+export const ZABBIX_VALUES = ["history", "trends"] as const;
+export const ZABBIX_TREND_VALUES = ["min", "max"] as const;
 
 export interface CypherQuery {
   cypher: string;
@@ -405,6 +411,14 @@ export function parseZabbixQuery(query: unknown): ZabbixQuery {
   }
   if (value.latest === true) {
     parsed.latest = true;
+  }
+  const values = ZABBIX_VALUES.find((v) => v === value.values);
+  if (values !== undefined) {
+    parsed.values = values;
+  }
+  const trend = ZABBIX_TREND_VALUES.find((v) => v === value.trend);
+  if (trend !== undefined) {
+    parsed.trend = trend;
   }
   return parsed;
 }

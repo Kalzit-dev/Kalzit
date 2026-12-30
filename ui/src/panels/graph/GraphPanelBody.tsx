@@ -17,6 +17,7 @@ import { Button } from "../../components/Button";
 import type { MenuOpening } from "../../components/ContextMenu";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import type { MenuVia } from "../../components/pointPlacement";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { SEQUENCE_MS } from "../../features/dashboards/timeShortcuts";
 import { noticeText } from "../../features/datasources/reasons";
 import type { ExplorationShareDialogProps } from "../../features/sharing/ExplorationShareDialog";
@@ -157,6 +158,7 @@ import { countText } from "./plural";
 import type { CanvasHandle, CanvasTarget, CanvasTool, NodeMove } from "./SigmaCanvas";
 import { useShortPanel } from "./shortPanel";
 import type { KeepOut } from "./spread";
+import { optionsSizeApplies } from "./style/apply";
 import { usePanelStyle } from "./style/usePanelStyle";
 import type { DiffMarksProps } from "./timebar/DiffMarks";
 import { diffFaded, diffInView, diffVisibility, timeDiff } from "./timebar/diff";
@@ -2603,8 +2605,12 @@ export function GraphPanelBody({
       ? null
       : refusedText(t, number, layout, drawnLayout, plans.chosen, options.nodeLimit);
   const primaryCaption = primary === null ? null : (view.nodes[primary]?.caption ?? null);
+  const sizedByOptions = useMemo(
+    () => optionsSizeApplies(view, panelStyle.styled),
+    [view, panelStyle.styled],
+  );
   const sizeNote =
-    options.sizeBy === ""
+    options.sizeBy === "" || !sizedByOptions
       ? null
       : options.sizeBy === "degree"
         ? t("graph.legend.sizeByDegree")
@@ -3142,6 +3148,18 @@ export function GraphPanelBody({
               onShare: (tab) => setExplorationDialog(tab),
               onDifference: () => setExplorationDialog("difference"),
             }}
+            // The button's room while it loads: the row folds or wraps once, before it is first
+            // seen, and the drawing below does not move when the button comes.
+            pending={
+              <span className="graph__menu-wait" aria-hidden="true" inert>
+                <ToolbarMenu
+                  label={t("graphCanvas.exploration.menu.label")}
+                  icon="save"
+                  text={t("graphCanvas.exploration.menu.button")}
+                  entries={[]}
+                />
+              </span>
+            }
           />
         )}
         <GraphExport
@@ -3840,6 +3858,11 @@ export function GraphPanelBody({
             menuReturn.current = null;
             if (refocus) (back?.isConnected === true ? back : stageRef.current)?.focus();
           }}
+          returnTo={() =>
+            menuReturn.current === document.body
+              ? stageRef.current
+              : (menuReturn.current ?? stageRef.current)
+          }
         />
       )}
       {legend.length > 1 || graph.property !== null || sizeNote !== null ? (
