@@ -3,6 +3,7 @@ import type { PatternParameter } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Field, FieldHint, Textarea } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { QueryPreview } from "../../components/QueryPreview";
@@ -172,15 +173,7 @@ export function SaveAnalysisDialog({
         </>
       }
     >
-      <form
-        id={formId}
-        className="form analysis-save"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <Form id={formId} onSubmit={submit}>
         {mode === "save" ? <p className="analysis-save__lead">{t("analyses.save.lead")}</p> : null}
         <FormAlert>{error}</FormAlert>
         {naming ? (
@@ -324,7 +317,7 @@ export function SaveAnalysisDialog({
             />
           </div>
         ) : null}
-      </form>
+      </Form>
     </Dialog>
   );
 }

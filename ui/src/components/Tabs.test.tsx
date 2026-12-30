@@ -206,6 +206,26 @@ describe("Tabs", () => {
       "true",
     );
   });
+
+  it("stands in a frame with icons, and is read out whole where a phone shows it short", () => {
+    render(
+      <Tabs
+        label="Places"
+        idBase="places"
+        appearance="frame"
+        tabs={[
+          { key: "file", label: "File", icon: "file" },
+          { key: "log", label: "Server log", icon: "log", short: "Log" },
+        ]}
+        value="file"
+        onChange={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("tablist", { name: "Places" }).className).toBe("tabs tabs--frame");
+    expect(screen.getByRole("tab", { name: "File" }).querySelector(".icon")).not.toBeNull();
+    const log = screen.getByRole("tab", { name: "Server log" });
+    expect(log.querySelector(".tabs__short")?.textContent).toBe("Log");
+  });
 });
 
 describe("Tabs on a phone (phone audit D1)", () => {

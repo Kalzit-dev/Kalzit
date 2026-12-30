@@ -1,11 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DownloadedFile } from "../api/client";
 import type { ExportFormat, ExportLanguage, GraphExportScope } from "../api/generated/shapes";
 import { Button } from "../components/Button";
 import { Dialog } from "../components/Dialog";
-import { Field, FieldLabel } from "../components/Field";
+import { Field } from "../components/Field";
 import { FormAlert } from "../components/FormAlert";
 import { Hint } from "../components/Hint";
+import { Radio, RadioGroup } from "../components/Radio";
 import { errorMessage } from "../features/dashboards/ui/errors";
 import { useI18n } from "../i18n/i18n";
 import { saveFile } from "./api";
@@ -74,7 +75,6 @@ interface ExportDialogProps {
 /** Choose result, format and number style, then download the file the server makes. */
 export function ExportDialog({ results, note, run, onClose }: ExportDialogProps) {
   const { t, language } = useI18n();
-  const id = useId();
   const [frame, setFrame] = useState(results[0]?.name ?? "");
   const shape = results.find((r) => r.name === frame)?.shape ?? results[0]?.shape ?? "frame";
   const formats = EXPORT_FORMATS[shape];
@@ -142,37 +142,17 @@ export function ExportDialog({ results, note, run, onClose }: ExportDialogProps)
             </Select>
           </Field>
         ) : null}
-        <fieldset className="radio-group">
-          <FieldLabel>{t("analysis.export.format")}</FieldLabel>
+        <RadioGroup label={t("analysis.export.format")} value={format} onChange={setFormat}>
           {formats.map((f) => (
-            <label key={f} className="radio">
-              <input
-                type="radio"
-                name={`${id}-format`}
-                value={f}
-                checked={format === f}
-                onChange={() => setFormat(f)}
-              />
-              <span>{t(`analysis.export.format.${f}`)}</span>
-            </label>
+            <Radio key={f} value={f} label={t(`analysis.export.format.${f}`)} />
           ))}
-        </fieldset>
+        </RadioGroup>
         {format === "csv" || format === "csvNodes" || format === "csvEdges" ? (
-          <fieldset className="radio-group">
-            <FieldLabel>{t("analysis.export.language")}</FieldLabel>
+          <RadioGroup label={t("analysis.export.language")} value={numbers} onChange={setNumbers}>
             {LANGUAGES.map((l) => (
-              <label key={l} className="radio">
-                <input
-                  type="radio"
-                  name={`${id}-language`}
-                  value={l}
-                  checked={numbers === l}
-                  onChange={() => setNumbers(l)}
-                />
-                <span>{t(`analysis.export.language.${l}`)}</span>
-              </label>
+              <Radio key={l} value={l} label={t(`analysis.export.language.${l}`)} />
             ))}
-          </fieldset>
+          </RadioGroup>
         ) : null}
         <Hint>
           {shape === "frame" ? t("analysis.export.hint") : t("analysis.export.hintShape")}

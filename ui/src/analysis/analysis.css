@@ -30,17 +30,13 @@
     background: var(--bg-raised);
   }
 
-  /* A compact card's head (Explore): number and name, what the step does under it. */
+  /*
+   * A compact card's head (Explore): number and name, what the step does under it. Its tint fills
+   * the card up to the edge, its text stays in line with what the card holds.
+   */
   .step__toggle {
-    display: grid;
-    gap: var(--space-half);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
+    width: auto;
+    margin: calc(-1 * var(--space-2));
   }
 
   .step__summary {

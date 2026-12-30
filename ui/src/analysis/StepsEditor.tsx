@@ -12,6 +12,7 @@ import {
 } from "../components/Field";
 import { Hint } from "../components/Hint";
 import { LazyPiece, pieceSource } from "../components/LazyPiece";
+import { RowButton } from "../components/RowButton";
 import { reasonText } from "../features/datasources/reasons";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
 import type { DateLocale } from "../lib/regionalFormat";
@@ -775,8 +776,8 @@ export function StepsEditor({
               data-compact={compact ? "true" : undefined}
             >
               {compact ? (
-                <button
-                  type="button"
+                <RowButton
+                  layout="stack"
                   className="step__toggle"
                   aria-expanded={open}
                   onClick={() => toggle(step.id)}
@@ -791,7 +792,7 @@ export function StepsEditor({
                       {open ? summary : step.disabled === true || summary === "" ? status : summary}
                     </span>
                   )}
-                </button>
+                </RowButton>
               ) : null}
               {open ? (
                 <>

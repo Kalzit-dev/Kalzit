@@ -8,11 +8,16 @@ import {
   useState,
 } from "react";
 import { PHONE_QUERY } from "../styles/breakpoints";
+import { Icon, type IconName } from "./Icon";
 import { Select, textOf } from "./Select";
 
 export interface TabItem<K extends string> {
   key: K;
   label: ReactNode;
+  /** An icon before the label; on a phone it gives its room to the words. */
+  icon?: IconName | undefined;
+  /** A shorter label to see on a phone; the tab is still read out with the whole one. */
+  short?: string | undefined;
   /** A count after the label (results, problems): muted digits, never a colored badge. */
   count?: number | string | undefined;
   /** Shown, but it cannot be chosen now; the arrow keys pass over it. */
@@ -38,6 +43,7 @@ export function Tabs<K extends string>({
   value,
   onChange,
   size = "medium",
+  appearance = "plain",
   panelIdOf,
 }: {
   /** The tab set's name for screen readers. */
@@ -49,6 +55,8 @@ export function Tabs<K extends string>({
   onChange: (key: K) => void;
   /** `small` for a pane's or a dialog's tabs inside a dense area (the lower pane, a drawer). */
   size?: "medium" | "small";
+  /** `frame`: the tabs share one quiet frame across the whole width, on a page of its own. */
+  appearance?: "plain" | "frame";
   /**
    * The id of each tab's panel, for panels that all stay mounted and keep their state, each with
    * `role="tabpanel"` and labelled by its tab (`${idBase}-${key}-tab`). Left out, the tabs share
@@ -103,10 +111,17 @@ export function Tabs<K extends string>({
     onChange(tab.key);
     document.getElementById(tabId(idBase, tab.key))?.focus();
   }
+  const classes = [
+    "tabs",
+    size === "small" ? "tabs--small" : null,
+    appearance === "frame" ? "tabs--frame" : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
   const row = (
     <div
       ref={listRef}
-      className={size === "small" ? "tabs tabs--small" : "tabs"}
+      className={classes}
       role="tablist"
       aria-label={label}
       data-collapsed={collapsed ? "" : undefined}
@@ -126,7 +141,17 @@ export function Tabs<K extends string>({
           disabled={tab.disabled === true}
           onClick={() => onChange(tab.key)}
         >
-          {tab.label}
+          {tab.icon === undefined ? null : <Icon name={tab.icon} className="tabs__icon" />}
+          {tab.short === undefined ? (
+            tab.label
+          ) : (
+            <>
+              <span className="tabs__label">{tab.label}</span>
+              <span className="tabs__short" aria-hidden="true">
+                {tab.short}
+              </span>
+            </>
+          )}
           {/* The space keeps label and count apart in the name ("Fehler 3"); the gap draws it. */}
           {tab.count === undefined ? null : (
             <>

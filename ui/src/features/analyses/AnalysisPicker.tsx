@@ -1,12 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { asSteps } from "../../analysis/steps";
 import type { TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { ComboboxField, ComboboxList } from "../../components/Combobox";
 import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { SegmentedControl, type SegmentedOption } from "../../components/SegmentedControl";
 import { useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
@@ -214,7 +215,6 @@ function PickerPreview({
   onApply: (analysis: Analysis) => void;
 }) {
   const { t } = useI18n();
-  const ids = useId();
   const full = useQuery(analysisQuery(orgId, analysis.id));
   const sources = useQuery(datasourcesQuery(orgId));
   const model = full.data?.model;
@@ -321,39 +321,18 @@ function PickerPreview({
           />
         </PanelHostContext>
       </div>
-      <fieldset className="radio-group analysis-picker__mode">
-        <legend className="field__label">{t("analyses.picker.applyAs")}</legend>
-        <label className="analysis-picker__choice">
-          <input
-            type="radio"
-            name={`${ids}-mode`}
-            checked={mode === "linked"}
-            onChange={() => onMode("linked")}
-            aria-describedby={`${ids}-linked`}
-          />
-          <span className="analysis-row__title">
-            <span>{t("analyses.picker.linked")}</span>
-            <span className="analysis-row__detail" id={`${ids}-linked`}>
-              {t("analyses.picker.linkedHint")}
-            </span>
-          </span>
-        </label>
-        <label className="analysis-picker__choice">
-          <input
-            type="radio"
-            name={`${ids}-mode`}
-            checked={mode === "copy"}
-            onChange={() => onMode("copy")}
-            aria-describedby={`${ids}-copy`}
-          />
-          <span className="analysis-row__title">
-            <span>{t("analyses.picker.copy")}</span>
-            <span className="analysis-row__detail" id={`${ids}-copy`}>
-              {t("analyses.picker.copyHint")}
-            </span>
-          </span>
-        </label>
-      </fieldset>
+      <RadioGroup label={t("analyses.picker.applyAs")} value={mode} onChange={onMode}>
+        <Radio
+          value="linked"
+          label={t("analyses.picker.linked")}
+          description={t("analyses.picker.linkedHint")}
+        />
+        <Radio
+          value="copy"
+          label={t("analyses.picker.copy")}
+          description={t("analyses.picker.copyHint")}
+        />
+      </RadioGroup>
       <div className="analysis-picker__foot">
         <span className="analysis-row__detail">{t("analyses.picker.viewers")}</span>
         <Button variant="primary" onClick={() => full.data !== undefined && onApply(full.data)}>
