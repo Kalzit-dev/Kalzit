@@ -297,6 +297,30 @@ describe("the frame", () => {
     await waitFor(() => expect(last.location().pathname).toBe("/admin/server/cors"));
   });
 
+  it.each([
+    { from: "/account/shortcuts", start: "/account", other: "/admin", ends: /^\/admin\/./ },
+    {
+      from: "/admin/server/cors",
+      start: "/admin",
+      other: "/account",
+      ends: /^\/account\/profile$/,
+    },
+  ])("follows to $other while the section $start opens still loads", async (way) => {
+    const { app, location } = await openAdmin(way.from, { isServerAdmin: true });
+    await screen.findByRole("heading", { level: 1 });
+    // The start page is on its way to a section when the other place is asked for.
+    const stop = app.router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+      if (toLocation.pathname.startsWith(`${way.start}/`)) {
+        stop();
+        queueMicrotask(() => void app.router.navigate({ to: way.other as "/" }));
+      }
+    });
+    act(() => void app.router.navigate({ to: way.start as "/" }));
+    await waitFor(() => expect(location().pathname).toMatch(way.ends));
+    await nextFrames(5);
+    expect(location().pathname).toMatch(way.ends);
+  });
+
   it("gives no title the focus later when a section was not opened after all", async () => {
     const { app, user, location } = await openAdmin("/admin/server/network", {
       isServerAdmin: true,
@@ -408,6 +432,14 @@ describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", 
       expect(place()).toBe(list);
       await waitFor(() => expect(document.activeElement).toBe(entry));
     }
+
+    // A tab of the section is no step of its own: the line still goes back to the list.
+    await user.click(screen.getByRole("link", { name: "Sign-in" }));
+    await user.click(await screen.findByRole("tab", { name: /^Group mapping/ }));
+    await waitFor(() => expect(location().hash).toBe("mappings"));
+    await user.click(screen.getByRole("link", { name: "Back to Server" }));
+    await screen.findByRole("link", { name });
+    expect(place()).toBe(list);
     cleanup();
 
     // Opened by its address there is no list before it: the line leads to one.

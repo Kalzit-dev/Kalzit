@@ -103,6 +103,8 @@ export function PluginsSection() {
       to: "/admin/server/$section",
       params: { section: "plugins" },
       hash: next === "installed" ? "" : next,
+      // Kept: the way back to the phone's list of sections (SettingsLayout.tsx).
+      state: true,
       replace: true,
     });
   }

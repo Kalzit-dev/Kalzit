@@ -108,9 +108,17 @@ function startOf(level: AdminLevel | undefined, access: SettingsAccess): string 
   return undefined;
 }
 
-/** `/admin`, `/admin/org`, `/admin/server` and `/account`: a place or a level, no section. */
+/** The place `/admin`, `/admin/org`, `/admin/server` or `/account` starts; none for a section. */
+function startedPlace(pathname: string): "admin" | "account" | undefined {
+  if (/^\/admin(\/(org|server))?\/?$/.test(pathname)) {
+    return "admin";
+  }
+  return /^\/account\/?$/.test(pathname) ? "account" : undefined;
+}
+
+/** A place or a level of it, no section. */
 function atStart(pathname: string): boolean {
-  return /^\/(admin(\/(org|server))?|account)\/?$/.test(pathname);
+  return startedPlace(pathname) !== undefined;
 }
 
 /** The level of Verwaltung used last, for `/admin` itself. */
@@ -708,8 +716,9 @@ export function AdminStart() {
   const access = useSettingsAccess();
   const { pathname } = useLocation();
   // The address changes before the page does: on a phone the list gives way to this page while the
-  // section it opens still loads. Then someone is on the way already and must not be sent back.
-  if (!access.permissions.loaded || !atStart(pathname)) {
+  // section it opens still loads. Then someone is on the way already, there or to Konto, and must
+  // not be sent back.
+  if (!access.permissions.loaded || startedPlace(pathname) !== "admin") {
     return null;
   }
   const level = levelAt(pathname);
@@ -727,8 +736,8 @@ export function AdminStart() {
 /** `/account`: Profile and language. */
 export function AccountStart() {
   const { pathname } = useLocation();
-  // As in AdminStart: not while a section opened from the phone's list still loads.
-  return atStart(pathname) ? (
+  // As in AdminStart: not while someone is on the way to a section or to Verwaltung.
+  return startedPlace(pathname) === "account" ? (
     <Navigate to="/account/$section" params={{ section: "profile" }} replace />
   ) : null;
 }
