@@ -70,6 +70,16 @@ const isGroup = (node: ReactNode): node is ReactElement<ToolbarGroupProps> =>
 const isItem = (node: ReactNode): node is ReactElement<ToolbarItemProps> =>
   isValidElement(node) && node.type === ToolbarItem;
 
+/** The control that had the focus before the row changed, and where it stood. */
+interface Held {
+  element: Element;
+  /** The item it is part of ("More" is none), and which of the item's controls it is. */
+  item: string | undefined;
+  at: number;
+  /** The step "More" began with. */
+  fold: number | undefined;
+}
+
 const widthOf = (element: Element) => element.getBoundingClientRect().width;
 const spills = (element: Element) => element.scrollWidth > element.clientWidth + 1;
 
@@ -102,8 +112,7 @@ export function Toolbar({
   const barRef = useRef<HTMLDivElement>(null);
   const known = useRef(new Map<number, number>());
   const knownFor = useRef("");
-  // The control that had the focus before the row changed, and the step "More" began with.
-  const held = useRef<{ element: Element; fold: number | undefined } | null>(null);
+  const held = useRef<Held | null>(null);
   const [wanted, setWanted] = useState(0);
 
   const groups = flat(children).map(({ key, node }) => {
@@ -150,7 +159,13 @@ export function Toolbar({
     if (next !== level) {
       const active = document.activeElement;
       if (held.current === null && active !== null && bar.contains(active)) {
-        held.current = { element: active, fold: inMenu[0]?.fold };
+        const item = active.closest<HTMLElement>("[data-item]");
+        held.current = {
+          element: active,
+          item: item?.dataset.item,
+          at: item === null ? 0 : focusables(item).indexOf(active as HTMLElement),
+          fold: inMenu[0]?.fold,
+        };
       }
       setWanted(next);
       return;
@@ -163,7 +178,10 @@ export function Toolbar({
     keepFocus(bar);
   });
 
-  /** The control with the focus folded away, or "More" went: the focus goes where it went. */
+  /**
+   * The control with the focus is gone. Its item is still in the row where only its short form is
+   * another element; else it folded away, or "More" went: the focus goes where it went.
+   */
   function keepFocus(bar: HTMLElement) {
     const gone = held.current;
     held.current = null;
@@ -174,8 +192,12 @@ export function Toolbar({
     ) {
       return;
     }
+    const same = [...bar.querySelectorAll<HTMLElement>("[data-item]")]
+      .filter((item) => item.dataset.item === gone.item)
+      .flatMap(focusables);
     const places = bar.querySelectorAll(`.toolbar-row__more, [data-fold="${gone.fold}"]`);
-    const target = [...places].flatMap(focusables)[0] ?? focusables(bar)[0];
+    const target =
+      same[gone.at] ?? same[0] ?? [...places].flatMap(focusables)[0] ?? focusables(bar)[0];
     target?.focus();
   }
 
@@ -243,6 +265,7 @@ export function Toolbar({
                     ? "toolbar-row__item toolbar-row__item--shrink"
                     : "toolbar-row__item"
                 }
+                data-item={`${group.key}:${item.key}`}
                 data-fold={item.fold}
               >
                 {typeof control === "function"
