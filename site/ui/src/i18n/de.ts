@@ -53,7 +53,8 @@ export const de: SiteText = {
     start: "Erste Schritte",
     note: "Das ist ein internes Kit. Der Code ist offen, ein npm-Paket gibt es noch nicht.",
     stageTitle: "Ein kleiner Bildschirm aus diesen Teilen",
-    stage: "Probiere es aus: suche, filtere, füge eine Datenquelle hinzu. Alles hier ist eine echte Komponente.",
+    stage:
+      "Probiere es aus: suche, filtere, füge eine Datenquelle hinzu. Alles hier ist eine echte Komponente.",
     allTitle: "Alle Komponenten",
     all: "Jede hat ihre eigene Seite mit Live-Beispiel.",
     basicsTitle: "Werte und Regeln",

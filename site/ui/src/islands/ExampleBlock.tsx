@@ -176,12 +176,7 @@ export function ExampleBlock({ name, locale, title, text, codeId }: ExampleBlock
           <label className="s-example-options__label" htmlFor={`${id}-theme`}>
             {text.theme}
           </label>
-          <ThemeSelect
-            id={`${id}-theme`}
-            value={theme}
-            names={text.themes}
-            onChange={choose}
-          />
+          <ThemeSelect id={`${id}-theme`} value={theme} names={text.themes} onChange={choose} />
         </div>
       </div>
     </KitReady>

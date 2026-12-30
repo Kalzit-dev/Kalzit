@@ -198,7 +198,7 @@ export default function HomeScreen({ locale }: ExampleProps) {
                     <Badge tone={TONES[source.state]}>{text.states[source.state]}</Badge>
                   </TableCell>
                   <TableCell actions>
-                    <ToolbarMenu
+                    <div className="s-screen__actions"><ToolbarMenu
                       icon="more"
                       label={`${text.actions}: ${source.name}`}
                       entries={[
@@ -221,7 +221,7 @@ export default function HomeScreen({ locale }: ExampleProps) {
                           onSelect: () => remove(source),
                         },
                       ]}
-                    />
+                    /></div>
                   </TableCell>
                 </TableRow>
               ))}

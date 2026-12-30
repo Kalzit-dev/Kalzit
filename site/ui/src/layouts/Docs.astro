@@ -23,9 +23,9 @@ const text = t(locale);
 ---
 
 {/*
-  A page with the navigation on the left and "On this page" on the right (board UiSite, frames 3,
-  4 and 6). The navigation stands still and scrolls on its own; from 768 to 1279 "On this page" is
-  a jump list under the page's head (the page puts <slot name="jump" /> there).
+  A page with the navigation on the left and "On this page" on the right (board UiSite, frames 3, 4
+  and 6). Both stand still and scroll on their own; below 76rem "On this page" is a closed list
+  under the page's head.
 */}
 <Base locale={locale} page={page} title={title} description={description}>
   <div class="s-page">
@@ -36,11 +36,14 @@ const text = t(locale);
       <slot name="head" />
       {
         toc.length > 0 && (
-          <nav class="s-jump" aria-label={text.nav.onThisPage}>
-            {toc.map((entry) => (
-              <a href={`#${entry.id}`}>{entry.label}</a>
-            ))}
-          </nav>
+          <details class="s-jump">
+            <summary>{text.nav.onThisPage}</summary>
+            <nav aria-label={text.nav.onThisPage}>
+              {toc.map((entry) => (
+                <a href={`#${entry.id}`}>{entry.label}</a>
+              ))}
+            </nav>
+          </details>
         )
       }
       <slot />

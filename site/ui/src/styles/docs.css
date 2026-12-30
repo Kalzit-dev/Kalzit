@@ -24,27 +24,38 @@
     font-size: var(--s-text-sm);
   }
 
-  /* The jump list under the head on medium widths: "On this page" in one line. */
+  /*
+   * "On this page" where the page has no room for its own column: closed, one line under the head,
+   * so the page still starts with the example.
+   */
   .s-jump {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-space-1) var(--s-space-3);
-    margin-block-end: var(--s-space-6);
-    font-size: var(--s-text-sm);
+    margin-block: calc(-1 * var(--s-space-3)) var(--s-space-4);
     color: var(--s-text-muted);
+    font-size: var(--s-text-md);
   }
 
-  /* From 76rem on, “On this page” is its own column (layout.css). */
   @media (min-width: 76rem) {
     .s-jump {
       display: none;
     }
   }
 
+  .s-jump summary {
+    width: fit-content;
+    padding-block: var(--s-space-2);
+    cursor: pointer;
+  }
+
+  .s-jump summary:hover {
+    color: var(--s-text);
+  }
+
   .s-jump a {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    width: fit-content;
     min-height: var(--s-tap);
+    padding-inline-start: var(--s-space-4);
     color: inherit;
   }
 
@@ -56,11 +67,6 @@
   .s-section > :is(p, ul, ol, dl),
   .s-prose > :is(p, ul, ol) {
     max-width: var(--s-measure);
-  }
-
-  .s-section > p + :is(.s-example-host, .s-table-wrap, .s-code, .s-cases-list, .s-palette),
-  .s-section > .s-example-host + .s-code {
-    margin-block-start: var(--s-space-4);
   }
 
   .s-section > h2,
@@ -197,6 +203,7 @@
   }
 
   .s-example-options {
+    font-size: var(--s-text-sm);
     display: flex;
     flex-wrap: wrap;
     align-items: end;
@@ -222,6 +229,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-space-3);
+    font-size: var(--s-text-md);
   }
 
   .s-example-options--narrow .s-example-options__item {
@@ -416,6 +424,8 @@
 
   .s-rule .s-code {
     margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .s-usage {
@@ -436,6 +446,7 @@
   .s-usage__name {
     display: inline-flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: var(--s-space-2);
   }
 
@@ -506,5 +517,12 @@
 
   .s-keyrow h3 {
     margin-block-end: var(--s-space-2);
+  }
+
+  /* Room between a text and the example, table or code that follows it. */
+  .s-section > p + :is(div, pre, ul),
+  .s-section > div + pre,
+  .s-section > p + p {
+    margin-block-start: var(--s-space-4);
   }
 }

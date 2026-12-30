@@ -26,9 +26,7 @@ test("the options of an example set the real component's props, and the code lin
 
   await page.getByRole("radio", { name: "Loading" }).click();
   await expect(frame.getByRole("button", { name: "Delete" })).toHaveAttribute("aria-busy", "true");
-  await expect(code).toHaveText(
-    `${imports}<Button variant="danger" loading>Delete</Button>`,
-  );
+  await expect(code).toHaveText(`${imports}<Button variant="danger" loading>Delete</Button>`);
 
   // “Hover” holds the state: the kit’s :hover rule applies without a mouse (danger: the text).
   await page.getByRole("radio", { name: "Default" }).click();

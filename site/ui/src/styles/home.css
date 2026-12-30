@@ -50,6 +50,7 @@
 
   .s-stage-bar__theme {
     display: inline-flex;
+    font-size: var(--s-text-md);
     align-items: center;
     gap: var(--s-space-2);
   }
@@ -80,6 +81,11 @@
   .s-index__title {
     margin-block-end: var(--s-space-1);
     font-size: var(--s-text-md);
+  }
+
+  .s-index .s-index__title a {
+    min-height: 0;
+    color: var(--s-text);
   }
 
   .s-index a {

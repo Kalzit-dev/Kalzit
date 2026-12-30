@@ -242,6 +242,13 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  @media (width >= 48rem) {
+    .s-screen__actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+
   @media (width >= 56rem) {
     .s-screen {
       grid-template-columns: minmax(0, 1fr) 18rem;

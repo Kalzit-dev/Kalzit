@@ -203,6 +203,11 @@
     white-space: nowrap;
   }
 
+  .s-status th a {
+    display: inline-block;
+    padding-block: var(--s-space-1);
+  }
+
   .s-status__chip {
     display: inline-flex;
     margin-inline-end: var(--s-space-2);

@@ -162,14 +162,12 @@ for (const width of [320, 768, 896, 1216, 2560]) {
       await expect(page.getByRole("button", { name: /^Darstellung: / })).toBeVisible();
       await waitForExamples(page);
       await expectNoSidewaysScroll(page);
-      const boxes = await page
-        .locator(".s-header__inner > *")
-        .evaluateAll((parts) =>
-          parts
-            .map((part) => part.getBoundingClientRect())
-            .filter((box) => box.width > 0)
-            .map((box) => ({ left: box.left, right: box.right })),
-        );
+      const boxes = await page.locator(".s-header__inner > *").evaluateAll((parts) =>
+        parts
+          .map((part) => part.getBoundingClientRect())
+          .filter((box) => box.width > 0)
+          .map((box) => ({ left: box.left, right: box.right })),
+      );
       for (const [at, box] of boxes.entries()) {
         expect(box.right).toBeLessThanOrEqual(width);
         expect(box.left).toBeGreaterThanOrEqual(boxes[at - 1]?.right ?? 0);

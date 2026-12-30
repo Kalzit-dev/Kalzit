@@ -56,13 +56,7 @@ describe("the code of a live example", () => {
   });
 
   it("has a spec for every example the pages name", () => {
-    for (const name of [
-      "button",
-      "button-do",
-      "button-dont",
-      "dialog",
-      "table",
-    ]) {
+    for (const name of ["button", "button-do", "button-dont", "dialog", "table"]) {
       expect(EXAMPLES.has(name), name).toBe(true);
     }
   });

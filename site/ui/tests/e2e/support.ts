@@ -48,7 +48,10 @@ export async function expectAxeClean(page: Page): Promise<void> {
   ).toEqual([]);
 }
 
-/** Waits until every live example in the page has said it is ready. */
+/**
+ * Waits until every live example in the page is ready, then goes back to the top: scrolled, the
+ * header lies over whatever is under it, and axe measures that part as a target cut in half.
+ */
 export async function waitForExamples(page: Page): Promise<void> {
   const frames = page.locator("iframe[data-example]");
   const count = await frames.count();
@@ -57,4 +60,5 @@ export async function waitForExamples(page: Page): Promise<void> {
     await frame.scrollIntoViewIfNeeded();
     await expect(frame.contentFrame().locator(".s-stage")).toBeVisible();
   }
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 }

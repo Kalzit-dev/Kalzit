@@ -66,7 +66,9 @@
     display: none;
   }
 
+  /* After the theme menu, which the kit's own sheet orders on narrow screens. */
   .s-header__narrow {
+    order: 3;
     margin-inline-start: var(--s-space-1);
   }
 

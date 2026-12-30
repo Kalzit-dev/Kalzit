@@ -107,19 +107,6 @@ const blockText = {
       <a class="s-external" href={LINKS.source(sourcePath)}>
         {words.source}<span class="s-sr-only"> {text.nav.external}</span>
       </a>
-      {
-        docs.length > 1 && (
-          <span>
-            {text.nav.onThisPage}:{" "}
-            {docs.map((doc, at) => (
-              <>
-                {at > 0 && " · "}
-                <a href={`#${slugOf(doc.name)}`}>{doc.name}</a>
-              </>
-            ))}
-          </span>
-        )
-      }
     </p>
   </header>
 

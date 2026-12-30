@@ -20,8 +20,8 @@ import {
 import { Toaster } from "../../../../ui/src/components/Toaster";
 import { DEFERRED_AREAS } from "../../../../ui/src/i18n/deferred";
 import { getLanguage, loadAreas, loadLanguage } from "../../../../ui/src/i18n/i18n";
-import { EXAMPLES, exampleName } from "../examples/registry";
 import { casesOf } from "../examples/cases";
+import { EXAMPLES, exampleName } from "../examples/registry";
 import { defaults, type ExampleProps, type ExampleSpec, HOLD } from "../examples/types";
 import type { Locale } from "../i18n/routes";
 
