@@ -314,7 +314,6 @@
     "features | features/reports/reports.css .report-banner > .icon { color } | panels/panels.css .panel-error .icon { color }",
     "features | features/reports/reports.css .report-recipients__add .input { flex } | features/settings/settings075.css .s75-entries__add .input { flex }",
     "features | features/reports/reports.css .report-recipients__add .input { flex } | features/sharing/sharing.css .share-row--field .input { flex }",
-    "features | features/settings/acme.css .acme-status { align-items } | features/settings/settings.css .settings-row { align-items }",
     "features | features/settings/settings075.css .s75-answer .icon { color } | panels/panels.css .panel-error .icon { color }",
     "features | features/settings/settings075.css .s75-answer--ok .icon { color } | panels/panels.css .panel-error .icon { color }",
     "features | features/settings/settings075.css .s75-checks .icon { color } | panels/panels.css .panel-error .icon { color }",

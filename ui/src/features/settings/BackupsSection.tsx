@@ -431,6 +431,11 @@ function TargetForm({
   /** The values the last passed test ran with. */
   const [passed, setPassed] = useState<string | null>(null);
   const signature = JSON.stringify(draft);
+  const stored = toDraft(view.target);
+  const changes = (Object.keys(stored) as (keyof Draft)[]).filter(
+    (field) => draft[field] !== stored[field],
+  ).length;
+  const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const secret = draft.secret === "" ? undefined : draft.secret;
   const fail = (error: unknown) => {
     const field = isApiError(error) ? FIELDS.find((name) => name === error.field) : undefined;
@@ -479,6 +484,7 @@ function TargetForm({
   const tested = passed === signature;
   return (
     <>
+      {leave.dialog}
       <FormCard
         ref={formRef}
         title={t("serverAdmin.backup.edit")}

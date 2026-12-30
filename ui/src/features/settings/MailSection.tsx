@@ -13,6 +13,7 @@ import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { Notice as ToastNotice, useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
@@ -156,6 +157,9 @@ function MailCards({ view }: { view: MailView }) {
   );
   const passwordChanged = draft.password !== "";
   const dirty = view.settings === null ? editing : changed.length > 0 || passwordChanged;
+  // A form that was only opened loses nothing.
+  const changes = view.editable ? changed.length + (passwordChanged ? 1 : 0) : 0;
+  const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const key = JSON.stringify({ ...current, password: draft.password });
   const testedNow = tested !== null && tested.settings === key;
   const locked = !view.editable;
@@ -225,6 +229,7 @@ function MailCards({ view }: { view: MailView }) {
   const lockedBy = locked ? lockNoticeId : undefined;
   return (
     <>
+      {leave.dialog}
       <ToastNotice notice={notice.notice} onDismiss={notice.clear} />
       <PublicUrlNotice view={view} />
       <FormCard

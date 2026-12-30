@@ -96,9 +96,10 @@ describe("ACME certificates", () => {
     };
     await user.click(within(card).getByRole("button", { name: "Test connection" }));
     await waitFor(() => expect(address.getAttribute("aria-invalid")).toBe("true"));
-    expect(
-      within(card).getByText("The certificate authority cannot be reached: connection refused"),
-    ).toBeTruthy();
+    // The refusal is announced: the line under the buttons says nothing about it.
+    expect(within(card).getByRole("alert").textContent).toContain(
+      "The certificate authority cannot be reached: connection refused",
+    );
   });
 
   it("shows the certificate in use, its renewal and the last failure", async () => {

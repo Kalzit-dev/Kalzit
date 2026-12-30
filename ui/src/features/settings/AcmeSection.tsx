@@ -11,6 +11,7 @@ import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
@@ -89,8 +90,11 @@ function fromDraft(draft: Draft): AcmeSettings {
   };
 }
 
-function same(a: Draft, b: Draft): boolean {
-  return JSON.stringify(fromDraft(a)) === JSON.stringify(fromDraft(b));
+/** How many fields differ. */
+function changesOf(a: Draft, b: Draft): number {
+  const [one, other] = [fromDraft(a), fromDraft(b)];
+  return FIELDS.filter((field) => JSON.stringify(one[field]) !== JSON.stringify(other[field]))
+    .length;
 }
 
 interface Problem {
@@ -137,7 +141,9 @@ function AcmeCards({ view }: { view: AcmeView }) {
     setDraft(toDraft(view.settings));
     setProblem(null);
   }
-  const dirty = !same(draft, toDraft(view.settings));
+  const changes = changesOf(draft, toDraft(view.settings));
+  const dirty = changes > 0;
+  const leave = useLeaveGuard(dirty, unsavedText(t, changes));
 
   const save = useMutation({
     mutationFn: () => saveAcme(fromDraft(draft), view.version),
@@ -182,6 +188,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
 
   return (
     <>
+      {leave.dialog}
       <StatusCard view={view} onRenew={() => renew.mutate()} renewing={renew.isPending} />
       <FormCard
         title={t("settings.acme.title")}
@@ -255,6 +262,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
               label={t("settings.acme.directoryUrl.label")}
               hint={t("settings.acme.directoryUrl.description")}
               error={errorFor("directoryUrl")}
+              announceError
             >
               <Input
                 mono
@@ -271,6 +279,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
               label={t("settings.acme.directoryCa.label")}
               hint={t("settings.acme.directoryCa.description")}
               error={errorFor("directoryCa")}
+              announceError
             >
               <Textarea
                 mono
@@ -287,6 +296,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
           label={t("settings.acme.domains.label")}
           hint={t("settings.acme.domains.description")}
           error={errorFor("domains")}
+          announceError
         >
           <Textarea
             mono
@@ -301,6 +311,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
           label={t("settings.acme.email.label")}
           hint={t("settings.acme.email.description")}
           error={errorFor("email")}
+          announceError
         >
           <Input
             type="email"
@@ -327,19 +338,18 @@ function AcmeCards({ view }: { view: AcmeView }) {
         </RadioGroup>
         <Checkbox
           label={t("settings.acme.terms.label")}
-          description={
-            checked?.termsOfService ? (
-              <a href={checked.termsOfService} target="_blank" rel="noreferrer noopener">
-                {t("settings.acme.terms.read")}
-              </a>
-            ) : (
-              t("settings.acme.terms.description")
-            )
-          }
+          description={t("settings.acme.terms.description")}
           error={errorFor("acceptTerms")}
           checked={draft.acceptTerms}
           onChange={(event) => change({ acceptTerms: event.currentTarget.checked })}
         />
+        {checked?.termsOfService ? (
+          <Hint>
+            <a href={checked.termsOfService} target="_blank" rel="noreferrer noopener">
+              {t("settings.acme.terms.read")}
+            </a>
+          </Hint>
+        ) : null}
       </FormCard>
     </>
   );
