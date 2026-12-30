@@ -39,6 +39,7 @@ import { AppearanceSection } from "./AppearanceSection";
 import { resetSetting } from "./api";
 import { findFrameSection, levelAt, mayOpen } from "./frame";
 import { MailSection } from "./MailSection";
+import { getMail, mailKey } from "./mailApi";
 import { usePasswordOffWarning } from "./PasswordOffWarning";
 import { QueryCacheCard } from "./QueryCacheCard";
 import { type Changes, SettingRow } from "./rows";
@@ -277,7 +278,9 @@ function SectionBody({ section }: { section: SectionDef }) {
       return (
         <>
           <MailSection />
-          <ServerSettings section={section} />
+          <AfterMail>
+            <ServerSettings section={section} />
+          </AfterMail>
         </>
       );
     case "accountSecurity":
@@ -439,6 +442,12 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
 function AfterServerSettings({ children }: { children: ReactNode }) {
   const settings = useQuery({ queryKey: adminKeys.serverSettings, queryFn: listServerSettings });
   return awaitsFirstAnswer(settings) ? null : children;
+}
+
+/** The card below the mail server's: it comes once that is there, not to be pushed down. */
+function AfterMail({ children }: { children: ReactNode }) {
+  const mail = useQuery({ queryKey: mailKey, queryFn: getMail });
+  return awaitsFirstAnswer(mail) ? null : children;
 }
 
 function ServerSettings({ section, after }: { section: SectionDef; after?: ReactNode }) {
