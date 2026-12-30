@@ -164,6 +164,8 @@ pub fn parse_value(path: &str, bytes: &[u8]) -> Result<Value, String> {
         budget.max_total_scalar_bytes = MAX_FILE_BYTES;
         budget.max_depth = 64;
         budget.max_documents = 1;
+        // The library's default rose with serde-saphyr 3; keep the bound provisioning had.
+        budget.max_nodes = 250_000;
         let mut options = serde_saphyr::Options::default();
         options.budget = Some(budget);
         serde_saphyr::from_str_with_options::<Value>(text, options)
