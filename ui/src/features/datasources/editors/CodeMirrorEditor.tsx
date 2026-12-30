@@ -170,6 +170,8 @@ export function CodeMirrorEditor({
         })),
       };
     };
+    // Frames in which the editor itself may scroll the page, to keep the caret in view.
+    let follows = 0;
     // Whether the focus left the editor since it last had it (unknown before the first focus).
     let left = false;
     // CodeMirror's styles go into a constructed sheet the server's CSP allows; see withEditorStyles.
@@ -225,6 +227,15 @@ export function CodeMirrorEditor({
                 },
               }),
               EditorView.updateListener.of((update) => {
+                if (update.docChanged || update.selectionSet) {
+                  follows += 1;
+                  // It scrolls in the next frame; the scroll is reported in the one after.
+                  requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                      follows -= 1;
+                    }),
+                  );
+                }
                 if (update.docChanged) {
                   propsRef.current.onChange(update.state.doc.toString());
                 }
@@ -246,7 +257,17 @@ export function CodeMirrorEditor({
         }),
     );
     viewRef.current = view;
+    // Suggestions go when the person scrolls the editor away under them: the list is placed in
+    // the window and would jump after its caret. A scroll of the list or of another box, and the
+    // one that follows typing, leave them.
+    const scrolled = (event: Event) => {
+      if (follows === 0 && event.target instanceof Node && event.target.contains(host)) {
+        closeCompletion(view);
+      }
+    };
+    document.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => {
+      document.removeEventListener("scroll", scrolled, { capture: true });
       view.destroy();
       viewRef.current = null;
     };

@@ -1,6 +1,6 @@
 // Generated from server/src/shapes.rs by `KALZIT_UPDATE_GENERATED=1 cargo test`. Do not edit.
 
-export type ErrorCode = "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "payload_too_large" | "conflict" | "version_conflict" | "rate_limited" | "cross_origin" | "invalid_credentials" | "invalid_code" | "confirmation_required" | "org_second_factor_required" | "org_provider_sign_in_required" | "server_admin_second_factor_required" | "server_admin_confirm_required" | "setup_done" | "invalid_setup_token" | "setup_token_expired" | "datasource_error" | "datasource_target_blocked" | "query_timeout" | "query_rejected" | "ai_unavailable" | "ai_provider_error" | "network_profile_unavailable" | "busy" | "internal";
+export type ErrorCode = "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "payload_too_large" | "conflict" | "version_conflict" | "rate_limited" | "cross_origin" | "invalid_credentials" | "invalid_code" | "confirmation_required" | "org_second_factor_required" | "org_provider_sign_in_required" | "server_admin_second_factor_required" | "server_admin_confirm_required" | "setup_done" | "invalid_setup_token" | "setup_token_expired" | "datasource_error" | "datasource_target_blocked" | "query_timeout" | "query_rejected" | "ai_unavailable" | "ai_provider_error" | "network_profile_unavailable" | "jira_unavailable" | "busy" | "internal";
 
 export type Permission = "dashboards:read" | "dashboards:write" | "dashboards:delete" | "dashboards:share" | "dashboards:public" | "folders:read" | "folders:write" | "folders:permissions" | "datasources:query" | "datasources:read" | "datasources:write" | "datasources:permissions" | "analyses:read" | "analyses:write" | "data:export" | "annotations:write" | "alerts:read" | "alerts:write" | "alerts:contacts" | "reports:read" | "reports:write" | "teams:read" | "teams:write" | "teams:members" | "users:read" | "users:invite" | "users:write" | "roles:read" | "roles:write" | "serviceaccounts:write" | "audit:read" | "plugins:configure" | "settings:read" | "settings:write" | "provisioning:read" | "provisioning:write" | "rights:automate" | "org:write" | "org:delete";
 
@@ -1048,7 +1048,11 @@ export type ReportFormat = "pdf" | "csv";
 
 export type ReportLanguage = "de" | "en";
 
-export type Recipient = { userId?: string, email?: string, };
+export type Recipient = { userId?: string, email?: string, 
+/**
+ * `RecipientView.key`: keeps that outside address in an update. Never stored.
+ */
+key?: string, };
 
 export type ReportTimeRange = { from: string, to: string, };
 
@@ -1076,13 +1080,18 @@ version?: number, };
 
 export type RecipientView = { userId?: string, 
 /**
- * `null` for a member who left the organization (left out of every run).
+ * `null` for a member who left the organization (left out of every run). Without `users:read`
+ * empty for a member and shortened for an outside address (`j…@example.com`).
  */
 email: string | null, name?: string, 
 /**
  * An address outside the organization.
  */
-external: boolean, };
+external: boolean, 
+/**
+ * Set with a shortened address: what an update sends as `Recipient.key` to keep it.
+ */
+key?: string, };
 
 export type Report = { id: string, name: string, description: string, dashboardId: string, dashboardTitle: string, panelIds: Array<string> | null, timeRange: ReportTimeRange | null, variables: Record<string, unknown>, schedule: Schedule, timeZone: string, formats: Array<ReportFormat>, language: ReportLanguage, recipients: Array<RecipientView>, paused: boolean, 
 /**
@@ -1105,7 +1114,7 @@ export type RunTrigger = "schedule" | "manual" | "test";
 
 export type RunStatus = "queued" | "running" | "ok" | "partial" | "failed" | "suspended" | "skipped";
 
-export type RunError = { code: string, message: string, };
+export type RunError = { code: string, message: string, params?: { [key in string]: string }, };
 
 export type ReportRun = { id: string, trigger: RunTrigger, 
 /**
@@ -1167,7 +1176,12 @@ pdf: string, pages: number,
  * The PDF's size in a mail (base64 with line breaks), to compare with
  * `ReportLimits.maxAttachmentBytes`.
  */
-attachmentBytes: number, outcome: ReportOutcome, };
+attachmentBytes: number, 
+/**
+ * Where the same file can be read for a few minutes (`GET /reports/preview/{fileId}`), by the
+ * caller only; null when it is too large to keep.
+ */
+fileId: string | null, outcome: ReportOutcome, };
 
 export type ReportLimits = { maxReportsPerOrg: number, maxRunsPerOrgHour: number, maxRecipients: number, maxAttachmentBytes: number, historyRetentionDays: number, };
 

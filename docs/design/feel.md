@@ -293,6 +293,8 @@ owned by #27, #29, #30).
 
 ## 12. Collisions with the open PRs
 
+Open when this plan was written; all of them are merged since.
+
 | PR | Files it rewrites that this plan touches | What to align in phase 2 |
 |---|---|---|
 | #28 ux/shell | `AppShell.tsx`, `HomePage.tsx`, new `shellUx.css`, `DataSourceForm.tsx` and `DataSourcesPage.tsx` (other hunks) | Start page after the reference (greeting, stat cards, recent and starred as cards); workspace switcher on top of the sidebar; the search button with a `/` keycap (it shows the palette's shortcut today); setup checklist card at the sidebar bottom; use the new radius and layer tokens in `shellUx.css` |

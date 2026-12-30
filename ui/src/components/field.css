@@ -133,6 +133,13 @@
     font-variant-ligatures: none;
   }
 
+  /* A text area as high as its text (where the browser cannot, it keeps its rows and scrolls). */
+  .input--whole {
+    field-sizing: content;
+    resize: none;
+    word-break: break-all;
+  }
+
   /*
    * A native select: as wide as its longest option, but never wider than its container, so a
    * long data source or dashboard name cannot push the page or a dialog past a phone's width. A

@@ -145,6 +145,22 @@ export function styleView(view: GraphView, evaluation: GraphEvaluation): StyledV
 }
 
 /**
+ * Whether any drawn node still has the size the panel's options give it. Once rules size every
+ * node (a step's "size by" on all of them), the legend names only the rule. A group of nodes
+ * takes no rule, so a view of groups alone keeps the options' size.
+ */
+export function optionsSizeApplies(view: GraphView, styled: StyledView | null): boolean {
+  if (styled === null) return true;
+  let single = false;
+  for (const [i, node] of view.nodes.entries()) {
+    if (node.node < 0) continue;
+    if (styled.nodes[i]?.size === undefined) return true;
+    single = true;
+  }
+  return !single;
+}
+
+/**
  * The looks a graph has without any rule: a node a source marks as lying outside its query
  * (`outside: true`, such as a linked issue beyond the JQL) draws with a dashed border, unless a
  * rule set its border. Null when nothing needs a look of its own, so the drawing stays as it was.

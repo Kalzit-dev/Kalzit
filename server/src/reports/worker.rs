@@ -10,6 +10,7 @@
 //! Queued runs ("send now" and the schedule's) are claimed with a lease, up to [`PARALLEL`] at once,
 //! organizations taking turns and one run per organization at a time; a scheduled run still
 //! queued [`GRACE_MS`] after its time is skipped; a run whose server stopped mid-run is found by its lease and counts as a failed attempt.
+//! A run that ends unexpectedly is recorded as failed and leaves the others and the worker running.
 //! Once an hour, runs past `reports.history_retention_days` are deleted.
 
 use std::time::Duration;
@@ -18,6 +19,7 @@ use super::model::RunStatus;
 use super::run::{self, LEASE_MS, Mailer};
 use crate::app::AppState;
 use crate::error::ApiResult;
+use crate::panic_log::caught;
 
 /// How often the worker looks.
 const LOOK_EVERY: Duration = Duration::from_secs(5);
@@ -249,6 +251,23 @@ async fn claim(state: &AppState, now: i64) -> ApiResult<Vec<String>> {
     }
     Ok(claimed)
 }
+
+/// Records a run that ended unexpectedly as failed, unless it stored its end itself. It is not
+/// tried again: the same report would most likely end the same way.
+async fn give_up(state: &AppState, run_id: &str) -> ApiResult<()> {
+    sqlx::query(
+        "UPDATE report_runs SET status = 'failed', finished_at = $1, lease_until = NULL, sent_to = NULL, \
+         error_code = $3, error_message = $4 WHERE id = $2 AND status = 'running'",
+    )
+    .bind(state.clock.now_ms())
+    .bind(run_id)
+    .bind("reports.internal")
+    .bind(run::UNEXPECTED)
+    .execute(&state.db)
+    .await?;
+    Ok(())
+}
+
 /// Deletes finished runs past the retention.
 pub async fn purge(state: &AppState) -> ApiResult<u64> {
     let days = super::limits(state).await?.history_retention_days;
@@ -283,8 +302,14 @@ pub async fn run_due(state: &AppState, mailer: &dyn Mailer) -> ApiResult<usize> 
         }
         made += claimed.len();
         let runs = claimed.iter().map(|id| async move {
-            if let Err(e) = run::execute(state, mailer, id).await {
-                tracing::warn!(run = %id, "a report run could not be stored: {}", e.message);
+            match caught("report run", run::execute(state, mailer, id)).await {
+                Some(Ok(())) => {}
+                Some(Err(e)) => tracing::warn!(run = %id, "a report run could not be stored: {}", e.message),
+                None => {
+                    if let Err(e) = give_up(state, id).await {
+                        tracing::warn!(run = %id, "a report run could not be stored: {}", e.message);
+                    }
+                }
             }
         });
         futures_util::future::join_all(runs).await;
@@ -304,17 +329,17 @@ pub fn spawn(state: AppState) {
                 () = tokio::time::sleep(LOOK_EVERY) => {}
                 () = state.reports.queued.notified() => {}
             }
-            if let Err(e) = run_due(&state, &mailer).await {
+            if let Some(Err(e)) = caught("report worker", run_due(&state, &mailer)).await {
                 tracing::warn!("report worker: {}", e.message);
             }
             let mono = state.clock.monotonic_ms();
             let leads = !state.cluster.coordinated() || state.cluster.is_leader();
             if leads && last_purge.is_none_or(|at| mono - at >= HOUR_MS) {
                 last_purge = Some(mono);
-                match purge(&state).await {
-                    Ok(0) => {}
-                    Ok(n) => tracing::info!("deleted {n} report runs past their retention"),
-                    Err(e) => tracing::warn!("report history retention: {}", e.message),
+                match caught("report history retention", purge(&state)).await {
+                    None | Some(Ok(0)) => {}
+                    Some(Ok(n)) => tracing::info!("deleted {n} report runs past their retention"),
+                    Some(Err(e)) => tracing::warn!("report history retention: {}", e.message),
                 }
             }
         }

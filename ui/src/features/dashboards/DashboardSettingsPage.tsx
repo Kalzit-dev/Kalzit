@@ -457,84 +457,86 @@ export function DashboardSettingsPage({
             />
           </div>
           <TabPanel idBase={ids} value={variablesTab}>
-            {variablesTab === "dependencies" ? (
-              <LazyPiece
-                source={DEPENDENCIES}
-                props={{
-                  model: { ...model, variables, links, annotations },
-                  onRemove: canEdit
-                    ? (name: string) => {
-                        const index = variables.findIndex((v) => v.name === name);
-                        if (index === -1) return;
+            <div className="settings__variables-panel">
+              {variablesTab === "dependencies" ? (
+                <LazyPiece
+                  source={DEPENDENCIES}
+                  props={{
+                    model: { ...model, variables, links, annotations },
+                    onRemove: canEdit
+                      ? (name: string) => {
+                          const index = variables.findIndex((v) => v.name === name);
+                          if (index === -1) return;
+                          setVariables((list) => list.filter((_, i) => i !== index));
+                          setKeys((list) => list.filter((_, i) => i !== index));
+                          setErrors({});
+                          setDirty(true);
+                        }
+                      : undefined,
+                    onCreate: canEdit
+                      ? (name: string) => {
+                          setVariables((list) => [...list, { name, type: "custom", options: [] }]);
+                          setKeys((list) => [...list, crypto.randomUUID()]);
+                          setDirty(true);
+                          setVariablesTab("list");
+                        }
+                      : undefined,
+                  }}
+                />
+              ) : (
+                <>
+                  <FieldHint>{t("dashboards.variables.hint")}</FieldHint>
+                  {variables.map((variable, index) => (
+                    <VariableEditor
+                      key={keys[index]}
+                      editorKey={keys[index] ?? ""}
+                      orgId={orgId}
+                      variable={variable}
+                      timeRange={model.timeRange}
+                      values={allWithoutQuery(initialVariables(variables), variables)}
+                      dashboardId={dashboardId}
+                      error={errors[index]}
+                      filterRoom={
+                        MAX_FILTERS -
+                        variables.reduce(
+                          (sum, v, i) =>
+                            i === index || v.type !== "adhoc"
+                              ? sum
+                              : sum + storedFilters(v.current).length,
+                          0,
+                        )
+                      }
+                      onChange={(patch) => update(index, patch)}
+                      onMoveUp={index === 0 ? undefined : () => moveVariable(index, -1)}
+                      onMoveDown={
+                        index === variables.length - 1 ? undefined : () => moveVariable(index, 1)
+                      }
+                      onDuplicate={() => duplicateVariable(index)}
+                      onRemove={() => {
                         setVariables((list) => list.filter((_, i) => i !== index));
                         setKeys((list) => list.filter((_, i) => i !== index));
                         setErrors({});
                         setDirty(true);
-                      }
-                    : undefined,
-                  onCreate: canEdit
-                    ? (name: string) => {
-                        setVariables((list) => [...list, { name, type: "custom", options: [] }]);
-                        setKeys((list) => [...list, crypto.randomUUID()]);
-                        setDirty(true);
-                        setVariablesTab("list");
-                      }
-                    : undefined,
-                }}
-              />
-            ) : (
-              <>
-                <FieldHint>{t("dashboards.variables.hint")}</FieldHint>
-                {variables.map((variable, index) => (
-                  <VariableEditor
-                    key={keys[index]}
-                    editorKey={keys[index] ?? ""}
-                    orgId={orgId}
-                    variable={variable}
-                    timeRange={model.timeRange}
-                    values={allWithoutQuery(initialVariables(variables), variables)}
-                    dashboardId={dashboardId}
-                    error={errors[index]}
-                    filterRoom={
-                      MAX_FILTERS -
-                      variables.reduce(
-                        (sum, v, i) =>
-                          i === index || v.type !== "adhoc"
-                            ? sum
-                            : sum + storedFilters(v.current).length,
-                        0,
-                      )
-                    }
-                    onChange={(patch) => update(index, patch)}
-                    onMoveUp={index === 0 ? undefined : () => moveVariable(index, -1)}
-                    onMoveDown={
-                      index === variables.length - 1 ? undefined : () => moveVariable(index, 1)
-                    }
-                    onDuplicate={() => duplicateVariable(index)}
-                    onRemove={() => {
-                      setVariables((list) => list.filter((_, i) => i !== index));
-                      setKeys((list) => list.filter((_, i) => i !== index));
-                      setErrors({});
+                      }}
+                    />
+                  ))}
+                  <Button
+                    className="dash-settings__add"
+                    icon="plus"
+                    onClick={() => {
+                      setVariables((list) => [
+                        ...list,
+                        { name: `var${list.length + 1}`, type: "custom", options: [] },
+                      ]);
+                      setKeys((list) => [...list, crypto.randomUUID()]);
                       setDirty(true);
                     }}
-                  />
-                ))}
-                <Button
-                  className="dash-settings__add"
-                  icon="plus"
-                  onClick={() => {
-                    setVariables((list) => [
-                      ...list,
-                      { name: `var${list.length + 1}`, type: "custom", options: [] },
-                    ]);
-                    setKeys((list) => [...list, crypto.randomUUID()]);
-                    setDirty(true);
-                  }}
-                >
-                  {t("dashboards.variables.add")}
-                </Button>
-              </>
-            )}
+                  >
+                    {t("dashboards.variables.add")}
+                  </Button>
+                </>
+              )}
+            </div>
           </TabPanel>
         </div>
       );

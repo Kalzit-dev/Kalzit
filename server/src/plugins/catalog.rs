@@ -207,7 +207,8 @@ async fn save(db: &sqlx::AnyPool, s: &Saved) -> ApiResult<()> {
     let (reason, message, params, at) = match &s.error {
         Some((f, at)) => (
             Some(f.reason.clone()),
-            Some(f.message.clone()),
+            // It may quote the answer of the catalog's server.
+            Some(crate::text::without_nul(&f.message).into_owned()),
             Some(serde_json::to_string(&f.params).unwrap_or_default()),
             Some(*at),
         ),
@@ -1099,7 +1100,7 @@ pub fn spawn_background(state: AppState) {
             // Once for all servers on one database: the leader refreshes, the others read the
             // stored index.
             if crate::cluster::leader_claim(&state, "plugins:catalog", TICK, TICK).await {
-                state.catalog.tick(&state).await;
+                crate::panic_log::caught("plugin catalog", state.catalog.tick(&state)).await;
                 crate::cluster::leader_done(&state, "plugins:catalog").await;
             }
             tokio::select! {

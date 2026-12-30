@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { holdBack } from "../../test/holdBack";
 import { pickOption } from "../../test/select";
 import type { Setting } from "./api";
 import { nextWindow } from "./server/UpdatesPage";
@@ -188,6 +189,61 @@ function updatesRoutes(
 }
 
 describe("updates page", () => {
+  it("says at once why the status is missing, and loads it on another try", async () => {
+    let refused = true;
+    const { user } = await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: () => {
+        updatesRoutes(status());
+        const answered = globalThis.fetch;
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+            refused && String(input).startsWith("/api/admin/updates")
+              ? new Response(JSON.stringify({ error: { code: "forbidden", message: "no" } }), {
+                  status: 403,
+                  headers: { "Content-Type": "application/json" },
+                })
+              : answered(input, init),
+          ),
+        );
+      },
+    });
+    // Well before the half minute the page waits for a server that restarts.
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    refused = false;
+    await user.click(retry);
+    expect(await screen.findByRole("region", { name: "Available release" })).toBeTruthy();
+  });
+
+  it("comes back by itself when it is loaded while the server restarts", async () => {
+    let away = 4;
+    await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: () => {
+        updatesRoutes(status());
+        const answered = globalThis.fetch;
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+            if (away > 0 && String(input).startsWith("/api/admin/updates")) {
+              away -= 1;
+              // Nothing answers, then a proxy says that the server does not.
+              if (away % 2 === 1) throw new TypeError("Failed to fetch");
+              return new Response("Bad Gateway", { status: 502 });
+            }
+            return answered(input, init);
+          }),
+        );
+      },
+    });
+    // Four failures, one second apart: more than any other first read is tried.
+    expect(
+      await screen.findByRole("region", { name: "Available release" }, { timeout: 10_000 }),
+    ).toBeTruthy();
+    expect(away).toBe(0);
+  }, 20_000);
+
   it("shows the installed version, the release with its notes and the checks before it", async () => {
     await openAdmin("/admin/server/updates", {
       isServerAdmin: true,
@@ -438,6 +494,23 @@ describe("updates page", () => {
     expect((channel as HTMLSelectElement).value).toBe("preview");
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(stored).toMatchObject({ value: "stable", source: "default" }));
+  });
+
+  it("shows the strip with its settings, not before them", async () => {
+    let settings = { answer: () => {} };
+    await openAdmin("/admin/server/updates", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        updatesRoutes(status());
+        admin.serverSettings.push(updateSetting("updates.channel", "stable"));
+        settings = holdBack(/\/admin\/settings(\?|$)/);
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Updates" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("combobox", { name: "Channel" })).toBeNull();
+    settings.answer();
+    expect(await screen.findByRole("combobox", { name: "Channel" })).toBeTruthy();
   });
 
   it("shows settings from kalzit.toml turned off, with where they are set", async () => {

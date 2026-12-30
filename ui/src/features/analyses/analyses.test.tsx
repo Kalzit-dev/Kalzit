@@ -244,9 +244,11 @@ describe("the list of saved analyses", () => {
     const view = within(table).getByRole("link", { name: "Open Payments" });
     expect(view.getAttribute("href")).toBe(`/explore/saved/${locked.id}`);
     expect(view.title).toMatch(/You cannot change it, because you may not query “Sales DB”/);
-    expect(within(table).getByRole("link", { name: "Payments" }).getAttribute("href")).toBe(
-      `/explore/saved/${locked.id}`,
-    );
+    // The name says it as well: a narrow list leaves "Open" out.
+    const name = within(table).getByRole("link", { name: "Payments" });
+    expect(name.getAttribute("href")).toBe(`/explore/saved/${locked.id}`);
+    expect(name.title).toBe(view.title);
+    expect(within(table).getByRole("link", { name: "Customers" }).title).toBe("");
     expect(within(table).getByText("no query access for you")).toBeTruthy();
     expect(within(table).getByRole("button", { name: "1 dashboard" })).toBeTruthy();
     expect(screen.getByText("2 analyses in All analyses")).toBeTruthy();

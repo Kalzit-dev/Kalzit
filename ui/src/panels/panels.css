@@ -210,6 +210,14 @@
     font-size: var(--font-size-xs);
   }
 
+  /* One line below the drawing, whatever the panel's width; the whole text is its title. */
+  .panel-note--line {
+    flex: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* "Load more" under a document panel whose source has more documents. */
   .panel-more {
     display: flex;

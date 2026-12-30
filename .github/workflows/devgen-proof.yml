@@ -5,10 +5,20 @@ name: devgen proof
 # the UI typecheck and the affected UI tests, so generated code passes the repository's checks
 # out of the box. Called by ci.yml for pull requests that touch what the scaffolds depend on, and
 # weekly here, so drift on main shows up even without such a pull request.
+#
+# The weekly run also sends bad requests to every API route (server/tests/api_fuzz.rs), many more
+# than the server's tests do and from a random seed; by hand it does with `fuzz`. This log says
+# only how many requests failed. The seed, the requests and the answers are in the artifact
+# `fuzz-report`, encrypted for the maintainers (`.github/fuzz-report.pem`).
 
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      fuzz:
+        description: "Also run the long API fuzzing"
+        type: boolean
+        default: false
   schedule:
     # Mondays, 03:17 UTC.
     - cron: "17 3 * * 1"
@@ -28,14 +38,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
-          components: rustfmt, clippy
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: devgen-proof
-          save-if: ${{ github.event_name != 'merge_group' }}
+          # Reads the debug cache of ci.yml's server job; saves none of its own.
+          shared-key: server
+          save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 26
@@ -49,3 +57,45 @@ jobs:
         working-directory: tools/devgen
       - run: npm run proof -- --in-place
         working-directory: tools/devgen
+
+  fuzz:
+    name: API fuzzing
+    if: github.event_name == 'schedule' || inputs.fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # As above.
+          shared-key: server
+          save-if: false
+      - run: cargo test --locked -p kalzit --test api_fuzz --no-run
+      - name: Send the requests
+        env:
+          KALZIT_FUZZ_REQUESTS: "80000"
+          KALZIT_FUZZ_SHOW: "1"
+          RUST_BACKTRACE: "1"
+        run: |
+          report="$RUNNER_TEMP/fuzz-report.txt"
+          seed=$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')
+          status=0
+          # Ends before the job does, so what it found until then is still kept.
+          KALZIT_FUZZ_SEED="$seed" timeout 75m cargo test --locked -p kalzit --test api_fuzz -- --nocapture \
+            > "$report" 2>&1 || status=$?
+          grep -aoE '[0-9]+ requests, [0-9]+ of them with a fault' "$report" || echo "The run did not reach its end."
+          if [ "$status" != 0 ]; then
+            openssl cms -encrypt -binary -aes-256-cbc -outform DER -in "$report" \
+              -out "$RUNNER_TEMP/fuzz-report.cms" .github/fuzz-report.pem
+          fi
+          exit "$status"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-report
+          path: ${{ runner.temp }}/fuzz-report.cms
+          if-no-files-found: warn
+          retention-days: 30

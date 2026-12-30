@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { preloadPanels, renderApp } from "../../test/renderApp";
 import { optionLabels, pickOption, waitForOption } from "../../test/select";
@@ -355,7 +355,9 @@ describe("dashboard view", () => {
   });
 
   it("offers custom options stored as value and label, and opens with the first", async () => {
-    const server = setup("viewer");
+    const server = setup("viewer", [
+      sqlPanel("p-orders", "Orders", "SELECT * FROM orders WHERE region = $region"),
+    ]);
     const stored = storedSales(server);
     latest(stored).model = {
       ...latest(stored).model,
@@ -981,8 +983,10 @@ describe("editing a dashboard", () => {
     ).toBe("background");
   });
 
-  it("adds a variable whose value reaches every panel query", async () => {
-    const server = setup();
+  it("adds a variable whose value reaches every panel query that uses it", async () => {
+    const server = setup("editor", [
+      sqlPanel("p-orders", "Orders", "SELECT * FROM orders WHERE region = $region"),
+    ]);
     const { user } = renderApp("/dashboards/d-sales");
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     const dialog = await openSettings(user, "Variables");
@@ -1412,11 +1416,13 @@ describe("performance budget", () => {
   });
 });
 
-describe("Edit query in a graph panel's empty state", () => {
-  // The path panel's code is a chunk of its own: loaded before, so the wait below is for the
-  // panel's answer, not for a cold module transform.
-  beforeAll(() => preloadPanels("path"));
+// The path panel's code is a chunk of its own: loaded before, so the wait below is for the
+// panel's answer, not for a cold module transform.
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await preloadPanels("path");
 
+describe("Edit query in a graph panel's empty state", () => {
   // A path panel on a graph without paths: the state says so, with Edit query for editors.
   const paths = (): PanelModel => ({
     ...sqlPanel("p-paths", "Paths", ""),

@@ -365,10 +365,11 @@ describe("administration section list", () => {
       "/admin/org/ai",
       "/admin/org/graph",
       "/admin/org/audit",
+      "/admin/org/usage",
     ]);
   });
 
-  it("finds usage under Server for a server admin, for every organization, not twice", async () => {
+  it("finds usage under Server for every organization, and the organization's own in its list", async () => {
     await openAdmin("/admin/server/users", {
       permissions: ["audit:read"],
       isServerAdmin: true,
@@ -377,8 +378,10 @@ describe("administration section list", () => {
     expect(server).toContain("/admin/server/usage");
     expect(server).not.toContain("/admin/org/usage");
     cleanup();
+    // The organization's usage page has its entry in the organization's list (final UI run
+    // FR-64), so the page a server admin opens there is marked; each list has it once.
     await openAdmin("/admin/org/audit", { permissions: ["audit:read"], isServerAdmin: true });
-    expect(await listed()).toEqual(["/admin/org/audit"]);
+    expect(await listed()).toEqual(["/admin/org/audit", "/admin/org/usage"]);
   });
 
   it("lists usage in the organization for an organization admin", async () => {

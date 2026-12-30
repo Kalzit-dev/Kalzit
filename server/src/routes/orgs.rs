@@ -150,8 +150,9 @@ async fn delete_org(
 }
 
 async fn quotas(State(state): State<AppState>, Extension(ctx): Extension<OrgCtx>) -> ApiResult<Json<Quotas>> {
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut conn = state.db.acquire().await?;
-    Ok(Json(Quotas { quotas: crate::orgs::quotas(&state, &mut conn, &ctx.org_id).await? }))
+    Ok(Json(Quotas { quotas: crate::orgs::quotas(&defaults, &mut conn, &ctx.org_id).await? }))
 }
 
 /// Lowers the organization's own quotas (`max` from 1, `null`: not lowered). Never above what the
@@ -170,10 +171,11 @@ async fn set_quotas(
         }
         changes.push((quota, change.max));
     }
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     crate::authz::lock_org(&mut tx, &ctx.org_id).await?;
     for (quota, max) in &changes {
-        if let (Some(max), Some(ceiling)) = (max, crate::orgs::ceiling(&state, &mut tx, &ctx.org_id, *quota).await?)
+        if let (Some(max), Some(ceiling)) = (max, crate::orgs::ceiling(&defaults, &mut tx, &ctx.org_id, *quota).await?)
             && *max > ceiling
         {
             return Err(ApiError::validation("an organization can only lower its quotas")
@@ -189,7 +191,7 @@ async fn set_quotas(
         "quotas": changes.iter().map(|(q, max)| json!({ "kind": q.key(), "max": max })).collect::<Vec<_>>(),
     });
     audit(&mut tx, &actor, Some(&ctx.org_id), "org.quotas_lowered", ("org", &ctx.org_id), summary).await?;
-    let quotas = crate::orgs::quotas(&state, &mut tx, &ctx.org_id).await?;
+    let quotas = crate::orgs::quotas(&defaults, &mut tx, &ctx.org_id).await?;
     crate::db::commit(tx).await?;
     Ok(Json(Quotas { quotas }))
 }

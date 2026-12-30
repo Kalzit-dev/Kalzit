@@ -264,7 +264,8 @@ message (that goes to the server log); a rule's `lastError` has the same form:
 
 Codes: `alerting.query_failed`, `alerting.timeout`, `alerting.source_not_enabled`,
 `alerting.invalid_rule`, `alerting.wrong_shape` (`expected`, `got`), `alerting.not_a_number`
-(`field`, `found`: `text`, `bool`, `array`, `object` or a database type), `alerting.nan` (`field`),
+(`field`, `found`: `text`, `bool`, `array`, `object` or a database type), `alerting.unread` (`field`: its value is binary or of a type Kalzit does not read),
+`alerting.nan` (`field`),
 `alerting.too_many_series` (`limit`), `alerting.duplicate_series` (`labels`),
 `alerting.truncated` (`limit`, `reason`: the source cut the result; only a count whose condition
 is already decided at the count that arrived passes), `alerting.no_paths` (counting paths, but

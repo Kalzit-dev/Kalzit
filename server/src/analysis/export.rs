@@ -23,12 +23,12 @@ use std::path::Path;
 use rust_xlsxwriter::{Format, Workbook};
 use serde_json::Value;
 
-use super::expr::{self, iso_time, number_text};
+use super::expr::{self, iso_date, iso_time, number_text};
 use super::steps::{Control, int_of};
 use crate::datasources::detail::Detail;
 use crate::shapes::{
     DocumentSet, ExportFormat, ExportLanguage, FieldSchema, FieldType, Frame, FrameMeta, GraphSet, Notice, OrderedJson,
-    Shape, TraceSet, Truncated,
+    Shape, TraceSet, Truncated, Unread, json_cell_text,
 };
 
 /// A whole encoded file in chunks (see `encode`).
@@ -335,7 +335,9 @@ pub fn encode_content_to(
     match (content, format) {
         (Content::Frame(frame), ExportFormat::Csv) => csv_to(frame, language, control, max, deadline, out),
         (Content::Frame(frame), ExportFormat::Json) => json_to(frame, control, max, deadline, out),
-        (Content::Frame(frame), ExportFormat::Xlsx) => xlsx_to(frame, name, control, caps, spool, deadline, out),
+        (Content::Frame(frame), ExportFormat::Xlsx) => {
+            xlsx_to(frame, name, language, control, caps, spool, deadline, out)
+        }
         (Content::Documents(set), ExportFormat::Json) => documents_json_to(set, control, max, deadline, out),
         (Content::Documents(set), ExportFormat::Ndjson) => ndjson_to(set, control, max, deadline, out),
         (Content::Graph(graph), _) if fits(Shape::Graph, format) => {
@@ -880,11 +882,6 @@ pub(crate) fn defuse(text: &str) -> String {
     if risky { format!("'{text}") } else { text.to_string() }
 }
 
-/// `2026-01-01` for the ms of a day's midnight UTC.
-fn iso_date(ms: i64) -> String {
-    iso_time(ms)[..10].to_string()
-}
-
 /// Digits with an optional sign and decimal point, as databases write decimals.
 fn is_plain_decimal(s: &str) -> bool {
     expr::parse_number(s).is_some() && s.bytes().all(|b| b.is_ascii_digit() || b == b'-' || b == b'.')
@@ -907,6 +904,9 @@ fn time_ms(n: &serde_json::Number) -> Option<i64> {
 
 fn csv_cell(value: &Value, field_type: FieldType, language: ExportLanguage) -> String {
     let decimal = |s: String| if language == ExportLanguage::De { s.replace('.', ",") } else { s };
+    if let Some(unread) = Unread::of(value) {
+        return unread.text(language == ExportLanguage::De);
+    }
     match (field_type, value) {
         (_, Value::Null) => String::new(),
         (FieldType::Time, Value::Number(n)) => time_ms(n).map(iso_time).unwrap_or_default(),
@@ -920,7 +920,7 @@ fn csv_cell(value: &Value, field_type: FieldType, language: ExportLanguage) -> S
             Some(_) if s.bytes().all(|b| b.is_ascii_digit() || b == b'-') => s.clone(),
             _ => defuse(s),
         },
-        (FieldType::Json, v) => v.to_string(),
+        (FieldType::Json, v) => json_cell_text(v),
         (_, Value::String(s)) => defuse(s),
         (_, Value::Bool(b)) => b.to_string(),
         (_, v) => v.to_string(),
@@ -1003,7 +1003,7 @@ fn truncate(text: &str) -> &str {
 /// Days since 1899-12-30, Excel's date numbers; Excel shows dates from 1900-03-01 on.
 fn excel_date(ms: i64) -> Option<f64> {
     const FIRST: i64 = -2_203_891_200_000; // 1900-03-01T00:00:00Z
-    (ms >= FIRST).then(|| ms as f64 / 86_400_000.0 + 25_569.0)
+    (ms >= FIRST).then_some(ms as f64 / 86_400_000.0 + 25_569.0)
 }
 
 fn xlsx_error(e: rust_xlsxwriter::XlsxError) -> Detail {
@@ -1025,9 +1025,11 @@ pub fn xlsx(frame: &Frame, name: &str) -> Result<Vec<u8>, Detail> {
 /// file in `spool`, and the workbook is saved to a second one that is then sent in chunks. Memory
 /// stays flat however large the sheet is; the sheet's rows and columns and the file size limit
 /// still apply (the saved file is checked before the first byte is sent).
+#[allow(clippy::too_many_arguments)]
 fn xlsx_to(
     frame: &Frame,
     name: &str,
+    language: ExportLanguage,
     control: &Control,
     caps: Caps,
     spool: &Path,
@@ -1053,7 +1055,7 @@ fn xlsx_to(
         let mut book = Workbook::new();
         book.set_tempdir(spool).map_err(xlsx_error)?;
         let sheet = book.add_worksheet_with_constant_memory().map_err(xlsx_error)?;
-        fill_sheet(sheet, frame, name, control)?;
+        fill_sheet(sheet, frame, name, language, control)?;
         control.check()?;
         book.save(&target).map_err(xlsx_error)?;
     }
@@ -1081,6 +1083,7 @@ fn fill_sheet(
     sheet: &mut rust_xlsxwriter::Worksheet,
     frame: &Frame,
     name: &str,
+    language: ExportLanguage,
     control: &Control,
 ) -> Result<(), Detail> {
     sheet.set_name(sheet_name(name)).map_err(xlsx_error)?;
@@ -1104,6 +1107,10 @@ fn fill_sheet(
         for (c, field) in frame.fields().iter().enumerate() {
             let col = c as u16;
             let value = &field.values[r];
+            if let Some(unread) = Unread::of(value) {
+                sheet.write_string(row, col, unread.text(language == ExportLanguage::De)).map_err(xlsx_error)?;
+                continue;
+            }
             let result = match (field.field_type, value) {
                 (_, Value::Null) => continue,
                 (FieldType::Time, Value::Number(n)) => match time_ms(n) {
@@ -1137,7 +1144,7 @@ fn fill_sheet(
                 },
                 (_, Value::Bool(b)) => sheet.write_boolean(row, col, *b),
                 (_, Value::String(s)) => sheet.write_string(row, col, truncate(s)),
-                (_, other) => sheet.write_string(row, col, truncate(&other.to_string())),
+                (_, other) => sheet.write_string(row, col, truncate(&json_cell_text(other))),
             };
             result.map_err(xlsx_error)?;
         }
@@ -1171,7 +1178,7 @@ pub fn file_name(base: &str, extension: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shapes::{Field, QueryResult};
+    use crate::shapes::{Field, QueryResult, binary_cell, unread_cell};
     use serde_json::json;
     use std::io::Read;
 
@@ -1309,6 +1316,24 @@ mod tests {
         let mut book = String::new();
         zip.by_name("xl/workbook.xml").unwrap().read_to_string(&mut book).unwrap();
         assert!(book.contains(r#"name="Umsatz AB""#), "{book}");
+    }
+
+    #[test]
+    fn files_tell_a_value_that_was_not_read_from_a_missing_one() {
+        let cells = vec![binary_cell(12), Value::Null, unread_cell("GEOMETRY")];
+        let frame = Frame::new(vec![field("bild", FieldType::String, cells)]).unwrap();
+        for (language, binary, not_read) in [
+            (ExportLanguage::De, "(binär, 12 B)", "(nicht gelesen: GEOMETRY)"),
+            (ExportLanguage::En, "(binary, 12 B)", "(not read: GEOMETRY)"),
+        ] {
+            let file = |format| encode(&frame, "x", format, language, &Control::unbounded()).unwrap().bytes();
+            let csv = String::from_utf8(file(ExportFormat::Csv)).unwrap();
+            // The English text holds the comma that separates English cells.
+            let binary_csv = if language == ExportLanguage::En { format!("\"{binary}\"") } else { binary.to_string() };
+            assert_eq!(csv, format!("\u{FEFF}bild\r\n{binary_csv}\r\n\r\n{not_read}\r\n"));
+            let (_, strings) = sheet_xml(&file(ExportFormat::Xlsx));
+            assert!(strings.contains(binary) && strings.contains(not_read), "{strings}");
+        }
     }
 
     #[test]

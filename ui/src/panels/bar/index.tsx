@@ -3,6 +3,7 @@ import { isRecord } from "../../api/client";
 import type { Field, Frame } from "../../api/generated/shapes";
 import { useI18n } from "../../i18n/i18n";
 import type { DateLocale } from "../../lib/regionalFormat";
+import { isUnread } from "../../lib/unread";
 import { fitAxisLabels, MAX_AXIS_SHARE } from "../axis";
 import { categoryLabels, clampLabel, LABEL_LINE, TURNED_OFFSET } from "../categoryAxis";
 import { FreeColorGroup } from "../fieldConfig/FreeColor";
@@ -247,7 +248,7 @@ export function barData(
   const places = new Map<string, number[]>();
   let truncated = false;
   const fields: { frame: Frame; field: Field; slots: number[] }[] = [];
-  for (const frame of sources) {
+  for (const [index, frame] of sources.entries()) {
     const label: Field | undefined =
       frame.fields.find((f) => f.type === "string") ??
       frame.fields.find((f) => f.type === "time" || f.type === "date");
@@ -261,7 +262,9 @@ export function barData(
           : formatValue(label.type, label.values[row], dateLocale, timeZone);
       const nth = seen.get(name) ?? 0;
       seen.set(name, nth + 1);
-      const at = places.get(name) ?? [];
+      // A value that was not read is not taken for the one another result has.
+      const place = isUnread(label?.values[row]) ? `${index}\n${name}` : name;
+      const at = places.get(place) ?? [];
       let slot = at[nth];
       if (slot === undefined) {
         if (categories.length >= MAX_BARS) {
@@ -272,7 +275,7 @@ export function barData(
         slot = categories.length;
         categories.push(name);
         origins.push({ frame, row });
-        places.set(name, [...at, slot]);
+        places.set(place, [...at, slot]);
       }
       slots.push(slot);
     }

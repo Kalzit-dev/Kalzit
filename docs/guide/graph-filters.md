@@ -73,8 +73,8 @@ struck through and rests. It stays saved and applies again when the property com
 
 **Shift+F** opens the bar and puts the focus on **+ Filter**. Tab moves through the chips; **Delete**
 removes the focused chip; **Escape** closes a card and returns to its chip. The arrow keys move
-through the property list. Every change is announced, for example "Filter Product · price 25 to
-200. 11 of 15 nodes match.". The histogram has a table next to it (**Show as table**), and each
+through the property list. Every change is announced, for example "Filter Product · price 25
+to 200. 11 of 15 nodes match.". The histogram has a table next to it (**Show as table**), and each
 handle names its value.
 
 ## Limits

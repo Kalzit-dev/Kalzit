@@ -112,7 +112,8 @@ data source list and of the AI settings replace the run's local addresses and pa
 `*.basalt.example` names (the model server shows as `ollama.basalt.example:11434`, the gateway
 as `llm-gateway.basalt.example:4000`), and times of runs, rules, reports and chats are shifted to
 the gallery's fixed moment (20 Oct 2026, 14:00 UTC), including the moments a rule's message
-preview spells out. The share dialog builds its links from the browser's own address, so the
+preview spells out; a report's next run is the time its schedule has next after that moment. The
+share dialog builds its links from the browser's own address, so the
 sharing scene opens the app as `http://kalzit.basalt.example` and passes every request on to the
 run's server. The server itself is not changed.
 

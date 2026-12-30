@@ -13,10 +13,14 @@
 //!   database backup and the previous binary back before anything opens the database, marks the
 //!   plan `rolledBack` and starts the previous binary, which records the return.
 //!
+//! While a plan exists, the guard takes the database lock before it reads or changes the plan and
+//! hands it to the server: a second `kalzit serve` must not take the trial of a running server for
+//! a crash.
+//!
 //! The return runs in a fresh process because only then is it sure that no connection still
 //! writes to the database being replaced.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -24,6 +28,7 @@ use super::install::{self, HistoryEntry, Layout, Outcome, Plan, PlanState};
 use super::{Actor, Handover};
 use crate::app::AppState;
 use crate::config::Config;
+use crate::db::InstanceLock;
 use crate::locks::MutexExt;
 
 /// The longest and shortest trial, whatever the plan says.
@@ -57,18 +62,67 @@ pub struct Trial {
     state: Arc<Mutex<TrialState>>,
 }
 
-pub fn guard(config: &Config) -> Boot {
+/// The decision, and the database lock when there is a plan: the server goes on with it
+/// (`server::run`), and it must be gone before another binary starts. Fails, with the plan and the
+/// database as they were, when another server holds the lock.
+pub fn guard(config: &Config) -> anyhow::Result<(Boot, Option<InstanceLock>)> {
     let layout = Layout::new(&config.paths.data_dir);
-    let boot = guard_with(&layout, &super::current_version().to_string(), crate::db::latest_migration(), now_ms());
+    let version = super::current_version().to_string();
+    let (boot, lock) = locked(&layout, || guard_with(&layout, &version, crate::db::latest_migration(), now_ms()))?;
     if let Boot::Run(Some(trial)) = &boot {
         trial.spawn_watchdog();
     }
-    boot
+    Ok((boot, lock))
+}
+
+/// Runs `decide` while this process holds the lock on the database of the plan. `decide` reads the
+/// plan again: the one read here may be from before the lock.
+fn locked(layout: &Layout, decide: impl FnOnce() -> Boot) -> anyhow::Result<(Boot, Option<InstanceLock>)> {
+    let lock = match install::read_plan_checked(layout) {
+        Ok(None) => return Ok((Boot::Run(None), None)),
+        Ok(Some(plan)) => {
+            // The folder of a relative path such as `kalzit.db` has no name: the one Kalzit runs in.
+            let folder = plan.database.as_deref().and_then(Path::parent).filter(|d| !d.as_os_str().is_empty());
+            if let Some(folder) = folder
+                && !folder.is_dir()
+            {
+                anyhow::bail!(
+                    "an update from {} to {} is not finished, and the folder of its database is not there: {}. Bring \
+                     it back (a drive that is not mounted?); if the database moved for good, move {} to another \
+                     folder and start again",
+                    plan.from,
+                    plan.to,
+                    folder.display(),
+                    layout.plan_file().display()
+                );
+            }
+            // Any URL that is not SQLite's stands for PostgreSQL, whose lock is in the data directory.
+            let url = plan.database.as_deref().map_or_else(|| "postgres:".to_string(), crate::config::sqlite_url);
+            InstanceLock::acquire(&url, layout.data_dir())?
+        }
+        // An unreadable plan leads to no return and names no database.
+        Err(_) => None,
+    };
+    Ok((decide(), lock))
 }
 
 fn now_ms() -> i64 {
     use crate::clock::Clock;
     crate::clock::SystemClock.now_ms()
+}
+
+/// Refuses a command that must not run while the next start may put the database backup of an
+/// update back.
+pub fn refuse_unfinished(data_dir: &Path) -> anyhow::Result<()> {
+    const MOVE: &str = "If Kalzit does not start, move updates/plan.json to another folder instead";
+    let plan = install::read_plan_checked(&Layout::new(data_dir))
+        .map_err(|e| anyhow::anyhow!("{e}; start Kalzit, which sets it aside, then stop it and try again. {MOVE}"))?;
+    match plan {
+        Some(plan) if plan.state != PlanState::RolledBack => {
+            anyhow::bail!("a switch is still in progress (updates/plan.json); start Kalzit to finish it first. {MOVE}")
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The start of `kalzit serve` failed on the configuration. If this is the first start of a new
@@ -77,9 +131,14 @@ fn now_ms() -> i64 {
 /// `Config::data_dir_hint`, since the configuration itself did not load.
 pub fn after_config_error(data_dir: &std::path::Path, error: &str) -> Option<PathBuf> {
     let layout = Layout::new(data_dir);
-    match guard_after_config_error(&layout, &super::current_version().to_string(), error, now_ms()) {
-        Boot::Relaunch(exe) => Some(exe),
-        Boot::Run(_) => None,
+    let version = super::current_version().to_string();
+    match locked(&layout, || guard_after_config_error(&layout, &version, error, now_ms())) {
+        Ok((Boot::Relaunch(exe), _)) => Some(exe),
+        Ok((Boot::Run(_), _)) => None,
+        Err(e) => {
+            tracing::error!("the update in progress stays as it is: {e:#}");
+            None
+        }
     }
 }
 
@@ -364,7 +423,6 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::Path;
 
     use super::*;
     use crate::updates::install::{PlanKind, Switch, place_binary, prepare_update};
@@ -449,6 +507,68 @@ mod tests {
         // The previous version starts normally and keeps the plan for its record.
         assert!(matches!(guard_with(&s.layout, "1.0.0", 9, 4), Boot::Run(None)));
         assert!(install::read_plan(&s.layout).is_some());
+    }
+
+    /// A second start by hand while the first server runs its trial.
+    #[test]
+    fn a_start_next_to_a_running_trial_changes_nothing() {
+        for sqlite in [true, false] {
+            let s = installed_with(sqlite);
+            let data_dir = s.layout.data_dir();
+            let url = match sqlite {
+                true => crate::config::sqlite_url(&s.database),
+                false => "postgres://localhost/kalzit".into(),
+            };
+            let start = || locked(&s.layout, || guard_with(&s.layout, "1.1.0", 9, 2));
+            let (boot, lock) = start().unwrap();
+            assert!(matches!(boot, Boot::Run(Some(_))));
+            assert!(lock.as_ref().unwrap().is_for(&url, data_dir), "the server goes on with this lock");
+
+            for state in [PlanState::Swapped, PlanState::Trial, PlanState::RollbackRequested] {
+                let mut plan = install::read_plan(&s.layout).unwrap();
+                plan.state = state;
+                install::write_plan(&s.layout, &plan).unwrap();
+                let refused = start().unwrap_err().to_string();
+                assert!(refused.contains("another Kalzit server is already running"), "{refused}");
+                let config_error = || guard_after_config_error(&s.layout, "1.1.0", "unknown key x.y", 2);
+                locked(&s.layout, config_error).unwrap_err();
+                assert_eq!(install::read_plan(&s.layout), Some(plan));
+                assert_eq!((content(&s.exe), content(&s.database)), ("binary 1.1.0".into(), "data 1.1.0".into()));
+            }
+
+            // The server is gone: now the start returns.
+            drop(lock);
+            assert!(matches!(start().unwrap().0, Boot::Relaunch(_)));
+            assert_eq!(content(&s.exe), "binary 1.0.0");
+        }
+    }
+
+    #[test]
+    fn a_plan_whose_database_folder_is_gone_names_the_folder() {
+        let s = installed();
+        let mut plan = install::read_plan(&s.layout).unwrap();
+        let gone = s.layout.data_dir().join("not mounted");
+        plan.database = Some(gone.join("kalzit.db"));
+        install::write_plan(&s.layout, &plan).unwrap();
+        let error = locked(&s.layout, || panic!("nothing is decided")).unwrap_err().to_string();
+        for part in [gone.display().to_string(), s.layout.plan_file().display().to_string()] {
+            assert!(error.contains(&part), "{part} is not in: {error}");
+        }
+        assert!(!error.contains(".lock"), "{error}");
+        assert_eq!(install::read_plan(&s.layout), Some(plan));
+    }
+
+    #[test]
+    fn a_command_waits_for_the_end_of_an_update() {
+        let s = installed();
+        let mut plan = install::read_plan(&s.layout).unwrap();
+        for state in [PlanState::Swapped, PlanState::Trial, PlanState::RollbackRequested, PlanState::RolledBack] {
+            plan.state = state;
+            install::write_plan(&s.layout, &plan).unwrap();
+            assert_eq!(refuse_unfinished(s.layout.data_dir()).is_ok(), state == PlanState::RolledBack, "{state:?}");
+        }
+        install::remove_plan(&s.layout);
+        refuse_unfinished(s.layout.data_dir()).unwrap();
     }
 
     #[test]

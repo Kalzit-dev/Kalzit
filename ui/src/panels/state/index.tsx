@@ -16,6 +16,8 @@ import { StateTimelinePreview, StatusHistoryPreview } from "../picker/previews";
 import { Readout, type ReadoutItem } from "../readout";
 import { CheckboxField, EmptyPanel, emptyReason } from "../shared";
 import { timeTicks } from "../timeseries/series";
+import { TimeTickText } from "../timeseries/TimeTickText";
+import { hasDates, timeLabeler } from "../timeseries/timeLabels";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
 import { columns, mergeNarrow, type StateData, segments, stateData } from "./stateData";
@@ -40,33 +42,27 @@ function parseOptions(stored: unknown): StateOptions {
 
 /** Status history shows at most this many columns. */
 export const MAX_COLUMNS = 200;
-const DAY = 86_400_000;
 
 const percent = (value: number) => `${(Math.min(Math.max(value, 0), 1) * 100).toFixed(3)}%`;
 
 function TimeAxis({ from, to }: { from: number; to: number }) {
   const { dateLocale, timeZone } = useI18n();
   const { ticks, step } = timeTicks(from, to, 5, timeZone);
-  const format = dateTimeFormat(
-    dateLocale,
-    step >= DAY
-      ? { day: "2-digit", month: "2-digit", ...zoneOption(timeZone) }
-      : { hour: "2-digit", minute: "2-digit", ...zoneOption(timeZone) },
-  );
+  const labels = timeLabeler(dateLocale, timeZone)(ticks, step, from, to);
+  const dated = hasDates(labels);
   return (
-    <div className="state__axis">
+    <div className={dated ? "state__axis state__axis--dated" : "state__axis"}>
       <span />
       <svg className="state__axis-svg" aria-hidden="true">
-        {ticks.map((tick) => (
-          <text
+        {ticks.map((tick, i) => (
+          <TimeTickText
             key={tick}
-            className="ts__label"
             x={percent((tick - from) / (to - from || 1))}
             y="50%"
-            textAnchor="middle"
-          >
-            {format.format(tick)}
-          </text>
+            // The two lines stand around the middle.
+            shift={dated ? -0.75 : 0}
+            label={labels[i] ?? { text: "" }}
+          />
         ))}
       </svg>
     </div>
