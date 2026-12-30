@@ -377,25 +377,6 @@
     width: 100%;
     min-height: var(--size-target-min);
     padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-  }
-
-  button.pattern-list__row {
-    cursor: pointer;
-  }
-
-  button.pattern-list__row:hover {
-    background: var(--bg-hover);
-  }
-
-  .pattern-list__row[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
   }
 
   .pattern-list__kind {
@@ -546,70 +527,43 @@
     font-size: var(--font-size-sm);
   }
 
-  .pattern-plan__step {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1);
-    min-height: var(--size-target-min);
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
   /* One step in per level of the tree, from the row's depth (deeper ones stay at the eighth). */
   .pattern-plan__step[data-depth="1"] {
-    padding-inline-start: var(--space-4);
+    --row-button-indent: var(--space-4);
   }
 
   .pattern-plan__step[data-depth="2"] {
-    padding-inline-start: calc(var(--space-4) * 2);
+    --row-button-indent: calc(var(--space-4) * 2);
   }
 
   .pattern-plan__step[data-depth="3"] {
-    padding-inline-start: calc(var(--space-4) * 3);
+    --row-button-indent: calc(var(--space-4) * 3);
   }
 
   .pattern-plan__step[data-depth="4"] {
-    padding-inline-start: calc(var(--space-4) * 4);
+    --row-button-indent: calc(var(--space-4) * 4);
   }
 
   .pattern-plan__step[data-depth="5"] {
-    padding-inline-start: calc(var(--space-4) * 5);
+    --row-button-indent: calc(var(--space-4) * 5);
   }
 
   .pattern-plan__step[data-depth="6"] {
-    padding-inline-start: calc(var(--space-4) * 6);
+    --row-button-indent: calc(var(--space-4) * 6);
   }
 
   .pattern-plan__step[data-depth="7"] {
-    padding-inline-start: calc(var(--space-4) * 7);
+    --row-button-indent: calc(var(--space-4) * 7);
   }
 
   .pattern-plan__step[data-depth="8"] {
-    padding-inline-start: calc(var(--space-4) * 8);
-  }
-
-  .pattern-plan__step:hover {
-    background: var(--bg-hover);
-  }
-
-  .pattern-plan__step[aria-pressed="true"] {
-    background: var(--bg-active);
-  }
-
-  .pattern-plan__step[aria-pressed="true"] .pattern-plan__title {
-    font-weight: var(--font-weight-semibold);
+    --row-button-indent: calc(var(--space-4) * 8);
   }
 
   .pattern-plan__operator {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
   }
 
   .pattern-plan__tree td {

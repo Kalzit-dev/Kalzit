@@ -29,44 +29,6 @@
     border-block-end: var(--border-width) solid var(--border);
   }
 
-  .dash-row__toggle {
-    display: inline-flex;
-    flex: 1 1 var(--size-field);
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-semibold);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  /* Hovered, or its context menu is open: the quiet tint, so it is clear what the menu is for. */
-  .dash-row__toggle:hover,
-  .dash-row--menu .dash-row__toggle {
-    background: var(--bg-hover);
-  }
-
-  .dash-row__chevron {
-    color: var(--text-muted);
-  }
-
-  .dash-row__title {
-    min-width: 0;
-  }
-
-  .dash-row__count {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
-  }
-
   .dash-row__actions {
     display: flex;
     flex-wrap: wrap;

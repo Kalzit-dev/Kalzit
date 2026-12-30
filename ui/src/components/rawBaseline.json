@@ -11,24 +11,12 @@
   "auth/SetupCode.tsx": {
     "button": 1
   },
-  "auth/SetupDone.tsx": {
-    "button": 1
-  },
-  "auth/SetupPage.tsx": {
-    "input": 1
-  },
   "features/admin/components/AuditExport.tsx": {
     "input": 2
-  },
-  "features/admin/org/ServiceAccountsPage.tsx": {
-    "button": 1
   },
   "features/admin/server/UpdatesPage.tsx": {
     "button": 2,
     "input": 2
-  },
-  "features/admin/sso/KindDialog.tsx": {
-    "button": 1
   },
   "features/admin/sso/LdapDialog.tsx": {
     "button": 1
@@ -54,27 +42,14 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/alerting/PanelAlerts.tsx": {
-    "button": 1
-  },
   "features/analyses/AnalysisPicker.tsx": {
     "input": 2
   },
-  "features/analyses/PanelSources.tsx": {
-    "input": 2
-  },
   "features/dashboards/AddPopover.tsx": {
-    "button": 3,
     "role=dialog": 1
   },
   "features/dashboards/Calendar.tsx": {
     "button": 3
-  },
-  "features/dashboards/DashboardGrid.tsx": {
-    "button": 1
-  },
-  "features/dashboards/DashboardPage.tsx": {
-    "button": 1
   },
   "features/dashboards/DashboardsPage.tsx": {
     "button": 4
@@ -82,17 +57,13 @@
   "features/dashboards/FolderTree.tsx": {
     "button": 1
   },
-  "features/dashboards/PanelCard.tsx": {
-    "button": 1
-  },
   "features/dashboards/PanelEditor.tsx": {
     "button": 2
   },
   "features/dashboards/PanelInspector.tsx": {
-    "button": 8
+    "button": 6
   },
   "features/dashboards/PanelProblem.tsx": {
-    "button": 1,
     "role=dialog": 1
   },
   "features/dashboards/QueryOptions.tsx": {
@@ -135,19 +106,10 @@
   "features/explore/ExplorePage.tsx": {
     "button": 1
   },
-  "features/explore/HistoryPanel.tsx": {
-    "button": 1
-  },
   "features/graphPatterns/ElementPanel.tsx": {
     "input": 4
   },
   "features/graphPatterns/GraphSchemaView.tsx": {
-    "button": 1
-  },
-  "features/graphPatterns/PatternBuilder.tsx": {
-    "button": 1
-  },
-  "features/graphPatterns/PlanView.tsx": {
     "button": 1
   },
   "features/plugins/CatalogTab.tsx": {
@@ -162,15 +124,11 @@
     "input": 3
   },
   "features/provisioning/ManagedBadge.tsx": {
-    "button": 1,
     "role=dialog": 1
   },
   "features/reports/ReportEditorPage.tsx": {
     "button": 1,
     "input": 6
-  },
-  "features/security/SecondFactorStep.tsx": {
-    "button": 1
   },
   "features/settings/AppearanceSection.tsx": {
     "input": 1
@@ -190,33 +148,18 @@
     "button": 1,
     "role=dialog": 1
   },
-  "features/sharing/SharedBoard.tsx": {
-    "button": 1
-  },
   "handbook/HandbookPage.tsx": {
     "button": 1
   },
   "logs/LogsView.tsx": {
-    "button": 2
-  },
-  "logs/LogsVolume.tsx": {
     "button": 1
   },
   "panels/AnnotationMarks.tsx": {
     "button": 1
   },
-  "panels/document/index.tsx": {
-    "button": 1
-  },
-  "panels/fieldConfig/Legend.tsx": {
-    "button": 1
-  },
   "panels/fieldConfig/LegendValuesField.tsx": {
     "button": 2,
     "role=listbox": 1
-  },
-  "panels/graph/canvas/EdgeSheet.tsx": {
-    "button": 2
   },
   "panels/graph/canvas/QuickActions.tsx": {
     "button": 1
@@ -229,23 +172,13 @@
   },
   "panels/graph/filters/FilterBar.tsx": {
     "button": 1,
-    "input": 2,
     "role=dialog": 1
-  },
-  "panels/graph/GraphPanelParts.tsx": {
-    "input": 1
-  },
-  "panels/graph/GraphTable.tsx": {
-    "button": 2
   },
   "panels/graph/GraphToolbar.tsx": {
     "button": 2
   },
   "panels/graph/layouts/LayoutMenu.tsx": {
     "role=menu": 1
-  },
-  "panels/graph/Legend.tsx": {
-    "button": 1
   },
   "panels/graph/NodeSheet.tsx": {
     "button": 3
@@ -255,10 +188,7 @@
   },
   "panels/graph/style/StyleEditor.tsx": {
     "button": 4,
-    "input": 2
-  },
-  "panels/graph/style/StyleLegend.tsx": {
-    "button": 1
+    "input": 1
   },
   "panels/graph/timebar/TimeBar.tsx": {
     "button": 3
@@ -272,17 +202,8 @@
   "panels/picker/PanelPicker.tsx": {
     "input": 1
   },
-  "panels/table/index.tsx": {
-    "button": 2
-  },
-  "panels/trace/TraceList.tsx": {
-    "button": 2
-  },
   "panels/trace/Waterfall.tsx": {
     "button": 2,
-    "input": 1
-  },
-  "preferences/ThemeChoice.tsx": {
     "input": 1
   },
   "shell/CommandPalette.tsx": {
@@ -297,7 +218,7 @@
     "button": 1
   },
   "shell/PinnedSection.tsx": {
-    "button": 3
+    "button": 1
   },
   "shell/SetupChecklist.tsx": {
     "button": 1

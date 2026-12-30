@@ -19,6 +19,7 @@ import { type ExportChoice, ExportDialog, exportResults } from "../../analysis/E
 import { runPanelSteps, useAnalysisCalendar } from "../../analysis/panel";
 import { asSteps, isProjection, type StepsRun, stepFrames } from "../../analysis/steps";
 import type { DocumentSet, GraphSet, TimeRange } from "../../api/generated/shapes";
+import { BadgeButton } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { ContextMenu, menuInGroups, useContextMenu } from "../../components/ContextMenu";
 import { Dialog } from "../../components/Dialog";
@@ -2012,9 +2013,9 @@ function PanelDescription({
   const [open, setOpen] = useState(false);
   return (
     <span className="panel-card__about-anchor" data-open={open ? "" : undefined}>
-      <button
-        type="button"
-        className="panel-card__about"
+      <BadgeButton
+        tone="quiet"
+        target="text"
         aria-label={t("dashboards.panel.aboutFor", { title })}
         aria-describedby={id}
         aria-expanded={open}
@@ -2028,7 +2029,7 @@ function PanelDescription({
         }}
       >
         <Icon name="info" />
-      </button>
+      </BadgeButton>
       <span className="panel-card__about-text" id={id} role="tooltip">
         {description.split("\n").flatMap((line, index) => [
           // biome-ignore lint/suspicious/noArrayIndexKey: the lines of one text, in order

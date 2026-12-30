@@ -55,7 +55,10 @@ export function controlId(
 }
 
 /** Joins the field's description with one the control brings itself. */
-function describedBy(field: FieldControlProps | null, own: string | undefined): string | undefined {
+export function describedBy(
+  field: FieldControlProps | null,
+  own: string | undefined,
+): string | undefined {
   const joined = [field?.["aria-describedby"], own].filter(Boolean).join(" ");
   return joined === "" ? undefined : joined;
 }

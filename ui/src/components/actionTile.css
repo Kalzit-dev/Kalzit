@@ -1,0 +1,43 @@
+/* An action as a tile: icon over name (ActionTile.tsx). */
+@layer kit.parts {
+  .action-tile {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    min-block-size: var(--size-target-min);
+    padding: var(--space-3) var(--space-1);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .action-tile:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  .action-tile:disabled {
+    background: transparent;
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  .action-tile__label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .action-tile:disabled {
+      color: GrayText;
+    }
+  }
+}

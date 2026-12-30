@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Provisioned, ResourceKind } from "../../api/generated/shapes";
+import { BadgeButton } from "../../components/Badge";
 import { Button, buttonClass } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
@@ -125,17 +126,17 @@ export function ManagedBadge({
     : t(managedLabel(record));
   return (
     <span className="managed">
-      <button
+      <BadgeButton
         ref={buttonRef}
-        type="button"
-        className={compact ? "managed__badge managed__badge--compact" : "managed__badge"}
+        tone="outlined"
+        target={compact ? "text" : "control"}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <Icon name={unlocked ? "edit" : "file"} />
         <span>{label}</span>
-      </button>
+      </BadgeButton>
       {open ? (
         <div
           ref={popoverRef}

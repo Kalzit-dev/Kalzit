@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import type { Me } from "../../api/auth";
 import { isApiError } from "../../api/client";
 import {
@@ -10,10 +10,12 @@ import {
 } from "../../auth/AccessLayout";
 import { PasswordField } from "../../auth/PasswordField";
 import { Button } from "../../components/Button";
+import { ChoiceCard } from "../../components/ChoiceCard";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
+import { RadioGroup } from "../../components/Radio";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
 import { errorText } from "../admin/errors";
@@ -292,8 +294,6 @@ export function SecondFactorSetup({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ me: Me; codes: string[] } | null>(null);
   const [saved, setSaved] = useState(false);
-  const radios = useRef<(HTMLButtonElement | null)[]>([]);
-  const groupId = useId();
 
   const lead =
     prompt.requiredBy?.kind === "org"
@@ -380,14 +380,6 @@ export function SecondFactorSetup({
     await finish({ method: "passkey", credential });
   }
 
-  function move(index: number) {
-    const next = choices[(index + choices.length) % choices.length];
-    if (next !== undefined) {
-      setMethod(next);
-      radios.current[choices.indexOf(next)]?.focus();
-    }
-  }
-
   return (
     <>
       <AccessAbove>
@@ -413,58 +405,28 @@ export function SecondFactorSetup({
         </AccessAlert>
         {step === 1 ? (
           <>
-            <div className="factor-tiles" role="radiogroup" aria-labelledby={groupId}>
-              <span id={groupId} className="access__subhead">
-                {t("security.setup.choose")}
-              </span>
-              {choices.map((choice, index) => (
-                // biome-ignore lint/a11y/useSemanticElements: radio buttons as buttons, as in the settings
-                <button
-                  key={choice}
-                  ref={(element) => {
-                    radios.current[index] = element;
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={method === choice}
-                  tabIndex={method === choice ? 0 : -1}
-                  className="factor-tile"
-                  onClick={() => setMethod(choice)}
-                  onKeyDown={(event) => {
-                    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-                      event.preventDefault();
-                      move(index + 1);
-                    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-                      event.preventDefault();
-                      move(index - 1);
-                    }
-                  }}
-                >
-                  <Icon name={choice === "passkey" ? "passkey" : "phone"} />
-                  <span className="factor-tile__text">
-                    <span>
-                      {choice === "passkey" ? t("security.setup.passkey") : t("security.setup.app")}
-                      {choice === "passkey" ? (
-                        <span className="factor-tile__hint">
-                          {" "}
-                          · {t("security.setup.recommended")}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="factor-tile__hint">
-                      {choice === "passkey"
-                        ? t("security.setup.passkeyHint")
-                        : t("security.setup.appHint")}
-                    </span>
-                  </span>
-                  {method === choice ? (
-                    <span className="factor-tile__check">
-                      <Icon name="check" />
-                    </span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
+            <RadioGroup label={t("security.setup.choose")} value={method} onChange={setMethod}>
+              {choices.map((choice) =>
+                choice === "passkey" ? (
+                  <ChoiceCard
+                    key={choice}
+                    value={choice}
+                    label={t("security.setup.passkey")}
+                    note={t("security.setup.recommended")}
+                    description={t("security.setup.passkeyHint")}
+                    mark={<Icon name="passkey" />}
+                  />
+                ) : (
+                  <ChoiceCard
+                    key={choice}
+                    value={choice}
+                    label={t("security.setup.app")}
+                    description={t("security.setup.appHint")}
+                    mark={<Icon name="phone" />}
+                  />
+                ),
+              )}
+            </RadioGroup>
             <Hint>{t("security.setup.later")}</Hint>
             <div className="access__foot access__foot--steps">
               <Button onClick={onSignOut}>{t("security.signIn.signOut")}</Button>

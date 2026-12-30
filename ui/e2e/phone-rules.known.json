@@ -57,13 +57,6 @@
   },
   {
     "page": "dashboard",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.alert-badge.target-pad",
-    "reason": "seed 2026-12-18 (M-19); 73 px x 25 px (\"Alert: 1 rule firing\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "dashboard",
     "width": 390,
     "rule": "tap-target",
     "element": "button.ann__handle",
@@ -124,13 +117,6 @@
     "rule": "tap-target",
     "element": "button.graph__segment",
     "reason": "seed 2026-12-18 (M-19); 62 px x 24 px (\"Graph\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "graph canvas",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "button.graph-legend__item",
-    "reason": "seed 2026-12-18 (M-20); 81 px x 18 px (\"Person2\"), under 24 x 24 px (light)"
   },
   {
     "page": "help: getting started",
@@ -234,7 +220,7 @@
     "page": "saved analysis",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.vt__sort",
+    "element": "button.sort-button.sort-button--fill",
     "reason": "seed 2026-12-18 (M-19); 147 px x 32 px (\"region\"), under 44 x 44 px (light)"
   },
   {
@@ -262,7 +248,7 @@
     "page": "trace dashboard",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.trace-list__sort.target-pad",
+    "element": "button.sort-button.target-pad",
     "reason": "seed 2026-12-18 (M-19); 77 px x 26 px (\"Duration\"), under 44 x 44 px (light)"
   },
   {
@@ -290,7 +276,7 @@
     "page": "trace search",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.trace-list__id.target-pad",
+    "element": "button.value-button.value-button--mono",
     "reason": "seed 2026-12-18 (M-19); 70 px x 28 px (\"Open trace 4bf92f35\"), under 44 x 44 px (light)"
   },
   {

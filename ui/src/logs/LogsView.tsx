@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { DocumentSet, Frame } from "../api/generated/shapes";
+import { BadgeButton } from "../components/Badge";
 import { Button } from "../components/Button";
 import { Field, FieldError, FieldHint } from "../components/Field";
 import { IconButton } from "../components/IconButton";
@@ -576,9 +577,7 @@ function LineList({
               <span className="logs__text" role="gridcell" tabIndex={-1}>
                 <LineText line={line} prettify={prefs.prettify} />
                 {count > 1 ? (
-                  <button
-                    type="button"
-                    className="logs__count"
+                  <BadgeButton
                     aria-expanded={expanded.has(line.id)}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -590,7 +589,7 @@ function LineList({
                   >
                     ×{count}
                     <span className="visually-hidden">{t("logs.dedup.same", { count })}</span>
-                  </button>
+                  </BadgeButton>
                 ) : null}
               </span>
               {isOpen ? (

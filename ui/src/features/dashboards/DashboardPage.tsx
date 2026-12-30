@@ -22,6 +22,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { isApiError } from "../../api/client";
+import { AddPlace } from "../../components/AddPlace";
 import { Breadcrumbs, type Crumb, folderTrail } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
@@ -1807,7 +1808,7 @@ function DashboardView({
           : document.querySelector<HTMLElement>(
               `[data-panel-id="${CSS.escape(nextId)}"] .panel-menu__button`,
             );
-      (next ?? document.querySelector<HTMLElement>(".dash-canvas__add"))?.focus();
+      (next ?? document.querySelector<HTMLElement>("[data-canvas-add]"))?.focus();
     });
   }
 
@@ -2881,14 +2882,13 @@ function DashboardView({
                     {draft === null ? null : (
                       // At the end of the canvas: the toolbar's Add popover, or a new panel
                       // where the toolbar has no Add button (a phone).
-                      <button
-                        type="button"
-                        className="dash-canvas__add"
+                      <AddPlace
+                        size="area"
+                        data-canvas-add=""
                         onClick={() => (wideCanvas ? setAddRequest((n) => n + 1) : addPanel())}
                       >
-                        <Icon name="plus" />
                         {wideCanvas ? t("dashboards.addPanelOrRow") : t("dashboards.addPanel")}
-                      </button>
+                      </AddPlace>
                     )}
                   </div>
                 )}

@@ -631,40 +631,8 @@
     border-bottom: var(--border-width) solid var(--border);
     background: var(--bg-surface);
     text-align: start;
-  }
-
-  .vt__sort {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    width: 100%;
-    height: var(--vt-row-height);
-    padding: 0 var(--space-2);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-medium);
-    text-align: inherit;
-    cursor: pointer;
-  }
-
-  .vt__sort:hover {
-    background: var(--bg-hover);
-  }
-
-  .vt__sort:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  .vt__sort-mark {
-    display: inline-flex;
-    color: var(--text-muted);
-  }
-
-  /* Unsorted, the mark is empty; its gap alone pushed end-aligned headings off their numbers. */
-  .vt__sort-mark:empty {
-    display: none;
+    /* The sort button fills the head cell at the height of the measured rows (SortButton). */
+    --sort-button-height: var(--vt-row-height);
   }
 
   .vt__row {
@@ -693,11 +661,6 @@
   .vt__cell--int64 {
     font-variant-numeric: tabular-nums;
     text-align: end;
-  }
-
-  .vt__cell--number .vt__sort,
-  .vt__cell--int64 .vt__sort {
-    justify-content: flex-end;
   }
 
   .vt__spacer td {

@@ -42,6 +42,10 @@ export const GROUPS = [
   "inputs",
   "combobox",
   "tag-inputs",
+  "values",
+  "legends",
+  "choice-cards",
+  "rows",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 

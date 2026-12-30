@@ -2,12 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AddPlace } from "../components/AddPlace";
 import { Button } from "../components/Button";
 import { Field, Input } from "../components/Field";
 import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusReturn";
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
+import { RowButton } from "../components/RowButton";
 import { useEllipsisTitle } from "../components/useEllipsisTitle";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { useI18n } from "../i18n/i18n";
@@ -135,10 +137,9 @@ export function PinnedSection({ orgId }: { orgId: string }) {
       {items.length >= MAX_PINS ? (
         <p className="shell__pins-full">{t("shell.pins.full", { count: MAX_PINS })}</p>
       ) : (
-        <button type="button" className="shell__pin-add" onClick={() => setPicking(true)}>
-          <Icon name="plus" />
-          <span>{t("shell.pins.add")}</span>
-        </button>
+        <AddPlace className="shell__pin-add" onClick={() => setPicking(true)}>
+          {t("shell.pins.add")}
+        </AddPlace>
       )}
       {picking ? (
         <PinPicker
@@ -365,9 +366,8 @@ function PinPicker({
         <ul className="pin-picker" aria-label={t("shell.pins.results")}>
           {hits.map((hit) => (
             <li key={hit.id}>
-              <button
-                type="button"
-                className="pin-picker__item"
+              <RowButton
+                layout="stack"
                 disabled={pin.isPending}
                 onClick={() => pin.mutate(hit.id)}
               >
@@ -379,7 +379,7 @@ function PinPicker({
                     {hit.path.join(" / ")}
                   </span>
                 )}
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

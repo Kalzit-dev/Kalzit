@@ -301,5 +301,15 @@
   "kitGallery.addAFilter": "Add a filter",
   "kitGallery.changeTheFilter": "Change the filter",
   "kitGallery.filterValue": "Value of the filter",
-  "kitGallery.remove": "Remove"
+  "kitGallery.remove": "Remove",
+  "kitGallery.valuesAndSorting": "Values and sorting",
+  "kitGallery.legendsAndSliders": "Legends, sliders and numbers",
+  "kitGallery.hideOrShow": "Hide or show",
+  "kitGallery.pointInTime": "As of",
+  "kitGallery.less": "One less",
+  "kitGallery.oneMore": "One more",
+  "kitGallery.choicesAsCards": "Choices as cards and tiles",
+  "kitGallery.recommended": "recommended",
+  "kitGallery.rowsAsButtons": "Rows and badges as buttons",
+  "kitGallery.firing": "Firing"
 }

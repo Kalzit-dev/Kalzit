@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { BadgeButton } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { tokenPx } from "../../components/menuPlacement";
@@ -231,10 +232,11 @@ export function PanelProblemMarker({
 
   return (
     <span className="panel-problem__anchor" data-no-image="">
-      <button
+      <BadgeButton
         ref={buttonRef}
-        type="button"
-        className="panel-problem__marker"
+        tone="warning"
+        target="text"
+        bare
         aria-label={t("dashboards.panelError.marker", { title })}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -268,7 +270,7 @@ export function PanelProblemMarker({
             {label}
           </span>
         )}
-      </button>
+      </BadgeButton>
       {open
         ? createPortal(
             <div

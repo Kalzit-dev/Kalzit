@@ -1,6 +1,6 @@
 {
   "auth/RegisterPage.tsx": 6,
-  "auth/SetupPage.tsx": 2,
+  "auth/SetupPage.tsx": 1,
   "components/QueryPreview.tsx": 2,
   "components/ToolbarMenu.tsx": 1,
   "features/admin/access/AccessDialog.tsx": 1,
@@ -10,7 +10,6 @@
   "features/admin/org/ServiceAccountsPage.tsx": 1,
   "features/admin/server/OrgsPage.tsx": 3,
   "features/admin/server/UpdatesPage.tsx": 8,
-  "features/admin/sso/KindDialog.tsx": 1,
   "features/admin/sso/LdapDialog.tsx": 5,
   "features/admin/sso/LocalTab.tsx": 3,
   "features/admin/sso/MappingsTab.tsx": 5,

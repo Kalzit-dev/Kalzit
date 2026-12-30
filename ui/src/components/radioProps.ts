@@ -1,3 +1,5 @@
+import { createContext, use } from "react";
+
 /** A group of radio buttons: one name, one chosen value. */
 export interface RadioChoice<Value extends string> {
   /** The inputs' shared name: what makes them one tab stop and lets the arrow keys choose. */
@@ -20,4 +22,16 @@ export function radioProps<Value extends string>(group: RadioChoice<Value>, valu
     checked: group.value === value,
     onChange: () => group.onChange(value),
   } as const;
+}
+
+/** What a `RadioGroup` hands to the choices in it, whatever they look like. */
+export const RadioContext = createContext<RadioChoice<string> | null>(null);
+
+/** The radio button for one value of the `RadioGroup` around it. */
+export function useRadio(value: string) {
+  const group = use(RadioContext);
+  if (group === null) {
+    throw new Error("A Radio, ChoiceCard or PictureTile stands inside a RadioGroup");
+  }
+  return radioProps(group, value);
 }

@@ -761,50 +761,6 @@
     }
   }
 
-  /* The badge in a panel's header: the state as a word in a tinted pill, or a quiet bell. */
-  .alert-badge {
-    display: inline-flex;
-    flex: none;
-    gap: var(--space-1);
-    align-items: center;
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--bg-hover);
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-2xs);
-    line-height: var(--line-height);
-    cursor: pointer;
-  }
-
-  .alert-badge[data-state="firing"] {
-    background: var(--danger-bg);
-    color: var(--danger-text);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .alert-badge[data-state="pending"],
-  .alert-badge[data-state="error"] {
-    background: var(--warning-bg);
-    color: var(--warning-text);
-  }
-
-  .alert-badge--quiet {
-    padding: 0 var(--space-1);
-    background: transparent;
-    color: var(--text-muted);
-  }
-
-  .alert-badge:hover {
-    background: var(--bg-active);
-  }
-
-  .alert-badge:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .alert-badge-list {
     display: flex;
     flex-direction: column;

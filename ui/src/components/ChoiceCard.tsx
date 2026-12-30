@@ -1,0 +1,119 @@
+import { type ReactNode, useId } from "react";
+import { Icon } from "./Icon";
+import { useRadio } from "./radioProps";
+import "./choiceCard.css";
+
+interface ChoiceProps {
+  /** The value the group takes when this one is chosen. */
+  value: string;
+  /** The choice in words: its accessible name. */
+  label: ReactNode;
+  disabled?: boolean;
+}
+
+export interface ChoiceCardProps extends ChoiceProps {
+  /** A quiet word after the name that belongs to it: "recommended". */
+  note?: ReactNode;
+  /** What choosing it means, read as its description. */
+  description?: ReactNode;
+  /**
+   * An icon or short mark in front, instead of the round radio button; the chosen card then has a
+   * check at its end. Decoration: the name says the same.
+   */
+  mark?: ReactNode;
+  /** Double click: chosen and confirmed at once, as the dialog's main button would. */
+  onConfirm?: (() => void) | undefined;
+}
+
+/**
+ * One choice of a `RadioGroup` as a card: for two to four ways to go on that need a sentence each.
+ * The whole card is the pointer target. Plain choices in a form are `Radio`s.
+ */
+export function ChoiceCard({
+  value,
+  label,
+  note,
+  description,
+  mark,
+  disabled = false,
+  onConfirm,
+}: ChoiceCardProps) {
+  const radio = useRadio(value);
+  const id = useId();
+  const marked = mark !== undefined;
+  return (
+    // The double click is a shortcut for the mouse; the dialog's button does the same.
+    <label className="choice-card" onDoubleClick={disabled ? undefined : onConfirm}>
+      <input
+        {...radio}
+        className={marked ? "choice-card__input choice-card__input--over" : "choice-card__input"}
+        disabled={disabled}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={description === undefined ? undefined : `${id}-description`}
+      />
+      {marked ? (
+        <span className="choice-card__mark" aria-hidden="true">
+          {mark}
+        </span>
+      ) : null}
+      <span className="choice-card__text">
+        <span className="choice-card__label" id={`${id}-label`}>
+          {label}
+          {note === undefined ? null : (
+            <>
+              {" "}
+              <span className="choice-card__note">· {note}</span>
+            </>
+          )}
+        </span>
+        {description === undefined ? null : (
+          <span className="choice-card__description" id={`${id}-description`}>
+            {description}
+          </span>
+        )}
+      </span>
+      {marked ? <Icon name="check" className="choice-card__check" /> : null}
+    </label>
+  );
+}
+
+export interface PictureTileProps extends ChoiceProps {
+  /** A second line under the name, read as its description. */
+  hint?: ReactNode;
+  /** What it looks like, drawn by the place that knows it. Decoration: the name says it. */
+  picture: ReactNode;
+}
+
+/**
+ * One choice of a `RadioGroup` that is judged by its look (a theme): the picture, the name under
+ * it, a check on the chosen one. The group's `columns` lays the tiles out.
+ */
+export function PictureTile({ value, label, hint, picture, disabled = false }: PictureTileProps) {
+  const radio = useRadio(value);
+  const id = useId();
+  return (
+    <label className="choice-card choice-card--picture">
+      <input
+        {...radio}
+        className="choice-card__input choice-card__input--over"
+        disabled={disabled}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+      />
+      <span className="choice-card__picture" aria-hidden="true">
+        {picture}
+      </span>
+      <span className="choice-card__line">
+        <span className="choice-card__label" id={`${id}-label`}>
+          {label}
+        </span>
+        <Icon name="check" className="choice-card__check" />
+      </span>
+      {hint === undefined ? null : (
+        <span className="choice-card__description" id={`${id}-hint`}>
+          {hint}
+        </span>
+      )}
+    </label>
+  );
+}
