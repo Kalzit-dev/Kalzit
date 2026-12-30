@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
+import { SplitButton } from "./SplitButton";
 import { Toolbar, ToolbarDivider, ToolbarGroup, ToolbarItem } from "./Toolbar";
 import { nextLevel } from "./toolbarSteps";
 
@@ -155,6 +156,46 @@ describe("Toolbar", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "More" }));
     resize(500);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open" }));
+  });
+
+  it("keeps the focus on a control whose short form is another element", () => {
+    const entries = [{ key: "saveAs", label: "Save as", onSelect: vi.fn() }];
+    render(
+      <Toolbar moreLabel="More">
+        <ToolbarGroup>
+          <ToolbarItem fold={1} menuEntry={{ key: "open", label: "Open", onSelect: onOpen }}>
+            <IconButton icon="folder" label="Open" onClick={onOpen} />
+          </ToolbarItem>
+          <ToolbarItem shortFrom={2}>
+            {(short) =>
+              short ? (
+                <SplitButton
+                  icon="save"
+                  aria-label="Save"
+                  data-short=""
+                  menuLabel="More ways to save"
+                  entries={entries}
+                />
+              ) : (
+                <SplitButton menuLabel="More ways to save" entries={entries}>
+                  Save
+                </SplitButton>
+              )
+            }
+          </ToolbarItem>
+        </ToolbarGroup>
+      </Toolbar>,
+    );
+    const before = screen.getByRole("button", { name: "Save" });
+    before.focus();
+    resize(100);
+    const short = screen.getByRole("button", { name: "Save" });
+    expect(names()).toEqual(["More", "Save", "More ways to save"]);
+    expect(short).not.toBe(before);
+    expect(document.activeElement).toBe(short);
+    resize(500);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+    expect(names()).toEqual(["Open", "Save", "More ways to save"]);
   });
 
   it("names only a part of the row where that part has the label", () => {
