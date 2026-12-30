@@ -111,6 +111,14 @@ describe("Checkbox", () => {
     ]);
   });
 
+  it("announces its error only where it is asked for", () => {
+    const { rerender } = render(<Checkbox label="Zustimmen" error="Fehlt" />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    rerender(<Checkbox label="Zustimmen" error="Fehlt" announceError />);
+    const described = screen.getByRole("checkbox").getAttribute("aria-describedby");
+    expect(screen.getByRole("alert").id).toBe(described);
+  });
+
   it("marks a box without a label as wrong too", () => {
     render(<Checkbox aria-label="Zeile" error="Fehlt" />);
     const box = screen.getByRole("checkbox", { name: "Zeile" });
