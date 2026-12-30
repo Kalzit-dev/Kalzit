@@ -952,6 +952,11 @@ mod windows_impl {
     /// `ALL APPLICATION PACKAGES`: in AppContainer tokens only, which the plugin sandbox uses.
     const ALL_APP_PACKAGES: &str = "S-1-15-2-1";
 
+    /// A grant of the plugin sandbox: the SID of a plugin or of one start, or AppContainers.
+    fn sandbox_grant(sid: &str) -> bool {
+        sid.starts_with("S-1-9-") || sid == ALL_APP_PACKAGES
+    }
+
     /// SYSTEM, Administrators and the installer service.
     fn system_account(sid: &str) -> bool {
         [acl::SYSTEM, acl::ADMINISTRATORS, TRUSTED_INSTALLER].contains(&sid)
@@ -998,7 +1003,7 @@ mod windows_impl {
         let trusted = |e: &acl::Entry| {
             system_account(&e.sid)
                 || [acl::OWNER_RIGHTS, acl::CREATOR_OWNER, sid].contains(&e.sid.as_str())
-                || (in_plugins && (e.sid.starts_with("S-1-9-") || e.sid == ALL_APP_PACKAGES))
+                || (in_plugins && sandbox_grant(&e.sid))
         };
         judge(owner, dacl, &[acl::SYSTEM, acl::ADMINISTRATORS, sid], &trusted, acl::READ_MASK | acl::WRITE_MASK)
     }
@@ -1380,8 +1385,8 @@ mod windows_impl {
     /// owned by Administrators. A new one is created that way from its first moment. An existing
     /// one (an upgrade, or `kalzit serve` before) must be private to Kalzit through and through
     /// when found: no link or junction anywhere in it, nothing anyone else may read or write.
-    /// Then every file and folder gets the same list and owner, except below `plugins`, where the
-    /// sandbox's own grants stay (checked above).
+    /// Then every file and folder gets the same list and owner, except those below `plugins` with
+    /// the sandbox's own grants, which stay (checked above).
     fn take_over_data_dir(dir: &Path, sid: &str) -> Result<&'static str> {
         let dir_sddl = format!("D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;{sid})");
         let file_sddl = format!("D:P(A;;FA;;;BA)(A;;FA;;;{sid})");
@@ -1404,6 +1409,7 @@ mod windows_impl {
             bail!("{} is a link, a junction or a file, not a folder", dir.display());
         }
         let items = tree(dir)?;
+        let mut sandboxed = Vec::with_capacity(items.len());
         for (path, _, in_plugins) in &items {
             let (owner, dacl) = read_acl(path, false)?;
             if let Some(problem) = data_problem(&owner, dacl.as_deref(), sid, *in_plugins) {
@@ -1414,9 +1420,10 @@ mod windows_impl {
                     path.display()
                 );
             }
+            sandboxed.push(*in_plugins && dacl.is_some_and(|d| d.iter().any(|e| sandbox_grant(&e.sid))));
         }
-        for (path, is_dir, in_plugins) in &items {
-            if *in_plugins {
+        for ((path, is_dir, _), sandboxed) in items.iter().zip(sandboxed) {
+            if sandboxed {
                 continue;
             }
             acl::restrict(path, if *is_dir { &dir_sddl } else { &file_sddl })

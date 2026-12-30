@@ -5,9 +5,9 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | partly fixed in 0.9.0 (#918), the rest moves to 0.9.1 |
+| RO-1 | major | partly fixed in 0.9.0 (#918), the rest moves to 0.9.2 |
 | RO-2 | minor | fixed in 0.9.0 (#918) |
-| RO-3 | minor | not fixed, moves to 0.9.1 |
+| RO-3 | minor | not fixed, moves to 0.9.2 (0.9.1 is a patch) |
 
 ## RO-1 useElementSize still commits inside the observer callback
 
@@ -34,7 +34,7 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   tooltip (`useEllipsisTitle`, in every select) observed its element anew with each new text; it
   now keeps observing it.
   `ui/e2e/size-reports.spec.ts` covers it. The commit inside the callback, the two workarounds and
-  a control that really changes its size in that commit stay for 0.9.1: sizes rendered in the next
+  a control that really changes its size in that commit stay for 0.9.2: sizes rendered in the next
   frame draw a chart one frame after its panel, which has to be weighed first.
 
 ## RO-2 Missing unit tests for useElementSize
@@ -55,4 +55,4 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   whose height changes with it. A resize that crosses that width can report the loop error. Found
   by reading the code; no test has failed on it.
 - **Proposed fix:** run the check in the next frame.
-- **Status:** not fixed, moves to 0.9.1.
+- **Status:** not fixed, moves to 0.9.2 (0.9.1 is a patch).
