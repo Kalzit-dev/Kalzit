@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useEscapeLayer } from "../lib/layers";
+import { focusables } from "./focus";
 import { returnWhenClosed } from "./focusReturn";
 import { placePopover } from "./popoverPlacement";
 import { isInsideSelectPopup } from "./selectPopup";
@@ -18,19 +19,6 @@ import "./popover.css";
 
 // Space kept between the popover and the window's edge, and half of it to its button.
 const EDGE = 8;
-
-/** What Tab stops at, for the ends of a detached box. */
-const STOPS = [
-  "a[href]",
-  "button:not(:disabled)",
-  "input:not(:disabled)",
-  "select:not(:disabled)",
-  "textarea:not(:disabled)",
-  "summary",
-  "[tabindex]",
-]
-  .map((stop) => `${stop}:not([tabindex="-1"])`)
-  .join(", ");
 
 /** The pointer resting on the box or pressing in it, for a box that opens on hover. */
 type PointerProps = Pick<
@@ -304,7 +292,7 @@ export function Popover({
     if (event.key !== "Tab" || box === null) {
       return;
     }
-    const stops = [...box.querySelectorAll<HTMLElement>(STOPS)];
+    const stops = focusables(box).filter((element) => element.tabIndex >= 0);
     const active = document.activeElement;
     const leaving = event.shiftKey
       ? active === stops[0] || active === titleRef.current || active === box
