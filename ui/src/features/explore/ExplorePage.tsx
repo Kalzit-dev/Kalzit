@@ -2146,9 +2146,7 @@ function Explore({
           run();
         }}
       />
-      <div
-        className={railOpen ? "explore__body" : "explore__body explore__body--whole"}
-      >
+      <div className={railOpen ? "explore__body" : "explore__body explore__body--whole"}>
         <div className="explore__main">
           {saved?.analysis.model.description === undefined ? null : (
             <p className="explore-saved__description">{saved.analysis.model.description}</p>
@@ -2167,9 +2165,7 @@ function Explore({
             key={datasource.id}
             {...aiTools}
             // On a phone the time range belongs to the query, not to the row above it (D8).
-            footStart={
-              phone ? <TimeRangePicker value={range} onChange={chooseRange} /> : undefined
-            }
+            footStart={phone ? <TimeRangePicker value={range} onChange={chooseRange} /> : undefined}
           >
             {queryEditor}
           </ExploreAiFrame>
@@ -2223,9 +2219,7 @@ function Explore({
               {resultBar}
               {cardOnPhone}
               {blocked ? (
-                <FieldError announce={false}>
-                  {t("documents.projection.blockedExplore")}
-                </FieldError>
+                <FieldError announce={false}>{t("documents.projection.blockedExplore")}</FieldError>
               ) : null}
               {summary.tool?.dialog}
               {summary.card}
