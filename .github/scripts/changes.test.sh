@@ -140,10 +140,23 @@ expect_flag site_ui true   ui/src/styles/tokens.css
 expect_flag site_ui true   ui/src/i18n/de.ts
 expect_flag site_ui true   ui/src/assets/fonts/OFL-newsreader.txt
 expect_flag site_ui true   docs/releases/v0.9.0.md
+expect_flag site_ui true   ui/src/lib/ime.ts
+expect_flag site_ui true   ui/src/test/contrast.ts
 expect_flag site_ui true   docs/quality/ui/kit-gaps.md
 expect_flag site_ui true   tools/local-ci/run.sh
 expect_flag site_ui true
 expect_flag site_ui false  ui/src/app.tsx server/src/main.rs docs/PLAN.md
+expect_flag site_ui false  docs/releases/unreleased/900-example.md docs/releases/unreleased/README.md
+# Every file of ui/src the site imports, directly or through another, starts its job. A failure
+# here means the site or the kit imports from a new place: add it to changes.sh.
+if inputs=$(node "$(dirname "$script")/site-ui-inputs.mjs"); then
+  while IFS= read -r path; do
+    expect_flag site_ui true "$path"
+  done <<< "$inputs"
+else
+  echo "FAIL: site-ui-inputs.mjs did not list the site's inputs"
+  failures=$((failures + 1))
+fi
 expect_flag devkit false   site/ui/scripts/build.mjs
 expect_flag sdk false      site/ui/scripts/build.mjs
 expect_flag roadmap false  site/ui/scripts/build.mjs

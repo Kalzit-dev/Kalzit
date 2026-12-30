@@ -2223,7 +2223,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   | `devgen` | `tools/devgen/` and the shared `.mcp.json` (the developer generators, job `devgen`, which also runs for `server` and `ui`) |
   | `devgen_proof` | `server/src/routes/`, `server/src/settings*`, `ui/src/i18n/`, `ui/src/features/settings/`, `tools/devgen/src/` (job `devgen proof` on pull requests; weekly by `devgen-proof.yml`) |
   | `roadmap` | `docs/roadmap/`, `tools/roadmap/`, `README.md`, `ui/src/styles/tokens.css` (job `roadmap`: the README's milestone progress bars match `docs/roadmap/progress.json`) |
-  | `site_ui` | `site/ui/`, `ui/src/components/`, `ui/src/styles/`, `ui/src/i18n/`, `ui/src/assets/`, `docs/releases/`, `docs/quality/ui/kit-gaps.md` (the component docs site, job `site-ui`, Linux only) |
+  | `site_ui` | `site/ui/`, `ui/src/components/`, `ui/src/styles/`, `ui/src/i18n/`, `ui/src/assets/`, what these import from the rest of `ui/src` (`changes.test.sh` checks the list against the imports), `docs/releases/v*.md`, `docs/quality/ui/kit-gaps.md` (the component docs site, job `site-ui`, Linux only) |
 
   `docs/api/` and `docs/glossary.md` count as code because server and UI tests read them;
   `server/src/analysis/` (with `conformance.json`) counts for the UI too, whose conformance test
