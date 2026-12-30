@@ -571,7 +571,7 @@ describe("the list of saved analyses", () => {
     }
   });
 
-  it("leads from the versions back to Explore, and to the analysis's page for its readers", async () => {
+  it("leads from the versions back to the analysis's page, with and without the query right", async () => {
     const server = setup();
     const stored = addAnalysis(server.areas.analyses, {
       title: "Customers",
@@ -580,7 +580,7 @@ describe("the list of saved analyses", () => {
     });
     const first = renderApp(`/explore/saved/${stored.id}/versions`);
     const edit = await screen.findByRole("link", { name: "Back to Customers" });
-    expect(edit.getAttribute("href")).toBe(`/explore?analysis=${stored.id}`);
+    expect(edit.getAttribute("href")).toBe(`/explore/saved/${stored.id}`);
     first.view.unmount();
 
     server.areas.analyses.noQuery.add(stored.id);

@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { characterCount, trimWhitespace } from "../../../auth/validation";
+import { BackLink } from "../../../components/BackLink";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Field, Textarea } from "../../../components/Field";
-import { Icon } from "../../../components/Icon";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
@@ -57,12 +57,7 @@ export function RoleEditorPage({ roleId }: { roleId: string }) {
   const isNew = roleId === "new";
   const role = roles.data?.find((candidate) => candidate.id === roleId);
 
-  const back = (
-    <Link to={links.roles} className="back-link">
-      <Icon name="back" />
-      {t("admin.roles.back")}
-    </Link>
-  );
+  const back = <BackLink link={{ to: links.roles }}>{t("admin.roles.back")}</BackLink>;
 
   let heading: string | undefined;
   if (isNew) {
