@@ -284,5 +284,13 @@
   "kitGallery.twelveEntries": "12 members",
   "kitGallery.findAPerson": "Find a person",
   "kitGallery.snapshots": "Snapshots",
-  "kitGallery.openTheServers": "Open the server's page"
+  "kitGallery.openTheServers": "Open the server's page",
+  "kitGallery.mailServer": "Mail server",
+  "kitGallery.testPassed": "Test mail accepted.",
+  "kitGallery.discard": "Discard",
+  "kitGallery.host": "Host",
+  "kitGallery.hostUnknown": "This name does not exist (DNS). Check the spelling.",
+  "kitGallery.size": "Size",
+  "kitGallery.testMailTo": "Test mail to",
+  "kitGallery.sendTest": "Send test mail"
 }

@@ -155,7 +155,7 @@ test("Verwaltung > Karte is off, tests and saves one source, and switches off wi
   expect(await seriousViolations(page)).toEqual([]);
 
   await toggle.click();
-  const form = page.getByRole("form", { name: t("map.admin.images") });
+  const form = page.getByRole("form", { name: t("map.admin.way.source") });
   const address = form.getByRole("textbox", { name: t("map.admin.url") });
   // A problem stands at its field, and nothing is stored.
   await address.fill(`http://127.0.0.1:${tiles.port}/{z}/{x}.png`);

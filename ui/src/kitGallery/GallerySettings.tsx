@@ -1,13 +1,18 @@
 import { useState } from "react";
+import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
-import { Input, Textarea } from "../components/Field";
+import { Checkbox } from "../components/Checkbox";
+import { Field, Input, Textarea } from "../components/Field";
 import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { FileValuesCard } from "../components/FileValuesCard";
+import { FieldRow, FormCard } from "../components/FormCard";
 import { Hint } from "../components/Hint";
 import { IconButton } from "../components/IconButton";
 import { List, Row } from "../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../components/ListToolbar";
+import { Notice } from "../components/Notice";
 import { PageHeader } from "../components/PageHeader";
+import { Radio, RadioGroup } from "../components/Radio";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Select } from "../components/Select";
 import { SettingCard, SettingRow, SettingRows } from "../components/SettingRow";
@@ -157,6 +162,48 @@ export function Settings() {
               <Input inputMode="numeric" defaultValue="99999" />
             </SettingRow>
           </SettingRows>
+        </div>
+      </Case>
+      <Case name="FormCard, FieldRow: pairs, a choice, a wrong field, what the test said, one Save">
+        <div className="kit-gallery__fill">
+          <FormCard
+            title={g("kitGallery.mailServer")}
+            headerEnd={<Badge tone="outlined">kalzit.toml</Badge>}
+            onSubmit={none}
+            result={<Notice tone="success">{g("kitGallery.testPassed")}</Notice>}
+            actions={
+              <>
+                <Button>{g("kitGallery.discard")}</Button>
+                <Button variant="primary" type="submit">
+                  {g("kitGallery.save")}
+                </Button>
+              </>
+            }
+          >
+            <FieldRow layout="lead">
+              <Field label={g("kitGallery.host")} error={g("kitGallery.hostUnknown")}>
+                <Input mono defaultValue="smtp.example.con" />
+              </Field>
+              <Field label={g("kitGallery.port")}>
+                <Input mono inputMode="numeric" defaultValue="587" />
+              </Field>
+            </FieldRow>
+            <RadioGroup label={g("kitGallery.size")} layout="row" value={size} onChange={setSize}>
+              <Radio value="small" label={g("kitGallery.small")} />
+              <Radio value="large" label={g("kitGallery.large")} />
+            </RadioGroup>
+            <Checkbox
+              label={g("kitGallery.publicLinks")}
+              checked={on}
+              onChange={() => setOn(!on)}
+            />
+            <Field label={g("kitGallery.testMailTo")}>
+              <FieldRow layout="lead">
+                <Input type="email" defaultValue="ada@example.com" />
+                <Button>{g("kitGallery.sendTest")}</Button>
+              </FieldRow>
+            </Field>
+          </FormCard>
         </div>
       </Case>
       <Case name="FileValuesCard: a path, a word, not set, found">

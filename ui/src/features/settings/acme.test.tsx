@@ -14,7 +14,7 @@ describe("ACME certificates", () => {
     expect(within(card).getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
 
     await user.click(
-      within(card).getByRole("switch", { name: "Order certificates automatically" }),
+      within(card).getByRole("checkbox", { name: "Order certificates automatically" }),
     );
     await user.type(within(card).getByRole("textbox", { name: "Names" }), "kalzit.example.com");
     await user.type(
@@ -32,7 +32,7 @@ describe("ACME certificates", () => {
       reason: "acme.terms_not_accepted",
     };
     await user.click(within(card).getByRole("button", { name: "Save" }));
-    const terms = within(card).getByRole("switch", { name: "Accept the terms of service" });
+    const terms = within(card).getByRole("checkbox", { name: "Accept the terms of service" });
     await waitFor(() => expect(terms.getAttribute("aria-invalid")).toBe("true"));
     expect(
       within(card).getByText("Accept the terms of service of the certificate authority."),

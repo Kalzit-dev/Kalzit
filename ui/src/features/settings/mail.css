@@ -1,83 +1,11 @@
 @layer features {
-  /*
-   * Einstellungen > E-Mail: the mail server's form card in the rows of the settings board, one
-   * explicit Save at the bottom after a test mail. States are text and quiet tints only.
-   */
-  .mail-field {
-    width: 20rem;
-    max-width: 100%;
-  }
-
-  .mail-port {
-    width: 6rem;
-  }
-
-  .mail-pair {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  /* Inside the form card only; a notice above the cards lines up with them instead. */
-  .mail-notice {
-    margin: var(--space-3) var(--space-4) 0;
-  }
-
-  .mail-source {
-    padding: var(--space-half) var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--bg-hover);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-  }
-
-  .mail-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .mail-footer__result {
-    flex: 1 1 18rem;
-    min-width: 0;
-  }
-
-  .mail-footer__result > p {
-    margin: 0;
-  }
-
-  .mail-footer__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  .mail-tested__line {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-2);
-    font-size: var(--font-size-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .mail-tested__line > .icon {
-    flex: none;
-    margin-block-start: var(--space-half);
-    color: var(--success-text);
-  }
-
+  /* Verwaltung > E-Mail: what Kalzit sends by mail, each with its note. */
   .mail-sends {
     container-type: inline-size;
     display: grid;
     gap: var(--space-3);
     margin: 0;
-    padding: var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
   }
 
   .mail-sends__item {

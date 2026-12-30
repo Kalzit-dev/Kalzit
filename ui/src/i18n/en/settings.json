@@ -323,7 +323,6 @@
   "settings.acme.phase.failed": "The last attempt failed",
   "settings.acme.status.storeError": "Not stored yet, Kalzit tries again: {reason}",
   "settings.mail.title": "Mail server",
-  "settings.mail.server": "Server",
   "settings.mail.serverHint": "Host and port of the mail server; an empty port takes the usual one of the encryption.",
   "settings.mail.host": "Host",
   "settings.mail.port": "Port",

@@ -1,13 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useId, useState } from "react";
+import { useId, useState } from "react";
 import { meQuery } from "../../api/auth";
 import { isApiError } from "../../api/client";
+import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ConfirmDialog } from "../../components/Dialog";
-import { FieldError, Input } from "../../components/Field";
-import { Icon } from "../../components/Icon";
+import { EmptyState } from "../../components/EmptyState";
+import { Field, FieldError, Input } from "../../components/Field";
+import { FieldRow, FormCard } from "../../components/FormCard";
+import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatDateTime } from "../admin/components/format";
 import { Notice as ToastNotice, useNotice } from "../admin/components/Notice";
@@ -25,8 +29,6 @@ import {
   saveMail,
   sendTestMail,
 } from "./mailApi";
-import { RowFrame, Segmented } from "./rows";
-import "./settings.css";
 import "./mail.css";
 import "../admin/admin.css";
 
@@ -205,284 +207,73 @@ function MailCards({ view }: { view: MailView }) {
     return (
       <>
         <PublicUrlNotice view={view} />
-        <Card className="mail-empty" aria-labelledby="mail-empty">
-          <div className="settings-row">
-            <div className="settings-row__text">
-              <h3 className="settings-row__title" id="mail-empty">
-                {t("settings.mail.noneTitle")}
-              </h3>
-              <p className="settings-row__description">{t("settings.mail.noneText")}</p>
-            </div>
-            <div className="settings-row__control">
-              <Button variant="primary" onClick={() => setEditing(true)}>
-                {t("settings.mail.setUp")}
-              </Button>
-            </div>
-          </div>
+        <Card padded>
+          <EmptyState
+            icon="mail"
+            title={t("settings.mail.noneTitle")}
+            action={{ label: t("settings.mail.setUp"), onClick: () => setEditing(true) }}
+          >
+            {t("settings.mail.noneText")}
+          </EmptyState>
         </Card>
         <WhatIsSent />
       </>
     );
   }
 
+  // A locked form's notice describes every control of it.
+  const lockedBy = locked ? lockNoticeId : undefined;
   return (
     <>
       <ToastNotice notice={notice.notice} onDismiss={notice.clear} />
       <PublicUrlNotice view={view} />
-      <form
-        className="settings-card"
-        aria-labelledby="mail-heading"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!busy && !locked && dirty && testedNow) {
-            save.mutate();
-          }
-        }}
-      >
-        <div className="settings-card__heading">
-          <h3 id="mail-heading">{t("settings.mail.title")}</h3>
-          {locked ? (
-            <span className="mail-source">
+      <FormCard
+        title={t("settings.mail.title")}
+        headerEnd={
+          locked ? (
+            <Badge tone="outlined">
               {t(
                 view.source === "environment"
                   ? "settings.mail.fromEnvironment"
                   : "settings.mail.fromFile",
               )}
-            </span>
-          ) : null}
-        </div>
-        {locked ? (
-          <Notice className="mail-notice" icon="lock" id={lockNoticeId}>
-            {t("settings.mail.locked")}
-          </Notice>
-        ) : null}
-        <LockNotice.Provider value={locked ? lockNoticeId : undefined}>
-          <Row
-            id="mail.host"
-            title={t("settings.mail.server")}
-            description={t("settings.mail.serverHint")}
-            error={errorFor("host") ?? errorFor("port")}
-          >
-            {(labelled) => (
-              <div className="mail-pair">
-                <Input
-                  mono
-                  className="mail-field"
-                  spellCheck={false}
-                  autoComplete="off"
-                  placeholder="smtp.example.com"
-                  disabled={locked}
-                  value={draft.host}
-                  {...labelled}
-                  onChange={(event) => change({ host: event.currentTarget.value })}
-                />
-                <Input
-                  mono
-                  className="mail-port"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder={String(DEFAULT_PORT[draft.security])}
-                  disabled={locked}
-                  value={draft.port}
-                  aria-label={t("settings.mail.port")}
-                  aria-describedby={locked ? lockNoticeId : undefined}
-                  aria-invalid={errorFor("port") === undefined ? undefined : true}
-                  onChange={(event) => change({ port: event.currentTarget.value })}
-                />
-              </div>
-            )}
-          </Row>
-          <Row
-            id="mail.security"
-            title={t("settings.mail.security")}
-            description={t(
-              draft.security === "tls"
-                ? "settings.mail.tlsHint"
-                : draft.security === "none"
-                  ? "settings.mail.noneHint"
-                  : "settings.mail.starttlsHint",
-            )}
-            error={errorFor("security")}
-          >
-            {(labelled) => (
-              <Segmented
-                labelled={labelled}
-                value={draft.security}
-                options={[
-                  { value: "starttls", label: "STARTTLS" },
-                  { value: "tls", label: "TLS" },
-                  { value: "none", label: t("settings.mail.unencrypted") },
-                ]}
-                disabled={locked}
-                onChange={(value) => {
-                  if (!locked) change({ security: value as MailSecurity });
-                }}
-              />
-            )}
-          </Row>
-          {draft.security === "none" ? (
-            <Notice className="mail-notice" icon="alert" role="status">
-              {t("settings.mail.unencryptedWarning")}
-              {current.username === "" ? null : ` ${t("settings.mail.unencryptedPasswordWarning")}`}
-            </Notice>
-          ) : null}
-          <Row
-            id="mail.username"
-            title={t("settings.mail.username")}
-            description={t("settings.mail.usernameHint")}
-            error={errorFor("username")}
-          >
-            {(labelled) => (
-              <Input
-                className="mail-field"
-                autoComplete="off"
-                spellCheck={false}
-                disabled={locked}
-                value={draft.username}
-                {...labelled}
-                onChange={(event) => change({ username: event.currentTarget.value })}
-              />
-            )}
-          </Row>
-          {locked ? null : (
-            <Row
-              id="mail.password"
-              title={t("settings.mail.password")}
-              description={
-                view.hasPassword
-                  ? t("settings.mail.passwordStored")
-                  : t("settings.mail.passwordHint")
-              }
-              error={errorFor("password")}
-            >
-              {(labelled) => (
-                <Input
-                  className="mail-field"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder={view.hasPassword ? "••••••••••••" : ""}
-                  value={draft.password}
-                  {...labelled}
-                  onChange={(event) => change({ password: event.currentTarget.value })}
-                />
+            </Badge>
+          ) : null
+        }
+        onSubmit={() => {
+          if (!busy && !locked && dirty && testedNow) {
+            save.mutate();
+          }
+        }}
+        result={
+          problem === null && tested === null && (locked || !dirty) ? null : (
+            <>
+              {problem === null ? null : (
+                <FieldError announce={false}>
+                  {problem.field === undefined ? problem.text : t("settings.mail.checkField")}
+                </FieldError>
               )}
-            </Row>
-          )}
-          <Row
-            id="mail.fromName"
-            title={t("settings.mail.fromName")}
-            description={t("settings.mail.fromNameHint")}
-            error={errorFor("fromName")}
-          >
-            {(labelled) => (
-              <Input
-                className="mail-field"
-                autoComplete="off"
-                disabled={locked}
-                value={draft.fromName}
-                {...labelled}
-                onChange={(event) => change({ fromName: event.currentTarget.value })}
-              />
-            )}
-          </Row>
-          <Row
-            id="mail.fromAddress"
-            title={t("settings.mail.fromAddress")}
-            description={t("settings.mail.fromAddressHint")}
-            error={errorFor("fromAddress")}
-          >
-            {(labelled) => (
-              <Input
-                className="mail-field"
-                type="email"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="kalzit@example.com"
-                disabled={locked}
-                value={draft.fromAddress}
-                {...labelled}
-                onChange={(event) => change({ fromAddress: event.currentTarget.value })}
-              />
-            )}
-          </Row>
-          <Row
-            id="mail.replyTo"
-            title={t("settings.mail.replyTo")}
-            description={t("settings.mail.replyToHint")}
-            error={errorFor("replyTo")}
-          >
-            {(labelled) => (
-              <Input
-                className="mail-field"
-                type="email"
-                autoComplete="off"
-                spellCheck={false}
-                disabled={locked}
-                value={draft.replyTo}
-                {...labelled}
-                onChange={(event) => change({ replyTo: event.currentTarget.value })}
-              />
-            )}
-          </Row>
-        </LockNotice.Provider>
-        {/* The test recipient stays editable in a locked form, so the lock notice does not describe it. */}
-        <Row
-          id="mail.test"
-          title={t("settings.mail.testTo")}
-          description={t("settings.mail.testHint")}
-          error={errorFor("to")}
-        >
-          {(labelled) => (
-            <div className="mail-pair">
-              <Input
-                className="mail-field"
-                type="email"
-                autoComplete="email"
-                spellCheck={false}
-                value={to}
-                {...labelled}
-                onChange={(event) => {
-                  setTo(event.currentTarget.value);
-                  setProblem(null);
-                }}
-              />
-              <Button
-                aria-disabled={busy}
-                onClick={() => {
-                  if (!busy) test.mutate();
-                }}
-              >
-                {test.isPending ? t("settings.mail.testing") : t("settings.mail.test")}
-              </Button>
-            </div>
-          )}
-        </Row>
-        <div className="mail-footer">
-          <div className="mail-footer__result" aria-live="polite">
-            {problem === null ? null : (
-              <FieldError announce={false}>
-                {problem.field === undefined ? problem.text : t("settings.mail.checkField")}
-              </FieldError>
-            )}
-            {tested !== null ? (
-              <TestResult delivered={tested.delivered} security={current.security} />
-            ) : null}
-            {locked ? null : dirty ? (
-              <p className="settings-hint">
-                {changed.length === 0 && !passwordChanged
-                  ? t("settings.mail.unsaved")
-                  : t("settings.mail.changed", {
-                      fields: [...changed, ...(passwordChanged ? ["password" as const] : [])]
-                        .map((field) => t(FIELD_TEXT[field]))
-                        .join(", "),
-                    })}
-                {testedNow ? null : ` ${t("settings.mail.testFirst")}`}
-              </p>
-            ) : null}
-          </div>
-          {locked ? null : (
-            <div className="mail-footer__actions">
+              {tested === null ? null : (
+                <TestResult delivered={tested.delivered} security={current.security} />
+              )}
+              {locked || !dirty ? null : (
+                <Hint>
+                  {changed.length === 0 && !passwordChanged
+                    ? t("settings.mail.unsaved")
+                    : t("settings.mail.changed", {
+                        fields: [...changed, ...(passwordChanged ? ["password" as const] : [])]
+                          .map((field) => t(FIELD_TEXT[field]))
+                          .join(", "),
+                      })}
+                  {testedNow ? null : ` ${t("settings.mail.testFirst")}`}
+                </Hint>
+              )}
+            </>
+          )
+        }
+        actions={
+          locked ? undefined : (
+            <>
               {view.settings !== null && view.source === "database" ? (
                 <Button variant="ghost" onClick={() => setRemoving(true)}>
                   {t("settings.mail.remove")}
@@ -507,10 +298,181 @@ function MailCards({ view }: { view: MailView }) {
               >
                 {save.isPending ? t("settings.mail.saving") : t("settings.mail.save")}
               </Button>
-            </div>
+            </>
+          )
+        }
+      >
+        {locked ? (
+          <Notice icon="lock" id={lockNoticeId}>
+            {t("settings.mail.locked")}
+          </Notice>
+        ) : null}
+        <FieldRow layout="lead">
+          <Field
+            label={t("settings.mail.host")}
+            hint={t("settings.mail.serverHint")}
+            error={errorFor("host")}
+          >
+            <Input
+              mono
+              spellCheck={false}
+              autoComplete="off"
+              placeholder="smtp.example.com"
+              disabled={locked}
+              aria-describedby={lockedBy}
+              value={draft.host}
+              onChange={(event) => change({ host: event.currentTarget.value })}
+            />
+          </Field>
+          <Field label={t("settings.mail.port")} error={errorFor("port")}>
+            <Input
+              mono
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder={String(DEFAULT_PORT[draft.security])}
+              disabled={locked}
+              aria-describedby={lockedBy}
+              value={draft.port}
+              onChange={(event) => change({ port: event.currentTarget.value })}
+            />
+          </Field>
+        </FieldRow>
+        <RadioGroup
+          label={t("settings.mail.security")}
+          layout="row"
+          hint={t(
+            draft.security === "tls"
+              ? "settings.mail.tlsHint"
+              : draft.security === "none"
+                ? "settings.mail.noneHint"
+                : "settings.mail.starttlsHint",
           )}
-        </div>
-      </form>
+          error={errorFor("security")}
+          value={draft.security}
+          onChange={(security) => change({ security })}
+        >
+          <Radio value="starttls" label="STARTTLS" disabled={locked} aria-describedby={lockedBy} />
+          <Radio value="tls" label="TLS" disabled={locked} aria-describedby={lockedBy} />
+          <Radio
+            value="none"
+            label={t("settings.mail.unencrypted")}
+            disabled={locked}
+            aria-describedby={lockedBy}
+          />
+        </RadioGroup>
+        {draft.security === "none" ? (
+          <Notice tone="warning" role="status">
+            {t("settings.mail.unencryptedWarning")}
+            {current.username === "" ? null : ` ${t("settings.mail.unencryptedPasswordWarning")}`}
+          </Notice>
+        ) : null}
+        <FieldRow>
+          <Field
+            label={t("settings.mail.username")}
+            hint={t("settings.mail.usernameHint")}
+            error={errorFor("username")}
+          >
+            <Input
+              autoComplete="off"
+              spellCheck={false}
+              disabled={locked}
+              aria-describedby={lockedBy}
+              value={draft.username}
+              onChange={(event) => change({ username: event.currentTarget.value })}
+            />
+          </Field>
+          {locked ? null : (
+            <Field
+              label={t("settings.mail.password")}
+              hint={t(
+                view.hasPassword ? "settings.mail.passwordStored" : "settings.mail.passwordHint",
+              )}
+              error={errorFor("password")}
+            >
+              <Input
+                type="password"
+                autoComplete="new-password"
+                placeholder={view.hasPassword ? "••••••••••••" : ""}
+                value={draft.password}
+                onChange={(event) => change({ password: event.currentTarget.value })}
+              />
+            </Field>
+          )}
+        </FieldRow>
+        <FieldRow>
+          <Field
+            label={t("settings.mail.fromName")}
+            hint={t("settings.mail.fromNameHint")}
+            error={errorFor("fromName")}
+          >
+            <Input
+              autoComplete="off"
+              disabled={locked}
+              aria-describedby={lockedBy}
+              value={draft.fromName}
+              onChange={(event) => change({ fromName: event.currentTarget.value })}
+            />
+          </Field>
+          <Field
+            label={t("settings.mail.fromAddress")}
+            hint={t("settings.mail.fromAddressHint")}
+            error={errorFor("fromAddress")}
+          >
+            <Input
+              type="email"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="kalzit@example.com"
+              disabled={locked}
+              aria-describedby={lockedBy}
+              value={draft.fromAddress}
+              onChange={(event) => change({ fromAddress: event.currentTarget.value })}
+            />
+          </Field>
+        </FieldRow>
+        <Field
+          label={t("settings.mail.replyTo")}
+          hint={t("settings.mail.replyToHint")}
+          error={errorFor("replyTo")}
+        >
+          <Input
+            type="email"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={locked}
+            aria-describedby={lockedBy}
+            value={draft.replyTo}
+            onChange={(event) => change({ replyTo: event.currentTarget.value })}
+          />
+        </Field>
+        {/* The test recipient stays editable in a locked form, so the lock notice does not describe it. */}
+        <Field
+          label={t("settings.mail.testTo")}
+          hint={t("settings.mail.testHint")}
+          error={errorFor("to")}
+        >
+          <FieldRow layout="lead">
+            <Input
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              value={to}
+              onChange={(event) => {
+                setTo(event.currentTarget.value);
+                setProblem(null);
+              }}
+            />
+            <Button
+              aria-disabled={busy}
+              onClick={() => {
+                if (!busy) test.mutate();
+              }}
+            >
+              {test.isPending ? t("settings.mail.testing") : t("settings.mail.test")}
+            </Button>
+          </FieldRow>
+        </Field>
+      </FormCard>
       <WhatIsSent />
       <ConfirmDialog
         open={removing}
@@ -553,14 +515,9 @@ function TestResult({ delivered, security }: { delivered: Delivered; security: M
     );
   }
   return (
-    <div className="mail-tested" role="status">
-      <p className="mail-tested__line">
-        <Icon name="check" />
-        <span>
-          <b>{t("settings.mail.testPassed")}</b> {parts.join(" · ")}
-        </span>
-      </p>
-    </div>
+    <Notice tone="success">
+      <b>{t("settings.mail.testPassed")}</b> {parts.join(" · ")}
+    </Notice>
   );
 }
 
@@ -573,10 +530,7 @@ function WhatIsSent() {
     ["settings.mail.sends.tests", "settings.mail.sends.testsNote"],
   ];
   return (
-    <Card aria-labelledby="mail-sends">
-      <div className="settings-card__heading">
-        <h3 id="mail-sends">{t("settings.mail.sends.title")}</h3>
-      </div>
+    <Card title={t("settings.mail.sends.title")}>
       <dl className="mail-sends">
         {items.map(([title, note]) => (
           <div key={title} className="mail-sends__item">
@@ -586,58 +540,5 @@ function WhatIsSent() {
         ))}
       </dl>
     </Card>
-  );
-}
-
-/** The id of the section's lock notice while the values come from kalzit.toml or the environment. */
-const LockNotice = createContext<string | undefined>(undefined);
-
-/**
- * One field: its own ids for the label, description and error, handed to the control; a locked
- * form's notice describes every control too.
- */
-function Row({
-  id,
-  title,
-  description,
-  error,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: ReactNode;
-  error: string | undefined;
-  children: (labelled: {
-    "aria-labelledby": string;
-    "aria-describedby": string;
-    "aria-invalid"?: true;
-  }) => ReactNode;
-}) {
-  const titleId = useId();
-  const errorId = `${titleId}-error`;
-  const lockId = useContext(LockNotice);
-  const labelled = {
-    "aria-labelledby": titleId,
-    "aria-describedby": [
-      error === undefined ? undefined : errorId,
-      `${titleId}-description`,
-      lockId,
-    ]
-      .filter((id) => id !== undefined)
-      .join(" "),
-    ...(error === undefined ? {} : { "aria-invalid": true as const }),
-  };
-  return (
-    <RowFrame
-      id={id}
-      title={title}
-      titleId={titleId}
-      description={description}
-      error={error}
-      errorId={errorId}
-      found={false}
-    >
-      {children(labelled)}
-    </RowFrame>
   );
 }
