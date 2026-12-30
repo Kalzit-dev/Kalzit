@@ -48,6 +48,7 @@ page says when to use which.
 | A few actions behind one button                        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                                                                  | an own `role="menu"` list               |
 | Actions on a right click or long press                 | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                                                                       | an own `onContextMenu`                  |
 | A menu's entries                                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                                                                          | hand-built `menu__item` rows            |
+| An icon button with a look or state                    | `IconButton` with `variant`, `shape="round"` for a box's main action, `size`, `pressed` for on and off, `disabledReason`                                                                                        | an own round or lit button              |
 
 ### Choices and input
 
