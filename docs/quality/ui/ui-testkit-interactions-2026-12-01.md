@@ -63,14 +63,14 @@ the owner run split into 469 above 150 and 471 below 80, none in between.
 | UI-3 | major | fixed (`9b279d29e`, #914) |
 | UI-4 | minor | fixed (`859384342`, #668) |
 | UI-5 | minor | fixed (`3b4709f43`, #495) |
-| UI-6 | minor | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-3) |
+| UI-6 | minor | fixed for 0.9.0 (#805; docs/quality/scope-09.md, SEN-3) |
 | UI-7 | minor | fixed (`c38f4f63e`, #547) |
 | UI-8 | minor | fixed for 0.9.0 |
 | UI-9 | minor | fixed (`0d43aa3cc`, #517) |
 | UI-10 | minor | fixed for 0.9.0 |
 | UI-11 | minor | fixed for 0.9.0 |
 | UI-12 | minor | not fixed, moves to 0.9.1: needs a design decision |
-| UI-13 | minor | partly fixed for 0.9.0 |
+| UI-13 | minor | partly fixed in 0.9.0 (#825); the sign-in provider dialogs and widths other than 1280 and 1500 px, not checked yet, move to 0.9.1 |
 | UI-14 | minor | partly fixed: service accounts (#878); the other pages it names are not checked again |
 | UI-15 | polish | fixed (`a57bc1dd3`, #716) |
 | UI-16 | polish | fixed (`9b279d29e`, #914) |
@@ -175,7 +175,7 @@ blocker.
   "Fehlerquote der Abfr…", "Treffer im Abfrage-C…"; `ui/src/features/usage/usage.css:65`).
 - Proposed fix: render the cards with their size before the data (skeleton rows); let tile
   labels wrap to two lines instead of truncating.
-- Status: not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-3)
+- Status: fixed for 0.9.0 (#805; docs/quality/scope-09.md, SEN-3)
 
 ### UI-7 Data source kinds: descriptions cut without the full text (minor)
 
@@ -266,7 +266,8 @@ blocker.
   scroll containers); then re-run the focus check.
 - Status: partly fixed for 0.9.0: the known list of `focus-rings.spec.ts` (1280 and 1500 px) is
   empty. The rings of the handbook's lists beside the article are whole (`handbook.spec.ts`), and
-  the spec does not open the sign-in provider dialogs or measure the other widths.
+  the spec does not open the sign-in provider dialogs or measure the other widths. That check
+  moves to 0.9.1.
 
 ### UI-14 Layout shifts on more pages (minor)
 
@@ -372,12 +373,12 @@ Not repeated above; the run confirms them in the interaction states too.
 | UT-3 Scroll areas in panels without keyboard access | `dash-graph-panels` | fixed for 0.9.0 |
 | UT-4 Policy rows' names | `al-policy-row-menu`, `viewer-policies` | fixed for 0.9.0 |
 | UT-5 Minimap toggle and "Wichtigste Knoten" overlap on phones; path controls over "Graph" at 390 and 768 | `g-*` | fixed in 0d5a75ca (checked for 0.9.0) |
-| UT-6 Explore layout shift on load | all `ex-*` and `g-*` states, 768 to 1440 | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-5) |
+| UT-6 Explore layout shift on load | all `ex-*` and `g-*` states, 768 to 1440 | fixed for 0.9.0 (#805, #878; docs/quality/scope-09.md, SEN-5) |
 | UT-8 Account layout shift | `acc-*` | not fixed, moves to 0.9.1 (docs/quality/scope-09.md, SEN-6) |
-| UT-9 Handbook layout shift | `handbook-*` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-7) |
-| UT-10 Alert rule and audit layout shift | `al-rule-preview`, `admin-audit-*` | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, SEN-2; UI-14 adds widths) |
+| UT-9 Handbook layout shift | `handbook-*` | fixed for 0.9.0 (#897; docs/quality/scope-09.md, SEN-7) |
+| UT-10 Alert rule and audit layout shift | `al-rule-preview`, `admin-audit-*` | fixed for 0.9.0 (#805; docs/quality/scope-09.md, SEN-2; UI-14 adds widths) |
 | UT-11 Panel header actions move the badge and the limit note | dashboard states, viewer | fixed (`9b279d29e`, #914) |
-| UT-12 to UT-14 Cut focus rings | sidebar pin buttons in 108 states, panel menus | not fixed, moves to 0.9.0 (docs/quality/scope-09.md, KL-focus; UI-13 adds places) |
+| UT-12 to UT-14 Cut focus rings | sidebar pin buttons in 108 states, panel menus | UT-13 and UT-14 fixed for 0.9.0 on the pages `focus-rings.spec.ts` walks (#825); UT-12 fixed (`1df967b95`, #725) |
 | UT-15 No focus ring on the query editor | 12 states with CodeMirror | fixed (`18ea7cb0e`, #581) |
 | UT-16 "Jetzt auswerten" under "Neu" | `al-rule-*`, 1440 | fixed (`9b279d29e`, #914: the button stood under the top bar, UT-17) |
 | UT-17 Sticky side panels under the top bar | `al-rule-datasource-select`, `al-policy-edit`, handbook | fixed (`9b279d29e`, #914) |

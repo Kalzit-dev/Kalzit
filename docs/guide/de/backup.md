@@ -91,6 +91,10 @@ Dateien, während andere da sind, rät Kalzit nicht: Es startet nicht, ändert n
 welche Dateien es geht und was du tun kannst. Kopierst du nur `kalzit.db`, kann Kalzit nicht
 bemerken, dass die letzten Änderungen fehlen.
 
+Wurde eine Wiederherstellung mit 0.9.0 oder neuer unterbrochen und willst du zu 0.8.9 oder älter
+zurück, starte vorher einmal die neuere Version. Die ältere kennt die unfertige Wiederherstellung
+nicht und würde die Datenbank ohne die Änderungen in diesen Dateien öffnen.
+
 Bevor Kalzit etwas ändert, prüft es die Datenbank in der Sicherung und lehnt eine beschädigte ab,
 ebenso eine, die eine neuere Version geschrieben hat. Brauchen gespeicherte Passwörter und Tokens
 darin einen anderen Secrets-Schlüssel als den geladenen, sagt es, welche; mit

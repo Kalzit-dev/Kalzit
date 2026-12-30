@@ -38,7 +38,7 @@ The scripts of that first drawing, with what they called: Sigma's `render` 854 m
 | GD-3 | The pointer coming to rest on a node, and the start and end of every movement, made the renderer evaluate every node and edge | fixed, 0.9.0 |
 | GD-4 | Large graphs add their edges in chunks and were drawn once per chunk | fixed, 0.9.0 |
 | GD-6 | Saving a panel as a picture made the renderer read every node and edge again before it drew | fixed, 0.9.0 |
-| GD-5 | A single drawing of a very large graph still holds the page without a graphics card: Sigma sends all edges in one frame | not fixed, moved to a later release than 0.9.0 (decided 2026-12-28): needs drawing in slices or a canvas in a worker; the default grouping avoids it |
+| GD-5 | A single drawing of a very large graph still holds the page without a graphics card: Sigma sends all edges in one frame | not fixed, moved to a later release (decided 2026-12-28): needs drawing in slices or a canvas in a worker; the default grouping avoids it |
 
 ## Before and after
 

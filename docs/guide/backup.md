@@ -87,6 +87,10 @@ others are there, Kalzit does not guess: it does not start, changes nothing and 
 are involved and what you can do. If you copy only `kalzit.db`, Kalzit cannot notice that the
 latest changes are missing.
 
+If a restore with 0.9.0 or later was interrupted and you want to go back to 0.8.9 or earlier, start
+the newer version once before. The earlier one does not know of the unfinished restore and would open
+the database without the changes in those files.
+
 Before it changes anything, Kalzit checks the database in the backup and refuses one that is damaged
 or that a newer version wrote. When stored passwords and tokens in it need another secrets key than
 the loaded one, it says which; with `--allow-unreadable-secrets` it restores the backup anyway, and
