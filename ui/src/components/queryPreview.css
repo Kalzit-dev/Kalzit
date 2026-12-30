@@ -1,12 +1,12 @@
 /* A query shown in full and read-only before a dialog saves it (QueryPreview.tsx). */
 @layer kit.composed {
-  /* A query a dialog is about to save, shown in full and read-only (QueryPreview). */
   /* The label above the query, at a field's distance. */
   .query-preview__field {
     display: grid;
     gap: var(--space-1);
   }
 
+  /* A query a dialog is about to save, shown in full and read-only (QueryPreview). */
   .query-preview__frame {
     margin: 0;
   }

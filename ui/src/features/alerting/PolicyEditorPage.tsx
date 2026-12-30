@@ -602,7 +602,7 @@ function PolicyEditor({
                 error={fieldError("groupBy")}
               >
                 <Segmented
-                  label={t("alerting.policies.groupBy")}
+                  label={t("alerting.policies.groupMode")}
                   value={draft.groupMode}
                   disabled={readOnly}
                   options={[

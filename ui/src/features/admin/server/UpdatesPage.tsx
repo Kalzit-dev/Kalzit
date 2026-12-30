@@ -195,6 +195,8 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
   const queryClient = useQueryClient();
   const notice = useNotice();
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  // An offline package is on its way to the server.
+  const [uploading, setUploading] = useState(false);
   const status = useQuery({
     queryKey: updateKeys.status,
     queryFn: getUpdates,
@@ -345,7 +347,14 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
             <OfflineUpload
               data={data}
               busy={act.isPending}
-              onFile={(file) => run(() => uploadPackage(file), t("admin.updates.offline.verified"))}
+              uploading={uploading}
+              onFile={(file) => {
+                setUploading(true);
+                run(
+                  () => uploadPackage(file).finally(() => setUploading(false)),
+                  t("admin.updates.offline.verified"),
+                );
+              }}
             />
             <Backups
               data={data}
@@ -1021,10 +1030,14 @@ function Progress({ job }: { job: Job }) {
 function OfflineUpload({
   data,
   busy,
+  uploading,
   onFile,
 }: {
   data: UpdateStatus;
+  /** Another step runs: no package is taken. */
   busy: boolean;
+  /** This package is on its way: the target turns and keeps the focus. */
+  uploading: boolean;
   onFile: (file: File) => void;
 }) {
   const { t, language } = useI18n();
@@ -1039,7 +1052,8 @@ function OfflineUpload({
         <FileDrop
           accept=".kalzit-update"
           onFile={onFile}
-          disabled={busy}
+          busy={uploading}
+          disabled={busy && !uploading}
           tile
           className="updates-offline__drop"
           label={

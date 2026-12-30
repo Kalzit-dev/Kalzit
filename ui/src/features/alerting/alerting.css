@@ -471,13 +471,13 @@
     align-items: center;
   }
 
-  /* Positioned: its visually hidden legend stays inside it, not against the page (GS-36). */
   /* The label input below the choice is as wide as the step. */
   .policy-editor__group-labels {
     display: grid;
     justify-self: stretch;
   }
 
+  /* Positioned: its visually hidden legend stays inside it, not against the page (GS-36). */
   .alert-fieldset {
     position: relative;
     display: flex;
