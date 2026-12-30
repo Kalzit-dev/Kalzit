@@ -211,6 +211,14 @@
     padding: var(--space-12) var(--space-4) var(--space-10);
   }
 
+  /*
+   * Fields and buttons have one height here, 42 px (board Auth), instead of the app's: the kit's
+   * controls take it from their own token. The help pages are for reading and keep the app's size.
+   */
+  .access__column:not(:has(.help__body)) {
+    --control-height: var(--size-access-field);
+  }
+
   .access__column--done {
     max-width: calc(var(--size-access-column-done) + var(--space-8));
     padding-block-start: var(--space-8);
@@ -370,10 +378,6 @@
     overflow-wrap: anywhere;
   }
 
-  .access-end__actions > .button {
-    min-height: var(--size-access-field);
-  }
-
   /* The live regions stay mounted (screen readers only announce changes in existing regions)
      but take no room while empty. */
   .access__status:empty,
@@ -439,11 +443,10 @@
   }
 
   /*
-   * Fields: taller inputs, a row for the label and its link, errors as a tinted fill. The fill is
+   * Fields: rounder inputs, a row for the label and its link, errors as a tinted fill. The fill is
    * for the sign-in pages only (`.access`); fields inside the app mark errors in their message.
    */
   .access .input {
-    min-height: var(--size-access-field);
     border-radius: var(--radius-access-field);
   }
 
@@ -492,28 +495,6 @@
     text-underline-offset: var(--space-half);
   }
 
-  /* "Shared or borrowed computer": a plain checkbox row with its sentence below. */
-  .access__check {
-    display: grid;
-    gap: var(--space-half);
-    font-size: var(--font-size-sm);
-  }
-
-  /* The whole row is the target, at least 44 px tall. */
-  .access__check > .access__check-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--size-access-target);
-  }
-
-  /* The sentence below lines up with the label's text, past the box. */
-  .access__check-note {
-    padding-inline-start: var(--space-6);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-  }
-
   .access__ok {
     display: flex;
     align-items: flex-start;
@@ -527,8 +508,6 @@
     margin-block-start: var(--space-half);
   }
 
-  /* Buttons: the block submit of sign-in, the steps' Next and Back, waiting and busy; their
-     height is the kit button's. */
   /* Sign-in through a provider: the buttons in their order, the first one as the main button
      unless the password form stands open below them. */
   .access__sso {
@@ -539,7 +518,6 @@
 
   /* A long provider name wraps inside the column. */
   .access__sso .button {
-    min-height: var(--size-access-field);
     padding-block: var(--space-2);
     overflow-wrap: anywhere;
     text-align: center;

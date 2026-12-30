@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { seriousViolations } from "./support/axe";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
@@ -135,6 +135,27 @@ test.describe("pages before the app at 1440 px", () => {
       expect(column?.width ?? 0, path).toBeLessThanOrEqual(400);
       expect(column?.width ?? 0, path).toBeGreaterThan(300);
     }
+  });
+
+  test("the main button is as high as the fields", async ({ page }) => {
+    const heightOf = async (element: Locator) => (await element.boundingBox())?.height ?? 0;
+    for (const [path, name] of [
+      ["/login", t("access.login.submit")],
+      ["/reset-password", t("access.reset.send")],
+    ] as const) {
+      await page.goto(path);
+      const field = page.getByLabel(t("access.login.email"));
+      await expect(field).toBeVisible();
+      const button = page.getByRole("button", { name, exact: true });
+      expect(await heightOf(field), path).toBeGreaterThan(40);
+      expect(Math.abs((await heightOf(button)) - (await heightOf(field))), path).toBeLessThan(1);
+    }
+    // Pages with one way out draw it as high.
+    await page.goto("/login");
+    const field = await heightOf(page.getByLabel(t("access.login.email")));
+    await page.goto("/no-such-page");
+    const end = page.locator(".access-end__actions").getByRole("link").first();
+    expect(Math.abs((await heightOf(end)) - field)).toBeLessThan(1);
   });
 
   test("the keyboard reaches the form before language, theme and help", { tag: "@smoke" }, async ({
