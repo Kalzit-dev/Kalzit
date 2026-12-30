@@ -2,8 +2,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { Field, FieldHint, Textarea } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { Notice } from "../../components/Notice";
+import { Radio, RadioGroup } from "../../components/Radio";
+import { Select } from "../../components/Select";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
 import { loadFailure } from "../../lib/loadFailure";
@@ -32,10 +37,9 @@ import {
   type RowModel,
   type VariableModel,
 } from "./model";
-import { ConfirmDialog, Dialog } from "./ui/Dialog";
 import { errorMessage } from "./ui/errors";
+import "./ui/shared.css";
 import "./dashboardTools.css";
-import { Select } from "../../components/Select";
 
 /** Folders a dashboard or library panel may go into: those the caller may write in. */
 export function FolderPicker({
@@ -53,16 +57,12 @@ export function FolderPicker({
   topLevel: boolean;
 }) {
   const { t } = useI18n();
-  const id = useId();
   // The chosen folder stays listed even where the caller may not add to it, so the field shows
   // where the dashboard is; the server decides any move.
   const writable = folders.filter((f) => (f.access?.write ?? true) || f.id === value);
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Select id={id} value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
+    <Field label={label}>
+      <Select value={value ?? ""} onChange={(next) => onChange(next === "" ? null : next)}>
         {topLevel || value === null ? (
           <option value="">{t("dashboards.folders.none")}</option>
         ) : null}
@@ -72,7 +72,7 @@ export function FolderPicker({
           </option>
         ))}
       </Select>
-    </div>
+    </Field>
   );
 }
 
@@ -97,23 +97,18 @@ export function RowDialog({
     <Dialog
       title={t("dashboardTools.rows.dialogTitle")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button type="submit" form={formId} className="button button--primary">
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button type="submit" form={formId} variant="primary">
             {t("dashboards.editor.apply")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           const next: RowModel = { ...row, title: title.trim() };
           if (repeat === "") {
             delete next.repeat;
@@ -130,19 +125,11 @@ export function RowDialog({
           autoComplete="off"
           data-autofocus
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${formId}-repeat`}>
-            {t("dashboardTools.repeat.rowVariable")}
-          </label>
-          <p className="field__hint" id={`${formId}-hint`}>
-            {t("dashboardTools.repeat.rowHint")}
-          </p>
-          <Select
-            id={`${formId}-repeat`}
-            aria-describedby={`${formId}-hint`}
-            value={repeat}
-            onChange={(next) => setRepeat(next)}
-          >
+        <Field
+          label={t("dashboardTools.repeat.rowVariable")}
+          hint={t("dashboardTools.repeat.rowHint")}
+        >
+          <Select value={repeat} onChange={(next) => setRepeat(next)}>
             <option value="">{t("dashboardTools.repeat.none")}</option>
             {multi.map((v) => (
               <option key={v.name} value={v.name}>
@@ -150,8 +137,8 @@ export function RowDialog({
               </option>
             ))}
           </Select>
-        </div>
-      </form>
+        </Field>
+      </Form>
     </Dialog>
   );
 }
@@ -183,28 +170,23 @@ export function SaveAsDialog({
     <Dialog
       title={t("dashboardTools.saveAs.title")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
             type="submit"
             form={formId}
-            className="button button--primary"
+            variant="primary"
             disabled={save.isPending || title.trim() === ""}
           >
             {t("dashboardTools.saveAs.submit")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (title.trim() !== "") save.mutate();
         }}
       >
@@ -223,7 +205,7 @@ export function SaveAsDialog({
           label={t("dashboards.column.folder")}
           topLevel={permissions.has("dashboards:write")}
         />
-      </form>
+      </Form>
     </Dialog>
   );
 }
@@ -285,28 +267,23 @@ export function CopyPanelDialog({
     <Dialog
       title={t("dashboardTools.copy.title")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
             type="submit"
             form={formId}
-            className="button button--primary"
+            variant="primary"
             disabled={target === null || copy.isPending}
           >
             {t("dashboardTools.copy.submit")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (target !== null) copy.mutate(target);
         }}
       >
@@ -325,28 +302,20 @@ export function CopyPanelDialog({
           autoComplete="off"
           data-autofocus
         />
-        <fieldset className="tool-choices">
-          <legend className="field__label">{t("dashboardTools.copy.target")}</legend>
-          {failure === null ? null : (
-            <LoadFailedNotice text={t("dashboardTools.links.loadFailed")} failure={failure} />
-          )}
-          {list.data !== undefined && choices.length === 0 ? (
-            <p className="field__hint">{t("dashboardTools.copy.none")}</p>
-          ) : null}
-          {choices.map((d) => (
-            <label key={d.id} className="radio">
-              <input
-                type="radio"
-                name={`${formId}-target`}
-                value={d.id}
-                checked={target === d.id}
-                onChange={() => setTarget(d.id)}
-              />
-              <span>{d.title}</span>
-            </label>
-          ))}
-        </fieldset>
-      </form>
+        <div className="tool-choices">
+          <RadioGroup label={t("dashboardTools.copy.target")} value={target} onChange={setTarget}>
+            {failure === null ? null : (
+              <LoadFailedNotice text={t("dashboardTools.links.loadFailed")} failure={failure} />
+            )}
+            {list.data !== undefined && choices.length === 0 ? (
+              <FieldHint>{t("dashboardTools.copy.none")}</FieldHint>
+            ) : null}
+            {choices.map((d) => (
+              <Radio key={d.id} value={d.id} label={d.title} />
+            ))}
+          </RadioGroup>
+        </div>
+      </Form>
     </Dialog>
   );
 }
@@ -366,7 +335,6 @@ export function JsonModelDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const [original] = useState(() => JSON.stringify(model, null, 2));
   const [text, setText] = useState(original);
   const [problem, setProblem] = useState<string | null>(null);
@@ -394,14 +362,11 @@ export function JsonModelDialog({
       ),
   });
   // Read only, the close button in the title line is the way out: no second Close below.
-  const actions = readOnly ? undefined : (
+  const footer = readOnly ? undefined : (
     <>
-      <button type="button" className="button button--secondary" onClick={close}>
-        {t("dashboards.dialog.cancel")}
-      </button>
-      <button
-        type="button"
-        className="button button--primary"
+      <Button onClick={close}>{t("dashboards.dialog.cancel")}</Button>
+      <Button
+        variant="primary"
         disabled={check.isPending}
         onClick={() => {
           setProblem(null);
@@ -409,7 +374,7 @@ export function JsonModelDialog({
         }}
       >
         {t("dashboardTools.json.apply")}
-      </button>
+      </Button>
     </>
   );
   return (
@@ -418,30 +383,26 @@ export function JsonModelDialog({
       onClose={close}
       size="large"
       escapeKeepsInput={false}
-      {...(actions === undefined ? {} : { actions })}
+      footer={footer}
     >
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {t("dashboardTools.json.label")}
-        </label>
-        <p className="field__hint" id={`${id}-hint`}>
-          {readOnly ? t("dashboardTools.json.readOnlyHint") : t("dashboardTools.json.hint")}
-        </p>
-        <textarea
-          id={id}
-          className="input input--mono json-editor"
+      <Field
+        label={t("dashboardTools.json.label")}
+        hint={readOnly ? t("dashboardTools.json.readOnlyHint") : t("dashboardTools.json.hint")}
+      >
+        <Textarea
+          mono
+          className="json-editor"
           value={text}
           readOnly={readOnly}
           spellCheck={false}
-          aria-describedby={`${id}-hint`}
           onChange={(event) => setText(event.currentTarget.value)}
           data-autofocus
         />
-      </div>
+      </Field>
       {problem === null ? null : (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" role="alert">
           {problem}
-        </p>
+        </Notice>
       )}
       {confirming ? (
         <ConfirmDialog
@@ -482,32 +443,27 @@ export function MakeLibraryDialog({
     <Dialog
       title={t("libraryPanels.makeTitle")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button
             type="submit"
             form={formId}
-            className="button button--primary"
+            variant="primary"
             disabled={create.isPending || name.trim() === ""}
           >
             {t("libraryPanels.makeSubmit")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (name.trim() !== "") create.mutate();
         }}
       >
-        <p className="field__hint">{t("libraryPanels.makeHint")}</p>
+        <FieldHint>{t("libraryPanels.makeHint")}</FieldHint>
         <FormAlert>{create.isError ? errorMessage(t, create.error) : undefined}</FormAlert>
         <TextField
           label={t("libraryPanels.name")}
@@ -523,7 +479,7 @@ export function MakeLibraryDialog({
           label={t("dashboards.column.folder")}
           topLevel={permissions.has("dashboards:write")}
         />
-      </form>
+      </Form>
     </Dialog>
   );
 }
@@ -552,28 +508,18 @@ export function LibraryPickerDialog({
     <Dialog
       title={t("libraryPanels.pickTitle")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={onClose}>
-            {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            className="button button--primary"
-            disabled={picked === null}
-          >
+          <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
+          <Button type="submit" form={formId} variant="primary" disabled={picked === null}>
             {t("libraryPanels.pickSubmit")}
-          </button>
+          </Button>
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           const panel = items.find((p) => p.id === picked);
           if (panel !== undefined) onPick(panel);
         }}
@@ -586,29 +532,25 @@ export function LibraryPickerDialog({
           autoComplete="off"
           data-autofocus
         />
-        <fieldset className="tool-choices">
-          <legend className="field__label">{t("libraryPanels.title")}</legend>
-          {failure === null ? null : (
-            <LoadFailedNotice text={t("libraryPanels.loadFailed")} failure={failure} />
-          )}
-          {list.data !== undefined && items.length === 0 ? (
-            <p className="field__hint">{t("libraryPanels.empty")}</p>
-          ) : null}
-          {items.map((p) => (
-            <label key={p.id} className="radio">
-              <input
-                type="radio"
-                name={`${formId}-panel`}
+        <div className="tool-choices">
+          <RadioGroup label={t("libraryPanels.title")} value={picked} onChange={setPicked}>
+            {failure === null ? null : (
+              <LoadFailedNotice text={t("libraryPanels.loadFailed")} failure={failure} />
+            )}
+            {list.data !== undefined && items.length === 0 ? (
+              <FieldHint>{t("libraryPanels.empty")}</FieldHint>
+            ) : null}
+            {items.map((p) => (
+              <Radio
+                key={p.id}
                 value={p.id}
-                checked={picked === p.id}
-                onChange={() => setPicked(p.id)}
+                label={p.name}
+                detail={t("libraryPanels.uses", { count: p.uses })}
               />
-              <span>{p.name}</span>
-              <span className="field__hint">{t("libraryPanels.uses", { count: p.uses })}</span>
-            </label>
-          ))}
-        </fieldset>
-      </form>
+            ))}
+          </RadioGroup>
+        </div>
+      </Form>
     </Dialog>
   );
 }
@@ -644,25 +586,19 @@ export function LibrarySaveDialog({
     <Dialog
       title={t("libraryPanels.saveTitle")}
       onClose={onClose}
-      actions={
+      footer={
         <>
-          <button
-            type="button"
-            className="button button--secondary"
-            onClick={onClose}
-            data-autofocus
-          >
+          <Button onClick={onClose} data-autofocus>
             {t("dashboards.dialog.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
+          </Button>
+          <Button
+            variant="primary"
             onClick={onConfirm}
             // Not before it is known how many dashboards change.
             disabled={busy || count === null}
           >
             {t("libraryPanels.saveConfirm")}
-          </button>
+          </Button>
         </>
       }
     >

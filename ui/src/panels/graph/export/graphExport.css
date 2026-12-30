@@ -8,6 +8,7 @@
 
   .graph-export__form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
 
@@ -26,13 +27,13 @@
     font-size: var(--font-size-sm);
   }
 
-  .graph-export__segmented {
-    justify-self: start;
-  }
-
-  .graph-export__segmented .graph__segment[aria-checked="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
+  /*
+   * A segmented choice in a cell of its own, which may be narrower than its row: the control sees
+   * the room it really has, and becomes a select on a phone where the row does not fit.
+   */
+  .graph-export__choice {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
   }
 }
