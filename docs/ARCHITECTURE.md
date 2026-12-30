@@ -10,7 +10,7 @@ everything else is M1.
 | Path | What |
 |---|---|
 | `server/` | Rust crate `kalzit`: HTTP server, auth, authorization, data sources, query engine, storage. One binary with the UI embedded. |
-| `server/migrations/` | Numbered, portable SQL migrations (SQLite and PostgreSQL); in `additions/` those that only add tables, which the release before can live with (its README). |
+| `server/migrations/` | Numbered, portable SQL migrations (SQLite and PostgreSQL); in `additions/` those that only add tables, which the release before can live with; never blocks, revocations or limits (its README). |
 | `server/src/shapes.rs` | Result envelope and API wire types; the UI's TypeScript types are generated from it. |
 | `server/src/authz.rs` | Permission catalog, built-in roles, access and resource checks. |
 | `server/src/analysis/`, `ui/src/analysis/` | Analysis steps, expression language and export; the same engine on both sides. |
