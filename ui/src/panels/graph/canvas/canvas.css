@@ -128,11 +128,9 @@
   /* The history: each step in plain language, when it happened, and whether it is undone. */
   .graph-history__step {
     display: grid;
-    gap: 0;
-    text-align: start;
   }
 
-  .graph-history__step[aria-current="step"] .graph-history__label {
+  .graph-history__step[data-current] .graph-history__label {
     font-weight: var(--font-weight-semibold);
   }
 

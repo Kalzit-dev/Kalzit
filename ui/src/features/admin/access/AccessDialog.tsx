@@ -260,7 +260,8 @@ function AddGrantForm({
         hasMore: boolean;
         loadMore: () => void;
         loadingMore: boolean;
-        query: { error: unknown; refetch: () => unknown };
+        pickerError: unknown;
+        query: { refetch: () => unknown };
       }
     | undefined;
   let loadError: unknown = null;
@@ -283,7 +284,7 @@ function AddGrantForm({
     retry = () => void roles.refetch();
   }
   if (paged !== undefined) {
-    loadError = paged.query.error;
+    loadError = paged.pickerError;
     const query = paged.query;
     retry = () => void query.refetch();
   }

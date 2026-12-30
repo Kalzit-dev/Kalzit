@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { multiSelectSummary } from "../../components/MultiSelect";
 import {
   ALL_VALUE,
   allWithoutQuery,
@@ -10,7 +11,6 @@ import {
   sentValues,
   type VariableModel,
 } from "./model";
-import { multiSummary } from "./VariableMultiSelect";
 import { parseStaticOptions, staticOptionsText } from "./VariableOptionsEditor";
 import { initialVariables } from "./Variables";
 
@@ -96,7 +96,7 @@ describe("“All” of a variable", () => {
 
   it("summarizes “All” in the picker", () => {
     const text = { all: "All", none: "None", more: (n: number) => `+${n}`, count: String };
-    expect(multiSummary([ALL_VALUE], [], false, text)).toBe("All");
+    expect(multiSelectSummary([ALL_VALUE], [], false, text, ALL_VALUE)).toBe("All");
   });
 
   it("keeps the new options through a round trip and drops what does not belong", () => {

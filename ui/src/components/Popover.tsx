@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useEscapeLayer } from "../lib/layers";
 import { returnWhenClosed } from "./focusReturn";
+import { isInsideSelectPopup } from "./selectPopup";
 import "./popover.css";
 
 // Space kept between the popover and the window's edge, and half of it to its button.
@@ -136,7 +137,8 @@ export function Popover({
     if (
       target instanceof Node &&
       ref.current?.contains(target) !== true &&
-      anchorRef.current?.contains(target) !== true
+      anchorRef.current?.contains(target) !== true &&
+      !isInsideSelectPopup(target)
     ) {
       onClose(false);
     }

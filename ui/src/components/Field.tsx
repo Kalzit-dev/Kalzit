@@ -89,6 +89,11 @@ export interface FieldProps {
   hint?: ReactNode;
   /** What is wrong with the value; marks the control invalid. */
   error?: ReactNode;
+  /**
+   * Says the error at once (`alert`), for one that comes after the fact: a server's refusal of
+   * what was sent, while the focus is elsewhere. Off for a check that runs while someone types.
+   */
+  announceError?: boolean;
   /** The value is needed: announced with the control (`aria-required`). */
   required?: boolean;
   /**
@@ -115,6 +120,7 @@ export function Field({
   label,
   hint,
   error,
+  announceError = false,
   required = false,
   readOnlyValue = false,
   className,
@@ -140,10 +146,9 @@ export function Field({
         </p>
       ) : null}
       {hasError ? (
-        <p className="field__error" id={errorId}>
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
+        <FieldError id={errorId} announce={announceError}>
+          {error}
+        </FieldError>
       ) : null}
     </>
   );
@@ -187,9 +192,21 @@ export function Field({
  * A hint line under a control or a group, in the field's look, for a control the field cannot
  * wrap (a row of controls, a code editor). Give the control `aria-describedby={id}`.
  */
-export function FieldHint({ id, children }: { id?: string | undefined; children: ReactNode }) {
+export function FieldHint({
+  id,
+  title,
+  truncate = false,
+  children,
+}: {
+  id?: string | undefined;
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
+  title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <p className="field__hint" id={id}>
+    <p className={truncate ? "field__hint truncate" : "field__hint"} id={id} title={title}>
       {children}
     </p>
   );
@@ -203,17 +220,31 @@ export function FieldHint({ id, children }: { id?: string | undefined; children:
  */
 export function FieldError({
   id,
+  title,
+  truncate = false,
   announce = true,
+  className,
   children,
 }: {
   id?: string | undefined;
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
+  title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
   announce?: boolean;
+  /** Further classes for the place it sits in (layout only). */
+  className?: string | undefined;
   children: ReactNode;
 }) {
   return (
-    <p className="field__error" id={id} role={announce ? "alert" : undefined}>
+    <p
+      className={className === undefined ? "field__error" : `field__error ${className}`}
+      id={id}
+      title={title}
+      role={announce ? "alert" : undefined}
+    >
       <Icon name="alert" />
-      <span>{children}</span>
+      <span className={truncate ? "truncate" : undefined}>{children}</span>
     </p>
   );
 }
@@ -262,6 +293,34 @@ export function FieldGroup({
       {hasHint ? <FieldHint id={`${id}-hint`}>{hint}</FieldHint> : null}
       {hasError ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
     </fieldset>
+  );
+}
+
+/**
+ * A second control in a `Field` (a picker that adds one more value under the first): its own id
+ * and its own name, which is only read out, and the field's hint, error and required state.
+ */
+export function FieldPart({
+  label,
+  id: givenId,
+  children,
+}: {
+  /** Names this control; the field's label names the first one. */
+  label: ReactNode;
+  id?: string | undefined;
+  /** One control that reads the field through `useFieldControl`. */
+  children: ReactNode;
+}) {
+  const field = useFieldControl();
+  const generated = useId();
+  const id = givenId ?? generated;
+  return (
+    <>
+      <label className="visually-hidden" htmlFor={id}>
+        {label}
+      </label>
+      <FieldContext value={{ ...field, id }}>{children}</FieldContext>
+    </>
   );
 }
 

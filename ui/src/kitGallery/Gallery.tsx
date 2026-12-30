@@ -54,7 +54,10 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
-import { Layout, Parts } from "./GalleryParts";
+import { Forms } from "./GalleryForms";
+import { Colors, Files } from "./GalleryInputs";
+import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
+import { Pickers } from "./GalleryPickers";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -923,6 +926,12 @@ export function Gallery() {
       <Misc />
       <Parts />
       <Layout />
+      <Entries />
+      <Colors />
+      <Files />
+      <Pickers />
+      <Forms />
+      <CutLines />
     </main>
   );
 }
