@@ -322,13 +322,6 @@
     "reason": "seed 2026-12-18 (M-19); 70 px x 28 px (\"Open trace 4bf92f35\"), under 44 x 44 px (light)"
   },
   {
-    "page": "updates",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.updates-filters__button",
-    "reason": "seed 2026-12-18 (M-19); 31 px x 26 px (\"All\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "usage",
     "width": 360,
     "rule": "table-sideways",

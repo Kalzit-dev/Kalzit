@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type DragEvent, type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { shouldRetryQuery } from "../../../api/retry";
 import { Badge } from "../../../components/Badge";
-import { Button, buttonClass } from "../../../components/Button";
+import { Button, buttonClass, LinkButton } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Field, Input } from "../../../components/Field";
+import { Field, FieldError, Input } from "../../../components/Field";
+import { FileDrop } from "../../../components/FileDrop";
 import { Icon } from "../../../components/Icon";
+import { Notice } from "../../../components/Notice";
 import { Progress as ProgressBar } from "../../../components/Progress";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { formatBytes } from "../../../lib/bytes";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
@@ -54,6 +57,7 @@ import {
 } from "./updatesApi";
 import "./updates.css";
 import { Select } from "../../../components/Select";
+import { Switch } from "../../../components/Switch";
 import { TableScroll } from "../../../components/Table";
 import { type DateLocale, dateTimeFormat } from "../../../lib/regionalFormat";
 
@@ -299,10 +303,9 @@ export function UpdatesPage({ after }: { after?: ReactNode } = {}) {
       ) : (
         <div className="updates">
           {data.job.phase === "restarting" && status.isError ? (
-            <p className="notice" role="status">
-              <Icon name="refresh" />
+            <Notice icon="refresh" role="status">
               {t("admin.updates.restartingWait", { version: data.job.version })}
-            </p>
+            </Notice>
           ) : null}
           <StatusStrip
             data={{
@@ -408,9 +411,9 @@ function CellNote({
 }) {
   if (error !== undefined) {
     return (
-      <p className="field__error updates-strip__note" id={id}>
+      <FieldError id={id} announce={false} className="updates-strip__note">
         {error}
-      </p>
+      </FieldError>
     );
   }
   if (lock === undefined) {
@@ -527,13 +530,8 @@ function StatusStrip({
           {t("admin.updates.autoCheck")}
         </span>
         <div className="updates-strip__value">
-          {/* The shared switch (styles/components.css), with its sizes and states. */}
-          <input
-            type="checkbox"
-            role="switch"
-            className="settings-switch"
+          <Switch
             checked={data.checkDaily}
-            aria-checked={data.checkDaily}
             aria-labelledby={`${channelId}-daily`}
             aria-describedby={daily.shown ? daily.id : undefined}
             data-found-control
@@ -846,15 +844,15 @@ function ReleaseCard({
           </>
         ) : null}
         {release.notesUrl === null ? null : (
-          <a
-            className="button button--ghost"
+          <LinkButton
+            variant="ghost"
             href={release.notesUrl}
             target="_blank"
             rel="noreferrer noopener"
+            iconEnd="external"
           >
             {t("admin.updates.fullNotes")}
-            <Icon name="external" />
-          </a>
+          </LinkButton>
         )}
         <span className="updates-spacer" />
         {release.staged ? (
@@ -954,10 +952,9 @@ function Progress({ job }: { job: Job }) {
   if (job.phase === "failed") {
     return (
       <section className="updates-card updates-side-card" aria-label={t("admin.updates.progress")}>
-        <div className="notice notice--danger" role="alert">
-          <Icon name="alert" />
-          <div>{reasonOf(t, job.error)}</div>
-        </div>
+        <Notice tone="danger" role="alert">
+          {reasonOf(t, job.error)}
+        </Notice>
       </section>
     );
   }
@@ -1031,22 +1028,6 @@ function OfflineUpload({
   onFile: (file: File) => void;
 }) {
   const { t, language } = useI18n();
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
-  const inputId = useId();
-  const take = (files: FileList | null) => {
-    const file = files?.[0];
-    if (file !== undefined) {
-      onFile(file);
-    }
-  };
-  const drop = (event: DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    setOver(false);
-    if (!busy) {
-      take(event.dataTransfer.files);
-    }
-  };
   return (
     <section className="updates-card updates-offline" aria-label={t("admin.updates.offline.title")}>
       <div className="updates-offline__main">
@@ -1055,40 +1036,27 @@ function OfflineUpload({
           <Badge>{t("admin.updates.offline.badge")}</Badge>
         </div>
         <p className="updates-muted">{t("admin.updates.offline.lead")}</p>
-        <label
-          htmlFor={inputId}
-          className={over ? "updates-drop updates-drop--over" : "updates-drop"}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={drop}
-        >
-          <span className="updates-tile">
-            <Icon name="upload" />
-          </span>
-          <span className="updates-strong">
-            {t("admin.updates.offline.drop")}{" "}
-            <span className="updates-drop__pick">{t("admin.updates.offline.pick")}</span>
-          </span>
-          <span className="updates-muted">
-            <span className="updates-mono">.kalzit-update</span> ·{" "}
-            {t("admin.updates.offline.max", { size: formatBytes(data.maxPackageBytes, language) })}
-          </span>
-          <input
-            ref={input}
-            id={inputId}
-            className="visually-hidden"
-            type="file"
-            accept=".kalzit-update"
-            disabled={busy}
-            onChange={(event) => {
-              take(event.target.files);
-              event.target.value = "";
-            }}
-          />
-        </label>
+        <FileDrop
+          accept=".kalzit-update"
+          onFile={onFile}
+          disabled={busy}
+          tile
+          className="updates-offline__drop"
+          label={
+            <>
+              {t("admin.updates.offline.drop")}{" "}
+              <span className="updates-drop__pick">{t("admin.updates.offline.pick")}</span>
+            </>
+          }
+          hint={
+            <>
+              <span className="updates-mono">.kalzit-update</span> ·{" "}
+              {t("admin.updates.offline.max", {
+                size: formatBytes(data.maxPackageBytes, language),
+              })}
+            </>
+          }
+        />
       </div>
       <div className="updates-offline__how">
         <h3 className="updates-caps">{t("admin.updates.offline.how")}</h3>
@@ -1174,14 +1142,14 @@ function Backups({
                 </div>
               </div>
               <span className="updates-mono updates-muted">{formatBytes(b.size, language)}</span>
-              <a
-                className="button button--secondary button--small updates-icon-button"
+              <LinkButton
+                size="small"
+                className="updates-icon-button"
+                icon="download"
                 href={backupUrl(b.file)}
                 download={b.file}
                 aria-label={t("admin.updates.backups.download", { name: label(b) })}
-              >
-                <Icon name="download" />
-              </a>
+              />
             </li>
           ))}
         </ul>
@@ -1231,20 +1199,18 @@ function History({
           {t("admin.updates.history.count", { count: data.history.length })}
         </span>
         <span className="updates-spacer" />
-        <fieldset className="updates-filters">
-          <legend className="visually-hidden">{t("admin.updates.history.filter")}</legend>
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              className="updates-filters__button"
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-            >
-              {t(`admin.updates.history.filter.${f}`)}
-            </button>
-          ))}
-        </fieldset>
+        <div className="updates-history__filter">
+          <SegmentedControl
+            label={t("admin.updates.history.filter")}
+            size="small"
+            value={filter}
+            options={FILTERS.map((f) => ({
+              value: f,
+              label: t(`admin.updates.history.filter.${f}`),
+            }))}
+            onChange={setFilter}
+          />
+        </div>
       </div>
       {shown.length === 0 ? (
         <p className="updates-muted updates-history__empty">{t("admin.updates.history.none")}</p>
@@ -1373,13 +1339,8 @@ function ConfirmDialog({
           <Button ref={cancel} onClick={onClose}>
             {t("admin.updates.cancel")}
           </Button>
-          <button
-            type="button"
-            className={
-              confirm.kind === "rollback" && confirm.restore
-                ? "button button--danger"
-                : "button button--primary"
-            }
+          <Button
+            variant={confirm.kind === "rollback" && confirm.restore ? "danger" : "primary"}
             disabled={needsAck && !acknowledged}
             onClick={() => onConfirm(confirm, needsAck && acknowledged)}
           >
@@ -1388,7 +1349,7 @@ function ConfirmDialog({
               : confirm.kind === "schedule"
                 ? t("admin.updates.confirm.schedule")
                 : t("admin.updates.history.returnTo")}
-          </button>
+          </Button>
         </>
       }
     >
