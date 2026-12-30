@@ -224,7 +224,9 @@ for (const width of [900, 1280, 1500]) {
 
     // The selects of a card beside their text start on one edge.
     await page.goto("/admin/org/general");
-    await expect(page.locator(".setting-row--field .select, .setting-row--field select").first()).toBeVisible();
+    await expect(
+      page.locator(".setting-row--field .select, .setting-row--field select").first(),
+    ).toBeVisible();
     // The rows of one card share a parent; per card, the left edges of its selects.
     const edges = await page.locator(".setting-row--field").evaluateAll((rows) => {
       const cards = new Map<Element | null, number[]>();

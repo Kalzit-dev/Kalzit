@@ -84,11 +84,7 @@ export function RegistrationSection() {
               }
               found={found === enabledSetting.key}
             >
-              <Switch
-                checked={false}
-                aria-disabled="true"
-                onChange={() => undefined}
-              />
+              <Switch checked={false} aria-disabled="true" onChange={() => undefined} />
             </SettingRow>
           ) : (
             <PlainRow setting={enabledSetting} changes={changes} />

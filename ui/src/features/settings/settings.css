@@ -517,15 +517,10 @@
 
   /* A size in its unit (MB): the field gives the unit its room in the width of a number. */
   .settings-unit {
-    display: inline-flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-2);
-    width: 100%;
-  }
-
-  .settings-unit > .input {
-    flex: 1 1 auto;
-    width: 0;
   }
 
   .settings-unit__name {
