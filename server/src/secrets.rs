@@ -416,6 +416,12 @@ impl KeyFile {
         let bytes = match std::fs::read(path) {
             Ok(b) => Zeroizing::new(b),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            #[cfg(windows)]
+            Err(e) => {
+                let hint = path.parent().map(|data_dir| acl::denied_hint(path, data_dir, &e)).unwrap_or_default();
+                bail!("reading {}: {e}{hint}", path.display())
+            }
+            #[cfg(not(windows))]
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
         #[cfg(unix)]
@@ -534,8 +540,9 @@ fn sync_dir(file: &Path) -> std::io::Result<()> {
 }
 
 /// Writes through a temporary file and a rename, so a crash never leaves a half-written key. On
-/// Unix the file is created with mode 0600; on Windows it gets an ACL for SYSTEM, Administrators
-/// and its owner only (not inherited from the data directory), set when the file is created.
+/// Unix the file is created with mode 0600; on Windows it gets an ACL for SYSTEM, Administrators,
+/// its owner and the account the data directory belongs to (the service's, when an administrator
+/// runs `kalzit secrets rotate`), not inherited, set when the file is created.
 fn write_private_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let tmp = path.with_extension("tmp");
@@ -545,7 +552,10 @@ fn write_private_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
         Err(e) => return Err(e),
     }
     #[cfg(windows)]
-    let mut file = acl::create_file(&tmp, acl::FILE_SDDL)?;
+    let mut file = {
+        let folder = path.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
+        acl::create_file(&tmp, &acl::private_file_sddl(folder)?)?
+    };
     #[cfg(not(windows))]
     let mut file = {
         let mut options = std::fs::OpenOptions::new();
@@ -706,6 +716,8 @@ pub struct Rotation {
     pub source: KeySource,
     /// What the administrator still has to do.
     pub next_step: String,
+    /// Which account can open the new key file, and a warning when one cannot (Windows).
+    pub access: Vec<String>,
 }
 
 impl fmt::Display for Rotation {
@@ -717,7 +729,8 @@ impl fmt::Display for Rotation {
             self.key_id,
             left_out(self.links_left_out),
             self.next_step
-        )
+        )?;
+        self.access.iter().try_for_each(|line| write!(f, "\n{line}"))
     }
 }
 
@@ -825,7 +838,8 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
         }
         let (reencrypted, links_left_out) = reencrypt_everything(db, data_dir, &keyring, &keyring.current).await?;
         let next_step = format!("{OLD_KEY_ENV} is no longer needed; remove it");
-        return Ok(Rotation { reencrypted, links_left_out, key_id: keyring.current.id.clone(), source, next_step });
+        let key_id = keyring.current.id.clone();
+        return Ok(Rotation { reencrypted, links_left_out, key_id, source, next_step, access: Vec::new() });
     }
     let new = match (&store, new_key) {
         (None, None) => unreachable!("handled above"),
@@ -862,7 +876,11 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
              before starting the server"
         ),
     };
-    Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step })
+    #[cfg(windows)]
+    let access = store.as_ref().map(|store| acl::access_report(&store.path, data_dir)).unwrap_or_default();
+    #[cfg(not(windows))]
+    let access = Vec::new();
+    Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step, access })
 }
 
 /// The database and the ACME files. The files are read first: one under a lost key stops the
@@ -1926,5 +1944,23 @@ mod tests {
         for broad in ["WD", "AU", "BU"] {
             assert!(!trustees.contains(&broad), "{broad} may not read the key: {sddl}");
         }
+    }
+
+    /// `kalzit secrets rotate` from an elevated prompt: the service still opens the key.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_key_rotated_by_an_administrator_stays_open_to_the_service() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let Some(sid) = acl::service_folder(&data) else { return };
+        let db = db_with_source(&["ds1"]).await;
+        let keyring = Keyring::load_from(None, None, None, &data, true).unwrap();
+        acl::assert_private_for(&data.join(DPAPI_KEY_FILE), &sid);
+        let before = keyring.current_id().to_string();
+        let said = rotate_with(&db, keyring, &data, None).await.unwrap().to_string();
+        assert!(said.contains(&sid) && !said.contains("warning"), "{said}");
+        assert_ne!(Keyring::load_from(None, None, None, &data, false).unwrap().current_id(), before);
+        acl::assert_private_for(&data.join(DPAPI_KEY_FILE), &sid);
+        db.close().await;
     }
 }
