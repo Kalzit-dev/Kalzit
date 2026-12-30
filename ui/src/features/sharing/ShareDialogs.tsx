@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "../../components/Button";
+import { ConfirmDialog, Dialog } from "../../components/Dialog";
+import { Field, FieldError, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
-import { ConfirmDialog, Dialog } from "../dashboards/ui/Dialog";
 import { changeExpiry, revokeShare, SHARING_KEY, type Share, shareOf } from "./api";
 import { refusedMaxDays, sharingErrorText } from "./limits";
 import {
@@ -16,6 +17,7 @@ import {
   shareName,
   toDateInput,
 } from "./model";
+import "../dashboards/ui/shared.css";
 import "./sharing.css";
 
 /**
@@ -132,7 +134,7 @@ export function ExpiryDialog({
     <Dialog
       title={t("sharing.expiry.title")}
       onClose={onClose}
-      actions={
+      footer={
         <>
           <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
           <Button
@@ -158,14 +160,9 @@ export function ExpiryDialog({
           }
         }}
       >
-        <div className="field">
-          <label className="field__label" htmlFor={fieldId}>
-            {t("sharing.expiry.label")}
-          </label>
-          <input
-            id={fieldId}
+        <Field id={fieldId} label={t("sharing.expiry.label")}>
+          <Input
             type="date"
-            className="input"
             value={date}
             min={toDateInput(now + DAY_MS)}
             max={latest === undefined ? undefined : toDateInput(latest)}
@@ -177,11 +174,7 @@ export function ExpiryDialog({
               save.reset();
             }}
           />
-          {problem === undefined ? null : (
-            <p className="field__error" id={errorId} role="alert">
-              {problem}
-            </p>
-          )}
+          {problem === undefined ? null : <FieldError id={errorId}>{problem}</FieldError>}
           <Hint id={hintId}>
             {latest === undefined || maxDays === undefined
               ? t("sharing.expiry.hintPlain")
@@ -190,7 +183,7 @@ export function ExpiryDialog({
                   duration: durationText(t, maxDays * DAY_MS),
                 })}
           </Hint>
-        </div>
+        </Field>
       </form>
     </Dialog>
   );

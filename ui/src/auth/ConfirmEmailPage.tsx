@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { meQuery } from "../api/auth";
 import { isApiError } from "../api/client";
+import { Button, buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { useI18n } from "../i18n/i18n";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -37,7 +38,7 @@ export function ConfirmEmailPage() {
         text={done ? t("access.confirm.doneText") : t("access.confirm.invalidText")}
         status
         action={
-          <Link to="/" className="button button--primary button--block">
+          <Link to="/" className={buttonClass({ variant: "primary", block: true })}>
             {t("access.confirm.toStart")}
           </Link>
         }
@@ -53,7 +54,7 @@ export function ConfirmEmailPage() {
           <Link
             to="/login"
             search={{ redirect: "/confirm-email" }}
-            className="button button--primary button--block"
+            className={buttonClass({ variant: "primary", block: true })}
           >
             {t("access.confirm.signIn")}
           </Link>
@@ -78,9 +79,10 @@ export function ConfirmEmailPage() {
         <AccessAlert>
           {failed === null ? null : <AccessNotice tone="danger" icon="alert" title={failed} />}
         </AccessAlert>
-        <button
-          type="button"
-          className="button button--primary button--block access__submit"
+        <Button
+          variant="primary"
+          block
+          className="access__submit"
           aria-disabled={confirm.isPending}
           onClick={() => {
             if (!confirm.isPending) confirm.mutate();
@@ -88,7 +90,7 @@ export function ConfirmEmailPage() {
         >
           {confirm.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
           {t("access.confirm.confirm")}
-        </button>
+        </Button>
       </>
     );
   }

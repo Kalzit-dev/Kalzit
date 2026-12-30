@@ -3,7 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Badge } from "../../../components/Badge";
-import { Button } from "../../../components/Button";
+import { Button, buttonClass } from "../../../components/Button";
+import { ConfirmDialog, Dialog, DialogText } from "../../../components/Dialog";
+import { Field, Input, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
@@ -13,7 +15,6 @@ import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
 import { errorReason } from "../../datasources/reasons";
 import { adminKeys, listTeams, MAX_PAGE_SIZE } from "../api";
 import { roleLabel } from "../catalog";
-import { ConfirmDialog, Dialog, DialogText } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { JUST_ASKED_MS, usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
@@ -299,7 +300,7 @@ export function PendingInvitations({
         confirmLabel={t("admin.invitations.revoke")}
         busy={revoke.isPending}
         error={revoke.error === null ? null : errorText(t, revoke.error)}
-        onClose={() => setRevoking(null)}
+        onCancel={() => setRevoking(null)}
         onConfirm={() => {
           if (revoking !== null) revoke.mutate(revoking);
         }}
@@ -384,7 +385,7 @@ export function InviteDialog({
   const [team, setTeam] = useState("");
   const [emailError, setEmailError] = useState<string | undefined>(undefined);
   const emailsRef = useRef<HTMLTextAreaElement>(null);
-  const ids = { emails: useId(), role: useId(), team: useId(), hint: useId(), error: useId() };
+  const teamId = useId();
   const emails = splitEmails(raw);
   const create = useMutation({
     mutationFn: () =>
@@ -440,63 +441,43 @@ export function InviteDialog({
         </>
       }
     >
-      <div className="field">
-        <label className="field__label" htmlFor={ids.emails}>
-          {t("admin.invitations.emails")}
-        </label>
-        <textarea
+      <Field
+        label={t("admin.invitations.emails")}
+        hint={
+          <KeysInText
+            text={t("admin.invitations.emailsHint", { keys: KEYS_SLOT })}
+            id="field.confirm"
+          />
+        }
+        error={emailError}
+      >
+        <Textarea
           ref={emailsRef}
-          id={ids.emails}
-          className="input admin-textarea"
+          className="admin-textarea"
           rows={3}
           spellCheck={false}
           autoCapitalize="none"
           value={raw}
-          aria-invalid={emailError === undefined ? undefined : true}
-          aria-describedby={emailError === undefined ? ids.hint : `${ids.error} ${ids.hint}`}
           onChange={(event) => {
             setRaw(event.currentTarget.value);
             setEmailError(undefined);
           }}
         />
-        {emailError === undefined ? null : (
-          <p className="field__error" id={ids.error}>
-            {emailError}
-          </p>
-        )}
-        <Hint id={ids.hint}>
-          <KeysInText
-            text={t("admin.invitations.emailsHint", { keys: KEYS_SLOT })}
-            id="field.confirm"
-          />
-        </Hint>
-      </div>
+      </Field>
       <div className="invitations__pair">
-        <div className="field">
-          <label className="field__label" htmlFor={ids.role}>
-            {t("admin.members.role")}
-          </label>
-          <RoleSelect
-            id={ids.role}
-            value={role}
-            roles={roles.data}
-            access={access}
-            onChange={setRole}
-          />
-        </div>
+        <Field label={t("admin.members.role")}>
+          <RoleSelect value={role} roles={roles.data} access={access} onChange={setRole} />
+        </Field>
         {mayTeam ? (
-          <div className="field">
-            <label className="field__label" htmlFor={ids.team}>
-              {t("admin.invitations.team")}
-            </label>
+          <Field id={teamId} label={t("admin.invitations.team")}>
             <PagedSelect
-              id={ids.team}
+              id={teamId}
               value={team}
               onChange={setTeam}
               anyLabel={t("admin.invitations.noTeam")}
               {...teams.picker((option) => ({ id: option.id, label: option.name }))}
             />
-          </div>
+          </Field>
         ) : null}
       </div>
       {formError === null ? null : (
@@ -534,7 +515,7 @@ export function LinksDialog({
       <ul className="invitations__links">
         {items.map(({ invitation, link }) =>
           link === null ? null : (
-            <li key={invitation.id} className="field">
+            <li key={invitation.id}>
               <LinkRow
                 email={invitation.email}
                 link={link}
@@ -550,7 +531,7 @@ export function LinksDialog({
           <Link
             to="/admin/server/$section"
             params={{ section: "email" }}
-            className="admin-link-button"
+            className={buttonClass({ variant: "link" })}
           >
             {t("admin.invitations.setUpMail")}
           </Link>
@@ -562,20 +543,10 @@ export function LinksDialog({
 
 function LinkRow({ email, link, onCopied }: { email: string; link: string; onCopied: () => void }) {
   const { t } = useI18n();
-  const id = useId();
   return (
-    <>
-      <label className="field__label" htmlFor={id}>
-        {t("admin.invitations.linkFor", { email })}
-      </label>
+    <Field label={t("admin.invitations.linkFor", { email })}>
       <div className="invitations__link">
-        <input
-          id={id}
-          className="input input--mono"
-          readOnly
-          value={link}
-          onFocus={(event) => event.currentTarget.select()}
-        />
+        <Input mono readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
         <Button
           aria-label={t("admin.invitations.copyNamed", { email })}
           onClick={async () => {
@@ -586,6 +557,6 @@ function LinkRow({ email, link, onCopied }: { email: string; link: string; onCop
           {t("admin.invitations.copy")}
         </Button>
       </div>
-    </>
+    </Field>
   );
 }

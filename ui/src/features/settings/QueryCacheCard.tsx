@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { FieldError } from "../../components/Field";
 import { useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { LoadState } from "../admin/components/Section";
@@ -49,11 +50,7 @@ export function QueryCacheCard() {
               {text}
             </p>
           )}
-          {clear.error === null ? null : (
-            <p className="field__error" role="alert">
-              {errorText(t, clear.error)}
-            </p>
-          )}
+          {clear.error === null ? null : <FieldError>{errorText(t, clear.error)}</FieldError>}
         </div>
         <div className="settings-row__control">
           <Button

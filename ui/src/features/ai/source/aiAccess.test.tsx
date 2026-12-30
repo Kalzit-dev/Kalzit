@@ -84,6 +84,27 @@ describe("AI access of a data source", () => {
     expect(server.areas.aiAdmin.access[PG_ID]).toEqual({ readable: true, excludedFields: [] });
   });
 
+  it("shows the remove buttons as off, and says why, while a change saves", async () => {
+    const { user, server } = await openAdmin(`/data-sources/${PG_ID}`, {
+      setupServer: (s) => {
+        s.areas.aiAdmin.status = USABLE;
+        s.areas.aiAdmin.access[PG_ID] = { readable: true, excludedFields: ["iban", "email"] };
+      },
+    });
+    const part = await aiPart();
+    const path = server.calls.find((call) => call.path.endsWith("/ai-access"))?.path ?? "";
+    const release = server.holdNext(path);
+    await user.click(within(part).getByRole("button", { name: "Remove iban" }));
+    const email = within(part).getByRole("button", { name: "Remove email" });
+    await waitFor(() => expect(email.getAttribute("aria-disabled")).toBe("true"));
+    expect(email.title).toBe("Saving…");
+    await user.click(email);
+    release();
+    await waitFor(() => expect(email.hasAttribute("aria-disabled")).toBe(false));
+    expect(email.title).toBe("");
+    expect(puts(server)).toEqual([{ readable: true, excludedFields: ["email"] }]);
+  });
+
   it("warns that the chat runs only panel queries on a source that sends requests outward", async () => {
     await openAdmin(`/data-sources/${PG_ID}`, {
       setupServer: (s) => {

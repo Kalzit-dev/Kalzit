@@ -28,6 +28,7 @@ import { colorsByThresholds } from "./seriesColor";
 import { CUSTOM_PREFIX, isKnownUnit, UNIT_GROUPS, UNITS } from "./units";
 import "../viz.css";
 import { Button } from "../../components/Button";
+import { Field, FieldError } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 
@@ -130,33 +131,32 @@ export function UnitPicker({
   };
   return (
     <>
-      <OptionField label={t("dashboards.panels.unit")} value={value} className="field">
-        <label className="field__label" htmlFor={id}>
-          {t("dashboards.panels.unit")}
-        </label>
-        <Select
-          id={id}
-          value={custom ? "custom" : (value ?? "")}
-          onChange={(choice) => {
-            const next = choice;
-            onChange(next === "" ? undefined : next === "custom" ? CUSTOM_PREFIX : next);
-          }}
-        >
-          <option value="">{t("panels.unit.auto")}</option>
-          {unknown === null ? null : (
-            <option value={unknown}>{t("panels.unit.unknown", { unit: unknown })}</option>
-          )}
-          {UNIT_GROUPS.map((group) => (
-            <optgroup key={group} label={t(`panels.unitGroup.${group}`)}>
-              {UNITS.filter((u) => u.group === group).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {labelOf(u.id, u.symbol)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-          <option value="custom">{t("panels.unit.custom")}</option>
-        </Select>
+      <OptionField label={t("dashboards.panels.unit")} value={value}>
+        <Field label={t("dashboards.panels.unit")} id={id}>
+          <Select
+            id={id}
+            value={custom ? "custom" : (value ?? "")}
+            onChange={(choice) => {
+              const next = choice;
+              onChange(next === "" ? undefined : next === "custom" ? CUSTOM_PREFIX : next);
+            }}
+          >
+            <option value="">{t("panels.unit.auto")}</option>
+            {unknown === null ? null : (
+              <option value={unknown}>{t("panels.unit.unknown", { unit: unknown })}</option>
+            )}
+            {UNIT_GROUPS.map((group) => (
+              <optgroup key={group} label={t(`panels.unitGroup.${group}`)}>
+                {UNITS.filter((u) => u.group === group).map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {labelOf(u.id, u.symbol)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            <option value="custom">{t("panels.unit.custom")}</option>
+          </Select>
+        </Field>
       </OptionField>
       {custom ? (
         <TextField
@@ -325,9 +325,7 @@ function MappingEditor({
             onChange={(to) => onChange({ ...mapping, to: to ?? null })}
           />
           {mapping.from !== null && mapping.to !== null && mapping.from > mapping.to ? (
-            <p className="field__error" role="alert">
-              {t("panels.mappings.rangeInvalid")}
-            </p>
+            <FieldError>{t("panels.mappings.rangeInvalid")}</FieldError>
           ) : null}
         </>
       ) : null}
@@ -341,9 +339,7 @@ function MappingEditor({
             onChange={(pattern) => onChange({ ...mapping, pattern })}
           />
           {invalid ? (
-            <p className="field__error" role="alert">
-              {t("panels.invalidPattern")}
-            </p>
+            <FieldError>{t("panels.invalidPattern")}</FieldError>
           ) : status === "checking" ? (
             <Hint>{t("panels.checkingPattern")}</Hint>
           ) : null}
@@ -457,9 +453,7 @@ function OptionsFields({
             onChange={(max) => onChange(set(options, "max", max))}
           />
           {options.min !== undefined && options.max !== undefined && options.min >= options.max ? (
-            <p className="field__error" role="alert">
-              {t("panels.rangeInvalid")}
-            </p>
+            <FieldError>{t("panels.rangeInvalid")}</FieldError>
           ) : null}
         </Section>
       ) : null}
@@ -640,9 +634,7 @@ function OverrideEditor({
         onChange={(value) => onChange({ ...override, matcher: { ...override.matcher, value } })}
       />
       {invalid ? (
-        <p className="field__error" role="alert">
-          {t("panels.invalidPattern")}
-        </p>
+        <FieldError>{t("panels.invalidPattern")}</FieldError>
       ) : status === "checking" ? (
         <Hint>{t("panels.checkingPattern")}</Hint>
       ) : null}

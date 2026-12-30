@@ -38,9 +38,12 @@ function withoutComments(source: string): string {
     .replace(/^\s*\/\/.*$/gm, "");
 }
 
-/** A role attribute in JSX or an object: `role="menu"`, `role={"menu"}`, `role: "menu"`. */
+/**
+ * A role attribute in JSX or an object: `role="menu"`, `role={"menu"}`, `role: "menu"`. In a
+ * selector (`closest('[role="menu"]')`) it stands right after a bracket and makes no element.
+ */
 function rolePattern(role: string): RegExp {
-  return new RegExp(`\\brole(?:=\\{?|\\s*:\\s*)["'\`]${role}["'\`]`, "g");
+  return new RegExp(`(?<!\\[)\\brole(?:=\\{?|\\s*:\\s*)["'\`]${role}["'\`]`, "g");
 }
 
 const PATTERNS: Record<RawKind, RegExp> = {

@@ -1,12 +1,11 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import { useTabsFit } from "../../components/Tabs";
+import { TabPanel, Tabs } from "../../components/Tabs";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { isComposingKey } from "../../lib/ime";
-import { tabForKey } from "../../lib/tabKeys";
 import { showToast } from "../../lib/toasts";
 import { formatDuration, type TraceView, valueText } from "./model";
 import { coversWaterfall } from "./sheet";
@@ -55,25 +54,6 @@ export function SpanDetail({
     links: span.links.length,
     resource: null,
   };
-  const fit = useTabsFit({
-    label: t("traces.span"),
-    value: tab,
-    items: TABS.map((name) => ({
-      key: name,
-      label: t(`traces.tab.${name}`),
-      count: counts[name] ?? undefined,
-    })),
-    onChange: (key) => setTab(key as DetailTab),
-  });
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(TABS, tab, event.key);
-    if (next === undefined) {
-      return;
-    }
-    event.preventDefault();
-    setTab(next);
-    document.getElementById(`${id}-${next}-tab`)?.focus();
-  }
   // Over the whole waterfall (the sheet of a narrow window, or the overlay of a panel no wider
   // than it, trace.css) the rows behind it cannot be seen: they are inert for as long, the sheet
   // takes the focus, and closing it gives the focus back to the span's row.
@@ -166,68 +146,51 @@ export function SpanDetail({
       {span.status === "error" && span.statusMessage !== undefined ? (
         <Notice tone="danger">{span.statusMessage}</Notice>
       ) : null}
-      <div
-        className="tabs"
-        role="tablist"
-        aria-label={t("traces.span")}
-        onKeyDown={onKeyDown}
-        {...fit.row}
-      >
-        {TABS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            id={`${id}-${name}-tab`}
-            className="tabs__tab"
-            aria-selected={tab === name}
-            aria-controls={`${id}-${name}`}
-            tabIndex={tab === name ? 0 : -1}
-            onClick={() => setTab(name)}
-          >
-            {t(`traces.tab.${name}`)}
-            {counts[name] === null ? null : <span className="tabs__count">{counts[name]}</span>}
-          </button>
-        ))}
-      </div>
-      {fit.select}
-      <div
-        className="span-detail__panel"
-        role="tabpanel"
-        id={`${id}-${tab}`}
-        aria-labelledby={`${id}-${tab}-tab`}
-      >
-        {tab === "attributes" ? (
-          <KeyValues values={span.attributes} actions={actions} empty={t("traces.none")} />
-        ) : null}
-        {tab === "events" ? <Events span={span} /> : null}
-        {tab === "links" ? <Links span={span} actions={actions} /> : null}
-        {tab === "resource" ? (
-          <>
-            <h4 className="span-detail__section">{t("traces.resource")}</h4>
-            <KeyValues
-              values={{ "service.name": span.service, ...(span.resource ?? {}) }}
-              actions={actions}
-              empty={t("traces.none")}
-            />
-            {span.scope === undefined ? null : (
-              <>
-                <h4 className="span-detail__section">{t("traces.scope")}</h4>
-                <KeyValues
-                  values={{
-                    "scope.name": span.scope.name,
-                    ...(span.scope.version === undefined
-                      ? {}
-                      : { "scope.version": span.scope.version }),
-                  }}
-                  actions={{}}
-                  empty=""
-                />
-              </>
-            )}
-          </>
-        ) : null}
-      </div>
+      <Tabs
+        label={t("traces.span")}
+        idBase={id}
+        tabs={TABS.map((name) => ({
+          key: name,
+          label: t(`traces.tab.${name}`),
+          count: counts[name] ?? undefined,
+        }))}
+        value={tab}
+        onChange={setTab}
+      />
+      <TabPanel idBase={id} value={tab}>
+        <div className="span-detail__panel">
+          {tab === "attributes" ? (
+            <KeyValues values={span.attributes} actions={actions} empty={t("traces.none")} />
+          ) : null}
+          {tab === "events" ? <Events span={span} /> : null}
+          {tab === "links" ? <Links span={span} actions={actions} /> : null}
+          {tab === "resource" ? (
+            <>
+              <h4 className="span-detail__section">{t("traces.resource")}</h4>
+              <KeyValues
+                values={{ "service.name": span.service, ...(span.resource ?? {}) }}
+                actions={actions}
+                empty={t("traces.none")}
+              />
+              {span.scope === undefined ? null : (
+                <>
+                  <h4 className="span-detail__section">{t("traces.scope")}</h4>
+                  <KeyValues
+                    values={{
+                      "scope.name": span.scope.name,
+                      ...(span.scope.version === undefined
+                        ? {}
+                        : { "scope.version": span.scope.version }),
+                    }}
+                    actions={{}}
+                    empty=""
+                  />
+                </>
+              )}
+            </>
+          ) : null}
+        </div>
+      </TabPanel>
     </aside>
   );
 }

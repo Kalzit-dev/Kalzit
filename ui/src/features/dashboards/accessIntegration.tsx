@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "../../components/Button";
 import { useI18n } from "../../i18n/i18n";
 import { type OrgPermissions, useOrgPermissions } from "../../org/useOrg";
 import { AccessDialog, MANAGE_PERMISSION } from "../admin/access";
@@ -43,9 +44,7 @@ export function AccessButton({
   }
   return (
     <>
-      <button type="button" className="button button--secondary" onClick={() => setOpen(true)}>
-        {t("dashboards.access")}
-      </button>
+      <Button onClick={() => setOpen(true)}>{t("dashboards.access")}</Button>
       {open ? (
         <AccessDialog
           open

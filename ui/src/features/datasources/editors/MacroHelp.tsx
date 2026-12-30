@@ -1,3 +1,4 @@
+import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import "./editors.css";
 
@@ -13,7 +14,7 @@ export function MacroHelp({
   return (
     <details className="query-editor__help">
       <summary>{t("datasources.editor.macros")}</summary>
-      <p className="field__hint">{t(lead)}</p>
+      <FieldHint>{t(lead)}</FieldHint>
       <dl className="query-editor__macros">
         {macros.map((macro) => (
           <div key={macro.name}>

@@ -9,6 +9,7 @@ import { filterPath, mongoPath, type Segment } from "./paths";
 import { entriesOf, typeOf } from "./values";
 import "./documents.css";
 import "../features/dashboards/ui/shared.css";
+import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { DataLinkList } from "../panels/DataLinkViews";
 import type { OpenLink } from "../panels/dataLinks";
@@ -390,28 +391,24 @@ export function DocumentTree({
         )}
         {canActivate && active !== undefined && !hasPath ? (
           <div className="doc-tree__actions">
-            <button
-              type="button"
-              className="button button--ghost button--small"
+            <Button
+              variant="ghost"
+              size="small"
               onClick={() => onActivate?.(active.item, active.segments, active.value)}
             >
               {activateLabel}
-            </button>
+            </Button>
           </div>
         ) : null}
         {hasPath ? (
           <div className="doc-tree__actions">
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => void copyPath(path)}
-            >
+            <Button variant="ghost" size="small" onClick={() => void copyPath(path)}>
               {t("documents.tree.copyPath")}
-            </button>
+            </Button>
             {canFilter ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => {
                   onFilter?.(filterPath(fullSegments(active)), active.value);
                   setStatus(
@@ -420,28 +417,28 @@ export function DocumentTree({
                 }}
               >
                 {t("documents.tree.filter")}
-              </button>
+              </Button>
             ) : null}
             {canFilter && active.value === null ? (
               <span className="doc-tree__hint">{t("documents.tree.nullHint")}</span>
             ) : null}
             {canOpen ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onOpenList?.(active.item, active.segments)}
               >
                 {t("documents.tree.openList")}
-              </button>
+              </Button>
             ) : null}
             {canActivate ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onActivate?.(active.item, active.segments, active.value)}
               >
                 {activateLabel}
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
