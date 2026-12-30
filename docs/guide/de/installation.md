@@ -715,15 +715,19 @@ ein `kalzit service install` mit `kalzit service uninstall`.
   ```
 
   Bis Version 0.9.0 konnte der Dienst die neue Schlüsseldatei nicht öffnen und startete nicht mehr
-  („reading the access list of ...\secrets.key.dpapi: Access is denied“). Ein neueres MSI-Paket
-  behebt das beim Installieren, oder dieser Befehl, nach dem du den Dienst startest:
+  („reading the access list of ...\secrets.key.dpapi: Access is denied“). Hast du Kalzit mit dem
+  MSI-Paket installiert, behebt das ein neueres Paket beim Installieren. Ohne Update, oder wenn du den
+  Dienst mit `kalzit service install` eingerichtet hast, nimm diesen Befehl und starte danach den
+  Dienst:
 
   ```powershell
   icacls "$env:ProgramData\Kalzit\data\secrets.key.dpapi" /reset
   ```
 
   Dasselbe kann bis 0.9.0 nach `kalzit backup restore` mit dem Ordner `plugins` passieren; dort heißt
-  der Befehl `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`.
+  der Befehl `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`. Nennt `paths.plugins_dir` einen
+  Ordner außerhalb des Datenordners, behebt das MSI-Paket das dort nicht: Führe stattdessen
+  `icacls "<dieser Ordner>" /grant "NT SERVICE\Kalzit:(OI)(CI)F"` aus, nicht `/reset`.
 
   Vor `kalzit update apply` führe zuerst den `icacls`-Befehl aus: Das Update ersetzt nur das Programm,
   also wird auch der neuen Version die Datei beim ersten Start verweigert, und Kalzit kehrt zur

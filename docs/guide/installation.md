@@ -681,15 +681,18 @@ Do not mix the two ways: uninstall an MSI installation in Settings, Apps, and a
   ```
 
   Up to version 0.9.0, the service could not open the new key file and did not start again
-  ("reading the access list of ...\secrets.key.dpapi: Access is denied"). Installing a newer MSI
-  package repairs that, or this command, after which you start the service:
+  ("reading the access list of ...\secrets.key.dpapi: Access is denied"). If you installed Kalzit
+  with the MSI package, installing a newer one repairs that. Without an update, or if you set the
+  service up with `kalzit service install`, use this command and then start the service:
 
   ```powershell
   icacls "$env:ProgramData\Kalzit\data\secrets.key.dpapi" /reset
   ```
 
   The same can happen up to 0.9.0 with the folder `plugins` after `kalzit backup restore`; there the
-  command is `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`.
+  command is `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`. If `paths.plugins_dir` names a
+  folder outside the data folder, the MSI package does not repair it: run
+  `icacls "<that folder>" /grant "NT SERVICE\Kalzit:(OI)(CI)F"` instead, not `/reset`.
 
   Before `kalzit update apply`, run the `icacls` command first: the update replaces only the program,
   so the new version is denied the file at its first start as well, and Kalzit goes back to the
