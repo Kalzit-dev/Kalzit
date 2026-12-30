@@ -45,10 +45,7 @@ export function useFieldControl(): FieldWiring | null {
  * The id of a control. Inside a field it is always the field's, so the label stays wired to it:
  * an id goes on the `<Field>`, never on its control. Outside a field the control's own.
  */
-export function controlId(
-  field: FieldWiring | null,
-  own: string | undefined,
-): string | undefined {
+export function controlId(field: FieldWiring | null, own: string | undefined): string | undefined {
   if (field === null) {
     return own;
   }
