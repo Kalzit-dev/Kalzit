@@ -45,6 +45,30 @@
   }
 
   /*
+   * A trail with a mark ("Changed") stays on one line, so the mark never moves the page. What does
+   * not fit is cut from the levels in the middle first, which keep room for a few letters; only
+   * then from the first and the last. The mark itself is never cut.
+   */
+  .breadcrumbs--marked .breadcrumbs__list {
+    flex-wrap: nowrap;
+    /* Taken back by the margin: the room the links' focus rings need inside the clip. */
+    margin: var(--space-ring-pull);
+    padding: var(--space-ring-room);
+    overflow: hidden;
+  }
+
+  .breadcrumbs--marked .breadcrumbs__item:not(:first-child, :last-child) {
+    flex-shrink: 9999;
+    min-width: var(--space-6);
+  }
+
+  .breadcrumbs__mark {
+    display: inline-flex;
+    flex: none;
+    margin-inline-start: var(--space-1);
+  }
+
+  /*
    * On a narrow screen the trail is the title of the slim top bar (board MobileNav, decision 8):
    * the page's name on one line, cut with an ellipsis where it is long (whole in its tooltip),
    * and the level above it small on the line over it, as a link. The levels above that stay on

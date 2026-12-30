@@ -38,6 +38,12 @@ export interface ButtonLook {
   block?: boolean | undefined;
   /** Square corners at its end, where a menu button joins it into one control (Save and more). */
   joinedEnd?: boolean | undefined;
+  /**
+   * Shown as on: a quiet fill and more weight, never a color or a frame. `Button` and `IconButton`
+   * set it from their own `pressed`, which also says it to screen readers. For quiet and framed
+   * buttons (`ghost`, `secondary`).
+   */
+  pressed?: boolean | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
 }
@@ -51,6 +57,7 @@ export function buttonClass({
   size = "medium",
   block = false,
   joinedEnd = false,
+  pressed = false,
   className,
 }: ButtonLook = {}): string {
   const classes =
@@ -62,6 +69,7 @@ export function buttonClass({
           size === "small" ? "button--small" : null,
           block ? "button--block" : null,
           joinedEnd ? "button--joined-end" : null,
+          pressed ? "button--pressed" : null,
         ];
   if (className !== undefined && className !== "") {
     classes.push(className);
@@ -101,7 +109,11 @@ function Content({
         <span className="button__name">{children}</span>
       )}
       {detail === undefined || detail === null ? null : (
-        <span className="button__detail">{detail}</span>
+        <>
+          {/* Keeps text and detail apart in the name ("Steps 2"); the gap draws it. */}
+          {entry ? null : " "}
+          <span className="button__detail">{detail}</span>
+        </>
       )}
       {iconEnd === undefined ? null : <Icon name={iconEnd} />}
     </>
@@ -109,7 +121,7 @@ function Content({
 }
 
 export interface ButtonProps
-  extends ButtonLook,
+  extends Omit<ButtonLook, "pressed">,
     ContentProps,
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
   /**
@@ -117,7 +129,15 @@ export interface ButtonProps
    * nothing until it is done. The leading icon spins in the meantime.
    */
   loading?: boolean | undefined;
-  /** A quieter fact after the text, never cut: how many, which range (the `entry` variant). */
+  /**
+   * A button that is on or off (Live, a card it opens beside the page): announced as pressed or
+   * not, shown with a quiet fill and more weight. Its words stay the same in both states.
+   */
+  pressed?: boolean | undefined;
+  /**
+   * A quieter fact after the text, never cut: how many ("Steps 2"), which range. Part of the
+   * button's name.
+   */
   detail?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }
@@ -136,6 +156,7 @@ export function Button({
   iconEnd,
   playIcon,
   loading = false,
+  pressed,
   detail,
   children,
   type = "button",
@@ -147,10 +168,11 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={buttonClass({ variant, size, block, joinedEnd, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, pressed, className })}
       // The label stays on one line and inside the button (e2e/support/layout-rules.ts). An entry
       // cuts a long name itself, whole in the name's title.
       data-layout={variant === "entry" ? undefined : "one-line"}
+      {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -177,7 +199,7 @@ export function Button({
 }
 
 export interface LinkButtonProps
-  extends ButtonLook,
+  extends Omit<ButtonLook, "pressed">,
     ContentProps,
     Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children"> {
   href: string;

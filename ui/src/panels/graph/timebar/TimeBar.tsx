@@ -604,7 +604,7 @@ export function TimeBar(props: TimeBarProps) {
                 className="icon-button"
                 aria-label={playing ? t("graphCanvas.time.pause") : t("graphCanvas.time.play")}
                 title={playing ? t("graphCanvas.time.pause") : t("graphCanvas.time.play")}
-                aria-pressed={playing}
+                pressed={playing}
                 disabled={data === null || single || following || bar.mode === "difference"}
                 onClick={play}
               >

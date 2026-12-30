@@ -23,6 +23,7 @@ export const kitProject = (width: Width): string => `kit ${width.name}`;
 /** The group of the page that each picture is of: the id of its section. */
 export const GROUPS = [
   "buttons",
+  "icon-buttons",
   "fields",
   "choices",
   "menus",
@@ -47,6 +48,7 @@ export const GROUPS = [
   "inputs",
   "combobox",
   "tag-inputs",
+  "toggles",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -108,6 +110,18 @@ export const STEPS: readonly Step[] = [
         page,
         inGroup(page, "buttons").getByRole("button", { name: "Secondary", exact: true }).first(),
       );
+    },
+  },
+  {
+    group: "icon-buttons",
+    name: "blocked, tooltip",
+    run: async (page) => {
+      await toTop(page, "icon-buttons");
+      await focusByKey(
+        page,
+        inGroup(page, "icon-buttons").getByRole("button", { name: "Send, blocked", exact: true }),
+      );
+      await page.locator(".tip").waitFor();
     },
   },
   {
@@ -375,6 +389,25 @@ export const STEPS: readonly Step[] = [
       await toTop(page, "tag-inputs");
       await inGroup(page, "tag-inputs").getByRole("button", { name: "eu", exact: true }).click();
       await page.getByRole("dialog", { name: "Change the filter" }).waitFor();
+    },
+  },
+  {
+    group: "toggles",
+    name: "pressed, hover",
+    run: async (page) => {
+      await toTop(page, "toggles");
+      await inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }).hover();
+    },
+  },
+  {
+    group: "toggles",
+    name: "pressed, focus",
+    run: async (page) => {
+      await toTop(page, "toggles");
+      await focusByKey(
+        page,
+        inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }),
+      );
     },
   },
 ];
