@@ -108,7 +108,7 @@ Eingabe), eine Rolle und optional ein Team. Jeder Einladungslink gilt sieben Tag
   Sprache (oder der Standardsprache des Servers) mit dem Link; nichts darin verfolgt, wer sie liest.
 - Ohne Mailserver zeigt **Einladung erstellt** jeden Link, damit du ihn selbst weitergibst, zum
   Beispiel in einem Chat.
-- **Offene Einladungen** über den Mitgliedern zeigt jede Einladung, die noch nicht angenommen ist:
+- Die Liste **Einladungen** neben den Mitgliedern zeigt jede Einladung, die noch nicht angenommen ist:
   Rolle und Team, wer eingeladen hat, bis wann sie gilt und wie ihre E-Mail ankam (**Zugestellt** oder
   **Abgewiesen** mit der Antwort des Mailservers). **Link kopieren** kopiert einen offenen Link
   erneut; **Erneut senden** erzeugt einen neuen Link (der alte funktioniert nicht mehr) und startet

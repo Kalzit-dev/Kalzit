@@ -487,9 +487,9 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
     },
   },
   {
-    // The requests from self-registration above the members (frame 5).
+    // The requests from self-registration, a list beside the members (frame 5).
     name: "registration requests",
-    path: () => "/admin/org/members",
+    path: () => "/admin/org/members#requests",
     prepare: pendingRequests,
     ready: async (page, _world, language) => {
       await expect(
@@ -499,7 +499,7 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
   },
   {
     name: "decline registration",
-    path: () => "/admin/org/members",
+    path: () => "/admin/org/members#requests",
     prepare: pendingRequests,
     ready: async (page, _world, language) => {
       await page

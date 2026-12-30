@@ -384,7 +384,8 @@ const CASES: readonly Case[] = [
   {
     name: "members",
     path: () => "/admin/org/members",
-    ready: heading("admin.members.cardTitle"),
+    ready: (page) =>
+      expect(page.getByRole("table", { name: t("admin.members.cardTitle") })).toBeVisible(),
   },
   {
     name: "service accounts",
@@ -399,7 +400,8 @@ const CASES: readonly Case[] = [
   {
     name: "organization's members",
     path: () => `/admin/server/organizations/${owner.orgId}?tab=members`,
-    ready: heading("admin.members.cardTitle"),
+    ready: (page) =>
+      expect(page.getByRole("table", { name: t("admin.members.cardTitle") })).toBeVisible(),
   },
   {
     name: "organization's team",

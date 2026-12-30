@@ -103,7 +103,7 @@ an optional team. Each invitation link works for seven days and once.
   server's default language) with the link; nothing in it tracks the reader.
 - Without a mail server, **Invitation created** shows each link to pass on yourself, for example
   in a chat.
-- **Open invitations** above the members shows every invitation that is not accepted yet: role
+- The list **Invitations** beside the members shows every invitation that is not accepted yet: role
   and team, who invited, until when it is valid and how its mail went (**Delivered**, or
   **Refused** with the mail server's answer). **Copy link** copies a pending link again; **Send
   again** makes a new link (the old one stops working) and starts the seven days again;
