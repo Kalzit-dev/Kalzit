@@ -46,6 +46,10 @@ describe("the picker of the legend's values", () => {
     expect(stored()).toBe("max");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("listbox")).toBeNull();
+    // The focus is back on the button that opened it.
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: en("panels.legend.addValue") }),
+    );
   });
 
   it("names the four groups and shows the rest on request", async () => {

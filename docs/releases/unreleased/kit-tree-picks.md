@@ -4,4 +4,4 @@
 
 ## Fixed
 
-- Legend values: the line under the list names the key that picks, Enter. Enter on a button in the list presses that button instead of picking a value.
+- Legend values: the line under the list names the key that picks, Enter. Enter on a button in the list presses that button instead of picking a value. Escape closes the list and goes back to its button.

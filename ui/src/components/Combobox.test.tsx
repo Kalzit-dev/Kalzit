@@ -233,7 +233,12 @@ function Several({ onChoose }: { onChoose: (key: string) => void }) {
   return (
     <>
       <ComboboxField combobox={combobox} label="Find a city" value="" onValueChange={() => {}} />
-      <ComboboxList combobox={combobox} label="Cities" multiple renderOption={(city) => city.name} />
+      <ComboboxList
+        combobox={combobox}
+        label="Cities"
+        multiple
+        renderOption={(city) => city.name}
+      />
     </>
   );
 }

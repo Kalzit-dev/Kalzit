@@ -48,6 +48,7 @@ export function LegendValuesField({
   const [askPercentile, setAskPercentile] = useState(false);
   const [percent, setPercent] = useState("95");
   const dragged = useRef<number | null>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
   const shown = useOptionShown(t("panels.legend.values"), values.length === 0 ? undefined : values);
   const full = values.length >= MAX_CALCS;
 
@@ -160,6 +161,7 @@ export function LegendValuesField({
           ))}
           <li>
             <Button
+              ref={addRef}
               size="small"
               aria-expanded={open}
               aria-controls={`${id}-picker`}
@@ -182,6 +184,7 @@ export function LegendValuesField({
                 event.preventDefault();
                 event.stopPropagation();
                 setOpen(false);
+                addRef.current?.focus();
               }
             }}
           >

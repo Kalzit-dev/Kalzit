@@ -3,6 +3,7 @@ import type { Span } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
 import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { TreeLeaf, TreeToggle } from "../../components/TreeToggle";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { useElementSize } from "../useElementSize";
