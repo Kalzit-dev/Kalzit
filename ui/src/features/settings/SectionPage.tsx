@@ -469,21 +469,21 @@ function ServerSettings({
     return <AppearanceSection settings={settings.data} changes={changes} />;
   }
   const fileKeys = section.fileKeys ?? [];
+  const keys = (section.keys ?? []).filter((key) => !fileKeys.includes(key));
   return (
     <>
-      <SettingsCard
-        settings={settings.data}
-        section={
-          fileKeys.length === 0
-            ? section
-            : { ...section, keys: (section.keys ?? []).filter((key) => !fileKeys.includes(key)) }
-        }
-        changes={changes}
-        canWrite
-        inheritable={false}
-        before={confirmed.dialog}
-        after={after}
-      />
+      {/* A section whose values all stand in the file has no card of rows. */}
+      {keys.length === 0 && after === undefined ? null : (
+        <SettingsCard
+          settings={settings.data}
+          section={{ ...section, keys }}
+          changes={changes}
+          canWrite
+          inheritable={false}
+          before={confirmed.dialog}
+          after={after}
+        />
+      )}
       {between}
       <FileValues section={section} settings={settings.data} />
     </>
@@ -502,15 +502,16 @@ function FileValues({ section, settings }: { section: SectionDef; settings: read
     const { label, description } = settingText(t, setting);
     const { value } = setting;
     const unset = value === null || value === "" || (Array.isArray(value) && value.length === 0);
+    const shown = shownValue(t, key, value, { language, timeZone });
     const id = rowId(section, key);
     return [
       {
         id,
         label: label ?? key,
         help: description,
-        value: unset ? null : shownValue(t, key, value, { language, timeZone }),
-        // Words ("On", a choice) stay in the text font.
-        mono: typeof value === "string" || typeof value === "number" || Array.isArray(value),
+        value: unset ? null : shown,
+        // Words ("On", a choice by its name) stay in the text font.
+        mono: typeof value === "number" || Array.isArray(value) || shown === value,
         source: setting.source === "env" ? environmentName(key) : key,
         isDefault: setting.source === "default",
         found: found === id,

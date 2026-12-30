@@ -65,7 +65,7 @@ export interface SectionDef {
   keys?: readonly SettingKey[];
   /**
    * Those of `keys` that only kalzit.toml or the environment sets: they leave the rows for one
-   * card at the end of the section (board SettingsRedesign2, D5). Sections move one by one.
+   * card at the end of the section (board SettingsRedesign2, D5).
    */
   fileKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
@@ -109,6 +109,32 @@ export const APPEARANCE_ROWS = [
   "signin.product_line",
   "signin.backdrop",
 ] as const;
+
+/** Addresses, HTTPS and the proxies in front: the server reads all of them before its database. */
+const NETWORK_KEYS: readonly SettingKey[] = [
+  "server.public_url",
+  "server.http_addr",
+  "server.https_addr",
+  "server.redirect_http_to_https",
+  "server.base_path",
+  "tls.cert_file",
+  "tls.min_version",
+  "tls.reload_interval_secs",
+  "security.trusted_proxies",
+  "security.forwarded_headers",
+];
+
+/** Sessions, HSTS and the limits of sign-in attempts, all from the configuration. */
+const SECURITY_KEYS: readonly SettingKey[] = [
+  "sessions.lifetime_hours",
+  "sessions.idle_timeout_hours",
+  "security.hsts",
+  "security.hsts_max_age_secs",
+  "security.login_max_failures",
+  "security.login_window_secs",
+  "security.setup_max_failures",
+  "security.setup_window_secs",
+];
 
 export const SECTIONS: readonly SectionDef[] = [
   {
@@ -155,6 +181,13 @@ export const SECTIONS: readonly SectionDef[] = [
       "metrics.enabled",
       "metrics.allowed_networks",
     ],
+    fileKeys: [
+      "log.level",
+      "log.format",
+      "log.event_log",
+      "metrics.enabled",
+      "metrics.allowed_networks",
+    ],
     visible: serverAdmin,
   },
   {
@@ -164,18 +197,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.network.label",
     lead: "settings.section.network.lead",
     keywords: "settings.section.network.keywords",
-    keys: [
-      "server.public_url",
-      "server.http_addr",
-      "server.https_addr",
-      "server.redirect_http_to_https",
-      "server.base_path",
-      "tls.cert_file",
-      "tls.min_version",
-      "tls.reload_interval_secs",
-      "security.trusted_proxies",
-      "security.forwarded_headers",
-    ],
+    keys: NETWORK_KEYS,
+    fileKeys: NETWORK_KEYS,
     visible: serverAdmin,
   },
   {
@@ -220,16 +243,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.security.label",
     lead: "settings.section.security.lead",
     keywords: "settings.section.security.keywords",
-    keys: [
-      "sessions.lifetime_hours",
-      "sessions.idle_timeout_hours",
-      "security.hsts",
-      "security.hsts_max_age_secs",
-      "security.login_max_failures",
-      "security.login_window_secs",
-      "security.setup_max_failures",
-      "security.setup_window_secs",
-    ],
+    keys: SECURITY_KEYS,
+    fileKeys: SECURITY_KEYS,
     visible: serverAdmin,
   },
   {

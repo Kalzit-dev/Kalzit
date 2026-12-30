@@ -44,6 +44,12 @@ async function settingsRows(page: Page): Promise<void> {
   await expect(page.locator(".settings-row").first()).toBeVisible();
 }
 
+/** A settings section whose values stand only in the file. */
+async function fileValues(page: Page): Promise<void> {
+  await expect(page.locator("#settings-section-title")).toBeVisible();
+  await expect(page.locator(".file-values__row").first()).toBeVisible();
+}
+
 /** A settings section that shows a heading of its own once its content arrived. */
 const sectionWith =
   (key: string, params: Record<string, string> = {}) =>
@@ -385,13 +391,13 @@ export const MAIN_PAGES: readonly MainPage[] = [
     ready: sectionWith("plugins.org.title"),
   },
   { name: "general settings", path: () => "/admin/server/general", ready: settingsRows },
-  { name: "network settings", path: () => "/admin/server/network", ready: settingsRows },
+  { name: "network settings", path: () => "/admin/server/network", ready: fileValues },
   {
     name: "outbound connections",
     path: () => "/admin/server/outbound",
     ready: sectionWith("serverAdmin.outbound.profiles"),
   },
-  { name: "security settings", path: () => "/admin/server/security", ready: settingsRows },
+  { name: "security settings", path: () => "/admin/server/security", ready: fileValues },
   { name: "sharing settings", path: () => "/admin/server/sharing", ready: settingsRows },
   {
     name: "organization sharing",

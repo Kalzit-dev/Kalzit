@@ -370,6 +370,43 @@ describe("server settings rows", () => {
     expect(card.getByText(/can only be changed in kalzit.toml or the environment/)).toBeTruthy();
   });
 
+  it("shows a section that only the file sets as one card of text, without a control", async () => {
+    const base = {
+      scope: "server" as const,
+      editable: false,
+      version: 0,
+      description: "",
+      updatedAt: null,
+      updatedBy: null,
+    };
+    await openAdmin("/admin/server/security#security.hsts", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push(
+          {
+            ...base,
+            key: "sessions.lifetime_hours",
+            value: 720,
+            default: 720,
+            source: "default",
+          },
+          { ...base, key: "security.hsts", value: true, default: false, source: "env" },
+        );
+      },
+    });
+    const region = await screen.findByRole("region", { name: "Set in the file" });
+    const hsts = await row("security.hsts");
+    expect(region.contains(hsts)).toBe(true);
+    expect(within(hsts).getByText("On")).toBeTruthy();
+    // From the environment: the name of the variable, not the key of the file.
+    expect(within(hsts).getByText("KALZIT_SECURITY_HSTS")).toBeTruthy();
+    expect(within(await row("sessions.lifetime_hours")).getByText("default")).toBeTruthy();
+    expect(within(region).queryByRole("switch")).toBeNull();
+    expect(within(region).queryByRole("textbox")).toBeNull();
+    // A link to the setting still ends at its row.
+    await waitFor(() => expect(document.activeElement).toBe(hsts));
+  });
+
   it("shows the updates and their remaining settings on one page", async () => {
     await openAdmin("/admin/server/updates", { isServerAdmin: true });
     await screen.findByRole("heading", { level: 1, name: "Updates" });

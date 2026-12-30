@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONFIGURATION_KEYS, environmentName } from "./environment";
+import { SECTIONS } from "./sections";
 
 describe("the variable of a setting", () => {
   it("knows the same configuration keys as the server", () => {
@@ -14,6 +15,11 @@ describe("the variable of a setting", () => {
     const keys = [...body.matchAll(/^\s*"([a-z_.]+)" =>/gm)].map((match) => match[1]);
     expect(keys.length).toBeGreaterThan(20);
     expect([...CONFIGURATION_KEYS].sort()).toEqual(keys.sort());
+  });
+
+  it("shows every value that only the configuration sets in the card for them", () => {
+    const shown = SECTIONS.flatMap((section) => section.fileKeys ?? []);
+    expect([...shown].sort()).toEqual([...CONFIGURATION_KEYS].sort());
   });
 
   it("is named after its section, or as a setting", () => {
