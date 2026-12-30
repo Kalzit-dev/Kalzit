@@ -42,7 +42,7 @@ export function ChoiceCard({
   const id = useId();
   const marked = mark !== undefined;
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for the mouse; the dialog's button does the same
+    // The double click is a shortcut for the mouse; the dialog's button does the same.
     <label className="choice-card" onDoubleClick={disabled ? undefined : onConfirm}>
       <input
         {...radio}
