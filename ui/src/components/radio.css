@@ -39,11 +39,6 @@
     align-items: flex-start;
   }
 
-  /* In the middle of that line, as a check box beside its label. */
-  .radio-field__option:has(.radio-field__description) > .radio-field__input {
-    margin-block: var(--space-checkbox-offset) 0;
-  }
-
   .radio-field__option:has(.radio-field__input:disabled) {
     color: var(--text-muted);
     cursor: not-allowed;
@@ -51,6 +46,11 @@
 
   .radio-field__input {
     flex: none;
+  }
+
+  /* In the middle of the first line, as a check box beside its label. */
+  .radio-field__option:has(.radio-field__description) > .radio-field__input {
+    margin-block: var(--space-checkbox-offset) 0;
   }
 
   .radio-field__text {
