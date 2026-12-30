@@ -10,9 +10,16 @@ import { IconButton } from "./IconButton";
 import "./drawer.css";
 
 export interface DrawerProps {
+  /** The heading in its title line, and its name. */
   title: string;
+  /** The X, and while it is modal Escape, the dimmed page and Back. */
   onClose: () => void;
-  /** Shown when true; a drawer that is only mounted while open leaves it out. */
+  /**
+   * Shown when true; a drawer that is only mounted while open leaves it out. With `docked` it is
+   * about the modal drawer of a phone alone (off unless given): set it only when a person opens
+   * the drawer on a phone, so nothing covers the page by itself, not even in a window that gets
+   * narrow.
+   */
   open?: boolean;
   /** Further classes on the drawer, for the content's own layout. */
   className?: string | undefined;
@@ -23,11 +30,15 @@ export interface DrawerProps {
   edge?: "end" | "bottom";
   /**
    * A column where it stands in the page, not modal: no dimmed page, Tab goes through it, and
-   * Escape leaves it open. On a phone there is no room beside the page; it stays modal there.
-   * Its content is built anew when this changes: keep what is typed or loaded outside.
+   * Escape leaves it open. On a phone there is no room beside the page: there it is closed until
+   * `open` is set, and then modal. Its content is built anew when this changes: keep what is typed
+   * or loaded outside.
    */
   docked?: boolean;
-  /** Shows the pin: docks the drawer, or lets it float again. Not on a phone. */
+  /**
+   * Shows the pin: docks the drawer (set `docked`, clear `open`), or lets it float again (the
+   * other way round). Not on a phone.
+   */
   onDock?: (() => void) | undefined;
   /** What the pin does now, needed with `onDock` ("Pin", "Unpin"). */
   dockLabel?: string | undefined;
@@ -35,6 +46,7 @@ export interface DrawerProps {
   headerEnd?: ReactNode;
   /** Actions below the body, always in view. */
   footer?: ReactNode;
+  /** The body, which scrolls on its own. */
   children: ReactNode;
 }
 
@@ -49,10 +61,10 @@ export interface DrawerProps {
 export function Drawer({
   title,
   onClose,
-  open = true,
   className,
   edge = "end",
   docked = false,
+  open = !docked,
   onDock,
   dockLabel,
   headerEnd,
@@ -64,7 +76,7 @@ export function Drawer({
   const ref = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLButtonElement>(null);
   const phone = usePhone();
-  const kind = !open ? "closed" : docked && !phone ? "column" : "modal";
+  const kind = docked && !phone ? "column" : open ? "modal" : "closed";
   const modal = kind === "modal";
 
   useEscapeLayer(modal, onClose);
@@ -130,7 +142,7 @@ export function Drawer({
     }
   }
 
-  if (!open) {
+  if (kind === "closed") {
     return null;
   }
   const content = (

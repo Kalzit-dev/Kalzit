@@ -23,12 +23,18 @@ export function Page({
   aside,
   children,
 }: {
+  /** The page's one h1. */
   title: string;
+  /** A sentence under it: what the page is for. */
   lead?: string;
+  /** How wide the page is; see above. */
   width?: "content" | "full" | "reading";
   /** Stays at the lower edge while the text scrolls: where a person writes. */
   footer?: ReactNode;
-  /** A column at the end edge, as high as the window; it may come and go, the text stays. */
+  /**
+   * A column at the end edge, as high as the window. It may come and go, the text stays, and it
+   * takes no room while nothing in it shows: a `Drawer` that can be pinned stays in it always.
+   */
   aside?: ReactNode;
   children: ReactNode;
 }) {

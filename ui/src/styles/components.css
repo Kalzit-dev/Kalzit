@@ -966,6 +966,11 @@
     background: var(--bg);
   }
 
+  /* A drawer in it that is closed or floats over the page takes no room beside the text. */
+  .page-frame__aside:empty {
+    display: none;
+  }
+
   .page-frame__aside {
     position: sticky;
     inset-block-start: var(--top-bar-height, 0px);

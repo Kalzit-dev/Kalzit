@@ -112,7 +112,7 @@ page says when to use which.
 | A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
 | Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
 | Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                 | a column of its own                          |
-| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page`                                          | a fixed button of its own                    |
+| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page` (`focusAfter`)                           | a fixed button of its own                    |
 | Facts or a few controls next to a button              | `Popover` (`align`, `size="wide"`, `hideTitle` where the button already names it)           | a local popup                                |
 | A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
 | A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
@@ -129,7 +129,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
 - **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
-  keeps the focus when the drawer changes place. On a phone it stays modal.
+  keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
+  (`open`), and then modal.
+- **FloatingAction**: when it leaves with the focus on it, the focus goes to `focusAfter`.
 - **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
   click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and

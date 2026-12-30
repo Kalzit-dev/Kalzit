@@ -1,12 +1,46 @@
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Drawer } from "./Drawer";
 import { Page, PageActions } from "./Page";
 
 /** Counts how often it was built, to see whether the page starts anew. */
 function Draft({ onBuild }: { onBuild: () => void }) {
   useState(onBuild);
   return <p>Text</p>;
+}
+
+/** A reading page with a drawer that can be pinned beside the text. */
+function Chat({ onBuild }: { onBuild: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [docked, setDocked] = useState(false);
+  return (
+    <Page
+      title="Ask"
+      width="reading"
+      aside={
+        <Drawer
+          title="History"
+          open={open}
+          docked={docked}
+          onDock={() => {
+            setDocked(!docked);
+            setOpen(docked);
+          }}
+          dockLabel={docked ? "Unpin" : "Pin"}
+          onClose={() => setOpen(false)}
+        >
+          Chats
+        </Drawer>
+      }
+    >
+      <button type="button" onClick={() => setOpen(true)}>
+        Show
+      </button>
+      <Draft onBuild={onBuild} />
+    </Page>
+  );
 }
 
 /** The part of the window that can be seen, as a phone's keyboard shrinks it. */
@@ -60,6 +94,26 @@ describe("Page", () => {
     expect(screen.getByText("History").closest(".page-frame__aside")).not.toBeNull();
     rerender(page(false));
     expect(screen.queryByText("History")).toBeNull();
+    expect(onBuild).toHaveBeenCalledTimes(1);
+  });
+
+  it("pins a drawer beside the text: one drawer, the focus stays on its pin", async () => {
+    const user = userEvent.setup();
+    const onBuild = vi.fn();
+    const { container } = render(<Chat onBuild={onBuild} />);
+    const aside = container.querySelector(".page-frame__aside");
+    // Closed or floating it leaves the column empty, which takes no room then.
+    expect(aside?.childNodes).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    expect(aside?.childNodes).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    expect(aside?.contains(screen.getByRole("complementary", { name: "History" }))).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Unpin" }));
+    await user.keyboard("{Enter}");
+    expect(aside?.childNodes).toHaveLength(0);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Pin" }));
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show" }));
     expect(onBuild).toHaveBeenCalledTimes(1);
   });
 

@@ -98,8 +98,12 @@ export interface MultiSelectProps {
    * has one around the label and the control (a dashboard's variables).
    */
   appearance?: "field" | "inline";
-  /** At most this many values: then the others cannot be chosen, and `maxHint` says so. */
+  /**
+   * At most this many values: then the others cannot be chosen, and `maxHint` says so. `all` is
+   * offered only while the list has no more than that.
+   */
   max?: number | undefined;
+  /** The sentence for it ("At most 5 sources."), announced when the number is reached. */
   maxHint?: string | undefined;
   /** What the control shows, where the usual words do not fit ("2 sources"). */
   summary?: string | undefined;
@@ -186,7 +190,9 @@ export function MultiSelect({
     all?.value,
   );
   const summary = ownSummary ?? usualSummary;
-  const full = max !== undefined && value.length >= max;
+  // "All" is one value that stands for many: it does not count, and choosing one leaves it.
+  const full = max !== undefined && !allChosen && value.length >= max;
+  const allFits = max === undefined || (!truncated && options.length <= max);
   /** What "Select all" would choose: what can be chosen, and what is chosen already. */
   const choosable = (list: readonly MultiSelectOption[]) =>
     list.filter((o) => o.disabledReason === undefined || chosen.has(o.value)).map((o) => o.value);
@@ -294,13 +300,25 @@ export function MultiSelect({
   const root = ["multi-select", `multi-select--${appearance}`, className ?? null]
     .filter((name) => name !== null)
     .join(" ");
+  const mark =
+    only?.leading === undefined ? null : (
+      <span className="multi-select__leading">{only.leading}</span>
+    );
   if (soleAsText && only !== undefined && options.length === 1 && !truncated && !allowCustom) {
+    // An `output` can be labelled: a Field's label and hint belong to it as to any control.
     return (
-      <span className={`${root} multi-select--sole`}>
-        <span className="visually-hidden">{`${label}: `}</span>
-        {only.leading}
+      <output
+        id={controlId(field, id)}
+        className={`${root} multi-select--sole`}
+        aria-live="off"
+        aria-describedby={
+          [field?.["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined
+        }
+      >
+        {field === null ? <span className="visually-hidden">{`${label}: `}</span> : null}
+        {mark}
         <span className="multi-select__summary">{summary}</span>
-      </span>
+      </output>
     );
   }
   return (
@@ -323,7 +341,7 @@ export function MultiSelect({
         onClick={menu.toggle}
         onKeyDown={menu.onButtonKeyDown}
       >
-        {only?.leading}
+        {mark}
         <span ref={cutSummary.ref} className="multi-select__summary" title={cutSummary.title}>
           {summary}
         </span>
@@ -378,12 +396,14 @@ export function MultiSelect({
                 {/* biome-ignore lint/a11y/useSemanticElements: a group of menu items, not a field set */}
                 <div role="group" aria-label={t("common.multiSelect.quick")}>
                   {all !== undefined ? (
-                    <MenuItem
-                      kind="checkbox"
-                      checked={allChosen}
-                      label={all.label}
-                      onSelect={() => onChange(allChosen ? [] : [all.value])}
-                    />
+                    allFits || allChosen ? (
+                      <MenuItem
+                        kind="checkbox"
+                        checked={allChosen}
+                        label={all.label}
+                        onSelect={() => onChange(allChosen ? [] : [all.value])}
+                      />
+                    ) : null
                   ) : truncated || tooMany || nothing !== null ? null : (
                     <MenuItem
                       label={t(

@@ -1,12 +1,22 @@
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
 import "./floatingAction.css";
 
 export interface FloatingActionProps {
+  /** The words on it, also its name ("To the end"); they may change while it shows. */
   label: string;
+  /** Before the words, decorative. */
   icon: IconName;
+  /** What it does; most often it is gone right after. */
   onClick: () => void;
   /** Off, it is not there: nothing to see, to reach with Tab or to read out. */
   visible: boolean;
+  /**
+   * Where the focus goes when it leaves while it has it (the field to write in, the end of the
+   * text). Needed, since a control that goes away under the focus drops a keyboard user at the
+   * start of the page.
+   */
+  focusAfter: RefObject<HTMLElement | null>;
   /** Where it stands: above the middle of the box it is put in. */
   placement?: "bottom-center";
 }
@@ -14,20 +24,33 @@ export interface FloatingActionProps {
 /**
  * One action that floats over the text it belongs to ("To the end", board Ask091, K14). Put it
  * into the footer of a reading `Page` (or another positioned box at the lower edge): it stands
- * just above it. What it does moves the focus on where that matters, since it leaves by itself.
+ * just above it. It leaves by itself; the focus then moves to `focusAfter`, if it was on it.
  */
-export function FloatingAction({
+export function FloatingAction({ visible, ...props }: FloatingActionProps) {
+  return visible ? <Shown {...props} /> : null;
+}
+
+/** The button while it shows, so its going away is an effect of its own. */
+function Shown({
   label,
   icon,
   onClick,
-  visible,
+  focusAfter,
   placement = "bottom-center",
-}: FloatingActionProps) {
-  if (!visible) {
-    return null;
-  }
+}: Omit<FloatingActionProps, "visible">) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const button = ref.current;
+    return () => {
+      // Runs before the button leaves the page, while it still has the focus.
+      if (button !== null && document.activeElement === button) {
+        focusAfter.current?.focus();
+      }
+    };
+  }, [focusAfter]);
   return (
     <button
+      ref={ref}
       type="button"
       className={`floating-action floating-action--${placement}`}
       onClick={onClick}

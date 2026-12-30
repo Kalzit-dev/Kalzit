@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { stubPhone } from "../test/matchMedia";
+import { PHONE_QUERY } from "../styles/breakpoints";
 import { Disclosure } from "./Disclosure";
 import { Drawer } from "./Drawer";
 
@@ -30,10 +30,30 @@ function Details({ onClose }: { onClose?: () => void }) {
   );
 }
 
+/** A window that is a phone or not, and may change. */
+function stubWindow(phone: boolean) {
+  let now = phone;
+  const target = new EventTarget();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query === PHONE_QUERY && now;
+    },
+    media: query,
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+  }));
+  return (next: boolean) => {
+    now = next;
+    act(() => {
+      target.dispatchEvent(new Event("change"));
+    });
+  };
+}
+
 /** A drawer that can be pinned beside the page. */
-function History() {
+function History({ pinned = false }: { pinned?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [docked, setDocked] = useState(false);
+  const [docked, setDocked] = useState(pinned);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
@@ -43,7 +63,10 @@ function History() {
         title="History"
         open={open}
         docked={docked}
-        onDock={() => setDocked(!docked)}
+        onDock={() => {
+          setDocked(!docked);
+          setOpen(docked);
+        }}
         dockLabel={docked ? "Unpin" : "Pin"}
         headerEnd={<button type="button">New</button>}
         onClose={() => setOpen(false)}
@@ -148,10 +171,10 @@ describe("Drawer", () => {
   it("is a column in its place while docked: not modal, open on Escape, focus left alone", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const drawer = (open: boolean) => (
+    const drawer = (docked: boolean) => (
       <>
         <input aria-label="Question" />
-        <Drawer title="History" open={open} docked onClose={onClose} footer="All chats">
+        <Drawer title="History" open={false} docked={docked} onClose={onClose} footer="All chats">
           <button type="button">Chat 1</button>
         </Drawer>
       </>
@@ -193,14 +216,29 @@ describe("Drawer", () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it("stays modal on a phone, without a pin", () => {
-    stubPhone();
-    render(
-      <Drawer title="History" docked onDock={() => undefined} dockLabel="Unpin" onClose={vi.fn()}>
-        Text
-      </Drawer>,
-    );
+  it("covers nothing by itself on a phone: docked, it is modal only once it is opened", async () => {
+    const user = userEvent.setup();
+    stubWindow(true);
+    render(<History pinned />);
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByRole("dialog", { name: "History" }).className).toBe("drawer");
     expect(screen.queryByRole("button", { name: "Unpin" })).toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes a docked column when the window narrows, and brings it back when it widens", async () => {
+    const user = userEvent.setup();
+    const setPhone = stubWindow(false);
+    render(<History />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Pin" }));
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
+    setPhone(true);
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    setPhone(false);
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
   });
 });

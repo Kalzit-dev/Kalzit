@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "../components/Button";
 import { Drawer } from "../components/Drawer";
 import { FloatingAction } from "../components/FloatingAction";
 import { Icon } from "../components/Icon";
 import { MultiSelect } from "../components/MultiSelect";
 import { Page, PageActions } from "../components/Page";
-import { usePhone } from "../styles/breakpoints";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -19,8 +18,7 @@ const none = () => undefined;
 
 export function Reading() {
   const g = useGalleryText();
-  // A docked drawer is a sheet over everything on a phone; there it would cover the gallery.
-  const phone = usePhone();
+  const ask = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [docked, setDocked] = useState(false);
   const [sources, setSources] = useState<string[]>(["site"]);
@@ -48,9 +46,12 @@ export function Reading() {
   const drawer = (
     <Drawer
       title={g("kitGallery.pastChats")}
-      open={open || docked}
+      open={open}
       docked={docked}
-      onDock={() => setDocked(!docked)}
+      onDock={() => {
+        setDocked(!docked);
+        setOpen(docked);
+      }}
       dockLabel={docked ? g("kitGallery.unpin") : g("kitGallery.pin")}
       headerEnd={
         <Button variant="ghost" size="small">
@@ -73,16 +74,19 @@ export function Reading() {
           <Page
             title={g("kitGallery.warmestRacks")}
             width="reading"
-            aside={docked ? drawer : undefined}
+            aside={drawer}
             footer={
               <>
                 <FloatingAction
                   icon="arrowDown"
                   label={g("kitGallery.toTheEnd")}
                   visible
+                  focusAfter={ask}
                   onClick={none}
                 />
-                <Button variant="secondary">{g("kitGallery.askSomething")}</Button>
+                <Button ref={ask} variant="secondary">
+                  {g("kitGallery.askSomething")}
+                </Button>
               </>
             }
           >
@@ -94,14 +98,12 @@ export function Reading() {
             <p>{g("kitGallery.longText")}</p>
             <p>{g("kitGallery.longText")}</p>
           </Page>
-          {docked ? null : drawer}
         </div>
       </Case>
       <Case name="Drawer docked: a column with a pin, a control in its head and a footer">
         <div className="kit-gallery__fill">
           <Drawer
             title={g("kitGallery.pinnedChats")}
-            open={!phone}
             docked
             onDock={none}
             dockLabel={g("kitGallery.unpinChats")}
@@ -118,9 +120,16 @@ export function Reading() {
             icon="arrowDown"
             label={g("kitGallery.newAnswer")}
             visible
+            focusAfter={ask}
             onClick={none}
           />
-          <FloatingAction icon="arrowDown" label="" visible={false} onClick={none} />
+          <FloatingAction
+            icon="arrowDown"
+            label=""
+            visible={false}
+            focusAfter={ask}
+            onClick={none}
+          />
         </div>
       </Case>
       <Case name="MultiSelect: marks, details, a blocked entry and a largest number; one entry as text">

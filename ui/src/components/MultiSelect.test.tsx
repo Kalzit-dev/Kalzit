@@ -367,4 +367,54 @@ describe("MultiSelect", () => {
     rerender(one([]));
     expect(screen.getByRole("button", { name: /^Sources: / })).toBeTruthy();
   });
+
+  it("keeps the label and the hint of its field, and its own description, as text", () => {
+    render(
+      <>
+        <Field label="Source" hint="Read only.">
+          <MultiSelect
+            label="Source"
+            value={["site"]}
+            options={SOURCES.slice(0, 1)}
+            onChange={() => undefined}
+            soleAsText
+            describedBy="more"
+          />
+        </Field>
+        <p id="more">The only one there is.</p>
+      </>,
+    );
+    const text = screen.getByLabelText("Source");
+    expect(text.textContent).toBe("Site metrics");
+    const described = (text.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["Read only.", "The only one there is."]);
+  });
+
+  it("offers all only where all may be chosen, and lets one go on from there", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const select = (value: string[], max: number) => (
+      <MultiSelect
+        label="Sources"
+        value={value}
+        options={SOURCES}
+        all={{ value: "$all", label: "Every source" }}
+        max={max}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(select(["site"], 2));
+    await user.click(screen.getByRole("button", { name: /^Sources: / }));
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Every source" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Select all" })).toBeNull();
+    rerender(select(["site"], 3));
+    expect(item("Every source")).toBeTruthy();
+    // Chosen already (a stored value), it can be left, whatever the number.
+    rerender(select(["$all"], 1));
+    expect(item("Every source").getAttribute("aria-checked")).toBe("true");
+    await user.click(item(/^Shop/));
+    expect(onChange).toHaveBeenLastCalledWith(["shop"]);
+  });
 });
