@@ -650,5 +650,17 @@
   "dashboards.panelConflict.someone": "Jemand",
   "dashboards.panel.managed": "aus Dateien verwaltet",
   "dashboards.panel.publicShared": "öffentlich geteilt",
-  "dashboards.row.moveTitle": "„{title}“ verschieben"
+  "dashboards.row.moveTitle": "„{title}“ verschieben",
+  "dashboards.picker.dashboard": "Dashboard",
+  "dashboards.picker.choose": "Dashboard wählen",
+  "dashboards.picker.panel": "Panel",
+  "dashboards.picker.choosePanel": "Panel wählen",
+  "dashboards.picker.panelGone": "Dieses Panel ist nicht mehr auf dem Dashboard.",
+  "dashboards.picker.untitled": "Ohne Titel",
+  "dashboards.picker.scope": "Umfang",
+  "dashboards.picker.all": "Ganzes Dashboard",
+  "dashboards.picker.some": "Ausgewählte Panels",
+  "dashboards.picker.missing": "Dieses Dashboard gibt es nicht, oder du darfst es nicht lesen.",
+  "dashboards.picker.dashboardsFailed": "Die Dashboards ließen sich nicht laden.",
+  "dashboards.picker.panelsFailed": "Die Panels dieses Dashboards ließen sich nicht laden."
 }

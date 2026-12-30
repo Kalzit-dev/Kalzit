@@ -138,7 +138,7 @@
   "features/plugins/TrustTab.tsx": 14,
   "features/provisioning/ManagedBadge.tsx": 1,
   "features/reports/RecipientsField.tsx": 2,
-  "features/reports/ReportEditorPage.tsx": 10,
+  "features/reports/ReportEditorPage.tsx": 9,
   "features/reports/ReportsPage.tsx": 1,
   "features/security/RecentSignIns.tsx": 1,
   "features/security/SecuritySection.tsx": 3,

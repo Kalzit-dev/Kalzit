@@ -650,5 +650,17 @@
   "dashboards.panelConflict.someone": "Someone",
   "dashboards.panel.managed": "managed in files",
   "dashboards.panel.publicShared": "shared publicly",
-  "dashboards.row.moveTitle": "Move “{title}”"
+  "dashboards.row.moveTitle": "Move “{title}”",
+  "dashboards.picker.dashboard": "Dashboard",
+  "dashboards.picker.choose": "Pick a dashboard",
+  "dashboards.picker.panel": "Panel",
+  "dashboards.picker.choosePanel": "Pick a panel",
+  "dashboards.picker.panelGone": "This panel is no longer on the dashboard.",
+  "dashboards.picker.untitled": "Untitled",
+  "dashboards.picker.scope": "Scope",
+  "dashboards.picker.all": "Whole dashboard",
+  "dashboards.picker.some": "Selected panels",
+  "dashboards.picker.missing": "This dashboard does not exist, or you cannot read it.",
+  "dashboards.picker.dashboardsFailed": "The dashboards could not be loaded.",
+  "dashboards.picker.panelsFailed": "The panels of this dashboard could not be loaded."
 }
