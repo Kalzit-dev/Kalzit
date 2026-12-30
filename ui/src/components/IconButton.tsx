@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import { type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type Ref, useId } from "react";
 import { useI18n } from "../i18n/i18n";
 import { type TooltipAnchor, visibleBox } from "../lib/tooltipPlace";
 import { Keys } from "../shortcuts/Keys";
@@ -22,6 +22,8 @@ interface TooltipProps {
   /** The text: the control's name. */
   label: string;
   shortcut?: ShortcutKeys | undefined;
+  /** A sentence after the name: why the control does nothing now. */
+  detail?: string | undefined;
   children: ReactNode;
   /** Which edge of the control the tooltip lines up with: its end (default) or its start. */
   align?: "start" | "end" | undefined;
@@ -34,7 +36,7 @@ interface TooltipProps {
  * control carries the same text as its accessible name, so the tooltip is hidden from screen
  * readers; shortcuts reach them through `aria-keyshortcuts`.
  */
-export function WithTooltip({ label, shortcut, children, align = "end" }: TooltipProps) {
+export function WithTooltip({ label, shortcut, detail, children, align = "end" }: TooltipProps) {
   const { anchorRef, shown, handlers } = useTip();
 
   function tipAnchor(): TooltipAnchor | null {
@@ -56,6 +58,7 @@ export function WithTooltip({ label, shortcut, children, align = "end" }: Toolti
       {shown ? (
         <FloatingTooltip className="tip" anchor={tipAnchor}>
           <span>{label}</span>
+          {detail === undefined ? null : <span className="tip__detail">{detail}</span>}
           {shortcut === undefined ? null : <Keys id={shortcut} className="tip__keys" />}
         </FloatingTooltip>
       ) : null}
@@ -76,14 +79,35 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   text?: ReactNode;
   /** Which edge the tooltip lines up with: the button's end (default) or its start. */
   tipAlign?: "start" | "end";
-  /** With the frame of the secondary buttons, in a row where every control has one. */
+  /**
+   * `ghost` (default) is quiet, `secondary` has the frame of a row where every control has one,
+   * `primary` is the one main action of a box, filled with the accent (Send).
+   */
+  variant?: "ghost" | "secondary" | "primary";
+  /** The older word for `variant="secondary"`; `variant` wins when both are given. */
   framed?: boolean;
+  /** `round` for the one main action of a box; everything in a bar is square. */
+  shape?: "square" | "round";
+  /** `small` for the row under a message, `large` for a target of its own; at least 44 px on touch. */
+  size?: "small" | "medium" | "large";
+  /** A button that is on or off: announced as pressed, shown with a quiet fill and more weight. */
+  pressed?: boolean | undefined;
+  /** A sentence after the name, in the tooltip and read as its description (what a key does). */
+  detail?: string | undefined;
+  /**
+   * Why it does nothing now, in place of `detail`. The button stays in the tab order, says the reason after its name
+   * and in its tooltip, and a click does nothing.
+   */
+  disabledReason?: string | undefined;
   /** The icon plays its motion once: a change of state the person just caused (Icon `play`). */
   playIcon?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** A quiet toolbar button with only an icon (or an icon and a short text) and a tooltip. */
+/**
+ * A button with only an icon (or an icon and a short text) and a tooltip: quiet in a toolbar, or
+ * the round main action of a box.
+ */
 export function IconButton({
   icon,
   label,
@@ -91,28 +115,67 @@ export function IconButton({
   text,
   tipAlign = "end",
   framed = false,
+  variant = framed ? "secondary" : "ghost",
+  shape = "square",
+  size = "medium",
+  pressed,
+  detail,
+  disabledReason,
   playIcon = false,
   className,
   ref,
+  onClick,
+  "aria-describedby": describedBy,
   ...rest
 }: IconButtonProps) {
   const { language } = useI18n();
+  const detailId = useId();
+  const blocked = disabledReason !== undefined;
+  const sentence = disabledReason ?? detail;
+  const classes = [
+    "icon-button",
+    shape === "round" ? "icon-button--round" : null,
+    size === "medium" ? null : `icon-button--${size}`,
+    className ?? null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
   return (
-    <WithTooltip label={label} shortcut={shortcut} align={tipAlign}>
+    <WithTooltip label={label} shortcut={shortcut} detail={sentence} align={tipAlign}>
       <button
         ref={ref}
         type="button"
         className={buttonClass({
-          variant: framed ? "secondary" : "ghost",
-          className: className === undefined ? "icon-button" : `icon-button ${className}`,
+          variant,
+          size: size === "small" ? "small" : "medium",
+          className: classes,
         })}
         aria-label={shortcut === undefined ? label : nameWithShortcut(label, shortcut, language)}
         {...(shortcut === undefined ? {} : shortcutProps(shortcut))}
+        {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
         {...rest}
+        {...(blocked ? { "aria-disabled": true } : {})}
+        aria-describedby={
+          [describedBy, sentence === undefined ? undefined : detailId].filter(Boolean).join(" ") ||
+          undefined
+        }
+        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+          if (blocked) {
+            // A submit button must not submit its form either.
+            event.preventDefault();
+            return;
+          }
+          onClick?.(event);
+        }}
       >
         <Icon name={icon} play={playIcon} />
         {text === undefined ? null : <span className="icon-button__text">{text}</span>}
       </button>
+      {sentence === undefined ? null : (
+        <span id={detailId} className="visually-hidden">
+          {sentence}
+        </span>
+      )}
     </WithTooltip>
   );
 }
