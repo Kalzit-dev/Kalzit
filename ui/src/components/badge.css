@@ -98,11 +98,11 @@
    * takes the touch, as on a chosen tag (tag.css); the pill keeps its size.
    */
   @media (width < 48rem) {
-    .badge-button.target-pad {
+    .badge-button--pad {
       position: relative;
     }
 
-    .badge-button.target-pad::before {
+    .badge-button--pad::before {
       position: absolute;
       inset-block-start: 50%;
       inset-inline-start: 50%;

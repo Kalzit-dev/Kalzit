@@ -59,11 +59,6 @@
     line-height: var(--line-height);
   }
 
-  /* In a step's column a choice keeps its own width. */
-  .report-form .alert-seg {
-    align-self: flex-start;
-  }
-
   .report-next {
     margin: 0;
     font-size: var(--font-size-xs);
@@ -133,16 +128,12 @@
   }
 
   /*
-   * On a phone the report's choices and a recipient's remove button are as large as a finger
-   * needs (frame 9: tap targets 44 px; phone audit D6). The remove button's transparent rim
+   * On a phone the filters in a report's form and a recipient's remove button are as large as a
+   * finger needs (frame 9: tap targets 44 px; phone audit D6). The remove button's transparent rim
    * (`target-pad`) counts to its 44 px, and the chip's padding holds the rim, so the button does
    * not reach past the chip.
    */
   @media (width < 48rem) {
-    .report-form .alert-seg__item {
-      min-block-size: var(--size-touch-target);
-    }
-
     .report-form .alert-filter {
       justify-content: center;
       min-block-size: var(--size-touch-target);

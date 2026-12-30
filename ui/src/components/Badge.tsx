@@ -50,7 +50,7 @@ export function BadgeButton({
   const classes = [
     "badge badge-button",
     tone === "neutral" ? null : `badge--${tone}`,
-    target === "pad" ? "target-pad" : "badge-button--line",
+    target === "pad" ? "badge-button--pad target-pad" : "badge-button--line",
   ]
     .filter((part) => part !== null)
     .join(" ");

@@ -49,6 +49,12 @@ page says when to use which.
 | Actions on a right click or long press               | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                       | an own `onContextMenu`                    |
 | A menu's entries                                     | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                          | hand-built `menu__item` rows              |
 
+`Button variant="entry"` is one entry of a list in a popover (a property to filter by, a time
+source): the name at the start, cut with an ellipsis where it is too long, a quieter fact at the end
+(`detail`), `aria-pressed` for the chosen one. A `MenuItem` with children draws content of its own
+instead of a label with its icon slot (`current` marks a step of a history): text, icons and spans
+only, nothing that takes focus or a click of its own.
+
 ### Choices and input
 
 | Need                                                                                | Use                                                                                            | Not                                                  |
@@ -91,28 +97,28 @@ page says when to use which.
 
 ### Structure
 
-| Need                                                      | Use                                                                                                             | Not                                                 |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| A page with title and actions                             | `Page`, `PageActions`, `Breadcrumbs`                                                                            | an own header row                                   |
-| A section with its own action                             | `Card` (header with the action), `CardGrid`                                                                     | a bare row under the title                          |
-| A list of things                                          | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`     | `<ul>` with local rows                              |
-| Rows and columns                                          | `Table` and its parts (sortable, compact, stacked on phones)                                                    | `<table>` with local classes                        |
-| The head of a column that sorts                           | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend) | a button with an arrow by hand                      |
-| An entry of a legend apart from its chart                 | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
-| A number judged by what it does (a size, a point in time) | `Slider` (`valueText` for a value in words)                                                                     | `<input type="range">`                              |
-| A whole number typed or moved by one                      | `NumberStepper`                                                                                                 | an input between two buttons by hand                |
-| Two to four ways to go on, a sentence each                | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                             | buttons with `role="radio"`                         |
-| A choice judged by its look (a theme)                     | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                  | a radio in a label with a picture                   |
-| Actions as tiles, icon over name                          | `ActionTile`                                                                                                    | a tile button by hand                               |
-| A row of a list that is a button as a whole               | `RowButton` (`pressed`, `layout="stack"` for several lines)                                                     | a full-width button by hand                         |
-| A badge that opens what it stands for                     | `BadgeButton`                                                                                                   | a pill button by hand                               |
-| The line that opens a part laid out elsewhere             | `DisclosureButton`; with its content in one block `DisclosureSection`                                           | a button with a chevron by hand                     |
-| The place where the next one would stand                  | `AddPlace`                                                                                                      | a dashed button by hand                             |
-| Views of one thing                                        | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)   | an own `role="tablist"`                             |
-| Pages of one area as tabs                                 | `TabLinks` (links with their own address, the current page marked)                                              | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away                                  | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed             | `<details>` or a hand-made `aria-expanded`          |
-| Two resizable parts                                       | `Splitter`                                                                                                      | a local drag handle                                 |
-| Text that may be long                                     | `CutText`                                                                                                       | `text-overflow` in a local class                    |
+| Need                                                                    | Use                                                                                                             | Not                                                 |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| A page with title and actions                                           | `Page`, `PageActions`, `Breadcrumbs`                                                                            | an own header row                                   |
+| A section with its own action                                           | `Card` (header with the action), `CardGrid`                                                                     | a bare row under the title                          |
+| A list of things                                                        | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`     | `<ul>` with local rows                              |
+| Rows and columns                                                        | `Table` and its parts (sortable, compact, stacked on phones)                                                    | `<table>` with local classes                        |
+| The head of a column that sorts                                         | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend) | a button with an arrow by hand                      |
+| An entry of a legend apart from its chart                               | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
+| A number judged by what it does (a size, a point in time)               | `Slider` (`valueText` for a value in words)                                                                     | `<input type="range">`                              |
+| A whole number typed or moved by one                                    | `NumberStepper`                                                                                                 | an input between two buttons by hand                |
+| Two to four ways to go on, a sentence each                              | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                             | buttons with `role="radio"`                         |
+| A choice judged by its look (a theme)                                   | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                  | a radio in a label with a picture                   |
+| Actions as tiles, icon over name                                        | `ActionTile`                                                                                                    | a tile button by hand                               |
+| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines)                                                     | a full-width button by hand                         |
+| A badge that opens what it stands for                                   | `BadgeButton`                                                                                                   | a pill button by hand                               |
+| The line that opens a part laid out elsewhere (a grid, rows of a table) | `DisclosureButton`; where the part unfolds right below, in one block, `Disclosure` or `DisclosureSection`       | a button with a chevron by hand                     |
+| The place where the next one would stand                                | `AddPlace`                                                                                                      | a dashed button by hand                             |
+| Views of one thing                                                      | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)   | an own `role="tablist"`                             |
+| Pages of one area as tabs                                               | `TabLinks` (links with their own address, the current page marked)                                              | a `<nav>` of links with `tabs__tab` written by hand |
+| More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed             | `<details>` or a hand-made `aria-expanded`          |
+| Two resizable parts                                                     | `Splitter`                                                                                                      | a local drag handle                                 |
+| Text that may be long                                                   | `CutText`                                                                                                       | `text-overflow` in a local class                    |
 
 ### Layers
 
@@ -159,8 +165,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **ValueButton**, **LegendKey**: buttons; `pressed` and `shown` are announced as pressed.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.
-- **RowButton**, **BadgeButton**, **AddPlace**: buttons; **DisclosureButton** says whether its part
-  is open (`aria-expanded`).
+- **RowButton**, **BadgeButton**, **AddPlace**: buttons.
+- **DisclosureButton**: a button with `aria-expanded`, for a part laid out elsewhere (a grid, rows
+  of a table).
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
