@@ -610,7 +610,7 @@ describe("Explore on a phone", () => {
     await user.click(within(await bar()).getByRole("button", { name: "More" }));
     await user.click(screen.getByRole("menuitemcheckbox", { name: "History" }));
     // Loading an entry closes the card, and the entry with it.
-    await user.click(await screen.findByRole("button", { name: /SELECT \* FROM customers/ }));
+    await user.click(await screen.findByRole("button", { name: /^Load into the editor: / }));
     await waitFor(async () => expect(document.activeElement).toBe(await views()));
   });
 
