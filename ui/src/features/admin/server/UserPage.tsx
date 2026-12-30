@@ -592,7 +592,7 @@ function AddToOrgDialog({
                 value={chosen?.id ?? ""}
                 onChange={setOrgId}
                 options={options.map((org) => ({ id: org.id, label: org.name }))}
-                error={orgs.query.error}
+                error={orgs.pickerError}
                 onRetry={() => void orgs.query.refetch()}
                 hasMore={orgs.hasMore}
                 onMore={orgs.loadMore}

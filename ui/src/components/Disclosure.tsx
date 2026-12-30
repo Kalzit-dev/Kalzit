@@ -1,4 +1,6 @@
-import type { ReactNode, SyntheticEvent } from "react";
+import { type ReactNode, type SyntheticEvent, useId } from "react";
+import { Icon } from "./Icon";
+import "./disclosure.css";
 
 export interface DisclosureProps {
   /** The line that opens and closes it ("Erweiterte Optionen"). */
@@ -40,5 +42,71 @@ export function Disclosure({
       <summary>{summary}</summary>
       {children}
     </details>
+  );
+}
+
+export interface DisclosureSectionProps {
+  title: ReactNode;
+  /** The heading level of the title within the page. */
+  titleAs?: "h2" | "h3" | "h4";
+  /**
+   * At the end of the title line while it is closed: what is set inside, as `Tag`s. It is read
+   * with the title, so no controls go here.
+   */
+  summary?: ReactNode;
+  /** After the summary, open or closed: a state such as "locked"; no controls either. */
+  titleEnd?: ReactNode;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  /** Further classes for the place it sits in (layout only). */
+  className?: string | undefined;
+  children: ReactNode;
+}
+
+/**
+ * A part of a long form or page under a heading that opens and closes it. The caller holds the
+ * state, so an error in a closed section can open it. Closed content stays mounted (hidden), so
+ * what was typed is kept. A line of text that unfolds something small is a `Disclosure`.
+ */
+export function DisclosureSection({
+  title,
+  titleAs: Title = "h3",
+  summary,
+  titleEnd,
+  open,
+  onToggle,
+  className,
+  children,
+}: DisclosureSectionProps) {
+  const id = useId();
+  const bare = open || summary === undefined || summary === null || summary === false;
+  return (
+    <section
+      className={className === undefined ? "disclosure-section" : `disclosure-section ${className}`}
+      aria-labelledby={`${id}-title`}
+    >
+      <Title className="disclosure-section__heading">
+        <button
+          type="button"
+          className="disclosure-section__toggle"
+          aria-expanded={open}
+          aria-controls={`${id}-body`}
+          onClick={() => onToggle(!open)}
+        >
+          <Icon name="chevron" className="disclosure-section__chevron" />
+          <span id={`${id}-title`} className="disclosure-section__title">
+            {title}
+          </span>
+          {/* Spaces keep the parts apart in the button's name; the flex layout drops them. */}
+          {bare ? null : " "}
+          {bare ? null : <span className="disclosure-section__summary">{summary}</span>}
+          {titleEnd === undefined ? null : " "}
+          {titleEnd}
+        </button>
+      </Title>
+      <div id={`${id}-body`} className="disclosure-section__body" hidden={!open}>
+        {children}
+      </div>
+    </section>
   );
 }

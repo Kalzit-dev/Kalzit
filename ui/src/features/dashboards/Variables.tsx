@@ -142,6 +142,8 @@ export function filterCount(variables: readonly VariableModel[], values: Variabl
 }
 
 interface VariablesBarProps {
+  /** Each control has a frame of its own: in a phone's sheet, where no box stands around it. */
+  framed?: boolean;
   orgId: string;
   dashboardId: string;
   variables: readonly VariableModel[];
@@ -261,6 +263,7 @@ export function optionsFromResponse(
 
 /** One control per dashboard variable, above the panels. */
 export function VariablesBar({
+  framed = false,
   orgId,
   dashboardId,
   variables,
@@ -306,6 +309,7 @@ export function VariablesBar({
         ) : (
           <VariableControl
             key={variable.name}
+            framed={framed}
             orgId={orgId}
             dashboardId={dashboardId}
             variable={variable}
@@ -364,6 +368,7 @@ function SwitchControl({
 }
 
 function VariableControl({
+  framed,
   orgId,
   dashboardId,
   variable,
@@ -378,6 +383,7 @@ function VariableControl({
   onChange,
   onOptions,
 }: {
+  framed: boolean;
   orgId: string;
   dashboardId: string;
   variable: VariableModel;
@@ -562,6 +568,7 @@ function VariableControl({
         includeAll={includeAll}
         allowCustom={variable.allowCustom === true}
         describedBy={optionsError === null ? undefined : `${id}-error`}
+        framed={framed}
         onChange={onChange}
       />
     ) : (

@@ -1,7 +1,17 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Disclosure } from "./Disclosure";
+import { Disclosure, DisclosureSection } from "./Disclosure";
+
+function Tls() {
+  const [open, setOpen] = useState(false);
+  return (
+    <DisclosureSection title="TLS" summary="geprüft" open={open} onToggle={setOpen}>
+      <input aria-label="Name" />
+    </DisclosureSection>
+  );
+}
 
 describe("Disclosure", () => {
   it("is the browser's own details: closed by default, opened by its summary", async () => {
@@ -33,5 +43,25 @@ describe("Disclosure", () => {
       </Disclosure>,
     );
     expect(screen.getByText("Details").closest("details")?.open).toBe(true);
+  });
+});
+
+describe("DisclosureSection", () => {
+  it("opens under its heading, keeps what was typed and shows the summary while closed", async () => {
+    const user = userEvent.setup();
+    render(<Tls />);
+    const toggle = () =>
+      within(screen.getByRole("heading", { level: 3 })).getByRole("button", { name: /^TLS/ });
+    expect(toggle().textContent).toBe("TLS geprüft");
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await user.click(toggle());
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(toggle().textContent).toBe("TLS");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "abc");
+    await user.click(toggle());
+    await user.click(toggle());
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("abc");
+    expect(document.getElementById(toggle().getAttribute("aria-controls") ?? "")).not.toBeNull();
   });
 });

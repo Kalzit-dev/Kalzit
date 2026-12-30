@@ -410,7 +410,7 @@ function ShareDialog({
             value={chosen?.id ?? ""}
             onChange={setTeam}
             options={options}
-            error={teams.query.error}
+            error={teams.pickerError}
             onRetry={() => void teams.query.refetch()}
             hasMore={teams.hasMore}
             onMore={teams.loadMore}

@@ -47,6 +47,7 @@ export function ListSearch({
   onKeyDown,
   autoComplete,
   spellCheck,
+  "aria-controls": controls,
 }: {
   /** What it searches ("Name oder Art suchen"); also the placeholder unless one is given. */
   label: string;
@@ -58,6 +59,8 @@ export function ListSearch({
   onKeyDown?: KeyboardEventHandler<HTMLInputElement> | undefined;
   autoComplete?: string | undefined;
   spellCheck?: boolean | undefined;
+  /** The id of the list it searches, where that does not follow right after it. */
+  "aria-controls"?: string | undefined;
 }) {
   const generated = useId();
   const fieldId = id ?? generated;
@@ -78,6 +81,7 @@ export function ListSearch({
         onKeyDown={onKeyDown}
         autoComplete={autoComplete}
         spellCheck={spellCheck}
+        aria-controls={controls}
       />
     </div>
   );
