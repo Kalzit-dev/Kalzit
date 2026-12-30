@@ -217,6 +217,46 @@ describe("the editor in its frame", () => {
     await waitFor(() => expect(writing()).toBe(false));
   });
 
+  it("grows only once the press that brings the focus is over, also by touch", async () => {
+    setup();
+    renderApp("/explore");
+    const text = await editor();
+    const writing = () => frame().querySelector(".query-editor__text--writing") !== null;
+    const settled = () => act(() => new Promise((done) => setTimeout(done, 5)));
+    fireEvent.pointerDown(text);
+    act(() => text.focus());
+    await settled();
+    expect(writing()).toBe(false);
+    fireEvent.pointerUp(text);
+    await waitFor(() => expect(writing()).toBe(true));
+    // By touch the focus moves between the mouse events that follow the finger's release.
+    const history = screen.getByRole("button", { name: "History" });
+    fireEvent.pointerDown(history);
+    fireEvent.pointerUp(history);
+    await settled();
+    expect(writing()).toBe(true);
+    fireEvent.mouseDown(history);
+    act(() => history.focus());
+    await settled();
+    expect(writing()).toBe(true);
+    fireEvent.mouseUp(history);
+    await waitFor(() => expect(writing()).toBe(false));
+  });
+
+  it("keeps its height while another window is in front", async () => {
+    setup();
+    renderApp("/explore");
+    const text = await editor();
+    const writing = () => frame().querySelector(".query-editor__text--writing") !== null;
+    act(() => text.focus());
+    await waitFor(() => expect(writing()).toBe(true));
+    // The browser says the focus left, and the document still has it on the editor.
+    fireEvent.focusOut(text);
+    fireEvent.blur(window);
+    expect(document.activeElement).toBe(text);
+    expect(writing()).toBe(true);
+  });
+
   it("explains and drafts inside the frame, and gives the focus back", async () => {
     const server = setup();
     server.areas.aiAdmin.status = AI;

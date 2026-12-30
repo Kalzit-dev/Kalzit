@@ -109,9 +109,9 @@ export function useTextPlaceholder(): string | undefined {
 
 /**
  * The text in the frame: as high as its lines up to a limit, and to a higher one while someone
- * writes in it (editors.css). It gets smaller again when the focus leaves the frame, and not
- * before a press is over: the button under the pointer would move away between press and release,
- * and the click would be lost.
+ * writes in it (editors.css). It gets smaller again when the focus leaves the frame. A press that
+ * brings or takes the focus changes nothing before it is over: what is under the pointer would
+ * move away between press and release, and the click, or the place in the text, would be lost.
  */
 function EditorText({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -119,48 +119,67 @@ function EditorText({ children }: { children: ReactNode }) {
   const [writing, setWriting] = useState(false);
   useEffect(() => {
     const text = ref.current;
-    const start = () => setWriting(true);
-    text?.addEventListener("focusin", start);
-    return () => text?.removeEventListener("focusin", start);
-  }, []);
-  useEffect(() => {
-    const frame = ref.current?.closest(".editor-frame");
-    if (!writing || frame == null) {
+    const frame = text?.closest(".editor-frame");
+    if (text === null || frame == null) {
       return;
     }
     let pressed = false;
     let timer: number | undefined;
     const settle = () => {
-      if (!frame.contains(document.activeElement)) {
+      const active = document.activeElement;
+      if (text.contains(active)) {
+        setWriting(true);
+      } else if (!frame.contains(active)) {
         setWriting(false);
       }
     };
     const down = () => {
       pressed = true;
+      window.clearTimeout(timer);
     };
     const up = () => {
       pressed = false;
+      window.clearTimeout(timer);
       // After the click, which follows the release at once.
       timer = window.setTimeout(settle, 0);
     };
+    const into = () => {
+      if (!pressed) {
+        setWriting(true);
+      }
+    };
     const out = (event: Event) => {
       const to = event instanceof FocusEvent ? event.relatedTarget : null;
-      if (!pressed && !(to instanceof Node && frame.contains(to))) {
+      // Another window came to the front: the focus is still here and comes back with this one.
+      const away = frame.contains(document.activeElement);
+      if (!pressed && !away && !(to instanceof Node && frame.contains(to))) {
         setWriting(false);
       }
     };
+    // A release outside of the window may never be told.
+    const leave = () => {
+      pressed = false;
+    };
+    // On touch the focus moves with the mouse events the browser sends after the finger is up.
+    const presses = [
+      ["pointerdown", down],
+      ["mousedown", down],
+      ["pointerup", up],
+      ["mouseup", up],
+      ["pointercancel", up],
+    ] as const;
+    text.addEventListener("focusin", into);
     frame.addEventListener("focusout", out);
-    document.addEventListener("pointerdown", down, true);
-    document.addEventListener("pointerup", up, true);
-    document.addEventListener("pointercancel", up, true);
+    window.addEventListener("blur", leave);
+    for (const [name, listener] of presses) document.addEventListener(name, listener, true);
     return () => {
       window.clearTimeout(timer);
+      text.removeEventListener("focusin", into);
       frame.removeEventListener("focusout", out);
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("pointerup", up, true);
-      document.removeEventListener("pointercancel", up, true);
+      window.removeEventListener("blur", leave);
+      for (const [name, listener] of presses) document.removeEventListener(name, listener, true);
     };
-  }, [writing]);
+  }, []);
   return (
     <PlaceholderContext value={t("datasources.editor.placeholder")}>
       <div
