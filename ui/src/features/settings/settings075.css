@@ -185,57 +185,6 @@
     color: var(--success-text);
   }
 
-  /* A choice between two kinds, each a card with a line of what it is. */
-  .s75-kinds {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-    gap: var(--space-2);
-    min-width: 0;
-    margin: 0;
-    padding: var(--space-4);
-    border: 0;
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .s75-kind {
-    display: grid;
-    gap: var(--space-half);
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    cursor: pointer;
-  }
-
-  .s75-kind:has(:checked) {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .s75-kind:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .s75-kind input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-
-  .s75-kind__sub {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
-  }
-
-  .s75-wide {
-    width: 22rem;
-    max-width: 100%;
-    min-width: 0;
-  }
-
   .s75-footer {
     display: flex;
     flex-wrap: wrap;

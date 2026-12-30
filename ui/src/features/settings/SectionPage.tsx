@@ -7,7 +7,9 @@ import { EmptyState } from "../../components/EmptyState";
 import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { PageHeader } from "../../components/PageHeader";
 import { SettingCard } from "../../components/SettingRow";
+import { HandbookLink } from "../../help/handbook";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -127,11 +129,11 @@ export function useFoundRow(): string | null {
       // (rows have tabIndex -1), so the jump still ends where the value is.
       const control = element.querySelector<HTMLElement>(
         [
-          ":is(.settings-row__control, .setting-row__control) input:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) select:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) textarea:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) button:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) output",
+          ".setting-row__control input:not(:disabled)",
+          ".setting-row__control select:not(:disabled)",
+          ".setting-row__control textarea:not(:disabled)",
+          ".setting-row__control button:not(:disabled)",
+          ".setting-row__control output",
           "[data-found-control]:not(:disabled)",
         ].join(", "),
       );
@@ -170,19 +172,17 @@ export function SectionPage() {
   }
   return (
     <section className="settings-section" aria-labelledby="settings-section-title">
-      {/* data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts). */}
-      <header className="settings-section__header" data-layout="header">
-        <div className="settings-section__heading" data-layout-part="title">
-          <h1 id="settings-section-title">{t(place.label)}</h1>
-          <p className="settings-section__lead">{t(section.lead)}</p>
-        </div>
-        <div
-          className="settings-section__actions"
-          ref={setActions}
-          data-layout="row"
-          data-layout-part="actions"
-        />
-      </header>
+      <PageHeader
+        title={t(place.label)}
+        titleId="settings-section-title"
+        lead={t(section.lead)}
+        help={
+          section.help === undefined ? undefined : (
+            <HandbookLink target={section.help.target}>{t(section.help.label)}</HandbookLink>
+          )
+        }
+        actionsRef={setActions}
+      />
       <SectionActionsSlot value={actions}>
         <SectionBody section={section} />
       </SectionActionsSlot>
@@ -361,7 +361,7 @@ function OutboundLink() {
       <div className="settings-planned">
         <Icon name="network" />
         <div>
-          <h3 className="settings-row__title">{t("settings.outbound.text")}</h3>
+          <h3 className="settings-title">{t("settings.outbound.text")}</h3>
           <Link
             to="/admin/server/$section"
             params={{ section: "outbound" }}
@@ -396,8 +396,9 @@ function SettingsCard({
   const { t } = useI18n();
   const found = useFoundRow();
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
+  const hint = section.hint === undefined ? undefined : t(section.hint);
   return (
-    <SettingCard lead={canWrite ? undefined : t("settings.readOnly")}>
+    <SettingCard lead={canWrite ? hint : t("settings.readOnly")}>
       {before}
       {(section.keys ?? []).map((key) => {
         const setting = byKey.get(key);

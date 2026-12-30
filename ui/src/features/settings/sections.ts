@@ -1,4 +1,5 @@
 import type { SettingKey } from "../../api/generated/shapes";
+import type { HandbookTarget } from "../../help/handbook";
 import type { MessageKey } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
 
@@ -58,7 +59,12 @@ export interface SectionDef {
   group: SettingsGroup | "footer";
   kind: SectionKind;
   label: MessageKey;
+  /** At most one sentence, on one line beside the list at 1280 px. */
   lead: MessageKey;
+  /** What else there is to know, at the start of the settings' card. */
+  hint?: MessageKey;
+  /** The way into the handbook, at the end of the lead. */
+  help?: { label: MessageKey; target: HandbookTarget };
   /** Words people may search for, in the catalog of each language. */
   keywords: MessageKey;
   /** Registry rows, in display order. */
@@ -520,6 +526,10 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "backups",
     label: "admin.updates.backups.title",
     lead: "settings.section.backups.lead",
+    help: {
+      label: "settings.section.backups.help",
+      target: { page: "backup", section: "restore-from-a-kalzit-backup" },
+    },
     keywords: "settings.section.backups.keywords",
     keys: [
       "backups.schedule_enabled",
@@ -576,6 +586,7 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "settings",
     label: "settings.section.orgSharing.label",
     lead: "settings.section.orgSharing.lead",
+    hint: "settings.section.orgSharing.hint",
     keywords: "settings.section.orgSharing.keywords",
     keys: ["sharing.org_public_enabled"],
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),

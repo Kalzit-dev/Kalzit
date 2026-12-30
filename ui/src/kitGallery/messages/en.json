@@ -335,5 +335,13 @@
   "kitGallery.changeTheFilter": "Change the filter",
   "kitGallery.filterValue": "Value of the filter",
   "kitGallery.remove": "Remove",
-  "kitGallery.triggers": "Buttons without a look"
+  "kitGallery.triggers": "Buttons without a look",
+  "kitGallery.mailServer": "Mail server",
+  "kitGallery.testPassed": "Test mail accepted.",
+  "kitGallery.discard": "Discard",
+  "kitGallery.host": "Host",
+  "kitGallery.hostUnknown": "This name does not exist (DNS). Check the spelling.",
+  "kitGallery.size": "Size",
+  "kitGallery.testMailTo": "Test mail to",
+  "kitGallery.sendTest": "Send test mail"
 }

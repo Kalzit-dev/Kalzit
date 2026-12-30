@@ -64,6 +64,7 @@ const KIT_SHEETS = [
   "components/disclosure.css",
   "components/pageHeader.css",
   "components/fileValuesCard.css",
+  "components/formCard.css",
   "components/settingRow.css",
   "components/valueButton.css",
   "components/sortButton.css",

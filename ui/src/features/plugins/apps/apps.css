@@ -152,6 +152,10 @@
     border-bottom: var(--border-width) solid var(--border);
   }
 
+  .app-setting__rows {
+    padding-inline: var(--space-4);
+  }
+
   .app-setting__name {
     margin: 0;
     font-size: var(--font-size-md);

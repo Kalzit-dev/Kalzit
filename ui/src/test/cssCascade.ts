@@ -86,6 +86,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/drawer.css",
   "components/emptyState.css",
   "components/fileValuesCard.css",
+  "components/formCard.css",
   "components/iconButton.css",
   "components/inputWithButton.css",
   "components/listToolbar.css",

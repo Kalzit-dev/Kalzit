@@ -5,8 +5,8 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Field } from "../components/Field";
 import { FormAlert } from "../components/FormAlert";
+import { SettingCard, SettingRow } from "../components/SettingRow";
 import { Skeleton } from "../components/Skeleton";
-import { type Labelled, LabelledRow } from "../features/settings/LabelledRow";
 import { LANGUAGES, type MessageKey, type Translate, useI18n } from "../i18n/i18n";
 import { regionalExample, regionalFormatOf, useDefaultRegionalFormat } from "../lib/regionalFormat";
 import { browserZone, timeZones } from "../lib/timeSettings";
@@ -126,25 +126,23 @@ export function LanguageRegionCard() {
       ["shell.preferences.timeZone", "shell.preferences.timeZoneHint"],
       ["shell.preferences.weekStartsOn", undefined],
     ];
-    return (
-      <Card title={t("shell.preferences.languageRegion")} titleAs="h2">
-        {preferences.isError ? (
-          <PreferencesPending error={preferences.error} />
-        ) : (
-          <div aria-busy="true">
-            {rows.map(([label, hint]) => (
-              <LabelledRow
-                key={label}
-                label={t(label)}
-                hint={hint === undefined ? undefined : t(hint)}
-                error={undefined}
-              >
-                {() => <Skeleton lines={1} />}
-              </LabelledRow>
-            ))}
-          </div>
-        )}
+    return preferences.isError ? (
+      <Card title={t("shell.preferences.languageRegion")} titleAs="h2" padded>
+        <PreferencesPending error={preferences.error} />
       </Card>
+    ) : (
+      <SettingCard title={t("shell.preferences.languageRegion")} aria-busy="true">
+        {rows.map(([label, hint]) => (
+          <SettingRow
+            key={label}
+            label={t(label)}
+            help={hint === undefined ? undefined : t(hint)}
+            width="field"
+          >
+            {() => <Skeleton lines={1} />}
+          </SettingRow>
+        ))}
+      </SettingCard>
     );
   }
   const defaultLanguage = LANGUAGES.find((l) => l === data.defaults.language);
@@ -155,134 +153,113 @@ export function LanguageRegionCard() {
   }
   const defaultFormat = regionalLabel(t, language, regionalDefault);
   // Without an own choice the note names the default the option shows by its example; with one,
-  // it names the default and offers the way back.
+  // the line for a changed value names it and offers the way back.
   const defaultNow =
     org === undefined
       ? t("shell.preferences.regionalDefaultNow", { format: defaultFormat })
       : t("shell.preferences.regionalDefaultNowOrg", { org: org.name, format: defaultFormat });
-  const regionalNote =
-    data.regionalFormat === null ? (
-      defaultNow
-    ) : (
-      <>
-        {org === undefined
-          ? t("shell.preferences.regionalChanged", { format: defaultFormat })
-          : t("shell.preferences.regionalChangedOrg", {
-              org: org.name,
-              format: defaultFormat,
-            })}{" "}
-        <Button variant="link" size="small" onClick={() => apply({ regionalFormat: null })}>
-          {t("shell.preferences.reset")}
-        </Button>
-      </>
-    );
   return (
-    <Card title={t("shell.preferences.languageRegion")} titleAs="h2">
-      <LabelledRow
+    <SettingCard title={t("shell.preferences.languageRegion")}>
+      <SettingRow
         label={t("shell.preferences.language")}
-        hint={t("shell.preferences.languageHint")}
-        error={undefined}
+        help={t("shell.preferences.languageHint")}
+        width="field"
       >
-        {(labelled) => (
-          <ChoiceSelect
-            labelled={labelled}
-            value={data.language ?? ""}
-            busy={busy}
-            options={[
-              {
-                value: "",
-                label: t("shell.preferences.default", {
-                  value: defaultLanguage === undefined ? "" : t(`language.${defaultLanguage}`),
-                }),
-              },
-              ...LANGUAGES.map((l) => ({ value: l, label: t(`language.${l}`), lang: l })),
-            ]}
-            onChange={(value) => apply({ language: LANGUAGES.find((l) => l === value) ?? null })}
-          />
-        )}
-      </LabelledRow>
-      <LabelledRow
+        <ChoiceSelect
+          value={data.language ?? ""}
+          busy={busy}
+          options={[
+            {
+              value: "",
+              label: t("shell.preferences.default", {
+                value: defaultLanguage === undefined ? "" : t(`language.${defaultLanguage}`),
+              }),
+            },
+            ...LANGUAGES.map((l) => ({ value: l, label: t(`language.${l}`), lang: l })),
+          ]}
+          onChange={(value) => apply({ language: LANGUAGES.find((l) => l === value) ?? null })}
+        />
+      </SettingRow>
+      <SettingRow
         label={t("shell.preferences.regionalFormat")}
-        hint={t("shell.preferences.regionalFormatHint")}
-        note={regionalNote}
-        error={undefined}
+        help={t("shell.preferences.regionalFormatHint")}
+        note={data.regionalFormat === null ? defaultNow : undefined}
+        state={
+          data.regionalFormat === null
+            ? undefined
+            : {
+                kind: "changed",
+                defaultText: defaultFormat,
+                onReset: () => apply({ regionalFormat: null }),
+              }
+        }
+        width="field"
       >
-        {(labelled) => (
-          <ChoiceSelect
-            labelled={labelled}
-            value={data.regionalFormat ?? ""}
-            busy={busy}
-            options={[
-              // The default by its example only: the note below names it, and a select cuts
-              // "Default (Browser (12/05/2026, 2:30 PM))".
-              {
-                value: "",
-                label: t("shell.preferences.default", {
-                  value: regionalExample(language, regionalDefault),
-                }),
-              },
-              ...REGIONAL_FORMATS.map((format) => ({
-                value: format,
-                label: regionalLabel(t, language, format),
-              })),
-            ]}
-            onChange={(value) => apply({ regionalFormat: regionalFormatOf(value) })}
-          />
-        )}
-      </LabelledRow>
-      <LabelledRow
+        <ChoiceSelect
+          value={data.regionalFormat ?? ""}
+          busy={busy}
+          options={[
+            // The default by its example only: the note below names it, and a select cuts
+            // "Default (Browser (12/05/2026, 2:30 PM))".
+            {
+              value: "",
+              label: t("shell.preferences.default", {
+                value: regionalExample(language, regionalDefault),
+              }),
+            },
+            ...REGIONAL_FORMATS.map((format) => ({
+              value: format,
+              label: regionalLabel(t, language, format),
+            })),
+          ]}
+          onChange={(value) => apply({ regionalFormat: regionalFormatOf(value) })}
+        />
+      </SettingRow>
+      <SettingRow
         label={t("shell.preferences.timeZone")}
-        hint={t("shell.preferences.timeZoneHint")}
-        error={undefined}
+        help={t("shell.preferences.timeZoneHint")}
+        width="field"
       >
-        {(labelled) => (
-          <ChoiceSelect
-            labelled={labelled}
-            value={zone ?? ""}
-            busy={busy}
-            options={[
-              {
-                value: "",
-                label: t("shell.preferences.timeZoneBrowser", { zone: browserZone() }),
-              },
-              ...zones.map((name) => ({ value: name, label: name.replaceAll("_", " ") })),
-            ]}
-            onChange={(value) => apply({ timeZone: value === "" ? null : value })}
-          />
-        )}
-      </LabelledRow>
-      <LabelledRow label={t("shell.preferences.weekStartsOn")} error={undefined}>
-        {(labelled) => (
-          <ChoiceSelect
-            labelled={labelled}
-            value={data.weekStart ?? ""}
-            busy={busy}
-            options={[
-              { value: "", label: t("shell.preferences.weekStartDefault") },
-              ...WEEK_STARTS.map((day) => ({
-                value: day,
-                label: t(`shell.preferences.week.${day}`),
-              })),
-            ]}
-            onChange={(value) =>
-              apply({ weekStart: WEEK_STARTS.find((day) => day === value) ?? null })
-            }
-          />
-        )}
-      </LabelledRow>
-    </Card>
+        <ChoiceSelect
+          value={zone ?? ""}
+          busy={busy}
+          options={[
+            {
+              value: "",
+              label: t("shell.preferences.timeZoneBrowser", { zone: browserZone() }),
+            },
+            ...zones.map((name) => ({ value: name, label: name.replaceAll("_", " ") })),
+          ]}
+          onChange={(value) => apply({ timeZone: value === "" ? null : value })}
+        />
+      </SettingRow>
+      <SettingRow label={t("shell.preferences.weekStartsOn")} width="field">
+        <ChoiceSelect
+          value={data.weekStart ?? ""}
+          busy={busy}
+          options={[
+            { value: "", label: t("shell.preferences.weekStartDefault") },
+            ...WEEK_STARTS.map((day) => ({
+              value: day,
+              label: t(`shell.preferences.week.${day}`),
+            })),
+          ]}
+          onChange={(value) =>
+            apply({ weekStart: WEEK_STARTS.find((day) => day === value) ?? null })
+          }
+        />
+      </SettingRow>
+    </SettingCard>
   );
 }
 
 /** A choice of a row: the select of the settings width, named by the row. */
 function ChoiceSelect({
-  labelled,
   value,
   options,
   busy,
   onChange,
 }: {
-  labelled: Labelled;
   value: string;
   options: { value: string; label: string; lang?: string }[];
   busy: boolean;
@@ -290,8 +267,6 @@ function ChoiceSelect({
 }) {
   return (
     <Select
-      {...labelled}
-      className="settings-select"
       value={value}
       title={options.find((option) => option.value === value)?.label}
       aria-disabled={busy}

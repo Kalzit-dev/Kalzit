@@ -7,11 +7,11 @@ import type { Permission } from "../../../api/generated/shapes";
 import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
 import { ConfirmDialog } from "../../../components/Dialog";
 import { Input } from "../../../components/Field";
 import { Form, FormActions } from "../../../components/Form";
 import { List, Row, useRowKeys } from "../../../components/List";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
@@ -21,7 +21,6 @@ import { PreferencesSection } from "../../../preferences/PreferencesSection";
 import { errorReason } from "../../datasources/reasons";
 import { fetchSecurity, securityKeys } from "../../security/api";
 import { ConfirmFactorDialog } from "../../security/ConfirmFactorDialog";
-import { LabelledRow } from "../../settings/LabelledRow";
 import { WhyCanI } from "../access/WhyCanI";
 import "../admin.css";
 import { withBase } from "../../../lib/basePath";
@@ -134,44 +133,38 @@ export function ProfileCard() {
   }
 
   return (
-    <Card title={t("admin.account.profile")} titleAs="h2">
-      <LabelledRow label={t("admin.account.name")} hint={t("admin.account.nameHint")} error={error}>
-        {(labelled) => (
-          <form
-            className="settings-field"
-            noValidate
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              commit();
-            }}
-          >
-            <Input
-              {...labelled}
-              className="settings-input"
-              autoComplete="name"
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setError(undefined);
-              }}
-              onBlur={commit}
-            />
-          </form>
-        )}
-      </LabelledRow>
-      <LabelledRow
-        label={t("admin.account.email")}
-        hint={t("admin.account.emailRowHint")}
-        error={undefined}
+    <SettingCard title={t("admin.account.profile")}>
+      <SettingRow
+        label={t("admin.account.name")}
+        help={t("admin.account.nameHint")}
+        error={error}
+        announceError={false}
+        width="field"
       >
-        {(labelled) => (
-          <output className="settings-value" aria-labelledby={labelled["aria-labelledby"]}>
+        <Form onSubmit={commit}>
+          <Input
+            autoComplete="name"
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setError(undefined);
+            }}
+            onBlur={commit}
+          />
+        </Form>
+      </SettingRow>
+      <SettingRow
+        label={t("admin.account.email")}
+        help={t("admin.account.emailRowHint")}
+        note={me.emailConfirmed === false ? <EmailConfirmation email={me.email} /> : undefined}
+      >
+        {(control) => (
+          <output className="settings-value" aria-labelledby={control["aria-labelledby"]}>
             {me.email}
           </output>
         )}
-      </LabelledRow>
-      {me.emailConfirmed === false ? <EmailConfirmation email={me.email} /> : null}
-    </Card>
+      </SettingRow>
+    </SettingCard>
   );
 }
 

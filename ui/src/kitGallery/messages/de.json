@@ -335,5 +335,13 @@
   "kitGallery.changeTheFilter": "Filter ändern",
   "kitGallery.filterValue": "Wert des Filters",
   "kitGallery.remove": "Entfernen",
-  "kitGallery.triggers": "Schaltflächen ohne eigenes Aussehen"
+  "kitGallery.triggers": "Schaltflächen ohne eigenes Aussehen",
+  "kitGallery.mailServer": "Mail-Server",
+  "kitGallery.testPassed": "Testmail angenommen.",
+  "kitGallery.discard": "Verwerfen",
+  "kitGallery.host": "Host",
+  "kitGallery.hostUnknown": "Diesen Namen gibt es nicht (DNS). Prüfe die Schreibweise.",
+  "kitGallery.size": "Größe",
+  "kitGallery.testMailTo": "Testmail an",
+  "kitGallery.sendTest": "Testmail senden"
 }

@@ -40,7 +40,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     }) => {
       await signInOwner(page);
       await page.goto("/admin/server/appearance");
-      await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
+      await expect(page.locator(".setting-row").first()).toBeVisible();
       // The pointer rests on the sidebar: the main area shows its calm thumb.
       await page.mouse.move(4, 4);
 
@@ -88,7 +88,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     }) => {
       await signInOwner(page);
       await page.goto("/admin/server/appearance");
-      await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
+      await expect(page.locator(".setting-row").first()).toBeVisible();
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       const main = page.locator(".shell__main");
       await page.keyboard.press("PageDown");
@@ -126,7 +126,7 @@ test("another page starts at its top, and Back returns to where the page was", a
   await page.setViewportSize({ width: 1280, height: 560 });
   await signInOwner(page);
   await page.goto("/admin/server/appearance");
-  await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
+  await expect(page.locator(".setting-row").first()).toBeVisible();
   const main = page.locator(".shell__main");
   await expect
     .poll(() =>

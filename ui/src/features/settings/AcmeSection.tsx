@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { FieldError, Input, Textarea } from "../../components/Field";
-import { Icon } from "../../components/Icon";
+import { Card, CardBody } from "../../components/Card";
+import { Checkbox } from "../../components/Checkbox";
+import { Field, FieldError, Input, Textarea } from "../../components/Field";
+import { FormCard } from "../../components/FormCard";
+import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
-import { Switch } from "../../components/Switch";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
@@ -28,8 +31,6 @@ import {
   saveAcme,
   testAcme,
 } from "./acmeApi";
-import { RowFrame, Segmented } from "./rows";
-import "./settings.css";
 import "./acme.css";
 
 /**
@@ -89,8 +90,11 @@ function fromDraft(draft: Draft): AcmeSettings {
   };
 }
 
-function same(a: Draft, b: Draft): boolean {
-  return JSON.stringify(fromDraft(a)) === JSON.stringify(fromDraft(b));
+/** How many fields differ. */
+function changesOf(a: Draft, b: Draft): number {
+  const [one, other] = [fromDraft(a), fromDraft(b)];
+  return FIELDS.filter((field) => JSON.stringify(one[field]) !== JSON.stringify(other[field]))
+    .length;
 }
 
 interface Problem {
@@ -137,7 +141,9 @@ function AcmeCards({ view }: { view: AcmeView }) {
     setDraft(toDraft(view.settings));
     setProblem(null);
   }
-  const dirty = !same(draft, toDraft(view.settings));
+  const changes = changesOf(draft, toDraft(view.settings));
+  const dirty = changes > 0;
+  const leave = useLeaveGuard(dirty, unsavedText(t, changes));
 
   const save = useMutation({
     mutationFn: () => saveAcme(fromDraft(draft), view.version),
@@ -182,197 +188,29 @@ function AcmeCards({ view }: { view: AcmeView }) {
 
   return (
     <>
+      {leave.dialog}
       <StatusCard view={view} onRenew={() => renew.mutate()} renewing={renew.isPending} />
-      <form
-        className="settings-card"
-        aria-labelledby="acme-heading"
-        onSubmit={(event) => {
-          event.preventDefault();
+      <FormCard
+        title={t("settings.acme.title")}
+        onSubmit={() => {
           if (!busy) {
             save.mutate();
           }
         }}
-      >
-        <div className="settings-card__heading">
-          <h3 id="acme-heading">{t("settings.acme.title")}</h3>
-        </div>
-        {view.server.certificateFiles ? (
-          <Notice className="acme-notice" icon="lock">
-            {t("settings.acme.certificateFiles")}
-          </Notice>
-        ) : view.server.httpsAddr === null ? (
-          <Notice className="acme-notice" icon="alert">
-            {t("settings.acme.httpsOff")}
-          </Notice>
-        ) : null}
-        <Row
-          id="acme.enabled"
-          title={t("settings.acme.enabled.label")}
-          description={t("settings.acme.enabled.description")}
-          error={errorFor("enabled")}
-        >
-          {(labelled) => (
-            <Switch
-              checked={draft.enabled}
-              {...labelled}
-              onChange={(event) => change({ enabled: event.currentTarget.checked })}
-            />
-          )}
-        </Row>
-        <Row
-          id="acme.directory"
-          title={t("settings.acme.directory.label")}
-          description={t(DIRECTORY_HINT[draft.directory])}
-          error={errorFor("directory")}
-        >
-          {(labelled) => (
-            <Segmented
-              labelled={labelled}
-              value={draft.directory}
-              options={(["letsencrypt", "letsencrypt_staging", "custom"] as const).map((value) => ({
-                value,
-                label: t(DIRECTORY_LABEL[value]),
-              }))}
-              onChange={(value) => change({ directory: value as AcmeDirectory })}
-            />
-          )}
-        </Row>
-        {draft.directory === "custom" ? (
-          <>
-            <Row
-              id="acme.directoryUrl"
-              title={t("settings.acme.directoryUrl.label")}
-              description={t("settings.acme.directoryUrl.description")}
-              error={errorFor("directoryUrl")}
-            >
-              {(labelled) => (
-                <Input
-                  mono
-                  className="acme-field"
-                  type="url"
-                  inputMode="url"
-                  spellCheck={false}
-                  autoComplete="off"
-                  placeholder="https://ca.example.com/acme/directory"
-                  value={draft.directoryUrl}
-                  {...labelled}
-                  onChange={(event) => change({ directoryUrl: event.currentTarget.value })}
-                />
-              )}
-            </Row>
-            <Row
-              id="acme.directoryCa"
-              title={t("settings.acme.directoryCa.label")}
-              description={t("settings.acme.directoryCa.description")}
-              error={errorFor("directoryCa")}
-            >
-              {(labelled) => (
-                <Textarea
-                  mono
-                  className="acme-field acme-field--tall"
-                  rows={4}
-                  spellCheck={false}
-                  placeholder="-----BEGIN CERTIFICATE-----"
-                  value={draft.directoryCa}
-                  {...labelled}
-                  onChange={(event) => change({ directoryCa: event.currentTarget.value })}
-                />
-              )}
-            </Row>
-          </>
-        ) : null}
-        <Row
-          id="acme.domains"
-          title={t("settings.acme.domains.label")}
-          description={t("settings.acme.domains.description")}
-          error={errorFor("domains")}
-        >
-          {(labelled) => (
-            <Textarea
-              mono
-              className="acme-field"
-              rows={3}
-              spellCheck={false}
-              placeholder="kalzit.example.com"
-              value={draft.domains}
-              {...labelled}
-              onChange={(event) => change({ domains: event.currentTarget.value })}
-            />
-          )}
-        </Row>
-        <Row
-          id="acme.email"
-          title={t("settings.acme.email.label")}
-          description={t("settings.acme.email.description")}
-          error={errorFor("email")}
-        >
-          {(labelled) => (
-            <Input
-              className="acme-field"
-              type="email"
-              autoComplete="email"
-              placeholder="ops@example.com"
-              value={draft.email}
-              {...labelled}
-              onChange={(event) => change({ email: event.currentTarget.value })}
-            />
-          )}
-        </Row>
-        <Row
-          id="acme.challenge"
-          title={t("settings.acme.challenge.label")}
-          description={
-            draft.challenge === "http-01"
-              ? t("settings.acme.challenge.http", { address: http })
-              : t("settings.acme.challenge.alpn", { address: https })
-          }
-          error={errorFor("challenge")}
-        >
-          {(labelled) => (
-            <Segmented
-              labelled={labelled}
-              value={draft.challenge}
-              options={[
-                { value: "http-01", label: "HTTP-01" },
-                { value: "tls-alpn-01", label: "TLS-ALPN-01" },
-              ]}
-              onChange={(value) => change({ challenge: value as AcmeChallenge })}
-            />
-          )}
-        </Row>
-        <Row
-          id="acme.acceptTerms"
-          title={t("settings.acme.terms.label")}
-          description={
-            checked?.termsOfService ? (
-              <a href={checked.termsOfService} target="_blank" rel="noreferrer noopener">
-                {t("settings.acme.terms.read")}
-              </a>
-            ) : (
-              t("settings.acme.terms.description")
-            )
-          }
-          error={errorFor("acceptTerms")}
-        >
-          {(labelled) => (
-            <Switch
-              checked={draft.acceptTerms}
-              {...labelled}
-              onChange={(event) => change({ acceptTerms: event.currentTarget.checked })}
-            />
-          )}
-        </Row>
-        <div className="acme-footer">
-          <div className="acme-footer__result" aria-live="polite">
-            {problem !== null && problem.field === undefined ? (
+        result={
+          problem !== null && problem.field === undefined ? (
+            <>
               <FieldError announce={false}>{problem.text}</FieldError>
-            ) : null}
-            {checked !== null ? <Checked checked={checked} /> : null}
-            {dirty && problem === null && checked === null ? (
-              <p className="settings-hint">{t("settings.acme.unsaved")}</p>
-            ) : null}
-          </div>
-          <div className="acme-footer__actions">
+              {checked === null ? null : <Checked checked={checked} />}
+            </>
+          ) : checked !== null ? (
+            <Checked checked={checked} />
+          ) : dirty && problem === null ? (
+            <Hint>{t("settings.acme.unsaved")}</Hint>
+          ) : null
+        }
+        actions={
+          <>
             <Button
               aria-disabled={busy}
               onClick={() => {
@@ -391,12 +229,133 @@ function AcmeCards({ view }: { view: AcmeView }) {
             >
               {save.isPending ? t("settings.acme.saving") : t("settings.acme.save")}
             </Button>
-          </div>
-        </div>
-      </form>
+          </>
+        }
+      >
+        {view.server.certificateFiles ? (
+          <Notice icon="lock">{t("settings.acme.certificateFiles")}</Notice>
+        ) : view.server.httpsAddr === null ? (
+          <Notice icon="alert">{t("settings.acme.httpsOff")}</Notice>
+        ) : null}
+        <Checkbox
+          label={t("settings.acme.enabled.label")}
+          description={t("settings.acme.enabled.description")}
+          error={errorFor("enabled")}
+          checked={draft.enabled}
+          onChange={(event) => change({ enabled: event.currentTarget.checked })}
+        />
+        <RadioGroup
+          label={t("settings.acme.directory.label")}
+          layout="row"
+          hint={t(DIRECTORY_HINT[draft.directory])}
+          error={errorFor("directory")}
+          value={draft.directory}
+          onChange={(directory) => change({ directory })}
+        >
+          {DIRECTORIES.map((directory) => (
+            <Radio key={directory} value={directory} label={t(DIRECTORY_LABEL[directory])} />
+          ))}
+        </RadioGroup>
+        {draft.directory === "custom" ? (
+          <>
+            <Field
+              label={t("settings.acme.directoryUrl.label")}
+              hint={t("settings.acme.directoryUrl.description")}
+              error={errorFor("directoryUrl")}
+              announceError
+            >
+              <Input
+                mono
+                type="url"
+                inputMode="url"
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="https://ca.example.com/acme/directory"
+                value={draft.directoryUrl}
+                onChange={(event) => change({ directoryUrl: event.currentTarget.value })}
+              />
+            </Field>
+            <Field
+              label={t("settings.acme.directoryCa.label")}
+              hint={t("settings.acme.directoryCa.description")}
+              error={errorFor("directoryCa")}
+              announceError
+            >
+              <Textarea
+                mono
+                rows={4}
+                spellCheck={false}
+                placeholder="-----BEGIN CERTIFICATE-----"
+                value={draft.directoryCa}
+                onChange={(event) => change({ directoryCa: event.currentTarget.value })}
+              />
+            </Field>
+          </>
+        ) : null}
+        <Field
+          label={t("settings.acme.domains.label")}
+          hint={t("settings.acme.domains.description")}
+          error={errorFor("domains")}
+          announceError
+        >
+          <Textarea
+            mono
+            rows={3}
+            spellCheck={false}
+            placeholder="kalzit.example.com"
+            value={draft.domains}
+            onChange={(event) => change({ domains: event.currentTarget.value })}
+          />
+        </Field>
+        <Field
+          label={t("settings.acme.email.label")}
+          hint={t("settings.acme.email.description")}
+          error={errorFor("email")}
+          announceError
+        >
+          <Input
+            type="email"
+            autoComplete="email"
+            placeholder="ops@example.com"
+            value={draft.email}
+            onChange={(event) => change({ email: event.currentTarget.value })}
+          />
+        </Field>
+        <RadioGroup
+          label={t("settings.acme.challenge.label")}
+          layout="row"
+          hint={
+            draft.challenge === "http-01"
+              ? t("settings.acme.challenge.http", { address: http })
+              : t("settings.acme.challenge.alpn", { address: https })
+          }
+          error={errorFor("challenge")}
+          value={draft.challenge}
+          onChange={(challenge) => change({ challenge })}
+        >
+          <Radio value="http-01" label="HTTP-01" />
+          <Radio value="tls-alpn-01" label="TLS-ALPN-01" />
+        </RadioGroup>
+        <Checkbox
+          label={t("settings.acme.terms.label")}
+          description={t("settings.acme.terms.description")}
+          error={errorFor("acceptTerms")}
+          checked={draft.acceptTerms}
+          onChange={(event) => change({ acceptTerms: event.currentTarget.checked })}
+        />
+        {checked?.termsOfService ? (
+          <Hint>
+            <a href={checked.termsOfService} target="_blank" rel="noreferrer noopener">
+              {t("settings.acme.terms.read")}
+            </a>
+          </Hint>
+        ) : null}
+      </FormCard>
     </>
   );
 }
+
+const DIRECTORIES = ["letsencrypt", "letsencrypt_staging", "custom"] as const;
 
 const DIRECTORY_LABEL: Record<AcmeDirectory, MessageKey> = {
   letsencrypt: "settings.acme.directory.letsencrypt",
@@ -410,62 +369,18 @@ const DIRECTORY_HINT: Record<AcmeDirectory, MessageKey> = {
   custom: "settings.acme.directory.customHint",
 };
 
-/** One field: its own ids for the label, description and error, handed to the control. */
-function Row({
-  id,
-  title,
-  description,
-  error,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: ReactNode;
-  error: string | undefined;
-  children: (labelled: {
-    "aria-labelledby": string;
-    "aria-describedby": string;
-    "aria-invalid"?: true;
-  }) => ReactNode;
-}) {
-  const titleId = useId();
-  const errorId = `${titleId}-error`;
-  const labelled = {
-    "aria-labelledby": titleId,
-    "aria-describedby":
-      error === undefined ? `${titleId}-description` : `${errorId} ${titleId}-description`,
-    ...(error === undefined ? {} : { "aria-invalid": true as const }),
-  };
-  return (
-    <RowFrame
-      id={id}
-      title={title}
-      titleId={titleId}
-      description={description}
-      error={error}
-      errorId={errorId}
-      found={false}
-    >
-      {children(labelled)}
-    </RowFrame>
-  );
-}
-
+/** What the check said: the green line, then what to heed. */
 function Checked({ checked }: { checked: AcmeChecked }) {
   const { t } = useI18n();
   return (
-    <div className="acme-checked" role="status">
-      <p className="acme-checked__line">
-        <Icon name="check" />
-        {t("settings.acme.testPassed")}
-      </p>
+    <>
+      <Notice tone="success">{t("settings.acme.testPassed")}</Notice>
       {checked.warnings.map((warning) => (
-        <p key={warning.reason} className="acme-checked__line acme-checked__line--warning">
-          <Icon name="alert" />
+        <Notice key={warning.reason} tone="warning">
           {warningText(t, warning)}
-        </p>
+        </Notice>
       ))}
-    </div>
+    </>
   );
 }
 
@@ -487,21 +402,34 @@ function StatusCard({
   renewing: boolean;
 }) {
   const { dateLocale, t, timeZone } = useI18n();
-  const titleId = useId();
   const when = (ms: number) => formatDateTime(ms, dateLocale, timeZone);
   const { status } = view;
   const certificate = status.certificate;
   const error = status.lastError;
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="settings-row acme-status">
-        <div className="settings-row__text">
-          <h3 className="settings-row__title" id={titleId}>
-            {t("settings.acme.status.title")}
-          </h3>
+    <Card
+      title={t("settings.acme.status.title")}
+      headerEnd={
+        view.settings.enabled ? (
+          <Button
+            icon="refresh"
+            aria-disabled={renewing || status.phase === "working"}
+            onClick={() => {
+              if (!renewing && status.phase !== "working") {
+                onRenew();
+              }
+            }}
+          >
+            {t("settings.acme.renew")}
+          </Button>
+        ) : null
+      }
+    >
+      <CardBody>
+        <div className="acme-status">
           <p className={`acme-phase acme-phase--${status.phase}`}>{t(PHASE_TEXT[status.phase])}</p>
           {certificate === null ? (
-            <p className="settings-row__description">{t("settings.acme.status.none")}</p>
+            <Hint>{t("settings.acme.status.none")}</Hint>
           ) : (
             <dl className="acme-facts">
               <dt>{t("settings.acme.status.names")}</dt>
@@ -531,22 +459,7 @@ function StatusCard({
             </FieldError>
           )}
         </div>
-        <div className="settings-row__control">
-          {view.settings.enabled ? (
-            <Button
-              aria-disabled={renewing || status.phase === "working"}
-              onClick={() => {
-                if (!renewing && status.phase !== "working") {
-                  onRenew();
-                }
-              }}
-            >
-              <Icon name="refresh" />
-              {t("settings.acme.renew")}
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      </CardBody>
     </Card>
   );
 }

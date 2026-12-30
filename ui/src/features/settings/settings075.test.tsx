@@ -376,7 +376,8 @@ describe("Verwaltung > Sicherungen", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("button", { name: "Edit target" }));
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit target" }));
     const form = await screen.findByRole("form", { name: "Edit target" });
     expect(within(form).getByRole("radio", { name: /S3-compatible/ })).toHaveProperty(
       "checked",
@@ -441,7 +442,7 @@ describe("Verwaltung > Sicherungen", () => {
     });
     expect(await screen.findByText("S3: kalzit-backups")).toBeTruthy();
     expect(screen.getByText("https://s3.eu-central.example · eu-central-1 · prod/")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit target" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More actions" })).toBeTruthy();
     const runs = await screen.findByRole("table", { name: "Last runs" });
     const rows = within(runs).getAllByRole("row");
     expect(rows).toHaveLength(3);
@@ -453,7 +454,7 @@ describe("Verwaltung > Sicherungen", () => {
     expect(screen.getByRole("switch", { name: "Encrypt backups" })).toHaveProperty("checked", true);
     expect(screen.getByText(/The secrets key is never in a backup/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "In the handbook: Restoring" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Restoring in the handbook" }).getAttribute("href"),
     ).toBe("/handbook/backup#restore-from-a-kalzit-backup");
     await user.click(screen.getByRole("button", { name: "Back up now" }));
     expect(await screen.findByText("Backup stored.")).toBeTruthy();
