@@ -139,23 +139,21 @@ test.describe("pages before the app at 1440 px", () => {
 
   test("the main button is as high as the fields", async ({ page }) => {
     const heightOf = async (element: Locator) => (await element.boundingBox())?.height ?? 0;
-    for (const [path, name] of [
-      ["/login", t("access.login.submit")],
-      ["/reset-password", t("access.reset.send")],
-    ] as const) {
-      await page.goto(path);
-      const field = page.getByLabel(t("access.login.email"));
-      await expect(field).toBeVisible();
-      const button = page.getByRole("button", { name, exact: true });
-      expect(await heightOf(field), path).toBeGreaterThan(40);
-      expect(Math.abs((await heightOf(button)) - (await heightOf(field))), path).toBeLessThan(1);
-    }
-    // Pages with one way out draw it as high.
     await page.goto("/login");
-    const field = await heightOf(page.getByLabel(t("access.login.email")));
-    await page.goto("/no-such-page");
-    const end = page.locator(".access-end__actions").getByRole("link").first();
-    expect(Math.abs((await heightOf(end)) - field)).toBeLessThan(1);
+    const field = page.getByLabel(t("access.login.email"));
+    await expect(field).toBeVisible();
+    const height = await heightOf(field);
+    expect(height).toBeGreaterThan(40);
+    const submit = page.getByRole("button", { name: t("access.login.submit"), exact: true });
+    expect(Math.abs((await heightOf(submit)) - height)).toBeLessThan(1);
+    // Pages with one way out draw it as high. (This server sends no mail: no form for a new
+    // password, only the way back.)
+    for (const path of ["/reset-password", "/no-such-page"]) {
+      await page.goto(path);
+      const end = page.locator(".access-end__actions").getByRole("link").first();
+      await expect(end).toBeVisible();
+      expect(Math.abs((await heightOf(end)) - height), path).toBeLessThan(1);
+    }
   });
 
   test("the keyboard reaches the form before language, theme and help", { tag: "@smoke" }, async ({
