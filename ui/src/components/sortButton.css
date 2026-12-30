@@ -52,7 +52,7 @@
     white-space: nowrap;
   }
 
-  .sort-button--fill > .sort-button__chevron {
+  .sort-button__chevron {
     color: var(--text-muted);
   }
 }
