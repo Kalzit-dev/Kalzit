@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
 import { folderTrail } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
@@ -95,10 +96,9 @@ export function SaveControls({
 }) {
   const { t } = useI18n();
   const button = (
-    <button
-      type="button"
+    <Button
       // Alone, without its menu beside it, the button keeps its four corners.
-      className={`button button--secondary${saved === null ? "" : " explore-save__main"}`}
+      joinedEnd={saved !== null}
       onClick={saved !== null && !mayWrite ? actions.saveAs : actions.save}
       disabled={busy}
       aria-keyshortcuts={shortcutAria("explore.save")}
@@ -106,7 +106,7 @@ export function SaveControls({
     >
       <Icon name="save" />
       {saved !== null && !mayWrite ? t("analyses.menu.saveAs") : t("analyses.explore.save")}
-    </button>
+    </Button>
   );
   if (saved === null) {
     return button;

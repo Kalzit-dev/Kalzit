@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import { CutText } from "./CutText";
 import { Icon, type IconName } from "./Icon";
 
 /**
@@ -11,6 +12,9 @@ import { Icon, type IconName } from "./Icon";
  * - `link`: reads as a link inside running text or a notice ("Warum?", "Rückgängig").
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
+ * - `entry`: one entry of a list in a popover (a property to filter by, a time source): as wide as
+ *   the list, its name at the start, cut with an ellipsis where it is too long, and a quieter
+ *   fact at the end (`detail`); chosen (`aria-pressed`) it has a quiet fill.
  */
 export type ButtonVariant =
   | "primary"
@@ -19,7 +23,8 @@ export type ButtonVariant =
   | "danger"
   | "ghost-danger"
   | "link"
-  | "bar";
+  | "bar"
+  | "entry";
 
 export type ButtonSize = "medium" | "small";
 
@@ -28,6 +33,8 @@ export interface ButtonLook {
   size?: ButtonSize | undefined;
   /** As wide as its container (the actions of the pages before the app, phone layouts). */
   block?: boolean | undefined;
+  /** Square corners at its end, where a menu button joins it into one control (Save and more). */
+  joinedEnd?: boolean | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
 }
@@ -40,6 +47,7 @@ export function buttonClass({
   variant = "secondary",
   size = "medium",
   block = false,
+  joinedEnd = false,
   className,
 }: ButtonLook = {}): string {
   const classes =
@@ -50,6 +58,7 @@ export function buttonClass({
           variant === "ghost-danger" ? "button--ghost button--ghost-danger" : `button--${variant}`,
           size === "small" ? "button--small" : null,
           block ? "button--block" : null,
+          joinedEnd ? "button--joined-end" : null,
         ];
   if (className !== undefined && className !== "") {
     classes.push(className);
@@ -72,14 +81,25 @@ function Content({
   iconEnd,
   playIcon = false,
   children,
+  detail,
   loading,
-}: ContentProps & { loading: boolean }) {
+  entry = false,
+}: ContentProps & { detail?: ReactNode; loading: boolean; entry?: boolean }) {
   // While busy the leading icon turns into the refresh icon, which spins (components.css).
   const lead = loading ? "refresh" : icon;
   return (
     <>
       {lead === undefined ? null : <Icon name={lead} play={playIcon && !loading} />}
-      {children}
+      {!entry ? (
+        children
+      ) : typeof children === "string" ? (
+        <CutText className="button__name" text={children} />
+      ) : (
+        <span className="button__name">{children}</span>
+      )}
+      {detail === undefined || detail === null ? null : (
+        <span className="button__detail">{detail}</span>
+      )}
       {iconEnd === undefined ? null : <Icon name={iconEnd} />}
     </>
   );
@@ -94,6 +114,8 @@ export interface ButtonProps
    * nothing until it is done. The leading icon spins in the meantime.
    */
   loading?: boolean | undefined;
+  /** A quieter fact after the text, never cut: how many, which range (the `entry` variant). */
+  detail?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -105,11 +127,13 @@ export function Button({
   variant,
   size,
   block,
+  joinedEnd,
   className,
   icon,
   iconEnd,
   playIcon,
   loading = false,
+  detail,
   children,
   type = "button",
   onClick,
@@ -120,9 +144,10 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={buttonClass({ variant, size, block, className })}
-      // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
-      data-layout="one-line"
+      className={buttonClass({ variant, size, block, joinedEnd, className })}
+      // The label stays on one line and inside the button (e2e/support/layout-rules.ts). An entry
+      // cuts a long name itself, whole in the name's title.
+      data-layout={variant === "entry" ? undefined : "one-line"}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -134,7 +159,14 @@ export function Button({
         onClick?.(event);
       }}
     >
-      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} loading={loading}>
+      <Content
+        icon={icon}
+        iconEnd={iconEnd}
+        playIcon={playIcon}
+        detail={detail}
+        loading={loading}
+        entry={variant === "entry"}
+      >
         {children}
       </Content>
     </button>
@@ -157,6 +189,7 @@ export function LinkButton({
   variant,
   size,
   block,
+  joinedEnd,
   className,
   icon,
   iconEnd,
@@ -168,7 +201,7 @@ export function LinkButton({
   return (
     <a
       ref={ref}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, className })}
       data-layout="one-line"
       {...rest}
     >

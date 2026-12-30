@@ -201,12 +201,45 @@ export function Field({
 }
 
 /**
+ * A group's name in the label's look, where a `FieldGroup` does not fit: a fieldset whose own
+ * layout places its controls (check boxes that wrap, rows of a list) takes it as its `legend`, or
+ * as a `span` it points at with `aria-labelledby`. It draws the name only.
+ */
+export function FieldLabel({
+  as: Element = "legend",
+  id,
+  children,
+}: {
+  as?: "legend" | "span";
+  id?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <Element className="field__label" id={id}>
+      {children}
+    </Element>
+  );
+}
+
+/**
  * A hint line under a control or a group, in the field's look, for a control the field cannot
  * wrap (a row of controls, a code editor). Give the control `aria-describedby={id}`.
  */
-export function FieldHint({ id, children }: { id?: string | undefined; children: ReactNode }) {
+export function FieldHint({
+  id,
+  title,
+  truncate = false,
+  children,
+}: {
+  id?: string | undefined;
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
+  title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <p className="field__hint" id={id}>
+    <p className={truncate ? "field__hint truncate" : "field__hint"} id={id} title={title}>
       {children}
     </p>
   );
@@ -220,11 +253,17 @@ export function FieldHint({ id, children }: { id?: string | undefined; children:
  */
 export function FieldError({
   id,
+  title,
+  truncate = false,
   announce = true,
   className,
   children,
 }: {
   id?: string | undefined;
+  /** The whole text as a tooltip, where the line is cut short (`truncate`). */
+  title?: string | undefined;
+  /** One line that ends in an ellipsis where there is no room (a toolbar); give a `title` too. */
+  truncate?: boolean;
   announce?: boolean;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
@@ -234,10 +273,11 @@ export function FieldError({
     <p
       className={className === undefined ? "field__error" : `field__error ${className}`}
       id={id}
+      title={title}
       role={announce ? "alert" : undefined}
     >
       <Icon name="alert" />
-      <span>{children}</span>
+      <span className={truncate ? "truncate" : undefined}>{children}</span>
     </p>
   );
 }

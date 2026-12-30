@@ -114,6 +114,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   FormDialog: ["dialog"],
   FieldGroup: ["field"],
   TabLinks: ["tabs"],
+  Tabs: ["tabs"],
   Disclosure: ["disclosure-block"],
   DisclosureSection: ["disclosure-section"],
   Drawer: ["drawer"],
