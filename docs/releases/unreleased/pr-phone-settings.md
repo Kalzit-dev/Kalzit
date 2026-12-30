@@ -5,4 +5,4 @@
 
 ## Checklist for Windows (manual)
 
-- On a phone: Administration > Server > Network and HTTPS, back, and "Create team" in the bar of Teams.
+- On a phone: Administration > Server > Network and HTTPS, back, and "New team…" in the bar of Teams.
