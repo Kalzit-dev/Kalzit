@@ -1973,15 +1973,21 @@ async fn a_changed_query_runs_like_one_of_the_assistant_and_is_stored_redacted()
         assert_eq!(audited, [wanted]);
         assert_eq!(x.t.audited("ai.tool_called").await.len(), 2, "the assistant's calls only");
 
-        // The row limit cuts before storing.
+        // A row limit below the answer's own result withholds that answer: nothing goes on from it.
         x.t.setting("ai.max_rows_to_model", json!(2), &x.owner).await;
-        let r = x.change("SELECT name FROM kunden ORDER BY name").await;
+        let r = x.change("SELECT name FROM kunden").await;
+        assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.chat_answer_withheld"), "{}", r.body);
+
+        // The row limit cuts before storing.
+        x.t.setting("ai.max_rows_to_model", json!(3), &x.owner).await;
+        let r = x.change("SELECT name FROM kunden UNION ALL SELECT name FROM kunden ORDER BY name").await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
         let result = &changed(&r.body)[1]["record"]["results"][0];
-        assert_eq!((result["rows"].as_u64(), result["truncated"].as_bool()), (Some(2), Some(true)), "{result}");
-        assert_eq!(result["data"]["fields"][0]["values"], json!(["Ana", "Bo"]));
+        assert_eq!((result["rows"].as_u64(), result["truncated"].as_bool()), (Some(3), Some(true)), "{result}");
+        assert_eq!(result["data"]["fields"][0]["values"], json!(["Ana", "Ana", "Bo"]));
         let stored: Value = serde_json::from_str(&x.stored().await).unwrap();
         let kept = &stored["rounds"][1]["calls"][0]["changed"][1]["record"]["results"][0]["data"];
-        assert_eq!(kept["fields"][0]["values"], json!(["Ana", "Bo"]), "cut as stored: {kept}");
+        assert_eq!(kept["fields"][0]["values"], json!(["Ana", "Ana", "Bo"]), "cut as stored: {kept}");
         x.t.setting("ai.max_rows_to_model", json!(200), &x.owner).await;
 
         // The next question carries the newest one, said to be the person's.

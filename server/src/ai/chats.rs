@@ -486,8 +486,8 @@ fn withhold_words(turn: &mut Turn) {
 /// answers, each answer as its rounds of text and tool calls followed by their results, with
 /// results the person may no longer see withheld, and with them the model's words around them
 /// (`checked_turn`): withheld text is never sent again. A query the person changed follows its
-/// answer as a call of its own with its result, the newest one for each query. Messages of the same role in a row are joined,
-/// as the Messages API wants them alternating.
+/// answer as a call of its own with its result, the newest one for each query. Messages of the
+/// same role in a row are joined, as the Messages API wants them alternating.
 pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiResult<Vec<Message>> {
     let stored = messages(state, chat_id).await?;
     let first_kept = stored
@@ -586,8 +586,8 @@ pub async fn conversation(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> ApiR
 
 /// Stands before the result of a changed query in the conversation: the model did not make that
 /// call.
-const CHANGED_NOTE: &str = "The person changed the query of your answer above and ran this one themselves. The words of that \
-     answer belong to the first query.";
+const CHANGED_NOTE: &str = "The person changed the query of your answer above and ran this one themselves. The words \
+     of that answer belong to the first query.";
 
 /// Finds the query of the call `call_id` in the answer `seq` of the chat, for the person to change.
 /// Not found: no such answer or call. Refused: not a query the model wrote and that reached a source
