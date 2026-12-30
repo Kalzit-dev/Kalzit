@@ -1,6 +1,7 @@
-//! The document of a view: which blocks stand where, with their settings. What is stored is read
-//! tolerantly, so that a view saved by a later version still opens: a block this version does not
-//! know is answered as not available and kept as it is.
+//! The document of a view: which blocks stand where, with their settings. A block a later version
+//! stored, of a kind or with settings this one does not know, is answered as not available and kept as
+//! it is. A document of another form (a later `SCHEMA`, a field more) is not read at all: saved again,
+//! it would lose what this version does not see.
 
 use std::collections::BTreeSet;
 
@@ -13,7 +14,7 @@ use super::targets::Targets;
 use crate::dashboards::model::GRID_COLUMNS;
 use crate::error::{ApiError, ApiResult};
 
-/// The form of the document this version writes.
+/// The form of the document this version writes. A new field outside `settings` is a new form.
 pub const SCHEMA: u32 = 1;
 pub const MAX_BLOCKS: usize = 24;
 /// Panels and graphs in one view: each runs a query when Start opens.
@@ -27,6 +28,7 @@ const MAX_ID_CHARS: usize = 64;
 /// Columns and rows of the grid of 24 columns, as in dashboards.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(deny_unknown_fields)]
 pub struct StartGrid {
     pub x: u32,
     pub y: u32,
@@ -35,6 +37,7 @@ pub struct StartGrid {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StoredBlock {
     pub id: String,
     /// A `BlockKind`, or a kind of a later version.
@@ -45,7 +48,7 @@ pub struct StoredBlock {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StoredView {
     pub schema: u32,
     pub blocks: Vec<StoredBlock>,
@@ -128,8 +131,9 @@ impl StoredView {
         Self { schema: SCHEMA, blocks: Vec::new(), narrow_order: Vec::new() }
     }
 
-    pub fn read(stored: &str) -> ApiResult<Self> {
-        serde_json::from_str(stored).map_err(|e| ApiError::internal("start view", e))
+    /// `None` for a document this version cannot read: of a later one, or damaged.
+    pub fn read(stored: &str) -> Option<Self> {
+        serde_json::from_str(stored).ok().filter(|view: &Self| view.schema == SCHEMA)
     }
 
     pub fn text(&self) -> ApiResult<String> {
@@ -214,7 +218,8 @@ pub fn check(sent: Value, base: &StoredView, person: &Person<'_>) -> ApiResult<C
         return Err(refuse(format!("schema must be {SCHEMA}")));
     }
     if sent.blocks.len() > MAX_BLOCKS {
-        return Err(refuse(format!("a view holds at most {MAX_BLOCKS} blocks")));
+        let e = refuse(format!("a view holds at most {MAX_BLOCKS} blocks"));
+        return Err(e.because("start.blocks_full").param("max", MAX_BLOCKS));
     }
     let mut blocks: Vec<StoredBlock> = Vec::new();
     let mut references = Vec::new();
@@ -244,7 +249,8 @@ pub fn check(sent: Value, base: &StoredView, person: &Person<'_>) -> ApiResult<C
         }
         queries += usize::from(definition.queries);
         if queries > MAX_QUERY_BLOCKS {
-            return Err(at(format!("a view holds at most {MAX_QUERY_BLOCKS} panels and graphs")));
+            let e = at(format!("a view holds at most {MAX_QUERY_BLOCKS} panels and graphs"));
+            return Err(e.because("start.queries_full").param("max", MAX_QUERY_BLOCKS));
         }
         let grid = check_grid(&block.grid, definition.min).map_err(|e| at(format!("grid: {e}")))?;
         let settings = match (block.settings, stored) {
@@ -270,7 +276,8 @@ pub fn check(sent: Value, base: &StoredView, person: &Person<'_>) -> ApiResult<C
     }
     let view = StoredView { schema: SCHEMA, blocks, narrow_order: sent.narrow_order };
     if view.text()?.len() > MAX_BYTES {
-        return Err(refuse(format!("a view takes at most {MAX_BYTES} bytes")));
+        let e = refuse(format!("a view takes at most {MAX_BYTES} bytes"));
+        return Err(e.because("start.view_too_large").param("max", MAX_BYTES / 1024));
     }
     Ok(Checked { view, references })
 }
@@ -349,7 +356,7 @@ mod tests {
     #[test]
     fn the_built_in_default_passes_its_own_check() {
         let owner = ctx(BuiltinRole::Owner.permissions());
-        let person = Person { ctx: &owner, tips: true };
+        let person = Person { ctx: &owner, tips: true, somewhere: BTreeSet::new() };
         for new in [false, true] {
             let view = built_in(new);
             assert!(!overlap(&view.blocks));
@@ -364,7 +371,8 @@ mod tests {
     fn what_a_default_leaves_out_leaves_no_gap() {
         let viewer = ctx(BuiltinRole::Viewer.permissions());
         for (new, tips) in [(false, true), (true, true), (true, false)] {
-            let seen = built_in(new).filtered(&Person { ctx: &viewer, tips }, &Targets::default());
+            let seen =
+                built_in(new).filtered(&Person { ctx: &viewer, tips, somewhere: BTreeSet::new() }, &Targets::default());
             let kinds: Vec<&str> = seen.blocks.iter().map(|b| b.kind.as_str()).collect();
             assert!(!kinds.iter().any(|k| ["firstSteps", "sources", "fromYou"].contains(k)), "{kinds:?}");
             assert_eq!(kinds.contains(&"learn"), tips);
@@ -377,7 +385,8 @@ mod tests {
             }
         }
         let nobody = ctx(BTreeSet::new());
-        let seen = built_in(false).filtered(&Person { ctx: &nobody, tips: true }, &Targets::default());
+        let seen = built_in(false)
+            .filtered(&Person { ctx: &nobody, tips: true, somewhere: BTreeSet::new() }, &Targets::default());
         assert_eq!(seen.blocks.len(), 1, "somebody without any right learns, and sees no empty block");
         assert_eq!((seen.blocks[0].kind.as_str(), seen.blocks[0].grid.y), ("learn", 0));
     }
@@ -385,7 +394,7 @@ mod tests {
     #[test]
     fn documents_out_of_bounds_are_refused() {
         let owner = ctx(BuiltinRole::Owner.permissions());
-        let person = Person { ctx: &owner, tips: true };
+        let person = Person { ctx: &owner, tips: true, somewhere: BTreeSet::new() };
         let refused = |sent: Value| {
             let e = check(sent, &StoredView::empty(), &person).unwrap_err();
             assert_eq!((e.code, e.field), ("validation", Some("doc")));
@@ -455,19 +464,42 @@ mod tests {
     }
 
     #[test]
+    fn a_document_of_another_form_is_not_read() {
+        let stored = built_in(false).text().unwrap();
+        assert_eq!(StoredView::read(&stored), Some(built_in(false)));
+        let change = |change: fn(&mut Value)| {
+            let mut doc: Value = serde_json::from_str(&stored).unwrap();
+            change(&mut doc);
+            StoredView::read(&doc.to_string())
+        };
+        assert_eq!(change(|_| ()), Some(built_in(false)));
+        assert_eq!(change(|doc| doc["schema"] = json!(2)), None);
+        assert_eq!(change(|doc| doc["farbe"] = json!("rot")), None);
+        assert_eq!(change(|doc| doc["blocks"][0]["farbe"] = json!("rot")), None);
+        assert_eq!(change(|doc| doc["blocks"][0]["grid"]["z"] = json!(1)), None);
+        assert_eq!(StoredView::read("{"), None);
+        // Kinds and settings of a later version stay as they are.
+        let later = change(|doc| {
+            doc["blocks"][0] = json!({ "id": "x", "type": "wetter", "settings": { "ort": "Kiel" },
+                                                            "grid": { "x": 0, "y": 0, "w": 2, "h": 2 } })
+        });
+        assert_eq!(later.unwrap().blocks[0].settings, json!({ "ort": "Kiel" }));
+    }
+
+    #[test]
     fn blocks_that_are_no_longer_available_keep_their_settings() {
         let owner = ctx(BuiltinRole::Owner.permissions());
         let nobody = ctx(BTreeSet::new());
         let mut rules = block("r", "alertRules", [0, 0, 6, 3]);
         rules["settings"] = json!({ "states": ["firing"] });
-        let person = Person { ctx: &owner, tips: true };
+        let person = Person { ctx: &owner, tips: true, somewhere: BTreeSet::new() };
         let mut base = check(doc(vec![rules.clone()]), &StoredView::empty(), &person).unwrap().view;
         // One that a later version stored.
         let later = json!({ "id": "x", "type": "wetter", "settings": { "ort": "Kiel" },
                             "grid": { "x": 6, "y": 0, "w": 2, "h": 2 } });
         base.blocks.push(serde_json::from_value(later).unwrap());
 
-        let person = Person { ctx: &nobody, tips: true };
+        let person = Person { ctx: &nobody, tips: true, somewhere: BTreeSet::new() };
         let shown = base.shown(&person, &Targets::default());
         assert!(shown.blocks.iter().all(|b| !b.available && b.settings.is_none()), "{shown:?}");
         // Sent back as shown, one moved, with a new one: both keep what they had.

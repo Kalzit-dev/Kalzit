@@ -4,6 +4,8 @@
 //! Nothing here gives a right. Which blocks a person may use, and whether they may read what a
 //! block refers to, is asked on every read (`start::blocks`, `start::targets`).
 
+use std::collections::BTreeSet;
+
 use axum::extract::{Path, State};
 use axum::http::{Method, StatusCode};
 use axum::{Extension, Json};
@@ -14,10 +16,10 @@ use super::new_id;
 use super::support::conflict;
 use super::table::{RouteDef, route};
 use crate::app::AppState;
-use crate::authz::{Access, OrgCtx};
+use crate::authz::{Access, AccessIndex, OrgCtx};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
-use crate::start::blocks::{BlockKind, Person};
+use crate::start::blocks::{BlockKind, Person, READS};
 use crate::start::document::{self, StartDocument, StoredView};
 use crate::start::targets::Targets;
 
@@ -69,6 +71,9 @@ pub struct StartView {
     #[cfg_attr(test, ts(type = "\"org\" | \"team\" | \"builtin\" | null"))]
     based_on: Option<String>,
     updated_at: Option<i64>,
+    /// `false` when this version cannot read the view (a later one saved it, or it is damaged): `doc`
+    /// is empty, and the view can be moved, reset or deleted, not saved or copied.
+    readable: bool,
     doc: StartDocument,
 }
 
@@ -157,7 +162,13 @@ async fn person<'a>(conn: &mut sqlx::AnyConnection, ctx: &'a OrgCtx) -> ApiResul
         .bind(&ctx.user.id)
         .fetch_optional(&mut *conn)
         .await?;
-    Ok(Person { ctx, tips: row.and_then(|(show,)| show) != Some(0) })
+    // Asked only of those who do not read everything anyway.
+    let mut somewhere = BTreeSet::new();
+    if !READS.iter().all(|permission| ctx.permissions.contains(permission)) {
+        let access = AccessIndex::load(conn, ctx).await?;
+        somewhere.extend(READS.into_iter().filter(|permission| access.holds_somewhere(*permission)));
+    }
+    Ok(Person { ctx, tips: row.and_then(|(show,)| show) != Some(0), somewhere })
 }
 
 /// Whether the organization still lacks something the person can set up: a data source, a dashboard
@@ -200,23 +211,32 @@ async fn default_view(
     Ok((StartOrigin::Builtin, "builtin", view.filtered(person, &targets)))
 }
 
-fn view(row: &ViewRow, stored: &StoredView, person: &Person<'_>, targets: &Targets) -> StartView {
+fn view(row: &ViewRow, stored: Option<&StoredView>, person: &Person<'_>, targets: &Targets) -> StartView {
     StartView {
         id: Some(row.id.clone()),
         name: Some(row.name.clone()),
         version: Some(row.version),
         based_on: row.based_on.clone(),
         updated_at: Some(row.updated_at),
-        doc: stored.shown(person, targets),
+        readable: stored.is_some(),
+        doc: stored.unwrap_or(&StoredView::empty()).shown(person, targets),
     }
+}
+
+/// The stored document of a view that is changed or copied. One this version cannot read is refused:
+/// what it holds would be lost.
+fn readable(row: &ViewRow) -> ApiResult<StoredView> {
+    StoredView::read(&row.doc).ok_or_else(|| {
+        conflict("this version of Kalzit cannot read the view; reset or delete it").because("start.view_unreadable")
+    })
 }
 
 /// The views of `rows` as the person sees them now.
 async fn shown(conn: &mut sqlx::AnyConnection, person: &Person<'_>, rows: &[ViewRow]) -> ApiResult<Vec<StartView>> {
-    let stored = rows.iter().map(|row| StoredView::read(&row.doc)).collect::<ApiResult<Vec<_>>>()?;
-    let references: Vec<_> = stored.iter().flat_map(StoredView::references).collect();
+    let stored: Vec<_> = rows.iter().map(|row| StoredView::read(&row.doc)).collect();
+    let references: Vec<_> = stored.iter().flatten().flat_map(StoredView::references).collect();
     let targets = Targets::load(conn, person.ctx, references.iter()).await?;
-    Ok(rows.iter().zip(&stored).map(|(row, stored)| view(row, stored, person, &targets)).collect())
+    Ok(rows.iter().zip(&stored).map(|(row, stored)| view(row, stored.as_ref(), person, &targets)).collect())
 }
 
 /// One stored view of the caller, read again after a change.
@@ -233,7 +253,8 @@ async fn page(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx) -> ApiResult<StartPa
         let (origin, _, stored) = default_view(conn, &person).await?;
         let targets = Targets::load(conn, ctx, stored.references().iter()).await?;
         let doc = stored.shown(&person, &targets);
-        let view = StartView { id: None, name: None, version: None, based_on: None, updated_at: None, doc };
+        let view =
+            StartView { id: None, name: None, version: None, based_on: None, updated_at: None, readable: true, doc };
         (origin, vec![view])
     } else {
         (StartOrigin::Own, shown(conn, &person, &rows).await?)
@@ -327,7 +348,8 @@ async fn create(
     let mut tx = crate::db::begin(&state.db).await?;
     let views = lock_own(&mut tx, &ctx).await?;
     if views.len() >= MAX_VIEWS {
-        return Err(ApiError::validation(format!("a person has at most {MAX_VIEWS} views")));
+        let e = ApiError::validation(format!("a person has at most {MAX_VIEWS} views"));
+        return Err(e.because("start.views_full").param("max", MAX_VIEWS));
     }
     let name = view_name(&req.name, &views, None)?;
     let person = person(&mut tx, &ctx).await?;
@@ -337,7 +359,7 @@ async fn create(
             // Another person's view and an unknown one answer alike.
             let source =
                 source.ok_or_else(|| ApiError::validation("viewId names none of your views").with_field("viewId"))?;
-            (StoredView::read(&source.doc)?, source.based_on.clone())
+            (readable(source)?, source.based_on.clone())
         }
         None if req.from == StartFrom::Default => {
             let (_, origin, view) = default_view(&mut tx, &person).await?;
@@ -394,7 +416,7 @@ async fn save(
         return Err(ApiError::version_conflict(current));
     }
     let name = view_name(&req.name, &views, Some(&id))?;
-    let stored = checked(&mut tx, &person, req.doc, &StoredView::read(&row.doc)?).await?;
+    let stored = checked(&mut tx, &person, req.doc, &readable(row)?).await?;
     write(&mut tx, &state, &id, &name, &stored, row.based_on.as_deref()).await?;
     let view = shown_one(&mut tx, &person, &id).await?;
     crate::db::commit(tx).await?;
@@ -438,7 +460,8 @@ async fn delete(
     let views = lock_own(&mut tx, &ctx).await?;
     find(&views, &id)?;
     if views.len() == 1 {
-        return Err(conflict("the last view cannot be deleted; reset it to follow the default again"));
+        let e = conflict("the last view cannot be deleted; reset it to follow the default again");
+        return Err(e.because("start.last_view"));
     }
     remove(&mut tx, &id).await?;
     crate::db::commit(tx).await?;

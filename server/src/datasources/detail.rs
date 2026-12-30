@@ -48,6 +48,8 @@ mod tests {
     /// The namespaces reason codes live in.
     const NAMESPACES: &[&str] = &[
         "request",
+        // Views of the start page (docs/api/start.md).
+        "start",
         // The quick actions of the graph canvas (docs/api/settings-dashboards.md).
         "graph_actions",
         // Reports (docs/api/reports.md).
@@ -522,6 +524,7 @@ mod tests {
             "map.md",
             "explorations.md",
             "network.md",
+            "start.md",
         ] {
             let doc = std::fs::read_to_string(root.join("../docs/api").join(file)).unwrap().replace("\r\n", "\n");
             docs.extend(reasons_in_docs(&doc));

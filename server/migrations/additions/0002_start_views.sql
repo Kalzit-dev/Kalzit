@@ -1,3 +1,5 @@
+-- After migration 0073.
+--
 -- The views of the start page (docs/api/start.md): a person's own ones, and later the default of a
 -- team or an organization. A view holds references and settings, never data or the titles of what it
 -- refers to; what its owner may see is decided when it is read. Someone without a view of their own
@@ -6,7 +8,7 @@
 -- The owner stands in a column per kind, not in one for all, so that the rows go with the person,
 -- the team and the organization, also under a release that does not know the table.
 
-CREATE TABLE start_views (
+CREATE TABLE IF NOT EXISTS start_views (
     id         TEXT PRIMARY KEY,
     org_id     TEXT NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
     -- 'user', 'team' or 'org'.
@@ -30,10 +32,10 @@ CREATE TABLE start_views (
         OR (owner_kind = 'org' AND user_id IS NULL AND team_id IS NULL))
 );
 
-CREATE UNIQUE INDEX start_views_user_name ON start_views (org_id, user_id, name) WHERE owner_kind = 'user';
-CREATE UNIQUE INDEX start_views_team ON start_views (org_id, team_id) WHERE owner_kind = 'team';
-CREATE UNIQUE INDEX start_views_org ON start_views (org_id) WHERE owner_kind = 'org';
+CREATE UNIQUE INDEX IF NOT EXISTS start_views_user_name ON start_views (org_id, user_id, name) WHERE owner_kind = 'user';
+CREATE UNIQUE INDEX IF NOT EXISTS start_views_team ON start_views (org_id, team_id) WHERE owner_kind = 'team';
+CREATE UNIQUE INDEX IF NOT EXISTS start_views_org ON start_views (org_id) WHERE owner_kind = 'org';
 -- For the deletes above.
-CREATE INDEX start_views_by_user ON start_views (user_id);
-CREATE INDEX start_views_by_team ON start_views (team_id);
-CREATE INDEX start_views_by_editor ON start_views (updated_by);
+CREATE INDEX IF NOT EXISTS start_views_by_user ON start_views (user_id);
+CREATE INDEX IF NOT EXISTS start_views_by_team ON start_views (team_id);
+CREATE INDEX IF NOT EXISTS start_views_by_editor ON start_views (updated_by);

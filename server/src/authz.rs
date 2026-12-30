@@ -861,6 +861,20 @@ impl AccessIndex {
         self.decide(ResourceType::Datasource, &chain)
     }
 
+    /// Whether the caller holds `permission` in the whole organization or on some folder, dashboard or
+    /// analysis: through a grant, or as a member of the team that owns it.
+    pub fn holds_somewhere(&self, permission: Permission) -> bool {
+        let gives = |resource_type: ResourceType, level: &str| {
+            level_permissions(resource_type, level).is_some_and(|held| held.contains(&permission))
+        };
+        let ours = |team: Option<&String>| team.is_some_and(|team| self.subjects.member.contains_key(team));
+        self.org.contains(&permission)
+            || self.grants.iter().any(|g| g.permissions().contains(&permission))
+            || gives(ResourceType::Folder, "view") && self.folders.values().any(|(_, _, team)| ours(team.as_ref()))
+            || gives(ResourceType::Dashboard, "view") && self.dashboards.values().any(|(team, _)| ours(team.as_ref()))
+            || gives(ResourceType::Analysis, "view") && self.analyses.values().any(|(team, _)| ours(team.as_ref()))
+    }
+
     /// The data sources the caller holds a grant on (org-wide visibility aside).
     pub fn granted_datasources(&self) -> BTreeSet<&str> {
         self.grants

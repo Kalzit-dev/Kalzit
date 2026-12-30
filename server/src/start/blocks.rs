@@ -1,6 +1,8 @@
 //! The kinds of blocks: how small they may get, whether a view holds more than one, and which
 //! right each needs.
 
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use crate::authz::{OrgCtx, Permission};
@@ -136,11 +138,21 @@ pub struct Person<'a> {
     pub ctx: &'a OrgCtx,
     /// Whether they keep the tips on (`user_preferences.show_tips`).
     pub tips: bool,
+    /// Of `READS`, what they hold on something, if not in the whole organization.
+    pub somewhere: BTreeSet<Permission>,
 }
+
+/// The rights a grant or a team may give on a single folder, dashboard or analysis. For a block that
+/// shows one such thing that is enough.
+pub const READS: [Permission; 3] = [Permission::FoldersRead, Permission::DashboardsRead, Permission::AnalysesRead];
 
 impl Person<'_> {
     fn holds(&self, any: &[Permission]) -> bool {
         any.iter().any(|p| self.ctx.permissions.contains(p))
+    }
+
+    fn reads(&self, permission: Permission) -> bool {
+        self.holds(&[permission]) || self.somewhere.contains(&permission)
     }
 
     /// The parts of the block they may use, empty for a block without parts.
@@ -165,11 +177,13 @@ impl Person<'_> {
             BlockKind::Note => true,
             BlockKind::Learn => self.tips,
             BlockKind::AlertRules => self.holds(&[AlertsRead]),
-            BlockKind::Folder => self.holds(&[FoldersRead]),
-            BlockKind::Panel => self.holds(&[DashboardsRead]),
-            BlockKind::Analyses | BlockKind::Graph => self.holds(&[AnalysesRead]),
+            BlockKind::Folder => self.reads(FoldersRead),
+            BlockKind::Panel => self.reads(DashboardsRead),
+            BlockKind::Graph => self.reads(AnalysesRead),
+            BlockKind::Analyses => self.holds(&[AnalysesRead]),
             BlockKind::Sources => self.holds(&[DatasourcesQuery]),
-            BlockKind::Activity => self.holds(&[DashboardsRead, AnalysesRead, AlertsRead]),
+            // Each entry with its own read right.
+            BlockKind::Activity => self.holds(&[AlertsRead]) || self.reads(DashboardsRead) || self.reads(AnalysesRead),
             BlockKind::Reports => self.holds(&[ReportsRead]),
             _ => !self.parts(kind).is_empty(),
         }
@@ -178,8 +192,6 @@ impl Person<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::*;
     use crate::authz::{AccessVia, BuiltinRole};
 
@@ -211,7 +223,7 @@ mod tests {
             member: true,
         };
         let usable = |ctx: &OrgCtx, tips: bool| -> Vec<&'static str> {
-            let person = Person { ctx, tips };
+            let person = Person { ctx, tips, somewhere: BTreeSet::new() };
             BlockKind::ALL.into_iter().filter(|k| person.may_use(*k)).map(|k| k.definition().name).collect()
         };
         assert_eq!(usable(&ctx(BTreeSet::new(), 0), true), ["note", "learn"]);
@@ -234,12 +246,18 @@ mod tests {
                 "learn"
             ]
         );
-        let viewer = Person { ctx: &viewer, tips: true };
+        let viewer = Person { ctx: &viewer, tips: true, somewhere: BTreeSet::new() };
         assert_eq!(viewer.parts(BlockKind::Attention), ["rules", "silences"]);
         assert_eq!(viewer.parts(BlockKind::Recents), ["dashboards", "analyses"]);
         assert_eq!(usable(&ctx(BuiltinRole::Owner.permissions(), 0), true).len(), BlockKind::ALL.len());
+        // A grant or a team opens what shows one thing, not what lists the whole organization.
+        let nobody = ctx(BTreeSet::new(), 0);
+        let person = Person { ctx: &nobody, tips: false, somewhere: READS.into() };
+        let some: Vec<&str> =
+            BlockKind::ALL.into_iter().filter(|k| person.may_use(*k)).map(|k| k.definition().name).collect();
+        assert_eq!(some, ["folder", "panel", "graph", "activity", "note"]);
         // Inviting alone does not say whether anybody came.
         let invites = ctx([Permission::UsersInvite].into(), 0);
-        assert!(!Person { ctx: &invites, tips: true }.may_use(BlockKind::FirstSteps));
+        assert!(!Person { ctx: &invites, tips: true, somewhere: BTreeSet::new() }.may_use(BlockKind::FirstSteps));
     }
 }

@@ -454,7 +454,7 @@ async function seed(at, work) {
     await viewer.post(`${org}/analyses/${made.analysis}/opens`);
     if (since("0.9.2")) await viewer.put(`${org}/analyses/${made.analysis}/star`);
   });
-  await part("start views", "0.9.1", async () => {
+  await part("start views", "0.9.2", async () => {
     const block = (id, type, x, settings) => ({ id, type, grid: { x, y: 0, w: 8, h: 7 }, settings });
     const doc = {
       schema: 1,
@@ -729,7 +729,7 @@ function questions(made, of = VERSION) {
     ask("owner", `${org}/alerting/contact-points`, `${org}/alerting/silences`, `${org}/alerting/rules`);
     ask("viewer", `${org}/alerting/rules`, `${org}/alerting/history`);
   }
-  if (since("0.9.1", of)) {
+  if (since("0.9.2", of)) {
     ask("viewer", `${org}/analyses?starred=true`);
     ask("editor", `${org}/start`);
   }

@@ -23,7 +23,14 @@ says what that means for going back to 0.9.0). The conventions of `docs/api/acce
   or the restore, the block is back as it was.
 - A default is answered without the blocks the person may not use; the others move up, so there is
   no gap.
-- Views go with the person, the team and the organization they belong to. Changes are not audited.
+- For a folder, a panel and a graph the read right on that one thing is enough, whether it comes from
+  the role, a grant or a team. The same goes for activity, whose entries each need their own.
+- A view of a form this version does not know (a later version saved it), or a damaged one, is
+  answered with `readable: false` and an empty `doc`; the other views work as always. It can be moved,
+  reset and deleted. Saving or copying it is `409`, reason `start.view_unreadable`, so nothing it
+  holds is lost by accident.
+- Views go with the person, their membership, the team and the organization they belong to. Changes
+  are not audited.
 
 ## Routes
 
@@ -56,6 +63,7 @@ interface StartView {
   version: number | null;         // send it back with PUT
   basedOn: "org" | "team" | "builtin" | null; // the default it was made from
   updatedAt: number | null;
+  readable: boolean;              // false: see above; doc is empty then
   doc: StartDocument;
 }
 
@@ -117,7 +125,7 @@ an empty one is refused.
 | `panel` | read right on the dashboard | 4×3, 8×5 | `dashboardId`, `panelId`, `title`, `range` (`dashboard`, `15m`, `30m`, `1h`, `3h`, `6h`, `12h`, `24h`, `2d`, `7d`, `30d`), `vars`, `refresh` (`5m`, `1m`, `15m`, `off`) | several, up to 6 with graphs |
 | `graph` | read right on the exploration | 6×5, 8×7 | `explorationId`, `labels` (`true`) | several, up to 6 with panels |
 | `sources` | `datasources:query` | 6×3, 8×5 | `shapes` | once |
-| `activity` | one of `dashboards:read`, `analyses:read`, `alerts:read`; member of the team, read right on the folder | 6×3, 8×7 | `teamId` or `folderId`, `period` (`lastVisit`, `7d`, `14d`) | several |
+| `activity` | `alerts:read`, or the read right on some dashboard or analysis; member of the team, read right on the folder | 6×3, 8×7 | `teamId` or `folderId`, `period` (`lastVisit`, `7d`, `14d`) | several |
 | `fromYou` | `shares` `dashboards:share`; `reports` `reports:read`; `silences` `alerts:write` | 6×3, 8×5 | `kinds` | once |
 | `reports` | `reports:read` | 6×3, 8×3 | `scope` (`all`, `mine`), `onlyProblems` (`false`) | once |
 | `quickActions` | per button: `dashboard` `dashboards:write`; `explore` `datasources:query`; `datasource` `datasources:write`; `analysis` `analyses:write`; `alertRule` `alerts:write`; `report` `reports:write` | 4×2, 8×4 | `actions`, in the order of the buttons | once |
@@ -135,3 +143,14 @@ include one the person has no right to: the block's data leaves it out.
 Needs attention, your data, favorites, recently used, activity, from you and learning. While the
 organization lacks a data source, a dashboard or a second member, and the person may add it, the
 first steps stand in front.
+
+## Reasons
+
+| Reason | Params | Code | When |
+|---|---|---|---|
+| `start.views_full` | `max` | `422 validation` | one view more than a person may have |
+| `start.blocks_full` | `max` | `422 validation` on `doc` | more blocks than a view holds |
+| `start.queries_full` | `max` | `422 validation` on `doc` | more panels and graphs than a view holds |
+| `start.view_too_large` | `max`, in KB | `422 validation` on `doc` | the document is too large as stored |
+| `start.last_view` | | `409 conflict` | the last view was to be deleted |
+| `start.view_unreadable` | | `409 conflict` | saving or copying a view this version cannot read |

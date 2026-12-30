@@ -1773,7 +1773,12 @@ version: number | null,
 /**
  * The default the view was made from: `org`, `team` or `builtin`.
  */
-basedOn: "org" | "team" | "builtin" | null, updatedAt: number | null, doc: StartDocument, };
+basedOn: "org" | "team" | "builtin" | null, updatedAt: number | null, 
+/**
+ * `false` when this version cannot read the view (a later one saved it, or it is damaged): `doc`
+ * is empty, and the view can be moved, reset or deleted, not saved or copied.
+ */
+readable: boolean, doc: StartDocument, };
 
 export type StartBlockType = { type: StartBlockKind, minW: number, minH: number, 
 /**

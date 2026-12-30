@@ -10,6 +10,8 @@ on_both_databases! {
     layouts_out_of_bounds_are_refused;
     saves_at_the_same_time_do_not_overwrite_each_other;
     the_default_follows_rights_and_setup;
+    views_of_a_later_version_stay_as_they_are;
+    a_grant_or_a_team_is_right_enough;
     views_go_with_what_they_belong_to;
 }
 
@@ -33,6 +35,10 @@ fn sent_back(answer: &Value) -> Value {
 
 fn kinds(view: &Value) -> Vec<&str> {
     view["doc"]["blocks"].as_array().unwrap().iter().map(|b| b["type"].as_str().unwrap()).collect()
+}
+
+fn reason(r: &Reply) -> &str {
+    r.body["error"]["reason"].as_str().unwrap_or_default()
 }
 
 fn names(page: &Value) -> Vec<&str> {
@@ -150,6 +156,7 @@ async fn views_are_made_saved_ordered_and_deleted(t: TestApp) {
     }
     let r = t.post("~/start/views", json!({ "name": "Neunte", "from": "empty" }), &vera).await;
     assert_eq!((r.status, r.code()), (StatusCode::UNPROCESSABLE_ENTITY, "validation"), "{}", r.body);
+    assert_eq!((reason(&r), &r.body["error"]["params"]["max"]), ("start.views_full", &json!("8")));
 
     // A reset takes the default and keeps the name and the place.
     let reset =
@@ -168,7 +175,7 @@ async fn views_are_made_saved_ordered_and_deleted(t: TestApp) {
         assert_eq!(r.status, StatusCode::NO_CONTENT, "{}", r.body);
     }
     let r = t.delete(&format!("~/start/views/{}", views[0]["id"].as_str().unwrap()), &vera).await;
-    assert_eq!((r.status, r.code()), (StatusCode::CONFLICT, "conflict"), "{}", r.body);
+    assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "start.last_view"), "{}", r.body);
     let r = reset(&views[0]["id"]).await;
     assert_eq!((r.status, &r.body["origin"]), (StatusCode::OK, &json!("builtin")));
     assert_eq!(t.rows().await, 1, "only Emil's is left");
@@ -410,6 +417,13 @@ async fn layouts_out_of_bounds_are_refused(t: TestApp) {
         let r = t.save(&view["id"], json!({ "version": 1, "name": "Alltag", "doc": layout }), &vera).await;
         assert_eq!((r.status, r.field()), (StatusCode::UNPROCESSABLE_ENTITY, "doc"), "{name}: {}", r.body);
     }
+    for (layout, code, max) in [
+        (doc((0..25).map(|i| note(i, "")).collect()), "start.blocks_full", "24"),
+        (doc((0..17).map(|i| note(i, &"x".repeat(4000))).collect()), "start.view_too_large", "64"),
+    ] {
+        let r = t.save(&view["id"], json!({ "version": 1, "name": "Alltag", "doc": layout }), &vera).await;
+        assert_eq!((reason(&r), &r.body["error"]["params"]["max"]), (code, &json!(max)));
+    }
     // Far beyond the limit the body is not even read.
     let huge = doc(vec![note(0, &"x".repeat(300 * 1024))]);
     let r = t.save(&view["id"], json!({ "version": 1, "name": "Alltag", "doc": huge }), &vera).await;
@@ -515,7 +529,119 @@ async fn the_default_follows_rights_and_setup(t: TestApp) {
     assert!(!page["blockTypes"].as_array().unwrap().iter().any(|b| b["type"] == "learn"));
 }
 
+/// After going back to this version from a later one, and with a damaged row.
+async fn views_of_a_later_version_stay_as_they_are(t: TestApp) {
+    let vera = t.member("Vera", "viewer").await;
+    let note = |id: &str| block(id, "note", [0, 0, 8, 3], json!({ "text": id }));
+    let mut ids = Vec::new();
+    for name in ["Heute", "Morgen", "Kaputt"] {
+        ids.push(t.new_view(name, vec![note("n")], &vera).await["id"].clone());
+    }
+    let later = r#"{"schema":2,"blocks":[],"narrowOrder":[],"farbe":"rot"}"#;
+    for (id, stored) in [(&ids[1], later), (&ids[2], "{")] {
+        sqlx::query("UPDATE start_views SET doc = $1 WHERE id = $2")
+            .bind(stored)
+            .bind(id.as_str().unwrap())
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+    }
+    // The page works, and says which ones it cannot show.
+    let page = t.start(&vera).await;
+    let views = page["views"].as_array().unwrap();
+    assert_eq!(names(&page), ["Heute", "Morgen", "Kaputt"]);
+    assert_eq!(views.iter().map(|v| v["readable"].as_bool().unwrap()).collect::<Vec<_>>(), [true, false, false]);
+    assert_eq!((kinds(&views[0]).len(), kinds(&views[1]).len()), (1, 0));
+    // Neither saved over nor copied.
+    for id in &ids[1..] {
+        let one = t.get(&format!("~/start/views/{}", id.as_str().unwrap()), &vera).await;
+        assert_eq!((one.status, &one.body["readable"]), (StatusCode::OK, &json!(false)));
+        let r = t.save(id, json!({ "version": 1, "name": "Neu", "doc": doc(vec![note("n")]) }), &vera).await;
+        assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "start.view_unreadable"), "{}", r.body);
+        let r = t.post("~/start/views", json!({ "name": "Kopie", "from": "view", "viewId": id }), &vera).await;
+        assert_eq!((r.status, reason(&r)), (StatusCode::CONFLICT, "start.view_unreadable"), "{}", r.body);
+    }
+    // Moving keeps them as they are.
+    let order = json!({ "viewIds": [ids[1], ids[0], ids[2]] });
+    let r = t.send(Method::PUT, &t.path("~/start/order"), Some(order), Some(&vera)).await;
+    assert_eq!((r.status, names(&r.body)), (StatusCode::OK, vec!["Morgen", "Heute", "Kaputt"]));
+    let stored: String = sqlx::query_scalar("SELECT doc FROM start_views WHERE id = $1")
+        .bind(ids[1].as_str().unwrap())
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!(stored, later);
+    // On purpose they go: reset, deleted, and reset as the only one.
+    let path = |id: &Value| format!("~/start/views/{}", id.as_str().unwrap());
+    let r = t.post(&format!("{}/reset", path(&ids[1])), Value::Null, &vera).await;
+    assert_eq!((r.status, &r.body["views"][0]["readable"]), (StatusCode::OK, &json!(true)), "{}", r.body);
+    for id in &ids[..2] {
+        assert_eq!(t.delete(&path(id), &vera).await.status, StatusCode::NO_CONTENT);
+    }
+    let r = t.post(&format!("{}/reset", path(&ids[2])), Value::Null, &vera).await;
+    assert_eq!((r.status, &r.body["origin"]), (StatusCode::OK, &json!("builtin")), "{}", r.body);
+}
+
+/// Somebody whose role reads no dashboard, folder or analysis of the organization.
+async fn a_grant_or_a_team_is_right_enough(t: TestApp) {
+    let folder = t.folder("Vertrieb", None, false).await;
+    let (dashboard, exploration) = targets(&t, &folder).await;
+    let role = id_of(t.post("~/roles", json!({ "name": "Gast", "permissions": ["teams:read"] }), &t.owner).await);
+    let gast = t.member("Gast", "viewer").await;
+    let gast_id = t.user_id("Gast").await;
+    sqlx::query("UPDATE org_members SET role = $1 WHERE user_id = $2")
+        .bind(&role)
+        .bind(&gast_id)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    let types = async || -> Vec<String> {
+        let page = t.start(&gast).await;
+        page["blockTypes"].as_array().unwrap().iter().map(|b| b["type"].as_str().unwrap().to_string()).collect()
+    };
+    let panel = || block("p", "panel", [0, 0, 8, 5], json!({ "dashboardId": dashboard, "panelId": "p1" }));
+    let create = async |name: &str, blocks: Vec<Value>| {
+        t.post("~/start/views", json!({ "name": name, "from": "empty", "doc": doc(blocks) }), &gast).await
+    };
+    assert_eq!(types().await, ["note", "learn"]);
+    assert_eq!(create("Neu", vec![panel()]).await.status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // A grant on the dashboard: its panel, and nothing of the folder it is in.
+    let grant = t.grant("Gast", "dashboard", &dashboard, "view").await;
+    assert_eq!(types().await, ["panel", "activity", "note", "learn"]);
+    let view = create("Panel", vec![panel()]).await;
+    assert_eq!((view.status, &view.body["doc"]["blocks"][0]["available"]), (StatusCode::CREATED, &json!(true)));
+    let in_folder = || block("f", "folder", [0, 0, 8, 7], json!({ "folderId": folder }));
+    assert_eq!(create("Ordner", vec![in_folder()]).await.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(t.delete(&format!("~/grants/{grant}"), &t.owner).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(types().await, ["note", "learn"]);
+    assert_eq!(t.start(&gast).await["views"][0]["doc"]["blocks"][0]["available"], json!(false));
+
+    // The team that owns the folder: everything in it.
+    let team = id_of(t.post("~/teams", json!({ "name": "Technik" }), &t.owner).await);
+    let path = t.path(&format!("~/teams/{team}/members/{gast_id}"));
+    let r = t.send(Method::PUT, &path, Some(json!({ "role": "member" })), Some(&t.owner)).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    sqlx::query("UPDATE folders SET owner_team_id = $1 WHERE id = $2")
+        .bind(&team)
+        .bind(&folder)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!(types().await, ["folder", "panel", "graph", "activity", "note", "learn"]);
+    let graph = block("g", "graph", [8, 0, 8, 7], json!({ "explorationId": exploration }));
+    let r = create("Alles", vec![panel(), in_folder(), graph]).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    assert!(r.body["doc"]["blocks"].as_array().unwrap().iter().all(|b| b["available"] == true), "{}", r.body);
+}
+
 async fn views_go_with_what_they_belong_to(t: TestApp) {
+    // Leaving the organization ends the views there.
+    let gast = t.member("Gast", "viewer").await;
+    t.new_view("Alltag", vec![], &gast).await;
+    let gast_id = t.user_id("Gast").await;
+    assert_eq!(t.delete(&format!("~/members/{gast_id}"), &t.owner).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(t.rows().await, 0);
     for name in ["Vera", "Emil"] {
         let who = t.member(name, "viewer").await;
         t.new_view("Alltag", vec![], &who).await;
