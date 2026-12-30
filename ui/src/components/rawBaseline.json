@@ -65,23 +65,8 @@
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
-  "features/admin/components/Section.tsx": {
-    "button": 1
-  },
-  "features/admin/org/Invitations.tsx": {
-    "input": 1,
-    "textarea": 1
-  },
-  "features/admin/org/MembersPage.tsx": {
-    "button": 1
-  },
-  "features/admin/org/RoleEditorPage.tsx": {
-    "textarea": 1
-  },
   "features/admin/org/ServiceAccountsPage.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
+    "button": 1
   },
   "features/admin/server/AccountDialogs.tsx": {
     "role=dialog": 1

@@ -12,6 +12,8 @@ import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
 import { CutText } from "../../../components/CutText";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Field } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
 import { Notice as KitNotice } from "../../../components/Notice";
@@ -36,7 +38,6 @@ import {
   removeMember,
 } from "../api";
 import { roleLabel } from "../catalog";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { JUST_ASKED_MS, usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -53,6 +54,7 @@ import {
 import { allowedWhen, useAdminAccess } from "../sections";
 import { InviteDialog, LinksDialog, PendingInvitations } from "./Invitations";
 import { groupsText, holdsRole, RoleSelect, useRoles } from "./shared";
+import "../admin.css";
 import "./members.css";
 import { TableScroll } from "../../../components/Table";
 
@@ -337,13 +339,9 @@ export function MembersPage() {
         canWrite || canInvite ? (
           <>
             {canWrite ? (
-              <button
-                type="button"
-                className={canInvite ? "button button--secondary" : "button button--primary"}
-                onClick={() => setAdding(true)}
-              >
+              <Button variant={canInvite ? "secondary" : "primary"} onClick={() => setAdding(true)}>
                 {t("admin.members.add")}
-              </button>
+              </Button>
             ) : null}
             {canInvite ? (
               <Button variant="primary" onClick={() => setInviting({ email: "", role: "viewer" })}>
@@ -666,7 +664,7 @@ export function MembersPage() {
         confirmLabel={t("admin.common.remove")}
         busy={remove.isPending}
         error={remove.error === null ? null : memberErrorText(t, remove.error)}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (removing !== null) {
             remove.mutate(removing);
@@ -688,7 +686,7 @@ export function MembersPage() {
         confirmLabel={t("admin.members.ownRoleConfirm")}
         busy={changeRole.isPending}
         error={changeRole.error === null ? null : memberErrorText(t, changeRole.error)}
-        onClose={() => setOwnRole(null)}
+        onCancel={() => setOwnRole(null)}
         onConfirm={() => {
           if (ownRole !== null) {
             changeRole.mutate({ ...ownRole, undo: false });
@@ -821,7 +819,6 @@ function AddMemberDialog({
   // the person joins only by accepting an invitation.
   const [inviteInstead, setInviteInstead] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
-  const roleId = useId();
   const add = useMutation({
     mutationFn: () => addMember(orgId, { email: trimWhitespace(email), role }),
     onSuccess: () => onAdded(trimWhitespace(email)),
@@ -899,18 +896,9 @@ function AddMemberDialog({
           </Button>
         </div>
       ) : null}
-      <div className="field">
-        <label className="field__label" htmlFor={roleId}>
-          {t("admin.members.role")}
-        </label>
-        <RoleSelect
-          id={roleId}
-          value={role}
-          roles={roles.data}
-          access={access}
-          onChange={setRole}
-        />
-      </div>
+      <Field label={t("admin.members.role")}>
+        <RoleSelect value={role} roles={roles.data} access={access} onChange={setRole} />
+      </Field>
       {formError === null ? null : (
         <KitNotice tone="danger" role="alert">
           {formError}
