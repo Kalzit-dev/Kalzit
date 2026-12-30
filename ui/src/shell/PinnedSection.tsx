@@ -9,6 +9,7 @@ import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusRetur
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
+import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
 import { RowButton } from "../components/RowButton";
 import { useEllipsisTitle } from "../components/useEllipsisTitle";
 import { Dialog } from "../features/dashboards/ui/Dialog";
@@ -262,21 +263,15 @@ function PinnedEntry({
           {entry.title}
         </span>
       </Link>
-      <div className="menu-anchor shell__pin-menu" ref={menu.anchorRef}>
-        <button
-          ref={menu.buttonRef}
-          type="button"
+      <MenuAnchor className="shell__pin-menu" ref={menu.anchorRef}>
+        <MenuTrigger
+          menu={menu}
           className="shell__pin-more"
           aria-label={t("shell.pins.actionsNamed", { name: entry.title })}
           title={t("shell.pins.actions")}
-          aria-haspopup="menu"
-          aria-expanded={menu.open}
-          aria-controls={menu.open ? menu.menuId : undefined}
-          onClick={menu.toggle}
-          onKeyDown={menu.onButtonKeyDown}
         >
           <Icon name="more" />
-        </button>
+        </MenuTrigger>
         {open
           ? createPortal(
               <Menu
@@ -314,7 +309,7 @@ function PinnedEntry({
               document.body,
             )
           : null}
-      </div>
+      </MenuAnchor>
     </li>
   );
 }

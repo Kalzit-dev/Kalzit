@@ -334,5 +334,6 @@
   "kitGallery.addAFilter": "Add a filter",
   "kitGallery.changeTheFilter": "Change the filter",
   "kitGallery.filterValue": "Value of the filter",
-  "kitGallery.remove": "Remove"
+  "kitGallery.remove": "Remove",
+  "kitGallery.triggers": "Buttons without a look"
 }

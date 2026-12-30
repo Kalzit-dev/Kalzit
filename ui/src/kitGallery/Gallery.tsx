@@ -65,6 +65,7 @@ import { Rows } from "./GalleryRows";
 import { Settings } from "./GallerySettings";
 import { TagInputs } from "./GalleryTagInputs";
 import { TextInputs } from "./GalleryTextInputs";
+import { Triggers } from "./GalleryTriggers";
 import { Values } from "./GalleryValues";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -951,6 +952,7 @@ export function Gallery() {
       <TextInputs />
       <Comboboxes />
       <TagInputs />
+      <Triggers />
     </main>
   );
 }

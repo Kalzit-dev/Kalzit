@@ -334,5 +334,6 @@
   "kitGallery.addAFilter": "Filter hinzufügen",
   "kitGallery.changeTheFilter": "Filter ändern",
   "kitGallery.filterValue": "Wert des Filters",
-  "kitGallery.remove": "Entfernen"
+  "kitGallery.remove": "Entfernen",
+  "kitGallery.triggers": "Schaltflächen ohne eigenes Aussehen"
 }
