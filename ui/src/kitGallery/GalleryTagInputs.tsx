@@ -4,6 +4,7 @@ import { Field, Input } from "../components/Field";
 import { FilterChip, FilterChipPart, FilterChips } from "../components/FilterChip";
 import { Popover } from "../components/Popover";
 import { TagInput } from "../components/TagInput";
+import type { TagInputDraft } from "../components/tagInputDraft";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -18,7 +19,7 @@ const none = () => undefined;
 export function TagInputs() {
   const g = useGalleryText();
   const [names, setNames] = useState<readonly string[]>(["iban", "customer.email"]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState<TagInputDraft>("");
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState<readonly string[]>(["eu", "us"]);
   const anchor = useRef<HTMLButtonElement>(null);

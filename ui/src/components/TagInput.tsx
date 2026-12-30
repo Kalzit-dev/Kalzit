@@ -1,7 +1,14 @@
-import { type ReactNode, type Ref, useId, useRef } from "react";
+import { type ReactNode, type Ref, useEffect, useEffectEvent, useId, useRef } from "react";
 import { isComposingKey } from "../lib/ime";
 import { controlId, useFieldControl } from "./Field";
 import { Tag } from "./Tag";
+import {
+  draftText,
+  draftValues,
+  replaceInDraft,
+  type TagInputDraft,
+  typeInDraft,
+} from "./tagInputDraft";
 import { useRemovalFocus } from "./useRemovalFocus";
 import "./tagInput.css";
 
@@ -25,13 +32,17 @@ export interface TagInputProps {
   label: string;
   /** The values so far, in their order. */
   tags: readonly TagInputItem[];
-  /** What is being typed. */
-  value: string;
-  /** Something else is typed. */
-  onValueChange: (value: string) => void;
+  /**
+   * What stands in the input: a text, or a list of values that wait there. A place gives values it
+   * does not take back as a list, so that each stays one value.
+   */
+  value: TagInputDraft;
+  /** Something else stands there. */
+  onValueChange: (value: TagInputDraft) => void;
   /**
    * Enter, a suggestion picked, a separator typed, or several lines pasted: the trimmed texts, each
-   * once and never empty, all in one call. The place checks them and empties the input.
+   * once and never empty, all in one call. The place checks them and empties the input, or leaves
+   * the ones it does not take in it.
    */
   onAdd: (texts: string[]) => void;
   /** A remove button, or Backspace in the empty input: the key of the tag. */
@@ -43,7 +54,8 @@ export interface TagInputProps {
   separators?: readonly ("," | ";")[] | undefined;
   /**
    * Waits for the running save: nothing is added or removed meanwhile, and what is typed stays in
-   * the input. The reason is the remove buttons' tooltip.
+   * the input. A list pasted meanwhile is added when the save ends, unless `value` was changed since
+   * (typed on, or set by the place after a failure). The reason is the remove buttons' tooltip.
    */
   busy?: string | undefined;
   /** Shows the tags only; `empty` stands there when there are none. */
@@ -91,10 +103,14 @@ export function TagInput({
     boxRef.current?.querySelector<HTMLElement>("input"),
   );
 
-  /** The values in a text, each once: one per line, and per part between the separators. */
-  function valuesOf(text: string): string[] {
-    const ends = new RegExp(`[\\r\\n${separators.join("")}]`);
-    const parts = text.split(ends).map((part) => part.trim());
+  // The list pasted during a save, as it was handed to the place.
+  const waiting = useRef<TagInputDraft | null>(null);
+  const ends = new RegExp(`[\\r\\n${separators.join("")}]`);
+  const text = draftText(value);
+
+  /** The values in some texts, each once: one per line, and per part between the separators. */
+  function valuesOf(texts: readonly string[]): string[] {
+    const parts = texts.flatMap((entry) => entry.split(ends)).map((part) => part.trim());
     return [...new Set(parts.filter((part) => part !== ""))];
   }
 
@@ -103,6 +119,19 @@ export function TagInput({
       onAdd(texts);
     }
   }
+
+  const saveEnded = useEffectEvent(() => {
+    const pasted = waiting.current;
+    waiting.current = null;
+    if (pasted !== null && pasted === value) {
+      add(valuesOf(draftValues(pasted)));
+    }
+  });
+  useEffect(() => {
+    if (busy === undefined) {
+      saveEnded();
+    }
+  }, [busy]);
 
   return (
     <div className="tag-input" ref={boxRef}>
@@ -156,7 +185,7 @@ export function TagInput({
           id={controlId(field, generated)}
           aria-label={field === null ? label : undefined}
           className="tag-input__input"
-          value={value}
+          value={text}
           placeholder={placeholder}
           list={suggestions === undefined ? undefined : listId}
           spellCheck={false}
@@ -165,35 +194,39 @@ export function TagInput({
             const next = event.currentTarget.value;
             // Picked from the browser's list: the whole value arrives at once, not letter by letter.
             const picked =
-              next.length - value.length > 1 && suggestions?.some((entry) => entry.value === next);
+              next.length - text.length > 1 && suggestions?.some((entry) => entry.value === next);
             const composing = (event.nativeEvent as InputEvent).isComposing === true;
+            const { draft, typed } = typeInDraft(value, next);
             if (busy !== undefined) {
-              onValueChange(next);
+              onValueChange(draft);
             } else if (picked === true) {
               add([next.trim()]);
-            } else if (!composing && separators.some((separator) => next.includes(separator))) {
-              add(valuesOf(next));
+            } else if (!composing && separators.some((separator) => typed.includes(separator))) {
+              add(valuesOf(draftValues(draft)));
             } else {
-              onValueChange(next);
+              onValueChange(draft);
             }
           }}
           onPaste={(event) => {
             const pasted = event.clipboardData.getData("text");
+            const from = event.currentTarget.selectionStart ?? text.length;
+            const to = event.currentTarget.selectionEnd ?? text.length;
+            // After a list that waits, what is pasted is more of the list.
+            const more = waiting.current !== null && waiting.current === value;
+            const append = more && from === text.length;
             // An input would drop the line breaks and join the values.
-            if (!/[\r\n]/.test(pasted.trim())) {
+            if (!append && !ends.test(pasted.trim())) {
               return;
             }
             event.preventDefault();
-            const { selectionStart, selectionEnd } = event.currentTarget;
             const texts = valuesOf(
-              value.slice(0, selectionStart ?? value.length) +
-                pasted +
-                value.slice(selectionEnd ?? value.length),
+              append ? [...draftValues(value), pasted] : replaceInDraft(value, from, to, pasted),
             );
             if (busy === undefined) {
               add(texts);
             } else {
-              onValueChange(texts.join(`${separators[0] ?? ""} `));
+              waiting.current = texts;
+              onValueChange(texts);
             }
           }}
           onKeyDown={(event) => {
@@ -203,12 +236,12 @@ export function TagInput({
             if (event.key === "Enter") {
               // Never the form around it: a value typed by halves is no answer to "Save".
               event.preventDefault();
-              add(valuesOf(value));
+              add(valuesOf(draftValues(value)));
             } else if (
               event.key === "Backspace" &&
               // Held down to empty the input it stops there.
               !event.repeat &&
-              value === "" &&
+              text === "" &&
               busy === undefined
             ) {
               const last = tags.at(-1);

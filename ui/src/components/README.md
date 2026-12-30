@@ -172,8 +172,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
   remove button.
 - **TagInput**: Enter adds, also each line of a pasted list and, with `separators`, each part
   between them; Backspace in the empty input takes the last tag away; every tag's remove button is a
-  tab stop. With `busy` it waits for the running save. After a removal the focus goes to the next
-  one, at last to the input.
+  tab stop. With `busy` it waits for the running save; a list pasted meanwhile is added when the
+  save ends. Values a place does not take go back into `value` as a list, so each stays one value.
+  After a removal the focus goes to the next one, at last to the input.
 - **FilterChips**: every part and every remove button is a tab stop; after a removal the focus goes
   to the next chip, at last to `afterLast`.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,

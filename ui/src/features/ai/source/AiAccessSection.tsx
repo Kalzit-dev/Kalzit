@@ -4,6 +4,7 @@ import { Field, FieldError } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
 import { TagInput } from "../../../components/TagInput";
+import { draftValues, type TagInputDraft } from "../../../components/tagInputDraft";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { errorText } from "../../admin/errors";
@@ -59,18 +60,20 @@ export function AiAccessSection({
     queryKey,
     queryFn: ({ signal }) => fetchAiAccess(orgId, datasourceId, signal),
   });
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState<TagInputDraft>("");
+  // Why what stands in the input was not added, and why the last save failed.
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [saveError, setSaveError] = useState<string | undefined>(undefined);
   const save = useMutation({
     mutationFn: (
-      input: AccessInput & { previous?: AiAccess; undoable: boolean; problem?: string },
+      input: AccessInput & { previous?: AiAccess; undoable: boolean; added?: readonly string[] },
     ) =>
       saveAiAccess(orgId, datasourceId, {
         readable: input.readable,
         excludedFields: input.excludedFields,
       }),
+    onMutate: () => setSaveError(undefined),
     onSuccess: (saved, input) => {
-      setFieldError(input.problem);
       queryClient.setQueryData(queryKey, saved);
       void queryClient.invalidateQueries({ queryKey: aiAdminKeys.readable(orgId) });
       const previous = input.previous;
@@ -87,8 +90,11 @@ export function AiAccessSection({
             : undefined,
       });
     },
-    onError: (error) => {
-      setFieldError(aiErrorText(t, error) ?? errorText(t, error));
+    onError: (error, { added = [] }) => {
+      setSaveError(aiErrorText(t, error) ?? errorText(t, error));
+      // The names that were not saved go back into the input. A new list each time: names pasted
+      // during the save wait there too, until the person adds them again.
+      setDraft((now) => [...new Set([...added, ...draftValues(now)])]);
       inputRef.current?.focus();
     },
   });
@@ -119,22 +125,13 @@ export function AiAccessSection({
   const maxRows = status?.maxRowsToModel;
   const busy = save.isPending;
 
-  function apply(next: AccessInput, problem?: string) {
-    save.mutate({
-      ...next,
-      previous: current,
-      undoable: true,
-      ...(problem === undefined ? {} : { problem }),
-    });
+  function apply(next: AccessInput, added: readonly string[] = []) {
+    save.mutate({ ...next, previous: current, undoable: true, added });
   }
 
   /** What is not a name stays in the input with the reason; the rest of a pasted list is added. */
   function add(names: string[]) {
     const refused = names.filter(fieldProblem);
-    const problem =
-      refused.length === 0
-        ? undefined
-        : t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS });
     const known = new Set(current.excludedFields.map((field) => field.toLowerCase()));
     const added: string[] = [];
     for (const name of names) {
@@ -144,16 +141,20 @@ export function AiAccessSection({
       }
     }
     if (current.excludedFields.length + added.length > MAX_EXCLUDED_FIELDS) {
-      setDraft(names.join(", "));
+      setDraft(names);
       setFieldError(t("ai.source.tooMany", { max: MAX_EXCLUDED_FIELDS }));
       return;
     }
-    setDraft(refused.join(", "));
-    setFieldError(problem);
+    setDraft(refused);
+    setFieldError(
+      refused.length === 0
+        ? undefined
+        : t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS }),
+    );
     if (added.length > 0) {
       apply(
         { readable: current.readable, excludedFields: [...current.excludedFields, ...added] },
-        problem,
+        added,
       );
     }
   }
@@ -223,7 +224,7 @@ export function AiAccessSection({
               {kind === "jira" ? ` ${t("ai.source.jiraHint")}` : null}
             </>
           }
-          error={fieldError}
+          error={saveError ?? fieldError}
           // Also the server's answer, which comes while the focus may be on a tag.
           announceError
           readOnlyValue={!canWrite}
@@ -241,6 +242,7 @@ export function AiAccessSection({
             onValueChange={(value) => {
               setDraft(value);
               setFieldError(undefined);
+              setSaveError(undefined);
             }}
             onAdd={add}
             onRemove={(name) =>

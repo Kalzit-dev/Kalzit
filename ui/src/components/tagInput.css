@@ -76,8 +76,9 @@
   }
 
   /*
-   * On a phone and on touch the tags keep the look of a pill, but their rows stand a finger's height apart, and
-   * the remove button takes a touch that large through an invisible layer (as a tag to choose).
+   * On a phone and on touch the tags keep the look of a pill, but their rows stand a finger's
+   * height apart, and the remove button takes a touch that large through an invisible layer (as a
+   * tag to choose).
    */
   @media (width < 48rem), (pointer: coarse) {
     .tag-input {

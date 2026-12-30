@@ -105,6 +105,109 @@ describe("AI access of a data source", () => {
     expect(field.getAttribute("aria-invalid")).toBe("true");
   });
 
+  /** The source's AI part with `excludedFields`, its input, and a way to hold the next save. */
+  async function withFields(excludedFields: string[]) {
+    const opened = await openAdmin(`/data-sources/${PG_ID}`, {
+      setupServer: (s) => {
+        s.areas.aiAdmin.status = USABLE;
+        s.areas.aiAdmin.access[PG_ID] = { readable: true, excludedFields };
+      },
+    });
+    const part = await aiPart();
+    const path = opened.server.calls.find((call) => call.path.endsWith("/ai-access"))?.path ?? "";
+    return {
+      ...opened,
+      part,
+      field: within(part).getByRole<HTMLInputElement>("textbox", { name: "Excluded fields" }),
+      hold: () => opened.server.holdNext(path),
+    };
+  }
+
+  it("excludes each name of a list that was pasted during a save", async () => {
+    const { user, server, part, field, hold } = await withFields(["old"]);
+    const release = hold();
+    await user.click(within(part).getByRole("button", { name: "Remove old" }));
+    await user.click(field);
+    await user.paste("iban\nemail");
+    expect(field.value).toBe("iban, email");
+    release();
+    await waitFor(() =>
+      expect(puts(server)).toEqual([
+        { readable: true, excludedFields: [] },
+        { readable: true, excludedFields: ["iban", "email"] },
+      ]),
+    );
+    await waitFor(() => expect(field.value).toBe(""));
+  });
+
+  it("keeps a list that is too long as single names for the next try", async () => {
+    const full = Array.from({ length: 199 }, (_, i) => `f${i}`);
+    const { user, server, part, field } = await withFields(full);
+    await user.click(field);
+    await user.paste("iban\nemail");
+    expect(field.value).toBe("iban, email");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(puts(server)).toEqual([]);
+    await user.click(within(part).getByRole("button", { name: "Remove f0" }));
+    await waitFor(() =>
+      expect(within(part).queryByRole("button", { name: "Remove f0" })).toBeNull(),
+    );
+    await user.type(field, "{Enter}");
+    await waitFor(() =>
+      expect(puts(server).at(-1)).toEqual({
+        readable: true,
+        excludedFields: [...full.slice(1), "iban", "email"],
+      }),
+    );
+  });
+
+  it("adds two refused names on their own once they are corrected", async () => {
+    const { user, server, field } = await withFields([]);
+    await user.click(field);
+    await user.paste("a..b\nc..d");
+    expect(field.value).toBe("a..b, c..d");
+    await user.type(field, "{Backspace}", { initialSelectionStart: 3, initialSelectionEnd: 3 });
+    await user.type(field, "{Backspace}", { initialSelectionStart: 8, initialSelectionEnd: 8 });
+    expect(field.value).toBe("a.b, c.d");
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(puts(server)).toEqual([{ readable: true, excludedFields: ["a.b", "c.d"] }]),
+    );
+  });
+
+  it("does not bring back the error of a name that was changed during the save", async () => {
+    const { user, server, part, field, hold } = await withFields([]);
+    const release = hold();
+    await user.click(field);
+    await user.paste("iban\na..b");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    await user.clear(field);
+    expect(field.hasAttribute("aria-invalid")).toBe(false);
+    release();
+    expect(await within(part).findByRole("button", { name: "Remove iban" })).toBeTruthy();
+    expect(field.hasAttribute("aria-invalid")).toBe(false);
+    expect(puts(server)).toHaveLength(1);
+  });
+
+  it("puts names that were not saved back into the input, one by one", async () => {
+    // An entry the server refuses, so the change is answered with an error.
+    const { user, server, part, field } = await withFields(["f."]);
+    await user.click(field);
+    await user.paste("iban\nemail");
+    await within(part).findByText(
+      "Enter at most 200 fields, each a name or a dotted path without empty parts.",
+    );
+    expect(field.value).toBe("iban, email");
+    await user.click(within(part).getByRole("button", { name: "Remove f." }));
+    await waitFor(() =>
+      expect(within(part).queryByRole("button", { name: "Remove f." })).toBeNull(),
+    );
+    await user.type(field, "{Enter}");
+    await waitFor(() =>
+      expect(puts(server).at(-1)).toEqual({ readable: true, excludedFields: ["iban", "email"] }),
+    );
+  });
+
   it("shows the remove buttons as off, and says why, while a change saves", async () => {
     const { user, server } = await openAdmin(`/data-sources/${PG_ID}`, {
       setupServer: (s) => {
