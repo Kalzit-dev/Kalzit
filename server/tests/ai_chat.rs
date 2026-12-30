@@ -307,6 +307,8 @@ impl TestApp {
 #[derive(Clone)]
 enum Answer {
     Text(String),
+    /// Text sent once the test lets it go.
+    Held(Arc<tokio::sync::Notify>, String),
     Tools(Vec<(String, Value)>),
 }
 
@@ -342,7 +344,9 @@ impl Mock {
 
 fn openai_stream(answer: &Answer, n: usize) -> String {
     let chunk = match answer {
-        Answer::Text(t) => json!({ "choices": [{ "delta": { "content": t }, "finish_reason": "stop" }] }),
+        Answer::Text(t) | Answer::Held(_, t) => {
+            json!({ "choices": [{ "delta": { "content": t }, "finish_reason": "stop" }] })
+        }
         Answer::Tools(calls) => {
             let calls: Vec<Value> = calls
                 .iter()
@@ -366,7 +370,7 @@ fn anthropic_stream(answer: &Answer, n: usize) -> String {
         json!({ "type": "message_start", "message": { "usage": { "input_tokens": 50, "output_tokens": 1 } } }),
     )];
     let stop = match answer {
-        Answer::Text(t) => {
+        Answer::Text(t) | Answer::Held(_, t) => {
             events.push((
                 "content_block_start",
                 json!({ "type": "content_block_start", "index": 0, "content_block": { "type": "text", "text": "" } }),
@@ -417,6 +421,9 @@ async fn mock() -> Mock {
                     seen.len()
                 };
                 let answer = script.lock().unwrap().pop_front().unwrap_or_else(|| text("Fertig."));
+                if let Answer::Held(let_go, _) = &answer {
+                    let_go.notified().await;
+                }
                 let stream = if anthropic { anthropic_stream(&answer, n) } else { openai_stream(&answer, n) };
                 Response::builder().header(header::CONTENT_TYPE, "text/event-stream").body(Body::from(stream)).unwrap()
             }
@@ -1821,4 +1828,438 @@ async fn outward_sources_take_no_free_queries_and_panels_cannot_rename_excluded_
     assert_eq!(records[0]["error"]["params"]["field"], "kunden.iban");
     assert_eq!(records[1]["status"], "ok", "{}", records[1]);
     t.finish().await;
+}
+
+/// The query an answer of `Changing` ran.
+const FIRST: &str = "SELECT name, umsatz FROM kunden ORDER BY name";
+
+/// A chat of the editor whose first answer (message 2) ran one query on `Kunden`.
+struct Changing {
+    t: TestApp,
+    mock: Mock,
+    owner: Session,
+    editor: Session,
+    org: String,
+    ds: String,
+    chat: String,
+}
+
+impl Changing {
+    async fn new(schema: Option<common::PgSchema>) -> Self {
+        let t = test_app_on(schema).await;
+        let (owner, org) = t.setup().await;
+        let editor = t.member(&owner, &org, "ede@example.de", "editor").await;
+        let ds = t.source(&owner, &org, "Kunden").await;
+        let mock = mock().await;
+        t.enable(&owner, &mock, "openai").await;
+        t.ack(&org, &editor).await;
+        t.access(&org, &ds, true, &[], &owner).await;
+        let chat = t.new_chat(&org, &editor, &[&ds]).await;
+        mock.script(vec![
+            tool("list_datasources", json!({})),
+            tool("run_query", json!({ "datasourceId": ds, "query": { "sql": FIRST } })),
+            text("Cem liegt vorn."),
+        ]);
+        let r = t.ask(&org, &chat, "Wer liegt vorn?", &editor).await;
+        assert_eq!(r.event("done")["outcome"], "ok", "{}", r.text);
+        Self { t, mock, owner, editor, org, ds, chat }
+    }
+
+    fn path(&self) -> String {
+        format!("/api/orgs/{}/ai/chats/{}", self.org, self.chat)
+    }
+
+    async fn messages(&self) -> Value {
+        let r = self.t.get(&self.path(), &self.editor).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        r.body["messages"].clone()
+    }
+
+    /// Sends `body` as a change of the answer `seq`.
+    async fn send(&self, seq: i64, body: Value) -> Reply {
+        self.t.post(&format!("{}/messages/{seq}/query", self.path()), body, &self.editor).await
+    }
+
+    /// Runs `sql` in place of the first query.
+    async fn change(&self, sql: &str) -> Reply {
+        self.send(2, json!({ "callId": "call_2_0", "query": { "sql": sql } })).await
+    }
+
+    async fn ask(&self, question: &str, answer: &str) -> Reply {
+        self.mock.script(vec![text(answer)]);
+        self.t.ask(&self.org, &self.chat, question, &self.editor).await
+    }
+
+    async fn summarize(&self, result: &str) -> Reply {
+        let body = json!({ "resultId": result, "language": "de" });
+        self.t.post(&format!("{}/messages", self.path()), body, &self.editor).await
+    }
+
+    /// Asks with these sources chosen for the chat.
+    async fn choose(&self, sources: Value) {
+        let body = json!({ "text": "Nur die", "datasourceIds": sources });
+        let r = self.t.post(&format!("{}/messages", self.path()), body, &self.editor).await;
+        assert_eq!(r.event("done")["outcome"], "ok", "{}", r.text);
+    }
+
+    async fn role(&self, user: &str, role: &str) {
+        let path = format!("/api/orgs/{}/members/{user}", self.org);
+        let r = self.t.send(Method::PATCH, &path, Some(json!({ "role": role })), Some(&self.owner)).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    }
+
+    fn last_request(&self) -> Value {
+        self.mock.requests().last().cloned().unwrap_or(Value::Null)
+    }
+
+    /// The answer as it is stored.
+    async fn stored(&self) -> String {
+        let (content,): (String,) =
+            sqlx::query_as("SELECT content FROM ai_chat_messages WHERE chat_id = $1 AND seq = 2")
+                .bind(&self.chat)
+                .fetch_one(&self.t.state.db)
+                .await
+                .unwrap();
+        content
+    }
+}
+
+/// The changed queries of a stored answer's call (`rounds[1]`, the query).
+fn changed(message: &Value) -> &Value {
+    &message["content"]["rounds"][1]["calls"][0]["changed"]
+}
+
+/// A changed query runs without a model, its result is stored as the model may see it (excluded
+/// values replaced, cut to the row limit) next to the first one, and goes along with the next
+/// question. On PostgreSQL too when `KALZIT_TEST_POSTGRES_URL` is set.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_query_runs_like_one_of_the_assistant_and_is_stored_redacted() {
+    let mut schemas = vec![None];
+    schemas.extend(common::database().await.map(Some));
+    for schema in schemas {
+        let x = Changing::new(schema).await;
+        x.t.access(&x.org, &x.ds, true, &["kunden.email"], &x.owner).await;
+        let (calls, asked) = (x.t.audited("ai.called").await.len(), x.mock.requests().len());
+        // The person has no call left today: that ends questions, not this.
+        x.t.setting("ai.user_requests_per_day", json!(1), &x.owner).await;
+        let updated = x.t.get(&x.path(), &x.editor).await.body["updatedAt"].clone();
+        x.t.clock.advance_ms(1000);
+
+        let r = x.change("SELECT * FROM kunden ORDER BY umsatz DESC").await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        assert_eq!((r.body["seq"].as_i64(), r.body["role"].as_str()), (Some(2), Some("assistant")));
+        assert_eq!(r.body["content"]["textOfFirstQuery"], true, "{}", r.body);
+        assert_eq!(r.body["content"]["rounds"][2]["text"], "Cem liegt vorn.");
+        let first = &r.body["content"]["rounds"][1]["calls"][0]["record"];
+        assert_eq!(first["query"]["sql"], FIRST, "the first result stays: {first}");
+        assert_eq!(first["results"][0]["data"]["fields"][0]["values"][0], "Ana");
+        let record = &changed(&r.body)[0]["record"];
+        assert_eq!(record["timeRange"], first["timeRange"]);
+        assert_eq!(record["datasource"]["id"], x.ds.as_str());
+        let result = &record["results"][0];
+        assert_eq!(result["data"]["fields"][0]["values"][0], "Cem", "{result}");
+        assert_eq!(result["data"]["fields"][1]["values"], json!(["[excluded]", "[excluded]", "[excluded]"]));
+        assert_eq!((result["rows"].as_u64(), result["excludedValues"].as_u64()), (Some(3), Some(3)), "{result}");
+        assert!(!r.text.contains("geheim.example") && !x.stored().await.contains("geheim.example"), "{}", r.text);
+        assert_eq!(x.messages().await[1], r.body, "read as answered");
+
+        // No model was asked and nothing counted; the change is no message, so the retention
+        // still counts from the last one. Audited without the query.
+        assert_eq!(x.mock.requests().len(), asked);
+        assert_eq!(x.t.audited("ai.called").await.len(), calls);
+        assert_eq!(x.t.get(&x.path(), &x.editor).await.body["updatedAt"], updated);
+        let audited = x.t.audited("ai.chat_query_run").await;
+        let wanted = json!({ "tool": "run_query", "chatId": x.chat, "outcome": "ok", "seq": 2, "rows": 3 });
+        assert_eq!(audited, [wanted]);
+        assert_eq!(x.t.audited("ai.tool_called").await.len(), 2, "the assistant's calls only");
+
+        // The row limit cuts before storing.
+        x.t.setting("ai.max_rows_to_model", json!(2), &x.owner).await;
+        let r = x.change("SELECT name FROM kunden ORDER BY name").await;
+        let result = &changed(&r.body)[1]["record"]["results"][0];
+        assert_eq!((result["rows"].as_u64(), result["truncated"].as_bool()), (Some(2), Some(true)), "{result}");
+        assert_eq!(result["data"]["fields"][0]["values"], json!(["Ana", "Bo"]));
+        let stored: Value = serde_json::from_str(&x.stored().await).unwrap();
+        let kept = &stored["rounds"][1]["calls"][0]["changed"][1]["record"]["results"][0]["data"];
+        assert_eq!(kept["fields"][0]["values"], json!(["Ana", "Bo"]), "cut as stored: {kept}");
+        x.t.setting("ai.max_rows_to_model", json!(200), &x.owner).await;
+
+        // The next question carries the newest one, said to be the person's.
+        x.t.setting("ai.user_requests_per_day", json!(5000), &x.owner).await;
+        x.ask("Und jetzt?", "Gut.").await;
+        let results = tool_results(&x.last_request());
+        assert_eq!(results.len(), 3, "{results:?}");
+        assert!(results[2].starts_with("The person changed the query"), "{results:?}");
+        assert!(results[2].contains("Ana") && !results[2].contains("Cem"), "{results:?}");
+        assert!(!x.last_request().to_string().contains("geheim.example"));
+
+        // Two changes at once are both kept; none is, once the chat is deleted.
+        let row = kalzit::ai::chats::ChatRow {
+            id: x.chat.clone(),
+            org_id: x.org.clone(),
+            user_id: String::new(),
+            title: String::new(),
+            datasource_ids: "[]".into(),
+            created_at: 0,
+            updated_at: 0,
+        };
+        let record = kalzit::ai::tools::ToolRecord::default();
+        let add = || kalzit::ai::chats::add_changed(&x.t.state, &row, 2, "call_2_0", &record);
+        let (a, b) = tokio::join!(add(), add());
+        a.unwrap();
+        b.unwrap();
+        let stored: Value = serde_json::from_str(&x.stored().await).unwrap();
+        assert_eq!(stored["rounds"][1]["calls"][0]["changed"].as_array().unwrap().len(), 4);
+        assert_eq!(x.t.delete(&x.path(), &x.editor).await.status, StatusCode::NO_CONTENT);
+        assert_eq!(add().await.unwrap_err().status, StatusCode::NOT_FOUND);
+        assert_eq!(x.change("SELECT 1").await.status, StatusCode::NOT_FOUND);
+        let (left,): (i64,) =
+            sqlx::query_as("SELECT COUNT(*) FROM ai_chat_messages").fetch_one(&x.t.state.db).await.unwrap();
+        assert_eq!(left, 0);
+        x.t.finish().await;
+    }
+}
+
+/// Every refusal of a changed query, none of which leaves anything in the chat.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_query_is_refused_where_one_of_the_assistant_would_be() {
+    let x = Changing::new(None).await;
+    let before = x.stored().await;
+    let fine = "SELECT name FROM kunden";
+    x.t.access(&x.org, &x.ds, true, &["kunden.email"], &x.owner).await;
+
+    // An excluded field named in the text, also under another name or in an expression.
+    for sql in [
+        "SELECT email FROM kunden",
+        "SELECT email AS kontakt FROM kunden",
+        "SELECT lower(k.EMAIL) AS x FROM kunden k",
+        "SELECT name FROM kunden WHERE email LIKE 'a%'",
+    ] {
+        let r = x.change(sql).await;
+        assert_eq!(
+            (r.status, r.reason()),
+            (StatusCode::CONFLICT, "ai.query_names_excluded_field"),
+            "{sql}: {}",
+            r.body
+        );
+        assert_eq!(r.body["error"]["params"]["field"], "kunden.email", "{}", r.body);
+    }
+    // A writing query.
+    let r = x.change("DELETE FROM kunden").await;
+    assert_eq!((r.status, &r.body["error"]["code"]), (StatusCode::UNPROCESSABLE_ENTITY, &json!("query_rejected")));
+    // A failing one: the person reads the source's words, as in Explore; the chat keeps none.
+    let r = x.change("SELECT geheimwort FROM kunden").await;
+    assert_eq!(r.status, StatusCode::BAD_GATEWAY, "{}", r.body);
+    assert!(r.text.contains("geheimwort"), "{}", r.body);
+
+    // Only the text is the person's to send: no source, range or result.
+    let query = json!({ "sql": fine });
+    for (key, value) in [
+        ("datasourceId", json!(x.ds)),
+        ("timeRange", json!({ "from": "now-1d", "to": "now" })),
+        ("result", json!({ "shape": "frame", "fields": [] })),
+        ("record", json!({})),
+    ] {
+        let mut body = json!({ "callId": "call_2_0", "query": query });
+        body[key] = value;
+        let r = x.send(2, body).await;
+        assert!(r.status.is_client_error(), "{key}: {}", r.body);
+    }
+    let r = x.send(2, json!({ "callId": "call_2_0", "query": fine })).await;
+    assert!(r.status.is_client_error(), "{}", r.body);
+    let large = json!({ "sql": format!("SELECT '{}'", "x".repeat(100 * 1024)) });
+    let r = x.send(2, json!({ "callId": "call_2_0", "query": large })).await;
+    assert_eq!(r.reason(), "ai.query_too_large", "{}", r.body);
+
+    // Another call, answer or message than a query of an answer.
+    let r = x.send(2, json!({ "callId": "call_1_0", "query": query })).await;
+    assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.chat_query_not_changeable"), "{}", r.body);
+    for (seq, call) in [(2, "call_9_9"), (1, "call_2_0"), (7, "call_2_0")] {
+        let r = x.send(seq, json!({ "callId": call, "query": query })).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{seq} {call}: {}", r.body);
+    }
+
+    // Another person, administrators included, and the same person in another organization.
+    let body = json!({ "callId": "call_2_0", "query": query });
+    let r = x.t.post(&format!("{}/messages/2/query", x.path()), body.clone(), &x.owner).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let me = x.t.get("/api/me", &x.editor).await.body["id"].as_str().unwrap().to_string();
+    let r = x.t.post("/api/admin/orgs", json!({ "name": "Zweite GmbH", "ownerUserId": me }), &x.owner).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    let second = r.body["id"].as_str().unwrap().to_string();
+    let path = format!("/api/orgs/{second}/ai/chats/{}/messages/2/query", x.chat);
+    let r = x.t.post(&path, body.clone(), &x.editor).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+
+    // While the chat answers a question.
+    let let_go = Arc::new(tokio::sync::Notify::new());
+    x.mock.script(vec![Answer::Held(let_go.clone(), "Gut.".into())]);
+    let asked = x.mock.requests().len();
+    let meanwhile = async {
+        while x.mock.requests().len() == asked {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        let r = x.change(fine).await;
+        let_go.notify_one();
+        r
+    };
+    let (answer, r) = tokio::join!(x.t.ask(&x.org, &x.chat, "Moment", &x.editor), meanwhile);
+    assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.chat_busy"), "{}", r.body);
+    assert_eq!(answer.event("done")["outcome"], "ok", "{}", answer.text);
+    let sent = x.last_request().to_string();
+    assert!(!sent.contains("geheimwort") && !sent.contains("kontakt"), "nothing refused goes to the model: {sent}");
+
+    // The source not chosen for the chat any more.
+    let other = x.t.source(&x.owner, &x.org, "Andere").await;
+    x.choose(json!([other])).await;
+    let r = x.change(fine).await;
+    assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.chat_source_not_selected"), "{}", r.body);
+    // The chosen one is gone since: that is no choice of every source.
+    let r = x.t.delete(&format!("/api/orgs/{}/datasources/{other}", x.org), &x.owner).await;
+    assert!(r.status.is_success(), "{}", r.body);
+    assert_eq!(x.change(fine).await.reason(), "ai.chat_source_not_selected");
+    x.choose(json!([x.ds])).await;
+
+    // The source closed to AI, the right to query lost, AI off in the organization or on the server.
+    x.t.access(&x.org, &x.ds, false, &[], &x.owner).await;
+    assert_eq!(x.change(fine).await.reason(), "ai.datasource_not_readable");
+    x.t.access(&x.org, &x.ds, true, &[], &x.owner).await;
+    x.role(&me, "viewer").await;
+    let r = x.change(fine).await;
+    assert!(matches!(r.status, StatusCode::FORBIDDEN | StatusCode::NOT_FOUND), "{}", r.body);
+    x.role(&me, "editor").await;
+    x.t.org_setting(&x.org, "ai.org_enabled", json!(false), &x.owner).await;
+    assert_eq!(x.change(fine).await.reason(), "ai.org_disabled");
+    x.t.org_setting(&x.org, "ai.org_enabled", json!(true), &x.owner).await;
+    x.t.setting("ai.enabled", json!(false), &x.owner).await;
+    assert_eq!(x.change(fine).await.reason(), "ai.disabled");
+    x.t.setting("ai.enabled", json!(true), &x.owner).await;
+
+    assert_eq!(x.stored().await, before, "no refusal changed the answer");
+    let audited = x.t.audited("ai.chat_query_run").await;
+    assert!(audited.len() >= 9, "{audited:?}");
+    for entry in &audited {
+        assert_eq!(entry["outcome"], "error", "{entry}");
+        assert!(entry.get("query").is_none() && !entry.to_string().contains("geheimwort"), "{entry}");
+    }
+    assert_eq!(x.change(fine).await.status, StatusCode::OK, "allowed again");
+    x.t.finish().await;
+}
+
+/// A stored result of a changed query is checked again on every read: a field excluded since takes
+/// it away also where the query gave that field another name, and with it every later answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_result_follows_rights_and_rules_lost_since() {
+    let x = Changing::new(None).await;
+    let r = x.change("SELECT name, email AS kontakt FROM kunden ORDER BY name").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert!(r.text.contains("ana@geheim.example"), "nothing is excluded yet: {}", r.body);
+    let id = changed(&r.body)[0]["id"].as_str().unwrap().to_string();
+    x.ask("Wer schreibt?", "Ana mit ana@geheim.example.").await;
+    let all = x.messages().await;
+
+    x.t.access(&x.org, &x.ds, true, &["kunden.email"], &x.owner).await;
+    let now = x.messages().await;
+    assert!(!now.to_string().contains("geheim.example"), "{now}");
+    let one = &changed(&now[1])[0];
+    assert_eq!(one["record"]["withheld"], true, "{one}");
+    assert!(one["record"].get("query").is_none() && one["record"]["results"][0].get("data").is_none(), "{one}");
+    assert_eq!(now[1]["content"]["rounds"][2]["text"], "Cem liegt vorn.", "it never saw the changed result");
+    assert_eq!(now[3]["content"]["withheld"], true, "the later answer did: {now}");
+    let asked = x.mock.requests().len();
+    let r = x.summarize(&id).await;
+    assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.chat_answer_withheld"), "{}", r.body);
+    assert_eq!(x.mock.requests().len(), asked);
+    assert_eq!(x.messages().await.as_array().unwrap().len(), 4, "a refused summary stores no question");
+    x.ask("Und nun?", "Gut.").await;
+    let sent = x.last_request().to_string();
+    assert!(!sent.contains("geheim.example") && !sent.contains("kontakt"), "{sent}");
+
+    // Closed to AI, and the right to query lost: the results and what was written about them go.
+    x.t.access(&x.org, &x.ds, false, &[], &x.owner).await;
+    let closed = x.messages().await;
+    assert_eq!(changed(&closed[1])[0]["record"]["withheld"], true, "{closed}");
+    assert!(!closed.to_string().contains("Cem"), "{closed}");
+    x.t.access(&x.org, &x.ds, true, &[], &x.owner).await;
+    let me = x.t.get("/api/me", &x.editor).await.body["id"].as_str().unwrap().to_string();
+    x.role(&me, "viewer").await;
+    let lost = x.messages().await;
+    assert_eq!(changed(&lost[1])[0]["record"]["withheld"], true, "{lost}");
+    assert!(!lost.to_string().contains("geheim.example"), "{lost}");
+    x.role(&me, "editor").await;
+    let back = x.messages().await;
+    assert_eq!((&back[1], &back[3]), (&all[1], &all[3]), "nothing stored was changed");
+    x.t.finish().await;
+}
+
+/// "Summarize again" sends the id of a changed result: one call without tools, on that result and
+/// its query alone, that counts like a question and is stored as the next message.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_result_is_summarized_by_its_id() {
+    let x = Changing::new(None).await;
+    x.t.access(&x.org, &x.ds, true, &["kunden.email"], &x.owner).await;
+    let r = x.change("SELECT * FROM kunden WHERE umsatz < 25 ORDER BY name").await;
+    let id = changed(&r.body)[0]["id"].as_str().unwrap().to_string();
+
+    let path = format!("{}/messages", x.path());
+    for extra in [json!({ "text": "Und?" }), json!({ "datasourceIds": [x.ds] }), json!({ "dashboardId": "x" })] {
+        let mut body = extra;
+        body["resultId"] = json!(id);
+        let r = x.t.post(&path, body, &x.editor).await;
+        assert_eq!(r.reason(), "ai.request_invalid", "{}", r.body);
+    }
+    assert_eq!(x.t.post(&path, json!({}), &x.editor).await.reason(), "ai.request_invalid");
+    assert_eq!(x.summarize("00000000-0000-7000-8000-000000000000").await.status, StatusCode::NOT_FOUND);
+
+    let asked = x.mock.requests().len();
+    x.mock.script(vec![text("Nur Ana und Bo.")]);
+    let r = x.summarize(&id).await;
+    assert_eq!(r.event("done")["outcome"], "ok", "{}", r.text);
+    assert_eq!(x.mock.requests().len(), asked + 1, "one call");
+    let sent = x.last_request();
+    assert!(sent.get("tools").is_none(), "{sent}");
+    let prompt = sent["messages"].to_string();
+    assert!(prompt.contains("Wer liegt vorn?") && prompt.contains("umsatz &lt; 25"), "{prompt}");
+    assert!(prompt.contains("Bo") && prompt.contains("[excluded]"), "{prompt}");
+    for absent in ["geheim.example", "Cem", FIRST] {
+        assert!(!prompt.contains(absent), "{absent}: {prompt}");
+    }
+    let messages = x.messages().await;
+    let question = &messages[2]["content"];
+    assert_eq!(question["resultId"], id.as_str(), "{question}");
+    assert_eq!(question["text"], "Fasse das Ergebnis meiner geänderten Abfrage zusammen.");
+    assert_eq!(messages[3]["content"]["rounds"][0]["text"], "Nur Ana und Bo.");
+    let calls = x.t.audited("ai.called").await;
+    assert_eq!(calls.iter().filter(|c| c["purpose"] == "chat_summary").count(), 1, "{calls:?}");
+
+    // A call the model makes up is dropped, never run.
+    let tools = x.t.audited("ai.tool_called").await.len();
+    x.mock.script(vec![tool("run_query", json!({ "datasourceId": x.ds, "query": { "sql": FIRST } }))]);
+    let r = x.summarize(&id).await;
+    assert_eq!((r.all("tool").len(), r.event("done")["toolCalls"].as_u64()), (0, Some(0)), "{}", r.text);
+    assert_eq!(x.t.audited("ai.tool_called").await.len(), tools);
+
+    // The limits of calls count, before anything is stored.
+    x.t.setting("ai.user_requests_per_day", json!(1), &x.owner).await;
+    let stored = x.messages().await.as_array().unwrap().len();
+    let r = x.summarize(&id).await;
+    assert_eq!(r.reason(), "ai.limit_user_requests", "{}", r.body);
+    assert_eq!(x.messages().await.as_array().unwrap().len(), stored);
+    x.t.finish().await;
+}
+
+/// Where chats are not kept, a query can be changed until the next run deletes the chat, and the
+/// change does not keep it longer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_query_does_not_keep_a_chat_longer() {
+    let x = Changing::new(None).await;
+    x.t.setting("ai.chat_retention_days", json!(0), &x.owner).await;
+    x.t.clock.advance_ms(1);
+    assert_eq!(x.change("SELECT name FROM kunden").await.status, StatusCode::OK);
+    assert_eq!(kalzit::ai::chats::purge_expired(&x.t.state).await.unwrap(), 1);
+    assert_eq!(x.change("SELECT name FROM kunden").await.status, StatusCode::NOT_FOUND);
+    let (left,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM ai_chat_messages").fetch_one(&x.t.state.db).await.unwrap();
+    assert_eq!(left, 0);
+    x.t.finish().await;
 }

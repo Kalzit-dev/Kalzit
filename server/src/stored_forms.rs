@@ -22,6 +22,15 @@ struct New {
 
 const NEW: &[New] = &[
     New {
+        form: "ai/chats.rs Call.changed",
+        since: "0.9.1",
+        before: "shows and sends the first result only: the form is not strict, and a stored answer is never written \
+                 again",
+    },
+    New { form: "ai/chats.rs Changed", since: "0.9.1", before: "only in `Call.changed`" },
+    New { form: "ai/chats.rs Question.result_id", since: "0.9.1", before: "shows the question with its text" },
+    New { form: "ai/chats.rs Turn.text_of_first_query", since: "0.9.1", before: "only in answers, never stored" },
+    New {
         form: "alerting/eval/mod.rs EvalError::Unread",
         since: "0.9.0",
         before: "leaves out the last error and the error in the history, the state stays; gives up a waiting message \

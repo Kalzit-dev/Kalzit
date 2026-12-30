@@ -867,6 +867,8 @@ fn ai_and_plugins() -> Vec<Row> {
         r("POST /orgs/{orgId}/ai/chats/{chatId}/messages", "holder", 409).body(r#"{"text":"Hallo"}"#),
         r("PUT /orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/feedback", "holder", 204)
             .body(r#"{"rating":"helpful"}"#),
+        r("POST /orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query", "holder", 409)
+            .body(r#"{"callId":"call_1","query":{"sql":"SELECT 1"}}"#),
         r("GET /orgs/{orgId}/panel-plugins", "member", 200),
         r("GET /orgs/{orgId}/panel-plugins/{pluginId}/frame", "dashboards:write", 404).at("pluginId", "unknown"),
         r("GET /orgs/{orgId}/apps", "member", 200),

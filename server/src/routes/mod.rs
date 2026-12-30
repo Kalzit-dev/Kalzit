@@ -381,6 +381,7 @@ mod tests {
             (Method::GET, "/orgs/{orgId}/live"),
             (Method::POST, "/orgs/{orgId}/export"),
             (Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages"),
+            (Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query"),
             (Method::POST, "/orgs/{orgId}/query"),
             (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query"),
             (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution"),

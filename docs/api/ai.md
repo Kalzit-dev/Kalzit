@@ -44,7 +44,8 @@ functions (explain or draft a query, summarize a result, the chat "Fragen") buil
   audited as well (`ai.provider_created`, `ai.provider_updated`, `ai.provider_deleted`,
   `ai.provider_tested`, `ai.provider_tls_verify_off`, `ai.provider_tls_verify_on`,
   `ai.notice_acknowledged`, `datasource.ai_access_changed`), never with a key, a certificate or
-  field names, and ratings of chat answers as `ai.chat_feedback` without their content.
+  field names, and ratings of chat answers as `ai.chat_feedback` without their content. A query
+  the person changed in the chat is audited as `ai.chat_query_run`, without the query and its result.
 
 ## Status
 
@@ -436,6 +437,7 @@ organization administrators included.
 | `DELETE` | `/orgs/{orgId}/ai/chats/{chatId}` | the chat's owner | deletes it; `204` |
 | `DELETE` | `/orgs/{orgId}/ai/chats` | every member | deletes all of the caller's chats in the organization; `204` |
 | `POST` | `/orgs/{orgId}/ai/chats/{chatId}/messages` | the chat's owner | a question, answered as server-sent events |
+| `POST` | `/orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query` | the chat's owner with `datasources:query` on the source | runs a query of an answer that the person changed |
 
 Another person's chat is `404 not_found`, also for administrators.
 
@@ -618,6 +620,72 @@ A call without `record` was stopped before it finished. An answer the person rat
 for the person and goes with the chat; it is audited as `ai.chat_feedback` with the message's
 `seq` and the rating only, never the question or the answer. `204` on success.
 
+### A changed query
+
+`POST /orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query` runs a query of the answer `seq` that
+the person changed:
+
+```json
+{ "callId": "call_2", "query": { "sql": "SELECT hall, max(inlet_c) FROM rack_metrics WHERE hall = 'B' GROUP BY hall" } }
+```
+
+`callId` names the `run_query` call of the answer, `query` is the new query in the source's form.
+Nothing else is taken: the source and the time range are those of the first query, and a result
+never comes from the client. The answer is the message as `GET` shows it, with the new result.
+
+No model is asked, so it neither needs nor uses the limits of calls. But what a chat holds goes to
+the model with the next question, so the server treats the query like one of the assistant
+(`run_query`, "Tools"), decided anew on every run:
+
+- the caller's own chat (else `404`), AI on, a provider in effect and its notice acknowledged;
+- `datasources:query` on the source, the source open to AI and still chosen for the chat
+  (`ai.chat_source_not_selected`; when none of the chosen sources is left, that is no choice of
+  every source), no outward-facing source;
+- read-only, with the limits and timeouts of every query;
+- a query that names an excluded field is refused (`ai.query_names_excluded_field`, with `field`);
+- excluded values are replaced and the result is cut to `ai.max_rows_to_model` before anything is
+  stored.
+
+While the chat answers a question the change is refused (`ai.chat_busy`), and so is a question
+while a change runs. Only a query the model wrote and that reached its source can be changed
+(`ai.chat_query_not_changeable`), not in a withheld answer (`ai.chat_answer_withheld`), and at
+most 20 times per answer (`ai.chat_query_changes_limit`). A refused or failed query stores
+nothing: the caller gets the error, with the source's own words as in Explore, and neither the chat
+nor the model does. When the chat was deleted meanwhile, nothing is stored (`404`).
+
+The stored result joins its call in `changed`, oldest first; `record` stays the first result:
+
+```json
+{ "id": "call_2", "name": "run_query", "arguments": {}, "record": {},
+  "changed": [{ "id": "...", "createdAt": 1800000060000, "record": {} }] }
+```
+
+An answer with such results says `"textOfFirstQuery": true`: its text belongs to the first query.
+The newest result of each call goes to the model with the next question, said to be the person's.
+Every read checks a changed result like any other record (rights, opt-in, rules as they are now).
+A changed query that names a field excluded since is withheld as a whole, since it may have given
+the field another name. Once a changed result shows less than when it was stored, its query is left
+out and every later answer of the chat is withheld; the answer it belongs to is not, since its text
+never rested on it. A change is no message: `updatedAt` and the retention stay as they are, and a
+chat that is not kept (retention 0) goes with the next run of the job.
+
+Each run is audited as `ai.chat_query_run`: the source, the chat, the answer (`seq`), the number of
+rows, the outcome and its reason; never the query or its result.
+
+"Summarize again" is a question with the result's id in place of a text:
+
+```json
+{ "resultId": "...", "language": "de" }
+```
+
+to `POST /orgs/{orgId}/ai/chats/{chatId}/messages`, without `text`, `datasourceIds` or
+`dashboardId`. It is one call without tools through the chat's provider, counts against the limits
+like a question and is audited with the `purpose` `chat_summary`. The model gets the question the
+answer belongs to, the changed query, its time range and its stored result, nothing else of the
+chat. The answer streams as above and is stored as the next message; its question carries
+`resultId` and a text of Kalzit's own. An unknown id is `404`; a result that shows less by now, or
+that follows a withheld answer, is `ai.chat_answer_withheld`.
+
 ## Errors
 
 `409 ai_unavailable`: AI is off, no provider is in effect, the notice is not acknowledged, or the
@@ -652,6 +720,9 @@ sources' own.
 | `ai.chat_tool_unknown` | `name` | the model called a tool that does not exist |
 | `ai.chat_tool_arguments` | | the model called a tool with missing or malformed arguments |
 | `ai.chat_tool_limit` | `max` | the answer used its `max` tool calls (`ai.max_tool_calls`) |
+| `ai.chat_query_not_changeable` | | the named call is not a query the assistant wrote and ran (a panel, a proposal, a refused call; `409 conflict`) |
+| `ai.chat_query_changes_limit` | `max` | the queries of the answer were changed `max` times already (`409 conflict`) |
+| `ai.chat_answer_withheld` | | the answer whose query was changed, or the result to summarize, is withheld from the caller |
 | `ai.query_names_excluded_field` | `field`, `name` (a variable's options) | a chat query, or a stored query of a panel the chat runs, names a field excluded from AI, or a variable of the panel takes its options from one |
 | `ai.error_withheld` | `cause`, `name` (a variable's options) | a tool call of the chat failed on a source with fields excluded from AI; the source's own text is left out |
 | `ai.error_withheld_at_line` | `cause`, `line` | the same, at a line Kalzit counted (a file) |

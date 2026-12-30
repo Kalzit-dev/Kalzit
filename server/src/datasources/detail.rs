@@ -246,6 +246,7 @@ mod tests {
         "ai.base_url_",
         "ai.called",
         "ai.chat_feedback",
+        "ai.chat_query_run",
         "ai.chat_retention_days",
         "ai.enabled",
         "ai.max_concurrent",
