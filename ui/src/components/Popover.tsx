@@ -106,8 +106,7 @@ export function Popover({
     if (!open) {
       return;
     }
-    const control =
-      initialFocus === "control" ? firstControl(ref.current) : initialFocus?.current;
+    const control = initialFocus === "control" ? firstControl(ref.current) : initialFocus?.current;
     (control ?? titleRef.current)?.focus();
   }, [open, initialFocus]);
 
