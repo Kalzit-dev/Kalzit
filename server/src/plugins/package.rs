@@ -451,6 +451,34 @@ pub fn make_executable(program: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Gives the package of plugin `id` in `dir` back what its process needs to run `program`, when it
+/// is missing. A backup holds the files' content only, so after `kalzit backup restore`, or a copy
+/// by hand, the program is not executable (Unix) and the plugin's SID may not read it (Windows).
+/// Only for a program that `verify_binary` accepted.
+pub fn repair_access(dir: &Path, program: &Path, id: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if std::fs::metadata(program)?.permissions().mode() & 0o100 == 0 {
+            make_executable(program)?;
+            tracing::info!(plugin = %id, "made the plugin's program executable again");
+        }
+        let _ = dir;
+    }
+    #[cfg(windows)]
+    {
+        use crate::data_dir::acl;
+        let sid = plugin_sid(id);
+        let (_, dacl) = acl::read(program)?;
+        if !dacl.is_some_and(|d| d.iter().any(|e| e.sid == sid)) {
+            // The files inherit the entries of the package directory.
+            acl::restrict(dir, &PluginAccess::ReadExecute(sid).sddl()?)?;
+            tracing::info!(plugin = %id, "gave the plugin access to its package again");
+        }
+    }
+    Ok(())
+}
+
 /// The binary of this platform, as a path inside the package directory.
 pub fn binary(manifest: &Manifest, package_dir: &Path) -> Result<PathBuf, HostError> {
     let platform = super::platform()
