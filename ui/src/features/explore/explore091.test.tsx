@@ -520,6 +520,33 @@ describe("Explore on a phone", () => {
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/explore/saved"));
   });
 
+  it("closes the card with Back before it asks about unsaved changes", async () => {
+    const server = setup();
+    const analysis = addAnalysis(server.areas.analyses, {
+      title: "Orders by day",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT * FROM customers" },
+    });
+    const { app, user } = renderApp("/explore/saved");
+    await screen.findByRole("heading", { level: 1 });
+    await act(() => app.router.navigate({ to: "/explore", search: { analysis: analysis.id } }));
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT name FROM customers" },
+    });
+    await within(trail()).findByText("Changed");
+    await user.click(within(await bar()).getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "History" }));
+    await screen.findByRole("button", { name: "Close history" });
+    act(() => app.router.history.back());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Close history" })).toBeNull(),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => app.router.history.back());
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(app.router.state.location.pathname).toBe("/explore");
+  });
+
   it("takes the focus along when what was pressed goes with the card", async () => {
     setup();
     const { user } = renderApp("/explore");
