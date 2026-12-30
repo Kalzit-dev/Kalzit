@@ -22,8 +22,8 @@ saved yet:
   whatever range is set at the time, and a dashboard panel uses the dashboard's range. Turned on,
   the range in use is stored with it.
 
-Once saved, Explore shows the analysis's place and name above the toolbar, "Saved ... by you"
-next to the buttons and a neutral **Changed** mark as soon as the query, the steps, the
+Once saved, Explore shows the analysis's place and name in the top bar, "Saved ... by you"
+beside the data source where there is room, and a neutral **Changed** mark at the name as soon as the query, the steps, the
 visualization or a kept range differ from the saved version. **Save** then saves a new version.
 The menu beside it offers:
 

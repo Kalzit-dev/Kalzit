@@ -568,7 +568,7 @@ ergeben `documents`. Es gibt keine Abfragesprache: Die Datenquelle nennt bereits
 sie gelesen wird, also ist die Abfrage leer und die ganze Datei wird bei jedem Lauf gelesen,
 innerhalb der Zeilen- und Größengrenzen.
 
-Stattdessen formst du die Daten mit **Schritten** im Bereich **Schritte und Aktionen** rechts:
+Stattdessen formst du die Daten mit **Schritten** (**Schritt hinzufügen** über dem Ergebnis):
 
 - **Gruppieren** zählt oder summiert je Wert, etwa Bestellungen je Status.
 - **Berechnetes Feld** fügt eine Spalte aus einem Ausdruck hinzu, etwa `total * 1.19`.

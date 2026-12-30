@@ -16,14 +16,15 @@ their stored queries, and open saved analyses to view and run them under **Analy
 
 New to the query language of a source? **Start here** shows while the editor is empty: its
 starter actions fill in a safe, read-only query, and **Show the query** shows how a starter or
-step is written. In the schema list, **Show rows**, **Count** and **Show structure** next to a
-table, collection or label do the same for that entry. **Cheat sheet** (Shift+F1, or Ctrl+/ / Cmd+/ outside the editor)
+step is written. **Schema** in the toolbar shows and hides the card with what the source holds;
+there, **Show rows**, **Count** and **Show structure** next to a table, collection or label do the
+same for that entry. **Cheat sheet** (Shift+F1, or Ctrl+/ / Cmd+/ outside the editor)
 lists the common clauses, macros and variables of the current language, and a failed query comes
 with a hint on what to change. Small tips appear once and can be dismissed; turn them off under
 **Account** > **Profile and language** > **Preferences** > **Tips** > **Do not show tips**. Examples per source kind:
 [Query languages for beginners](query-languages.md).
 
-![Explore with an empty editor: Start here with what the source holds, the table sales picked, the starters with one query shown, and the schema list on the right](../screenshots/explore-start-dark.png)
+![Explore with an empty editor: Start here with what the source holds, the table sales picked, the starters with one query shown, and the schema card on the right](../screenshots/explore-start-dark.png)
 
 ## Running a query
 
@@ -31,8 +32,9 @@ with a hint on what to change. Small tips appear once and can be dismissed; turn
 2. Write the query in the editor (CodeMirror). Ctrl+Enter runs it, Ctrl+Space shows suggestions
    from the source's schema (tables, columns, metrics, labels, fields).
 3. Press **Run query**. The **Result** tab shows the visualization; **Inspect** shows the result's
-   size, the executed query and notes from the server. Beside the tabs stands how much came back
-   and how long it took ("312 documents · 18 ms").
+   size, the executed query and notes from the server. The row above the result also says
+   how much came back and how long it took ("312 documents · 18 ms"); in a narrow window that
+   stands below the result.
    For a graph source (Neo4j, Memgraph, TigerGraph) **Schema** shows the schema as a graph and
    **Plan** the query plan, and a drawn pattern can stand instead of query text
    ([Graph patterns](graph-patterns.md)). With AI turned on,
@@ -43,10 +45,14 @@ Documents get three tabs of their own: **Documents** (the tree), **Schema** (the
 types) and **Table (projection)**. The table needs a projection: "Project into a table" adds it as
 a visible first step with the top-level fields, and you change its columns under the query.
 
-**Share** copies a link to what is on screen: data source, query, time range, steps and
+**Copy link** in the toolbar copies a link to what is on screen: data source, query, time range, steps and
 visualization (a saved analysis without changes is linked by its name instead). The link works
 for people in your organization; opening it runs the query, so they need the right to query that
 data source, as for any query in Explore.
+
+Where the window is narrow, buttons of the toolbar move into **More**. On a phone, **More** holds
+them all, and one list above the result switches between the result's views, the schema and the
+steps.
 
 A query the server would refuse says why before you run it. The time range is the one you set
 for Explore; macros below pick it up. Variables and macros never change a query's structure: SQL,
@@ -58,7 +64,7 @@ Writing queries are always refused, see
 
 **Live** beside **Run query** keeps the query you ran current: the server runs it again whenever
 its data changes (MongoDB with change streams) or at an interval (every other source, and every
-range that ends now), and the result updates by itself. A line above the result says how it
+range that ends now), and the result updates by itself. The row above the result says how it
 stays current and, if the server refused or ended it, why. Press **Live** again to stop. Live in
 Explore needs the right to query the data source, as running the query does; the server checks
 it. Pages loaded with **Load more** are dropped when a new result arrives. API:
@@ -206,12 +212,12 @@ query, the explorer's steps and the view, with notes, snapshots and sharing. See
 
 ## Steps
 
-The **Steps and actions** side panel holds analysis steps that work on the results one after the
-other: calculated fields, joins, statistics, trend line, moving average, correlation, comparison with
+**Add step** above the result adds analysis steps, which work on the results one after the other: calculated fields, joins, statistics, trend line, moving average, correlation, comparison with
 the previous period, group, pivot, sort and the documents projection. The queries stay as they are. See
 [Calculated fields and statistics](calculated-fields.md).
 
-In Explore each step is a compact card: its number and name, and under it what it does (the
+With the first step, **Steps** stands in the place of **Add step**, with their number; it opens and
+closes the card that holds them. In Explore each step is a compact card: its number and name, and under it what it does (the
 fields it uses). A click opens it for editing. **Add step** opens the step catalog with a search and a preview; a
 step you add opens at once.
 
@@ -245,7 +251,7 @@ The dashboard's history records the save as "Panel added from Explore".
 **Save** (Ctrl+S) keeps the query with its steps and visualization as a saved analysis, **Open**
 (Ctrl+O) brings one back. See [Saved analyses](saved-analyses.md).
 
-![Explore with a saved analysis open: its name above the toolbar, Save and Open, and the result](../screenshots/explore-saved.png)
+![Explore with a saved analysis open: its name in the top bar, Save and Open, and the result](../screenshots/explore-saved.png)
 
 ## Export
 

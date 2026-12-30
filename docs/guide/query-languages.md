@@ -558,7 +558,7 @@ A file source reads one CSV, JSON or NDJSON file; CSV answers a `frame`, JSON an
 read, so the query is empty and the whole file is read on every run, within the row and size
 limits.
 
-You shape the data with **steps** in the **Steps and actions** panel on the right instead:
+You shape the data with **steps** instead (**Add step** above the result):
 
 - **Group** counts or sums per value, such as orders per status.
 - **Calculated field** adds a column from an expression, such as `total * 1.19`.
