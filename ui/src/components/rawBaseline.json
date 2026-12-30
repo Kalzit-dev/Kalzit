@@ -174,9 +174,6 @@
     "input": 2,
     "role=listbox": 1
   },
-  "features/analyses/AnalysisViewPage.tsx": {
-    "button": 1
-  },
   "features/analyses/OpenDialog.tsx": {
     "role=listbox": 1
   },
