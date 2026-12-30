@@ -4,6 +4,7 @@ import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
 import { FieldHint, FieldLabel, Input, Field as KitField } from "../../../components/Field";
 import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
@@ -597,42 +598,35 @@ function ProviderForm({
               <span>{t(trustMfa ? "sso.form.trustMfaOn" : "sso.form.trustMfaOff")}</span>
             </span>
           </div>
-          <div className="sso-advanced">
-            <button
-              type="button"
-              className="sso-advanced__toggle"
-              aria-expanded={advanced}
-              aria-controls={`${ids}-advanced`}
-              onClick={() => setAdvanced(!advanced)}
-            >
-              <Icon name={advanced ? "chevronDown" : "chevron"} />
-              {t("sso.form.advanced")}
-            </button>
-            <div id={`${ids}-advanced`} className="sso-advanced__body" hidden={!advanced}>
-              <div className="sso-form__pair">
-                {textInput("emailClaim", emailClaim, setEmailClaim, {
-                  label: t("sso.form.emailClaim"),
-                  mono: true,
-                })}
-                {textInput("nameClaim", nameClaim, setNameClaim, {
-                  label: t("sso.form.nameClaim"),
-                  mono: true,
-                })}
-              </div>
-              <Checkbox
-                label={t("sso.form.pkce")}
-                description={t("sso.form.pkceHint")}
-                checked={pkce}
-                onChange={(event) => setPkce(event.currentTarget.checked)}
-              />
-              <Checkbox
-                label={t("sso.form.trustEmail")}
-                description={t("sso.form.trustEmailHint")}
-                checked={trustEmail}
-                onChange={(event) => setTrustEmail(event.currentTarget.checked)}
-              />
+          <Disclosure
+            variant="line"
+            summary={t("sso.form.advanced")}
+            open={advanced}
+            onToggle={setAdvanced}
+          >
+            <div className="sso-form__pair">
+              {textInput("emailClaim", emailClaim, setEmailClaim, {
+                label: t("sso.form.emailClaim"),
+                mono: true,
+              })}
+              {textInput("nameClaim", nameClaim, setNameClaim, {
+                label: t("sso.form.nameClaim"),
+                mono: true,
+              })}
             </div>
-          </div>
+            <Checkbox
+              label={t("sso.form.pkce")}
+              description={t("sso.form.pkceHint")}
+              checked={pkce}
+              onChange={(event) => setPkce(event.currentTarget.checked)}
+            />
+            <Checkbox
+              label={t("sso.form.trustEmail")}
+              description={t("sso.form.trustEmailHint")}
+              checked={trustEmail}
+              onChange={(event) => setTrustEmail(event.currentTarget.checked)}
+            />
+          </Disclosure>
           <div role="status" aria-atomic="true" className="sso-results">
             {checkCurrent && checked !== null ? (
               <p className="sso-note-ok">

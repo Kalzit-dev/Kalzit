@@ -1,5 +1,6 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { translate } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
 import { stubPhone } from "../../test/matchMedia";
 import { openAdmin } from "../admin/test/openAdmin";
@@ -295,7 +296,63 @@ describe("the frame", () => {
     const last = await openAdmin("/admin", { isServerAdmin: true });
     await waitFor(() => expect(last.location().pathname).toBe("/admin/server/cors"));
   });
+
+  it.each([
+    { from: "/account/shortcuts", start: "/account", other: "/admin", ends: /^\/admin\/./ },
+    {
+      from: "/admin/server/cors",
+      start: "/admin",
+      other: "/account",
+      ends: /^\/account\/profile$/,
+    },
+  ])("follows to $other while the section $start opens still loads", async (way) => {
+    const { app, location } = await openAdmin(way.from, { isServerAdmin: true });
+    await screen.findByRole("heading", { level: 1 });
+    // The start page is on its way to a section when the other place is asked for.
+    const stop = app.router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+      if (toLocation.pathname.startsWith(`${way.start}/`)) {
+        stop();
+        queueMicrotask(() => void app.router.navigate({ to: way.other as "/" }));
+      }
+    });
+    act(() => void app.router.navigate({ to: way.start as "/" }));
+    await waitFor(() => expect(location().pathname).toMatch(way.ends));
+    await nextFrames(5);
+    expect(location().pathname).toMatch(way.ends);
+  });
+
+  it("gives no title the focus later when a section was not opened after all", async () => {
+    const { app, user, location } = await openAdmin("/admin/server/network", {
+      isServerAdmin: true,
+    });
+    const form = await screen.findByRole("form", { name: "Automatic certificates (ACME)" });
+    await user.type(within(form).getByRole("textbox", { name: "Names" }), "x");
+    const nav = screen.getByRole("navigation", { name: "Administration sections" });
+    await user.click(within(nav).getByRole("link", { name: "CORS" }));
+    const ask = await screen.findByRole("dialog", {
+      name: translate("en", "dashboards.leave.title"),
+    });
+    await user.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(location().pathname).toBe("/admin/server/network");
+    await user.clear(within(form).getByRole("textbox", { name: "Names" }));
+
+    // Another section by another way: the title asked for before does not take the focus there.
+    act(() => (document.activeElement as HTMLElement).blur());
+    await act(() => app.router.navigate({ to: "/admin/server/map" as "/" }));
+    await screen.findByRole("heading", { level: 1, name: "Map" });
+    await nextFrames(5);
+    expect(document.activeElement).toBe(document.body);
+  });
 });
+
+/** Lets the page draw `count` more times. */
+async function nextFrames(count: number) {
+  await act(async () => {
+    for (let frame = 0; frame < count; frame += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  });
+}
 
 describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", () => {
   it("starts with the list as a page and opens a section alone, with a way back", async () => {
@@ -339,8 +396,75 @@ describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", 
     expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeTruthy();
     expect(location().pathname).toBe("/account");
     const nav = screen.getByRole("navigation", { name: "Account sections" });
-    await user.click(within(nav).getByRole("link", { name: "Profile and language" }));
+    await user.click(within(nav).getByRole("link", { name: "Keyboard shortcuts" }));
     expect(await screen.findByRole("link", { name: "Back to Account" })).toBeTruthy();
+    expect(location().pathname).toBe("/account/shortcuts");
+  });
+
+  it("stays on the section that was opened, whichever was open before", async () => {
+    stubPhone();
+    const { user, location } = await openAdmin("/admin/server", { isServerAdmin: true });
+    for (const name of ["Network and HTTPS", "CORS"]) {
+      await user.click(await screen.findByRole("link", { name }));
+      const title = await screen.findByRole("heading", { level: 1, name });
+      await waitFor(() => expect(document.activeElement).toBe(title));
+      await user.click(screen.getByRole("link", { name: "Back to Server" }));
+      await waitFor(() => expect(location().pathname).toBe("/admin/server"));
+    }
+  });
+
+  it("goes back in the history to the list, by its line and by the browser's Back", async () => {
+    stubPhone();
+    const { app, user, location } = await openAdmin("/admin/server", { isServerAdmin: true });
+    const place = () => app.router.history.location.state.__TSR_index;
+    const list = place();
+    const name = "Network and HTTPS";
+    for (const back of [
+      () => user.click(screen.getByRole("link", { name: "Back to Server" })),
+      () => act(() => app.router.history.back()),
+    ]) {
+      await user.click(await screen.findByRole("link", { name }));
+      await screen.findByRole("heading", { level: 1, name });
+      expect(place()).toBe(list + 1);
+      await back();
+      const entry = await screen.findByRole("link", { name });
+      expect(location().pathname).toBe("/admin/server");
+      expect(place()).toBe(list);
+      await waitFor(() => expect(document.activeElement).toBe(entry));
+    }
+
+    // A tab of the section is no step of its own: the line still goes back to the list.
+    await user.click(screen.getByRole("link", { name: "Sign-in" }));
+    await user.click(await screen.findByRole("tab", { name: /^Group mapping/ }));
+    await waitFor(() => expect(location().hash).toBe("mappings"));
+    await user.click(screen.getByRole("link", { name: "Back to Server" }));
+    await screen.findByRole("link", { name });
+    expect(place()).toBe(list);
+    cleanup();
+
+    // Opened by its address there is no list before it: the line leads to one.
+    const direct = await openAdmin("/admin/server/network", { isServerAdmin: true });
+    await direct.user.click(await screen.findByRole("link", { name: "Back to Server" }));
+    const entry = await screen.findByRole("link", { name });
+    await waitFor(() => expect(document.activeElement).toBe(entry));
+  });
+
+  it("gives a section found by its name the focus, also one of the account", async () => {
+    stubPhone();
+    const { user, location } = await openAdmin("/admin/server", { isServerAdmin: true });
+    for (const [name, path] of [
+      ["Network and HTTPS", "/admin/server/network"],
+      ["Keyboard shortcuts", "/account/shortcuts"],
+    ] as const) {
+      await user.type(await screen.findByRole("combobox", { name: "Search settings" }), name);
+      await user.click(await screen.findByRole("option", { name }));
+      const title = await screen.findByRole("heading", { level: 1, name });
+      expect(location().pathname).toBe(path);
+      await waitFor(() => expect(document.activeElement).toBe(title));
+      if (path === "/admin/server/network") {
+        await user.click(screen.getByRole("link", { name: "Back to Server" }));
+      }
+    }
   });
 
   it("keeps a page's actions in a bar, and a page below a section its own way back", async () => {

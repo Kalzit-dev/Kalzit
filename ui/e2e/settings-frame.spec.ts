@@ -372,6 +372,12 @@ test("on a phone the list is a page, and a section leads back to it", { tag: "@s
   // Back at the entry one came from, not at the top of the list.
   await expect(entry).toBeFocused();
   await expect(entry).toBeInViewport({ ratio: 1 });
+  // The browser's Back leads to the same place.
+  await entry.click();
+  await expect(back).toBeVisible();
+  await page.goBack();
+  await expect(entry).toBeFocused();
+  await expect(entry).toBeInViewport({ ratio: 1 });
 
   // A page's actions stay at the lower edge of the window, whole and in reach.
   await page.goto("/admin/org/teams");
