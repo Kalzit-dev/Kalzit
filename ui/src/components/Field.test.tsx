@@ -10,6 +10,7 @@ import {
   FieldError,
   FieldGroup,
   FieldHint,
+  FieldLabel,
   Input,
   NativeSelect,
   Textarea,
@@ -256,5 +257,26 @@ describe("FieldHint and FieldError", () => {
       expect(set, element.tagName).toContain("min-width: 0");
       expect(set, element.tagName).toContain("overflow-wrap: anywhere");
     }
+  });
+});
+
+describe("FieldLabel", () => {
+  it("names a fieldset as its legend, and a group as a span it points at", () => {
+    render(
+      <>
+        <fieldset>
+          <FieldLabel>Notify by</FieldLabel>
+        </fieldset>
+        <fieldset aria-labelledby="sort">
+          <FieldLabel as="span" id="sort">
+            Sort by
+          </FieldLabel>
+        </fieldset>
+      </>,
+    );
+    expect(screen.getByRole("group", { name: "Notify by" }).firstElementChild?.tagName).toBe(
+      "LEGEND",
+    );
+    expect(screen.getByRole("group", { name: "Sort by" }).firstElementChild?.tagName).toBe("SPAN");
   });
 });

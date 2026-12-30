@@ -5,6 +5,7 @@ import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Button } from "../../../components/Button";
 import { EmptyState } from "../../../components/EmptyState";
 import { Icon } from "../../../components/Icon";
+import { Notice } from "../../../components/Notice";
 import { Skeleton } from "../../../components/Skeleton";
 import { useI18n } from "../../../i18n/i18n";
 import { isMissing, loadFailure } from "../../../lib/loadFailure";
@@ -242,24 +243,21 @@ function AppHost({
         <span id={aboutId} hidden />
       )}
       {state === "silent" ? (
-        <div className="notice app-host__notice" role="alert">
-          <Icon name="alert" />
-          <div>
-            <p>
-              <strong>{t("apps.silent")}</strong> {t("apps.silentText")}
-            </p>
-            <Button
-              size="small"
-              className="notice__action"
-              onClick={() => {
-                setState("loading");
-                setAttempt((count) => count + 1);
-              }}
-            >
-              {t("common.retry")}
-            </Button>
-          </div>
-        </div>
+        <Notice icon="alert" className="app-host__notice" role="alert">
+          <p>
+            <strong>{t("apps.silent")}</strong> {t("apps.silentText")}
+          </p>
+          <Button
+            size="small"
+            className="notice__action"
+            onClick={() => {
+              setState("loading");
+              setAttempt((count) => count + 1);
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        </Notice>
       ) : null}
       <iframe
         key={attempt}
