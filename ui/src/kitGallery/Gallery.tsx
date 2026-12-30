@@ -58,6 +58,7 @@ import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
 import { Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { TextInputs } from "./GalleryTextInputs";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -933,6 +934,7 @@ export function Gallery() {
       <Files />
       <Pickers />
       <Forms />
+      <TextInputs />
     </main>
   );
 }

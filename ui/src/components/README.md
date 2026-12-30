@@ -43,6 +43,8 @@ page says when to use which.
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | An action in words                     | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs) | a styled `<button>` or `<a>`            |
 | A link that looks like a button        | `LinkButton`                                                                                                                                             | `buttonClass()` on an `<a>` in a screen |
+| A side path beside the main action     | `Button` or `LinkButton` with `variant="link-muted"` ("Use a recovery code", "Forgot password?")                                                         | a small gray link in a local class      |
+| "Skip to content"                      | `SkipLink` (first in a layout, `target` is its `main`)                                                                                                   | a hash link or a clipped button         |
 | An action as an icon                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                        | an icon in a raw button                 |
 | A few actions behind one button        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                           | an own `role="menu"` list               |
 | Actions on a right click or long press | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                | an own `onContextMenu`                  |
@@ -53,6 +55,9 @@ page says when to use which.
 | Need                                                                                | Use                                                                                            | Not                                                  |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | A labelled field with help and error                                                | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
+| A link at the end of a field's label ("Forgot password?")                           | `labelEnd` of the `Field`                                                                      | a label row in a local class                         |
+| An input with one small action inside it (show the password, clear)                 | `InputWithButton` (`pressed` for on and off)                                                   | a button placed over an `Input` by hand              |
+| An input that is part of another control in a field (the search of a list)          | `Input` with `standalone` and its own `aria-label`                                             | a raw `<input>` to keep out of the field's id        |
 | A field of several controls (label rows, a list of choices)                         | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap                              | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
 | The name of a group with a layout of its own (rows of a list, wrapping check boxes) | `FieldLabel` (a `legend`, or a `span` for `aria-labelledby`)                                   | `<legend className="field__label">`                  |
@@ -140,6 +145,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
   later page.
 - **RadioGroup**: one tab stop; the arrow keys move and choose, also past other controls between
   the radios.
+- **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
+  same, `aria-pressed` says whether it is on.
+- **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
+  its `target`.
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the

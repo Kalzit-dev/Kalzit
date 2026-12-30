@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { PHONE_QUERY } from "../styles/breakpoints";
 import { optionLabels, pickOption } from "../test/select";
+import { Field } from "./Field";
 import { isInsideSelectPopup, Select } from "./Select";
 
 const FRUITS = ["Apple", "Banana", "Blueberry", "Cherry", "Date"];
@@ -117,6 +118,25 @@ describe("Select", () => {
     expect(screen.getByRole("option", { name: "Cherry" }).getAttribute("aria-disabled")).toBe(
       "true",
     );
+  });
+
+  it("keeps the search out of the field around the select", async () => {
+    const user = userEvent.setup();
+    render(
+      <Field label="Fruit" hint="Pick one" error="Missing">
+        <Select value="" onChange={() => undefined} searchable>
+          <option value="">None</option>
+          <option value="apple">Apple</option>
+        </Select>
+      </Field>,
+    );
+    const control = screen.getByRole("combobox", { name: "Fruit" });
+    await user.click(control);
+    const search = screen.getByRole("combobox", { name: "Search options" });
+    // One id each: the label names the select, never the search in its list.
+    expect(search.id).not.toBe(control.id);
+    expect(document.querySelectorAll(`[id="${control.id}"]`)).toHaveLength(1);
+    expect(search.hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("offers a search field for long lists", async () => {

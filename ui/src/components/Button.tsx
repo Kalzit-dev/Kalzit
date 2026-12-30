@@ -9,6 +9,8 @@ import { Icon, type IconName } from "./Icon";
  * - `danger`: deletes or discards, the danger tint as a fill.
  * - `ghost-danger`: a quiet delete or revoke in a row, its word in the danger tone.
  * - `link`: reads as a link inside running text or a notice ("Warum?", "Rückgängig").
+ * - `link-muted`: a side path under or beside the main action ("Use a recovery code"): small muted
+ *   text, underlined only under the pointer.
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
  */
@@ -19,6 +21,7 @@ export type ButtonVariant =
   | "danger"
   | "ghost-danger"
   | "link"
+  | "link-muted"
   | "bar";
 
 export type ButtonSize = "medium" | "small";
@@ -46,8 +49,8 @@ export function buttonClass({
   className,
 }: ButtonLook = {}): string {
   const classes =
-    variant === "link"
-      ? ["link-button"]
+    variant === "link" || variant === "link-muted"
+      ? ["link-button", variant === "link-muted" ? "link-button--muted" : null]
       : [
           "button",
           variant === "ghost-danger" ? "button--ghost button--ghost-danger" : `button--${variant}`,

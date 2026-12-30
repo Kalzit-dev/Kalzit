@@ -13,6 +13,7 @@ describe("buttonClass", () => {
     );
     expect(buttonClass({ joinedEnd: true })).toBe("button button--secondary button--joined-end");
     expect(buttonClass({ variant: "link" })).toBe("link-button");
+    expect(buttonClass({ variant: "link-muted" })).toBe("link-button link-button--muted");
     expect(buttonClass({ variant: "ghost", className: "page__action" })).toBe(
       "button button--ghost page__action",
     );

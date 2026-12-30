@@ -9,12 +9,6 @@
   "analysis/StepsEditor.tsx": {
     "button": 1
   },
-  "auth/AccessLayout.tsx": {
-    "button": 1
-  },
-  "auth/PasswordField.tsx": {
-    "button": 1
-  },
   "auth/RegisterPage.tsx": {
     "button": 5
   },
@@ -267,11 +261,8 @@
   "features/reports/shared.tsx": {
     "button": 1
   },
-  "features/security/FactorForm.tsx": {
-    "button": 2
-  },
   "features/security/SecondFactorStep.tsx": {
-    "button": 2
+    "button": 1
   },
   "features/settings/AppearanceSection.tsx": {
     "input": 1
@@ -417,9 +408,6 @@
   },
   "preferences/ThemeChoice.tsx": {
     "input": 1
-  },
-  "shell/AppShell.tsx": {
-    "button": 1
   },
   "shell/CommandPalette.tsx": {
     "input": 1,

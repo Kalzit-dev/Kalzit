@@ -15,6 +15,7 @@ import { useBrand } from "../appearance/brand";
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { LazyPiece, pieceSource } from "../components/LazyPiece";
+import { SkipLink } from "../components/SkipLink";
 import { Toaster } from "../components/Toaster";
 import { NAV_SECTIONS } from "../features/nav";
 import { HANDBOOK_START, handbookLocation, useHandbookEnabled } from "../help/handbook";
@@ -349,11 +350,6 @@ export function AppShell() {
     return () => document.removeEventListener("keydown", listener);
   }, []);
 
-  // A button rather than a "#main" link: a hash link would add an entry to the router's history.
-  function skipToContent() {
-    mainRef.current?.focus();
-  }
-
   // Set from a ref callback, so breadcrumbs move into the header before the first paint.
   const [crumbSlot, setCrumbSlot] = useState<HTMLElement | null>(null);
   const account = <UserMenu me={me} rail={rail} onLeaving={setLeaving} narrow={!wide} />;
@@ -366,9 +362,7 @@ export function AppShell() {
       data-peek={peek.state === "closed" ? undefined : peek.state}
       data-drawer={wide ? undefined : drawer.open ? "open" : "closed"}
     >
-      <button type="button" className="skip-link" onClick={skipToContent}>
-        {t("common.skipToContent")}
-      </button>
+      <SkipLink target={mainRef}>{t("common.skipToContent")}</SkipLink>
       {/* In focus mode, resting the pointer on the window's edge brings the sidebar in;
           before the sidebar, so the sidebar covers it once it is in. */}
       {hidden ? (

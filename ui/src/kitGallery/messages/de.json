@@ -258,5 +258,18 @@
   "kitGallery.language": "Sprache",
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
-  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen."
+  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
+  "kitGallery.textInputs": "Eingaben mit Knopf, Nebenwege",
+  "kitGallery.password": "Passwort",
+  "kitGallery.showPassword": "Passwort anzeigen",
+  "kitGallery.passwordShown": "Passwort, sichtbar",
+  "kitGallery.newPassword": "Neues Passwort",
+  "kitGallery.passwordTooShort": "Nimm mindestens 12 Zeichen.",
+  "kitGallery.passwordLocked": "Passwort, gesperrt",
+  "kitGallery.useARecoveryCode": "Wiederherstellungscode verwenden",
+  "kitGallery.forgotPassword": "Passwort vergessen?",
+  "kitGallery.currentPassword": "Aktuelles Passwort",
+  "kitGallery.resetIt": "Zurücksetzen",
+  "kitGallery.skipToTheTarget": "Zum Ziel springen",
+  "kitGallery.theTarget": "Das Ziel des Sprunglinks."
 }

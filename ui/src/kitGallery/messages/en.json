@@ -258,5 +258,18 @@
   "kitGallery.language": "Language",
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
-  "kitGallery.typesHint": "A node with any of the types is found."
+  "kitGallery.typesHint": "A node with any of the types is found.",
+  "kitGallery.textInputs": "Inputs with a button, side paths",
+  "kitGallery.password": "Password",
+  "kitGallery.showPassword": "Show password",
+  "kitGallery.passwordShown": "Password, shown",
+  "kitGallery.newPassword": "New password",
+  "kitGallery.passwordTooShort": "Use at least 12 characters.",
+  "kitGallery.passwordLocked": "Password, locked",
+  "kitGallery.useARecoveryCode": "Use a recovery code",
+  "kitGallery.forgotPassword": "Forgot password?",
+  "kitGallery.currentPassword": "Current password",
+  "kitGallery.resetIt": "Reset it",
+  "kitGallery.skipToTheTarget": "Skip to the target",
+  "kitGallery.theTarget": "The target of the skip link."
 }

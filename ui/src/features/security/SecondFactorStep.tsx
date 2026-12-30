@@ -59,9 +59,9 @@ function SigningInAs({ email, onSignOut }: { email: string; onSignOut: () => voi
           {email}
         </strong>
         <span aria-hidden="true">·</span>
-        <button type="button" className="access__quiet-link" onClick={onSignOut}>
+        <Button variant="link-muted" onClick={onSignOut}>
           {t("security.signIn.otherAccount")}
-        </button>
+        </Button>
       </p>
     </AccessAbove>
   );
