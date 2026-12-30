@@ -177,6 +177,7 @@ export function OrgsPage() {
       >
         <ListSearch
           label={t("admin.orgs.search")}
+          placeholder={t("admin.orgs.searchShort")}
           value={search}
           onChange={setSearch}
           autoComplete="off"
