@@ -145,6 +145,13 @@
     border-radius: var(--radius-md);
   }
 
+  /* A trail with less room than its names need. */
+  .kit-gallery__trail {
+    width: 20rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   /* Two panes and the splitter between them. */
   .kit-gallery__split {
     flex-direction: row;
