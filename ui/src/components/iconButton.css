@@ -6,6 +6,28 @@
     min-width: var(--control-height);
   }
 
+  /* Small in the row under a message; on touch still the touch target (--size-tap, D6). */
+  .icon-button--small {
+    min-width: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
+  }
+
+  .icon-button--large {
+    min-width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
+  }
+
+  /* A circle: as wide as high, so the icon alone decides nothing. */
+  .icon-button--round {
+    padding: 0;
+    border-radius: var(--radius-pill);
+  }
+
+  /* The main action while there is nothing to do yet: a quiet fill, not a paler accent. */
+  .icon-button.button--primary:is(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-hover);
+    color: var(--text-muted);
+  }
+
   .icon-button__text {
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
@@ -14,6 +36,13 @@
   .icon-button[aria-expanded="true"],
   .icon-button[aria-pressed="true"] {
     background: var(--bg-active);
+  }
+
+  @media (forced-colors: active) {
+    .icon-button[aria-pressed="true"] {
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 
   /* Under the pointer an open or pressed button shows the button's own hover (button.css). */
@@ -70,6 +99,11 @@
     color: var(--text-muted);
   }
 
+  /* On is said by the fill and by the drawing's weight, never by a color of its own. */
+  .icon-button[aria-pressed="true"] > .icon {
+    stroke-width: var(--icon-stroke-small);
+  }
+
   /* The items of a toolbar menu are the kit's menu items (menu.css). */
 
   /*
@@ -98,6 +132,13 @@
     font-weight: var(--font-weight-regular);
     line-height: var(--line-height-tight);
     white-space: nowrap;
+  }
+
+  /* What a key does, or why a blocked control does nothing: a sentence, so it may wrap. */
+  .tip__detail {
+    max-width: var(--size-tooltip-max);
+    color: var(--text-muted);
+    white-space: normal;
   }
 
   .tip__keys {

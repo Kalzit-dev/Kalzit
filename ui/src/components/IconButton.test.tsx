@@ -230,3 +230,93 @@ describe("an icon button's tooltip", () => {
     expect(tip()?.textContent).toBe("More");
   });
 });
+
+describe("an icon button's variants", () => {
+  it("is quiet by default; framed is the older word for secondary", () => {
+    render(
+      <>
+        <IconButton icon="copy" label="Quiet" />
+        <IconButton icon="copy" label="Framed" framed />
+        <IconButton icon="copy" label="Secondary" variant="secondary" />
+        <IconButton icon="send" label="Send" variant="primary" shape="round" size="large" />
+        <IconButton icon="copy" label="Small" size="small" className="placed" />
+      </>,
+    );
+    const classes = (name: string) => screen.getByRole("button", { name }).className;
+    expect(classes("Quiet")).toBe("button button--ghost icon-button");
+    expect(classes("Framed")).toBe("button button--secondary icon-button");
+    expect(classes("Secondary")).toBe(classes("Framed"));
+    expect(classes("Send")).toBe(
+      "button button--primary icon-button icon-button--round icon-button--large",
+    );
+    expect(classes("Small")).toBe(
+      "button button--ghost button--small icon-button icon-button--small placed",
+    );
+  });
+
+  it("says whether it is pressed, only when it can be", () => {
+    const { rerender } = render(<IconButton icon="thumbUp" label="Helpful" pressed={false} />);
+    const button = () => screen.getByRole("button", { name: "Helpful" });
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    rerender(<IconButton icon="thumbUp" label="Helpful" pressed />);
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    rerender(<IconButton icon="thumbUp" label="Helpful" />);
+    expect(button().hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  it("stays in the tab order while blocked, says why, and does nothing", async () => {
+    layOut(new DOMRect(500, 20, 32, 32));
+    const user = userEvent.setup();
+    const sent = vi.fn();
+    const submitted = vi.fn((event: Event) => event.preventDefault());
+    const form = (reason: string | undefined) => (
+      <form onSubmit={(event) => submitted(event.nativeEvent)}>
+        <p id="note">Note</p>
+        <IconButton
+          icon="send"
+          label="Send"
+          type="submit"
+          aria-describedby="note"
+          disabledReason={reason}
+          onClick={sent}
+        />
+      </form>
+    );
+    const { rerender } = render(form("Write a question first."));
+    const button = screen.getByRole("button", { name: "Send" });
+    await user.tab();
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    const described = (button.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["Note", "Write a question first."]);
+    expect(tip()?.textContent).toBe("SendWrite a question first.");
+    await user.click(button);
+    await user.keyboard("{Enter}");
+    expect(sent).not.toHaveBeenCalled();
+    expect(submitted).not.toHaveBeenCalled();
+    rerender(form(undefined));
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.getAttribute("aria-describedby")).toBe("note");
+    await user.click(button);
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds a sentence to the tooltip and the description, which a reason replaces", async () => {
+    layOut(new DOMRect(500, 20, 32, 32));
+    const user = userEvent.setup();
+    const detail = "Shift and Enter start a new line.";
+    const { rerender } = render(<IconButton icon="send" label="Send" detail={detail} />);
+    const button = screen.getByRole("button", { name: "Send" });
+    const description = () =>
+      document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent;
+    await user.tab();
+    expect(tip()?.textContent).toBe(`Send${detail}`);
+    expect(description()).toBe(detail);
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    rerender(<IconButton icon="send" label="Send" detail={detail} disabledReason="Too long." />);
+    expect(description()).toBe("Too long.");
+  });
+});

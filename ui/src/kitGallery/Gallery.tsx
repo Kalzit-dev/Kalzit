@@ -55,6 +55,7 @@ import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { Forms } from "./GalleryForms";
+import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
 import { Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
@@ -919,6 +920,7 @@ export function Gallery() {
     <main className="kit-gallery">
       <h1 className="kit-gallery__heading">{g("kitGallery.kitGallery")}</h1>
       <Buttons />
+      <IconButtons />
       <Fields />
       <Choices />
       <Menus />
