@@ -12,9 +12,10 @@
 AI for graphs (#616) and the VictoriaLogs and VictoriaTraces sources move to 0.10.
 
 Checked against `origin/main` at `ebe316015` by reading code; nothing was run. "Checked: no" means
-the row is taken from its source and could not be settled by reading. Left out: what 0.8.9 still
-fixes (#752 to #757 and FR-50, 51, 53, 55, 69, 70, 75, 87 to 92, 95). Look at this list again once
-those are merged. Severity: high, medium, low. Effort: S up to half a day, M one or two days, L more.
+the row is taken from its source and could not be settled by reading. Left out: what 0.8.9
+fixes (#752 to #757 and FR-50, 51, 53, 55, 69, 70, 75, 87 to 92, 95; all merged since). Rows whose
+release says 0.8.9 were settled there after this list was made. Severity: high, medium, low.
+Effort: S up to half a day, M one or two days, L more.
 Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wait for it.
 
 ## Summary
@@ -25,15 +26,19 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 | UI kit | 15 | 0 | 15 | 0 | - | - | - |
 | Performance | 14 | 14 | 0 | 0 | 4 | 5 | 5 |
 | Reliability | 6 | 6 | 0 | 0 | 0 | 3 | 3 |
-| UI | 78 | 71 | 7 | 0 | 5 | 25 | 48 |
+| UI | 85 | 78 | 7 | 0 | 5 | 25 | 55 |
 | Server and data sources | 10 | 9 | 0 | 0 | 0 | 3 | 7 |
 | Tests and CI | 76 | 75 | 1 | 0 | 8 | 38 | 30 |
 | Dependencies | 11 | 11 | 0 | 0 | 0 | 2 | 9 |
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
-| Total | 214 | 186 | 23 | 4 | 17 | 76 | 102 |
+| Total | 221 | 193 | 23 | 4 | 17 | 76 | 109 |
 
-One row is an owner question (TG-6) and has no release. One row may stand for several ids or many
-places (the known lists). No open exploitable security hole was found in these sources; this was no
+The counts are from the day of the list. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
+TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
+FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither. With the release of 0.9.0, the 114
+rows it did not get to moved to 0.9.1 and say so in their row; the reviews of its last pull requests
+added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 919-6. Two rows are owner questions (TG-6,
+#680) and have no release. One row may stand for several ids or many places (the known lists). No open exploitable security hole was found in these sources; this was no
 security review.
 
 Suggested order per release: at the end of this file.
@@ -51,6 +56,10 @@ Suggested order per release: at the end of this file.
 
 Many more tests for all data sources and testing to industry standards; the details are in
 `docs/quality/tests/datasources-09.md` (written separately, merged on its own). Release 0.9.0.
+
+Not proven, and without a release: BigQuery, Snowflake and Databricks were never tested against the
+real service, large whole numbers in their JSON columns included, as there are no accounts for them
+yet. Whole numbers beyond 64 bits inside a JSON cell still lose digits, for every source.
 
 ## UI kit
 
@@ -90,210 +99,245 @@ segmented controls, badges, one tooltip) are covered by the area rows.
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| PERF-T1 | performance/sources-and-timeouts | Waiting for a slot and running the query share one timeout; the error does not say which | high | M | yes | 0.9.0 |
-| PERF-U1 | same | One queue of six panel requests for the whole UI: slow panels hold up fast ones | high | S | yes | 0.9.0 |
-| PERF-U2 | same | Auto refresh restarts a query that is still running, so a slow panel may never finish | high | S | no | 0.9.0 |
-| PERF-C1 | same | HTTP sources start without the query cache; equal queries in flight are not joined | high | M | partly | 0.9.0 |
-| PERF-J1 | same | Jira time series still read every issue (step 4) | medium | M | yes | 0.9.0 |
-| PERF-U3 | same | Every variable change reruns every panel | medium | M | no | 0.9.0 |
-| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 |
-| PERF-Z1 | same | Zabbix asks once per item; long ranges read raw history | medium | M | yes | 0.9.0 |
-| PERF-H2 | same | Prometheus and Loki are not told the query deadline | low | S | yes | 0.9.0 |
-| PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 |
-| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | 0.9.0 |
-| PERF-U4 | same | Large answers are sent uncompressed and parsed on the UI main thread | low | M | partly | 0.9.0 |
-| FR-93 | ui/final-run-089 | Graph algorithms block the main thread for up to 3 s | medium | L | yes | 0.9.0 |
-| SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.0 |
+| PERF-T1 | performance/sources-and-timeouts | Waiting for a slot and running the query share one timeout; the error does not say which | high | M | yes | 0.9.0 (#823); one deadline for Jira and Zabbix, and in the error how far they had come: 0.9.1 |
+| PERF-U1 | same | One queue of six panel requests for the whole UI: slow panels hold up fast ones | high | S | yes | 0.9.0 (#823) |
+| PERF-U2 | same | Auto refresh restarts a query that is still running, so a slow panel may never finish | high | S | no | 0.9.0 (#823) |
+| PERF-C1 | same | HTTP sources start without the query cache; equal queries in flight are not joined | high | M | partly | 0.9.0 (#823, #866) |
+| PERF-J1 | same | Jira time series still read every issue (step 4) | medium | M | yes | 0.9.0 (#838) |
+| PERF-U3 | same | Every variable change reruns every panel | medium | M | no | 0.9.0 (#823) |
+| PERF-H1 | same | Outbound HTTP without gzip and HTTP/2 | medium | S | yes | 0.9.0 (#857: gzip; HTTP/2 only after a measurement) |
+| PERF-Z1 | same | Zabbix asks once per item; long ranges read raw history | medium | M | yes | 0.9.0 (#838) |
+| PERF-H2 | same | Prometheus is not told the query deadline (Loki has no parameter for it) | low | S | yes | 0.9.0 (#889) |
+| PERF-C2 | same | Source connections and their caches are rebuilt every 10 minutes | low | S | yes | 0.9.0 (#896) |
+| PERF-H3 | same | With a network profile every request does its own DNS lookup | low | S | no | after 0.9: a few ms per request, but it changes the check of allowed targets |
+| PERF-U4 | same | Large answers are sent uncompressed: the UI's own files are packed in 0.9.0, answers of the API later (performance/compressing-answers.md). Parsing them in a worker: measured, not built; copying the result back holds the page as long as parsing or longer in Chromium (20 MB of documents: 122 ms instead of 65 ms) | low | S | yes | 0.9.0 (#876), answers of the API later |
+| PERF-U5 | profile of a large time series | A large result was drawn as SVG and then again while the chart's code loaded; Trend worked its lines out on every pointer move: fixed (#875). Open: a stacked chart with filled areas of 100,000 rows holds the page for about 1.4 s when it is drawn without a graphics card, outside the scripts. That part moves to a later version and is measured with a graphics card first | medium | S | yes | 0.9.0 (#875), the open part later |
+| FR-93 | ui/final-run-089 | Graphs hold the page for up to 3 s after an answer: no algorithm runs in the browser, the time goes into drawing (found in #753); profiled in performance/graph-drawing-090.md, fixed in part (GD-1 to GD-4); GD-5, very large graphs without a graphics card, moved to a later release (decided 2026-12-28) | medium | L | yes | 0.9.0 (#839), GD-5 later |
+| 811-5 | review of #811 | A panel whose refresh was left out loses its data when it is opened alone (View) and on the way back: the card starts with the latest run; the run a panel shows has to live above the card | low | M | yes | 0.9.x |
+| SEN-11 | ui/sentinels | Long frames on first load and in Explore | low | M | no | 0.9.1 (not done for 0.9.0) |
 
 ## Reliability
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | 0.9.0 |
-| SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 |
-| SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 |
-| SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.0 |
-| 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.0 |
-| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix, not seen again | low | S | no | 0.9.0 |
+| RO-1 | ui/resize-observer, test audit TR-8 | Sizes are still committed inside the ResizeObserver callback; the loop error keeps ending tests | medium | M | yes | toolbar and selects 0.9.0 (#918), rest 0.9.1 |
+| RO-3 | ui/resize-observer | `SegmentedControl` changes its layout inside its own size report; found by reading, no test failed on it | low | S | no | 0.9.1 |
+| 918-1 | review of #918 | A time range that was asked for but never shown stays remembered for the next press on "Back", "Forward" or "Zoom out" | low | S | yes | 0.9.1 |
+| SEN-8 | ui/sentinels | Focus falls to the page after some dialogs close | medium | M | yes | 0.9.0 (#824) |
+| SEN-9 | ui/sentinels | Focus is lost when a menu or the time picker closes on its own | low | M | no | 0.9.0 (#847) |
+| SEN-10 | ui/sentinels | Passkey options are requested twice on sign-in | low | S | no | 0.9.1 (not done for 0.9.0) |
+| 754-11 | review of #754 (FR-14) | Whether "No data" is the right rule state on a panel that draws a series was never checked | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| RP-12 | review follow-ups | Layout shift on the alert rule editor, closed without a fix; seen again on 2026-12-22, up to 0.169 on Linux and Windows; fixed in #805 | low | S | no | 0.9.0 (#805) |
 
 ## UI
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| UI-1 | ui/ui-testkit-interactions | Kiosk and TV mode: hidden sidebar and top bar stay in the Tab order | high | S | yes | 0.9.0 |
-| #680 | GitHub issue | In edit mode the panel menu button also selects the panel and opens "Selected" (today on purpose; needs a UX call) | medium | S | yes | 0.9.0 |
-| UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0 |
-| M-7 | ui/mobile-2026-12 | Phones: the dashboards side panel pushes the first dashboard below the fold | high | M | yes | 0.9.0 |
-| M-12 | same | Phones: the dashboard toolbar takes several rows; the approved "Filter" sheet is missing | high | L | yes | 0.9.0 |
-| KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | 97 cut focus rings over 18 elements | high | M | yes | 0.9.0 |
-| KL-tap | `e2e/phone-rules.known.json` | 30 phone targets under 44 px | medium | M | yes | 0.9.0 |
-| KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.0 |
-| KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px | low | S | yes | 0.9.0 |
-| KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.0 |
-| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads | medium | M | partly | 0.9.0 |
-| SEN-2 | same, UT-10 | Audit log filters and pager move on load | medium | S | partly | 0.9.0 |
-| SEN-3 | same, UI-6 | Usage cards jump in (largest shift) | medium | S | partly | 0.9.0 |
-| SEN-4 | same, UI-14 | Service account grid moves on load | low | S | partly | 0.9.0 |
-| SEN-5 | same, UT-6 | Explore jumps when the start help appears | medium | M | partly | 0.9.0 |
+| UI-1 | ui/ui-testkit-interactions | Kiosk and TV mode: hidden sidebar and top bar stay in the Tab order | high | S | yes | 0.9.0 (#847) |
+| #680 | GitHub issue | In edit mode the panel menu button also selects the panel and opens "Selected" (today on purpose; needs a UX call) | medium | S | yes | owner's decision (not done for 0.9.0) |
+| UW-D1 | ultrawide/dashboards | Wide time axes show times without dates when ticks are under a day apart | high | M | yes | 0.9.0, fixed (#916): the day stands under the first label and under the first of each new day |
+| UW-D1a | review of #916 | PDF reports: time axes over midnight show times without dates for ranges up to two days (`server/src/reports/pdf.rs`, `time_ticks`) | low | S | yes | 0.9.1 |
+| UW-D1b | review of #916 | Narrow heatmap (plot under about 220 px) with midnight close to the right edge: the dated label can touch the one before it | low | S | yes | 0.9.1 |
+| UW-D1c | review of #916 | Time axes over a year or more write day and month without the year | low | S | yes | 0.9.1 |
+| M-7 | ui/mobile-2026-12 | Phones: the dashboards side panel pushes the first dashboard below the fold | high | M | yes | 0.9.0 (#818) |
+| M-12 | same | Phones: the dashboard toolbar takes several rows; the approved "Filter" sheet is missing | high | L | yes | 0.9.0 (#818) |
+| KL-focus | `e2e/focus-rings.known.json` (UT-13, UT-14, UI-13, TG-1) | Cut focus rings: 97 when this list was made, 78 entries over 18 elements before the fix | high | M | yes | 0.9.0 (#825) |
+| UI-13 | ui/ui-testkit-interactions | Cut focus rings, what #825 left: the dialogs of the sign-in providers and widths other than 1280 and 1500 px were not checked | low | S | no | 0.9.1 |
+| KL-tap | `e2e/phone-rules.known.json` | 30 phone targets under 44 px | medium | M | yes | 0.9.1 (not done for 0.9.0) |
+| KL-tiny | same, M-20 | 22 phone targets under 24 px (breadcrumb, panel menu, alert badge, star) | medium | M | yes | 0.9.1 (not done for 0.9.0) |
+| KL-frames | `e2e/frames.known.json` | Data source table checkboxes stick out of the cell at 360 px; fixed in #914, the list is empty (#920) | low | S | fixed | 0.9.0 |
+| KL-wrap | `e2e/glitch-rules.known.json` | A trace query option wraps at 900 px | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| SEN-1 | ui/sentinels, UT-7 | Start page jumps while data loads; fixed in #805 | medium | M | partly | 0.9.0 (#805) |
+| SEN-2 | same, UT-10 | Audit log filters and pager move on load; fixed in #805 | medium | S | partly | 0.9.0 (#805) |
+| SEN-3 | same, UI-6 | Usage cards jump in (largest shift); fixed in #805 | medium | S | partly | 0.9.0 (#805) |
+| SEN-4 | same, UI-14 | Service account grid moves on load; fixed in #878 | low | S | fixed | 0.9.0 (#895) |
+| SEN-5 | same, UT-6 | Explore jumps when the start help appears; fixed in #805 and, for sources with a query form of their own (traces, Jira), #878 | medium | M | fixed | 0.9.0 (#805, #895) |
 | SEN-6 | same, UT-8 | Settings, account and profile cards appear late and push the page | medium | M | partly | 0.9.1 (kit) |
-| SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | 0.9.0 |
-| M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.0 |
-| M-8 | same | Phones: data source status cards and filters push the list down | medium | M | yes | 0.9.0 |
-| M-9 | same | Phones: alert rule chips and filters push the list down | medium | M | no | 0.9.0 |
-| M-13 | same | Phones: editing adds a Save row instead of a bottom bar; title cut | medium | M | partly | 0.9.0 |
+| SEN-7 | same, UT-9 | Members lead, organisation breadcrumb and handbook footer shift | low | S | partly | handbook 0.9.0 (#897), members lead and organisation breadcrumb 0.9.1 |
+| M-4 | ui/mobile-2026-12 | Phones: usage, alert history and organisation AI tables scroll sideways | medium | M | yes | 0.9.1 (not done for 0.9.0) |
+| M-8 | same | Phones: data source status cards and filters push the list down | medium | M | yes | 0.9.1 (not done for 0.9.0) |
+| M-9 | same | Phones: alert rule chips and filters push the list down | medium | M | no | 0.9.0 (#895) |
+| M-13 | same | Phones: editing adds a Save row instead of a bottom bar; title cut | medium | M | partly | 0.9.0 (#818) |
 | M-23 | same | Phones: panel editor lower pane wider than its box | medium | M | no | 0.9.1 (kit) |
-| M-25 | same | Phones: graph tools take three rows and the graph is not fitted | medium | M | no | 0.9.0 |
-| M-10 | same | Phones: settings pages stack switch, search and select above the heading | low | M | yes | 0.9.0 |
-| M-11 | same | Phones: the Ask context panel sits under the composer | low | M | no | 0.9.0 |
-| M-14 | same | Phones: a cut dashboard title is nowhere shown in full (its `h1` is hidden) | low | S | partly | 0.9.0 |
-| M-18 | same | Phones: the time picker is a tall popover, not a bottom sheet | low | M | yes | 0.9.0 |
-| UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 |
-| UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 |
-| UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 |
-| UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 |
-| UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 |
-| UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 |
-| UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 |
-| UI-12 | same | Phones: graph details cover the canvas | medium | M | no | 0.9.0 |
-| UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 |
-| UT-5 | same | Phones: minimap toggle and "important nodes" may overlap | medium | S | no | 0.9.0 |
-| UW-D3 | ultrawide/dashboards | Tables spread a few columns over the whole width | medium | M | yes | 0.9.0 |
-| UW-D4 | same | Panel editor options pane stays 330 px on any screen | low | S | yes | 0.9.0 |
-| UW-A3 | ultrawide/auth | Help page top bar spans the window over a centred column | low | S | yes | 0.9.0 |
-| UW-S2 | ultrawide/shell | Toasts sit far from the action on very wide screens | low | S | yes | 0.9.0 |
-| UW-S3 | same | No text-measure token; hints run past 80 characters | low | M | yes | 0.9.0 |
-| UW-E2 | ultrawide/explore | Explore query hints stretch over the full width | low | S | yes | 0.9.0 |
-| PANEL-47 | ui/panel-clipping | Map status line cut in a 2-row panel | low | S | yes | 0.9.0 |
-| UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls | low | S | no | 0.9.0 |
-| UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold | low | S | yes | 0.9.0 |
-| UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 |
-| UI-17 | same | Bar gauge list scrolls sideways by 4 px | low | S | no | 0.9.0 |
-| UI-20 | same | Panel editor table view jumps while scrolling | low | M | no | 0.9.0 |
-| UI-21 | same | Query completion list jumps when the page scrolls | low | S | no | 0.9.0 |
-| UI-22 | same | Chart tooltip stays and jumps while the page scrolls | low | S | no | 0.9.0 |
-| UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view | low | S | no | 0.9.0 |
+| M-25 | same | Phones: graph tools take three rows and the graph is not fitted | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| M-10 | same | Phones: settings pages stack switch, search and select above the heading | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| M-11 | same | Phones: the Ask context panel sits under the composer | low | M | no | 0.9.1 (not done for 0.9.0) |
+| M-14 | same | Phones: a cut dashboard title is nowhere shown in full (its `h1` is hidden) | low | S | partly | 0.9.1 (not done for 0.9.0) |
+| M-18 | same | Phones: the time picker is a tall popover, not a bottom sheet | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| UT-3 | ui/ui-testkit | Distribution and document panels scroll but take no keyboard focus | medium | S | yes | 0.9.0 (#824) |
+| UI-11 | ui/ui-testkit-interactions | More scroll areas without keyboard focus (handbook search, webhook example) | medium | S | partly | 0.9.0 (#824) |
+| UI-8 | same | Explore history button's name leaves out its visible text | medium | S | yes | 0.9.0 (#826) |
+| UI-10 | same | Start hint link differs from its text by colour only | medium | S | yes | 0.9.0 (#826) |
+| UT-11 | ui/ui-testkit | Panel actions on hover push the alert badge from under the pointer | medium | S | yes | 0.9.0 (#914) |
+| UT-17 | same | Sticky side panels in alerts and reports slide under the top bar | medium | S | yes | 0.9.0 (#914) |
+| UI-3 | ui/ui-testkit-interactions | Graph canvas search box scrolls sideways | medium | S | no | 0.9.0 (#914) |
+| UI-12 | same | Phones: graph details cover the canvas; needs a design decision (a sheet from below with a peek height is a new layout) | medium | M | no | 0.9.1 |
+| UT-4 | ui/ui-testkit | Policy tree row's accessible name may not match its text | medium | S | no | 0.9.0 (#826) |
+| UT-5 | same | Phones: minimap toggle and "important nodes" may overlap; fixed in `0d5a75ca` (#464) | medium | S | fixed | 0.9.0 |
+| UW-D3 | ultrawide/dashboards | Tables spread a few columns over the whole width | medium | M | yes | 0.9.1 (not done for 0.9.0) |
+| UW-D4 | same | Panel editor options pane stays 330 px on any screen | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| UW-A3 | ultrawide/auth | Help page top bar spans the window over a centred column | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| UW-S2 | ultrawide/shell | Toasts sit far from the action on very wide screens | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| UW-S3 | same | No text-measure token; hints run past 80 characters | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| UW-E2 | ultrawide/explore | Explore query hints stretch over the full width | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| PANEL-47 | ui/panel-clipping | Map status line cut in a 2-row panel | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 917-2 | review of #917 | Characters the bundled code font has no glyphs for (Cyrillic, Greek, most arrows, box drawing) are drawn with another system font than before; check how they look next to the code font | low | S | yes | 0.9.1 |
+| 917-3 | same | The stand-ins of the code font have no italic faces; the browser slants the upright ones, with the same width | low | S | yes | 0.9.1 |
+| UI-18 | ui/ui-testkit-interactions | Phones: an open organisation or account menu keeps its place while the page scrolls; fixed in `4f49ab95` (#553) | low | S | fixed | 0.9.0 |
+| UT-21 | ui/ui-testkit | Phones: the time picker's apply row can sit below the fold; fixed in #913 | low | S | fixed | 0.9.0 |
+| UI-16 | ui/ui-testkit-interactions | Share link field shows only the start of the address | low | S | yes | 0.9.0 (#914) |
+| UI-17 | same | Bar gauge list scrolls sideways by 4 px | low | S | no | 0.9.0 (#914) |
+| UI-20 | same | Panel editor table view jumps while scrolling | low | M | yes | 0.9.1 |
+| UI-21 | same | Query completion list jumps when the page scrolls | low | S | no | 0.9.0 (#914) |
+| UI-22 | same | Chart tooltip stays and jumps while the page scrolls | low | S | no | 0.9.0 (#914) |
+| UT-22 | ui/ui-testkit | Phones: "select all" may be focused while out of view; fixed in #913 | low | S | fixed | 0.9.0 |
 | UC-2 | ui/components | Many fields are hand-wired instead of the kit `Field` | low | L | partly | 0.9.1 (kit) |
 | UC-4 | same | Users, audit log and security card do not use kit `List` | low | M | no | 0.9.1 (kit) |
 | UC-6 | same | Three badges use own styles | low | S | yes | 0.9.1 (kit) |
 | UIP-13 | ui/ui-pass-086 | Reports use an own segmented control | low | S | yes | 0.9.1 (kit) |
-| 747-3 | review of #747 | German says "Schwellenwert" where English says "Limit" (left by decision) | low | S | yes | 0.9.0 |
-| R672-F5 | review of #672 | The same status text in the slice order list is not announced again | low | S | yes | 0.9.0 |
-| R668-R4 | review of #668 | Semibold title of the selected panel moves the ellipsis | low | S | yes | 0.9.0 |
-| R668-R6 | same | Edit mode inspector column has no landmark | low | S | yes | 0.9.0 |
-| 751-6 | review of #751 | 44 px hit areas of neighbouring tags overlap | low | S | yes | 0.9.0 |
-| 751-7 | same | A long word in a handbook or auth table widens it on phones | low | S | yes | 0.9.0 |
-| 754-5 | review of #754 | "changed by X, 9:30" does not say it is today | low | S | yes | 0.9.0 |
-| 754-10 | same | Audit sizes and durations ignore the regional number format | low | S | yes | 0.9.0 |
-| 753-2 | review of #753 | End-aligned time picker lacks the fallback placement (accepted then) | low | S | no | 0.9.0 |
-| 748-N2 | review of #748 | Collapsed tab row margin still applies in `reports.css` | low | S | yes | 0.9.0 |
-| 754-R1 | review of #754 | A doc comment sits above the wrong function | low | S | yes | 0.9.0 |
-| A10 | review of #513 | Organisation tab keys are listed twice | low | S | yes | 0.9.0 |
+| 747-3 | review of #747 | German says "Schwellenwert" where English says "Limit" (left by decision) | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| R672-F5 | review of #672 | The same status text in the slice order list is not announced again | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| R668-R4 | review of #668 | Semibold title of the selected panel moves the ellipsis | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| R668-R6 | same | Edit mode inspector column has no landmark | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 751-6 | review of #751 | 44 px hit areas of neighbouring tags overlap | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 751-7 | same | A long word in a handbook or auth table widens it on phones | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 754-5 | review of #754 | "changed by X, 9:30" does not say it is today | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 754-10 | same | Audit sizes and durations ignore the regional number format | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 753-2 | review of #753 | End-aligned time picker lacks the fallback placement (accepted then) | low | S | no | 0.9.1 (not done for 0.9.0) |
+| 748-N2 | review of #748 | Collapsed tab row margin still applies in `reports.css` | low | S | yes | 0.8.9 (#753) |
+| 754-R1 | review of #754 | A doc comment sits above the wrong function | low | S | yes | 0.8.9 (#767) |
+| A10 | review of #513 | Organisation tab keys are listed twice | low | S | yes | 0.9.1 (not done for 0.9.0) |
 | 744-F5 | review of #744 | Plugin tables stack on their own instead of the kit `Table` | low | M | yes | 0.9.1 (kit) |
-| IC-1 | icons/board | Four icons missing from the icon board inventory | low | S | yes | 0.9.0 |
-| DE-09/10/11/19 | i18n-de/industry-standard | Single left-over German words (Serien, Geheimnisse, Mails, Werte-Liste) | low | S | yes | 0.9.0 |
-| DE-01/15 | same | Rest of the approved wording list only sampled | low | S | no | 0.9.0 |
-| D-31 | handbook/audit | Import step is "Summary" in English, "Bericht" in German | low | S | yes | 0.9.0 |
-| B-2 | same | Graph step limit hint may name an old settings path | low | S | no | 0.9.0 |
-| H-9 | same | Handbook layout never checked in a live browser at all widths | low | S | no | 0.9.0 |
-| RG-18 | rights/audit | Team member lists can offer actions the server refuses | low | S | yes | 0.9.0 |
-| RG-41 | same | The members list has no search | low | S | yes | 0.9.0 |
-| RG-45 | same | Refusal screens do not link to "Why not?" | low | S | no | 0.9.0 |
+| IC-1 | icons/board | Four icons missing from the icon board inventory | low | S | yes | 0.9.1 |
+| DE-09/10/11/19 | i18n-de/industry-standard | Single left-over German words (Serien, Geheimnisse, Mails, Werte-Liste) | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| DE-01/15 | same | Rest of the approved wording list only sampled | low | S | no | 0.9.1 (not done for 0.9.0) |
+| D-31 | handbook/audit | Import step is "Summary" in English, "Bericht" in German | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| B-2 | same | Graph step limit hint may name an old settings path | low | S | no | 0.9.0 (#915) |
+| H-9 | same | Handbook layout never checked in a live browser at all widths | low | S | no | 0.9.1 (not done for 0.9.0) |
+| RG-18 | rights/audit | Team member lists can offer actions the server refuses | low | S | yes | 0.8.4 (#510: members list; team member lists open) |
+| RG-41 | same | The members list has no search | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| RG-45 | same | Refusal screens do not link to "Why not?" | low | S | no | 0.9.1 (not done for 0.9.0) |
+| FR-44 | ui/final-run-089 (SW-3) | Safari shows no PDF in the report preview, only a note above the frame: serve the PDF from an address of its own | medium | M | yes | 0.9.0 (#861) |
+| FR-47 | ui/final-run-089 | A failed panel's opened error details lie over the panel's own error text | medium | S | yes | 0.9.1 (not done for 0.9.0) |
+| FR-88 | same | Phones: layout shift on the About page for a viewer, 0.132 once on Windows (the release notes are taller than their placeholder); fixed in #805 | low | S | no | 0.9.0 (#805) |
+| FR-92 | same | A saved exploration that takes over a second to replay still moves the graph when it reopens | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| FR-97 | same | No German picture of the plugin page's tab row between 768 and 960 px, where it may wrap: add pictures, and a fix if it wraps badly | low | S | no | 0.9.1 (not done for 0.9.0) |
+| PIC-1 | README pictures, 2026-12-22 | The graph's legend shows two size rules once PageRank sizes the nodes | low | S | yes | 0.9.0 (#915) |
+| PIC-2 | same | Passkeys in a narrow card: the two dates stand without their column names (created, last used) | low | S | yes | 0.9.0 (#915) |
+| PIC-3 | same | Phones: the server's sign-in and AI provider tables scroll sideways; with M-4 | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| PIC-4 | same | Other limits set in steps of 1024 are still written in steps of 1000 (update package, plugin memory) | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| PIC-5 | same | Lists still empty in the guard seed: group mappings, directory sync, invitations, AI providers of an organization; fill them as in `ui/e2e/support/filled-lists.ts` | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| PIC-6 | same | German: the three buttons in the side panel of a data source take two lines | low | S | yes | 0.9.0 (#884) |
+| PIC-7 | same | The rule `action-cut` looks at boxes that scroll sideways from 768 px up; not yet at an action cut by `overflow: hidden` or `clip`, nor at phones (after PIC-3) | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 914-3 | review of #914 | A panel with an alert badge, a note or a library mark always keeps room for its hidden actions: its title is cut earlier and the badge stands away from the edge | low | S | yes | 0.9.1 |
+| 914-4 | same | In browsers without `field-sizing` the share link shows in two rows and scrolls | low | S | yes | 0.9.1 |
+| 914-6 | same | Bar gauge: the room for a value is measured with proportional digits, about 11 % too wide, so values turn small a little early and bars are a little short (`ui/src/panels/measure.ts`, `tabularWidth`) | low | S | yes | 0.9.1 |
+| 914-7 | same | Phones: at 360 px the tip of a calendar digit shows above the time picker's apply row | low | S | yes | 0.9.1 |
+| 914-8 | same | Bar gauge, horizontal, LCD style: #914 changed only the basic style; by the code, in a narrow panel the value's column does not shrink, so the cells can lose their room and a wide value can still be cut | low | S | no | 0.9.1 |
+| 915-1 | review of #915 | Graph legend: "Size by number of edges" stays when the only nodes with that size are hidden or filtered out (`optionsSizeApplies`) | low | S | yes | 0.9.1 |
+| 915-2 | same | Graph legend: groups are sized by their number of members, but with groups alone the legend names the panel's size | low | S | yes | 0.9.1 |
+| 915-3 | same | Graph legend: with one label and a rule that sizes every node, the label's entry goes too, and with it the switch that hides the label | low | S | yes | 0.9.1 |
+| 915-5 | same | Graph legend: with two size rules one after the other (PageRank, then betweenness) both are listed, although one can cover the other | low | S | no | 0.9.1 |
+| 919-6 | review of #919 | Graphs drawn as a hierarchy: when all nodes have one size, the order of the rows decides which of them show their name, so the root can stay without one (as in 0.8.9); the upper levels should win | medium | S | yes | 0.9.1 |
 
 ## Server and data sources
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| F4 | import/grafana-import | PDF reports print a text panel's Markdown as raw characters | medium | M | yes | 0.9.0 |
-| GI-37 | same | An invalid value of an unused variable may still fail a query | medium | M | no | 0.9.0 |
-| GI-39 | same | Series name templates apply only to time series panels | low | M | yes | 0.9.0 |
-| GI-15 | same | Loki and Tempo object-form variable queries are skipped on import | low | M | yes | 0.9.0 |
-| R671-N1 | review of #669-671 | Report pie threshold colours ignore the percent default range the UI uses | low | S | yes | 0.9.0 |
-| R671-N2 | same | A report table may overrun a tiny card | low | S | yes | 0.9.0 |
-| R671-B4 | same | Pie slice colour order PDF against UI never confirmed | low | S | no | 0.9.0 |
-| R672-F8 | review of #672 | Grafana pie sort mapping not checked against a real export | low | S | no | 0.9.0 |
+| F4 | import/grafana-import | PDF reports print a text panel's Markdown as raw characters | medium | M | yes | 0.9.0 (#861) |
+| GI-37 | same | An invalid value of an unused variable may still fail a query | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| GI-39 | same | Series name templates apply only to time series panels | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| GI-15 | same | Loki and Tempo object-form variable queries are skipped on import | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| R671-N1 | review of #669-671 | Report pie threshold colours ignore the percent default range the UI uses | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| R671-N2 | same | A report table may overrun a tiny card | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| R671-B4 | same | Pie slice colour order PDF against UI never confirmed | low | S | no | 0.9.1 (not done for 0.9.0) |
+| R672-F8 | review of #672 | Grafana pie sort mapping not checked against a real export | low | S | no | 0.9.1 (not done for 0.9.0) |
 | TG-6 | tigergraph/parity | Owner question: communities above the browser limit are not computed inside TigerGraph (approved 2026-12-06 as a follow-up, not built) | medium | M | yes | owner question |
-| API-pw | docs/api/settings-dashboards | `/api/admin/network/proxy-password` is documented to work until 0.9 and still exists: remove it or change the text | low | S | yes | 0.9.0 |
+| API-pw | docs/api/settings-dashboards | `/api/admin/network/proxy-password` is documented to work until 0.9 and still exists: remove it or change the text | low | S | yes | 0.9.0 (#915) |
+| L-2 | logic check before 0.9.0 | An update can begin while the secrets key is missing: the new version stops at its first start and Kalzit returns to the one before. Check the key before the update begins | low | S | yes | 0.9.1 |
+| L-3 | same | `kalzit db copy` stops at a leftover sign-in test whose secrets key is lost, although the start and the key rotation ignore it; leave it out like a lost invitation link | low | S | yes | 0.9.1 |
 
 ## Tests and CI
 
 | Id | Source | What | Sev. | Effort | Checked | Release |
 |---|---|---|---|---|---|---|
-| TR-3 | test audit 0.8.9 (PR #756) | Performance budgets do not run when any other browser test fails | high | S | yes | 0.9.0 |
-| TP-1 | same | Windows server tests spend most of their time compiling and linking | high | M | no | 0.9.0 |
-| TP-2 | same | Visual comparison makes the Linux e2e job the end of every gate | high | M | no | 0.9.0 |
-| TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.0 |
-| TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.0 |
-| TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.0 |
-| G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested | high | L | yes | 0.9.0 |
-| G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 |
-| TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.9.0 |
-| TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.0 |
-| TR-6 | same | The full run's PostgreSQL job leaves out ten test files | medium | S | no | 0.9.0 |
-| TR-7 | same, flaky.log | "The page did not hold still" on Windows, cause unknown | medium | M | no | 0.9.0 |
-| TR-9 | same, flaky.log | Server tests compare with real time and fail under load | medium | M | no | 0.9.0 |
-| TR-10 | same, flaky.log | Time budgets inside UI unit tests fail under load | medium | M | no | 0.9.0 |
-| TR-11 | same | Fixed waits and absence checks that pass on an unloaded page | medium | M | no | 0.9.0 |
-| TR-12 | same, PG-4 | End-to-end workers share one server and its data | medium | L | partly | 0.9.0 |
-| TP-3 | test audit | The same e2e binary is built in several jobs | medium | M | no | 0.9.0 |
-| TP-4 | same | GitHub cache over its limit, Windows cache evicted | medium | S | no | 0.9.0 |
-| TP-5 | same | Data source jobs compile every server test to run a few | medium | S | no | 0.9.0 |
-| TP-6 | same | GitHub runs server test binaries one after the other (no nextest) | medium | S | no | 0.9.0 |
-| TP-7 | same | Six page guards visit the same pages one after the other | medium | L | no | 0.9.0 |
-| TP-8 | same | The language walk is one long test per language | medium | S | no | 0.9.0 |
-| TP-9 | same | All UI tests run twice for the clock change | medium | S | no | 0.9.0 |
-| TP-10 | same | The full run's browser tests are not sharded | medium | M | no | 0.9.0 |
-| A-5 | same | No workflow for the full sweep in both languages | medium | S | no | 0.9.0 |
-| TF-4 | same | A named state that fails to open at one width is swallowed; menus dropped silently | medium | S | no | 0.9.0 |
-| TF-5 | same | No guard opens pages as viewer, editor or organisation admin | medium | M | no | 0.9.0 |
-| TF-6 | same | No page is checked while loading, empty, refused or failing | medium | M | no | 0.9.0 |
-| TF-7 | same | No generic test for a member whose role is too weak | medium | M | no | 0.9.0 |
-| TF-9 | same | No test reads the text on the page (plurals, keys, formats) | medium | M | no | 0.9.0 |
-| TF-10 | same | No checks that a page does not contradict itself | medium | M | no | 0.9.0 |
-| TF-11 | same | New baseline pictures need nobody's look | medium | S | no | 0.9.0 |
-| TF-12 | same | Long known lists for phones and focus rings; set a target per release | medium | M | no | 0.9.0 |
-| G1/4/5/6 | sweep-088/plan | No gating UI crawler for states, covered controls, keyboard exploration | medium | L | yes | 0.9.0 |
-| G2 | same, TF-14 | Visual and contrast checks cover light and dark, not the other themes | medium | M | yes | 0.9.0 |
-| G7/G13 | same | No per-route timing, memory growth or soak tests | medium | L | partly | 0.9.0 |
-| G8/G10 | same | No server load, query count, slow statement or concurrency tests | medium | L | partly | 0.9.0 |
-| VB-1 | owner 2026-12-15, UI glitch gate | Visual baselines for opened menus, panes and dialogs and for focus, hover, error, empty and long-name states exist for a few states only | medium | L | yes | 0.9.0 |
-| #661 | GitHub issue | Rest of the browser sweep: viewer and editor walks, and Firefox and WebKit as far as the 0.8.9 check leaves them; `test/ui-sweep-089` builds part | medium | M | partly | 0.9.0 |
-| QS-1 | ui-testkit and ui-pass files | Bring statuses up to date: rows fixed on main still say "not fixed" (UT-2, UT-15 and UT-16 among them) | low | S | partly | 0.9.0 |
-| TG-3 | ui/test-gaps | No visual baselines at 900 and 1500 px; the content-uses-width rule is open | medium | M | yes | 0.9.0 |
-| TG-4 | same | No rule that a setting's control stays beside its text | medium | S | yes | 0.9.0 |
-| TG-7 | same | The open-findings script is not part of the gate | medium | S | yes | 0.9.0 |
-| 745-F6 | review of #745 | The rerun log names the first run's failed tests even when others fail | medium | S | yes | 0.9.0 |
-| 752-7 | review of #752 | `final-run-089.md` still marks fixed rows "open" | medium | S | yes | 0.9.0 |
-| PG-3 | process/gaps | No cache warming and no test selection by changed path | medium | M | no | 0.9.0 |
-| PG-8 | same | No performance budgets per data source | medium | M | partly | 0.9.0 |
-| FL-1 | flaky.log | Excel export test failed once, likely shared spool files | low | S | no | 0.9.0 |
-| FL-2 | flaky.log | `merge.sh` can block a tree for good over a GitHub outage | low | S | no | 0.9.0 |
-| 745-F4 | review of #745 | MongoDB readiness probe has no timeout | low | S | yes | 0.9.0 |
-| 745-F1 | same | CI home depends on `HOME` | low | S | yes | 0.9.0 |
-| TP-11 | test audit | The report takeover test waits for the real scheduler | low | M | no | 0.9.0 |
-| TP-12 | same | Guards wait up to 2 s for a quiet network at each measurement | low | M | no | 0.9.0 |
-| TP-13 | same, flaky.log | UI tests with real waits (sidebar animation among them) | low | S | no | 0.9.0 |
-| TP-14 | same | "Free disk space" runs in every Linux job | low | S | no | 0.9.0 |
-| TP-15 | same | Many CI runs of superseded pushes | low | S | no | 0.9.0 |
-| TR-13 | same | Failed runs often lose the test's name | low | S | no | 0.9.0 |
-| TR-15 | same | GitHub outages and lost runners fail runs | low | S | no | 0.9.0 |
-| TR-16 | same | Ignored server tests that run nowhere | low | S | no | 0.9.0 |
-| TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 |
-| TF-13 | same | Firefox and WebKit run only the editor test | low | M | no | 0.9.0 |
-| TF-15 | same | No table of security rules and their tests | low | S | no | 0.9.0 |
-| VCI-1 | ci/vitest-cold-imports, flaky.log | First import of the graph code takes seconds in a fresh worker | low | M | yes | 0.9.0 |
-| G14 | sweep-088/plan | Windows paths, key sources, service restart, offline mode barely tested | low | M | no | 0.9.0 |
-| TG-5 | ui/test-gaps | No rule that controls in a card line up | low | S | yes | 0.9.0 |
+| TR-3 | test audit 0.8.9 (PR #756) | Performance budgets do not run when any other browser test fails | high | S | yes | 0.8.9 (#766) |
+| TP-1 | same | Windows server tests spend most of their time compiling and linking; measured again: more of it went into a slow disk. Fixed: two jobs, and the tests' databases on the fast disk | high | M | yes | 0.9.0 (#821, #903) |
+| TP-2 | same | Visual comparison makes the Linux e2e job the end of every gate | high | M | no | 0.9.0 (#821) |
+| TF-1 | same | The gate runs the page guards for only 4 to 5 pages | high | M | no | 0.9.1 (not done for 0.9.0) |
+| TF-2 | same, #661 | Geometry guards run almost only in English | high | M | no | 0.9.1 (not done for 0.9.0) |
+| TF-3 | same | New glitch findings do not fail a run and are not read | high | M | no | 0.9.1 (not done for 0.9.0) |
+| G9/G11 | sweep-088/plan | Upgrades from old databases and large backup and copy round trips are never tested (settled by `server/tests/upgrades.rs` and `server/tests/round_trips.rs`; the upgrade of a large database is open) | high | L | yes | 0.9.0 (#842, #865), a large database open |
+| G12 | same | No API fuzzing and no full authorisation matrix (role, organisation, public link); only the generic route access test | high | L | yes | 0.9.0 (#864 and the fuzzing after it) |
+| TR-4 | test audit | Full server tests stop at the first failed binary | medium | S | yes | 0.8.9 (#766) |
+| TR-5 | same | The warehouse nightly is green and tests nothing | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| TR-6 | same | The full run's PostgreSQL job leaves out ten test files | medium | S | no | 0.8.9 (#766) |
+| TR-7 | same, flaky.log | "The page did not hold still" on Windows, cause unknown | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| TR-9 | same, flaky.log | Server tests compare with real time and fail under load | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| TR-10 | same, flaky.log | Time budgets inside UI unit tests fail under load | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| TR-11 | same | Fixed waits and absence checks that pass on an unloaded page | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| TR-12 | same, PG-4 | End-to-end workers share one server and its data | medium | L | partly | 0.9.1 (not done for 0.9.0) |
+| TP-3 | test audit | The same e2e binary is built in several jobs | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| TP-4 | same | GitHub cache over its limit, Windows cache evicted | medium | S | no | 0.9.0 (#821) |
+| TP-5 | same | Data source jobs compile every server test to run a few | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| TP-6 | same | GitHub runs server test binaries one after the other (no nextest): measured, saves about 2 min of 10, not built | medium | S | yes | measured, not built |
+| TP-7 | same | Six page guards visit the same pages one after the other | medium | L | no | 0.9.1 (not done for 0.9.0) |
+| TP-8 | same | The language walk is one long test per language | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| TP-9 | same | All UI tests run twice for the clock change | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| TP-10 | same | The full run's browser tests are not sharded | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| A-5 | same | No workflow for the full sweep in both languages | medium | S | no | 0.8.9 (#761) |
+| TF-4 | same | A named state that fails to open at one width is swallowed; menus dropped silently | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| TF-5 | same | No guard opens pages as viewer, editor or organisation admin | medium | M | no | 0.8.9 (#761: viewer and editor in the sweep by hand); no guard in the gate |
+| TF-6 | same | No page is checked while loading, empty, refused or failing | medium | M | no | 0.8.9 (#761: in the sweep by hand); no guard in the gate |
+| TF-7 | same | No generic test for a member whose role is too weak | medium | M | no | 0.9.0 (#864) |
+| TF-9 | same | No test reads the text on the page (plurals, keys, formats) | medium | M | no | 0.8.9 (#761: text rules in the sweep by hand); no guard in the gate |
+| TF-10 | same | No checks that a page does not contradict itself | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| TF-11 | same | New baseline pictures need nobody's look | medium | S | no | 0.9.1 (not done for 0.9.0) |
+| TF-12 | same | Long known lists for phones and focus rings; set a target per release | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| G1/4/5/6 | sweep-088/plan | No gating UI crawler for states, covered controls, keyboard exploration | medium | L | yes | 0.9.1 (not done for 0.9.0) |
+| G2 | same, TF-14 | Visual and contrast checks cover light and dark, not the other themes | medium | M | yes | 0.9.1 (not done for 0.9.0) |
+| G7/G13 | same | No per-route timing, memory growth or soak tests | medium | L | partly | 0.9.1 (not done for 0.9.0) |
+| G8/G10 | same | No server load, query count, slow statement or concurrency tests | medium | L | partly | 0.9.1 (not done for 0.9.0) |
+| VB-1 | owner 2026-12-15, UI glitch gate | Visual baselines for opened menus, panes and dialogs and for focus, hover, error, empty and long-name states exist for a few states only | medium | L | yes | 0.9.1 (not done for 0.9.0) |
+| #661 | GitHub issue | Rest of the browser sweep: viewer and editor walks, and Firefox and WebKit as far as the 0.8.9 check leaves them; `test/ui-sweep-089` builds part | medium | M | partly | 0.9.1 (not done for 0.9.0) |
+| QS-1 | ui-testkit and ui-pass files | Bring statuses up to date: rows fixed on main still say "not fixed" (UT-2, UT-15 and UT-16 among them) | low | S | partly | 0.9.0 (#914) |
+| TG-3 | ui/test-gaps | No visual baselines at 900 and 1500 px; the content-uses-width rule is open | medium | M | yes | 0.9.1 |
+| TG-4 | same | No rule that a setting's control stays beside its text | medium | S | yes | 0.9.1 |
+| TG-7 | same | The open-findings script is not part of the gate | medium | S | yes | 0.9.1 (not done for 0.9.0) |
+| 745-F6 | review of #745 | The rerun log names the first run's failed tests even when others fail | medium | S | yes | 0.9.1 (not done for 0.9.0) |
+| 752-7 | review of #752 | `final-run-089.md` still marks fixed rows "open" | medium | S | yes | 0.8.9 (#769) |
+| PG-3 | process/gaps | No cache warming and no test selection by changed path | medium | M | no | 0.9.1 (not done for 0.9.0) |
+| PG-8 | same | No performance budgets per data source | medium | M | partly | 0.9.1 (not done for 0.9.0) |
+| FL-1 | flaky.log | Excel export test failed once, likely shared spool files | low | S | no | 0.9.1 (not done for 0.9.0) |
+| FL-2 | flaky.log | `merge.sh` can block a tree for good over a GitHub outage | low | S | no | 0.9.1 (not done for 0.9.0) |
+| 745-F4 | review of #745 | MongoDB readiness probe has no timeout | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 745-F1 | same | CI home depends on `HOME` | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| TP-11 | test audit | The report takeover test waits for the real scheduler | low | M | no | 0.9.1 (not done for 0.9.0) |
+| TP-12 | same | Guards wait up to 2 s for a quiet network at each measurement | low | M | no | 0.9.1 (not done for 0.9.0) |
+| TP-13 | same, flaky.log | UI tests with real waits (sidebar animation among them) | low | S | no | 0.9.1 (not done for 0.9.0) |
+| TP-14 | same | "Free disk space" runs in every Linux job | low | S | no | 0.9.1 (not done for 0.9.0) |
+| TP-15 | same | Many CI runs of superseded pushes | low | S | no | 0.9.1 (not done for 0.9.0) |
+| TR-13 | same | Failed runs often lose the test's name | low | S | no | 0.9.1 (not done for 0.9.0) |
+| TR-15 | same | GitHub outages and lost runners fail runs | low | S | no | 0.9.1 (not done for 0.9.0) |
+| DS-31 | tests/datasources-09.md | The TigerGraph nightly failed on 8 and 18 December. Both times GitHub reported that the runner lost communication with the server, 53 minutes after the start; no test failed. The logs are gone, so whether the image starved the runner of memory is open. All 12 runs since then passed | low | S | yes | watch; at the next loss, log memory and disk during the setup |
+| TR-16 | same as TR-15 | Ignored server tests that run nowhere | low | S | no | 0.9.1 (not done for 0.9.0) |
+| TR-17 | same | The route access test would pass if routes vanished | low | S | no | 0.9.0 (#864) |
+| TF-13 | same | Firefox and WebKit run only the editor test | low | M | no | 0.9.1 (not done for 0.9.0) |
+| TF-15 | same | No table of security rules and their tests | low | S | no | 0.9.1 (not done for 0.9.0) |
+| VCI-1 | ci/vitest-cold-imports, flaky.log | First import of the graph code takes seconds in a fresh worker | low | M | yes | 0.9.1 |
+| G14 | sweep-088/plan | Windows paths, key sources, service restart, offline mode barely tested | low | M | no | 0.9.1 (not done for 0.9.0) |
+| TG-5 | ui/test-gaps | No rule that controls in a card line up | low | S | yes | 0.9.1 (not done for 0.9.0) |
 | TG-8 | same | Settings frame and rows are not in the kit gallery guard | low | L | no | 0.9.1 (kit) |
-| R681-T1 | review of #681 | No test for a test run without a mail server | low | S | yes | 0.9.0 |
-| R672-F7 | review of #672 | No browser test of free colours on XY and map panels | low | S | yes | 0.9.0 |
-| 754-R2 | review of #754 | No test for the 12-hour clock of the browser layout | low | S | yes | 0.9.0 |
-| 751-R1 | review of #751 | Confirm dialog fit is checked only by reading CSS | low | S | no | 0.9.0 |
-| VIS-1 | visual/masks | Sidebar masked on one visual screen | low | M | yes | 0.9.0 |
-| RO-2 | ui/resize-observer | Two unit tests for element sizes missing | low | S | yes | 0.9.0 |
-| 746-1 | review of #746 | About 17 screenshots no longer referenced | low | S | yes | 0.9.0 |
-| PG-1 | process/gaps | No written limit on PR size | low | S | yes | 0.9.0 |
-| PG-2 | same | No server-side feature flag registry | low | M | yes | 0.9.0 |
-| PG-5 | same | No rule that boards carry a route and privacy table | low | S | yes | 0.9.0 |
+| R681-T1 | review of #681 | No test for a test run without a mail server | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| R672-F7 | review of #672 | No browser test of free colours on XY and map panels | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| 754-R2 | review of #754 | No test for the 12-hour clock of the browser layout | low | S | yes | 0.8.9 (#767) |
+| 751-R1 | review of #751 | Confirm dialog fit is checked only by reading CSS | low | S | no | 0.9.1 (not done for 0.9.0) |
+| VIS-1 | visual/masks | Sidebar masked on one visual screen | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| RO-2 | ui/resize-observer | Two unit tests for element sizes missing | low | S | yes | 0.9.0 (#918) |
+| 746-1 | review of #746 | About 17 screenshots no longer referenced | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| PG-1 | process/gaps | No written limit on PR size | low | S | yes | 0.9.1 (not done for 0.9.0) |
+| PG-2 | same | No server-side feature flag registry | low | M | yes | 0.9.1 (not done for 0.9.0) |
+| PG-5 | same | No rule that boards carry a route and privacy table | low | S | yes | 0.9.1 (not done for 0.9.0) |
 
 ## Dependencies
 
@@ -301,17 +345,17 @@ Open Dependabot PRs; their CI state was not checked here.
 
 | Id | What | Sev. | Effort | Release |
 |---|---|---|---|---|
-| #736 | npm minor group, 13 updates | medium | S | 0.9.0 |
-| #676 | cargo minor group, 17 updates | medium | S | 0.9.0 |
-| #674 | taiki-e/install-action 2.91.0 | low | S | 0.9.0 |
-| #633 | jsdom 31 | low | S | 0.9.0 |
-| #632 | @babel/core 8 (major) | low | M | 0.9.0 |
-| #630 | serde-saphyr 3 (major) | low | M | 0.9.0 |
-| #629 | lopdf 0.48 | low | S | 0.9.0 |
-| #628 | rust_xlsxwriter 0.105 | low | S | 0.9.0 |
-| #627 | windows crate 0.101 | low | M | 0.9.0 |
-| #558 | actions/setup-node 7.2.0 | low | S | 0.9.0 |
-| #465 | sigstore/cosign-installer 4.1.4 | low | S | 0.9.0 |
+| #736 | npm minor group, 13 updates (closed, now #901) | medium | S | 0.9.1 (not done for 0.9.0) |
+| #676 | cargo minor group, 17 updates (closed, now #854) | medium | S | 0.9.1 (not done for 0.9.0) |
+| #674 | taiki-e/install-action 2.91.0 | low | S | 0.9.0 (#900) |
+| #633 | jsdom 31 | low | S | 0.9.1 (not done for 0.9.0) |
+| #632 | @babel/core 8 (major) | low | M | 0.9.1 (not done for 0.9.0) |
+| #630 | serde-saphyr 3 (major) | low | M | 0.9.1 (not done for 0.9.0) |
+| #629 | lopdf 0.48 | low | S | 0.9.1 (not done for 0.9.0) |
+| #628 | rust_xlsxwriter 0.105 | low | S | 0.9.1 (not done for 0.9.0) |
+| #627 | windows crate 0.101 | low | M | 0.9.1 (not done for 0.9.0) |
+| #558 | actions/setup-node 7.2.0 | low | S | 0.9.1 (not done for 0.9.0) |
+| #465 | sigstore/cosign-installer 4.1.4 | low | S | 0.9.1 (not done for 0.9.0) |
 
 ## Not in 0.9 without an owner word
 
@@ -320,11 +364,19 @@ TG-11 (`tigergraph/parity.md`: open in Explore, saved explorations, more algorit
 TigerGraph, step push-down, templates from GSQL), more panel options on Grafana import (GI-21),
 self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as an owner question.
 
+Oracle's `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID` columns: the driver (`oracle-rs`
+0.1.7, its newest release) does not decode them, so Kalzit refuses such a query and names the
+conversion to write. Reading them directly needs a change in the driver, either offered to its
+project, which is public and needs an owner word, or kept in a fork pinned by commit, as with sqlx.
+The change itself is small: decoding four types and reading a ROWID with its right length. The
+fork then has to be merged with every release of the driver, checked against the Oracle tests each
+time, and watched for security notices.
+
 ## Suggested order of small PRs
 
 ### 0.9.0
 
-1. Merge what 0.8.9 still has open, then mark `final-run-089.md` (752-7, QS-1).
+1. Bring the remaining statuses up to date (QS-1); `final-run-089.md` is done (752-7).
 2. Phone dashboards first: list and one filter row (M-7), then the "Filter" button and sheet
    (M-12) with the edit bar (M-13), then M-8 to M-11 and M-23 (M-23 may wait for the panel
    editor's kit move).
@@ -333,7 +385,7 @@ self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as 
    data sources.
 5. Faster CI, so the rest is cheap: TP-1 first step, TP-4, TP-5, then TP-2 with TP-3.
 6. Dependency updates, one PR per group, majors alone (#736, #676 first).
-7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, H3, C2; PERF-J1, Z1.
+7. Server speed: PERF-T1; PERF-C1; PERF-H1, H2, C2; PERF-J1, Z1.
 8. UI speed: PERF-U1, U2, U3 in one area; PERF-U4; FR-93 with RO-1.
 9. UI bugs area by area: dashboards and panel editor, auth pages, reports, Start and shell, graph.
 10. The other phone rows (KL-tap, KL-tiny) and focus rings (KL-focus).
@@ -342,10 +394,27 @@ self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as 
 
 ### 0.9.1
 
-1. Areas a feature will change first: K-1 (panel editor), K-2 (auth pages), K-3 (reports), K-4
+What 0.9.0 left open that people can see comes first, each with the kit PR of its area where one
+rebuilds the same part:
+
+1. Phones: M-4 (usage and alert history), PIC-3, M-8, M-10, M-11, M-14, M-18, M-25, KL-tiny, KL-tap,
+   914-7. UI-12 needs a design decision.
+2. Import and reports: GI-37 first (with a review of its own), then GI-39, GI-15, R671-N1, R671-N2.
+3. Panels and Explore: FR-47, FR-92, PANEL-47, KL-wrap, UI-20, 918-1, 914-3, 914-4, 914-6, 914-8, names
+   in hierarchies (919-6), the legend of graphs (915-1, 915-2, 915-3, 915-5) and dates on time axes (UW-D1a, UW-D1b, UW-D1c). #680 waits
+   for the owner's decision.
+4. Very wide screens: UW-D3, UW-D4, UW-A3, UW-S2, UW-S3, UW-E2.
+5. Pages that move and cut focus rings: SEN-7 (members, organisation breadcrumb), UI-13.
+6. Words and type: D-31, DE-09/10/11/19, 747-3, 754-5, 754-10, PIC-4, 917-2, 917-3.
+
+Then the kit and the rest:
+
+7. Areas a feature will change first: K-1 (panel editor), K-2 (auth pages), K-3 (reports), K-4
    (Start and shell).
-2. K-5 to K-14, one area per PR, each with its rows marked "0.9.1 (kit)".
-3. K-15 last: both baselines gone.
+8. K-5 to K-14, one area per PR, each with its rows marked "0.9.1 (kit)".
+9. K-15 last: both baselines gone.
+10. The other rows marked "0.9.1 (not done for 0.9.0)", the open part of PERF-T1,
+    L-2 and L-3: tests, CI and process, dependencies, and what is only to be checked.
 
 ### 0.9.2
 

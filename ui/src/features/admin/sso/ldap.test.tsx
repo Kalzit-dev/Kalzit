@@ -42,8 +42,8 @@ describe("sign-in administration, LDAP provider", () => {
     });
     const table = await screen.findByRole("table");
     const row = within(table).getByText("Verzeichnis Zentrale").closest("tr") as HTMLElement;
-    expect(within(row).getByText("LDAP · Active Directory")).toBeTruthy();
-    expect(within(row).getByText("Password form")).toBeTruthy();
+    expect(within(row).getAllByText("LDAP · Active Directory")).toHaveLength(2);
+    expect(within(row).getAllByText("Password form")).toHaveLength(2);
     expect(within(row).getByText("ldaps://dc01.example:636")).toBeTruthy();
     expect(within(row).queryByRole("button", { name: /^Move/ })).toBeNull();
     expect(row.getAttribute("draggable")).toBe("false");

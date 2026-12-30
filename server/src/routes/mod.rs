@@ -1,4 +1,6 @@
 pub mod about;
+#[cfg(test)]
+mod access_matrix;
 pub mod acme;
 pub mod admin_accounts;
 pub mod admin_orgs;
@@ -380,6 +382,8 @@ mod tests {
             (Method::POST, "/orgs/{orgId}/export"),
             (Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages"),
             (Method::POST, "/orgs/{orgId}/query"),
+            (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query"),
+            (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution"),
             (Method::POST, "/admin/updates/upload"),
             (Method::POST, "/admin/updates/backups"),
             (Method::POST, "/admin/updates/apply"),
@@ -555,6 +559,39 @@ mod access_guard {
         "DELETE /me/security/passkeys/{passkeyId}",
         "POST /me/security/recovery-codes",
     ];
+
+    /// Every route has one row in `access_matrix`, and the row says what the route's declaration
+    /// does: `tests/access_matrix.rs` asks each route as everyone who can, by these rows.
+    #[test]
+    fn every_route_has_its_row_in_the_access_matrix() {
+        use super::access_matrix::{Caller, Who, rows};
+        let rows = rows();
+        for def in super::all() {
+            let key = format!("{} {}", def.method, def.path);
+            let mut found = rows.iter().filter(|row| row.route == key);
+            let row = found.next().unwrap_or_else(|| {
+                panic!("{key} has no row in server/src/routes/access_matrix.rs: say there who gets which answer")
+            });
+            assert!(found.next().is_none(), "{key} has two rows in the access matrix");
+            let agrees = match def.access {
+                Access::Public => row.who == Who::Everyone,
+                Access::Authenticated => row.who == Who::SignedIn,
+                Access::ServerAdmin => row.who == Who::ServerAdmin,
+                Access::OrgMember => !matches!(row.who, Who::Everyone | Who::SignedIn | Who::ServerAdmin),
+                Access::Org(p) => row.needs().iter().any(|need| need.any == [p.as_str()] && need.refused == 403),
+            };
+            assert!(agrees, "{key} is declared {:?}, and its row says {:?}", def.access, row.who);
+            if matches!(def.access, Access::Org(_) | Access::OrgMember) && (def.rights || def.people_only) {
+                let refused = row.but.iter().any(|(caller, status)| *caller == Caller::Token && *status == 403);
+                assert!(refused, "{key} is not for API tokens, and its row lets one in");
+            }
+        }
+        let declared: Vec<String> = super::all().iter().map(|def| format!("{} {}", def.method, def.path)).collect();
+        for row in &rows {
+            let known = declared.iter().any(|key| key == row.route);
+            assert!(known, "{} has a row in the access matrix and no route", row.route);
+        }
+    }
 
     /// The path layout decides the access rule, so a route cannot be scoped to an organization
     /// without the membership check, and an org route cannot be declared public by mistake.

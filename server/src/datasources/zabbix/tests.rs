@@ -61,7 +61,8 @@ fn items() -> Value {
     ])
 }
 
-fn history(t: u64, ids: &[String], latest: bool) -> Vec<Value> {
+/// Rows oldest first, or newest first when asked so, at most `limit` of them, as Zabbix gives them.
+fn history(t: u64, ids: &[String], newest_first: bool, limit: usize) -> Vec<Value> {
     let rows: Vec<Value> = match t {
         0 => vec![
             json!({ "itemid": "23296", "clock": "1800000060", "value": "0.5", "ns": "250000000" }),
@@ -76,10 +77,10 @@ fn history(t: u64, ids: &[String], latest: bool) -> Vec<Value> {
         _ => vec![],
     };
     let mut rows: Vec<Value> = rows.into_iter().filter(|r| ids.iter().any(|id| r["itemid"] == **id)).collect();
-    if latest {
+    if newest_first {
         rows.reverse();
-        rows.truncate(1);
     }
+    rows.truncate(limit);
     rows
 }
 
@@ -120,7 +121,8 @@ fn answer(body: &Value, auth: Option<&str>) -> Value {
         "history.get" => {
             let ids: Vec<String> =
                 p["itemids"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().into()).collect();
-            ok(json!(history(p["history"].as_u64().unwrap(), &ids, p["sortorder"] == "DESC")))
+            let limit = p["limit"].as_u64().unwrap_or(u64::MAX) as usize;
+            ok(json!(history(p["history"].as_u64().unwrap(), &ids, p["sortorder"] == "DESC", limit)))
         }
         _ => json!({ "jsonrpc": "2.0", "error": { "code": -32601, "message": "Method not found." }, "id": id }),
     }

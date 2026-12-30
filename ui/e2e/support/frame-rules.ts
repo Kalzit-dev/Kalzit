@@ -370,6 +370,8 @@ export function measureFocusRings(options: { focus: string | null; max: number }
       rings.push(one);
     }
   }
+  // The check lets go of the focus, not the app (glitches.ts, focus-lost).
+  document.dispatchEvent(new Event("kalzit-test-lets-go"));
   (document.activeElement as HTMLElement | null)?.blur();
   return rings;
 }

@@ -153,11 +153,16 @@
     color: var(--text-muted);
   }
 
-  /* The search on the canvas. */
+  /*
+   * The search on the canvas. Its one column never gets wider than the box, so the field gives
+   * way instead of the box scrolling sideways; the number of hits has a line of its own, so it
+   * takes no width from what is typed.
+   */
   .graph-search {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
-    width: min(var(--size-column), 100%);
+    width: min(var(--size-graph-filter-card), 100%);
     min-height: 0;
     padding: var(--space-2);
     border: var(--border-width) solid var(--border);
@@ -169,8 +174,9 @@
 
   .graph-search__field {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1);
+    gap: 0 var(--space-1);
   }
 
   .graph-search__input {
@@ -195,11 +201,13 @@
     opacity: 1;
   }
 
+  /* The line below the field; without a number it takes no height. */
   .graph-search__count {
+    order: 1;
+    flex: 1 0 100%;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
   .graph-search__scope {

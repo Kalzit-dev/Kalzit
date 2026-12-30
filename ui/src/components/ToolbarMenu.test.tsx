@@ -57,6 +57,29 @@ describe("ToolbarMenu", () => {
     expect(main.contains(screen.getByRole("menu"))).toBe(true);
   });
 
+  it("gives the focus back to its button when a resize closes it, and leaves one that moved on", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <ToolbarMenu
+          label="More"
+          icon="more"
+          entries={[{ key: "a", label: "Rename", onSelect: vi.fn() }]}
+        />
+        <button type="button">Edit</button>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "More" });
+    await user.click(button);
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit" }));
+  });
+
   it("draws the menu at the end of the body outside a main landmark", async () => {
     const user = userEvent.setup();
     render(

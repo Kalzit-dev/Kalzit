@@ -489,6 +489,7 @@ async fn confirm(
     password::check_policy(&body.password).map_err(|e| ApiError::validation(e).with_field("password"))?;
     found.password_hash = password::hash(body.password).await?;
     let address = info.client_ip.to_string();
+    let quotas = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     // Marked first: of two confirmations at once, the second finds it taken.
     let status = if rules.approval { "pending" } else { "confirmed" };
@@ -524,7 +525,6 @@ async fn confirm(
         notify_admins(&state);
         return Ok(Json(Confirmed { status: "pending" }));
     }
-    let quotas = crate::orgs::Defaults::load(&state).await?;
     let user_id = create_account(&mut tx, &found, &rules.org_id, &rules.role, None, &quotas, now).await?;
     audit(
         &mut tx,
@@ -565,7 +565,7 @@ async fn create_account(
     if crate::orgs::is_deleted(&mut *tx, org_id).await? {
         return Err(unavailable("signup.no_organization"));
     }
-    crate::orgs::ensure_room_with(quotas, tx, org_id, crate::orgs::Quota::Members, 1).await?;
+    crate::orgs::ensure_room(quotas, tx, org_id, crate::orgs::Quota::Members, 1).await?;
     if !super::all_accounts_with_email(tx, &found.email).await?.is_empty() {
         return Err(account_exists());
     }
@@ -764,6 +764,7 @@ async fn approve(
             .because("signup.domain_not_allowed"));
     }
     let now = state.clock.now_ms();
+    let quotas = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let still: Option<(String,)> =
         sqlx::query_as("SELECT id FROM registrations WHERE id = $1 AND status = 'pending' AND expires_at > $2")
@@ -774,7 +775,6 @@ async fn approve(
     if still.is_none() {
         return Err(ApiError::not_found().because("signup.not_pending"));
     }
-    let quotas = crate::orgs::Defaults::load(&state).await?;
     let user_id = create_account(&mut tx, &found, &org_id, &role, Some(&admin.id), &quotas, now).await?;
     audit(
         &mut tx,

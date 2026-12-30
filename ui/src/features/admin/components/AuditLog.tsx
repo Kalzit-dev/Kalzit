@@ -5,7 +5,9 @@ import { CutText } from "../../../components/CutText";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { useI18n } from "../../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { DateLocale } from "../../../lib/regionalFormat";
+import { Held } from "../../../shell/Held";
 import { type AuditEvent, type AuditFilter, adminKeys, listAudit } from "../api";
 import { AUDIT_AREAS, auditActionLabel, knownAuditActions } from "../catalog";
 import { AuditExportDialog } from "./AuditExport";
@@ -22,6 +24,8 @@ import { Select } from "../../../components/Select";
 /** A list to filter by (people, organizations), loaded page by page. */
 export interface PickerSource {
   options: readonly PickerOption[] | undefined;
+  /** The first options are on their way. */
+  waiting?: boolean;
   error: unknown;
   onRetry: () => void;
   hasMore: boolean;
@@ -98,6 +102,8 @@ export function AuditLog({
     enabled: !backwards,
   });
   const events = page.data?.items ?? [];
+  // The server's entries name their organization: they come with the names, not first with ids.
+  const namesWaiting = orgId === null && orgs?.waiting === true;
   const keys = useRowKeys(events.length);
   const actions = knownAuditActions();
 
@@ -176,7 +182,7 @@ export function AuditLog({
         />
       </div>
 
-      {backwards ? null : page.data === undefined ? (
+      {backwards ? null : page.data === undefined || namesWaiting ? (
         <LoadState error={page.error} onRetry={() => void page.refetch()} />
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
@@ -198,25 +204,28 @@ export function AuditLog({
         </List>
       )}
 
-      <div className="admin-pager">
-        <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
-          {t("admin.audit.newer")}
-        </Button>
-        <Button
-          disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
-          onClick={() => {
-            const next = page.data?.nextCursor;
-            if (next !== null && next !== undefined) {
-              setCursors([...cursors, next]);
-            }
-          }}
-        >
-          {t("admin.audit.older")}
-        </Button>
-        <Button disabled={backwards} onClick={() => setExporting(true)}>
-          {t("admin.audit.export.button")}
-        </Button>
-      </div>
+      {/* Below the entries, so it comes with them. */}
+      <Held until={!awaitsFirstAnswer(page) && !namesWaiting}>
+        <div className="admin-pager">
+          <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
+            {t("admin.audit.newer")}
+          </Button>
+          <Button
+            disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
+            onClick={() => {
+              const next = page.data?.nextCursor;
+              if (next !== null && next !== undefined) {
+                setCursors([...cursors, next]);
+              }
+            }}
+          >
+            {t("admin.audit.older")}
+          </Button>
+          <Button disabled={backwards} onClick={() => setExporting(true)}>
+            {t("admin.audit.export.button")}
+          </Button>
+        </div>
+      </Held>
       {exporting ? (
         <AuditExportDialog orgId={orgId} filter={filter} onClose={() => setExporting(false)} />
       ) : null}

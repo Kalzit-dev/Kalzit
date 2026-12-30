@@ -1,5 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { dismissToast, showToast } from "../lib/toasts";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { stubMatchMedia } from "../test/matchMedia";
 import { renderApp } from "../test/renderApp";
@@ -113,6 +114,34 @@ describe("navigation drawer on a narrow screen", () => {
     expect(menuButton.getAttribute("aria-expanded")).toBe("true");
     await user.keyboard("{Control>}b{/Control}");
     expect(menuButton.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("stays closed for Ctrl+B and F6 under a dashboard in kiosk mode, which covers it", async () => {
+    const { user, menuButton, drawer } = await openNarrow();
+    const kiosk = document.createElement("div");
+    kiosk.className = "dashboard--kiosk";
+    screen.getByRole("main").append(kiosk);
+    await user.keyboard("{Control>}b{/Control}{F6}");
+    expect(drawer.hasAttribute("inert")).toBe(true);
+    expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
+    // F6 still goes to a notification's Undo and back, never to the navigation.
+    act(() => {
+      showToast({ message: "Removed it.", undo: () => {} });
+    });
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    for (const stop of [undo, screen.getByRole("main"), undo]) {
+      await user.keyboard("{F6}");
+      expect(document.activeElement).toBe(stop);
+    }
+    act(() => dismissToast());
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard("{F6}");
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+    expect(drawer.hasAttribute("inert")).toBe(true);
+    // Out of the mode both keys work again.
+    kiosk.remove();
+    await user.keyboard("{F6}");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
   });
 
   it("is closed and the column is back when the window grows past the breakpoint", async () => {

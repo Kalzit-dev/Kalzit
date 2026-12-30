@@ -2,14 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "../components/Button";
 import { Field, Input } from "../components/Field";
+import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusReturn";
 import { Icon } from "../components/Icon";
+import { IconButton } from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
 import { useEllipsisTitle } from "../components/useEllipsisTitle";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { useI18n } from "../i18n/i18n";
+import { isMissing, loadFailure } from "../lib/loadFailure";
 import { showErrorToast } from "../lib/toasts";
 import { type DashboardEntry, MAX_PINS, orderPins, pinsQuery, search, setPinned } from "./homeApi";
+import { LoadFailedNotice } from "./LoadFailedNotice";
 import { apiErrorText } from "./shellErrors";
 import { useFloatingMenu } from "./useFloatingMenu";
 import { useMenuButton } from "./useMenuButton";
@@ -75,12 +80,34 @@ export function PinnedSection({ orgId }: { orgId: string }) {
   }
   if (pins.data === undefined) {
     // The heading holds its place while the pins load (usually they are there already after a
-    // full page load, src/shell/primeShell.ts), so the area does not pop in.
-    return pins.isError ? null : (
-      <section className="shell__pins" aria-labelledby={headingId} aria-busy="true">
+    // full page load, src/shell/primeShell.ts), so the area does not pop in. Pins that could not
+    // be loaded say so: without them the person would look for what they pinned.
+    const failure = loadFailure(pins);
+    if (failure !== null && isMissing(failure.error)) {
+      return null;
+    }
+    return (
+      <section
+        className="shell__pins"
+        aria-labelledby={headingId}
+        aria-busy={failure === null || failure.error === null}
+      >
         <h2 id={headingId} className="shell__group-heading">
           {t("shell.pins.title")}
         </h2>
+        {failure === null ? null : (
+          <p className="shell__pins-full" role="alert">
+            {failure.error === null ? t("common.loading") : t("shell.pins.loadFailed")}{" "}
+            <Button
+              ref={returnWhenRemoved}
+              variant="link"
+              loading={failure.error === null}
+              onClick={failure.retry}
+            >
+              {t("common.retry")}
+            </Button>
+          </p>
+        )}
       </section>
     );
   }
@@ -128,6 +155,11 @@ export function PinnedSection({ orgId }: { orgId: string }) {
   );
 }
 
+/** The rail has no heading to go on at after "try again": the first pin that came is the place. */
+const toFirstRailPin = returnWhenRemovedTo(() =>
+  document.querySelector<HTMLElement>(".shell__rail-pins a"),
+);
+
 /**
  * The pins in the icon rail: one letter tile per pinned dashboard, so pins stay one click away
  * while the sidebar is collapsed. The title is the link's accessible name and its tooltip.
@@ -136,6 +168,24 @@ export function RailPins({ orgId }: { orgId: string }) {
   const { t } = useI18n();
   const pins = useQuery(pinsQuery(orgId));
   const items = pins.data?.items ?? [];
+  const failure = loadFailure(pins);
+  if (failure !== null && !isMissing(failure.error)) {
+    const text = `${t("shell.pins.loadFailed")} ${t("common.retry")}`;
+    return (
+      <>
+        <hr className="shell__divider" />
+        <div className="shell__rail-retry">
+          <IconButton
+            ref={toFirstRailPin}
+            icon="refresh"
+            label={text}
+            aria-disabled={failure.error === null || undefined}
+            onClick={() => failure.error !== null && failure.retry()}
+          />
+        </div>
+      </>
+    );
+  }
   if (items.length === 0) {
     return null;
   }
@@ -292,6 +342,7 @@ function PinPicker({
     onSuccess: onPinned,
     onError: (error) => showErrorToast(apiErrorText(t, error)),
   });
+  const failure = loadFailure(results);
   const pinnedIds = new Set(pinned.map((entry) => entry.id));
   const hits = (results.data?.items ?? []).filter((hit) => !pinnedIds.has(hit.id));
   return (
@@ -304,7 +355,9 @@ function PinPicker({
           onChange={(event) => setQ(event.currentTarget.value)}
         />
       </Field>
-      {results.isPending ? (
+      {failure !== null ? (
+        <LoadFailedNotice text={t("shell.pins.pickFailed")} failure={failure} />
+      ) : results.isPending ? (
         <p className="loading">{t("common.loading")}</p>
       ) : hits.length === 0 ? (
         <p className="field__hint">{t("shell.pins.none")}</p>

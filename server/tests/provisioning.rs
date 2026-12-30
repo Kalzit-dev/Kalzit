@@ -58,7 +58,7 @@ impl TestApp {
         config.paths.data_dir = dir.path().to_path_buf();
         let schema = common::database().await;
         config.database.url = schema.as_ref().map(|s| s.url.clone());
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+        let pool = common::one_connection(&config.database_url()).await;
         let clock = Arc::new(ManualClock::new(1_800_000_000_000));
         let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
         let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -127,6 +127,7 @@ impl TestApp {
             None => req.body(Body::empty()),
         }
         .unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         if let Some(set) = res.headers().get(header::SET_COOKIE) {
@@ -408,6 +409,61 @@ async fn managed_resources_are_read_only_until_unlocked() {
     assert!(actions(&plan).contains(&("auditors".into(), "create".into(), true)), "{plan}");
     let unlocked = t.ok(&Who::Owner, Method::GET, "/audit?limit=200", None).await;
     assert!(unlocked["items"].as_array().unwrap().iter().any(|e| e["action"] == "provisioning.unlocked"));
+    t.finish().await;
+}
+
+/// The correction that switches the cache on for Jira sources (`datasources::stored_cache`) leaves
+/// managed ones to their files: no drift, no change in a plan, and a file's "off" stays off.
+#[tokio::test]
+async fn the_jira_cache_correction_leaves_managed_sources_to_their_files() {
+    let mut t = TestApp::new().await;
+    let admin = t.token("ci", "admin").await;
+    let settings =
+        |cache: &str| format!("deployment: datacenter\n    url: https://127.0.0.1:9\n    maxIssues: 500\n{cache}");
+    let mut files = BTreeMap::new();
+    for (uid, cache) in [
+        ("jira-off", "    cacheEnabled: false\n    cacheTtlSecs: 90\n"),
+        ("jira-unlocked", "    cacheEnabled: false\n"),
+        ("jira-silent", ""),
+    ] {
+        files.insert(
+            format!("datasources/{uid}.yaml"),
+            format!(
+                "kind: DataSource\nuid: {uid}\nspec:\n  name: {uid}\n  type: jira\n  settings:\n    {}",
+                settings(cache)
+            ),
+        );
+    }
+    let applied = t.apply(&admin, &files, json!({})).await;
+    assert_eq!(applied.status, StatusCode::OK, "{}", applied.body);
+    let plan = &applied.body["plan"];
+    let (off, silent) = (id_of(plan, "jira-off"), id_of(plan, "jira-silent"));
+    t.ok(&admin, Method::POST, "/provisioning/resources/datasource/jira-unlocked/unlock", None).await;
+    let by_hand = json!({ "name": "Von Hand", "kind": "jira",
+        "settings": { "deployment": "datacenter", "url": "https://127.0.0.1:9", "cacheEnabled": false, "cacheTtlSecs": 90 } });
+    let made = t.call(&Who::Owner, Method::POST, "/datasources", Some(by_hand)).await;
+    assert!(made.status.is_success(), "{}", made.body);
+    let by_hand = made.body["id"].as_str().unwrap().to_string();
+
+    assert_eq!(kalzit::datasources::stored_cache::run(&t.state.db, 1).await.unwrap(), 1);
+
+    let read = |settings: &Value| (settings["cacheEnabled"].clone(), settings["cacheTtlSecs"].clone());
+    let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{by_hand}"), None).await;
+    assert_eq!(read(&source["settings"]), (json!(true), json!(60)), "{source}");
+    let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{off}"), None).await;
+    assert_eq!(read(&source["settings"]), (json!(false), json!(90)), "{source}");
+    // A file that says nothing about the cache: the source follows Jira's default, on for 60 s.
+    let source = t.ok(&Who::Owner, Method::GET, &format!("/datasources/{silent}"), None).await;
+    assert_eq!(read(&source["settings"]), (Value::Null, Value::Null), "{source}");
+    assert_eq!(kalzit::datasources::cache::source_ttl_ms("jira", &source["settings"]), Some(60_000));
+
+    let listed = t.ok(&admin, Method::GET, "/provisioning/resources", None).await;
+    let items = listed["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3, "{listed}");
+    assert!(items.iter().all(|i| i["drifted"] == false), "{listed}");
+    let again = t.plan(&admin, &files, json!({})).await.body;
+    assert_eq!(count(&again, "drifted"), 0, "{again}");
+    assert!(actions(&again).iter().all(|(_, action, _)| action == "unchanged"), "{again}");
     t.finish().await;
 }
 
@@ -1971,4 +2027,51 @@ fn grafana_corpus_follow_ups_carry_over_or_say_why() {
     assert!(has_note(&c.report, stat, "reduce_all_values") && has_note(&c.report, stat, "reduce_fields"));
     let overrides = item(&c.report, "panel 3 \"Field config and overrides\"");
     assert!(overrides.notes.iter().all(|n| !n.params.values().any(|v| v.contains("exclude"))), "{:?}", overrides.notes);
+}
+
+#[tokio::test]
+async fn unlocking_and_importing_know_only_what_the_caller_may_read() {
+    let mut t = TestApp::new().await;
+    let admin = t.token("ci", "admin").await;
+    let files = t.files();
+    let r = t.apply(&admin, &files, json!({})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let source = id_of(&r.body["plan"], "lager");
+    let role = json!({ "name": "Schreiber", "permissions": [
+        "provisioning:read", "provisioning:write", "dashboards:read", "dashboards:write", "folders:read"
+    ] });
+    let role = t.ok(&Who::Owner, Method::POST, "/roles", Some(role)).await;
+    let writer = t.token("writer", role["id"].as_str().unwrap()).await;
+
+    // One hidden from the caller answers like an unknown one and stays locked.
+    for path in ["datasource/lager", "alert_rule/lager-hoch", "role/auditors", "role/unbekannt"] {
+        let r = t.call(&writer, Method::POST, &format!("/provisioning/resources/{path}/unlock"), None).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{path}: {}", r.body);
+    }
+    let (unlocked,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM provisioned_resources WHERE unlocked_at IS NOT NULL")
+            .fetch_one(&t.state.db)
+            .await
+            .unwrap();
+    let (noted,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM audit_events WHERE action = 'provisioning.unlocked'")
+        .fetch_one(&t.state.db)
+        .await
+        .unwrap();
+    assert_eq!((unlocked, noted), (0, 0));
+    t.ok(&writer, Method::POST, "/provisioning/resources/dashboard/lager-board/unlock", None).await;
+
+    // The same for the data sources of an import.
+    let mut answers = Vec::new();
+    for id in [source.as_str(), "0190a0a0-0000-7000-8000-000000000000"] {
+        let body = json!({ "dashboard": fixture("modern.json"), "datasources": { "${DS_LAGER}": id }, "dryRun": true });
+        let r = t.call(&writer, Method::POST, "/dashboards/import/grafana", Some(body.clone())).await;
+        let message = r.body["error"]["message"].as_str().unwrap_or_default().replace(id, "<id>");
+        answers.push((r.status, message));
+        if id == source {
+            t.ok(&admin, Method::POST, "/dashboards/import/grafana", Some(body)).await;
+        }
+    }
+    assert_eq!(answers[0].0, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(answers[0], answers[1]);
+    t.finish().await;
 }

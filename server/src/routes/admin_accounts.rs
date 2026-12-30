@@ -213,19 +213,24 @@ fn kept_by_rule(
     }
 }
 
+/// The setting that names the break-glass admin.
+const BREAK_GLASS: &str = "signin.break_glass_user";
+
 /// The break-glass admin now. Set in the database, it is read on `conn` (inside the deletion's
-/// transaction, not from the settings cache); the environment and `kalzit.toml` win over it.
-async fn break_glass_user(state: &AppState, conn: &mut sqlx::AnyConnection) -> ApiResult<Option<String>> {
-    const KEY: &str = "signin.break_glass_user";
-    let effective = crate::settings::effective(state, KEY).await?;
-    let id = if matches!(effective.source, crate::settings::Source::Database | crate::settings::Source::Default) {
+/// transaction, not from the settings cache); the environment and `kalzit.toml` win over it, as
+/// `setting`, read before the connection was taken, says.
+async fn break_glass_user(
+    setting: &crate::settings::Effective,
+    conn: &mut sqlx::AnyConnection,
+) -> ApiResult<Option<String>> {
+    let id = if matches!(setting.source, crate::settings::Source::Database | crate::settings::Source::Default) {
         let row: Option<(String,)> = sqlx::query_as("SELECT value FROM server_settings WHERE key = $1")
-            .bind(KEY)
+            .bind(BREAK_GLASS)
             .fetch_optional(&mut *conn)
             .await?;
         row.and_then(|(value,)| serde_json::from_str::<String>(&value).ok()).unwrap_or_default()
     } else {
-        effective.value.as_str().unwrap_or_default().to_string()
+        setting.value.as_str().unwrap_or_default().to_string()
     };
     Ok((!id.is_empty()).then_some(id))
 }
@@ -233,14 +238,14 @@ async fn break_glass_user(state: &AppState, conn: &mut sqlx::AnyConnection) -> A
 /// What keeps the account from being deleted, checked in the same order as `delete` does: the
 /// rules of `kept_by_rule`, then the last owner of an organization.
 async fn blocked(
-    state: &AppState,
+    break_glass: &crate::settings::Effective,
     conn: &mut sqlx::AnyConnection,
     admin_id: &str,
     user_id: &str,
     active_admin: bool,
     admins: i64,
 ) -> ApiResult<Option<Blocked>> {
-    let break_glass = break_glass_user(state, conn).await?;
+    let break_glass = break_glass_user(break_glass, conn).await?;
     if let Some(reason) = kept_by_rule(admin_id, user_id, active_admin, admins, break_glass.as_deref()) {
         return Ok(Some(Blocked { reason, org_id: None, org_name: None }));
     }
@@ -269,12 +274,13 @@ async fn deletion(
     Extension(admin): Extension<SessionUser>,
     Path(user_id): Path<String>,
 ) -> ApiResult<Json<Deletion>> {
+    let break_glass = crate::settings::effective(&state, BREAK_GLASS).await?;
     let mut conn = state.db.acquire().await?;
     let user = load_user(&mut *conn, &user_id).await?;
     let (admins,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM users WHERE is_server_admin = 1 AND disabled = 0")
         .fetch_one(&mut *conn)
         .await?;
-    let blocked = blocked(&state, &mut conn, &admin.id, &user_id, user.is_active_server_admin(), admins).await?;
+    let blocked = blocked(&break_glass, &mut conn, &admin.id, &user_id, user.is_active_server_admin(), admins).await?;
     let orgs = org_contents(&mut conn, &user_id).await?;
     Ok(Json(Deletion { name: user.name().to_string(), email: user.email().to_string(), blocked, orgs }))
 }
@@ -300,6 +306,7 @@ async fn delete(
     JsonBody(req): JsonBody<DeleteRequest>,
 ) -> ApiResult<StatusCode> {
     crate::auth::server_admin::require_fresh_for(&state, &admin.id, &headers, &info).await?;
+    let break_glass = crate::settings::effective(&state, BREAK_GLASS).await?;
     // Everything of an account refers to it with `ON DELETE CASCADE` or `SET NULL`. SQLite applies
     // those only with foreign keys on for the connection, so this request switches them on for its
     // own connection (outside a transaction, where the switch takes effect) and back before the
@@ -314,7 +321,7 @@ async fn delete(
     } else {
         false
     };
-    let result = delete_rows(&state, &mut conn, &admin, &info, &user_id, &req).await;
+    let result = delete_rows(&mut conn, &break_glass, &admin, &info, &user_id, &req, state.clock.now_ms()).await;
     if switched {
         sqlx::query("PRAGMA foreign_keys = OFF").execute(&mut *conn).await?;
     }
@@ -323,14 +330,14 @@ async fn delete(
 }
 
 async fn delete_rows(
-    state: &AppState,
     conn: &mut sqlx::AnyConnection,
+    break_glass: &crate::settings::Effective,
     admin: &SessionUser,
     info: &RequestInfo,
     user_id: &str,
     req: &DeleteRequest,
+    now: i64,
 ) -> ApiResult<()> {
-    let now = state.clock.now_ms();
     let mut tx = crate::db::begin_on(conn).await?;
     // The server admins' rows first, then the account's and its organizations' owners (the lock
     // order of `admin_users::update`).
@@ -342,7 +349,7 @@ async fn delete_rows(
             .because("users.email_mismatch"));
     }
     lock_orgs_left_without_owner(&mut tx, user_id).await?;
-    if let Some(b) = blocked(state, &mut tx, &admin.id, user_id, user.is_active_server_admin(), admins).await? {
+    if let Some(b) = blocked(break_glass, &mut tx, &admin.id, user_id, user.is_active_server_admin(), admins).await? {
         return Err(blocked_error(b));
     }
     let orgs = org_contents(&mut tx, user_id).await?;

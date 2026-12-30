@@ -48,12 +48,14 @@ class FakeResizeObserver {
   static made = 0;
   static report: (entries: { target: Element }[]) => void = () => undefined;
   static watched = new Set<Element>();
+  static asked: Element[] = [];
   constructor(callback: (entries: { target: Element }[]) => void) {
     FakeResizeObserver.made += 1;
     FakeResizeObserver.report = callback;
   }
   observe(element: Element) {
     FakeResizeObserver.watched.add(element);
+    FakeResizeObserver.asked.push(element);
   }
   unobserve(element: Element) {
     FakeResizeObserver.watched.delete(element);
@@ -98,6 +100,20 @@ describe("useEllipsisTitle", () => {
     shown = "Ein sehr langer Name";
     rerender(<Name text={shown} />);
     expect(screen.getByText(shown).getAttribute("title")).toBe(shown);
+  });
+
+  it("keeps watching the element when only its text changes, without asking for its size again", () => {
+    let room = 120;
+    layOut(".name", () => ({ needed: 100, room }));
+    FakeResizeObserver.asked.length = 0;
+    const { rerender } = render(<Name text="Regeln" />);
+    const name = screen.getByText("Regeln");
+    rerender(<Name text="Kontakte" />);
+    expect(FakeResizeObserver.asked).toEqual([name]);
+    // The report that comes later is about the new text.
+    room = 60;
+    resized(name);
+    expect(name.getAttribute("title")).toBe("Kontakte");
   });
 
   it("measures a text clamped to lines by its height, not its width (UIP-8)", () => {

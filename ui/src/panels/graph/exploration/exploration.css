@@ -10,6 +10,12 @@
     padding-block: var(--space-1);
   }
 
+  /* With nothing to say it stays for screen readers, out of the column: no gap, no padding. */
+  .exploration-notices:empty {
+    position: absolute;
+    padding-block: 0;
+  }
+
   .exploration-notes {
     display: grid;
     gap: var(--space-2);

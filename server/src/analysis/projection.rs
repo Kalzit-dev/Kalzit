@@ -194,6 +194,32 @@ fn type_for(value: &J) -> FieldType {
     }
 }
 
+/// The type of a column that names none: its first value's. Numbers look at every value, as a
+/// source sends only the integers beyond 2^53 as `int64`: with one of those the column is `int64`
+/// when all its numbers are integers, else `number`.
+fn column_type<'a>(values: impl Iterator<Item = &'a J>) -> FieldType {
+    let mut first = None;
+    let (mut int64, mut whole) = (false, true);
+    for value in values.filter(|v| **v != J::Null) {
+        let t = type_for(value);
+        let first = *first.get_or_insert(t);
+        if !matches!(first, FieldType::Number | FieldType::Int64) {
+            return first;
+        }
+        match (t, value) {
+            (FieldType::Int64, _) => int64 = true,
+            (FieldType::Number, J::Num(x)) => whole &= x.fract() == 0.0 && x.abs() <= 9_007_199_254_740_992.0,
+            (FieldType::Number, _) => whole = false,
+            _ => {}
+        }
+    }
+    match first {
+        Some(FieldType::Number | FieldType::Int64) if int64 && whole => FieldType::Int64,
+        Some(FieldType::Number | FieldType::Int64) => FieldType::Number,
+        first => first.unwrap_or(FieldType::String),
+    }
+}
+
 /// Text as JavaScript's `Number(text)` reads it, for typed decimals and int64.
 fn js_number(text: &str) -> Option<f64> {
     let t = text.trim_matches(|c: char| c.is_ascii_whitespace());
@@ -333,7 +359,7 @@ fn convert(value: Option<&J>, field_type: FieldType) -> Value {
     }
 }
 
-/// The documents as a frame: one column per path, typed as named or by its first value.
+/// The documents as a frame: one column per path, typed as named or by its values.
 pub fn project(set: &DocumentSet, columns: &[ProjectionColumn]) -> Frame {
     // Read in the order stored; a document that does not parse (never, from the server) is empty.
     let docs: Vec<J> = set.documents.iter().map(|d| serde_json::from_str(d.get()).unwrap_or(J::Null)).collect();
@@ -405,8 +431,7 @@ fn project_docs(docs: &[J], columns: &[ProjectionColumn], meta: FrameMeta) -> Fr
         .filter(|c| !c.path.trim().is_empty())
         .map(|c| {
             let raw: Vec<Option<&J>> = docs.iter().map(|d| value_at(d, &c.path)).collect();
-            let first = raw.iter().flatten().find(|v| ***v != J::Null);
-            let field_type = c.field_type.unwrap_or_else(|| first.map_or(FieldType::String, |v| type_for(v)));
+            let field_type = c.field_type.unwrap_or_else(|| column_type(raw.iter().flatten().copied()));
             Field {
                 name: c.name.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| c.path.clone()),
                 field_type,

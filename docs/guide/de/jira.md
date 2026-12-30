@@ -56,9 +56,16 @@ project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created D
   Zeiten sind Zeiten, Zahlen Zahlen, Listenfelder wie Labels Listen in der Zelle, Personen stehen
   mit Namen da. **Höchstens** begrenzt die Vorgänge; ist es leer, gilt die Grenze der Quelle.
 - **Zeitreihe**: erstellt, erledigt und offener Bestand je Stunde, Tag oder Woche. Jira kennt keine
-  Zeitreihen; Kalzit holt deshalb nur die beiden Zeitfelder der Treffer und zählt auf dem Server,
-  in der Zeitzone des Jira-Kontos. Trifft die JQL mehr als 10.000 Vorgänge, bricht die Abfrage mit
-  einem Satz ab, statt eine halbe Kurve zu zeichnen.
+  Zeitreihen; Kalzit holt deshalb nur die beiden Zeitfelder der Treffer und zählt sie, in der
+  Zeitzone des Jira-Kontos. Trifft die JQL mehr als 10.000 Vorgänge oder bräuchte das Lesen viele
+  Anfragen, zählt Jira selbst, mit einer Anfrage je Intervall. Data Center zählt genau; Jira Cloud
+  schätzt nur, und das Panel sagt dann **Ungefähre Anzahl**. Bis etwa 3.000 Vorgänge werden bei Cloud
+  immer gelesen und sind genau. Mehr als 10.000 Vorgänge in mehr als etwa 100 Intervallen (etwa
+  Stunden über mehrere Tage) brechen mit einem Satz ab, statt eine halbe Kurve zu zeichnen: Wähle
+  ein längeres Intervall. Der offene Bestand beginnt mit einer Zahl von Jira und ist bei Cloud daher
+  immer ungefähr. **Alert-Regeln** richten sich bei erstellten und erledigten Vorgängen nie nach
+  geschätzten Zahlen: Bei Cloud liest eine Regel die Vorgänge, und mehr als 10.000 sind ein Fehler;
+  wähle dann einen kürzeren Zeitraum oder filtere enger.
 - **Sprints**: eine Zeile je Sprint eines Boards (neueste zuerst) mit Zustand, Daten und der Zahl
   der Vorgänge und der erledigten. Eine JQL zählt nur ihre Treffer. Braucht Jira Software.
 - **Arbeitsprotokolle**: eine Zeile je Eintrag, der im Zeitraum beginnt: Vorgang, Person, Beginn,

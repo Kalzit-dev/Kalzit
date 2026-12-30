@@ -13,6 +13,7 @@ import { useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
 import { menuItems, moveInMenu } from "../shell/useMenuButton";
 import { matchesShortcut } from "../shortcuts/registry";
+import { returnWhenClosed } from "./focusReturn";
 import { Menu, MenuEntries, type MenuEntry } from "./Menu";
 import { type MenuVia, placeAtPoint } from "./pointPlacement";
 import "./contextMenu.css";
@@ -375,6 +376,11 @@ export interface ContextMenuProps {
   entries: readonly MenuEntry[];
   /** `refocus`: whether the focus goes back to where the menu was opened from. */
   onClose: (refocus: boolean) => void;
+  /**
+   * Where the menu was opened from, asked once as it opens. A focus still in the menu when it
+   * goes, for whatever reason, returns there (focusReturn.ts).
+   */
+  returnTo?: (() => HTMLElement | null) | undefined;
 }
 
 /**
@@ -383,7 +389,8 @@ export interface ContextMenuProps {
  * focused element and kept inside the window (`placeAtPoint`). The first available entry has the
  * focus; arrow keys (round), Home, End and first letters move (`moveInMenu`, as in every kit
  * menu); Escape and Tab close and give the focus back. A click or right click elsewhere, a scroll
- * that moves what it is for, resizing or leaving the window close it.
+ * that moves what it is for, resizing or leaving the window close it and give the focus back too;
+ * a click then puts it where it lands.
  */
 export function ContextMenu({ opening, ...rest }: ContextMenuProps) {
   return opening === null ? null : <OpenMenu opening={opening} {...rest} />;
@@ -395,11 +402,20 @@ function OpenMenu({
   detail,
   entries,
   onClose,
+  returnTo,
 }: ContextMenuProps & { opening: MenuOpening }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const close = useEffectEvent(onClose);
   useEscapeLayer(true, () => onClose(true));
+
+  // Before the focus moves in: what it came from is where it goes when the menu closes by itself.
+  const cameFrom = useEffectEvent(() => returnTo?.() ?? null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each opening has an opener of its own
+  useLayoutEffect(() => {
+    const opener = cameFrom();
+    return opener === null ? undefined : returnWhenClosed(ref.current, opener);
+  }, [opening]);
 
   // Where the owner stood when the menu was placed: a scroll that moves it closes the menu.
   const placedAt = useRef<DOMRect | null>(null);
@@ -566,6 +582,7 @@ export function useContextMenu(spec: ContextMenuSpec) {
         back.focus();
       }
     },
+    returnTo: () => returnTo.current,
   };
   return { trigger, props, open: opening !== null };
 }
@@ -682,6 +699,7 @@ export function useRowContextMenu(
         back.focus();
       }
     },
+    returnTo: () => returnTo.current,
   };
   return {
     trigger,

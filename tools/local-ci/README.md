@@ -195,9 +195,10 @@ under `.github/` or `tools/local-ci/` runs everything (of the stage).
 | Windows (`windows.sh`) | server, ui, sdk, devkit, devgen, e2e (smoke, Chromium) | all Rust tests, plugins, e2e (as on Linux), msi (with `--msi`) |
 
 The gate's integration tests are `GATE_RUST_TESTS` in `common.sh` (and the same list in
-`ci.yml`): access, alerting (rules, delivery, routing), analyses, api, dashboard features,
+`.github/scripts/server-tests.sh`): access, alerting (rules, delivery, routing), analyses, api, dashboard features,
 Explore history, provisioning, reports, service accounts, settings and dashboards, sharing,
-shell, team spaces, two-factor sign-in. The smoke e2e set is every test tagged `@smoke`
+shell, team spaces, two-factor sign-in; and the upgrade tests when the change touches them or
+the stored states of released versions. The smoke e2e set is every test tagged `@smoke`
 (`npx playwright test -c e2e/playwright.config.ts --list --grep @smoke`): setup, sign-in (also
 with two factors) and sign-out, dashboards (view, time range, create, edit, save, conflict),
 the panel editor, Explore (SQL, a CSV file, MongoDB, Neo4j, saved analyses), data sources,
@@ -249,7 +250,8 @@ second waits for the first (`run.lock`), and so does `main-watch.sh`.
 
 ## Setup
 
-Once, and again after a toolchain change:
+Once (a new Rust version in `rust-toolchain.toml` needs no new setup, rustup installs it on the first
+run; docs/process.md, "The Rust version"):
 
 ```sh
 wsl.exe -d Ubuntu -u root -- bash tools/local-ci/setup-wsl.sh   # from Git Bash: prefix MSYS_NO_PATHCONV=1
@@ -258,7 +260,7 @@ wsl.exe --terminate Ubuntu
 
 It installs sccache and cargo-nextest for the user `ci` too.
 
-On Windows: Git for Windows, Rust stable, Node 26, Go, PowerShell 7 and the GitHub CLI (signed
+On Windows: Git for Windows, rustup 1.28 or newer, Node 26, Go, PowerShell 7 and the GitHub CLI (signed
 in, with the right to post commit statuses and open pull requests). For sccache and
 cargo-nextest, in Git Bash:
 
@@ -284,4 +286,6 @@ checkout. Seed it once with the last full pass on main: `main-watch.sh --good <c
 ## Keeping it in step with ci.yml
 
 A change to a job in `ci.yml` belongs in `linux.sh` or `windows.sh` as well, in the same pull
-request; a change to the gate's test list in `common.sh` belongs in `ci.yml`'s server job too.
+request; a change to the gate's test list in `common.sh` belongs in `.github/scripts/server-tests.sh`,
+which `ci.yml`'s server job runs, too. `server-tests.test.sh` (job `changes`) fails when the two
+differ or a test file stands in neither the gate nor the full suite's list.

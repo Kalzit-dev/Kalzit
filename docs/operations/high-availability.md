@@ -249,12 +249,15 @@ backend.
    machine can see the command line. The output never shows the password.
 5. The copy creates the schema and writes every table with its ids, numbers, bytes and times in
    one transaction, then compares the number of rows in every table and prints them. Any
-   difference ends with a non-zero exit code and the target stays empty.
+   difference ends with a non-zero exit code and the target stays empty. PostgreSQL cannot store
+   NUL characters in texts: the copy leaves them out and names the table, the column and how many
+   texts it changed.
 6. Set `database.url` (or `KALZIT_DATABASE_URL`) to the PostgreSQL URL and start the server. Keep
    the SQLite file until you are sure; changes made after the copy are only in PostgreSQL.
 
 Stored secrets (data source passwords, provider keys, two-factor keys) are copied encrypted, as
-they are. The copy first checks that this machine's secrets key reads them and refuses otherwise;
+they are. The copy first checks that this machine's secrets key reads them and refuses otherwise
+(only the link of an open invitation is left out instead, and the copy says how many);
 the server on PostgreSQL needs the same key. A key file in the data folder keeps working for a
 server with that data folder; more servers need the key from `KALZIT_SECRETS_KEY` or a systemd
 credential ("What every server needs").

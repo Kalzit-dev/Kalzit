@@ -106,6 +106,12 @@
     text-decoration: none;
   }
 
+  /* The lists scroll and clip at their edges, where the links begin: the ring is drawn inside. */
+  .hb-nav__link:focus-visible,
+  .hb-toc__link:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
   .hb-nav__link:hover,
   .hb-toc__link:hover {
     background: var(--bg-hover);
@@ -165,11 +171,15 @@
 
   /* The article */
 
+  /* One column as wide as the article, here and in its lists and callouts: a wide table or code
+     line then scrolls in its own box instead of widening everything around it. */
   .hb-article {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     max-width: var(--size-handbook-article);
     line-height: var(--line-height-relaxed);
+    overflow-wrap: break-word;
   }
 
   .hb-article > *,
@@ -180,6 +190,7 @@
   .hb-article ul,
   .hb-article ol {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     padding-inline-start: var(--space-5);
   }
@@ -250,10 +261,13 @@
     font-size: var(--font-size-sm);
   }
 
+  /* At least 24 px high to hit; the margin takes the padding back, so no line grows. */
   .hb-external {
     display: inline-flex;
     align-items: baseline;
     gap: var(--space-half);
+    margin-block: calc(var(--space-half) * -1);
+    padding-block: var(--space-half);
   }
 
   .hb-external .icon {
@@ -266,6 +280,11 @@
     vertical-align: baseline;
   }
 
+  /* The way to a place in the app may be longer than a phone's line: it goes on in the next one. */
+  .hb-app__label {
+    white-space: normal;
+  }
+
   .hb-app__note {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
@@ -274,6 +293,7 @@
   /* Code blocks: the language and Copy on top, long lines scroll inside, the page never. */
   .hb-code {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-surface);
@@ -344,20 +364,21 @@
   }
 
   /*
-   * A two-column reference table (a term and what it means) on a phone: each row is the term,
-   * then its text below it, at the whole width (phone audit D2, M-6). Wider tables keep scrolling.
+   * On a phone a table stacks (phone audit D2, M-6): each row is its term, then its other cells
+   * below it at the whole width. With more than two columns each cell says its column first.
    */
   @media (width < 48rem) {
     /* The hidden header row is placed against the table, inside the box that scrolls. */
-    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) {
+    .hb-table table {
       position: relative;
     }
 
-    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) :is(tbody, tr, td) {
+    .hb-table table,
+    .hb-table :is(tbody, tr, td) {
       display: block;
     }
 
-    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) > thead {
+    .hb-table thead {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -366,10 +387,25 @@
       white-space: nowrap;
     }
 
-    .hb-table table:has(> thead > tr > th:nth-child(2):last-child) td:first-child {
+    .hb-table td:not(:last-child) {
       padding-block-end: 0;
       border-bottom: 0;
+    }
+
+    .hb-table td:first-child {
       font-weight: var(--font-weight-semibold);
+    }
+
+    .hb-table td:empty {
+      display: none;
+    }
+
+    /* The column's name, which the cell's header already says to a screen reader. */
+    .hb-table table:has(> thead > tr > th:nth-child(3)) td[data-label]::before {
+      content: attr(data-label) / "";
+      display: block;
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
     }
   }
 
@@ -397,12 +433,19 @@
 
   .hb-callout__body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
 
   /* Pictures: dark screenshots stand in a frame, so in the light design they do not look broken. */
   .hb-figure {
     margin: 0;
+  }
+
+  /* As large as its picture. */
+  .hb-figure a {
+    display: block;
+    width: fit-content;
   }
 
   .hb-figure img {
@@ -414,7 +457,6 @@
   }
 
   .hb-figure a:focus-visible {
-    display: block;
     border-radius: var(--radius-md);
     outline: var(--focus-outline);
   }
@@ -536,11 +578,24 @@
   .hb-search__field input {
     flex: 1;
     min-width: 0;
+    min-height: var(--size-tap);
     border: 0;
     background: none;
     color: var(--text);
     font: inherit;
     font-size: var(--font-size-sm);
+  }
+
+  /* Keyboard focus rings the field, magnifier included; the input inside draws no ring. */
+  .hb-search__field:has(input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .hb-search__field input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   .hb-search__field input::placeholder {
@@ -553,11 +608,11 @@
     z-index: var(--z-menu);
     inset-inline-start: 0;
     top: calc(100% + var(--space-1));
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: var(--space-2);
     width: min(var(--size-handbook-search), calc(100vw - var(--space-8)));
     max-height: 70dvh;
-    overflow-y: auto;
     padding: var(--space-2);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -565,9 +620,13 @@
     box-shadow: var(--shadow-menu);
   }
 
+  /* The list scrolls, not the box around it: the arrow keys move it, the keys' line stays. */
   .hb-search__list {
     display: grid;
     gap: var(--space-2);
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .hb-search__list:empty {
@@ -739,6 +798,11 @@
     .hb-main {
       grid-column: 1;
       grid-row: auto;
+    }
+
+    /* Below the article here: shown with the text, which would push it down. */
+    .hb-toc[data-waiting] {
+      display: none;
     }
 
     .hb-side__toggle {

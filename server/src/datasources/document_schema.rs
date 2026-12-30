@@ -191,7 +191,15 @@ pub fn schema_cut() -> super::Detail {
     super::Detail::new("documents.schema_cut", "the schema lists only the paths that fit the response size limit")
 }
 
-/// JSON values, with the JSON type names.
+/// The kind of a typed value (`{"$type", "value"}`, see `shapes::typed`), which is one value and no
+/// object with fields.
+fn typed_kind(v: &serde_json::Value) -> Option<&str> {
+    let map = v.as_object().filter(|m| m.len() == 2)?;
+    let single = matches!(map.get("value")?, serde_json::Value::String(_) | serde_json::Value::Null);
+    map.get("$type")?.as_str().filter(|kind| single && *kind != "document")
+}
+
+/// JSON values, with the JSON type names; typed numbers are numbers.
 impl Sampled for serde_json::Value {
     fn type_name(&self) -> &'static str {
         use serde_json::Value;
@@ -201,13 +209,19 @@ impl Sampled for serde_json::Value {
             Value::Number(_) => "number",
             Value::String(_) => "string",
             Value::Array(_) => "array",
-            Value::Object(_) => "object",
+            Value::Object(_) => match typed_kind(self) {
+                Some("int64" | "float" | "decimal") => "number",
+                Some("date") => "date",
+                Some(_) => "string",
+                None => "object",
+            },
         }
     }
 
     fn inner(&self) -> Inner<'_, Self> {
         use serde_json::Value;
         match self {
+            Value::Object(_) if typed_kind(self).is_some() => Inner::Leaf,
             Value::Object(map) => Inner::Object(Box::new(map.iter().map(|(k, v)| (k.as_str(), v)))),
             Value::Array(items) => Inner::Array(items),
             _ => Inner::Leaf,
@@ -254,6 +268,18 @@ mod tests {
         assert_eq!(get("$").types[0].name, "number");
         assert!((get("$").coverage - 1.0 / 3.0).abs() < 1e-9);
         assert!(sample(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_typed_value_is_one_value() {
+        let schema = sample(&[
+            json!({ "id": { "$type": "int64", "value": "9007199254740993" }, "at": { "$type": "date", "value": "5" } }),
+            json!({ "id": 2, "own": { "$type": "a", "value": "b", "c": 1 } }),
+        ]);
+        let types: Vec<_> = schema.iter().map(|f| (f.path.as_str(), f.types.len(), f.types[0].name.as_str())).collect();
+        assert_eq!(types[..2], [("at", 1, "date"), ("id", 1, "number")]);
+        let paths: Vec<&str> = types[2..].iter().map(|t| t.0).collect();
+        assert_eq!(paths, ["own", "own.$type", "own.c", "own.value"], "an object with more keys is an object");
     }
 
     #[test]

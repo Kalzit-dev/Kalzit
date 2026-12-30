@@ -32,9 +32,10 @@ use super::folders::{
 };
 use super::new_id;
 use super::support::{QueryParams, conflict, decode_cursor, encode_cursor, page_limit};
-use super::table::{RouteDef, route};
+use super::table::{RouteDef, ensure_token_may_move, ensure_token_may_restore, route};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
+use crate::auth::api_token::TokenCaller;
 use crate::authz::{self, Access, AccessIndex, OrgCtx, Permission, Resource};
 use crate::collation;
 use crate::error::{ApiError, ApiResult};
@@ -56,7 +57,7 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::DELETE, "/orgs/{orgId}/analyses/{analysisId}", OrgMember, trash).changes_rights(),
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/restore", OrgMember, restore).changes_rights(),
         route(Method::DELETE, "/orgs/{orgId}/analyses/{analysisId}/purge", OrgMember, purge).changes_rights(),
-        route(Method::PUT, "/orgs/{orgId}/analyses/{analysisId}/owner", OrgMember, set_owner).changes_rights(),
+        route(Method::PUT, "/orgs/{orgId}/analyses/{analysisId}/owner", OrgMember, set_owner).changes_rights().rights(),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/uses", OrgMember, uses),
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/opens", OrgMember, record_open),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/versions", OrgMember, versions),
@@ -68,8 +69,8 @@ pub fn routes() -> Vec<RouteDef> {
             restore_version,
         ),
         // `analyses:read` on the analysis decides, checked in the handler.
-        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query", OrgMember, run),
-        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution", OrgMember, distribution),
+        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query", OrgMember, run).long_running(),
+        route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution", OrgMember, distribution).long_running(),
         // A template parameter's choices: a fixed query of the template, for whoever may read it.
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/parameters/{name}/choices", OrgMember, choices)
             .long_running(),
@@ -1075,6 +1076,7 @@ async fn save(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, id)): Path<(String, String)>,
     JsonBody(body): JsonBody<SaveAnalysis>,
 ) -> ApiResult<Json<Analysis>> {
@@ -1116,6 +1118,8 @@ async fn save(
                 })?;
             }
         }
+        let places = (row.folder_id.as_deref(), folder_id.as_deref());
+        ensure_token_may_move(&state.db, &ctx, caller.as_deref(), &tree, places).await?;
     }
     if body.version != row.version {
         return Err(ApiError::version_conflict(json!(pool_view(&state, &ctx, row).await?)));
@@ -1269,6 +1273,7 @@ async fn restore(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, id)): Path<(String, String)>,
 ) -> ApiResult<Json<Analysis>> {
     let row = load(&state, &ctx, &id, Permission::AnalysesWrite).await?;
@@ -1276,6 +1281,11 @@ async fn restore(
         return Ok(Json(pool_view(&state, &ctx, row).await?));
     }
     let now = state.clock.now_ms();
+    // An exploration back from the trash counts against the organization's limit again.
+    let limits = match row.exploration {
+        0 => None,
+        _ => Some(crate::explorations::Limits::load(&state, &ctx.org_id).await?),
+    };
     let mut tx = crate::db::begin(&state.db).await?;
     // The lock orders this against a purge of the analysis or its folder: whichever comes second
     // sees what the first left.
@@ -1286,9 +1296,9 @@ async fn restore(
         }
         Err(e) => return Err(e),
     }
-    // An exploration back from the trash counts against the organization's limit again.
-    if row.exploration != 0 {
-        let limits = crate::explorations::Limits::load(&state, &ctx.org_id).await?;
+    let tree = Tree::load(&mut tx, &ctx).await?;
+    ensure_token_may_restore(&ctx, caller.as_deref(), &tree, row.folder_id.as_deref(), row.deleted_at)?;
+    if let Some(limits) = limits {
         check_exploration_count(&mut tx, &ctx.org_id, Some(&id), limits).await?;
     }
     let restored = sqlx::query(

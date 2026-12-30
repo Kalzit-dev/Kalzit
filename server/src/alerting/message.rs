@@ -508,6 +508,13 @@ pub fn error_text(e: &EvalError, lang: Lang) -> String {
                 format!("{field} holds {found}, not a number")
             }
         }
+        EvalError::Unread { field } => {
+            if de {
+                format!("{field} enthält Daten, die nicht gelesen werden (binär oder ein unbekannter Typ)")
+            } else {
+                format!("{field} holds data that is not read (binary or an unknown type)")
+            }
+        }
         EvalError::NaN { field } => {
             if de {
                 format!("{field} ergibt keine Zahl (NaN)")

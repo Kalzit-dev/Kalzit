@@ -39,17 +39,27 @@ describe("AI, server section", () => {
     const local = rows[1] as HTMLElement;
     expect(within(local).getByText("Local")).toBeTruthy();
     expect(within(local).getByText("Default")).toBeTruthy();
-    expect(within(local).getByText("OpenAI-compatible")).toBeTruthy();
-    // The address is cut in its own column, the whole of it in the tooltip: Edit stays in view.
-    const url = within(local).getByText("http://llm.internal:11434/v1");
-    expect(url.getAttribute("title")).toBe("http://llm.internal:11434/v1");
-    expect(url.classList).toContain("truncate");
-    expect(url.closest("td")?.classList).toContain("ai-table__url");
-    expect(within(local).getByText("llm.internal:11434")).toBeTruthy();
+    // Kind and address have a column and a place under the name, where they stand when their
+    // column gives way; the address is cut with the whole of it in the tooltip.
+    const kinds = within(local).getAllByText("OpenAI-compatible");
+    expect(kinds.map((kind) => kind.parentElement?.className)).toEqual([
+      "ai-table__kind-moved",
+      expect.anything(),
+    ]);
+    expect(kinds[1]?.className).toBe("ai-table__kind");
+    const [moved, url] = within(local).getAllByText("http://llm.internal:11434/v1");
+    for (const address of [moved, url]) {
+      expect(address?.getAttribute("title")).toBe("http://llm.internal:11434/v1");
+      expect(address?.classList).toContain("truncate");
+    }
+    expect(moved?.classList).toContain("ai-table__url-moved");
+    expect(url?.closest("td")?.classList).toContain("ai-table__url");
+    // The host is in the address already; a second time it pushed Edit out of the card.
+    expect(within(local).queryByText("llm.internal:11434")).toBeNull();
     expect(within(local).getByText("Ready")).toBeTruthy();
     const cloud = rows[2] as HTMLElement;
-    expect(within(cloud).getByText("Anthropic")).toBeTruthy();
-    expect(within(cloud).getByText("api.anthropic.com")).toBeTruthy();
+    expect(within(cloud).getAllByText("Anthropic")).toHaveLength(2);
+    expect(within(cloud).getByText(/^Yes/).closest("td")?.classList).toContain("ai-table__leaves");
     expect(within(cloud).getByText("Key refused")).toBeTruthy();
     expect(within(card).getByRole("button", { name: "Edit Cloud" })).toBeTruthy();
     // With several providers, one can be chosen per function; empty is the default.
