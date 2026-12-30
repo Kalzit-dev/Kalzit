@@ -26,9 +26,23 @@ export function useHistory() {
     history,
     /** The history as of now, also within the event that changed it. */
     now: () => latest.current,
-    record(label: string, undo: () => void, redo: () => void, tag?: string) {
+    /** A new step; gives its id, for `goOn`. */
+    record(label: string, undo: () => void, redo: () => void, tag?: string): number {
       const id = nextId.current++;
       set(pushStep(latest.current, { id, label, at: Date.now(), undo, redo, tag }));
+      return id;
+    },
+    /**
+     * The step `id` goes on: the newest one, it takes this name and end and still takes back all
+     * it did from its start. False when it is no longer the newest applied step.
+     */
+    goOn(id: number, label: string, redo: () => void): boolean {
+      const step = undoable(latest.current);
+      if (step?.id !== id) return false;
+      const steps = latest.current.steps.slice(0, latest.current.done - 1);
+      const next = { ...step, label, at: Date.now(), redo };
+      set(pushStep({ steps, done: steps.length }, next));
+      return true;
     },
     /** Takes the newest applied step back; null when there is none. */
     undo(): HistoryStep | null {

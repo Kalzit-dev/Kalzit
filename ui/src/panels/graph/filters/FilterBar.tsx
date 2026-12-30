@@ -14,6 +14,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Input } from "../../../components/Field";
 import { FilterChip, FilterChipPart, FilterChips } from "../../../components/FilterChip";
+import { focusables } from "../../../components/focus";
 import { Icon } from "../../../components/Icon";
 import { Popover } from "../../../components/Popover";
 import { RangeSlider } from "../../../components/RangeSlider";
@@ -460,7 +461,7 @@ export function FilterPopup({
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Tab") return;
-    const stops = focusables(event.currentTarget);
+    const stops = focusables(event.currentTarget).filter((element) => element.tabIndex >= 0);
     if (document.activeElement === (event.shiftKey ? stops[0] : stops.at(-1))) {
       event.preventDefault();
       onClose(true);

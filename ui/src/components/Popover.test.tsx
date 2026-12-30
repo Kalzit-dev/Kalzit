@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { stubPhone } from "../test/matchMedia";
 import { MultiSelect } from "./MultiSelect";
 import { Popover } from "./Popover";
 import { Select } from "./Select";
@@ -93,6 +94,25 @@ function Placed({ align }: { align: "start" | "end" }) {
         hideTitle
       >
         <p>Text</p>
+      </Popover>
+    </>
+  );
+}
+
+/** A tall box that is a sheet on a phone and starts at its first control. */
+function Sheet({ marked = false }: { marked?: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={ref} type="button">
+        Anker
+      </button>
+      <Popover open onClose={() => {}} anchorRef={ref} title="Karte" initialFocus="control" sheet>
+        <button type="button" tabIndex={-1}>
+          Nur mit Pfeiltasten
+        </button>
+        <button type="button">Erster</button>
+        <input aria-label="Suche" {...(marked ? { "data-autofocus": "" } : {})} />
       </Popover>
     </>
   );
@@ -232,5 +252,24 @@ describe("Popover", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Hosts: h1" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Region" }).textContent).toContain("r2");
+  });
+
+  it("starts at the first control Tab reaches, or at the one marked for it", () => {
+    const { unmount } = render(<Sheet />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Erster" }));
+    unmount();
+    render(<Sheet marked />);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Suche" }));
+  });
+
+  it("is a sheet on a phone, placed by the style sheet, and stands at its button elsewhere", () => {
+    const wide = render(<Sheet />);
+    expect(screen.getByRole("dialog").className).toBe("popover popover--sheet");
+    expect(screen.getByRole("dialog").style.left).not.toBe("");
+    wide.unmount();
+    stubPhone();
+    render(<Sheet />);
+    expect(screen.getByRole("dialog").style.left).toBe("");
+    expect(screen.getByRole("dialog").style.top).toBe("");
   });
 });

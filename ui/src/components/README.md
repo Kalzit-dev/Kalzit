@@ -47,7 +47,7 @@ page says when to use which.
 | A side path beside the main action                     | `Button` or `LinkButton` with `variant="link-muted"` ("Use a recovery code", "Forgot password?")                                                                | a small gray link in a local class        |
 | "Skip to content"                                      | `SkipLink` (first in a layout, `target` is its `main`)                                                                                                          | a hash link or a clipped button           |
 | A value or a name that is a button and reads as text   | `ValueButton` (`look="value"` for data that sets something; `pressed`, `current`; `target` for the pointer target); it adds no height, so it fits measured rows | a raw `<button>` with its frame taken off |
-| An action as an icon                                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                               | an icon in a raw button                   |
+| An action as an icon                                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys; `icon` also takes a drawing of another set)                                   | an icon in a raw button                   |
 | An icon button with a look or state                    | `IconButton` with `variant`, `shape="round"` for a box's main action, `size`, `pressed` for on and off, `disabledReason`                                        | an own round or lit button                |
 | A few actions behind one button                        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                  | an own `role="menu"` list                 |
 | A button of its own look that opens a menu             | `MenuAnchor` with `MenuTrigger` and `useMenuButton` (a card, an account row, a row's "more"); the place brings look and 44 px                                   | `menu-anchor` and `aria-haspopup` by hand |
@@ -137,16 +137,16 @@ only, nothing that takes focus or a click of its own.
 
 ### Layers
 
-| Need                                                  | Use                                                                                         | Not                                          |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                         | a `Dialog` with its own buttons              |
-| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
-| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
-| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
-| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it)  | a local popup                                |
-| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
-| A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
-| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                               | a banner of its own                          |
+| Need                                                  | Use                                                                                                                           | Not                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                                                           | a `Dialog` with its own buttons              |
+| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`)                                   | a `Dialog` with a hand-built form and footer |
+| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                                                       | `role="dialog"` on a `div`                   |
+| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                                                       | a fixed panel of its own                     |
+| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it; `sheet` for a tall one on a phone) | a local popup                                |
+| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                                                     | `title` alone                                |
+| A text of a few lines about something (a description) | `Toggletip`                                                                                                                   | an own `role="tooltip"`                      |
+| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                                                                 | a banner of its own                          |
 
 `FloatingTooltip` is the placement engine for tooltips and chart readouts; screens do not use it
 directly except for chart overlays (the time series tooltip).

@@ -462,11 +462,7 @@ function DataDialog({
           ))}
         </RadioGroup>
         {csv ? (
-          <RadioGroup
-            label={t("analysis.export.language")}
-            value={numbers}
-            onChange={setNumbers}
-          >
+          <RadioGroup label={t("analysis.export.language")} value={numbers} onChange={setNumbers}>
             {LANGUAGES.map((l) => (
               <Radio key={l} value={l} label={t(`analysis.export.language.${l}`)} />
             ))}

@@ -45,6 +45,7 @@ import {
   type TimeSource,
   timeEntries,
 } from "./model";
+import { type BarRange, type ModePass, modeStateOf, passTo } from "./modePass";
 import { formatName, ReadAsTime } from "./ReadAsTime";
 import { type TimeBin, timeBins, timeSeries } from "./series";
 import { firstOf, moveEnd, playPosition, playStep, type Range, shift, snap, stepMs } from "./steps";
@@ -54,17 +55,13 @@ import "../filters/filters.css";
 import "./timebar.css";
 import { type DateLocale, dateTimeFormat } from "../../../lib/regionalFormat";
 
-/** A range of the bar: open where an end is absent. */
-export interface BarRange {
-  from?: number;
-  to?: number;
-}
-
 /** A change of the bar's settings, its range, or both: one step of the view's history. */
 export interface TimeChange {
   bar?: TimeBarSettings;
   /** The new range; null takes it away (everything). */
   range?: BarRange | null;
+  /** Goes on with the change of mode right before it: the two are one step of the history. */
+  goesOn?: boolean;
 }
 
 export interface TimeBarProps {
@@ -222,6 +219,7 @@ export function TimeBar(props: TimeBarProps) {
   const [zoom, setZoom] = useState<Range | null>(null);
   const histogramRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const modePass = useRef<ModePass | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -346,20 +344,29 @@ export function TimeBar(props: TimeBarProps) {
   function setMode(mode: TimeMode) {
     if (mode === bar.mode) return;
     onPlaying(false);
-    if (mode === "difference") {
-      const a = bar.a ?? range.from ?? data?.from ?? Date.now();
-      const b = bar.b ?? range.to ?? data?.to ?? Date.now();
-      // The difference compares two dates; the range steps aside (one filter less).
-      onChange({ bar: { ...bar, mode, a, b }, range: null }, t(`graphCanvas.time.step.${mode}`));
-    } else if (mode === "date") {
-      const at = range.to ?? data?.to;
-      onChange(
-        { bar: { ...bar, mode }, ...(at === undefined ? {} : { range: dateRange(source, at) }) },
-        t(`graphCanvas.time.step.${mode}`),
-      );
-    } else {
-      onChange({ bar: { ...bar, mode } }, t(`graphCanvas.time.step.${mode}`));
-    }
+    const now = modeStateOf(bar, range);
+    const { pass, goesOn } = passTo(modePass.current, now, mode, data, (at) =>
+      dateRange(source, at),
+    );
+    modePass.current = pass;
+    const { a, b, range: next } = pass.made;
+    const { a: _a, b: _b, ...rest } = bar;
+    const open = next.from === undefined && next.to === undefined;
+    const kept = next.from === range.from && next.to === range.to;
+    onChange(
+      {
+        bar: {
+          ...rest,
+          mode,
+          ...(a === undefined ? {} : { a }),
+          ...(b === undefined ? {} : { b }),
+        },
+        // A range that stays is not written again: it may be the dashboard's.
+        ...(kept && mode !== "difference" ? {} : { range: open ? null : next }),
+        ...(goesOn ? { goesOn } : {}),
+      },
+      t(`graphCanvas.time.step.${mode}`),
+    );
     announce(t(`graphCanvas.time.announceMode.${mode}`));
   }
 

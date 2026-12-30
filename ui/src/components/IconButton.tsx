@@ -74,7 +74,10 @@ export function WithTooltip({ label, shortcut, detail, children, align = "end" }
 }
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
-  /** A kit icon, or a drawing of another set (the icons of a graph's nodes), hidden from screen readers. */
+  /**
+   * A kit icon, or a drawing of another set (the icons of a graph's nodes), which hides itself
+   * from screen readers (`aria-hidden`).
+   */
   icon: IconName | ReactElement;
   /** The accessible name, also the tooltip. */
   label: string;

@@ -59,6 +59,17 @@ export interface PopoverProps {
   children: ReactNode;
 }
 
+/** The control marked with `data-autofocus`, else the first one Tab reaches. */
+function firstControl(box: HTMLElement | null): HTMLElement | undefined {
+  if (box === null) {
+    return undefined;
+  }
+  return (
+    box.querySelector<HTMLElement>("[data-autofocus]") ??
+    focusables(box).find((element) => element.tabIndex >= 0)
+  );
+}
+
 /**
  * A small box of facts or controls next to the button that opened it (board KitCss087, frame
  * 8): a non-modal dialog fixed to the window, so a scrolling dialog or panel does not clip it.
@@ -95,13 +106,8 @@ export function Popover({
     if (!open) {
       return;
     }
-    const box = ref.current;
     const control =
-      initialFocus !== "control"
-        ? initialFocus?.current
-        : box === null
-          ? null
-          : (box.querySelector<HTMLElement>("[data-autofocus]") ?? focusables(box)[0]);
+      initialFocus === "control" ? firstControl(ref.current) : initialFocus?.current;
     (control ?? titleRef.current)?.focus();
   }, [open, initialFocus]);
 

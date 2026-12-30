@@ -155,17 +155,11 @@
     "button": 2,
     "role=listbox": 1
   },
-  "panels/graph/filters/FilterBar.tsx": {
-    "role=dialog": 1
-  },
   "panels/graph/layouts/LayoutMenu.tsx": {
     "role=menu": 1
   },
   "panels/graph/NodeSheet.tsx": {
     "button": 3
-  },
-  "panels/graph/style/IconPicker.tsx": {
-    "button": 1
   },
   "panels/interplay/InterplayChip.tsx": {
     "button": 1

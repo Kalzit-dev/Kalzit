@@ -423,7 +423,7 @@
 
     .graph-timebar__tools > .graph__choice {
       grid-area: mode;
-      justify-self: start;
+      justify-self: stretch;
     }
 
     .graph-timebar__table-toggle {
