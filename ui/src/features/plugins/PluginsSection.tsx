@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
-import { Icon } from "../../components/Icon";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TabPanel, Tabs } from "../../components/Tabs";
