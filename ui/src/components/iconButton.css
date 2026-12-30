@@ -38,11 +38,6 @@
     background: var(--bg-active);
   }
 
-  /* On is said by the fill and by the drawing's weight, never by a color of its own. */
-  .icon-button[aria-pressed="true"] > .icon {
-    stroke-width: var(--icon-stroke-small);
-  }
-
   @media (forced-colors: active) {
     .icon-button[aria-pressed="true"] {
       background: Highlight;
@@ -102,6 +97,11 @@
 
   .toolbar-menu__button > .icon {
     color: var(--text-muted);
+  }
+
+  /* On is said by the fill and by the drawing's weight, never by a color of its own. */
+  .icon-button[aria-pressed="true"] > .icon {
+    stroke-width: var(--icon-stroke-small);
   }
 
   /* The items of a toolbar menu are the kit's menu items (menu.css). */
