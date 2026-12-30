@@ -6,6 +6,7 @@ import { Icon } from "../components/Icon";
 import { MultiSelect } from "../components/MultiSelect";
 import { Page, PageActions } from "../components/Page";
 import { Case, Group } from "./GalleryParts";
+import { usePhone } from "../styles/breakpoints";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -18,6 +19,8 @@ const none = () => undefined;
 
 export function Reading() {
   const g = useGalleryText();
+  // A docked drawer is a sheet over everything on a phone; there it would cover the gallery.
+  const phone = usePhone();
   const [open, setOpen] = useState(false);
   const [docked, setDocked] = useState(false);
   const [sources, setSources] = useState<string[]>(["site"]);
@@ -98,6 +101,7 @@ export function Reading() {
         <div className="kit-gallery__fill">
           <Drawer
             title={g("kitGallery.pinnedChats")}
+            open={!phone}
             docked
             onDock={none}
             dockLabel={g("kitGallery.unpinChats")}
