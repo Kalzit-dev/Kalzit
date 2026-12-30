@@ -4,6 +4,7 @@ import { Card } from "../../components/Card";
 import { Hint } from "../../components/Hint";
 import { IconButton } from "../../components/IconButton";
 import type { MenuEntry } from "../../components/Menu";
+import { MenuSheet } from "../../components/MenuSheet";
 import { Select } from "../../components/Select";
 import { type TabItem, Tabs } from "../../components/Tabs";
 import { Toolbar, ToolbarGroup, ToolbarItem } from "../../components/Toolbar";
@@ -102,24 +103,14 @@ export function ResultBar<K extends string>({
         )}
         {live === null ? null : (
           <ToolbarItem key="live" fold={FOOT_FROM}>
-            <Hint role="status">{live}</Hint>
+            <LiveNote>{live}</LiveNote>
           </ToolbarItem>
         )}
       </ToolbarGroup>
       {look === undefined ? null : (
         <ToolbarGroup align="end" key="look">
           <ToolbarItem key="look" shrink>
-            <Select
-              aria-label={t("explore.visualization")}
-              value={look.value}
-              onChange={look.onChange}
-            >
-              {look.options.map((one) => (
-                <option key={one.value} value={one.value}>
-                  {one.label}
-                </option>
-              ))}
-            </Select>
+            <LookSelect look={look} />
           </ToolbarItem>
         </ToolbarGroup>
       )}
@@ -196,8 +187,64 @@ export function ResultFoot({ size, live }: { size: string | null; live: string |
     <div className="result-foot">
       {size === null ? null : <Hint className="result-bar__size">{size}</Hint>}
       {size === null || live === null ? null : <span aria-hidden="true">·</span>}
-      {live === null ? null : <Hint role="status">{live}</Hint>}
+      {live === null ? null : <LiveNote>{live}</LiveNote>}
     </div>
+  );
+}
+
+/** Seen in the row or at the foot; heard from `SpokenLive`, which stays when the row folds. */
+function LiveNote({ children }: { children: string }) {
+  return <Hint aria-hidden="true">{children}</Hint>;
+}
+
+/** How current a live result is, for screen readers: one element wherever the words are seen. */
+export function SpokenLive({ text }: { text: string | null }) {
+  return (
+    <p className="visually-hidden" role="status">
+      {text}
+    </p>
+  );
+}
+
+export interface PhoneResultBarProps<K extends string> {
+  /** The views of the result, and what stands beside it on a wider window. */
+  views: Omit<NonNullable<ResultBarProps<K>["views"]>, "panelIdOf">;
+  look: ResultBarProps<K>["look"];
+  /** The ways on from the result. */
+  entries: readonly MenuEntry[];
+}
+
+/**
+ * The row above the result on a phone (board Explore091, frame 14): one select for the views, the
+ * schema and the steps, one for what the result is drawn as, and a menu with the ways on.
+ */
+export function PhoneResultBar<K extends string>({ views, look, entries }: PhoneResultBarProps<K>) {
+  const { t } = useI18n();
+  return (
+    <div className="result-phone">
+      <div className="result-phone__view">
+        <Tabs label={t("explore.result")} {...views} asSelect />
+      </div>
+      {look === undefined ? null : (
+        <div className="result-phone__look">
+          <LookSelect look={look} />
+        </div>
+      )}
+      <MenuSheet icon="more" label={t("explore.result.actions")} entries={entries} />
+    </div>
+  );
+}
+
+function LookSelect({ look }: { look: NonNullable<ResultBarProps<string>["look"]> }) {
+  const { t } = useI18n();
+  return (
+    <Select aria-label={t("explore.visualization")} value={look.value} onChange={look.onChange}>
+      {look.options.map((one) => (
+        <option key={one.value} value={one.value}>
+          {one.label}
+        </option>
+      ))}
+    </Select>
   );
 }
 

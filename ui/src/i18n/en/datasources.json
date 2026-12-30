@@ -160,6 +160,7 @@
   "datasources.tlsTrust.removedOnSave": "The trusted certificate is removed when you save.",
   "datasources.tlsTrust.keep": "Keep",
   "datasources.editor.readOnly": "Read-only",
+  "datasources.editor.more": "More for this query",
   "datasources.editor.help": "Editor help",
   "datasources.editor.saveTemplate": "Save as template",
   "datasources.editor.label": "Query",

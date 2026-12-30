@@ -261,6 +261,19 @@ export function GraphModes({
         <FramedEditor
           head={head}
           fields={builder ?? stale}
+          footEntries={
+            pattern === undefined || props.onSaveTemplate === undefined
+              ? undefined
+              : [
+                  {
+                    key: "saveTemplate",
+                    label: t("datasources.editor.saveTemplate"),
+                    icon: "save",
+                    disabled: pattern.nodes.length === 0,
+                    onSelect: props.onSaveTemplate,
+                  },
+                ]
+          }
           foot={
             pattern === undefined || props.onSaveTemplate === undefined ? undefined : (
               <Button
@@ -289,6 +302,19 @@ export function GraphModes({
           )
         }
         foot={mayDraw ? openButton : undefined}
+        footEntries={
+          mayDraw
+            ? [
+                {
+                  key: "openPattern",
+                  label: t("datasources.editor.pattern.open"),
+                  icon: "graph",
+                  disabled: back?.state === "busy",
+                  onSelect: () => void openAsPattern(),
+                },
+              ]
+            : undefined
+        }
       >
         {children}
       </AroundEditor>

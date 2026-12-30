@@ -2,7 +2,9 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState 
 import { EditorFrame } from "../../../components/EditorFrame";
 import { FieldHint } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
+import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
+import { usePhone } from "../../../styles/breakpoints";
 import { MacroHelp, type MacroHelpProps, MacroPopover } from "./MacroHelp";
 import "./editors.css";
 
@@ -16,18 +18,21 @@ import "./editors.css";
 /** What the page itself puts into the frame: the AI buttons and what they open. */
 export interface QueryEditorFrameParts {
   headEnd?: ReactNode;
+  /** The same as one icon, on a phone where a switch stands beside it. */
+  headEndShort?: ReactNode;
   assist?: ReactNode;
+  /** What stands first in the foot (on a phone, the time range). */
+  footStart?: ReactNode;
 }
 
 const FrameContext = createContext<QueryEditorFrameParts | null>(null);
 
 /** The query editors inside stand in one frame, with the page's own parts in its head. */
 export function QueryEditorFrame({
-  headEnd,
-  assist,
   children,
+  ...parts
 }: QueryEditorFrameParts & { children: ReactNode }) {
-  return <FrameContext value={{ headEnd, assist }}>{children}</FrameContext>;
+  return <FrameContext value={parts}>{children}</FrameContext>;
 }
 
 /** Whether the editor stands in a frame, for a part that looks different there. */
@@ -41,6 +46,8 @@ export interface AroundParts {
   /** A message between the head and the text. */
   note?: ReactNode;
   foot?: ReactNode;
+  /** What `foot` holds as menu entries: a phone has no room for the words. */
+  footEntries?: readonly ToolbarMenuEntry[] | undefined;
 }
 
 const AroundContext = createContext<AroundParts>({});
@@ -52,6 +59,7 @@ export function AroundEditor({ children, ...parts }: AroundParts & { children: R
 interface FrameProps {
   head?: ReactNode;
   foot?: ReactNode;
+  footEntries?: readonly ToolbarMenuEntry[] | undefined;
   hint?: ReactNode;
   hintId?: string | undefined;
   macros?: MacroHelpProps | undefined;
@@ -63,15 +71,36 @@ interface FrameProps {
 const draws = (part: ReactNode) => part != null && typeof part !== "boolean" && part !== "";
 
 /** The frame of a query editor: read-only always, as every query is. */
-export function FramedEditor({ head, foot, hint, hintId, macros, fields, children }: FrameProps) {
+export function FramedEditor({
+  head: ownHead,
+  foot: ownFoot,
+  footEntries: ownEntries,
+  hint,
+  hintId,
+  macros,
+  fields,
+  children,
+}: FrameProps) {
   const { t } = useI18n();
   const page = useContext(FrameContext);
   const around = useContext(AroundContext);
-  const offers = macros !== undefined || Boolean(around.foot) || Boolean(foot);
+  const phone = usePhone();
+  const head = ownHead ?? around.head;
+  // On a phone the words of the foot go into a menu; a part without entries stays as it is.
+  const inMenu = phone ? [...(around.footEntries ?? []), ...(ownEntries ?? [])] : [];
+  const foot = phone && ownEntries !== undefined ? undefined : ownFoot;
+  const aroundFoot = phone && around.footEntries !== undefined ? undefined : around.foot;
+  const start = page?.footStart;
+  const offers =
+    macros !== undefined || [start, aroundFoot, foot].some(Boolean) || inMenu.length > 0;
   return (
     <EditorFrame
-      head={head ?? around.head}
-      headEnd={page?.headEnd}
+      head={head}
+      headEnd={
+        phone && draws(head) && page?.headEndShort !== undefined
+          ? page.headEndShort
+          : page?.headEnd
+      }
       assist={
         draws(page?.assist) || draws(around.note) ? (
           <div className="query-editor__assist">
@@ -84,9 +113,18 @@ export function FramedEditor({ head, foot, hint, hintId, macros, fields, childre
       foot={
         offers ? (
           <>
+            {start}
             {macros === undefined ? null : <MacroPopover {...macros} />}
-            {around.foot}
+            {aroundFoot}
             {foot}
+            {inMenu.length === 0 ? null : (
+              <ToolbarMenu
+                icon="more"
+                size="small"
+                label={t("datasources.editor.more")}
+                entries={inMenu}
+              />
+            )}
           </>
         ) : undefined
       }

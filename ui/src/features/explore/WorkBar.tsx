@@ -2,11 +2,14 @@ import { useId } from "react";
 import { Button } from "../../components/Button";
 import { Hint } from "../../components/Hint";
 import { IconButton } from "../../components/IconButton";
+import type { MenuEntry } from "../../components/Menu";
+import { MenuSheet } from "../../components/MenuSheet";
 import { Select } from "../../components/Select";
 import { SplitButton } from "../../components/SplitButton";
 import { Toolbar, ToolbarDivider, ToolbarGroup, ToolbarItem } from "../../components/Toolbar";
 import { useI18n } from "../../i18n/i18n";
 import { shortcutAria, shortcutText } from "../../shortcuts/registry";
+import { usePhone } from "../../styles/breakpoints";
 import type { Analysis } from "../analyses/api";
 import { type SaveState, saveEntries, savedAgoText } from "../analyses/ExploreSaved";
 import { TimeRangePicker } from "../dashboards/TimeRangePicker";
@@ -53,7 +56,8 @@ export interface WorkBarProps {
  * Explore's one row of tools (board Explore091, frames 3, 11 and 12): the source, quiet icons,
  * time range and Live without a frame, Save with one, and Run as the only filled button. Where it
  * gets narrow the saved note goes first (it also stands in Save's menu), then the icons fold into
- * "More", then Save and Run get short. What a person may not use is not there.
+ * "More", then Save and Run get short. What a person may not use is not there. On a phone it is
+ * the source, a menu and Run (frame 14); the time range is in the editor's foot there.
  */
 export function WorkBar({
   sources,
@@ -81,6 +85,92 @@ export function WorkBar({
   const asCopy = save !== undefined && saved !== null && !save.mayWrite;
   const saveLabel = asCopy ? t("analyses.menu.saveAs") : t("analyses.explore.save");
   const runLabel = running ? t("explore.bar.running") : t("explore.run");
+  const phone = usePhone();
+  const pickSource = (
+    <Select
+      className="work-bar__source"
+      aria-label={t("explore.datasource")}
+      value={source.id}
+      onChange={onSource}
+    >
+      {sources.map((one) => (
+        <option key={one.id} value={one.id}>
+          {one.name}
+        </option>
+      ))}
+    </Select>
+  );
+  if (phone) {
+    const card = (icon: "history" | "help", label: string, one: Toggle): MenuEntry => ({
+      kind: "checkbox",
+      key: icon,
+      label,
+      icon,
+      checked: one.on,
+      onSelect: one.toggle,
+    });
+    const saving: MenuEntry[] =
+      save === undefined
+        ? []
+        : saved === null
+          ? [
+              {
+                key: "save",
+                label: saveLabel,
+                icon: "save",
+                disabled: save.busy,
+                onSelect: save.actions.save,
+              },
+            ]
+          : [
+              {
+                kind: "group",
+                key: "saving",
+                label: savedAgo ?? t("analyses.explore.save"),
+                entries: saveEntries(t, save),
+              },
+            ];
+    const entries: MenuEntry[] = [
+      ...saving,
+      ...(save === undefined ? [] : [{ kind: "separator", key: "afterSave" } as const]),
+      ...(onOpen === undefined
+        ? []
+        : [
+            {
+              key: "open",
+              label: t("analyses.explore.open"),
+              icon: "folder",
+              onSelect: onOpen,
+            } as const,
+          ]),
+      card("history", t("explore.history.button"), history),
+      { key: "copyLink", label: t("explore.bar.copyLink"), icon: "link", onSelect: onCopyLink },
+      ...(help === undefined ? [] : [card("help", t("explore.guide.cheatSheet"), help)]),
+      {
+        kind: "checkbox",
+        key: "live",
+        label: t("live.explore.toggle"),
+        checked: live.on,
+        onSelect: live.toggle,
+      },
+    ];
+    return (
+      // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
+      <div className="work-bar-phone" role="group" aria-label={t("explore.bar.label")}>
+        <KindMark kind={source.kind} small />
+        <div className="work-bar-phone__source">{pickSource}</div>
+        <MenuSheet icon="more" label={t("explore.bar.more")} entries={entries} />
+        <Button
+          variant="primary"
+          aria-label={runLabel}
+          disabled={runDisabled}
+          onClick={(event) => onRun(event.detail > 0)}
+        >
+          {running ? runLabel : t("explore.bar.run")}
+        </Button>
+      </div>
+    );
+  }
   return (
     <Toolbar label={t("explore.bar.label")} moreLabel={t("explore.bar.more")}>
       <ToolbarGroup>
@@ -88,18 +178,7 @@ export function WorkBar({
           <KindMark kind={source.kind} small />
         </ToolbarItem>
         <ToolbarItem shrink>
-          <Select
-            className="work-bar__source"
-            aria-label={t("explore.datasource")}
-            value={source.id}
-            onChange={onSource}
-          >
-            {sources.map((one) => (
-              <option key={one.id} value={one.id}>
-                {one.name}
-              </option>
-            ))}
-          </Select>
+          {pickSource}
         </ToolbarItem>
         {savedAgo === undefined ? null : (
           <ToolbarItem fold={1}>

@@ -427,6 +427,92 @@ describe("an analysis with more than one query", () => {
   });
 });
 
+describe("Explore on a phone", () => {
+  beforeEach(() => {
+    overrideSwitch("explore_091", true);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const views = () => screen.findByRole("combobox", { name: "Result" });
+  const options = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await views());
+    const all = screen.getAllByRole("option").map((one) => one.textContent);
+    await user.keyboard("{Escape}");
+    return all;
+  };
+
+  it("has the source, a menu and Run above, and the time range at the query", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    const tools = await bar();
+    expect(within(tools).getByRole("combobox", { name: "Data source" })).toBeTruthy();
+    expect(
+      within(tools)
+        .getAllByRole("button")
+        .map((one) => one.getAttribute("aria-label")),
+    ).toEqual(["More", "Run query"]);
+    const range = screen.getByRole("button", { name: /^Time range/ });
+    expect(range.closest(".editor-frame__foot")).not.toBeNull();
+    await user.click(within(tools).getByRole("button", { name: "More" }));
+    const sheet = within(screen.getByRole("menu", { name: "More" }));
+    for (const name of [/^Save/, /^Open/, "Copy link"]) {
+      expect(sheet.getByRole("menuitem", { name })).toBeTruthy();
+    }
+    for (const name of ["History", /^Cheat sheet/, "Live"]) {
+      expect(sheet.getByRole("menuitemcheckbox", { name })).toBeTruthy();
+    }
+  });
+
+  it("offers the schema and the steps as views, before the first run too", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    await waitFor(async () =>
+      expect(await options(user)).toEqual(["Start here", "Schema", "Steps"]),
+    );
+    expect(document.querySelector(".explore__rail")).toBeNull();
+    await user.click(await views());
+    await user.click(screen.getByRole("option", { name: "Schema" }));
+    const search = await screen.findByRole("searchbox", { name: "Search the schema" });
+    expect(search.closest(".explore__result")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close schema" }));
+    expect(screen.queryByRole("searchbox", { name: "Search the schema" })).toBeNull();
+    expect((await views()).textContent).toContain("Start here");
+  });
+
+  it("opens the history in the result's place, and a run brings the result back", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT * FROM customers" },
+    });
+    await user.click(within(await bar()).getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "History" }));
+    expect(await screen.findByRole("button", { name: "Close history" })).toBeTruthy();
+    expect((await views()).textContent).toContain("History");
+    await user.click(within(await bar()).getByRole("button", { name: "Run query" }));
+    await screen.findByText("Grace");
+    expect(screen.queryByRole("button", { name: "Close history" })).toBeNull();
+    // How much came back stands in the select, how long it took at the foot.
+    expect((await views()).textContent).toMatch(/ · \d+ rows?/);
+    expect(screen.getByText(/^\d+ ms$/)).toBeTruthy();
+  });
+
+  it("adds a step from the menu at the result", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    await user.click(await screen.findByRole("button", { name: "Go on with the result" }));
+    await user.click(screen.getByRole("menuitem", { name: "Add step" }));
+    expect(await screen.findByRole("dialog", { name: "Add step" })).toBeTruthy();
+    expect((await views()).textContent).toContain("Steps");
+  });
+});
+
 describe("the result and the cards beside it", () => {
   beforeEach(() => overrideSwitch("explore_091", true));
 

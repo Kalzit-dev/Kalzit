@@ -3,7 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IconButton } from "../../components/IconButton";
-import { ResultBar, type ResultBarProps, ResultFoot, SpokenSize } from "./ResultBar";
+import {
+  PhoneResultBar,
+  ResultBar,
+  type ResultBarProps,
+  ResultFoot,
+  SpokenLive,
+  SpokenSize,
+} from "./ResultBar";
 
 /** The row above Explore's result (board Explore091, frames 9 and 12). */
 
@@ -50,7 +57,9 @@ describe("the row above the result", () => {
     render(<ResultBar {...ALL} />);
     expect(screen.getAllByRole("tab").map((one) => one.textContent)).toEqual(["Result", "Inspect"]);
     expect(screen.getByText("130 rows · 38 ms")).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("Live: updated now");
+    // Seen here, heard from an element of its own that stays when the row folds (SpokenLive).
+    expect(screen.getByText("Live: updated now").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("combobox", { name: "Visualization" })).toBeTruthy();
     expect(names()).toEqual(["Add step", "Export…", "Summarize", "Add to dashboard…"]);
     const on = screen.getByRole("group", { name: "Go on with the result" });
@@ -188,6 +197,54 @@ describe("the row above the result where it gets narrow", () => {
     expect(screen.getByRole("button", { name: "Add to dashboard…" }).textContent?.trim()).toBe(
       "To dashboard…",
     );
+  });
+});
+
+describe("the row above the result on a phone", () => {
+  it("is a select for the views, one for the look, and a menu with the ways on", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <PhoneResultBar
+        views={{
+          idBase: "views",
+          tabs: [
+            { key: "result", label: "Result · 11 nodes" },
+            { key: "steps", label: "Steps 2" },
+          ],
+          value: "result",
+          onChange,
+        }}
+        look={ALL.look}
+        entries={[
+          { key: "step", label: "Add step", onSelect },
+          { key: "add", label: "Add to dashboard…", reason: "Not run yet", onSelect },
+        ]}
+      />,
+    );
+    const views = screen.getByRole("combobox", { name: "Result" });
+    expect(views.textContent).toContain("Result · 11 nodes");
+    expect(screen.getByRole("combobox", { name: "Visualization" })).toBeTruthy();
+    await user.click(views);
+    await user.click(screen.getByRole("option", { name: "Steps 2" }));
+    expect(onChange).toHaveBeenCalledWith("steps");
+    await user.click(screen.getByRole("button", { name: "Go on with the result" }));
+    const blocked = screen.getByRole("menuitem", { name: /^Add to dashboard/ });
+    expect(blocked.getAttribute("aria-disabled")).toBe("true");
+    await user.click(screen.getByRole("menuitem", { name: "Add step" }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the live state", () => {
+  it("is one element for screen readers, whatever the row shows", () => {
+    const view = render(<SpokenLive text={null} />);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    view.rerender(<SpokenLive text="Live: updated now" />);
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status.textContent).toBe("Live: updated now");
   });
 });
 

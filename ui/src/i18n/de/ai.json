@@ -183,6 +183,7 @@
   "ai.reason.ai.query_too_large": "Die Abfrage ist größer als {bytes} Bytes.",
   "ai.reason.ai.request_invalid": "Beschreibe in 1 bis {max} Zeichen, was die Abfrage liefern soll.",
   "ai.call.explain": "Erklären",
+  "ai.call.tools": "KI zur Abfrage",
   "ai.call.draft": "Entwerfen",
   "ai.call.summarize": "Zusammenfassen",
   "ai.call.summarizeNamed": "„{title}“ zusammenfassen",

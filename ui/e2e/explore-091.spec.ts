@@ -150,5 +150,47 @@ for (const variant of [
         expect((await findOverflow(page)).offenders, `${width} px`).toEqual([]);
       }
     });
+
+    test("fits a phone: one row above the query, one above the result", async ({ page, world }) => {
+      const say = (key: Parameters<typeof t>[0]) => t(key, {}, variant.language);
+      await enableSwitches(page, "explore_091");
+      await signInOwner(page, variant.language);
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 780 });
+        await page.goto(`/explore?source=${world.sourceId}`);
+        const tools = bar(page, variant.language);
+        await expect(tools).toBeVisible();
+        await page
+          .getByRole("textbox", { name: say("datasources.editor.label"), exact: true })
+          .fill("SELECT 1 AS one");
+        await tools.getByRole("button", { name: say("explore.run"), exact: true }).click();
+        const result = page.getByRole("region", { name: say("explore.result"), exact: true });
+        const views = result.getByRole("combobox", { name: say("explore.result"), exact: true });
+        await expect(views).toContainText("·");
+        for (const row of [tools, page.locator(".result-phone")]) {
+          const middles = await row.locator("button").evaluateAll((all) =>
+            all
+              .map((one) => one.getBoundingClientRect())
+              .map((box) => Math.round(box.top + box.height / 2)),
+          );
+          expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThanOrEqual(2);
+        }
+        expect((await findOverflow(page)).offenders, `${width} px`).toEqual([]);
+        // The ways on, in the menu at the result.
+        await result.getByRole("button", { name: say("explore.result.actions") }).click();
+        await expect(
+          page.getByRole("menuitem", { name: say("explore.addToDashboard") }),
+        ).toBeVisible();
+        await page.keyboard.press("Escape");
+        // The steps take the result's place and give it back.
+        await views.click();
+        await page.getByRole("option", { name: say("analysis.steps.title"), exact: true }).click();
+        const close = page.getByRole("button", { name: say("explore.steps.close") });
+        await expect(close).toBeVisible();
+        expect((await findOverflow(page)).offenders, `${width} px, steps`).toEqual([]);
+        await close.click();
+        await expect(views).toContainText("·");
+      }
+    });
   });
 }

@@ -284,6 +284,25 @@
     max-height: calc(12lh + 2 * (var(--space-2) + var(--border-width)));
   }
 
+  /* A phone (board Explore091, frame 14): two lines, up to six while someone writes. */
+  @media (width < 48rem) {
+    .query-editor__text .code-editor--cm .cm-scroller {
+      max-height: calc(2lh + 2 * var(--space-2));
+    }
+
+    .query-editor__text--writing .code-editor--cm .cm-scroller {
+      max-height: calc(6lh + 2 * var(--space-2));
+    }
+
+    .query-editor__text .code-editor .code-editor__input {
+      max-height: calc(2lh + 2 * (var(--space-2) + var(--border-width)));
+    }
+
+    .query-editor__text--writing .code-editor .code-editor__input {
+      max-height: calc(6lh + 2 * (var(--space-2) + var(--border-width)));
+    }
+  }
+
   .code-editor__input::placeholder,
   .code-editor--cm .cm-placeholder {
     color: var(--text-muted);

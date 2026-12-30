@@ -74,6 +74,7 @@ import { Held } from "../../shell/Held";
 import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
+import { usePhone } from "../../styles/breakpoints";
 import { AiGate } from "../ai/AiGate";
 import { aiStatusQuery } from "../ai/api";
 import { ExploreAiFrame, ExploreAiTools, useExploreAiSummary } from "../ai/ExploreAi";
@@ -171,9 +172,11 @@ import { useLogsVolume } from "./logsVolume";
 import { OtherQueries } from "./OtherQueries";
 import {
   FOOT_FROM,
+  PhoneResultBar,
   ResultBar,
   ResultFoot,
   SideCard,
+  SpokenLive,
   SpokenSize,
   TABS_SELECT_FROM,
 } from "./ResultBar";
@@ -385,9 +388,20 @@ function Explore({
   const stepsButton = useRef<HTMLButtonElement>(null);
   /** How far the row above the result is folded. */
   const [resultLevel, setResultLevel] = useState(0);
-  useHelpPanelShortcut(() =>
-    helpOpen ? closeCard(cardId("help"), () => setHelpOpen(false)) : setHelpOpen(true),
-  );
+  // On a phone a card stands in the result's place, one at a time (frame 14).
+  const phone = usePhone() && redesigned;
+  const [phoneCard, setPhoneCard] = useState<SideCardName | null>(null);
+  const switchPhoneCard = (name: SideCardName) =>
+    setPhoneCard((current) => (current === name ? null : name));
+  useHelpPanelShortcut(() => {
+    if (phone) {
+      switchPhoneCard("help");
+    } else if (helpOpen) {
+      closeCard(cardId("help"), () => setHelpOpen(false));
+    } else {
+      setHelpOpen(true);
+    }
+  });
   // Moments a tip may follow: a run started with the mouse, a start without writing a query.
   const [ranWithMouse, setRanWithMouse] = useState(false);
   const [startedNoCode, setStartedNoCode] = useState(false);
@@ -671,8 +685,9 @@ function Explore({
     ) {
       return;
     }
-    // A new run leaves an old filter refusal behind.
+    // A new run leaves an old filter refusal behind, and shows its result.
     setFilterError(null);
+    setPhoneCard(null);
     const resolved = resolveRange(nextRange, Date.now());
     if (!resolved.ok) {
       setRangeError(t(`dashboards.time.error.${resolved.error}`));
@@ -1011,6 +1026,9 @@ function Explore({
     }
     if (noCode) {
       setStartedNoCode(true);
+      if (phone) {
+        setPhoneCard("steps");
+      }
       // The steps are where the result is shaped without code: the way to add one gets focus.
       requestAnimationFrame(() =>
         (
@@ -1080,7 +1098,11 @@ function Explore({
         };
   function openCheatSheet(topic?: string) {
     setHelpFocus(topic === undefined ? undefined : snippetOfTopic(guide, topic));
-    setHelpOpen(true);
+    if (phone) {
+      setPhoneCard("help");
+    } else {
+      setHelpOpen(true);
+    }
   }
   const kindShapes = kinds.data?.find((k) => k.kind === datasource.kind)?.shapes ?? ["frame"];
   const kindName = kinds.data?.find((k) => k.kind === datasource.kind)?.name ?? datasource.kind;
@@ -1620,7 +1642,11 @@ function Explore({
   }
   function toggleHelp() {
     setHelpFocus(undefined);
-    setHelpOpen((open) => !open);
+    if (phone) {
+      switchPhoneCard("help");
+    } else {
+      setHelpOpen((open) => !open);
+    }
   }
   function toggleLive() {
     if (!liveOn) {
@@ -1728,13 +1754,16 @@ function Explore({
   const schemaShown = schemaListed && schemaOpen;
   const stepsShown = stepsOpen ?? steps.length > 0;
   const railOpen = helpShown || historyOpen || schemaShown || stepsShown;
+  /** Closes a card: beside the result as `close` says, on a phone back to the result. */
+  const hideCard = (name: SideCardName, id = cardId(name), close: () => void) =>
+    closeCard(id, () => (phone ? setPhoneCard(null) : close()));
   const cheatSheet = (card?: string) => (
     <ExploreCheatSheet
       id={card}
       state={guide}
       focus={helpFocus}
       onInsert={(value) => applyGuideQuery(value, "insert")}
-      onClose={() => closeCard(card, () => setHelpOpen(false))}
+      onClose={() => hideCard("help", card, () => setHelpOpen(false))}
     />
   );
   const historyPanel = (card?: string) => (
@@ -1743,9 +1772,10 @@ function Explore({
       takesFocus={card === undefined}
       orgId={orgId}
       sources={list}
-      onClose={() => closeCard(card, () => setHistoryOpen(false))}
+      onClose={() => hideCard("history", card, () => setHistoryOpen(false))}
       onLoad={(entry) => {
         loadEntry(entry);
+        setPhoneCard(null);
       }}
       onRun={(entry) => {
         const target = loadEntry(entry);
@@ -1797,13 +1827,180 @@ function Explore({
         : countedInPanel
           ? t("explore.size.time", { ms: tookMs })
           : t("explore.size.timed", { size: sizeLabel, ms: tookMs });
+  /** The card in the result's place on a phone, while there is something in it. */
+  const shownCard =
+    !phone ||
+    (phoneCard === "schema" && !schemaListed) ||
+    (phoneCard === "help" && guide.guide === undefined)
+      ? null
+      : phoneCard;
   const barLive = liveText === null ? null : `${liveText.label}: ${liveText.detail}`;
   /** Each panel is named by its tab, or by itself while the tabs are a select. */
   const panelName = (name: ResultTab) =>
-    redesigned && resultLevel >= TABS_SELECT_FROM
+    phone || (redesigned && resultLevel >= TABS_SELECT_FROM)
       ? { "aria-label": viewName(name) }
       : { "aria-labelledby": `${tabsId}-${name}-tab` };
-  const resultBar = (
+  const cannotGoOn =
+    submitted === null
+      ? t("explore.result.notRun")
+      : blocked
+        ? t("documents.projection.blockedExplore")
+        : result.data === undefined
+          ? t("explore.notRun.title")
+          : undefined;
+  const mayExport = permissions.has("data:export");
+  const mayAdd = permissions.has("dashboards:write");
+  const look =
+    submitted === null
+      ? undefined
+      : {
+          value: type,
+          options: choices.map(({ panel: choice }) => ({
+            value: choice.type,
+            label: t(choice.name),
+          })),
+          onChange: setPanelType,
+        };
+  function addStep() {
+    if (phone) {
+      setPhoneCard("steps");
+    } else {
+      setStepsOpen(true);
+    }
+    setAddingStep(true);
+  }
+  // The schema of the source stands apart from the schema of the documents in the result.
+  const schemaName = tabNames.includes("schema")
+    ? t("explore.schema.ofSource")
+    : t("explore.schema.title");
+  const phoneViews: { key: PhoneView; label: string }[] = [
+    ...(submitted === null
+      ? [
+          {
+            key: "start" as const,
+            label: t(blank ? "explore.guide.start" : "explore.notRun.title"),
+          },
+        ]
+      : tabNames.map((name) => ({
+          key: name,
+          label:
+            name === view && sizeLabel !== null && !countedInPanel
+              ? `${viewName(name)} · ${sizeLabel}`
+              : viewName(name),
+        }))),
+    ...(schemaListed ? [{ key: "card-schema" as const, label: schemaName }] : []),
+    {
+      key: "card-steps",
+      label:
+        steps.length === 0
+          ? t("analysis.steps.title")
+          : `${t("analysis.steps.title")} ${steps.length}`,
+    },
+    ...(shownCard === "history"
+      ? [{ key: "card-history" as const, label: t("explore.history.button") }]
+      : []),
+    ...(shownCard === "help"
+      ? [{ key: "card-help" as const, label: t("explore.guide.cheatSheet") }]
+      : []),
+  ];
+  const phoneBar = (
+    <PhoneResultBar<PhoneView>
+      views={{
+        idBase: tabsId,
+        tabs: phoneViews,
+        value: shownCard !== null ? `card-${shownCard}` : submitted === null ? "start" : view,
+        onChange: (key) => {
+          const card = SIDE_CARDS.find((name) => key === `card-${name}`);
+          setPhoneCard(card ?? null);
+          const chosen = tabNames.find((name) => name === key);
+          if (chosen !== undefined && submitted !== null) {
+            chooseView(chosen);
+          }
+        },
+      }}
+      look={shownCard === null ? look : undefined}
+      entries={[
+        { key: "addStep", label: t("analysis.steps.add"), icon: "plus", onSelect: addStep },
+        ...(mayExport
+          ? [
+              {
+                key: "export",
+                label: t("analysis.export.button"),
+                icon: "download" as const,
+                reason: cannotGoOn,
+                onSelect: () => setExporting(true),
+              },
+            ]
+          : []),
+        ...(submitted === null || summary.tool === undefined ? [] : [summary.tool.entry]),
+        ...(mayAdd
+          ? [
+              {
+                key: "add",
+                label: t("explore.addToDashboard"),
+                icon: "dashboards" as const,
+                reason: cannotGoOn,
+                onSelect: () => setAdding(true),
+              },
+            ]
+          : []),
+      ]}
+    />
+  );
+  // The size stands in the select on a phone, so its foot has only the time.
+  const footSize = !phone
+    ? barSize
+    : countOnly || tookMs === undefined
+      ? null
+      : t("explore.size.time", { ms: tookMs });
+  const schemaCard = (
+    <SchemaList
+      state={guide}
+      onUse={(value) => applyGuideQuery(value, "run")}
+      searchRef={schemaSearch}
+      card={{
+        id: cardId("schema"),
+        onClose: () => hideCard("schema", undefined, () => showSchema(false)),
+      }}
+    />
+  );
+  const stepsCard = (
+    <SideCard
+      id={cardId("steps")}
+      title={t("analysis.steps.title")}
+      count={steps.length}
+      help={
+        <Toggletip label={t("explore.steps.help")} icon="help" align="end">
+          {t("analysis.steps.lead")}
+        </Toggletip>
+      }
+      closeLabel={t("explore.steps.close")}
+      onClose={() => hideCard("steps", undefined, () => setStepsOpen(false))}
+    >
+      <StepsEditor
+        {...stepsProps}
+        bare
+        adding={addingStep}
+        onAdding={setAddingStep}
+        onChange={(next) => {
+          // It stays when its last step goes: the focus is in it.
+          setStepsOpen(true);
+          setSteps(next);
+        }}
+      />
+      {stepsQuery}
+    </SideCard>
+  );
+  const cardOnPhone =
+    shownCard === null ? null : (
+      <div className="result-phone-card">
+        {shownCard === "help" ? cheatSheet(cardId("help")) : null}
+        {shownCard === "history" ? historyPanel(cardId("history")) : null}
+        {shownCard === "schema" ? schemaCard : null}
+        {shownCard === "steps" ? stepsCard : null}
+      </div>
+    );
+  const wideBar = (
     <ResultBar<ResultTab>
       views={
         submitted === null
@@ -1818,44 +2015,23 @@ function Explore({
       }
       size={submitted === null ? null : barSize}
       live={barLive}
-      look={
-        submitted === null
-          ? undefined
-          : {
-              value: type,
-              options: choices.map(({ panel: choice }) => ({
-                value: choice.type,
-                label: t(choice.name),
-              })),
-              onChange: setPanelType,
-            }
-      }
+      look={look}
       steps={{
         count: steps.length,
         open: stepsShown,
         controls: stepsShown ? cardId("steps") : undefined,
         onToggle: () => setStepsOpen(!stepsShown),
-        onAdd: () => {
-          setStepsOpen(true);
-          setAddingStep(true);
-        },
+        onAdd: addStep,
         ref: stepsButton,
       }}
-      onExport={permissions.has("data:export") ? () => setExporting(true) : undefined}
+      onExport={mayExport ? () => setExporting(true) : undefined}
       summary={submitted === null ? undefined : summary.tool}
-      onAdd={permissions.has("dashboards:write") ? () => setAdding(true) : undefined}
-      blocked={
-        submitted === null
-          ? t("explore.result.notRun")
-          : blocked
-            ? t("documents.projection.blockedExplore")
-            : result.data === undefined
-              ? t("explore.notRun.title")
-              : undefined
-      }
+      onAdd={mayAdd ? () => setAdding(true) : undefined}
+      blocked={cannotGoOn}
       onLevelChange={setResultLevel}
     />
   );
+  const resultBar = phone ? phoneBar : wideBar;
   // Until the asked for analysis is in the editor, the page has no name of its own.
   const analysisPending = requested.isLoading || (arrived !== undefined && loadError === null);
 
@@ -1893,6 +2069,7 @@ function Explore({
           }
         />
       ) : null}
+      {redesigned ? <SpokenLive text={barLive} /> : null}
       {saved === null || redesigned ? null : (
         <SavedHeading analysis={saved.analysis} folders={allFolders} dirty={dirty} />
       )}
@@ -1921,8 +2098,9 @@ function Explore({
           meId={meId}
           onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
           history={{
-            on: historyOpen,
-            toggle: () => setHistoryOpen((open) => !open),
+            on: phone ? shownCard === "history" : historyOpen,
+            toggle: () =>
+              phone ? switchPhoneCard("history") : setHistoryOpen((open) => !open),
             controls: historyOpen ? cardId("history") : undefined,
           }}
           onCopyLink={shareCurrent}
@@ -1930,7 +2108,7 @@ function Explore({
             guide.guide === undefined
               ? undefined
               : {
-                  on: helpOpen,
+                  on: phone ? shownCard === "help" : helpOpen,
                   toggle: toggleHelp,
                   controls: helpShown ? cardId("help") : undefined,
                 }
@@ -2093,7 +2271,14 @@ function Explore({
           {rangeError === null ? null : <FormAlert>{rangeError}</FormAlert>}
           {filterError === null ? null : <FormAlert>{filterError}</FormAlert>}
           {redesigned ? (
-            <ExploreAiFrame key={datasource.id} {...aiTools}>
+            <ExploreAiFrame
+              key={datasource.id}
+              {...aiTools}
+              // On a phone the time range belongs to the query, not to the row above it (D8).
+              footStart={
+                phone ? <TimeRangePicker value={range} onChange={chooseRange} /> : undefined
+              }
+            >
               {queryEditor}
             </ExploreAiFrame>
           ) : (
@@ -2128,19 +2313,20 @@ function Explore({
                   aria-label={t("explore.result")}
                 >
                   {resultBar}
-                  {blank ? (
-                    start
-                  ) : (
-                    <EmptyState icon="explore" title={t("explore.notRun.title")}>
-                      <span className="keyboard-only">
-                        <KeysInText
-                          text={t("explore.notRun.text", { keys: KEYS_SLOT })}
-                          id="explore.run"
-                        />
-                      </span>
-                      <span className="touch-only">{t("explore.notRun.textTouch")}</span>
-                    </EmptyState>
-                  )}
+                  {cardOnPhone ??
+                    (blank ? (
+                      start
+                    ) : (
+                      <EmptyState icon="explore" title={t("explore.notRun.title")}>
+                        <span className="keyboard-only">
+                          <KeysInText
+                            text={t("explore.notRun.text", { keys: KEYS_SLOT })}
+                            id="explore.run"
+                          />
+                        </span>
+                        <span className="touch-only">{t("explore.notRun.textTouch")}</span>
+                      </EmptyState>
+                    ))}
                 </section>
               )
             ) : blank ? null : (
@@ -2158,6 +2344,7 @@ function Explore({
               className="explore__result"
               aria-label={t("explore.result")}
               aria-busy={result.isFetching}
+              data-card={shownCard ?? undefined}
             >
               {redesigned ? (
                 resultBar
@@ -2204,6 +2391,7 @@ function Explore({
                   ) : null}
                 </div>
               )}
+              {cardOnPhone}
               {redesigned && blocked ? (
                 <FieldError announce={false}>
                   {t("documents.projection.blockedExplore")}
@@ -2495,8 +2683,8 @@ function Explore({
                   ) : null}
                 </div>
               </div>
-              {redesigned && resultLevel >= FOOT_FROM ? (
-                <ResultFoot size={barSize} live={barLive} />
+              {phone || (redesigned && resultLevel >= FOOT_FROM) ? (
+                <ResultFoot size={footSize} live={barLive} />
               ) : null}
               {nextCursor === undefined ? null : (
                 <div className="explore__more">
@@ -2516,8 +2704,10 @@ function Explore({
                       setTab("graphSchema");
                       return;
                     }
-                    if (redesigned && !schemaOpen) {
-                      // The card first: only then there is a field to go to.
+                    // The card first: only then there is a field to go to.
+                    if (phone) {
+                      flushSync(() => setPhoneCard("schema"));
+                    } else if (redesigned && !schemaOpen) {
                       flushSync(() => showSchema(true));
                     }
                     schemaSearch.current?.focus();
@@ -2584,7 +2774,7 @@ function Explore({
               </aside>
             </Held>
           </div>
-        ) : railOpen ? (
+        ) : railOpen && !phone ? (
           <div className="explore__rail">
             {helpShown ? cheatSheet(cardId("help")) : null}
             {historyOpen ? historyPanel(cardId("history")) : null}
@@ -2592,44 +2782,8 @@ function Explore({
               until={!blank || stepsShown || (startSettled && !guide.schemaWaiting)}
               className="explore__rail-parts"
             >
-              {schemaShown ? (
-                <SchemaList
-                  state={guide}
-                  onUse={(value) => applyGuideQuery(value, "run")}
-                  searchRef={schemaSearch}
-                  card={{
-                    id: cardId("schema"),
-                    onClose: () => closeCard(cardId("schema"), () => showSchema(false)),
-                  }}
-                />
-              ) : null}
-              {stepsShown ? (
-                <SideCard
-                  id={cardId("steps")}
-                  title={t("analysis.steps.title")}
-                  count={steps.length}
-                  help={
-                    <Toggletip label={t("explore.steps.help")} icon="help" align="end">
-                      {t("analysis.steps.lead")}
-                    </Toggletip>
-                  }
-                  closeLabel={t("explore.steps.close")}
-                  onClose={() => closeCard(cardId("steps"), () => setStepsOpen(false))}
-                >
-                  <StepsEditor
-                    {...stepsProps}
-                    bare
-                    adding={addingStep}
-                    onAdding={setAddingStep}
-                    onChange={(next) => {
-                      // It stays when its last step goes: the focus is in it.
-                      setStepsOpen(true);
-                      setSteps(next);
-                    }}
-                  />
-                  {stepsQuery}
-                </SideCard>
-              ) : null}
+              {schemaShown ? schemaCard : null}
+              {stepsShown ? stepsCard : null}
             </Held>
           </div>
         ) : null}
@@ -2830,7 +2984,10 @@ function LeaveGuard({ dirty, title }: { dirty: boolean; title: string }) {
 }
 
 /** The cards beside the result. */
-type SideCardName = "help" | "history" | "schema" | "steps";
+const SIDE_CARDS = ["help", "history", "schema", "steps"] as const;
+type SideCardName = (typeof SIDE_CARDS)[number];
+/** What the select above the result offers on a phone. */
+type PhoneView = ResultTab | "start" | `card-${SideCardName}`;
 
 /** Closes a card. A focus inside it goes to the button that opens it, or to "More" with it. */
 function closeCard(id: string | undefined, close: () => void) {
@@ -2838,7 +2995,7 @@ function closeCard(id: string | undefined, close: () => void) {
   const inside = card?.contains(document.activeElement) === true;
   const opener =
     document.querySelector<HTMLElement>(`[aria-controls="${id}"]`) ??
-    document.querySelector<HTMLElement>(".toolbar-row__more button");
+    document.querySelector<HTMLElement>(".toolbar-row__more button, .result-phone button");
   close();
   if (inside) {
     opener?.focus();

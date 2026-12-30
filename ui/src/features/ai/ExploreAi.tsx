@@ -6,6 +6,7 @@ import { Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import type { MenuEntry } from "../../components/Menu";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { Keys } from "../../shortcuts/Keys";
@@ -69,6 +70,8 @@ export function useExploreAiTools(
   framed: boolean,
 ): {
   buttons: ReactNode;
+  /** Both as the entries of one icon, where a switch leaves no room for them (a phone). */
+  short: ReactNode;
   /** Why both are blocked; the buttons point at it. */
   limit: ReactNode;
   /** The request and the answer; null while there is neither. */
@@ -87,6 +90,7 @@ export function useExploreAiTools(
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const explainRef = useRef<HTMLButtonElement>(null);
   const draftRef = useRef<HTMLButtonElement>(null);
+  const shortRef = useRef<HTMLSpanElement>(null);
   const blocked = limitText !== undefined;
 
   function runExplain() {
@@ -112,14 +116,21 @@ export function useExploreAiTools(
   function closeExplanation() {
     explain.reset();
     if (framed) {
-      explainRef.current?.focus();
+      (explainRef.current ?? shortRef.current?.querySelector("button"))?.focus();
     }
   }
 
   function closeDraft() {
     draft.reset();
     if (framed) {
-      draftRef.current?.focus();
+      (draftRef.current ?? shortRef.current?.querySelector("button"))?.focus();
+    }
+  }
+
+  function toggleAsking() {
+    setAsking(!asking);
+    if (!asking) {
+      window.setTimeout(() => inputRef.current?.focus(), 0);
     }
   }
 
@@ -147,12 +158,7 @@ export function useExploreAiTools(
         // In the frame it looks held down while its field is open, as the board draws it.
         {...(framed ? { pressed: asking } : { "aria-expanded": asking })}
         aria-controls={asking ? requestId : undefined}
-        onClick={() => {
-          setAsking(!asking);
-          if (!asking) {
-            window.setTimeout(() => inputRef.current?.focus(), 0);
-          }
-        }}
+        onClick={toggleAsking}
         disabled={blocked}
         aria-describedby={blocked ? limitId : undefined}
         title={limitText}
@@ -161,6 +167,34 @@ export function useExploreAiTools(
         {t("ai.call.draft")}
       </Button>
     </>
+  );
+  const short = (
+    <span className="ai-tools__short" ref={shortRef}>
+      <ToolbarMenu
+        icon="sparkle"
+        size="small"
+        label={t("ai.call.tools")}
+        entries={[
+          {
+            key: "explain",
+            label: t("ai.call.explain"),
+            icon: "sparkle",
+            disabled: !hasQuery,
+            reason: limitText,
+            onSelect: runExplain,
+          },
+          {
+            kind: "checkbox",
+            key: "draft",
+            label: t("ai.call.draft"),
+            icon: "sparkle",
+            checked: asking,
+            reason: limitText,
+            onSelect: toggleAsking,
+          },
+        ]}
+      />
+    </span>
   );
   const limit = blocked ? (
     <span className="ai-tools__limit" id={limitId}>
@@ -264,6 +298,7 @@ export function useExploreAiTools(
   const answered = explain.state.phase !== "idle" || draft.state.phase !== "idle";
   return {
     buttons,
+    short,
     limit,
     panel:
       asking || answered ? (
@@ -300,14 +335,21 @@ export function ExploreAiTools(props: ExploreAiToolsProps) {
  */
 export function ExploreAiFrame({
   children,
+  footStart,
   ...props
-}: ExploreAiToolsProps & { children: ReactNode }) {
+}: ExploreAiToolsProps & {
+  children: ReactNode;
+  /** What stands first in the frame's foot (on a phone, the time range). */
+  footStart?: ReactNode;
+}) {
   const usable = featureUsable(useAiStatusFor(props.orgId).status, "explain");
-  const { buttons, limit, panel, dialog } = useExploreAiTools(props, true);
+  const { buttons, short, limit, panel, dialog } = useExploreAiTools(props, true);
   return (
     <>
       <QueryEditorFrame
         headEnd={usable ? buttons : undefined}
+        headEndShort={usable ? short : undefined}
+        footStart={footStart}
         assist={
           usable && (limit !== null || panel !== null) ? (
             <>

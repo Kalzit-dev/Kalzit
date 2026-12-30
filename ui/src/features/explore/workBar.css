@@ -16,4 +16,26 @@
   .work-bar__dot--on {
     border-width: calc(var(--size-status-dot) / 2);
   }
+
+  /* A phone: one row that never folds; the source's name takes what is left and is cut there. */
+  .work-bar-phone {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .work-bar-phone > * {
+    flex: none;
+  }
+
+  .work-bar-phone > .work-bar-phone__source {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .work-bar-phone .work-bar__source {
+    width: 100%;
+    max-width: none;
+  }
 }
