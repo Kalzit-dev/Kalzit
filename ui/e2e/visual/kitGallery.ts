@@ -39,8 +39,12 @@ export const GROUPS = [
   "forms",
   "values",
   "legends",
+<<<<<<< HEAD
   "choices",
   "rows",
+=======
+  "choice-cards",
+>>>>>>> feat/kit-choice-tiles
 ] as const;
 export type Group = (typeof GROUPS)[number];
 

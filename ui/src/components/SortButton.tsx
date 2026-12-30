@@ -39,6 +39,7 @@ export function SortButton({
   children,
   ...rest
 }: SortButtonProps) {
+  const down = sort === "descending";
   const classes = [
     "sort-button",
     look === "fill" ? "sort-button--fill" : null,
@@ -60,10 +61,10 @@ export function SortButton({
         children
       )}
       {sort === "none" ? null : mark === "arrow" ? (
-        <Icon name={sort === "descending" ? "arrowDown" : "arrowUp"} />
+        <Icon name={down ? "arrowDown" : "arrowUp"} />
       ) : (
         <Icon
-          name={sort === "descending" ? "chevronDown" : "chevronUp"}
+          name={down ? "chevronDown" : "chevronUp"}
           size="small"
           className="sort-button__chevron"
         />

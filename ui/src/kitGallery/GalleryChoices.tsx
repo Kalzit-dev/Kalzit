@@ -14,13 +14,13 @@ import "./kitGallery.css";
 
 const none = () => undefined;
 
-export function Choices() {
+export function ChoiceCards() {
   const g = useGalleryText();
   const [way, setWay] = useState<"alpha" | "beta">("alpha");
   const [start, setStart] = useState<"alpha" | "beta" | "off">("beta");
   const [look, setLook] = useState<"north" | "checkout" | "production">("north");
   return (
-    <Group id="kit-choices" title={g("kitGallery.choicesAsCards")}>
+    <Group id="kit-choice-cards" title={g("kitGallery.choicesAsCards")}>
       <Case name="ChoiceCard: with a mark, a note and a sentence">
         <div className="kit-gallery__fill">
           <RadioGroup label={g("kitGallery.nodeType")} value={way} onChange={setWay}>
