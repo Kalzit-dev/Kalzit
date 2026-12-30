@@ -101,6 +101,7 @@ interface Analysis {
   mayQuery: boolean;             // the caller holds datasources:query on all of them
   uses: number;                  // dashboards linking it that the caller may read (trashed ones too)
   openedAt: number | null;       // when the caller last opened it; null when never, and outside lists
+  starredAt: number | null;      // when the caller starred it; null when they did not
   parameters: PatternParameter[]; // a search template's parameters (its own and its patterns'); [] for other analyses
   kind: "analysis" | "template" | "exploration";
   exploration: { nodes: number; steps: number; notes: number } | null;  // what an exploration holds; null for others
@@ -108,11 +109,15 @@ interface Analysis {
 }
 ```
 
+Stars are personal and not audited. A star of an analysis the caller can no longer read, or that is
+in the trash, stays stored and shows nowhere; it comes back with the access or the restore, and goes
+with the purge.
+
 ## Routes
 
 | Route | Answer |
 |---|---|
-| `GET /analyses?folderId=&q=&trashed=&team=&datasourceId=&createdBy=&ownerTeamId=&templates=&explorations=&sort=&limit=&cursor=` | `200 Page<Analysis>` without `model`. `explorations=true` lists only explorations, `false` none (docs/api/explorations.md). `q` matches part of the title in any case; `team` is a team context as for dashboards; `ownerTeamId=none` lists only what no team owns; `templates=true` lists only search templates (an analysis whose model has parameters): the server reads on until `limit` templates or the end (at most 20 pages of rows per request; past that a shorter page with `nextCursor`); `sort` is `title` (default, then id), `updated` (newest change first, then id) or `opened` (what the caller opened last first, then the never opened ones by newest change, then id; only the caller's own opens count). Needs `analyses:read` org-wide |
+| `GET /analyses?folderId=&q=&trashed=&team=&datasourceId=&createdBy=&ownerTeamId=&templates=&explorations=&starred=&sort=&limit=&cursor=` | `200 Page<Analysis>` without `model`. `starred=true` lists only what the caller starred. `explorations=true` lists only explorations, `false` none (docs/api/explorations.md). `q` matches part of the title in any case; `team` is a team context as for dashboards; `ownerTeamId=none` lists only what no team owns; `templates=true` lists only search templates (an analysis whose model has parameters): the server reads on until `limit` templates or the end (at most 20 pages of rows per request; past that a shorter page with `nextCursor`); `sort` is `title` (default, then id), `updated` (newest change first, then id) or `opened` (what the caller opened last first, then the never opened ones by newest change, then id; only the caller's own opens count). Needs `analyses:read` org-wide |
 | `GET /analyses/counts?q=&team=&datasourceId=&createdBy=&ownerTeamId=&templates=&explorations=` | `{"total", "folders": [{"folderId", "count"}], "trashed"}`: how many analyses the list shows with these filters, outside the trash in all and per folder (`null`: the top level; folders without any, and folders hidden from the caller, are left out, while their analyses reached through grants still count in `total`), and how many are in the trash. Same visibility as the list. Needs `analyses:read` org-wide |
 | `POST /analyses` | `{"model", "folderId"?}`: `201` the analysis, version 1 |
 | `GET /analyses/{analysisId}` | the analysis; one in the trash too |
@@ -122,6 +127,8 @@ interface Analysis {
 | `DELETE /analyses/{analysisId}/purge` | `204`: gone for good, with its history and grants; needs the admin level (see Access). `409 conflict` unless it is in the trash, and `409`, reason `analysis.in_use`, while a dashboard links it, also one in the trash (a folder's trash may have taken both along) |
 | `PUT /analyses/{analysisId}/owner` | `{"ownerTeamId", "visibility": "shared" \| "team", "version"?}`, rules as for a dashboard's owner. Team only is refused (`409`, `analysis.in_use`) while dashboards link it |
 | `POST /analyses/{analysisId}/opens` | `204`: records that the caller opened it now, for the `opened` sort; needs `analyses:read` on it |
+| `PUT /analyses/{analysisId}/star` | `204`: stars it for the caller; needs `analyses:read` on it. Again changes nothing; `409 conflict` for one in the trash; at most 1000 stars of analyses per user and organization (`422`) |
+| `DELETE /analyses/{analysisId}/star` | `204`: takes the caller's star away, whether or not there was one; needs `analyses:read` on it |
 | `GET /analyses/{analysisId}/uses` | `{"items": [{"id", "title", "deletedAt"}]}`: the dashboards linking it that the caller may read |
 | `GET /analyses/{analysisId}/versions?limit=&cursor=` | `Page<{version, authorId, authorName, restoredFrom, createdAt}>`, newest first |
 | `GET /analyses/{analysisId}/versions/{version}` | one version with its `model` |

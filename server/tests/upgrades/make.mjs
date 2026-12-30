@@ -452,6 +452,7 @@ async function seed(at, work) {
     };
     made.analysis = (await owner.post(`${org}/analyses`, { model })).id;
     await viewer.post(`${org}/analyses/${made.analysis}/opens`);
+    if (since("0.9.1")) await viewer.put(`${org}/analyses/${made.analysis}/star`);
   });
   await part("explore", "0.6.0", () =>
     people.editor.post(`${org}/query`, {
@@ -874,7 +875,7 @@ function comparePostgres(url, lines) {
   const expected = new Map();
   for (const line of lines) {
     const { table, row } = JSON.parse(line);
-    if (table === "_sqlx_migrations") continue;
+    if (["_sqlx_migrations", "_kalzit_additions"].includes(table)) continue;
     for (const [column, value] of Object.entries(row)) {
       if (value !== null && typeof value === "object") row[column] = `\\x${value.hex}`;
       if (column.startsWith("sort_") && value === "") row[column] = "\\x";

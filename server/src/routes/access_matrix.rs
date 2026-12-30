@@ -633,6 +633,8 @@ fn analyses() -> Vec<Row> {
         .people_only(),
         r("GET /orgs/{orgId}/analyses/{analysisId}/uses", ANALYSIS, 200),
         r("POST /orgs/{orgId}/analyses/{analysisId}/opens", ANALYSIS, 204),
+        r("PUT /orgs/{orgId}/analyses/{analysisId}/star", ANALYSIS, 204),
+        r("DELETE /orgs/{orgId}/analyses/{analysisId}/star", ANALYSIS, 204),
         r("GET /orgs/{orgId}/analyses/{analysisId}/versions", ANALYSIS, 200),
         r("GET /orgs/{orgId}/analyses/{analysisId}/versions/{version}", ANALYSIS, 200),
         r("POST /orgs/{orgId}/analyses/{analysisId}/versions/{version}/restore", ANALYSIS_WRITE, 200),

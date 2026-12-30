@@ -25,7 +25,7 @@ use crate::shapes::Page;
 
 /// Views kept per user and organization; older ones are dropped when a new one is recorded.
 pub const RECENT_KEEP: i64 = 50;
-/// Stars per user and organization.
+/// Stars per user and organization, of dashboards and of saved analyses each.
 pub const MAX_STARS: i64 = 1000;
 /// Dashboards pinned to the sidebar per user and organization, counting those the user can read.
 pub const MAX_PINS: usize = 10;
