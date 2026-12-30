@@ -39,6 +39,7 @@ export function MobileNav({ title, menuLabel, items, language, links, external }
                 {item.groups?.map((group) => (
                   <div key={group.title ?? item.href} className="s-drawer__group">
                     {group.title !== null && <p className="s-sidenav__heading">{group.title}</p>}
+                    {/* biome-ignore lint/a11y/noRedundantRoles: Safari drops the list role of a list without markers. */}
                     <ul className="s-sidenav__list" role="list">
                       {group.entries.map((entry) => (
                         <li key={entry.label}>

@@ -114,7 +114,9 @@ test("Accessibility: every keyboard row has its example, and no gaps are listed"
   for (const row of await keyboard.all()) {
     await expect(row.locator("iframe[data-example]")).toHaveCount(1);
   }
-  await expect(page.locator("#gaps ~ p").first()).toHaveText("No open gap is listed at the moment.");
+  await expect(page.locator("#gaps ~ p").first()).toHaveText(
+    "No open gap is listed at the moment.",
+  );
   // A tab of the Tabs example moves with the arrow keys inside its frame.
   const tabs = page.frameLocator('iframe[data-example="tabs"]');
   await tabs.getByRole("tab").first().click();

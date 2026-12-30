@@ -6,10 +6,6 @@ import type { ExampleProps } from "./types";
 /** The page MenuSheet: the button that opens a menu as a sheet from below. */
 export default function MenuSheetExample({ locale }: ExampleProps) {
   return (
-    <MenuSheet
-      label={MENU_SHEET_TEXT[locale].label}
-      icon="more"
-      entries={menuEntries(locale)}
-    />
+    <MenuSheet label={MENU_SHEET_TEXT[locale].label} icon="more" entries={menuEntries(locale)} />
   );
 }

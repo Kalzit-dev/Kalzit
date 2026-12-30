@@ -25,7 +25,9 @@ const RUNS = [
 ] as const;
 
 for (const run of RUNS) {
-  test(`${run.path} at ${run.width}, ${run.theme}: clean, every version linked`, async ({ page }) => {
+  test(`${run.path} at ${run.width}, ${run.theme}: clean, every version linked`, async ({
+    page,
+  }) => {
     const seen = watch(page);
     await page.setViewportSize({ width: run.width, height: 900 });
     await chooseTheme(page, run.theme);
