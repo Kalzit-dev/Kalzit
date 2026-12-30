@@ -271,5 +271,6 @@
   "kitGallery.choicesAsCards": "Auswahl als Karten und Kacheln",
   "kitGallery.recommended": "empfohlen",
   "kitGallery.rowsAsButtons": "Zeilen und Marken als Schaltflächen",
-  "kitGallery.firing": "Feuert"
+  "kitGallery.firing": "Feuert",
+  "kitGallery.triggers": "Schaltflächen ohne eigenes Aussehen"
 }

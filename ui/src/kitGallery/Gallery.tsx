@@ -61,6 +61,7 @@ import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Rows } from "./GalleryRows";
+import { Triggers } from "./GalleryTriggers";
 import { Values } from "./GalleryValues";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -943,6 +944,7 @@ export function Gallery() {
       <Legends />
       <ChoiceCards />
       <Rows />
+      <Triggers />
     </main>
   );
 }

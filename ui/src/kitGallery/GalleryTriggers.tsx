@@ -1,0 +1,56 @@
+import { useState } from "react";
+import { Icon } from "../components/Icon";
+import { Menu, MenuEntries, type MenuEntry } from "../components/Menu";
+import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
+import { NavToggle } from "../components/NavToggle";
+import { useMenuButton } from "../shell/useMenuButton";
+import { Case, Group } from "./GalleryParts";
+import { useGalleryText } from "./messages";
+import "./kitGallery.css";
+
+/*
+ * The tenth part of the gallery: the buttons that bring no look, for a menu and for navigation.
+ * Their frame here is the gallery's own, as every place gives its own.
+ */
+
+export function Triggers() {
+  const g = useGalleryText();
+  const menu = useMenuButton();
+  const [shown, setShown] = useState(true);
+  const entries: readonly MenuEntry[] = [
+    { key: "alpha", label: g("kitGallery.alpha"), onSelect: () => undefined },
+    { key: "beta", label: g("kitGallery.beta"), onSelect: () => undefined },
+  ];
+  return (
+    <Group id="kit-triggers" title={g("kitGallery.triggers")}>
+      <Case name="MenuAnchor with MenuTrigger">
+        <MenuAnchor ref={menu.anchorRef}>
+          <MenuTrigger menu={menu} className="kit-gallery__trigger">
+            {g("kitGallery.production")}
+            <Icon name="chevronUpDown" />
+          </MenuTrigger>
+          {menu.open ? (
+            <Menu
+              ref={menu.menuRef}
+              id={menu.menuId}
+              label={g("kitGallery.entries")}
+              onKeyDown={menu.onMenuKeyDown}
+            >
+              <MenuEntries entries={entries} onChosen={menu.closeMenu} />
+            </Menu>
+          ) : null}
+        </MenuAnchor>
+      </Case>
+      <Case name="NavToggle: shown and hidden">
+        <NavToggle
+          label={g("kitGallery.navigation")}
+          expanded={shown}
+          className="kit-gallery__trigger"
+          onClick={() => setShown(!shown)}
+        >
+          <Icon name="sidebar" />
+        </NavToggle>
+      </Case>
+    </Group>
+  );
+}

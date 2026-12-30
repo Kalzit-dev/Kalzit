@@ -62,13 +62,10 @@
   "features/sharing/ShareDialogs.tsx": 1,
   "panels/fieldConfig/ColorsEditor.tsx": 2,
   "panels/fieldConfig/LegendValuesField.tsx": 1,
-  "panels/graph/canvas/ToolStrip.tsx": 1,
   "panels/graph/filters/FilterBar.tsx": 1,
   "panels/graph/layouts/LayoutMenu.tsx": 3,
   "panels/map/MapEditor.tsx": 1,
   "preferences/PreferencesSection.tsx": 1,
   "preferences/ThemeChoice.tsx": 1,
-  "shell/OrgSwitcher.tsx": 1,
-  "shell/PinnedSection.tsx": 2,
-  "shell/UserMenu.tsx": 1
+  "shell/PinnedSection.tsx": 1
 }

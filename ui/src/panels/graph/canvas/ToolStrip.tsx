@@ -4,6 +4,7 @@ import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { Menu, MenuHeading, MenuItem } from "../../../components/Menu";
+import { MenuAnchor } from "../../../components/MenuAnchor";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
 import { useFloatingMenu } from "../../../shell/useFloatingMenu";
@@ -298,7 +299,7 @@ function HistoryButton({
   }
   const empty = history.steps.length === 0;
   return (
-    <div className="menu-anchor graph-tools__history" ref={anchorRef}>
+    <MenuAnchor className="graph-tools__history" ref={anchorRef}>
       <IconButton
         icon="undo"
         label={t("graphCanvas.history.undo")}
@@ -417,6 +418,6 @@ function HistoryButton({
             host ?? document.body,
           )
         : null}
-    </div>
+    </MenuAnchor>
   );
 }
