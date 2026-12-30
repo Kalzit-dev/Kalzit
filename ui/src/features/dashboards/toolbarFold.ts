@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * What the dashboard's toolbar row drops, in order, when its filters and tools do not fit in one
@@ -189,12 +189,17 @@ function isStacked(toolbar: Element): boolean {
  * Keeps the filters where they are when editing begins: the tools of edit mode are narrower, so
  * filters that stood below the tools would jump up beside them, and the whole page with them. As
  * long as the row is as wide as it was, they stay below (`data-stacked`).
+ *
+ * Returns whether they stand below, so the toolbar has them after the tools in the document too:
+ * Tab and screen readers then follow what one sees. Where they stand is up to the styles alone
+ * (`order` in toolbar.css), so the order in the document never changes the layout it is read from.
  */
 export function useSameRows(
   toolbarRef: RefObject<HTMLElement | null>,
   active: boolean,
   editing: boolean,
-): void {
+): boolean {
+  const [below, setBelow] = useState(false);
   const viewed = useRef<{ width: number; stacked: boolean } | null>(null);
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
@@ -210,6 +215,7 @@ export function useSameRows(
       } else {
         delete toolbar.dataset.stacked;
       }
+      setBelow(isStacked(toolbar));
     };
     check();
     let frame = 0;
@@ -226,6 +232,7 @@ export function useSameRows(
       delete toolbar.dataset.stacked;
     };
   }, [toolbarRef, active, editing]);
+  return active && below;
 }
 
 /**

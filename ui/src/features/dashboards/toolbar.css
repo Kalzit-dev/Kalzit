@@ -936,6 +936,8 @@
       flex-wrap: wrap;
       min-height: var(--control-height);
       margin-inline-start: auto;
+      /* After the filters in one line, whichever comes first in the document (useSameRows). */
+      order: 1;
     }
 
     /* Reversed, a second line is above the first; "end" is then the top of a line. */

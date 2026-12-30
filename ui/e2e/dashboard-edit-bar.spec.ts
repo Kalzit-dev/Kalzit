@@ -26,8 +26,19 @@ for (const variant of [
             return {
               height: Math.round(box.height),
               filters: Math.round((start?.getBoundingClientRect().top ?? 0) - box.top),
+              // Tab goes as the eye does: the filters after the tools where they stand below them.
+              inOrder: (() => {
+                const tools = row.querySelector(".dash-toolbar__tools");
+                if (start === null || tools === null) return false;
+                const below =
+                  start.getBoundingClientRect().width > 0 &&
+                  start.getBoundingClientRect().top >= tools.getBoundingClientRect().bottom - 1;
+                const after = tools.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING;
+                return below === (after !== 0);
+              })(),
             };
           });
+        await expect.poll(async () => (await measure()).inOrder).toBe(true);
         const viewed = await measure();
         await page.getByRole("button", { name: text("dashboards.edit"), exact: true }).click();
         const tools = page.getByRole("group", { name: text("toolbar.editing"), exact: true });

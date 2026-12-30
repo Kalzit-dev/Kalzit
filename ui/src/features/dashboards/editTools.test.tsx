@@ -68,6 +68,78 @@ describe("the dashboard's tools while editing", () => {
   });
 });
 
+describe("filters below the tools", () => {
+  let below = false;
+  const reports = new Set<() => void>();
+  beforeEach(() => {
+    below = false;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        report: () => void;
+        constructor(callback: ResizeObserverCallback) {
+          this.report = () => callback([], this as unknown as ResizeObserver);
+          reports.add(this.report);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {
+          reports.delete(this.report);
+        }
+      },
+    );
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 0;
+    });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const start = this.matches(".dash-toolbar__start");
+      return new DOMRect(0, start && below ? 40 : 0, start ? 200 : 0, 32);
+    });
+  });
+  afterEach(() => {
+    reports.clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("come after them for Tab too, and keep the focus and an open list as they move", async () => {
+    const server = installFakeServer({ signedIn: true, user: TEST_USER });
+    addDashboard(server.areas.dashboards, "d-main", {
+      ...emptyModel("Main"),
+      variables: [{ name: "env", label: "Environment", type: "custom", options: ["prod", "test"] }],
+    });
+    const { user } = renderApp("/dashboards/d-main");
+    const filter = await screen.findByRole("combobox", { name: "Environment" });
+    const after = () =>
+      (screen
+        .getByRole("button", { name: "Refresh" })
+        .compareDocumentPosition(screen.getByRole("combobox", { name: "Environment" })) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0;
+    const move = (to: boolean) =>
+      act(() => {
+        below = to;
+        for (const report of [...reports]) report();
+      });
+    expect(after()).toBe(false);
+    await user.click(filter);
+    expect(filter.getAttribute("aria-expanded")).toBe("true");
+    const focused = document.activeElement;
+    move(true);
+    expect(after()).toBe(true);
+    expect(screen.getByRole("combobox", { name: "Environment" })).toBe(filter);
+    expect(filter.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(focused);
+    move(false);
+    expect(after()).toBe(false);
+    expect(filter.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(focused);
+  });
+});
+
 let room = 1000;
 let report: () => void = () => undefined;
 
