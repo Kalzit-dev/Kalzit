@@ -300,7 +300,9 @@
     margin: 0;
   }
 
+  /* Around its hidden label too, which would otherwise widen a page it is cut on. */
   .security-status {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
