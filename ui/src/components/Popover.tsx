@@ -124,7 +124,13 @@ export function Popover({
     place();
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
+    // What opens inside it (a calendar under its field) makes it higher without drawing it anew.
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place());
+    if (ref.current !== null) {
+      sizes?.observe(ref.current);
+    }
     return () => {
+      sizes?.disconnect();
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };

@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { EmptyState } from "../../../components/EmptyState";
 import { Notice } from "../../../components/Notice";
@@ -6,12 +6,15 @@ import { PageHeader } from "../../../components/PageHeader";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { usePublishCrumbTitle } from "../../../shell/crumbTitle";
+import { SectionActionsSlot } from "../../settings/SectionActions";
 import { errorText } from "../errors";
 import { useEmbeddedSection } from "../sections";
 import "../admin.css";
 
 /**
- * One administration section, a page of its own: its heading (the page's h1), a lead line, actions on the right, then the content.
+ * One administration section, a page of its own under the kit's `PageHeader`: its heading (the
+ * page's h1), a lead line, actions on the right, then the content. What only the content knows
+ * how to do comes into the header through `SectionActions`.
  * `allowed` false shows "No access" instead (someone who followed a link without the permission);
  * `undefined` while permissions load shows nothing, so the content never flashes.
  */
@@ -35,10 +38,7 @@ export function Section({
   lead?: MessageKey;
   /** A lead line with values in it, in place of `lead`. */
   leadText?: ReactNode;
-  /**
-   * A `HandbookLink` at the end of the lead. A section with it has the kit's `PageHeader`; the
-   * other sections follow page by page, then the header written out below goes.
-   */
+  /** A `HandbookLink` at the end of the lead. */
   help?: ReactNode;
   /** Below the header, before the content: a page's tabs. */
   tabs?: ReactNode;
@@ -49,6 +49,7 @@ export function Section({
   const { t } = useI18n();
   const titleId = useId();
   const embedded = useEmbeddedSection();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   // A tab of the organization detail (`AdminScope`): the detail page owns the title, the
   // breadcrumbs and the heading; the section brings its actions and its content.
   useDocumentTitle(embedded ? undefined : title);
@@ -70,7 +71,8 @@ export function Section({
               </div>
             )}
             {tabs}
-            {children}
+            {/* The header around it is the detail page's: the content's actions stay here. */}
+            <SectionActionsSlot value={undefined}>{children}</SectionActionsSlot>
           </>
         )}
       </div>
@@ -81,9 +83,7 @@ export function Section({
   if (allowed === undefined || !allowed) {
     return (
       <section className="admin-section" aria-labelledby={titleId}>
-        <div className="admin-section__heading">
-          <h1 id={titleId}>{heading ?? t(title)}</h1>
-        </div>
+        <PageHeader title={heading ?? t(title)} titleId={titleId} />
         {allowed === false ? (
           <EmptyState icon="lock" title={t("admin.forbidden.title")}>
             {t("admin.forbidden.section")}
@@ -92,43 +92,21 @@ export function Section({
       </section>
     );
   }
-  if (help !== undefined) {
-    return (
-      <section className="admin-section" aria-labelledby={titleId}>
-        <PageHeader
-          title={heading ?? t(title)}
-          titleId={titleId}
-          lead={leadText ?? (lead === undefined ? undefined : t(lead))}
-          help={help}
-          back={back}
-          action={actions}
-        />
-        {tabs}
-        {children}
-      </section>
-    );
-  }
   return (
     <section className="admin-section" aria-labelledby={titleId}>
-      {/* The back link sits above the header row, so the actions line up with the heading. */}
-      <div className="admin-section__top">
-        {back}
-        {/* data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts). */}
-        <div className="admin-section__header" data-layout="header">
-          <div className="admin-section__heading" data-layout-part="title">
-            <h1 id={titleId}>{heading ?? t(title)}</h1>
-            {lead === undefined ? null : <p className="admin-section__lead">{t(lead)}</p>}
-            {leadText === undefined ? null : <p className="admin-section__lead">{leadText}</p>}
-          </div>
-          {actions === undefined ? null : (
-            <div className="admin-section__actions" data-layout="row" data-layout-part="actions">
-              {actions}
-            </div>
-          )}
-        </div>
-      </div>
-      {tabs}
-      {children}
+      <PageHeader
+        title={heading ?? t(title)}
+        titleId={titleId}
+        lead={leadText ?? (lead === undefined ? undefined : t(lead))}
+        help={help}
+        back={back}
+        action={actions}
+        actionsRef={setSlot}
+      />
+      <SectionActionsSlot value={slot}>
+        {tabs}
+        {children}
+      </SectionActionsSlot>
     </section>
   );
 }

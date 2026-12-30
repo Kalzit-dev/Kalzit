@@ -282,13 +282,13 @@ const CASES: readonly Case[] = [
     name: "audit log",
     path: () => "/admin/org/audit",
     ready: (page) =>
-      expect(page.getByRole("button", { name: t("admin.audit.export.button") })).toBeVisible(),
+      expect(page.getByRole("button", { name: t("admin.audit.older") })).toBeVisible(),
   },
   {
     name: "server audit log",
     path: () => "/admin/server/audit",
     ready: (page) =>
-      expect(page.getByRole("button", { name: t("admin.audit.export.button") })).toBeVisible(),
+      expect(page.getByRole("button", { name: t("admin.audit.older") })).toBeVisible(),
   },
   { name: "usage", path: () => "/admin/org/usage", ready: heading("usage.unused.title") },
   {

@@ -120,7 +120,6 @@
   "serverAdmin.requests.orgPasswordOff": "This organization does not allow signing in with a password. Approve the request for another organization.",
   "serverAdmin.requests.orgDomainNotAllowed": "Addresses of this domain may no longer register.",
   "serverAdmin.audit.about": "{type} “{name}”",
-  "serverAdmin.audit.details": "Details",
   "serverAdmin.audit.yes": "yes",
   "serverAdmin.audit.no": "no",
   "serverAdmin.audit.pickFrom": "Pick the start date on a calendar",

@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { CutText } from "./CutText";
 import { Drawer } from "./Drawer";
 import { Icon } from "./Icon";
-import { Select } from "./Select";
+import { Select, type SelectProps } from "./Select";
 import "./listToolbar.css";
 
 export interface ListFilters {
@@ -164,26 +164,42 @@ export function LabelledSelect({
   value,
   onChange,
   id,
+  long = false,
   className,
   children,
+  ...rest
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   id?: string | undefined;
+  /**
+   * Some options are long (names with addresses, sentences): the control gives way in the row and
+   * cuts what it shows, instead of taking the width of its longest option.
+   */
+  long?: boolean;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
   /** `<option>` elements, as for the kit's `Select`. */
   children: ReactNode;
-}) {
+} & Pick<SelectProps, "ref" | "disabled" | "emptyText" | "aria-busy">) {
   const generated = useId();
   const selectId = id ?? generated;
+  const classes = ["labelled-select", long ? "labelled-select--long" : null, className ?? null]
+    .filter((name) => name !== null)
+    .join(" ");
   return (
-    <div className={className === undefined ? "labelled-select" : `labelled-select ${className}`}>
+    <div className={classes}>
       <label className="labelled-select__label" htmlFor={selectId}>
         {label}
       </label>
-      <Select id={selectId} className="labelled-select__select" value={value} onChange={onChange}>
+      <Select
+        {...rest}
+        id={selectId}
+        className="labelled-select__select"
+        value={value}
+        onChange={onChange}
+      >
         {children}
       </Select>
     </div>

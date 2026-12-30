@@ -398,7 +398,18 @@ function SettingsCard({
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
   const hint = section.hint === undefined ? undefined : t(section.hint);
   return (
-    <SettingCard lead={canWrite ? hint : t("settings.readOnly")}>
+    <SettingCard
+      lead={
+        canWrite ? (
+          hint
+        ) : (
+          <>
+            {t("settings.readOnly")}
+            {hint === undefined ? null : ` ${hint}`}
+          </>
+        )
+      }
+    >
       {before}
       {(section.keys ?? []).map((key) => {
         const setting = byKey.get(key);

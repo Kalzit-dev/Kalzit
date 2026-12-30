@@ -9,8 +9,10 @@ import { FieldRow, FormCard } from "../components/FormCard";
 import { Hint } from "../components/Hint";
 import { IconButton } from "../components/IconButton";
 import { List, Row } from "../components/List";
+import { FilterPopover } from "../components/FilterPopover";
 import { LabelledSelect, ListSearch, ListToolbar } from "../components/ListToolbar";
 import { Notice } from "../components/Notice";
+import { PagedSelect } from "../components/PagedSelect";
 import { PageHeader } from "../components/PageHeader";
 import { Radio, RadioGroup } from "../components/Radio";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -34,6 +36,7 @@ export function Settings() {
   const [on, setOn] = useState(true);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
+  const [days, setDays] = useState<"all" | "7">("7");
   const [people, setPeople] = useState<"members" | "invitations">("members");
   const [size, setSize] = useState<"small" | "large">("small");
   return (
@@ -276,6 +279,69 @@ export function Settings() {
           <TabPanel idBase="kit-people" value={people}>
             <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
           </TabPanel>
+        </div>
+      </Case>
+      <Case name="ListToolbar: PagedSelect with its label in the frame, a long LabelledSelect, FilterPopover with and without a value">
+        <div className="kit-gallery__fill">
+          <ListToolbar
+            label={g("kitGallery.filters")}
+            filters={{
+              count: 1,
+              chosen: g("kitGallery.lastSevenDays"),
+              controls: (
+                <>
+                  <PagedSelect
+                    label={g("kitGallery.person")}
+                    value=""
+                    onChange={none}
+                    options={[{ id: "ada", label: g("kitGallery.ada") }]}
+                    anyLabel={g("kitGallery.anyone")}
+                    onRetry={none}
+                    hasMore
+                    onMore={none}
+                    loadingMore={false}
+                  />
+                  <LabelledSelect label={g("kitGallery.role")} long value={role} onChange={setRole}>
+                    <option value="all">{g("kitGallery.all")}</option>
+                    <option value="editor">{g("kitGallery.membersLead")}</option>
+                  </LabelledSelect>
+                  <FilterPopover
+                    label={g("kitGallery.timeRange")}
+                    value={g(days === "all" ? "kitGallery.all" : "kitGallery.lastSevenDays")}
+                  >
+                    <RadioGroup
+                      label={g("kitGallery.timeRange")}
+                      hideLabel
+                      value={days}
+                      onChange={setDays}
+                    >
+                      <Radio value="all" label={g("kitGallery.all")} />
+                      <Radio value="7" label={g("kitGallery.lastSevenDays")} />
+                    </RadioGroup>
+                  </FilterPopover>
+                  <FilterPopover label={g("kitGallery.filters")}>
+                    <LabelledSelect label={g("kitGallery.role")} value={role} onChange={setRole}>
+                      <option value="all">{g("kitGallery.all")}</option>
+                      <option value="editor">{g("kitGallery.editor")}</option>
+                    </LabelledSelect>
+                  </FilterPopover>
+                </>
+              ),
+            }}
+          />
+        </div>
+      </Case>
+      <Case name="Row that opens what else it holds: closed; its neighbour without">
+        <div className="kit-gallery__fill">
+          <List label={g("kitGallery.members")}>
+            <Row
+              title={g("kitGallery.ada")}
+              meta={g("kitGallery.aSecondLineWith")}
+              detail={g("kitGallery.lastSevenDays")}
+              more={g("kitGallery.membersLead")}
+            />
+            <Row title={g("kitGallery.general")} meta={g("kitGallery.aSecondLineWith")} />
+          </List>
         </div>
       </Case>
       <Case name="Row as an entry: on a phone two lines, the whole row opens it">

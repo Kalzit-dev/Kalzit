@@ -9,6 +9,7 @@ import {
 import { useI18n } from "../i18n/i18n";
 import { Button } from "./Button";
 import { FieldError } from "./Field";
+import { LabelledSelect } from "./ListToolbar";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
 import "./pagedSelect.css";
@@ -21,6 +22,11 @@ export interface PagedSelectOption {
 export interface PagedSelectProps {
   /** The control's id, for a label outside; inside a `Field` it is the field's. */
   id?: string | undefined;
+  /**
+   * The label inside the control's frame, as a `LabelledSelect`: for a filter in a `ListToolbar`,
+   * where no `Field` stands around it.
+   */
+  label?: string | undefined;
   /** The chosen option's id; "" for the first option of `anyLabel`, or nothing chosen yet. */
   value: string;
   onChange: (value: string) => void;
@@ -56,6 +62,7 @@ export interface PagedSelectProps {
  */
 export function PagedSelect({
   id,
+  label,
   value,
   onChange,
   options,
@@ -120,43 +127,50 @@ export function PagedSelect({
     value !== ""
       ? (valueLabel ?? t(hasMore ? "common.pagedSelect.later" : "common.pagedSelect.unknown"))
       : t(count === 0 && !hasMore ? "common.pagedSelect.empty" : "common.pagedSelect.choose");
+  const control = {
+    id,
+    value,
+    onChange,
+    disabled: disabled || loading,
+    "aria-busy": loading ? true : undefined,
+    emptyText: hasMore
+      ? t("common.pagedSelect.noMatchesLoaded")
+      : count === 0
+        ? t("common.pagedSelect.empty")
+        : undefined,
+    children: (
+      <>
+        {/* First in the list and hidden there: what the control says, no entry to choose. */}
+        {loading ? <option value={value}>{t("common.loading")}</option> : null}
+        {missing ? (
+          <option value={value} hidden>
+            {missingLabel}
+          </option>
+        ) : null}
+        {anyLabel === undefined || loading ? null : <option value="">{anyLabel}</option>}
+        {options?.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </>
+    ),
+  };
+  const classes = [
+    "paged-select",
+    label === undefined ? null : "paged-select--labelled",
+    className ?? null,
+  ]
+    .filter((name) => name !== null)
+    .join(" ");
   return (
-    <div
-      ref={root}
-      className={className === undefined ? "paged-select" : `paged-select ${className}`}
-    >
+    <div ref={root} className={classes}>
       {/* While the first page loads the select stands there already, disabled, so nothing beside or
           below it moves once the list arrives. */}
-      {options === undefined && !loading ? null : (
-        <Select
-          ref={ref}
-          id={id}
-          value={value}
-          onChange={onChange}
-          disabled={disabled || loading}
-          aria-busy={loading ? true : undefined}
-          emptyText={
-            hasMore
-              ? t("common.pagedSelect.noMatchesLoaded")
-              : count === 0
-                ? t("common.pagedSelect.empty")
-                : undefined
-          }
-        >
-          {/* First in the list and hidden there: what the control says, no entry to choose. */}
-          {loading ? <option value={value}>{t("common.loading")}</option> : null}
-          {missing ? (
-            <option value={value} hidden>
-              {missingLabel}
-            </option>
-          ) : null}
-          {anyLabel === undefined || loading ? null : <option value="">{anyLabel}</option>}
-          {options?.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
+      {options === undefined && !loading ? null : label === undefined ? (
+        <Select ref={ref} {...control} />
+      ) : (
+        <LabelledSelect ref={ref} {...control} label={label} long />
       )}
       {options !== undefined && hasMore ? (
         <Button

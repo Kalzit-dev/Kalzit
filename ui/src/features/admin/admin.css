@@ -27,23 +27,9 @@
     gap: var(--space-4);
   }
 
-  .admin-section__top {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .admin-section__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  /* Grows into the row, so a long lead wraps its own lines and the actions stay beside it. */
+  /* The heading of a part of the account page. */
   .admin-section__heading {
     display: grid;
-    flex: 1 1 var(--size-header-heading);
     gap: var(--space-1);
     min-width: 0;
     overflow-wrap: anywhere;
@@ -241,23 +227,6 @@
     max-width: var(--size-form);
   }
 
-  .admin-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-3);
-  }
-
-  /*
-   * Filters share one row: a picker is as wide as its longest option, which pushed the date
-   * fields onto a row of their own; each filter now takes a column's width at most.
-   */
-  .admin-filters > .field {
-    flex: 0 1 var(--size-column);
-    min-width: 0;
-    max-width: 100%;
-  }
-
   /*
    * The end of a role's row: "Built-in" and the "..." of an own role take the same room, so the
    * counts before them line up. On a phone both follow their count under the name, at the start.
@@ -276,20 +245,34 @@
   }
 
   /* Long names in pickers must not push the page wider than a phone (360 px). */
-  .admin-filters .select,
   .admin-section .field .select {
     min-width: 0;
     max-width: 100%;
   }
 
-  .admin-filters > .field .select,
-  .admin-filters > .field .input {
-    width: 100%;
-  }
-
   .admin-textarea {
     min-height: 5rem;
     resize: vertical;
+  }
+
+  /* Whom, who and which right side by side, each a column's width at most. */
+  .admin-access__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+  }
+
+  .admin-access__fields > .field {
+    flex: 0 1 var(--size-column);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :where(.admin-access__fields > .field) .select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .admin-access__title {

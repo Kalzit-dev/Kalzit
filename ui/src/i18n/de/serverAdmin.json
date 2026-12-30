@@ -120,7 +120,6 @@
   "serverAdmin.requests.orgPasswordOff": "Diese Organisation erlaubt keine Anmeldung mit Passwort. Gib die Anfrage für eine andere Organisation frei.",
   "serverAdmin.requests.orgDomainNotAllowed": "Adressen dieser Domain dürfen sich nicht mehr registrieren.",
   "serverAdmin.audit.about": "{type} „{name}“",
-  "serverAdmin.audit.details": "Details",
   "serverAdmin.audit.yes": "ja",
   "serverAdmin.audit.no": "nein",
   "serverAdmin.audit.pickFrom": "Startdatum im Kalender wählen",

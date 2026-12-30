@@ -849,7 +849,6 @@ function CreateTokenDialog({
             pickLabel={t("serverAdmin.serviceAccounts.pickExpiry")}
             value={date}
             onChange={setDate}
-            calendar="inline"
             // A whole day outside the allowed range (past, or past the longest life) says so.
             error={
               parseDay(date.trim()) !== null && !expiryValid

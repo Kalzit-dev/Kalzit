@@ -292,5 +292,7 @@
   "kitGallery.hostUnknown": "Diesen Namen gibt es nicht (DNS). Prüfe die Schreibweise.",
   "kitGallery.size": "Größe",
   "kitGallery.testMailTo": "Testmail an",
-  "kitGallery.sendTest": "Testmail senden"
+  "kitGallery.sendTest": "Testmail senden",
+  "kitGallery.timeRange": "Zeitraum",
+  "kitGallery.lastSevenDays": "Letzte 7 Tage"
 }
