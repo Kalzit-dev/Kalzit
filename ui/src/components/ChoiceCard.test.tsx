@@ -19,12 +19,7 @@ function Kinds({ onConfirm }: { onConfirm?: (kind: Kind) => void }) {
         mark="OI"
         onConfirm={() => onConfirm?.("oidc")}
       />
-      <ChoiceCard
-        value="saml"
-        label="SAML"
-        mark="SA"
-        onConfirm={() => onConfirm?.("saml")}
-      />
+      <ChoiceCard value="saml" label="SAML" mark="SA" onConfirm={() => onConfirm?.("saml")} />
       <ChoiceCard value="ldap" label="LDAP" disabled onConfirm={() => onConfirm?.("ldap")} />
     </RadioGroup>
   );

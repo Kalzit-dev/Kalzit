@@ -756,7 +756,7 @@ function OrgForm({
           </div>
         </div>
         <RadioGroup
-          className="theme-tiles"
+          columns={4}
           label={t("access.setup.org.theme")}
           value={choices.theme}
           onChange={(theme) => onChoices({ ...choices, theme })}

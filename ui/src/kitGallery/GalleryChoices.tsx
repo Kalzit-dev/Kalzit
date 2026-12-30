@@ -57,7 +57,7 @@ export function ChoiceCards() {
       <Case name="PictureTile: with and without a second line">
         <div className="kit-gallery__fill">
           <RadioGroup
-            className="kit-gallery__tiles"
+            columns={3}
             label={g("kitGallery.name")}
             value={look}
             onChange={setLook}
@@ -85,11 +85,7 @@ export function ChoiceCards() {
       <Case name="ActionTile: plain, cut, off">
         <div className="kit-gallery__fill kit-gallery__tiles">
           <ActionTile icon="table" label={g("kitGallery.name")} onClick={none} />
-          <ActionTile
-            icon="barChart"
-            label={g("kitGallery.typesHint")}
-            onClick={none}
-          />
+          <ActionTile icon="barChart" label={g("kitGallery.typesHint")} onClick={none} />
           <ActionTile icon="gauge" label={g("kitGallery.checkout")} disabled />
         </div>
       </Case>

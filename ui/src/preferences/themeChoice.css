@@ -50,17 +50,6 @@
     font-size: var(--font-size-sm);
   }
 
-  /* Each side has three variants: three columns, so none stands alone; one column on phones. */
-  .theme-choice__variants {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  @media (max-width: 40rem) {
-    .theme-choice__variants {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
   /* The picture: the variant's page, sidebar, a card with two lines of text and a button. */
   .variant-tile__preview {
     display: grid;

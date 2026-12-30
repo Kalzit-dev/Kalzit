@@ -64,13 +64,6 @@
   },
   {
     "page": "dashboard",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.alert-badge.target-pad",
-    "reason": "seed 2026-12-18 (M-19); 73 px x 25 px (\"Alert: 1 rule firing\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "dashboard",
     "width": 390,
     "rule": "tap-target",
     "element": "button.ann__handle",

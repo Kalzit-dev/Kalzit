@@ -337,9 +337,7 @@ describe("graph panel", () => {
     expect(within(legend).getAllByText("Size: pagerank")).toHaveLength(1);
     // The rule sizes every node, so the options' size is not named next to it.
     expect(screen.queryByText("Size by number of edges")).toBeNull();
-    const shown = [...legend.querySelectorAll(".legend-key__name")].map(
-      (e) => e.textContent,
-    );
+    const shown = [...legend.querySelectorAll(".legend-key__name")].map((e) => e.textContent);
     expect(shown.filter((text) => /Always|all labels/.test(text ?? ""))).toEqual([]);
     // One color group; a community's number is named, its count says what it counts.
     expect(within(legend).getAllByText("Color: community")).toHaveLength(1);

@@ -59,7 +59,12 @@ export function ChoiceCard({
       <span className="choice-card__text">
         <span className="choice-card__label" id={`${id}-label`}>
           {label}
-          {note === undefined ? null : <span className="choice-card__note"> · {note}</span>}
+          {note === undefined ? null : (
+            <>
+              {" "}
+              <span className="choice-card__note">· {note}</span>
+            </>
+          )}
         </span>
         {description === undefined ? null : (
           <span className="choice-card__description" id={`${id}-description`}>
@@ -81,7 +86,7 @@ export interface PictureTileProps extends ChoiceProps {
 
 /**
  * One choice of a `RadioGroup` that is judged by its look (a theme): the picture, the name under
- * it, a check on the chosen one. The group's `className` lays the tiles out in columns.
+ * it, a check on the chosen one. The group's `columns` lays the tiles out.
  */
 export function PictureTile({ value, label, hint, picture, disabled = false }: PictureTileProps) {
   const radio = useRadio(value);

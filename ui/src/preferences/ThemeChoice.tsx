@@ -123,7 +123,7 @@ function VariantTiles({
   const sideAttribute = side === "light" ? "data-light" : "data-dark";
   return (
     <RadioGroup
-      className="theme-choice__variants"
+      columns={3}
       label={
         <span className="theme-choice__legend">
           <span className="theme-choice__label">
