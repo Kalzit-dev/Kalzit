@@ -240,6 +240,11 @@
     }
   }
 
+  /* Around a control only for the code: no box of its own. */
+  .dash-toolbar__part {
+    display: contents;
+  }
+
   /*
    * Bordered groups in the row: the time range with its neighbors and the split buttons, each
    * one control with hairline dividers, as are Edit and the filters.
@@ -247,11 +252,6 @@
 
   /* The dividers are the group's hairline color showing through a hairline gap. */
   .dash-toolbar .time-controls,
-  /* Around a control only for the code: no box of its own. */
-  .dash-toolbar__part {
-    display: contents;
-  }
-
   .dash-toolbar .split-control {
     gap: var(--space-px);
     border: var(--border-width) solid var(--border);

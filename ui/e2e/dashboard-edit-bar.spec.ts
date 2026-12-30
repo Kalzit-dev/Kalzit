@@ -122,8 +122,10 @@ test("a half-typed filter stays as it is when the sidebar moves it below the too
   await field.click();
   await page.keyboard.type("No");
   const address = page.url();
+  const sidebar = page.getByRole("button", { name: t("nav.sidebar"), exact: true });
   for (const place of ["beside", "below"]) {
-    await page.keyboard.press("Control+b");
+    // Without the pointer or the keys, which would take the focus out of the field.
+    await sidebar.evaluate((button) => (button as HTMLElement).click());
     await expect.poll(below).toBe(place);
     await expect(field).toBeFocused();
     await expect(field).toHaveValue("No");
