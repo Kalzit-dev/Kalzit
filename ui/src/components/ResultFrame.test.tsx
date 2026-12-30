@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ResultFrame, type ResultState } from "./ResultFrame";
 
 const VIEWS = [
@@ -11,6 +11,10 @@ const VIEWS = [
 const figure = () => screen.getByRole("figure", { name: "Result: table, 5 rows" });
 
 describe("ResultFrame", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("is a figure with a name, and has no head without anything for it", () => {
     const { container } = render(
       <ResultFrame label="Result: table, 5 rows" note="5 of 1,204 rows">
@@ -83,5 +87,32 @@ describe("ResultFrame", () => {
     expect(screen.queryByText("B2-06")).toBeNull();
     rerender(frame("ready"));
     expect(screen.getByText("B2-06")).toBeTruthy();
+  });
+
+  it("lets Tab reach a pane while its result is higher than it, and never a frame in the text", () => {
+    let report: () => void = () => undefined;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const frame = (variant: "pane" | "inline") => (
+      <ResultFrame key={variant} label="Result: table, 5 rows" variant={variant}>
+        <p>B2-06</p>
+      </ResultFrame>
+    );
+    const { container, rerender } = render(frame("pane"));
+    const body = container.querySelector(".result-frame__body") as HTMLElement;
+    Object.defineProperty(body, "scrollHeight", { configurable: true, value: 600 });
+    act(() => report());
+    expect(body.tabIndex).toBe(0);
+    expect(body.getAttribute("aria-label")).toBe("Result: table, 5 rows");
+    rerender(frame("inline"));
+    expect(container.querySelector(".result-frame__body")?.hasAttribute("tabindex")).toBe(false);
   });
 });

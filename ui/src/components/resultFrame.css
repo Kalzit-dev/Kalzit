@@ -7,6 +7,10 @@
     margin: 0;
     overflow: hidden;
     background: var(--bg-raised);
+
+    /* One frame around a table, not two (table.css). */
+    --table-frame: 0;
+    --table-radius: 0;
   }
 
   .result-frame--inline {
@@ -16,6 +20,7 @@
 
   /* Beside the text: as high as its place, the result scrolls in it. */
   .result-frame--pane {
+    inline-size: 100%;
     block-size: 100%;
   }
 
@@ -37,6 +42,14 @@
     gap: var(--space-1) var(--space-3);
     min-width: 0;
     font-size: var(--font-size-xs);
+  }
+
+  /* The views and the button beside them stay together when the legend takes a line. */
+  .result-frame__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
   .result-frame__views {

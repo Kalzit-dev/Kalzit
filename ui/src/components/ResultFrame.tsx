@@ -4,6 +4,7 @@ import { Icon, type IconName } from "./Icon";
 import { IconButton } from "./IconButton";
 import { SegmentedControl } from "./SegmentedControl";
 import { Skeleton } from "./Skeleton";
+import { useScrollStop } from "./useScrollStop";
 import "./resultFrame.css";
 
 export type ResultState = "ready" | "loading" | "empty" | "error" | "withheld";
@@ -59,6 +60,8 @@ export function ResultFrame<V extends string = string>({
   children,
 }: ResultFrameProps<V>) {
   const { t } = useI18n();
+  // Only a pane scrolls here; Tab reaches it while it does.
+  const { ref, stop } = useScrollStop({ text: true, name: { label } });
   const choice = views !== undefined && views.length > 1 && view !== undefined;
   // Nothing to look at another way or to enlarge while there is no result.
   const head = state === "ready" && (legend !== undefined || choice || onEnlarge !== undefined);
@@ -71,23 +74,29 @@ export function ResultFrame<V extends string = string>({
       {head ? (
         <div className="result-frame__head">
           <div className="result-frame__legend">{legend}</div>
-          {choice ? (
-            <div className="result-frame__views">
-              <SegmentedControl
-                size="small"
-                label={t("common.result.view")}
-                value={view}
-                options={views.map(({ id, label: words }) => ({ value: id, label: words }))}
-                onChange={(next) => onView?.(next)}
-              />
-            </div>
-          ) : null}
-          {onEnlarge === undefined ? null : (
-            <IconButton icon="expand" label={t("common.result.enlarge")} onClick={onEnlarge} />
-          )}
+          <div className="result-frame__controls">
+            {choice ? (
+              <div className="result-frame__views">
+                <SegmentedControl
+                  size="small"
+                  label={t("common.result.view")}
+                  value={view}
+                  options={views.map(({ id, label: words }) => ({ value: id, label: words }))}
+                  onChange={(next) => onView?.(next)}
+                />
+              </div>
+            ) : null}
+            {onEnlarge === undefined ? null : (
+              <IconButton icon="expand" label={t("common.result.enlarge")} onClick={onEnlarge} />
+            )}
+          </div>
         </div>
       ) : null}
-      <div className="result-frame__body">
+      <div
+        ref={variant === "pane" ? ref : undefined}
+        className="result-frame__body"
+        {...(variant === "pane" ? stop : {})}
+      >
         {state === "ready" ? (
           children
         ) : state === "loading" ? (

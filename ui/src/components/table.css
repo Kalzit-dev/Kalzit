@@ -11,10 +11,11 @@
    */
   .table {
     width: 100%;
-    border: var(--border-width) solid var(--border);
+    /* A frame around the table that has the hairline itself switches this one off (ResultFrame). */
+    border: var(--table-frame, var(--border-width) solid var(--border));
     border-collapse: separate;
     border-spacing: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--table-radius, var(--radius-lg));
     overflow: hidden;
     background: var(--bg-raised);
     font-size: var(--font-size-sm);
