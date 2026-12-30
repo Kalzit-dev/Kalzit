@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import type { ApiToken, ServiceAccount } from "../src/features/admin/api";
 import { OWNER } from "./support/api";
+import { shareBehindText } from "./support/colors";
 import { fixGuardClock, GUARD_NOW } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
 import { type Language, t } from "./support/i18n";
@@ -207,6 +208,19 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       await expect(drawer.locator(".nav-sublink:visible").first()).toBeVisible();
       await expect(drawer.locator(".shell__pin-add")).toBeVisible();
       expect(Math.min(...(await sizes(links)))).toBeGreaterThanOrEqual(44);
+    });
+
+    test("forced colors: the drawer's current page is readable", async ({ page }) => {
+      await page.emulateMedia({ forcedColors: "active" });
+      await open(page, "data sources", language);
+      await page.getByRole("button", { name: t("shell.drawer.open", {}, language) }).click();
+      const drawer = page.getByRole("dialog", { name: t("shell.drawer.label", {}, language) });
+      const here = drawer.locator('.nav-link[aria-current="page"]');
+      await expect(here).toHaveCount(1);
+      // Its fill is still there between the letters (e2e/support/colors.ts).
+      expect(await shareBehindText(here.locator(".nav-link__label"), "Highlight")).toBeGreaterThan(
+        0.5,
+      );
     });
 
     test("every data source shown is chosen with one tap, above the rows' own boxes", async ({

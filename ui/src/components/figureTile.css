@@ -90,13 +90,6 @@
     background: var(--bg-active);
   }
 
-  @media (forced-colors: active) {
-    .figure-tile--button[aria-pressed="true"] {
-      background: Highlight;
-      color: HighlightText;
-    }
-  }
-
   /*
    * Up to two lines, as on Start: a longer label is cut after the second and, while it is cut,
    * whole in its title.
@@ -129,5 +122,23 @@
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     overflow-wrap: anywhere;
+  }
+
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it.
+   */
+  @media (forced-colors: active) {
+    .figure-tile--button[aria-pressed="true"] {
+      --focus-outline: var(--focus-ring-width) solid CanvasText;
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .figure-tile--button[aria-pressed="true"] :is(.figure-tile__label, .figure-tile__note) {
+      color: inherit;
+    }
   }
 }

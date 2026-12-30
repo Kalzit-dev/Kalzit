@@ -92,10 +92,21 @@
     background: var(--bg-active);
   }
 
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it. The focus ring lies on the fill.
+   */
   @media (forced-colors: active) {
     .segmented-control__option[aria-checked="true"] {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+      forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+
+    .segmented-control__option:disabled[aria-checked="true"] {
+      background: GrayText;
+      color: Canvas;
     }
   }
 

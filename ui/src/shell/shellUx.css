@@ -2025,10 +2025,21 @@
       background: Canvas;
     }
 
-    /* The current page stands out in the system's own selection colors (frame 5). */
+    /*
+     * The current page stands out in the system's own selection colors (frame 5), kept as they are,
+     * or the browser would draw its name on a box in the color of the page and hide it.
+     */
     .shell__sidebar .nav-link[aria-current="page"] {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+      forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+
+    .shell__sidebar .nav-link[aria-current="page"] :is(.nav-link__badge, .nav-link__count) {
+      border-color: currentcolor;
+      background: transparent;
+      color: inherit;
     }
   }
 }

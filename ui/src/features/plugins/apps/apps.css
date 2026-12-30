@@ -69,15 +69,6 @@
     font-size: var(--font-size-sm);
   }
 
-  .app-bar__pages .tabs__tab {
-    text-decoration: none;
-  }
-
-  .app-bar__pages .tabs__tab[aria-current="page"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .app-about {
     display: grid;
     gap: var(--space-2);
