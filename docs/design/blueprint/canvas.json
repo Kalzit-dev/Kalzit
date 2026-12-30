@@ -473,6 +473,14 @@
       "w": 1440,
       "x": 71440,
       "y": 0
+    },
+    "Ask091.dc.html": {
+      "expand": "fill",
+      "h": 32540,
+      "title": "Fragen, redrawn: one reading column, the answer first (0.9.1, approved)",
+      "w": 1440,
+      "x": 74480,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -552,7 +560,8 @@
     "Start089.dc.html",
     "Kubernetes.dc.html",
     "GraphTouch.dc.html",
-    "ChartPicker09.dc.html"
+    "ChartPicker09.dc.html",
+    "Ask091.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
