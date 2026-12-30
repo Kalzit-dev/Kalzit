@@ -10,11 +10,13 @@ import { LimitedMarkdown } from "../../appearance/LimitedMarkdown";
 import { applyLook, lookFrom } from "../../appearance/look";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldError, Textarea } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { preferencesQuery } from "../../preferences/preferences";
 import type { Setting } from "../admin/api";
-import { Dialog } from "../admin/components/Dialog";
 import { useNotice } from "../admin/components/Notice";
 import { ConflictDialog } from "../admin/components/Settings";
 import { errorText } from "../admin/errors";
@@ -33,6 +35,7 @@ import { useFoundRow } from "./SectionPage";
 import { APPEARANCE_ROWS, LOGO_ROW, SIGN_IN_ROW } from "./sections";
 import "../../appearance/appearance.css";
 import "./settings.css";
+import "../admin/admin.css";
 
 const appRoute = getRouteApi("/_app");
 
@@ -335,7 +338,6 @@ function SignInDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const queryClient = useQueryClient();
   const toast = useNotice();
   const [welcomeText, setWelcomeText] = useState(String(welcome.value ?? ""));
@@ -395,7 +397,7 @@ function SignInDialog({
   return (
     <Dialog
       open
-      wide
+      size="medium"
       title={t("settings.signInPage.title")}
       onClose={onClose}
       footer={
@@ -417,41 +419,25 @@ function SignInDialog({
     >
       <div className="settings-signin">
         <p className="settings-hint">{t("settings.signInPage.markdown")}</p>
-        <label className="field" htmlFor={`${id}-welcome`}>
-          <span className="field__label">{t("settings.signInPage.welcome")}</span>
-          <textarea
-            id={`${id}-welcome`}
-            className="input settings-textarea"
+        <Field label={t("settings.signInPage.welcome")} hint={t("settings.signInPage.welcomeHint")}>
+          <Textarea
+            className="settings-textarea"
             rows={3}
             maxLength={280}
             value={welcomeText}
-            aria-describedby={`${id}-welcome-hint`}
             onChange={(event) => setWelcomeText(event.currentTarget.value)}
           />
-          <span className="settings-hint" id={`${id}-welcome-hint`}>
-            {t("settings.signInPage.welcomeHint")}
-          </span>
-        </label>
-        <label className="field" htmlFor={`${id}-notice`}>
-          <span className="field__label">{t("settings.signInPage.notice")}</span>
-          <textarea
-            id={`${id}-notice`}
-            className="input settings-textarea"
+        </Field>
+        <Field label={t("settings.signInPage.notice")} hint={t("settings.signInPage.noticeHint")}>
+          <Textarea
+            className="settings-textarea"
             rows={5}
             maxLength={2000}
             value={noticeText}
-            aria-describedby={`${id}-notice-hint`}
             onChange={(event) => setNoticeText(event.currentTarget.value)}
           />
-          <span className="settings-hint" id={`${id}-notice-hint`}>
-            {t("settings.signInPage.noticeHint")}
-          </span>
-        </label>
-        {error === undefined ? null : (
-          <p className="field__error" role="alert">
-            {error}
-          </p>
-        )}
+        </Field>
+        {error === undefined ? null : <FieldError>{error}</FieldError>}
         {welcomeText.trim() === "" && noticeText.trim() === "" ? null : (
           <div className="settings-signin__preview">
             <h3 className="settings-preview__title">{t("settings.signInPage.preview")}</h3>
@@ -459,9 +445,9 @@ function SignInDialog({
               <LimitedMarkdown text={welcomeText} className="limited-markdown settings-hint" />
             )}
             {noticeText.trim() === "" ? null : (
-              <div className="notice">
+              <Notice icon={null}>
                 <LimitedMarkdown text={noticeText} className="limited-markdown" />
-              </div>
+              </Notice>
             )}
           </div>
         )}

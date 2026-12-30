@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { Button } from "../../components/Button";
+import { Field, FieldHint } from "../../components/Field";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -58,25 +60,20 @@ export function LinksEditor({
   showErrors: boolean;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const [keys, setKeys] = useState(() => links.map(() => crypto.randomUUID()));
   const update = (index: number, link: DashboardLinkModel) =>
     onChange(links.map((l, i) => (i === index ? link : l)));
   return (
     <fieldset className="settings__group">
       <legend className="visually-hidden">{t("dashboardTools.links.title")}</legend>
-      <p className="field__hint">{t("dashboardTools.links.hint")}</p>
+      <FieldHint>{t("dashboardTools.links.hint")}</FieldHint>
       {links.map((link, index) => {
         const problem = showErrors ? linkProblem(link) : null;
         const label = link.title === "" ? t("dashboardTools.links.untitled") : link.title;
         return (
           <section key={keys[index]} className="settings__item" aria-label={label}>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-${index}-type`}>
-                {t("dashboardTools.links.type")}
-              </label>
+            <Field label={t("dashboardTools.links.type")}>
               <Select
-                id={`${id}-${index}-type`}
                 value={link.type}
                 onChange={(next) =>
                   update(
@@ -90,7 +87,7 @@ export function LinksEditor({
                 <option value="url">{t("dashboardTools.links.type.url")}</option>
                 <option value="dashboards">{t("dashboardTools.links.type.dashboards")}</option>
               </Select>
-            </div>
+            </Field>
             <TextField
               label={t("dashboardTools.links.linkTitle")}
               value={link.title}
@@ -126,29 +123,26 @@ export function LinksEditor({
               onChange={(event) => update(index, { ...link, newTab: event.currentTarget.checked })}
               label={t("dashboardTools.links.newTab")}
             />
-            <button
-              type="button"
-              className="button button--ghost"
+            <Button
+              variant="ghost"
               onClick={() => {
                 onChange(links.filter((_, i) => i !== index));
                 setKeys((list) => list.filter((_, i) => i !== index));
               }}
             >
               {t("dashboardTools.links.remove", { title: label })}
-            </button>
+            </Button>
           </section>
         );
       })}
-      <button
-        type="button"
-        className="button button--secondary"
+      <Button
         onClick={() => {
           onChange([...links, { type: "url", title: "", url: "https://" }]);
           setKeys((list) => [...list, crypto.randomUUID()]);
         }}
       >
         {t("dashboardTools.links.add")}
-      </button>
+      </Button>
     </fieldset>
   );
 }
@@ -163,14 +157,13 @@ export function AnnotationQueriesEditor({
   onChange: (queries: AnnotationQueryModel[]) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const datasources = useQuery(datasourcesQuery(orgId));
   const update = (index: number, patch: Partial<AnnotationQueryModel>) =>
     onChange(queries.map((q, i) => (i === index ? { ...q, ...patch } : q)));
   return (
     <fieldset className="settings__group">
       <legend className="visually-hidden">{t("annotations.queries.title")}</legend>
-      <p className="field__hint">{t("annotations.queries.hint")}</p>
+      <FieldHint>{t("annotations.queries.hint")}</FieldHint>
       {queries.map((query, index) => {
         const source = datasources.data?.find((d) => d.id === query.datasourceId);
         return (
@@ -181,12 +174,8 @@ export function AnnotationQueriesEditor({
               onValueChange={(name) => update(index, { name })}
               autoComplete="off"
             />
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-${index}-ds`}>
-                {t("dashboards.editor.datasource")}
-              </label>
+            <Field label={t("dashboards.editor.datasource")}>
               <Select
-                id={`${id}-${index}-ds`}
                 value={query.datasourceId}
                 onChange={(choice) => {
                   const next = datasources.data?.find((d) => d.id === choice);
@@ -207,7 +196,7 @@ export function AnnotationQueriesEditor({
                   </option>
                 ))}
               </Select>
-            </div>
+            </Field>
             {source === undefined ? null : source.kind === "jira" ? (
               <LazyPiece
                 source={JIRA_ANNOTATION_EDITOR}
@@ -226,13 +215,9 @@ export function AnnotationQueriesEditor({
                 onChange={(next) => update(index, { query: next })}
               />
             )}
-            <p className="field__hint">{t("annotations.queries.shapeHint")}</p>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-${index}-color`}>
-                {t("annotations.queries.color")}
-              </label>
+            <FieldHint>{t("annotations.queries.shapeHint")}</FieldHint>
+            <Field label={t("annotations.queries.color")}>
               <Select
-                id={`${id}-${index}-color`}
                 value={query.color ?? 0}
                 onChange={(next) => {
                   const color = Number(next);
@@ -251,25 +236,19 @@ export function AnnotationQueriesEditor({
                   </option>
                 ))}
               </Select>
-            </div>
+            </Field>
             <Checkbox
               checked={query.enabled}
               onChange={(event) => update(index, { enabled: event.currentTarget.checked })}
               label={t("annotations.queries.enabled")}
             />
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => onChange(queries.filter((_, i) => i !== index))}
-            >
+            <Button variant="ghost" onClick={() => onChange(queries.filter((_, i) => i !== index))}>
               {t("annotations.queries.remove", { name: query.name })}
-            </button>
+            </Button>
           </section>
         );
       })}
-      <button
-        type="button"
-        className="button button--secondary"
+      <Button
         onClick={() =>
           onChange([
             ...queries,
@@ -284,7 +263,7 @@ export function AnnotationQueriesEditor({
         }
       >
         {t("annotations.queries.add")}
-      </button>
+      </Button>
     </fieldset>
   );
 }

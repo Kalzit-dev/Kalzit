@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type Ref, useEffect, useState } from "react";
+import { Button, LinkButton } from "../components/Button";
 import { Icon, type IconName } from "../components/Icon";
 import { useI18n } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
@@ -90,8 +91,11 @@ function AppLink({ path, children }: { path: string; children: ReactNode }) {
     );
   }
   return (
-    <a
-      className="hb-app button button--secondary button--small"
+    <LinkButton
+      size="small"
+      className="hb-app"
+      // It sits in running text, so it may wrap with the sentence.
+      data-layout={undefined}
       href={withBase(path)}
       onClick={(event) => {
         if (
@@ -109,7 +113,7 @@ function AppLink({ path, children }: { path: string; children: ReactNode }) {
     >
       <Icon name={access.icon} />
       <AppLabel>{children}</AppLabel>
-    </a>
+    </LinkButton>
   );
 }
 
@@ -258,14 +262,14 @@ function CodeBlock({ language, text }: { language: string; text: string }) {
     >
       <div className="hb-code__head">
         <span className="hb-code__language">{name}</span>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
+          icon={copied ? "check" : "copy"}
           onClick={async () => setCopied(await writeClipboard(text))}
         >
-          <Icon name={copied ? "check" : "copy"} />
           {copied ? t("handbook.copied") : t("handbook.copy")}
-        </button>
+        </Button>
       </div>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a long line scrolls inside the block */}
       <pre className="hb-code__body" tabIndex={0}>

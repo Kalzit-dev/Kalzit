@@ -2,8 +2,11 @@ import { type UseQueryResult, useMutation, useQueryClient } from "@tanstack/reac
 import { useId } from "react";
 import { isApiError } from "../../../api/client";
 import { Card } from "../../../components/Card";
+import { FieldError } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { Switch } from "../../../components/Switch";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { adminKeys, listUsers, MAX_PAGE_SIZE } from "../api";
 import { usePagedList } from "../components/lists";
@@ -117,10 +120,9 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
     <div className="sso-local">
       <div className="sso-stack">
         {data.readOnly ? (
-          <p className="notice sso-readonly">
-            <Icon name="lock" />
-            <span>{t("sso.local.readOnly")}</span>
-          </p>
+          <Notice icon="lock" className="sso-readonly">
+            {t("sso.local.readOnly")}
+          </Notice>
         ) : null}
         <Card>
           <div className="settings-row" id="signin.local_password" tabIndex={-1}>
@@ -138,12 +140,8 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
               ) : null}
             </div>
             <div className="settings-row__control">
-              <input
-                type="checkbox"
-                role="switch"
-                className="settings-switch"
+              <Switch
                 checked={data.localPassword === "on"}
-                aria-checked={data.localPassword === "on"}
                 aria-disabled={switchLocked ? true : undefined}
                 aria-labelledby={`${ids}-local`}
                 aria-describedby={
@@ -169,10 +167,9 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
                 {t("sso.local.breakGlassHint")}
               </p>
               {breakGlassError === undefined ? null : (
-                <p className="field__error" id={`${ids}-breakglass-error`}>
-                  <Icon name="alert" />
-                  <span>{breakGlassError}</span>
-                </p>
+                <FieldError id={`${ids}-breakglass-error`} announce={false}>
+                  {breakGlassError}
+                </FieldError>
               )}
             </div>
             <div className="settings-row__control">

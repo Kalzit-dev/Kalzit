@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
+import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useOrgPermissions } from "../../../org/useOrg";
 import { datasourceQuery, type SourceSchema, schemaQuery, sourceAccess } from "../api";
@@ -49,7 +50,7 @@ export function FileQueryEditor({ orgId, datasource, label }: QueryEditorProps) 
       <h3 className="visually-hidden" id={`${id}-title`}>
         {label ?? t("datasources.editor.label")}
       </h3>
-      <p className="field__hint">{t("datasources.editor.file.hint")}</p>
+      <FieldHint>{t("datasources.editor.file.hint")}</FieldHint>
       {settings === undefined ? null : (
         <dl className="source-query__summary">
           <div>
@@ -65,11 +66,11 @@ export function FileQueryEditor({ orgId, datasource, label }: QueryEditorProps) 
         </dl>
       )}
       {mayEdit ? (
-        <p className="field__hint">
+        <FieldHint>
           <Link to="/data-sources/$datasourceId" params={{ datasourceId: datasource.id }}>
             {t("datasources.editor.file.change")}
           </Link>
-        </p>
+        </FieldHint>
       ) : null}
       <FileSchema schema={schema.data} failed={schema.isError} pending={schema.isPending} />
     </section>
@@ -87,7 +88,7 @@ function FileSchema({
 }) {
   const { t } = useI18n();
   if (failed) {
-    return <p className="field__hint">{t("datasources.editor.file.schemaFailed")}</p>;
+    return <FieldHint>{t("datasources.editor.file.schemaFailed")}</FieldHint>;
   }
   if (pending || schema === undefined) {
     return null;

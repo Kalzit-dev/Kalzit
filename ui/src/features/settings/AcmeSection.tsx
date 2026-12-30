@@ -3,7 +3,9 @@ import { type ReactNode, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { FieldError, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { Notice } from "../../components/Notice";
 import { Switch } from "../../components/Switch";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatDateTime } from "../admin/components/format";
@@ -183,15 +185,13 @@ function AcmeCards({ view }: { view: AcmeView }) {
           <h3 id="acme-heading">{t("settings.acme.title")}</h3>
         </div>
         {view.server.certificateFiles ? (
-          <p className="notice acme-notice">
-            <Icon name="lock" />
+          <Notice className="acme-notice" icon="lock">
             {t("settings.acme.certificateFiles")}
-          </p>
+          </Notice>
         ) : view.server.httpsAddr === null ? (
-          <p className="notice acme-notice">
-            <Icon name="alert" />
+          <Notice className="acme-notice" icon="alert">
             {t("settings.acme.httpsOff")}
-          </p>
+          </Notice>
         ) : null}
         <Row
           id="acme.enabled"
@@ -234,8 +234,9 @@ function AcmeCards({ view }: { view: AcmeView }) {
               error={errorFor("directoryUrl")}
             >
               {(labelled) => (
-                <input
-                  className="input input--mono acme-field"
+                <Input
+                  mono
+                  className="acme-field"
                   type="url"
                   inputMode="url"
                   spellCheck={false}
@@ -254,8 +255,9 @@ function AcmeCards({ view }: { view: AcmeView }) {
               error={errorFor("directoryCa")}
             >
               {(labelled) => (
-                <textarea
-                  className="input input--mono acme-field acme-field--tall"
+                <Textarea
+                  mono
+                  className="acme-field acme-field--tall"
                   rows={4}
                   spellCheck={false}
                   placeholder="-----BEGIN CERTIFICATE-----"
@@ -274,8 +276,9 @@ function AcmeCards({ view }: { view: AcmeView }) {
           error={errorFor("domains")}
         >
           {(labelled) => (
-            <textarea
-              className="input input--mono acme-field"
+            <Textarea
+              mono
+              className="acme-field"
               rows={3}
               spellCheck={false}
               placeholder="kalzit.example.com"
@@ -292,8 +295,8 @@ function AcmeCards({ view }: { view: AcmeView }) {
           error={errorFor("email")}
         >
           {(labelled) => (
-            <input
-              className="input acme-field"
+            <Input
+              className="acme-field"
               type="email"
               autoComplete="email"
               placeholder="ops@example.com"
@@ -350,7 +353,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
         <div className="acme-footer">
           <div className="acme-footer__result" aria-live="polite">
             {problem !== null && problem.field === undefined ? (
-              <p className="field__error">{problem.text}</p>
+              <FieldError announce={false}>{problem.text}</FieldError>
             ) : null}
             {checked !== null ? <Checked checked={checked} /> : null}
             {dirty && problem === null && checked === null ? (
@@ -500,12 +503,12 @@ function StatusCard({
             </dl>
           )}
           {status.storeError === null ? null : (
-            <p className="field__error">
+            <FieldError announce={false}>
               {t("settings.acme.status.storeError", { reason: warningText(t, status.storeError) })}
-            </p>
+            </FieldError>
           )}
           {error === null ? null : (
-            <p className="field__error">
+            <FieldError announce={false}>
               {t("settings.acme.status.lastError", {
                 when: when(error.at),
                 reason: warningText(t, error),
@@ -513,7 +516,7 @@ function StatusCard({
               {status.nextAttemptAt === null
                 ? null
                 : ` ${t("settings.acme.status.nextAttempt", { when: when(status.nextAttemptAt) })}`}
-            </p>
+            </FieldError>
           )}
         </div>
         <div className="settings-row__control">

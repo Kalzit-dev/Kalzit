@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Icon } from "../../components/Icon";
+import { Button } from "../../components/Button";
+import { Field, Input } from "../../components/Field";
 import { useI18n } from "../../i18n/i18n";
 import { HandbookLink, type HandbookTarget } from "../handbook";
 import { type HelpTopic, type Snippet, snippetMatches } from "../registry";
@@ -38,7 +39,6 @@ export function HelpPanel<V>({
 }) {
   const { t } = useI18n();
   const headingId = useId();
-  const searchId = useId();
   const [search, setSearch] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const shown = snippets.filter((snippet) => snippetMatches(t, snippet, search));
@@ -62,29 +62,23 @@ export function HelpPanel<V>({
         <h2 className="help-panel__title" id={headingId}>
           {title}
         </h2>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
+          icon="close"
           onClick={onClose}
           aria-label={t("help.panel.closeTitle", { title })}
           title={shortcut === undefined ? undefined : t("help.panel.shortcut", { keys: shortcut })}
-        >
-          <Icon name="close" />
-        </button>
+        />
       </div>
       {lead === undefined ? null : <p className="help-panel__lead">{lead}</p>}
-      <div className="field">
-        <label className="field__label" htmlFor={searchId}>
-          {t("help.panel.search")}
-        </label>
-        <input
-          id={searchId}
-          className="input"
+      <Field label={t("help.panel.search")}>
+        <Input
           type="search"
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
-      </div>
+      </Field>
       <div className="help-panel__list" ref={listRef}>
         {shown.length === 0 ? (
           <p className="help-panel__empty" role="status">

@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { Field, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
@@ -119,173 +119,172 @@ export function LegendValuesField({
     !/^\d+$/.test(percent) || Number(percent) < PERCENTILE.min || Number(percent) > PERCENTILE.max;
 
   return (
-    <div className="field legend-values" data-option="">
-      <span className="field__label" id={`${id}-label`}>
-        {t("panels.legend.values")}
-      </span>
-      <Hint id={`${id}-hint`}>{t("panels.legend.valuesHint")}</Hint>
-      <span className="visually-hidden" id={`${id}-move`}>
-        {t("panels.legend.moveHint")}
-      </span>
-      <ul className="legend-values__chips" aria-labelledby={`${id}-label`}>
-        {values.map((calc, index) => (
-          <li
-            key={calc}
-            className="legend-values__chip"
-            draggable
-            onDragStart={() => {
-              dragged.current = index;
-            }}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (dragged.current !== null) move(dragged.current, index);
-              dragged.current = null;
-            }}
-          >
-            <button
-              type="button"
-              className="legend-values__name"
-              title={explain(percentileOf(calc) === null ? calc : "percentile")}
-              aria-describedby={`${id}-move`}
-              onKeyDown={(event) => {
-                if (!event.altKey) return;
-                if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                  event.preventDefault();
-                  move(index, index + (event.key === "ArrowLeft" ? -1 : 1));
-                }
+    <div className="option-field" data-option="">
+      <Field label={t("panels.legend.values")} id={id} className="legend-values" readOnlyValue>
+        <Hint id={`${id}-hint`}>{t("panels.legend.valuesHint")}</Hint>
+        <span className="visually-hidden" id={`${id}-move`}>
+          {t("panels.legend.moveHint")}
+        </span>
+        <ul className="legend-values__chips" aria-labelledby={`${id}-label`}>
+          {values.map((calc, index) => (
+            <li
+              key={calc}
+              className="legend-values__chip"
+              draggable
+              onDragStart={() => {
+                dragged.current = index;
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                if (dragged.current !== null) move(dragged.current, index);
+                dragged.current = null;
               }}
             >
-              {name(calc)}
-            </button>
-            <button
-              type="button"
-              className="legend-values__remove"
-              aria-label={t("panels.legend.removeValue", { value: name(calc) })}
-              onClick={() => onChange(values.filter((v) => v !== calc))}
-            >
-              <Icon name="close" />
-            </button>
-          </li>
-        ))}
-        <li>
-          <Button
-            size="small"
-            aria-expanded={open}
-            aria-controls={`${id}-picker`}
-            onClick={() => setOpen((current) => !current)}
-          >
-            <Icon name="plus" />
-            {t("panels.legend.addValue")}
-          </Button>
-        </li>
-      </ul>
-      {full ? <Hint>{t("panels.legend.valuesFull", { max: MAX_CALCS })}</Hint> : null}
-      {!open ? null : (
-        // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the search and the list go through here
-        <div className="legend-values__picker" id={`${id}-picker`} onKeyDown={onListKey}>
-          <Input
-            type="search"
-            value={search}
-            placeholder={t("panels.legend.searchValue")}
-            aria-label={t("panels.legend.searchValue")}
-            aria-controls={`${id}-list`}
-            aria-activedescendant={entries[active] === undefined ? undefined : `${id}-${active}`}
-            // The picker opened on purpose; typing searches right away.
-            autoFocus
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              setActive(0);
-            }}
-          />
-          <div
-            className="legend-values__list"
-            id={`${id}-list`}
-            role="listbox"
-            aria-multiselectable="true"
-            aria-label={t("panels.legend.values")}
-          >
-            {groups.map((group) => {
-              const own = entries
-                .map((entry, index) => ({ entry, index }))
-                .filter(({ entry }) => entry.group === group);
-              if (own.length === 0) return null;
-              return (
-                // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox, not of form fields
-                <div key={group} role="group" aria-labelledby={`${id}-group-${group}`}>
-                  <span className="legend-values__group" id={`${id}-group-${group}`}>
-                    {t(`panels.calcGroup.${group}`)}
-                  </span>
-                  {own.map(({ entry, index }) => {
-                    const selected =
-                      entry.calc === "percentile"
-                        ? values.some((v) => percentileOf(v) !== null)
-                        : values.includes(entry.calc);
-                    return (
-                      // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are handled on the picker
-                      <div
-                        key={entry.calc}
-                        id={`${id}-${index}`}
-                        role="option"
-                        tabIndex={-1}
-                        aria-selected={selected}
-                        aria-disabled={full && !selected && entry.calc !== "percentile"}
-                        className={`legend-values__option${index === active ? " legend-values__option--active" : ""}`}
-                        onClick={() => {
-                          setActive(index);
-                          pick(entry);
-                        }}
-                      >
-                        <span className="legend-values__check" aria-hidden="true">
-                          {selected ? <Icon name="check" /> : null}
-                        </span>
-                        <span className="legend-values__option-name">{name(entry.calc)}</span>
-                        <span className="legend-values__explain">{explain(entry.calc)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-          {more || query !== "" ? null : (
-            <Button variant="ghost" size="small" onClick={() => setMore(true)}>
-              {t("panels.legend.moreValues")}
-            </Button>
-          )}
-          {askPercentile ? (
-            <div className="legend-values__percentile">
-              <label className="field__label" htmlFor={`${id}-p`}>
-                {t("panels.legend.percentileNumber")}
-              </label>
-              <Input
-                id={`${id}-p`}
-                type="number"
-                inputMode="numeric"
-                min={PERCENTILE.min}
-                max={PERCENTILE.max}
-                step={1}
-                value={percent}
-                aria-invalid={percentInvalid}
-                onChange={(event) => setPercent(event.currentTarget.value)}
+              <button
+                type="button"
+                className="legend-values__name"
+                title={explain(percentileOf(calc) === null ? calc : "percentile")}
+                aria-describedby={`${id}-move`}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !isComposingKey(event)) {
+                  if (!event.altKey) return;
+                  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                     event.preventDefault();
-                    event.stopPropagation();
-                    addPercentile();
+                    move(index, index + (event.key === "ArrowLeft" ? -1 : 1));
                   }
                 }}
-              />
-              <Button size="small" disabled={percentInvalid || full} onClick={addPercentile}>
-                {t("panels.legend.addPercentile")}
-              </Button>
+              >
+                {name(calc)}
+              </button>
+              <button
+                type="button"
+                className="legend-values__remove"
+                aria-label={t("panels.legend.removeValue", { value: name(calc) })}
+                onClick={() => onChange(values.filter((v) => v !== calc))}
+              >
+                <Icon name="close" />
+              </button>
+            </li>
+          ))}
+          <li>
+            <Button
+              size="small"
+              aria-expanded={open}
+              aria-controls={`${id}-picker`}
+              onClick={() => setOpen((current) => !current)}
+            >
+              <Icon name="plus" />
+              {t("panels.legend.addValue")}
+            </Button>
+          </li>
+        </ul>
+        {full ? <Hint>{t("panels.legend.valuesFull", { max: MAX_CALCS })}</Hint> : null}
+        {!open ? null : (
+          // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the search and the list go through here
+          <div className="legend-values__picker" id={`${id}-picker`} onKeyDown={onListKey}>
+            <Input
+              type="search"
+              value={search}
+              placeholder={t("panels.legend.searchValue")}
+              aria-label={t("panels.legend.searchValue")}
+              aria-controls={`${id}-list`}
+              aria-activedescendant={entries[active] === undefined ? undefined : `${id}-${active}`}
+              // The picker opened on purpose; typing searches right away.
+              autoFocus
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+                setActive(0);
+              }}
+            />
+            <div
+              className="legend-values__list"
+              id={`${id}-list`}
+              role="listbox"
+              aria-multiselectable="true"
+              aria-label={t("panels.legend.values")}
+            >
+              {groups.map((group) => {
+                const own = entries
+                  .map((entry, index) => ({ entry, index }))
+                  .filter(({ entry }) => entry.group === group);
+                if (own.length === 0) return null;
+                return (
+                  // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox, not of form fields
+                  <div key={group} role="group" aria-labelledby={`${id}-group-${group}`}>
+                    <span className="legend-values__group" id={`${id}-group-${group}`}>
+                      {t(`panels.calcGroup.${group}`)}
+                    </span>
+                    {own.map(({ entry, index }) => {
+                      const selected =
+                        entry.calc === "percentile"
+                          ? values.some((v) => percentileOf(v) !== null)
+                          : values.includes(entry.calc);
+                      return (
+                        // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are handled on the picker
+                        <div
+                          key={entry.calc}
+                          id={`${id}-${index}`}
+                          role="option"
+                          tabIndex={-1}
+                          aria-selected={selected}
+                          aria-disabled={full && !selected && entry.calc !== "percentile"}
+                          className={`legend-values__option${index === active ? " legend-values__option--active" : ""}`}
+                          onClick={() => {
+                            setActive(index);
+                            pick(entry);
+                          }}
+                        >
+                          <span className="legend-values__check" aria-hidden="true">
+                            {selected ? <Icon name="check" /> : null}
+                          </span>
+                          <span className="legend-values__option-name">{name(entry.calc)}</span>
+                          <span className="legend-values__explain">{explain(entry.calc)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
             </div>
-          ) : null}
-          <p className="legend-values__status" role="status">
-            {t("panels.legend.chosen", { count: values.length })}
-          </p>
-        </div>
-      )}
+            {more || query !== "" ? null : (
+              <Button variant="ghost" size="small" onClick={() => setMore(true)}>
+                {t("panels.legend.moreValues")}
+              </Button>
+            )}
+            {askPercentile ? (
+              <div className="legend-values__percentile">
+                <label className="field__label" htmlFor={`${id}-p`}>
+                  {t("panels.legend.percentileNumber")}
+                </label>
+                <Input
+                  id={`${id}-p`}
+                  type="number"
+                  inputMode="numeric"
+                  min={PERCENTILE.min}
+                  max={PERCENTILE.max}
+                  step={1}
+                  value={percent}
+                  aria-invalid={percentInvalid}
+                  onChange={(event) => setPercent(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !isComposingKey(event)) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      addPercentile();
+                    }
+                  }}
+                />
+                <Button size="small" disabled={percentInvalid || full} onClick={addPercentile}>
+                  {t("panels.legend.addPercentile")}
+                </Button>
+              </div>
+            ) : null}
+            <p className="legend-values__status" role="status">
+              {t("panels.legend.chosen", { count: values.length })}
+            </p>
+          </div>
+        )}
+      </Field>
     </div>
   );
 }

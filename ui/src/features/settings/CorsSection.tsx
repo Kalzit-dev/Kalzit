@@ -2,6 +2,7 @@ import { Fragment, useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
+import { Field, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
@@ -160,32 +161,25 @@ function OriginCheck({ settings }: { settings: CorsSettings }) {
       }}
     >
       <h3 id={`${id}-title`}>{t("serverAdmin.cors.check")}</h3>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-origin`}>
-          {t("serverAdmin.cors.origin")}
-        </label>
-        <input
-          id={`${id}-origin`}
-          className="input input--mono"
+      <Field id={`${id}-origin`} label={t("serverAdmin.cors.origin")}>
+        <Input
+          mono
           value={origin}
           placeholder="https://app.example.com"
           spellCheck={false}
           autoComplete="off"
           onChange={(event) => setOrigin(event.currentTarget.value)}
         />
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-method`}>
-          {t("serverAdmin.cors.method")}
-        </label>
-        <Select id={`${id}-method`} value={method} onChange={setMethod}>
+      </Field>
+      <Field id={`${id}-method`} label={t("serverAdmin.cors.method")}>
+        <Select value={method} onChange={setMethod}>
           {CORS_METHODS.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
         </Select>
-      </div>
+      </Field>
       <div>
         <Button type="submit" disabled={origin.trim() === ""}>
           {t("admin.updates.step.verify")}

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button, LinkButton } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
-import { Field } from "../../components/Field";
+import { Field, FieldError } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
@@ -490,12 +490,8 @@ function DashboardList({
   const items = list.data?.items ?? [];
   const known = value === "" || items.some((item) => item.id === value);
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {t("graphCanvas.actions.dashboard")}
-      </label>
+    <Field id={id} label={t("graphCanvas.actions.dashboard")}>
       <Select
-        id={id}
         value={value}
         searchable
         aria-invalid={error === undefined ? undefined : true}
@@ -515,10 +511,10 @@ function DashboardList({
         ))}
       </Select>
       {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {error}
-        </p>
+        </FieldError>
       )}
-    </div>
+    </Field>
   );
 }
