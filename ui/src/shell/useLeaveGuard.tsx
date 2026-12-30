@@ -2,6 +2,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { type Translate, useI18n } from "../i18n/i18n";
+import { hasBackGuard } from "../lib/useBackGuard";
 
 /**
  * Asks before leaving a page with unsaved changes: a dialog for a move inside the app, the
@@ -27,8 +28,10 @@ export function useLeaveGuard(
   }, [dirty]);
   const blocker = useBlocker({
     // Moving within the page (another section of it) keeps what was typed.
-    shouldBlockFn: ({ current, next }) =>
+    shouldBlockFn: ({ current, next, action }) =>
       dirtyRef.current &&
+      // Back closes what lies on the page first (useBackGuard); a link still asks.
+      (action === "PUSH" || action === "REPLACE" || !hasBackGuard()) &&
       current.pathname !== next.pathname &&
       stays?.(current.pathname, next.pathname) !== true,
     enableBeforeUnload: () => dirtyRef.current,

@@ -127,7 +127,7 @@ export function Waterfall({
   const sheetRef = useRef<HTMLDivElement>(null);
   // The detail's part of the trace; here, since the detail itself is another one per span.
   const [shares, setShares] = useState(() => readShares(splitFor));
-  const [byKeys, setByKeys] = useState(false);
+  const [byKeys, setByKeys] = useState(0);
 
   const needle = query.trim().toLocaleLowerCase();
   const visible = useMemo(() => {
@@ -200,7 +200,7 @@ export function Waterfall({
       return next;
     });
   function pick(row: SpanRow, withKeys = false) {
-    setByKeys(withKeys);
+    setByKeys((times) => (withKeys ? times + 1 : 0));
     setSelected(row.span.spanId);
     setActive(row.span.spanId);
     setDetail(true);

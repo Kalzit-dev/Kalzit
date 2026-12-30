@@ -21,7 +21,7 @@ import {
   useAnalysisCalendar,
 } from "../../analysis/panel";
 import { StepsEditor } from "../../analysis/StepsEditor";
-import { asSteps, isTraceStep, type Step } from "../../analysis/steps";
+import { asSteps, isTraceStep, MAX_STEPS, type Step } from "../../analysis/steps";
 import { isRecord } from "../../api/client";
 import type { DocumentSet, PatternParameter, QueryResult, Shape } from "../../api/generated/shapes";
 import { dropOlderResults, RESULT_GC_MS } from "../../api/resultCache";
@@ -172,6 +172,7 @@ import { useLogsVolume } from "./logsVolume";
 import { OtherQueries } from "./OtherQueries";
 import {
   FOOT_FROM,
+  PhoneCard,
   PhoneResultBar,
   ResultBar,
   ResultFoot,
@@ -1632,6 +1633,8 @@ function Explore({
   function chooseSource(next: string) {
     setChosen(next);
     setFilterError(null);
+    // The schema shown was the other source's.
+    setPhoneCard((current) => (current === "schema" ? null : current));
     writePreference(LAST_DATASOURCE_KEY, next);
   }
   function chooseRange(next: TextRange) {
@@ -1833,7 +1836,8 @@ function Explore({
     (phoneCard === "schema" && !schemaListed) ||
     (phoneCard === "help" && guide.guide === undefined)
       ? null
-      : phoneCard;
+      : // A step is being added since the window was wider: its dialog belongs to the card.
+        (phoneCard ?? (addingStep ? "steps" : null));
   const barLive = liveText === null ? null : `${liveText.label}: ${liveText.detail}`;
   /** Each panel is named by its tab, or by itself while the tabs are a select. */
   const panelName = (name: ResultTab) =>
@@ -1862,12 +1866,13 @@ function Explore({
           onChange: setPanelType,
         };
   function addStep() {
+    // Both: turning a phone on its side keeps the card, beside the result then.
+    setStepsOpen(true);
     if (phone) {
       setPhoneCard("steps");
-    } else {
-      setStepsOpen(true);
     }
-    setAddingStep(true);
+    // A full list says so in the card; there is no dialog that could wait for room.
+    setAddingStep(steps.length < MAX_STEPS);
   }
   // The schema of the source stands apart from the schema of the documents in the result.
   const schemaName = tabNames.includes("schema")
@@ -1932,7 +1937,18 @@ function Explore({
               },
             ]
           : []),
-        ...(submitted === null || summary.tool === undefined ? [] : [summary.tool.entry]),
+        ...(submitted === null || summary.tool === undefined
+          ? []
+          : [
+              {
+                ...summary.tool.entry,
+                // The summary stands above the result: a card there would hide it.
+                onSelect: () => {
+                  setPhoneCard(null);
+                  summary.tool?.entry.onSelect();
+                },
+              },
+            ]),
         ...(mayAdd
           ? [
               {
@@ -1993,12 +2009,19 @@ function Explore({
   );
   const cardOnPhone =
     shownCard === null ? null : (
-      <div className="result-phone-card">
+      <PhoneCard
+        name={shownCard}
+        // A start without a query goes on with the first step.
+        startAt={
+          shownCard === "steps" && startedNoCode ? ".steps__add-button, button.select" : undefined
+        }
+        onClose={() => setPhoneCard(null)}
+      >
         {shownCard === "help" ? cheatSheet(cardId("help")) : null}
         {shownCard === "history" ? historyPanel(cardId("history")) : null}
         {shownCard === "schema" ? schemaCard : null}
         {shownCard === "steps" ? stepsCard : null}
-      </div>
+      </PhoneCard>
     );
   const wideBar = (
     <ResultBar<ResultTab>
@@ -2099,8 +2122,7 @@ function Explore({
           onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
           history={{
             on: phone ? shownCard === "history" : historyOpen,
-            toggle: () =>
-              phone ? switchPhoneCard("history") : setHistoryOpen((open) => !open),
+            toggle: () => (phone ? switchPhoneCard("history") : setHistoryOpen((open) => !open)),
             controls: historyOpen ? cardId("history") : undefined,
           }}
           onCopyLink={shareCurrent}
@@ -2706,7 +2728,9 @@ function Explore({
                     }
                     // The card first: only then there is a field to go to.
                     if (phone) {
-                      flushSync(() => setPhoneCard("schema"));
+                      if (schemaListed) {
+                        flushSync(() => setPhoneCard("schema"));
+                      }
                     } else if (redesigned && !schemaOpen) {
                       flushSync(() => showSchema(true));
                     }

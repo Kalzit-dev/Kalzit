@@ -38,8 +38,8 @@ export function SpanSplit({
   span: Span;
   trace: TraceView;
   actions: SpanActions;
-  /** Opened with the keyboard: the focus goes to its heading. */
-  takesFocus: boolean;
+  /** Asked for with the keyboard, how many times: the focus goes to its heading (0: a click). */
+  takesFocus: number;
   onClose: () => void;
 }) {
   const { t } = useI18n();

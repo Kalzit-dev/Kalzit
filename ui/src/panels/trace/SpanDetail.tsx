@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
@@ -35,7 +35,7 @@ export function SpanDetail({
   trace,
   overlay = false,
   split = false,
-  takesFocus = false,
+  takesFocus = 0,
   id: ownId,
   actions,
   onClose,
@@ -46,8 +46,8 @@ export function SpanDetail({
   overlay?: boolean | undefined;
   /** A part of the trace with a line to drag before it (SpanSplit.tsx); never over the bars. */
   split?: boolean | undefined;
-  /** Its heading takes the focus as it opens (opened with the keyboard). */
-  takesFocus?: boolean | undefined;
+  /** Its heading takes the focus on every new number but 0 (each time the keyboard asks for it). */
+  takesFocus?: number | undefined;
   id?: string | undefined;
   actions: SpanActions;
   onClose: () => void;
@@ -86,12 +86,11 @@ export function SpanDetail({
     };
   }, [split]);
   const heading = useRef<HTMLHeadingElement>(null);
-  const onOpened = useEffectEvent(() => {
-    if (takesFocus) {
+  useEffect(() => {
+    if (takesFocus > 0) {
       heading.current?.focus();
     }
-  });
-  useEffect(() => onOpened(), []);
+  }, [takesFocus]);
   // The row takes the focus as the detail closes: it has to be reachable again by then.
   const close = () => {
     sheet.current?.previousElementSibling?.removeAttribute("inert");

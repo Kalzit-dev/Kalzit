@@ -759,6 +759,12 @@ describe("trace panel: the detail as a part of the trace", () => {
     await user.click(rowOf(container));
     const heading = () => screen.getByRole("heading", { name: "payment: psp.authorize" });
     expect(document.activeElement).not.toBe(heading());
+    // Enter on the row whose detail a click opened goes there as well, each time.
+    for (let times = 0; times < 2; times += 1) {
+      rowOf(container).focus();
+      await user.keyboard("{Enter}");
+      expect(document.activeElement).toBe(heading());
+    }
     await user.keyboard("{Escape}");
     await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
     await user.keyboard("{Enter}");
