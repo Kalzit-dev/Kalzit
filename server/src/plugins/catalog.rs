@@ -924,11 +924,7 @@ async fn catalog_keys(state: &AppState) -> ApiResult<Vec<TrustedKey>> {
         sqlx::query_as("SELECT public_key FROM plugin_keys WHERE may_sign_catalog = 1").fetch_all(&state.db).await?;
     let allowed: Vec<VerifyingKey> = allowed.iter().filter_map(|(k,)| key_from_hex(k)).collect();
     let project = state.catalog.project_keys().into_iter().map(|key| TrustedKey { key, signer: Signer::Publisher });
-    Ok(trusted
-        .into_iter()
-        .filter(|t| t.signer == Signer::Kalzit || allowed.contains(&t.key))
-        .chain(project)
-        .collect())
+    Ok(trusted.into_iter().filter(|t| t.signer == Signer::Kalzit || allowed.contains(&t.key)).chain(project).collect())
 }
 
 /// Whether the trusted publisher key `key_id` may sign the catalog.
