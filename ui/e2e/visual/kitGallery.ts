@@ -39,6 +39,7 @@ export const GROUPS = [
   "pickers",
   "forms",
   "toggles",
+  "toolbar",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -332,6 +333,41 @@ export const STEPS: readonly Step[] = [
       await focusByKey(
         page,
         inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }),
+      );
+    },
+  },
+  {
+    group: "toolbar",
+    name: "more open",
+    run: async (page) => {
+      await toTop(page, "toolbar");
+      await inGroup(page, "toolbar")
+        .getByRole("group", { name: "Query, step 2", exact: true })
+        .getByRole("button", { name: "More", exact: true })
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
+  {
+    group: "toolbar",
+    name: "split menu open",
+    run: async (page) => {
+      await toTop(page, "toolbar");
+      await inGroup(page, "toolbar")
+        .getByRole("button", { name: "More ways to save", exact: true })
+        .first()
+        .click();
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
+  {
+    group: "toolbar",
+    name: "split focus",
+    run: async (page) => {
+      await toTop(page, "toolbar");
+      await focusByKey(
+        page,
+        inGroup(page, "toolbar").getByRole("button", { name: "Save", exact: true }).first(),
       );
     },
   },

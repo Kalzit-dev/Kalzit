@@ -14,6 +14,9 @@ describe("buttonClass", () => {
       "button button--ghost button--ghost-danger",
     );
     expect(buttonClass({ joinedEnd: true })).toBe("button button--secondary button--joined-end");
+    expect(buttonClass({ joinedStart: true })).toBe(
+      "button button--secondary button--joined-start",
+    );
     expect(buttonClass({ variant: "link" })).toBe("link-button");
     expect(buttonClass({ variant: "ghost", className: "page__action" })).toBe(
       "button button--ghost page__action",

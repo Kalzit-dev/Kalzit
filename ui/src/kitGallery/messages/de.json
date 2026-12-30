@@ -274,5 +274,22 @@
   "kitGallery.live": "Live",
   "kitGallery.liveOn": "Live, an",
   "kitGallery.explore": "Explore",
-  "kitGallery.changed": "Geändert"
+  "kitGallery.changed": "Geändert",
+  "kitGallery.toolbarAndSplit": "Werkzeugleiste und geteilte Schaltfläche",
+  "kitGallery.saveAs": "Speichern unter",
+  "kitGallery.rename": "Umbenennen",
+  "kitGallery.discard": "Änderungen verwerfen",
+  "kitGallery.savedAgo": "Gespeichert vor 6 Min. von dir",
+  "kitGallery.moreWaysToSave": "Mehr zum Speichern",
+  "kitGallery.runQuery": "Abfrage ausführen",
+  "kitGallery.run": "Ausführen",
+  "kitGallery.queryStep1": "Abfrage, Stufe 1",
+  "kitGallery.queryStep2": "Abfrage, Stufe 2",
+  "kitGallery.queryStep3": "Abfrage, Stufe 3",
+  "kitGallery.nextSteps": "Wege weiter",
+  "kitGallery.addStep": "Schritt hinzufügen",
+  "kitGallery.step": "Schritt",
+  "kitGallery.refresh": "Aktualisieren",
+  "kitGallery.saveDisabled": "Speichern, gesperrt",
+  "kitGallery.saveAlone": "Speichern, ohne Menü"
 }

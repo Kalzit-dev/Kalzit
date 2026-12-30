@@ -89,7 +89,9 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/menuSheet.css",
   "components/pagination.css",
   "components/queryPreview.css",
+  "components/splitButton.css",
   "components/toast.css",
+  "components/toolbar.css",
 ]);
 
 /** Sheets that only bring third-party CSS into the layer vendor (`@import ... layer(vendor)`). */
@@ -145,6 +147,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   SegmentedControl: ["segmented-control"],
   Select: ["select"],
   Skeleton: ["skeleton", "skeleton-group"],
+  SplitButton: ["split-button"],
   StateStrip: ["state-strip"],
   Switch: ["settings-switch"],
   Table: ["table"],

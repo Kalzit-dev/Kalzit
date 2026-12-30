@@ -30,6 +30,8 @@ export interface ButtonLook {
   block?: boolean | undefined;
   /** Square corners at its end, where a menu button joins it into one control (Save and more). */
   joinedEnd?: boolean | undefined;
+  /** Square corners and no frame at its start: the menu half of a joined control (SplitButton). */
+  joinedStart?: boolean | undefined;
   /**
    * Shown as on: a quiet fill and more weight, never a color or a frame. `Button` and `IconButton`
    * set it from their own `pressed`, which also says it to screen readers. For quiet and framed
@@ -49,6 +51,7 @@ export function buttonClass({
   size = "medium",
   block = false,
   joinedEnd = false,
+  joinedStart = false,
   pressed = false,
   className,
 }: ButtonLook = {}): string {
@@ -61,6 +64,7 @@ export function buttonClass({
           size === "small" ? "button--small" : null,
           block ? "button--block" : null,
           joinedEnd ? "button--joined-end" : null,
+          joinedStart ? "button--joined-start" : null,
           pressed ? "button--pressed" : null,
         ];
   if (className !== undefined && className !== "") {
@@ -106,7 +110,7 @@ function Content({
 }
 
 export interface ButtonProps
-  extends Omit<ButtonLook, "pressed">,
+  extends Omit<ButtonLook, "pressed" | "joinedStart">,
     ContentProps,
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
   /**
@@ -173,7 +177,7 @@ export function Button({
 }
 
 export interface LinkButtonProps
-  extends Omit<ButtonLook, "pressed">,
+  extends Omit<ButtonLook, "pressed" | "joinedStart">,
     ContentProps,
     Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children"> {
   href: string;

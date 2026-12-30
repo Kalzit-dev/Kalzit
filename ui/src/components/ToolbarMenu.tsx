@@ -1,11 +1,11 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFloatingMenu } from "../shell/useFloatingMenu";
 import { useMenuButton } from "../shell/useMenuButton";
-import { buttonClass } from "./Button";
+import { type ButtonSize, buttonClass } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { type ShortcutKeys, WithTooltip } from "./IconButton";
-import { Menu, MenuEntries, type MenuEntry } from "./Menu";
+import { Menu, MenuEntries, type MenuEntry, MenuHeading } from "./Menu";
 import "./iconButton.css";
 
 /** One entry of a toolbar menu: the kit's menu entry, shared with the context menu. */
@@ -27,6 +27,12 @@ interface ToolbarMenuProps {
   appearance?: "icon" | "button" | undefined;
   /** The icon button with the frame of the secondary buttons beside it. */
   framed?: boolean | undefined;
+  /** The smaller size, beside small buttons. */
+  size?: ButtonSize | undefined;
+  /** The menu half of a joined control: square and without a frame where the button before it ends. */
+  joinedStart?: boolean | undefined;
+  /** A quiet line above the entries that says what they are about ("Saved 6 min ago by you"). */
+  header?: ReactNode;
 }
 
 /**
@@ -45,7 +51,11 @@ export function ToolbarMenu({
   className,
   appearance = "icon",
   framed = false,
+  size,
+  joinedStart,
+  header,
 }: ToolbarMenuProps) {
+  const headerId = useId();
   const menu = useMenuButton();
   const { open, anchorRef, buttonRef, menuRef, menuId, closeMenu } = menu;
   const onMenuKeyDown = useFloatingMenu(menu);
@@ -55,8 +65,13 @@ export function ToolbarMenu({
 
   const look =
     appearance === "button"
-      ? buttonClass({ variant: "secondary", className: "toolbar-menu__button" })
-      : buttonClass({ variant: framed ? "secondary" : "ghost", className: "icon-button" });
+      ? buttonClass({ variant: "secondary", size, joinedStart, className: "toolbar-menu__button" })
+      : buttonClass({
+          variant: framed ? "secondary" : "ghost",
+          size,
+          joinedStart,
+          className: size === "small" ? "icon-button icon-button--small" : "icon-button",
+        });
   const button = (
     <button
       ref={buttonRef}
@@ -106,7 +121,9 @@ export function ToolbarMenu({
               label={label}
               className="toolbar-menu__list"
               onKeyDown={onMenuKeyDown}
+              {...(header === undefined ? {} : { "aria-describedby": headerId })}
             >
+              {header === undefined ? null : <MenuHeading id={headerId}>{header}</MenuHeading>}
               <MenuEntries entries={entries} onChosen={closeMenu} />
             </Menu>,
             host ?? document.body,

@@ -1,0 +1,18 @@
+/*
+ * A button and its menu as one control (SplitButton.tsx). The halves are the kit's own buttons
+ * (button.css, joined end and start); here is only how they stand together.
+ */
+@layer kit.composed {
+  .split-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    isolation: isolate;
+  }
+
+  /* The half with the focus lies above the other, so its ring is whole. */
+  .split-button > :is(:focus-visible, :has(:focus-visible)) {
+    position: relative;
+    z-index: var(--z-sticky);
+  }
+}

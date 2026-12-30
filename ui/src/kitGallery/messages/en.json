@@ -274,5 +274,22 @@
   "kitGallery.live": "Live",
   "kitGallery.liveOn": "Live, on",
   "kitGallery.explore": "Explore",
-  "kitGallery.changed": "Changed"
+  "kitGallery.changed": "Changed",
+  "kitGallery.toolbarAndSplit": "Toolbar and split button",
+  "kitGallery.saveAs": "Save as",
+  "kitGallery.rename": "Rename",
+  "kitGallery.discard": "Discard changes",
+  "kitGallery.savedAgo": "Saved 6 min ago by you",
+  "kitGallery.moreWaysToSave": "More ways to save",
+  "kitGallery.runQuery": "Run query",
+  "kitGallery.run": "Run",
+  "kitGallery.queryStep1": "Query, step 1",
+  "kitGallery.queryStep2": "Query, step 2",
+  "kitGallery.queryStep3": "Query, step 3",
+  "kitGallery.nextSteps": "Next steps",
+  "kitGallery.addStep": "Add step",
+  "kitGallery.step": "Step",
+  "kitGallery.refresh": "Refresh",
+  "kitGallery.saveDisabled": "Save, disabled",
+  "kitGallery.saveAlone": "Save, no menu"
 }

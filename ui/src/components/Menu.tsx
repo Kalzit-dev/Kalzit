@@ -174,9 +174,9 @@ export function MenuSeparator() {
 }
 
 /** A quiet heading over the items that follow, not itself an item. */
-export function MenuHeading({ children }: { children: ReactNode }) {
+export function MenuHeading({ id, children }: { id?: string | undefined; children: ReactNode }) {
   return (
-    <div className="menu__label" role="presentation">
+    <div id={id} className="menu__label" role="presentation">
       {children}
     </div>
   );
