@@ -6,7 +6,7 @@
 #              manifests, toolchain and lint settings
 #   ui         the UI, including the e2e tests in ui/e2e
 #   e2e        server or ui
-#   audit      server, or the UI's dependency manifests
+#   audit      server, or the dependency manifests of the UI or the docs site
 #   workflows  anything under .github/ or tools/local-ci/ (then every other flag is true as well)
 #   docs_only  only documentation changed (docs/, Markdown files, LICENSE)
 #   docker     the container image: server or ui, the Dockerfile, .dockerignore or deploy/
@@ -22,6 +22,12 @@
 #              suite otherwise, then runs them
 #   roadmap    the README's milestone progress bars: docs/roadmap/, tools/roadmap/, README.md and
 #              the design tokens they take their colors from
+#   site_ui    the component docs site (site/ui, ui.kalzit.dev) and what it builds from: the kit's
+#              components, styles, catalogs and assets, what they import from the rest of ui/src
+#              (site-ui-inputs.mjs lists it, changes.test.sh compares), the notes of released
+#              versions and the list of the kit's gaps (job `site-ui`). Not the fragments in
+#              docs/releases/unreleased, which nearly every pull request adds: the page Changes
+#              shows only their "## Kit" lines, and the full run on main builds it with them
 #
 # changes.sh BASE HEAD   compares two commits (renames count as a deletion and an addition, so
 #                        the old path counts too)
@@ -45,6 +51,7 @@ devgen_proof=false
 roadmap=false
 sdk=false
 upgrades=false
+site_ui=false
 unknown=false
 count=0
 
@@ -67,7 +74,21 @@ classify() {
       | server/tests/support/old_state.rs | server/tests/support/db_rows.rs)
       upgrades=true ;;
   esac
+  # In addition to the area below: the docs site (job `site-ui`) builds from these.
   case "$path" in
+    ui/src/components/* | ui/src/styles/* | ui/src/i18n/* | ui/src/assets/* \
+      | ui/src/appearance/* | ui/src/lib/* | ui/src/shell/* | ui/src/shortcuts/* \
+      | ui/src/api/client.ts | ui/src/api/generated/shapes.ts | ui/src/test/contrast.ts \
+      | docs/releases/v*.md | docs/quality/ui/kit-gaps.md)
+      site_ui=true ;;
+  esac
+  case "$path" in
+    # The component docs site: its own job, and the audit for its dependencies.
+    site/ui/package.json | site/ui/package-lock.json)
+      site_ui=true
+      audit=true ;;
+    site/ui/*)
+      site_ui=true ;;
     # The workflows and the local CI that runs them (tools/local-ci).
     .github/* | tools/local-ci/*)
       workflows=true ;;
@@ -145,6 +166,7 @@ if [ "$workflows" = true ] || [ "$unknown" = true ] || [ "$count" -eq 0 ]; then
   roadmap=true
   sdk=true
   upgrades=true
+  site_ui=true
 fi
 [ "$server" = true ] && sdk=true
 [ "$server" = true ] && audit=true
@@ -175,3 +197,4 @@ echo "devgen_proof=$devgen_proof"
 echo "roadmap=$roadmap"
 echo "sdk=$sdk"
 echo "upgrades=$upgrades"
+echo "site_ui=$site_ui"

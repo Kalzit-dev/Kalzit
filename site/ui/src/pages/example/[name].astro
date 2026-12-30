@@ -1,0 +1,37 @@
+---
+import { EXAMPLES } from "../../examples/registry";
+import { ExampleRoot } from "../../islands/ExampleRoot";
+
+/**
+ * A live example as a page of its own (board UiSite, D2): the theme sits on <html> as in Kalzit,
+ * high contrast and media queries included; the site's sheet is not here, so it never touches the
+ * kit; and "360" in the page around it is a real window width. The language and an own theme come
+ * in the address (?lang=de&theme=night). Not for search engines.
+ */
+export function getStaticPaths() {
+  return [...EXAMPLES.entries()].map(([name, example]) => ({
+    params: { name },
+    props: { file: example.file, align: example.spec.align ?? "center" },
+  }));
+}
+
+const { file, align } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="system" data-light="light" data-dark="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <script is:inline src="/boot.js"></script>
+    <link rel="stylesheet" href="/layers.css" />
+    <title>{file}</title>
+  </head>
+  <body>
+    <main>
+      <ExampleRoot client:only="react" file={file} align={align} />
+    </main>
+  </body>
+</html>

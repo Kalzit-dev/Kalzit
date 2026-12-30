@@ -1,0 +1,113 @@
+/*
+ * The start page (board UiSite, note 15): a large headline, two buttons, the state of the kit in one
+ * plain sentence, then a small screen made of real components, and every component by group.
+ */
+@layer s-home {
+  .s-hero {
+    padding-block: clamp(2.25rem, 1rem + 4vw, 4rem) 2.5rem;
+  }
+
+  .s-hero__title {
+    max-width: 15em;
+    font-size: var(--s-text-hero);
+    letter-spacing: var(--s-tracking-hero);
+    line-height: var(--s-leading-tight);
+  }
+
+  .s-hero__lead {
+    max-width: 39rem;
+    margin-block-start: var(--s-space-5);
+    font-size: var(--s-text-lead);
+    line-height: 1.45;
+  }
+
+  .s-hero .s-actions {
+    margin-block-start: var(--s-space-6);
+  }
+
+  .s-hero__note {
+    max-width: 39rem;
+    margin-block-start: var(--s-space-4);
+    color: var(--s-text-muted);
+    font-size: var(--s-text-md);
+  }
+
+  /* The theme of the screen stands above it, at its end. */
+  .s-stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-space-2) var(--s-space-4);
+    min-height: var(--s-control);
+    margin-block-end: var(--s-space-3);
+  }
+
+  .s-stage-bar__text {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-md);
+  }
+
+  .s-stage-bar__theme {
+    display: inline-flex;
+    font-size: var(--s-text-md);
+    align-items: center;
+    gap: var(--s-space-2);
+  }
+
+  .s-home__section {
+    padding-block-start: var(--s-space-section);
+  }
+
+  .s-home__title {
+    max-width: 20em;
+    font-size: var(--s-text-h2);
+    line-height: 1.08;
+  }
+
+  .s-home__lead {
+    max-width: var(--s-measure);
+    margin-block: var(--s-space-4) var(--s-space-6);
+    font-size: var(--s-text-lg);
+  }
+
+  /* Every component by group: the group's name, its components under it. */
+  .s-index {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--s-space-6) var(--s-space-5);
+  }
+
+  .s-index__title {
+    margin-block-end: var(--s-space-1);
+    font-size: var(--s-text-md);
+  }
+
+  .s-index a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    color: var(--s-text-muted);
+    text-decoration-color: transparent;
+  }
+
+  .s-index .s-index__title a {
+    min-height: 0;
+    color: var(--s-text);
+  }
+
+  .s-index a:hover {
+    color: var(--s-text);
+    text-decoration-color: currentColor;
+  }
+
+  @media (max-width: 47.99rem) {
+    .s-index {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .s-index a {
+      min-height: var(--s-tap);
+    }
+  }
+}

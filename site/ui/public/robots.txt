@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /example/
+
+Sitemap: https://ui.kalzit.dev/sitemap-index.xml

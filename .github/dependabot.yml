@@ -14,6 +14,14 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+  # The component docs site (ui.kalzit.dev). Its React and Playwright follow the UI's versions.
+  - package-ecosystem: npm
+    directory: /site/ui
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
   # The workflows, and the action with the Rust setup.
   - package-ecosystem: github-actions
     directories:

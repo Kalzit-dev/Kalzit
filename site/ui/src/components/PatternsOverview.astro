@@ -1,0 +1,32 @@
+---
+import { t } from "../i18n";
+import { type Locale, PATTERN_IDS, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.patterns;
+---
+
+{/* The patterns (board UiSite, frames 1 and 8): a line per pattern, in the order of the navigation. */}
+<Docs locale={locale} page="patterns" title={`${words.title} · ${text.meta.siteName}`} description={words.description}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{words.title}</h1>
+    <p class="s-head__lead">{words.lead}</p>
+  </header>
+
+  <ul class="s-links" role="list">
+    {
+      PATTERN_IDS.map((id) => (
+        <li>
+          <a href={pathFor(`pattern:${id}`, locale)}>{words.pages[id].title}</a>
+          <span class="s-links__text">{words.pages[id].text}</span>
+        </li>
+      ))
+    }
+  </ul>
+</Docs>

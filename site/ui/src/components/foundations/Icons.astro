@@ -1,0 +1,85 @@
+---
+import { hasSmallDrawing, ICON_NAMES, Icon, iconMotion } from "../../../../../ui/src/components/Icon";
+import { fill, t } from "../../i18n";
+import type { Locale } from "../../i18n/routes";
+import FoundationShell from "../FoundationShell.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations.icons;
+// The four sizes of the set (Icon.tsx): the small drawing, the default, a class, and `size="xl"`.
+const SIZES = ["12", "16", "20", "24"] as const;
+---
+
+{/*
+  Icons (board UiSite, frame 7): the whole set of Icon.tsx, drawn by the kit's own component at
+  build time. The search, the sizes, copying and "Play" need JavaScript; without it every icon
+  and its name stay. The count comes from the build.
+*/}
+<FoundationShell locale={locale} id="icons" source="ui/src/components/Icon.tsx" meta={fill(words.counts, { count: ICON_NAMES.length })}>
+  <div class="s-filter" data-icon-filter data-needs-js hidden>
+    <label class="s-filter__field">
+      <span>{words.filter}</span>
+      <input type="search" class="s-input" data-icon-query autocomplete="off" spellcheck="false" />
+    </label>
+    <div class="s-filter__groups" role="group" aria-label={words.size}>
+      {
+        SIZES.map((size) => (
+          <button type="button" class="s-chip" aria-pressed={size === "16" ? "true" : "false"} data-icon-size={size}>
+            {size} px
+          </button>
+        ))
+      }
+    </div>
+    <p class="s-source" data-icon-small-note hidden>{words.smallNote}</p>
+    <p data-icon-none hidden>{words.none}</p>
+  </div>
+
+  <div class="s-icons" role="list" data-icons data-size="16">
+    {
+      ICON_NAMES.map((name) => {
+        const small = hasSmallDrawing(name);
+        const motion = iconMotion(name)?.motion;
+        const code = `<Icon name="${name}" />`;
+        return (
+          <div class="s-icon-tile" role="listitem" data-icon={name} data-small={small ? "true" : "false"}>
+            <button
+              type="button"
+              class="s-icon-tile__copy"
+              data-copy-text={code}
+              data-copied-text={fill(words.copied, { code })}
+              data-icon-copy
+              aria-label={fill(words.copy, { code })}
+            >
+              <span class="s-icon-tile__picture s-icon-tile__picture--normal">
+                <Icon name={name} />
+              </span>
+              {hasSmallDrawing(name) && (
+                <span class="s-icon-tile__picture s-icon-tile__picture--small">
+                  <Icon name={name} size="small" />
+                </span>
+              )}
+              <span class="s-icon-tile__name">{name}</span>
+            </button>
+            {motion !== undefined && (
+              <button
+                type="button"
+                class="s-button s-button--quiet s-icon-tile__play"
+                data-icon-play={name}
+                data-needs-js
+                hidden
+                aria-label={fill(words.playName, { name })}
+              >
+                {text.foundations.motion.play}
+              </button>
+            )}
+          </div>
+        );
+      })
+    }
+  </div>
+</FoundationShell>

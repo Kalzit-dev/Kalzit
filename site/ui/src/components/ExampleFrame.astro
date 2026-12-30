@@ -1,0 +1,57 @@
+---
+import { casesOf } from "../examples/cases";
+import { EXAMPLES } from "../examples/registry";
+import { t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+
+interface Props {
+  /** The example's address name (`button`, `home-screen`). */
+  name: string;
+  locale: Locale;
+  /** The frame's accessible name. */
+  title: string;
+  /** A theme of its own for this frame only; else it follows the site's choice. */
+  theme?: string;
+  /** Every value of every option side by side instead of the one example. */
+  cases?: boolean;
+}
+
+/** The least height of a row of cases, in pixels. */
+const CASES_ROW = 104;
+
+const { name, locale, title, theme, cases = false } = Astro.props;
+const example = EXAMPLES.get(name);
+if (example === undefined) throw new Error(`No live example "${name}" in src/examples`);
+const params = new URLSearchParams({ lang: locale });
+if (theme !== undefined) params.set("theme", theme);
+if (cases) params.set("cases", "1");
+const text = t(locale);
+// The cases are higher than the one example; each group of them takes at least a row.
+const height = cases ? casesOf(example.spec, locale).length * CASES_ROW : example.spec.height;
+const id = cases ? `${name}-cases` : name;
+---
+
+{/*
+  A live example: its own small page, embedded as a frame (board UiSite, D2). It starts at the
+  height of its spec, so nothing jumps while it loads, and grows when the example needs more
+  (src/scripts/examples.ts). Without JavaScript the frame stays empty and says
+  so; the code and props on the page stay readable.
+*/}
+<iframe
+  class="s-example"
+  src={`/example/${name}/?${params}`}
+  title={title}
+  height={height}
+  loading="lazy"
+  data-example={id}
+  data-height={height}
+  data-own-theme={theme}></iframe>
+<div class="s-example-failed" data-example-failed={id} role="status" hidden>
+  <p>{text.example.failed}</p>
+  <button type="button" class="s-button s-button--quiet">{text.example.reload}</button>
+</div>
+<noscript><p class="s-noscript">{text.example.noScript}</p></noscript>
+
+<script>
+  import "../scripts/examples";
+</script>

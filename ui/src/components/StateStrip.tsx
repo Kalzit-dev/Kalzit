@@ -19,8 +19,11 @@ export interface StripSegment {
 }
 
 export interface StateStripProps {
+  /** Where the strip starts, in milliseconds. */
   from: number;
+  /** Where it ends, in milliseconds. */
   to: number;
+  /** The stretches, in the order of time. */
   segments: readonly StripSegment[];
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;

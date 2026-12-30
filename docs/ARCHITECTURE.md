@@ -2223,7 +2223,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   | `server` | `server/`, `release/`, `plugin-api/`, `plugin-sdk/`, `plugin-tool/`, `examples/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain(.toml)`, `clippy.toml`, `rustfmt.toml`, `.cargo/`, `ui/src/api/generated/`, `docs/api/` |
   | `ui` | `ui/` (including `ui/e2e/`), `server/src/analysis/`, `ui/src/api/generated/`, `docs/api/`, `docs/glossary.md` |
   | `e2e` | `server` or `ui` |
-  | `audit` | `server`, `ui/package.json`, `ui/package-lock.json` |
+  | `audit` | `server`, `package.json` and `package-lock.json` of `ui/` and `site/ui/` |
   | `workflows` | `.github/`; turns every flag on (shown in the log only) |
   | `docs_only` | only `docs/`, Markdown files and `LICENSE` changed (shown in the log only) |
   | `docker` | `e2e`, `Dockerfile`, `.dockerignore`, `deploy/` |
@@ -2232,6 +2232,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   | `devgen` | `tools/devgen/` and the shared `.mcp.json` (the developer generators, job `devgen`, which also runs for `server` and `ui`) |
   | `devgen_proof` | `server/src/routes/`, `server/src/settings*`, `ui/src/i18n/`, `ui/src/features/settings/`, `tools/devgen/src/` (job `devgen proof` on pull requests; weekly by `devgen-proof.yml`) |
   | `roadmap` | `docs/roadmap/`, `tools/roadmap/`, `README.md`, `ui/src/styles/tokens.css` (job `roadmap`: the README's milestone progress bars match `docs/roadmap/progress.json`) |
+  | `site_ui` | `site/ui/`, `ui/src/components/`, `ui/src/styles/`, `ui/src/i18n/`, `ui/src/assets/`, what these import from the rest of `ui/src` (`changes.test.sh` checks the list against the imports), `docs/releases/v*.md`, `docs/quality/ui/kit-gaps.md` (the component docs site, job `site-ui`, Linux only) |
 
   `docs/api/` and `docs/glossary.md` count as code because server and UI tests read them;
   `server/src/analysis/` (with `conformance.json`) counts for the UI too, whose conformance test
@@ -2249,7 +2250,7 @@ through `settings::get`; new registry entries are requested from the orchestrato
   Oracle and ClickHouse's native protocol), `datasources-more` and `update-rights` (the privilege
   switch of the update command line, run with sudo against a `kalzit` account) need `server`,
   `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e tests`
-  and `visual comparison` need `e2e`, `sdk`, `devkit` and `roadmap` their own flags, `devgen` its flag or `server` or
+  and `visual comparison` need `e2e`, `sdk`, `devkit`, `roadmap` and `site-ui` their own flags, `devgen` its flag or `server` or
   `ui`, `audit` needs `audit`, and `msi` (the Windows installer built and installed on the runner,
   `.github/scripts/msi-test.ps1`) needs `installer`. A job whose area did not change is skipped
   through its job-level condition and boots no runner; GitHub counts a skipped job as passed,

@@ -187,11 +187,13 @@ pull requests (whose text names no local paths); it never merges them. Its full 
 ## What runs
 
 The areas come from `.github/scripts/changes.sh`, as for a pull request on GitHub; a change
-under `.github/` or `tools/local-ci/` runs everything (of the stage).
+under `.github/` or `tools/local-ci/` runs everything (of the stage). A change under `site/ui/` (the component docs site) runs the
+job `site-ui` alone, plus the audit for its lock file; a change to the kit's
+`ui/src/components/`, `styles/`, `i18n/` or `assets/` runs it next to the UI's jobs.
 
 | Leg | Fast gate | Full suite adds |
 |---|---|---|
-| Linux (`linux.sh`) | changes test, server (fmt, clippy, unit and core integration tests), ui (with a DST zone), sdk, roadmap, devkit, devgen, audit (when a lock file changed), e2e (smoke, Chromium), visual (the visual comparison, when the UI changed; the pictures of a failed run in `linux-visual-diffs/`) | all Rust tests, plugins, audit, update rights, postgres, ldap, datasources, datasources-sql-kv, datasources-more, acme (pebble), e2e (all in Chromium, the engine checks in Firefox and WebKit, sharded), visual, packages (x64), docker, devgen proof |
+| Linux (`linux.sh`) | changes test, server (fmt, clippy, unit and core integration tests), ui (with a DST zone), sdk, roadmap, devkit, devgen, site-ui (when the docs site or the kit changed), audit (when a lock file changed), e2e (smoke, Chromium), visual (the visual comparison, when the UI changed; the pictures of a failed run in `linux-visual-diffs/`) | all Rust tests, plugins, audit, update rights, postgres, ldap, datasources, datasources-sql-kv, datasources-more, acme (pebble), e2e (all in Chromium, the engine checks in Firefox and WebKit, sharded), visual, packages (x64), docker, devgen proof |
 | Windows (`windows.sh`) | server, ui, sdk, devkit, devgen, e2e (smoke, Chromium) | all Rust tests, plugins, e2e (as on Linux), msi (with `--msi`) |
 
 The gate's integration tests are `GATE_RUST_TESTS` in `common.sh` (and the same list in
