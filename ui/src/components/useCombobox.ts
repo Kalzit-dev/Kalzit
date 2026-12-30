@@ -99,8 +99,7 @@ export function useCombobox<T extends ComboboxOption>({
   const selects = selected !== undefined;
   const wanted = selects ? selected : moved?.search === search ? moved.key : null;
   const found = options.find((option) => option.key === wanted);
-  const first =
-    start === undefined ? options[0] : options.find((option) => option.key === start);
+  const first = start === undefined ? options[0] : options.find((option) => option.key === start);
   const active = selects ? found : (found ?? first);
   const optionId = (option: T) => `${id}-${encodeURIComponent(option.key)}`;
 
