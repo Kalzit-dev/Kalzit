@@ -11,7 +11,13 @@ import {
 import { Icon } from "./Icon";
 
 /** What a field hands to its control: the id its label points at, and the texts that describe it. */
-export interface FieldControlProps {
+export interface FieldControlProps extends FieldWiring {
+  /** The id of the label itself, for a control that no `htmlFor` can name (a `SegmentedControl`). */
+  labelId?: string | undefined;
+}
+
+/** The part of it that a native control takes as attributes. */
+interface FieldWiring {
   id: string;
   "aria-describedby"?: string | undefined;
   "aria-invalid"?: true | undefined;
@@ -26,8 +32,13 @@ export const FieldContext = createContext<FieldControlProps | null>(null);
  * error as its description. Outside a field it returns nothing. `Input`, `Textarea` and
  * `NativeSelect` use it; another control (the kit's `Select`, a code editor) spreads it itself.
  */
-export function useFieldControl(): FieldControlProps | null {
-  return use(FieldContext);
+export function useFieldControl(): FieldWiring | null {
+  const field = use(FieldContext);
+  if (field === null) {
+    return null;
+  }
+  const { labelId: _, ...wiring } = field;
+  return wiring;
 }
 
 /**
@@ -35,7 +46,7 @@ export function useFieldControl(): FieldControlProps | null {
  * an id goes on the `<Field>`, never on its control. Outside a field the control's own.
  */
 export function controlId(
-  field: FieldControlProps | null,
+  field: FieldWiring | null,
   own: string | undefined,
 ): string | undefined {
   if (field === null) {
@@ -56,7 +67,10 @@ export function controlId(
 }
 
 /** Joins the field's description with one the control brings itself. */
-function describedBy(field: FieldControlProps | null, own: string | undefined): string | undefined {
+export function describedBy(
+  field: FieldWiring | null,
+  own: string | undefined,
+): string | undefined {
   const joined = [field?.["aria-describedby"], own].filter(Boolean).join(" ");
   return joined === "" ? undefined : joined;
 }
@@ -66,7 +80,7 @@ function describedBy(field: FieldControlProps | null, own: string | undefined): 
  * the class (`base` plus its own) and the description joined from both.
  */
 function controlProps<T extends { "aria-describedby"?: string | undefined }>(
-  field: FieldControlProps | null,
+  field: FieldWiring | null,
   rest: T,
   base: string,
   className: string | undefined,

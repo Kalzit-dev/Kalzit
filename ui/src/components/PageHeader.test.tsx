@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { Page, PageActions } from "./Page";
@@ -92,5 +93,23 @@ describe("Page", () => {
     const actions = document.querySelector<HTMLElement>(".page__actions");
     expect(actions?.contains(screen.getByRole("button", { name: "Refresh" }))).toBe(true);
     expect(screen.getByText("All reports.").className).toBe("page__lead");
+  });
+
+  it("keeps the content's actions when a menu or an action comes later", () => {
+    const page = (action?: ReactNode) => (
+      <Page title="Reports" action={action}>
+        <PageActions>
+          <Button>Refresh</Button>
+        </PageActions>
+      </Page>
+    );
+    const { rerender } = render(page());
+    const refresh = screen.getByRole("button", { name: "Refresh" });
+    refresh.focus();
+    rerender(page(<Button variant="primary">New report</Button>));
+    expect(screen.getByRole("button", { name: "Refresh" })).toBe(refresh);
+    expect(document.activeElement).toBe(refresh);
+    rerender(page());
+    expect(screen.getByRole("button", { name: "Refresh" })).toBe(refresh);
   });
 });

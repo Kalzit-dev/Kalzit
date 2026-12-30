@@ -1,5 +1,6 @@
-import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, use, useLayoutEffect, useRef, useState } from "react";
 import { PHONE_QUERY } from "../styles/breakpoints";
+import { describedBy, FieldContext } from "./Field";
 import { WithTooltip } from "./IconButton";
 import { Select, textOf } from "./Select";
 import "./segmented.css";
@@ -22,7 +23,8 @@ export interface SegmentedOption<V extends string> {
  * move and choose, Tab leaves the group. Where the row is wider than the room it stands in, the
  * parts become a full-width list, one under the other, instead of wrapping into a grid with an
  * empty cell; on a phone they become one select with the chosen part instead (phone audit D1),
- * which takes no more room than one control. Name it with `label` or `labelledBy`.
+ * which takes no more room than one control. Name it with `label` or `labelledBy`; in a
+ * `SettingRow` or a `Field` that names it, help, state and error reach the group and its select.
  */
 export function SegmentedControl<V extends string>({
   label,
@@ -33,6 +35,8 @@ export function SegmentedControl<V extends string>({
   disabled = false,
   size = "medium",
   className,
+  "aria-describedby": ownDescription,
+  "aria-invalid": ownInvalid,
 }: {
   /** The group's name for screen readers, where no visible label names it. */
   label?: string | undefined;
@@ -47,7 +51,16 @@ export function SegmentedControl<V extends string>({
   size?: "medium" | "small";
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
+  /** Further texts that describe it, after those of the row or field around it. */
+  "aria-describedby"?: string | undefined;
+  /** The value was refused; the row or field around it says so by itself. */
+  "aria-invalid"?: true | undefined;
 }) {
+  const field = use(FieldContext);
+  const described = describedBy(field, ownDescription);
+  const invalid = ownInvalid ?? field?.["aria-invalid"];
+  // A label's `htmlFor` cannot name a group of buttons, so the row's label is pointed at.
+  const names = labelledBy ?? (label === undefined ? field?.labelId : undefined);
   const groupRef = useRef<HTMLDivElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const chosen = options.findIndex((option) => option.value === value);
@@ -104,7 +117,9 @@ export function SegmentedControl<V extends string>({
         .join(" ")}
       role="radiogroup"
       aria-label={label}
-      aria-labelledby={labelledBy}
+      aria-labelledby={names}
+      aria-describedby={described}
+      aria-invalid={invalid}
       aria-disabled={disabled ? true : undefined}
       data-collapsed={narrow === "phone" ? "" : undefined}
     >
@@ -154,7 +169,9 @@ export function SegmentedControl<V extends string>({
             value={value}
             disabled={disabled}
             aria-label={label}
-            aria-labelledby={labelledBy}
+            aria-labelledby={names}
+            aria-describedby={ownDescription}
+            aria-invalid={invalid}
             onChange={(next) => onChange(next as V)}
           >
             {options.map((option) => (
