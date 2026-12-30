@@ -72,13 +72,15 @@ export function ResultFrame<V extends string = string>({
         <div className="result-frame__head">
           <div className="result-frame__legend">{legend}</div>
           {choice ? (
-            <SegmentedControl
-              size="small"
-              label={t("common.result.view")}
-              value={view}
-              options={views.map(({ id, label: words }) => ({ value: id, label: words }))}
-              onChange={(next) => onView?.(next)}
-            />
+            <div className="result-frame__views">
+              <SegmentedControl
+                size="small"
+                label={t("common.result.view")}
+                value={view}
+                options={views.map(({ id, label: words }) => ({ value: id, label: words }))}
+                onChange={(next) => onView?.(next)}
+              />
+            </div>
           ) : null}
           {onEnlarge === undefined ? null : (
             <IconButton icon="expand" label={t("common.result.enlarge")} onClick={onEnlarge} />

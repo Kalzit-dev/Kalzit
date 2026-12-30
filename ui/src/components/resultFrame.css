@@ -39,6 +39,10 @@
     font-size: var(--font-size-xs);
   }
 
+  .result-frame__views {
+    min-width: 0;
+  }
+
   .result-frame__body {
     position: relative;
     min-width: 0;
