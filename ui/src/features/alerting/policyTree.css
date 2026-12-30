@@ -257,9 +257,30 @@
       min-inline-size: var(--size-touch-target);
     }
 
+    /* The elbow stands on the name's line, which is as tall as a finger needs. */
     .policy-tree__elbow {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--size-touch-target);
       inline-size: var(--space-tree-step-phone);
       margin-inline-start: calc(var(--space-tree-step-phone) * -1);
+    }
+
+    /*
+     * A phone has no room to spare before a name: the toggle goes to the end of the name's line,
+     * only where there is one, so the names of one level start right after their elbows.
+     */
+    .policy-tree__body {
+      flex: 1;
+    }
+
+    .policy-tree__toggle {
+      order: 1;
+      inline-size: auto;
+    }
+
+    .policy-tree__toggle:empty {
+      display: none;
     }
 
     /* 18 px a level on a phone (frame 18), at most four levels deep. */
