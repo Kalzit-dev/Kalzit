@@ -54,14 +54,14 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
-  .row-button:disabled {
+  .row-button:is(:disabled, [aria-disabled="true"]) {
     background: transparent;
     color: var(--text-muted);
     cursor: not-allowed;
   }
 
   @media (forced-colors: active) {
-    .row-button:disabled {
+    .row-button:is(:disabled, [aria-disabled="true"]) {
       color: GrayText;
     }
   }
