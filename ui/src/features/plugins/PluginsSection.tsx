@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
-import { ListSearch } from "../../components/ListToolbar";
-import { SegmentedControl } from "../../components/SegmentedControl";
+import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TabPanel, Tabs } from "../../components/Tabs";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { LoadState } from "../admin/components/Section";
+import { SectionActions } from "../settings/SectionActions";
 import { listKeys, type Plugin, type PluginList, pluginKeys } from "./api";
 import { CatalogTab } from "./CatalogTab";
 import { type CatalogItem, type CatalogView, catalogKeys, getCatalog } from "./catalogApi";
@@ -79,8 +79,8 @@ function keysText(t: Translate, added: number): string {
 /**
  * Verwaltung > Plugins (board docs/design/blueprint/Plugins.dc.html, frames 1, 5 and 6): the
  * installed plugins, the catalog and the trusted keys as tabs, each with its own address
- * (`#catalog`, `#trust`), and "Install from file" next to them. While unsigned plugins are
- * allowed, a band says so above everything.
+ * (`#catalog`, `#trust`); the plugin log and "Install from file" stand in the page's header.
+ * While unsigned plugins are allowed, a band says so above everything.
  */
 export function PluginsSection() {
   const { t } = useI18n();
@@ -114,30 +114,7 @@ export function PluginsSection() {
   const list = plugins.data;
   return (
     <div className="plugins">
-      <UnsignedBanner
-        list={list}
-        busy={hostSwitch.isPending}
-        onTurnOff={() => hostSwitch.mutate({ allowUnsigned: false })}
-      />
-      <div className="plugins__bar">
-        <Tabs
-          label={t("plugins.tabs")}
-          idBase={tabsId}
-          value={tab}
-          onChange={choose}
-          tabs={PLUGIN_TABS.map((name) => ({
-            key: name,
-            label: t(TAB_LABEL[name]),
-            count:
-              name === "installed"
-                ? list.items.length
-                : name === "catalog"
-                  ? (catalogCount(t, catalog.data) ?? undefined)
-                  : keys.data === undefined
-                    ? undefined
-                    : keysText(t, keys.data.length),
-          }))}
-        />
+      <SectionActions>
         <Link
           to="/admin/server/audit"
           search={{ action: "plugins." }}
@@ -150,7 +127,30 @@ export function PluginsSection() {
           <Icon name="upload" />
           {t("plugins.install.open")}
         </Button>
-      </div>
+      </SectionActions>
+      <UnsignedBanner
+        list={list}
+        busy={hostSwitch.isPending}
+        onTurnOff={() => hostSwitch.mutate({ allowUnsigned: false })}
+      />
+      <Tabs
+        label={t("plugins.tabs")}
+        idBase={tabsId}
+        value={tab}
+        onChange={choose}
+        tabs={PLUGIN_TABS.map((name) => ({
+          key: name,
+          label: t(TAB_LABEL[name]),
+          count:
+            name === "installed"
+              ? list.items.length
+              : name === "catalog"
+                ? (catalogCount(t, catalog.data) ?? undefined)
+                : keys.data === undefined
+                  ? undefined
+                  : keysText(t, keys.data.length),
+        }))}
+      />
       <TabPanel idBase={tabsId} value={tab}>
         {tab === "installed" ? (
           <InstalledTab list={list} catalog={catalog.data} />
@@ -256,137 +256,147 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
     .sort((a, b) => b[1] - a[1])
     .map(([key, count]) => t(key, { count }))
     .join(", ");
+  const kinds: readonly (readonly [KindFilter, MessageKey, number])[] = [
+    ["all", "plugins.filter.all", items.length],
+    ["datasource", "plugins.filter.datasources", sources],
+    ["panel", "plugins.filter.panels", panels],
+    // Apps are listed once one is installed.
+    ...(apps > 0 ? [["app", "plugins.filter.apps", apps] as const] : []),
+  ];
+  const states: readonly (readonly [StatusFilter, MessageKey, number | null])[] = [
+    ["all", "plugins.filter.anyStatus", null],
+    ["problems", "plugins.filter.problems", problems.length],
+    ["updates", "plugins.filter.updates", updates.length],
+  ];
+  // The filters that are set, by name: a phone's button shows the one or their number.
+  const chosen = [
+    ...kinds.filter(([value]) => value === kind && value !== "all"),
+    ...states.filter(([value]) => value === status && value !== "all"),
+  ].map(([, label]) => t(label));
 
   return (
     <div className="plugins">
-      <section className="plugins-strip" aria-label={t("plugins.strip.label")}>
-        <div className="plugins-strip__cell">
-          <span className="plugins-strip__label">{t("plugins.strip.installed")}</span>
-          <span className="plugins-strip__value">{items.length}</span>
-          <span className="plugins-strip__sub">
-            {t("plugins.strip.kinds", {
-              datasources: t(
-                sources === 1 ? "plugins.strip.datasourcesOne" : "plugins.strip.datasources",
-                {
-                  count: sources,
-                },
-              ),
-              panels: t(panels === 1 ? "plugins.strip.panelsOne" : "plugins.strip.panels", {
-                count: panels,
-              }),
-            })}
-          </span>
-        </div>
-        <div className="plugins-strip__cell">
-          <span className="plugins-strip__label">{t("plugins.strip.running")}</span>
-          <span className="plugins-strip__value">{running.length}</span>
-          <span className="plugins-strip__sub">
-            {t(runnable.length === 1 ? "plugins.strip.runningOfOne" : "plugins.strip.runningOf", {
-              total: runnable.length,
-            })}
-          </span>
-        </div>
-        <div className="plugins-strip__cell">
-          <span className="plugins-strip__label">{t("plugins.strip.problems")}</span>
-          <span className="plugins-strip__value">{problems.length}</span>
-          {problemText === "" ? null : <span className="plugins-strip__sub">{problemText}</span>}
-        </div>
-        <div className="plugins-strip__cell">
-          <span className="plugins-strip__label">{t("plugins.strip.updates")}</span>
-          <span className="plugins-strip__value">{updates.length}</span>
-          {updates[0] === undefined ? null : (
-            <span className="plugins-strip__sub">
-              {updates[0].name} {updates[0].pending?.version}
-            </span>
-          )}
-        </div>
-        <div className="plugins-strip__cell">
-          <span className="plugins-strip__label">{t("plugins.strip.catalog")}</span>
-          <span className="plugins-strip__value">
-            {catalog === undefined || catalog.state === "off"
-              ? t("plugins.strip.off")
-              : t("plugins.strip.on")}
-          </span>
-          <span className="plugins-strip__sub">
-            {catalog?.state === "ready"
-              ? t("plugins.strip.catalogUpdates", {
-                  count: catalog.items.filter((item) => item.action === "update").length,
-                })
-              : t("plugins.strip.fromFile")}
-          </span>
-        </div>
-        <div className="plugins-strip__cell">
-          <span className="plugins-strip__label">{t("plugins.strip.unsigned")}</span>
-          <span className="plugins-strip__value">
-            {list.allowUnsigned ? t("plugins.strip.allowed") : t("plugins.strip.notAllowed")}
-          </span>
-          {list.allowUnsigned ? null : (
-            <span className="plugins-strip__sub">{t("plugins.strip.default")}</span>
-          )}
-        </div>
-      </section>
-      <div className="plugins-filters">
-        <div className="plugins-filters__search">
-          <ListSearch
-            label={t("plugins.search.label")}
-            placeholder={t("plugins.search.placeholder")}
-            value={search}
-            onChange={setSearch}
-          />
-        </div>
-        <div className="plugins-filters__group">
-          <SegmentedControl
-            label={t("plugins.filter.kind")}
-            value={kind}
-            options={(
-              [
-                ["all", "plugins.filter.all", items.length],
-                ["datasource", "plugins.filter.datasources", sources],
-                ["panel", "plugins.filter.panels", panels],
-                ["app", "plugins.filter.apps", apps],
-              ] as const
-            )
-              // Apps are listed once one is installed; without, the row stays as it was.
-              .filter(([value]) => value !== "app" || apps > 0)
-              .map(([value, label, count]) => ({
-                value,
-                label: (
-                  <>
-                    {t(label)} <span className="plugins__count">{count}</span>
-                  </>
-                ),
-              }))}
-            onChange={setKind}
-          />
-        </div>
-        <div className="plugins-filters__group">
-          <SegmentedControl
-            label={t("plugins.filter.label")}
-            value={status}
-            options={(
-              [
-                ["all", "plugins.filter.anyStatus", null],
-                ["problems", "plugins.filter.problems", problems.length],
-                ["updates", "plugins.filter.updates", updates.length],
-              ] as const
-            ).map(([value, label, count]) => ({
-              value,
-              label: (
+      {/* Nothing installed: no row of zeros and nothing to search, only what to do next. */}
+      {items.length === 0 ? null : (
+        <>
+          <section className="plugins-strip" aria-label={t("plugins.strip.label")}>
+            <div className="plugins-strip__cell">
+              <span className="plugins-strip__label">{t("plugins.strip.installed")}</span>
+              <span className="plugins-strip__value">{items.length}</span>
+              <span className="plugins-strip__sub">
+                {t("plugins.strip.kinds", {
+                  datasources: t(
+                    sources === 1 ? "plugins.strip.datasourcesOne" : "plugins.strip.datasources",
+                    {
+                      count: sources,
+                    },
+                  ),
+                  panels: t(panels === 1 ? "plugins.strip.panelsOne" : "plugins.strip.panels", {
+                    count: panels,
+                  }),
+                })}
+              </span>
+            </div>
+            <div className="plugins-strip__cell">
+              <span className="plugins-strip__label">{t("plugins.strip.running")}</span>
+              <span className="plugins-strip__value">{running.length}</span>
+              <span className="plugins-strip__sub">
+                {t(
+                  runnable.length === 1 ? "plugins.strip.runningOfOne" : "plugins.strip.runningOf",
+                  { total: runnable.length },
+                )}
+              </span>
+            </div>
+            <div className="plugins-strip__cell">
+              <span className="plugins-strip__label">{t("plugins.strip.problems")}</span>
+              <span className="plugins-strip__value">{problems.length}</span>
+              {problemText === "" ? null : (
+                <span className="plugins-strip__sub">{problemText}</span>
+              )}
+            </div>
+            <div className="plugins-strip__cell">
+              <span className="plugins-strip__label">{t("plugins.strip.updates")}</span>
+              <span className="plugins-strip__value">{updates.length}</span>
+              {updates[0] === undefined ? null : (
+                <span className="plugins-strip__sub">
+                  {updates[0].name} {updates[0].pending?.version}
+                </span>
+              )}
+            </div>
+            <div className="plugins-strip__cell">
+              <span className="plugins-strip__label">{t("plugins.strip.catalog")}</span>
+              <span className="plugins-strip__value">
+                {catalog === undefined || catalog.state === "off"
+                  ? t("plugins.strip.off")
+                  : t("plugins.strip.on")}
+              </span>
+              <span className="plugins-strip__sub">
+                {catalog?.state === "ready"
+                  ? t("plugins.strip.catalogUpdates", {
+                      count: catalog.items.filter((item) => item.action === "update").length,
+                    })
+                  : t("plugins.strip.fromFile")}
+              </span>
+            </div>
+            <div className="plugins-strip__cell">
+              <span className="plugins-strip__label">{t("plugins.strip.unsigned")}</span>
+              <span className="plugins-strip__value">
+                {list.allowUnsigned ? t("plugins.strip.allowed") : t("plugins.strip.notAllowed")}
+              </span>
+              {list.allowUnsigned ? null : (
+                <span className="plugins-strip__sub">{t("plugins.strip.default")}</span>
+              )}
+            </div>
+          </section>
+          <ListToolbar
+            filters={{
+              count: chosen.length,
+              chosen: chosen[0],
+              onReset: () => {
+                setKind("all");
+                setStatus("all");
+              },
+              controls: (
                 <>
-                  {t(label)}{" "}
-                  {count === null ? null : <span className="plugins__count">{count}</span>}
+                  <LabelledSelect
+                    label={t("plugins.column.kind")}
+                    value={kind}
+                    onChange={(next) =>
+                      setKind(kinds.find(([value]) => value === next)?.[0] ?? "all")
+                    }
+                  >
+                    {kinds.map(([value, label, count]) => (
+                      <option key={value} value={value}>
+                        {`${t(label)} (${count})`}
+                      </option>
+                    ))}
+                  </LabelledSelect>
+                  <LabelledSelect
+                    label={t("plugins.column.status")}
+                    value={status}
+                    onChange={(next) =>
+                      setStatus(states.find(([value]) => value === next)?.[0] ?? "all")
+                    }
+                  >
+                    {states.map(([value, label, count]) => (
+                      <option key={value} value={value}>
+                        {count === null ? t(label) : `${t(label)} (${count})`}
+                      </option>
+                    ))}
+                  </LabelledSelect>
                 </>
               ),
-            }))}
-            onChange={setStatus}
-          />
-        </div>
-        {list.platform === undefined ? null : (
-          <span className="plugins-filters__platform">
-            {t("plugins.platform", { platform: list.platform })}
-          </span>
-        )}
-      </div>
+            }}
+          >
+            <ListSearch
+              label={t("plugins.search.label")}
+              placeholder={t("plugins.search.placeholder")}
+              value={search}
+              onChange={setSearch}
+            />
+          </ListToolbar>
+        </>
+      )}
       <div className="plugins-card">
         {items.length === 0 ? (
           <div className="plugins-card__body">
@@ -434,6 +444,9 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
         )}
       </div>
       <p className="plugins-hint">{t("plugins.allOrgs")}</p>
+      {list.platform === undefined ? null : (
+        <p className="plugins-hint">{t("plugins.platform", { platform: list.platform })}</p>
+      )}
     </div>
   );
 }

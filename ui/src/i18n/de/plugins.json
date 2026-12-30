@@ -47,8 +47,6 @@
   "plugins.strip.allowed": "Erlaubt",
   "plugins.strip.notAllowed": "Nicht erlaubt",
   "plugins.strip.default": "Standard",
-  "plugins.filter.label": "Nach Status filtern",
-  "plugins.filter.kind": "Nach Art filtern",
   "plugins.filter.all": "Alle",
   "plugins.filter.datasources": "Datenquellen",
   "plugins.filter.panels": "Panels",

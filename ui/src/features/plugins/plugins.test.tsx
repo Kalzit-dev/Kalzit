@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeServer } from "../../test/fakeServer";
+import { optionLabels, pickOption } from "../../test/select";
 import { openAdmin } from "../admin/test/openAdmin";
 import { keyBase64, keyIdOf, parsePublicKey, sha256Hex } from "./fingerprint";
 import { countdown, groupedKeyId } from "./status";
@@ -200,7 +201,7 @@ describe("Plugins, installed", () => {
       ),
     );
     await screen.findByRole("table");
-    await user.click(screen.getByRole("radio", { name: /^Problems/ }));
+    await pickOption(user, screen.getByRole("combobox", { name: "Status" }), "problems");
     const table = screen.getByRole("table");
     expect(within(table).queryByRole("link", { name: "Snowflake" })).toBeNull();
     const row = within(table)
@@ -227,8 +228,8 @@ describe("Plugins, installed", () => {
     const row = within(table).getByRole("link", { name: "KPI tile" }).closest("tr") as HTMLElement;
     expect(within(row).getByText("Active, draws in the browser")).toBeTruthy();
     expect(within(row).queryByText("Not loaded")).toBeNull();
-    expect(screen.getByRole("radio", { name: /^Problems/ }).textContent?.replace(/\s+/g, "")).toBe(
-      "Problems0",
+    expect(optionLabels(screen.getByRole("combobox", { name: "Status" }))).toContain(
+      "Problems (0)",
     );
   });
 
@@ -267,17 +268,11 @@ describe("Plugins, installed", () => {
     expect(within(strip).getByText("of 2 data sources")).toBeTruthy();
     expect(within(strip).getByText("1 not loaded")).toBeTruthy();
 
-    const kinds = screen.getByRole("radiogroup", { name: "Filter by kind" });
-    const flat = (name: RegExp) =>
-      within(kinds).getByRole("radio", { name }).textContent?.replace(/\s+/g, "");
-    expect([flat(/^All/), flat(/^Data sources/), flat(/^Panels/)]).toEqual([
-      "All3",
-      "Datasources2",
-      "Panels1",
-    ]);
-    await user.click(within(kinds).getByRole("radio", { name: /^Panels/ }));
+    const kinds = screen.getByRole("combobox", { name: "Kind" });
+    expect(optionLabels(kinds)).toEqual(["All (3)", "Data sources (2)", "Panels (1)"]);
+    await pickOption(user, kinds, "panel");
     expect(names()).toEqual(["Sankey"]);
-    await user.click(within(kinds).getByRole("radio", { name: /^Data sources/ }));
+    await pickOption(user, kinds, "datasource");
     expect(names()).toEqual(["Snowflake", "SAP HANA"]);
 
     const search = screen.getByRole("searchbox", { name: "Search the plugins" });
@@ -289,6 +284,18 @@ describe("Plugins, installed", () => {
     await user.clear(search);
     await user.type(search, "nothing like it");
     expect(screen.getByText("No plugin matches this filter.")).toBeTruthy();
+  });
+
+  it("shows no row of zeros and no search while nothing is installed", async () => {
+    await openPlugins("/admin/server/plugins");
+    expect(await screen.findByText(/^No plugin is installed yet/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Plugins at a glance" })).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    // The way to the first one stands in the page's header.
+    const header = screen.getByRole("heading", { level: 1, name: "Plugins" }).closest("header");
+    expect(
+      within(header as HTMLElement).getByRole("button", { name: "Install from file…" }),
+    ).toBeTruthy();
   });
 
   it("links the plugin log to the server audit log, filtered to plugins", async () => {

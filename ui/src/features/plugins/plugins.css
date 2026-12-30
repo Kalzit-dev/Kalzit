@@ -12,19 +12,6 @@
     container-type: inline-size;
   }
 
-  .plugins__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  /* The tabs take the room; cut on a phone, the select that stands for them does. */
-  .plugins__bar .tabs,
-  .plugins__bar .tabs-fit {
-    flex: 1 1 auto;
-  }
-
   .plugins__count {
     margin-inline-start: var(--space-1);
     color: var(--text-muted);
@@ -97,15 +84,6 @@
     font-size: var(--font-size-xs);
   }
 
-  .plugins-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
   /* A filter choice's own cell (kit SegmentedControl), which may shrink on a narrow row. */
   .plugins-filters__group {
     min-width: 0;
@@ -138,10 +116,6 @@
   .plugins-filter:focus-visible {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
-  }
-
-  .plugins-filters__platform {
-    margin-inline-start: auto;
   }
 
   .plugins-card {
@@ -656,16 +630,6 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /*
-   * The search of the installed plugins (board frame 1): the kit's ListSearch, in a cell as wide
-   * as the plugins' search asks for.
-   */
-  .plugins-filters__search {
-    display: flex;
-    flex: 0 1 var(--size-plugins-search);
-    min-width: 0;
-  }
-
   .plugin-dialog__footer {
     display: flex;
     flex: 1;
@@ -826,10 +790,6 @@
 
   /* Narrow by the room the component has, not by the window (the sidebar and panes vary it). */
   @container (width < 36rem) {
-    .plugins-filters__platform {
-      margin-inline-start: 0;
-    }
-
     /* One column: a label sits close to its value, and each pair is set apart from the next. */
     .plugin-defs {
       grid-template-columns: minmax(0, 1fr);
