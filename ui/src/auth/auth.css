@@ -763,7 +763,6 @@
     border: 0;
   }
 
-  .setup-choice > legend,
   .setup-choice > .field__label {
     display: block;
     margin-block-end: var(--space-1);
@@ -774,34 +773,8 @@
     min-width: 0;
   }
 
-  .theme-tile:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .theme-tiles {
-    display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  .theme-tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .theme-tile:has(:checked) {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
   }
 
   .theme-tile__preview {
@@ -880,17 +853,6 @@
 
   .theme-tile__preview--contrast .theme-tile__line {
     background: var(--preview-contrast-line);
-  }
-
-  .theme-tile__name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-half);
-  }
-
-  .theme-tile__name .icon {
-    margin-inline-start: auto;
   }
 
   /* Setup done: the next steps as a list in the column, then the way to Start. */

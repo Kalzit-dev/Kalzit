@@ -16,7 +16,11 @@
     gap: var(--space-1) var(--space-4);
   }
 
-  /* Hint and error stay under the choices. */
+  /* Hint and error stay under the choices, also where the place gives those columns. */
+  .radio-field > p {
+    grid-column: 1 / -1;
+  }
+
   .radio-field--row > p {
     flex-basis: 100%;
   }

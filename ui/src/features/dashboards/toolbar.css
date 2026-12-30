@@ -457,28 +457,7 @@
     gap: var(--space-2);
   }
 
-  .dash-add__tile {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-3) var(--space-1);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .dash-add__tile > span {
-    max-width: 100%;
-    font-size: var(--font-size-xs);
-    text-align: center;
-  }
-
-  .dash-add__entry:hover,
-  .dash-add__tile:hover {
+  .dash-add__entry:hover {
     background: var(--bg-hover);
   }
 

@@ -264,5 +264,7 @@
   "kitGallery.hideOrShow": "Ein- oder ausblenden",
   "kitGallery.pointInTime": "Stand",
   "kitGallery.less": "Eins weniger",
-  "kitGallery.oneMore": "Eins mehr"
+  "kitGallery.oneMore": "Eins mehr",
+  "kitGallery.choicesAsCards": "Auswahl als Karten und Kacheln",
+  "kitGallery.recommended": "empfohlen"
 }

@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { ActionTile } from "../components/ActionTile";
+import { ChoiceCard, PictureTile } from "../components/ChoiceCard";
+import { Icon } from "../components/Icon";
+import { RadioGroup } from "../components/Radio";
+import { Case, Group } from "./GalleryParts";
+import { useGalleryText } from "./messages";
+import "./kitGallery.css";
+
+/*
+ * The eighth part of the gallery: choices as cards and as pictures, and actions as tiles. A group
+ * of its own, so the pictures of the other groups stay as they are.
+ */
+
+const none = () => undefined;
+
+export function Choices() {
+  const g = useGalleryText();
+  const [way, setWay] = useState<"alpha" | "beta">("alpha");
+  const [start, setStart] = useState<"alpha" | "beta" | "off">("beta");
+  const [look, setLook] = useState<"north" | "checkout" | "production">("north");
+  return (
+    <Group id="kit-choices" title={g("kitGallery.choicesAsCards")}>
+      <Case name="ChoiceCard: with a mark, a note and a sentence">
+        <div className="kit-gallery__fill">
+          <RadioGroup label={g("kitGallery.nodeType")} value={way} onChange={setWay}>
+            <ChoiceCard
+              value="alpha"
+              label={g("kitGallery.alpha")}
+              note={g("kitGallery.recommended")}
+              description={g("kitGallery.typesHint")}
+              mark={<Icon name="passkey" />}
+              onConfirm={none}
+            />
+            <ChoiceCard
+              value="beta"
+              label={g("kitGallery.beta")}
+              description={g("kitGallery.aSecondQuieterLine")}
+              mark={<Icon name="phone" />}
+            />
+          </RadioGroup>
+        </div>
+      </Case>
+      <Case name="ChoiceCard: with its radio button, one off">
+        <div className="kit-gallery__fill">
+          <RadioGroup label={g("kitGallery.nodeType")} value={start} onChange={setStart}>
+            <ChoiceCard
+              value="alpha"
+              label={g("kitGallery.alpha")}
+              description={g("kitGallery.typesHint")}
+            />
+            <ChoiceCard value="beta" label={g("kitGallery.beta")} />
+            <ChoiceCard value="off" label={g("kitGallery.checkout")} disabled />
+          </RadioGroup>
+        </div>
+      </Case>
+      <Case name="PictureTile: with and without a second line">
+        <div className="kit-gallery__fill">
+          <RadioGroup
+            className="kit-gallery__tiles"
+            label={g("kitGallery.name")}
+            value={look}
+            onChange={setLook}
+          >
+            <PictureTile
+              value="north"
+              label={g("kitGallery.north")}
+              hint={g("kitGallery.aSecondQuieterLine")}
+              picture={<span className="kit-gallery__picture" />}
+            />
+            <PictureTile
+              value="checkout"
+              label={g("kitGallery.checkout")}
+              picture={<span className="kit-gallery__picture" />}
+            />
+            <PictureTile
+              value="production"
+              label={g("kitGallery.production")}
+              picture={<span className="kit-gallery__picture" />}
+              disabled
+            />
+          </RadioGroup>
+        </div>
+      </Case>
+      <Case name="ActionTile: plain, cut, off">
+        <div className="kit-gallery__fill kit-gallery__tiles">
+          <ActionTile icon="table" label={g("kitGallery.name")} onClick={none} />
+          <ActionTile
+            icon="barChart"
+            label={g("kitGallery.typesHint")}
+            onClick={none}
+          />
+          <ActionTile icon="gauge" label={g("kitGallery.checkout")} disabled />
+        </div>
+      </Case>
+    </Group>
+  );
+}

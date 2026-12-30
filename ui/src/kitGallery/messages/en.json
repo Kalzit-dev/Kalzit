@@ -264,5 +264,7 @@
   "kitGallery.hideOrShow": "Hide or show",
   "kitGallery.pointInTime": "As of",
   "kitGallery.less": "One less",
-  "kitGallery.oneMore": "One more"
+  "kitGallery.oneMore": "One more",
+  "kitGallery.choicesAsCards": "Choices as cards and tiles",
+  "kitGallery.recommended": "recommended"
 }

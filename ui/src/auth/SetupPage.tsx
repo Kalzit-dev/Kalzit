@@ -19,8 +19,10 @@ import {
 } from "../api/auth";
 import { type ErrorCode, isApiError } from "../api/client";
 import { Button, buttonClass } from "../components/Button";
+import { PictureTile } from "../components/ChoiceCard";
 import { Field, FieldHint } from "../components/Field";
 import { Icon } from "../components/Icon";
+import { RadioGroup } from "../components/Radio";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { TextField } from "../components/TextField";
 import { isPrompt, type Prompt } from "../features/security/api";
@@ -753,34 +755,29 @@ function OrgForm({
             />
           </div>
         </div>
-        <fieldset className="setup-choice">
-          <legend className="field__label">{t("access.setup.org.theme")}</legend>
-          <div className="theme-tiles">
-            {THEMES.map((option) => (
-              <label key={option} className="theme-tile">
-                <input
-                  type="radio"
-                  className="visually-hidden"
-                  name={`${id}-theme`}
-                  value={option}
-                  checked={choices.theme === option}
-                  onChange={() => onChoices({ ...choices, theme: option })}
-                />
-                <span className={`theme-tile__preview ${THEME_PREVIEW[option]}`} aria-hidden="true">
+        <RadioGroup
+          className="theme-tiles"
+          label={t("access.setup.org.theme")}
+          value={choices.theme}
+          onChange={(theme) => onChoices({ ...choices, theme })}
+        >
+          {THEMES.map((option) => (
+            <PictureTile
+              key={option}
+              value={option}
+              label={t(`theme.${option}`)}
+              picture={
+                <span className={`theme-tile__preview ${THEME_PREVIEW[option]}`}>
                   <span className="theme-tile__side" />
                   <span className="theme-tile__main">
                     <span className="theme-tile__line" />
                     <span className="theme-tile__line theme-tile__line--short" />
                   </span>
                 </span>
-                <span className="theme-tile__name">
-                  {t(`theme.${option}`)}
-                  {choices.theme === option ? <Icon name="check" /> : null}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+              }
+            />
+          ))}
+        </RadioGroup>
         <Field
           id={`${id}-zone`}
           label={t("access.setup.org.timeZone")}

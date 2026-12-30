@@ -522,29 +522,6 @@
     border: 0;
   }
 
-  .panel-start__option {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-  }
-
-  .panel-start__option:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The chosen start: a neutral tint, the frame stays as it is. */
-  .panel-start__option:has(:checked) {
-    background: var(--bg-active);
-  }
-
-  .panel-start__label {
-    font-weight: var(--font-weight-medium);
-  }
-
   .panel-copy {
     display: grid;
     gap: var(--space-3);

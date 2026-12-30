@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { ActionTile } from "../../components/ActionTile";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { ListSearch } from "../../components/ListToolbar";
@@ -338,29 +339,19 @@ function AddPopover({
           <p className="dash-add__heading">{t("toolbar.add.visualization")}</p>
           <div className="dash-add__tiles">
             {tiles.map((tile) => (
-              <button
+              <ActionTile
                 key={tile.type}
-                type="button"
-                className="dash-add__tile"
+                icon={tile.icon}
+                label={tile.label}
                 onClick={run(() => actions.addPanel(tile.type))}
-              >
-                <Icon name={tile.icon} />
-                <span className="truncate" title={tile.label}>
-                  {tile.label}
-                </span>
-              </button>
+              />
             ))}
             {needle === "" ? (
-              <button
-                type="button"
-                className="dash-add__tile"
+              <ActionTile
+                icon="more"
+                label={t("toolbar.add.all")}
                 onClick={run(() => actions.addPanel())}
-              >
-                <Icon name="more" />
-                <span className="truncate" title={t("toolbar.add.all")}>
-                  {t("toolbar.add.all")}
-                </span>
-              </button>
+              />
             ) : null}
           </div>
         </>

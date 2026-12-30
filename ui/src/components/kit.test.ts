@@ -67,6 +67,8 @@ const KIT_SHEETS = [
   "components/legendKey.css",
   "components/slider.css",
   "components/numberStepper.css",
+  "components/choiceCard.css",
+  "components/actionTile.css",
 ];
 
 function classesOf(selector: string): string[] {

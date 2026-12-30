@@ -101,6 +101,9 @@ page says when to use which.
 | An entry of a legend apart from its chart | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
 | A number judged by what it does (a size, a point in time) | `Slider` (`valueText` for a value in words)                                                                     | `<input type="range">`                              |
 | A whole number typed or moved by one                      | `NumberStepper`                                                                                                 | an input between two buttons by hand                |
+| Two to four ways to go on, a sentence each                | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                             | buttons with `role="radio"`                         |
+| A choice judged by its look (a theme)                     | `PictureTile` in a `RadioGroup`, whose `className` gives the columns                                            | a radio in a label with a picture                   |
+| Actions as tiles, icon over name                          | `ActionTile`                                                                                                    | a tile button by hand                               |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
 | Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
 | More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
@@ -150,6 +153,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **NumberStepper**: typing counts on Enter or on leaving the field; the arrow keys and the two
   buttons move by one.
 - **ValueButton**, **LegendKey**: buttons; `pressed` and `shown` are announced as pressed.
+- **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
+  only with `onConfirm`, which the dialog's main button does for the keyboard.
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
