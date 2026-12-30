@@ -98,7 +98,7 @@ export function SaveControls({
   const button = (
     <Button
       // Alone, without its menu beside it, the button keeps its four corners.
-      className={saved === null ? undefined : "explore-save__main"}
+      joinedEnd={saved !== null}
       onClick={saved !== null && !mayWrite ? actions.saveAs : actions.save}
       disabled={busy}
       aria-keyshortcuts={shortcutAria("explore.save")}

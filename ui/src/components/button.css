@@ -101,6 +101,12 @@
     width: 100%;
   }
 
+  /* The first half of a joined control: a menu button follows without a gap. */
+  .button--joined-end {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
   /* The smaller size for rows, cards and toolbars; on touch still the touch target (--size-tap). */
   .button--small {
     min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));

@@ -148,6 +148,9 @@ function Buttons() {
           {g("kitGallery.saving")}
         </Button>
       </Case>
+      <Case name="Button, joined with what follows">
+        <Button joinedEnd>{g("kitGallery.secondary")}</Button>
+      </Case>
       <Case name="LinkButton">
         <LinkButton variant="primary" href="#kit-buttons">
           {g("kitGallery.primaryLink")}

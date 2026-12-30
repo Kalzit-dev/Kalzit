@@ -120,11 +120,6 @@
     align-items: center;
   }
 
-  .explore-save__main {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
   .explore-save .explore-save__more {
     border: var(--border-width) solid var(--border);
     border-inline-start: 0;
