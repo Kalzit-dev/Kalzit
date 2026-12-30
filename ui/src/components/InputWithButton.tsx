@@ -37,9 +37,7 @@ export function InputWithButton({
   const inputId = field === null || standalone ? own : controlId(field, id);
   return (
     <div
-      className={
-        className === undefined ? "input-with-button" : `input-with-button ${className}`
-      }
+      className={className === undefined ? "input-with-button" : `input-with-button ${className}`}
     >
       <Input {...rest} id={inputId} standalone={standalone} disabled={disabled} />
       <button

@@ -365,7 +365,9 @@ export function Input({
 }: InputProps) {
   const base = mono ? "input input--mono" : "input";
   const field = useFieldControl();
-  return <input ref={ref} {...controlProps(standalone ? null : field, rest, base, className, id)} />;
+  return (
+    <input ref={ref} {...controlProps(standalone ? null : field, rest, base, className, id)} />
+  );
 }
 
 export interface TextareaProps extends Without<TextareaHTMLAttributes<HTMLTextAreaElement>> {

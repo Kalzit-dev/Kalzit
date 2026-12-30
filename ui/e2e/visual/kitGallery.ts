@@ -117,7 +117,7 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "choices");
       await inGroup(page, "choices").getByRole("combobox", { name: "Kind", exact: true }).click();
-      await page.getByRole("listbox").waitFor();
+      await page.getByRole("listbox", { name: "Kind", exact: true }).waitFor();
     },
   },
   {

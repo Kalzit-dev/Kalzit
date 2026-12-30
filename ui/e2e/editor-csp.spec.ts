@@ -183,9 +183,7 @@ test("the query editor is styled under the server's Content-Security-Policy", as
     .first()
     .click();
   const catalog = page.getByRole("dialog", { name: t("analysis.steps.add") });
-  await expect(
-    catalog.getByRole("combobox", { name: t("analysis.catalog.search") }),
-  ).toBeVisible();
+  await expect(catalog.getByRole("combobox", { name: t("analysis.catalog.search") })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(catalog).toBeHidden();
   // With no permitted style write left, the guard's budget is the engine's own notices at load

@@ -24,6 +24,7 @@ export function Combobox({
   children: ReactNode;
 }) {
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: it only notices that the focus left.
     <div
       className={className === undefined ? "combobox" : `combobox ${className}`}
       onBlur={
