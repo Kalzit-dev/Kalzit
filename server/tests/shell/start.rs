@@ -320,7 +320,8 @@ async fn blocks_follow_the_rights_of_their_person(t: TestApp) {
     assert_eq!(available(&t.get(&path, &vera).await.body), [false, true, false, true]);
     let types: Vec<Value> = t.start(&vera).await["blockTypes"].as_array().unwrap().clone();
     let types: Vec<&str> = types.iter().map(|b| b["type"].as_str().unwrap()).collect();
-    assert_eq!(types, ["favorites", "recents", "folder", "panel", "activity", "note", "learn"]);
+    // The graph through the grant on the folder; the list of analyses needs the role.
+    assert_eq!(types, ["favorites", "recents", "folder", "panel", "graph", "activity", "note", "learn"]);
 }
 
 async fn what_a_person_may_not_read_cannot_be_referred_to(t: TestApp) {
