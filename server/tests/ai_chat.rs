@@ -1963,7 +1963,7 @@ impl Changing {
         mock.script(vec![
             tool("list_datasources", json!({})),
             tool("run_query", json!({ "datasourceId": ds, "query": { "sql": FIRST } })),
-            text("Cem liegt vorn."),
+            text("Cem liegt vorn.<follow_ups>\n- Und je Monat?\n</follow_ups>"),
         ]);
         let r = t.ask(&org, &chat, "Wer liegt vorn?", &editor).await;
         assert_eq!(r.event("done")["outcome"], "ok", "{}", r.text);
@@ -2055,6 +2055,7 @@ async fn a_changed_query_runs_like_one_of_the_assistant_and_is_stored_redacted()
         assert_eq!((r.body["seq"].as_i64(), r.body["role"].as_str()), (Some(2), Some("assistant")));
         assert_eq!(r.body["content"]["textOfFirstQuery"], true, "{}", r.body);
         assert_eq!(r.body["content"]["rounds"][2]["text"], "Cem liegt vorn.");
+        assert_eq!(r.body["content"]["followUps"], json!(["Und je Monat?"]), "kept: {}", r.body);
         let first = &r.body["content"]["rounds"][1]["calls"][0]["record"];
         assert_eq!(first["query"]["sql"], FIRST, "the first result stays: {first}");
         assert_eq!(first["results"][0]["data"]["fields"][0]["values"][0], "Ana");
@@ -2372,5 +2373,22 @@ async fn a_changed_query_does_not_keep_a_chat_longer() {
     let (left,): (i64,) =
         sqlx::query_as("SELECT COUNT(*) FROM ai_chat_messages").fetch_one(&x.t.state.db).await.unwrap();
     assert_eq!(left, 0);
+    x.t.finish().await;
+}
+
+/// However large its rows are, a chat keeps at most 1 MB of a changed result: whole rows, and it
+/// says that some are missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_large_changed_result_is_cut_before_it_is_stored() {
+    let x = Changing::new(None).await;
+    let r = x.change("SELECT name, hex(zeroblob(200000)) AS lang FROM kunden ORDER BY name").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body["error"]);
+    let result = &changed(&r.body)[0]["record"]["results"][0];
+    assert_eq!((result["rows"].as_u64(), result["truncated"].as_bool()), (Some(2), Some(true)));
+    assert_eq!(result["data"]["fields"][0]["values"], json!(["Ana", "Bo"]));
+    assert_eq!(result["data"]["fields"][1]["values"].as_array().unwrap().len(), 2);
+    let stored = x.stored().await;
+    assert!((800_000..1_010_000).contains(&stored.len()), "{}", stored.len());
+    assert_eq!(x.messages().await[1], r.body, "it shows no less when read again");
     x.t.finish().await;
 }

@@ -237,7 +237,7 @@
   "ai.notice.once": "Shown once per person and provider.",
   "ai.notice.cancel": "Cancel",
   "ai.notice.confirm": "Got it",
-  "ai.reason.ai.chat_busy": "This chat is answering a question already. Wait until the answer is complete.",
+  "ai.reason.ai.chat_busy": "An answer or a changed query is still running in this chat. Wait until it is finished.",
   "ai.reason.ai.chat_sources_invalid": "Choose at most {max} sources for a chat.",
   "ai.reason.ai.chat_source_not_selected": "This source is not chosen for the chat.",
   "ai.reason.ai.chat_tool_unknown": "The assistant called a tool that does not exist: {name}",

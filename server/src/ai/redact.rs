@@ -623,6 +623,79 @@ fn count_replaced(value: &Value, hits: &mut usize) {
     }
 }
 
+/// Cuts `value` (as `result_for_model` made it) to its first rows, documents, nodes or spans that
+/// fit into `max_bytes` as JSON. Answers how many are left when any had to go.
+pub fn cut_to_bytes(value: &mut Value, max_bytes: usize) -> Option<usize> {
+    let bytes = |v: &Value| v.to_string().len() + 1;
+    let total = bytes(value);
+    if total <= max_bytes {
+        return None;
+    }
+    let shape = value.get("shape").and_then(Value::as_str).unwrap_or_default().to_string();
+    let list = |key: &str| value.get(key).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+    // What each row holds, all its fields together; a node with the edges that need it, those to
+    // an earlier node included.
+    let mut sizes: Vec<usize> = Vec::new();
+    let items = match shape.as_str() {
+        "frame" => {
+            for values in list("fields").iter().filter_map(|f| f.get("values").and_then(Value::as_array)) {
+                sizes.resize(sizes.len().max(values.len()), 0);
+                for (size, v) in sizes.iter_mut().zip(values) {
+                    *size += bytes(v);
+                }
+            }
+            "fields"
+        }
+        "graph" => {
+            sizes = list("nodes").iter().map(bytes).collect();
+            let ids = list("nodes").iter().enumerate();
+            let place: std::collections::HashMap<&str, usize> =
+                ids.filter_map(|(at, n)| Some((n.get("id")?.as_str()?, at))).collect();
+            let end = |edge: &Value, key: &str| place.get(edge.get(key)?.as_str()?).copied();
+            for edge in list("edges") {
+                if let (Some(from), Some(to)) = (end(edge, "from"), end(edge, "to")) {
+                    sizes[from.max(to)] += bytes(edge);
+                }
+            }
+            "nodes"
+        }
+        "trace" => {
+            sizes = list("spans").iter().map(bytes).collect();
+            "spans"
+        }
+        _ => {
+            sizes = list("documents").iter().map(bytes).collect();
+            "documents"
+        }
+    };
+    let mut used = total.saturating_sub(sizes.iter().sum());
+    let mut kept = 0;
+    for size in &sizes {
+        used += size;
+        if used > max_bytes {
+            break;
+        }
+        kept += 1;
+    }
+    let mut left = BTreeSet::new();
+    if let Some(all) = value.get_mut(items).and_then(Value::as_array_mut) {
+        if shape == "frame" {
+            for values in all.iter_mut().filter_map(|f| f.get_mut("values").and_then(Value::as_array_mut)) {
+                values.truncate(kept);
+            }
+        } else {
+            all.truncate(kept);
+            left.extend(all.iter().filter_map(|n| n.get("id")?.as_str().map(String::from)));
+        }
+    }
+    if let Some(edges) = value.get_mut("edges").and_then(Value::as_array_mut) {
+        edges.retain(|e| {
+            ["from", "to"].iter().all(|key| e.get(key).and_then(Value::as_str).is_some_and(|id| left.contains(id)))
+        });
+    }
+    Some(kept)
+}
+
 /// A result as a chat stored it (`{shape, ...}` as `result_for_model` made it), checked again
 /// with the rules as they are now.
 #[derive(Clone, Debug, PartialEq)]
@@ -760,6 +833,40 @@ mod tests {
         let access =
             DatasourceAccess { readable: true, excluded_fields: excluded.iter().map(|s| s.to_string()).collect() };
         DataPolicy::new(&access, max_rows)
+    }
+
+    #[test]
+    fn a_result_is_cut_to_the_rows_that_fit_its_bytes() {
+        let long = "x".repeat(100);
+        let mut frame = json!({ "shape": "frame", "fields": [
+            { "name": "a", "type": "string", "values": [long, long, long] },
+            { "name": "b", "type": "number", "values": [1, 2, 3] },
+        ] });
+        let whole = frame.clone();
+        assert_eq!(cut_to_bytes(&mut frame, 1000), None);
+        assert_eq!(frame, whole);
+        assert_eq!(cut_to_bytes(&mut frame, 350), Some(2));
+        assert_eq!(frame["fields"][0]["values"], json!([long, long]));
+        assert_eq!(frame["fields"][1]["values"], json!([1, 2]));
+        assert!(frame.to_string().len() <= 350);
+
+        let mut documents = json!({ "shape": "documents", "documents": [{ "a": 1 }, { "a": long }, { "a": 2 }] });
+        assert_eq!(cut_to_bytes(&mut documents, 100), Some(1), "the first ones, not those that happen to fit");
+        assert_eq!(documents["documents"], json!([{ "a": 1 }]));
+        assert_eq!(cut_to_bytes(&mut documents, 10), Some(0));
+
+        // An edge goes with the later of its two nodes.
+        let edge = |from: &str, to: &str| json!({ "id": format!("{from}{to}"), "from": from, "to": to, "p": long });
+        let mut graph = json!({ "shape": "graph", "nodes": [{ "id": "a" }, { "id": "b" }, { "id": "c" }],
+                                "edges": [edge("b", "a"), edge("c", "a"), edge("b", "c")] });
+        assert_eq!(cut_to_bytes(&mut graph, 300), Some(2));
+        assert_eq!(graph["nodes"], json!([{ "id": "a" }, { "id": "b" }]));
+        assert_eq!(graph["edges"], json!([edge("b", "a")]));
+        assert!(graph.to_string().len() <= 300);
+
+        let mut trace = json!({ "shape": "trace", "spans": [{ "spanId": long }, { "spanId": long }] });
+        assert_eq!(cut_to_bytes(&mut trace, 200), Some(1));
+        assert_eq!(trace["spans"].as_array().unwrap().len(), 1);
     }
 
     #[test]

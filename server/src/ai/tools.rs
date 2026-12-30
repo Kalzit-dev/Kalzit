@@ -52,6 +52,9 @@ const MAX_DASHBOARDS: usize = 20;
 const MAX_DASHBOARD_CANDIDATES: i64 = 200;
 /// The longest query a tool takes, as JSON text.
 const MAX_QUERY_BYTES: usize = 100 * 1024;
+/// The largest result of a changed query a chat keeps, as JSON: an answer holds up to
+/// `chats::MAX_CHANGED` of them, and all are read with the chat.
+const MAX_CHANGED_BYTES: usize = 1_000_000;
 /// The longest query text an audit entry keeps.
 const MAX_AUDIT_QUERY_CHARS: usize = 4000;
 /// The longest id from a model's arguments an audit entry keeps (an id is 36 characters).
@@ -897,7 +900,13 @@ async fn changed_query(
         Some(QueryOutcome::Err { error }) => return Err(crate::routes::query::api_error(error)),
         outcome => outcome,
     };
-    let record = query_record(&ds, &policy, query, from.range, outcome);
+    let mut record = query_record(&ds, &policy, query, from.range, outcome);
+    for result in &mut record.results {
+        if let Some(rows) = result.data.as_mut().and_then(|data| redact::cut_to_bytes(data, MAX_CHANGED_BYTES)) {
+            result.rows = rows;
+            result.truncated = true;
+        }
+    }
     if record.status != "ok" {
         return Err(ApiError::internal("ai", "a result that ran could not be prepared for the chat"));
     }
@@ -1629,9 +1638,8 @@ impl Visibility {
     }
 
     /// The result of a query the person changed as they may see it now, and whether it shows less
-    /// than when it was stored; then its query is left out too. `check` finds an excluded field by
-    /// the names of the result's columns, so a query that names a field excluded since, and may
-    /// have given it another name, takes the whole result with it.
+    /// than when it was stored; then its query is left out too. The query is checked as before a
+    /// run: one that names a field excluded since is withheld with its whole result.
     pub async fn check_changed(&mut self, state: &AppState, ctx: &OrgCtx, record: ToolRecord) -> (ToolRecord, bool) {
         let named = match (&record.datasource, &record.query) {
             (Some(ds), Some(query)) => {

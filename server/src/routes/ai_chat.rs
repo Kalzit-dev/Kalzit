@@ -156,8 +156,12 @@ impl RunningChat {
     fn take(id: &str) -> ApiResult<Self> {
         let mut running = RUNNING.lock_or_recover();
         if !running.insert(id.to_string()) {
-            return Err(ApiError::new(StatusCode::CONFLICT, "conflict", "this chat is answering a question already")
-                .because("ai.chat_busy"));
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "conflict",
+                "this chat is busy with an answer or a changed query",
+            )
+            .because("ai.chat_busy"));
         }
         Ok(Self(id.to_string()))
     }

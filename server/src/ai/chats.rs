@@ -823,27 +823,42 @@ fn part_chars(part: &Part) -> usize {
     }
 }
 
-/// Leaves out tool results, oldest first, until the conversation holds at most
-/// `MAX_CONVERSATION_CHARS`; the newest result always stays, as do questions and answers.
+/// Leaves out tool results, oldest first, then the arguments of their calls, until the
+/// conversation holds at most `MAX_CONVERSATION_CHARS`; the newest result with its call always
+/// stays, as do questions and answers.
 pub fn trim(messages: &mut [Message]) {
     let mut total: usize = messages.iter().flat_map(|m| &m.parts).map(part_chars).sum();
-    let results = messages.iter().flat_map(|m| &m.parts).filter(|p| matches!(p, Part::ToolResult { .. })).count();
-    let mut seen = 0;
-    for part in messages.iter_mut().flat_map(|m| m.parts.iter_mut()) {
+    // Found by place, not by id: a provider may use an id again in a later answer.
+    let parts: Vec<&Part> = messages.iter().flat_map(|m| &m.parts).collect();
+    let result = parts.iter().rposition(|p| matches!(p, Part::ToolResult { .. }));
+    let call = result.and_then(|at| {
+        let Part::ToolResult { call_id, .. } = parts[at] else { return None };
+        parts[..at].iter().rposition(|p| matches!(p, Part::ToolCall { id, .. } if id == call_id))
+    });
+    for (at, part) in messages.iter_mut().flat_map(|m| m.parts.iter_mut()).enumerate() {
         if total <= MAX_CONVERSATION_CHARS {
             return;
         }
-        if let Part::ToolResult { content, .. } = part {
-            seen += 1;
-            if seen == results {
-                // The newest result stays.
-                return;
-            }
+        if let Part::ToolResult { content, .. } = part
+            && Some(at) != result
+        {
             let before = content.chars().count();
             if before > LEFT_OUT.len() {
                 *content = LEFT_OUT.to_string();
                 total = total - before + LEFT_OUT.len();
             }
+        }
+    }
+    for (at, part) in messages.iter_mut().flat_map(|m| m.parts.iter_mut()).enumerate() {
+        if total <= MAX_CONVERSATION_CHARS {
+            return;
+        }
+        if let Part::ToolCall { arguments, .. } = part
+            && Some(at) != call
+        {
+            let before = arguments.to_string().len();
+            *arguments = Value::Object(serde_json::Map::new());
+            total = total - before + arguments.to_string().len();
         }
     }
 }
@@ -960,6 +975,27 @@ mod tests {
         let mut short = vec![Message::user("Frage"), result("a", 10)];
         trim(&mut short);
         assert_eq!(content(&short[1]).len(), 10);
+    }
+
+    #[test]
+    fn long_conversations_lose_the_arguments_of_old_calls_after_the_results() {
+        let long = serde_json::json!({ "query": { "sql": "x".repeat(100_000) } });
+        let step = |id: &str| {
+            let call = Part::ToolCall { id: id.into(), name: "run_query".into(), arguments: long.clone() };
+            let result = Part::ToolResult { call_id: id.into(), content: "x".repeat(1000), is_error: false };
+            [Message { role: Role::Assistant, parts: vec![call] }, Message { role: Role::User, parts: vec![result] }]
+        };
+        let mut messages: Vec<Message> = ["a", "b", "c"].into_iter().flat_map(step).collect();
+        trim(&mut messages);
+        let arguments = |m: &Message| match &m.parts[0] {
+            Part::ToolCall { arguments, .. } => arguments.clone(),
+            _ => Value::Null,
+        };
+        let none = serde_json::json!({});
+        assert_eq!((arguments(&messages[0]), arguments(&messages[2])), (none.clone(), none));
+        assert_eq!(arguments(&messages[4]), long, "the newest call stays with its result");
+        let total: usize = messages.iter().flat_map(|m| &m.parts).map(part_chars).sum();
+        assert!(total <= MAX_CONVERSATION_CHARS, "{total}");
     }
 
     #[test]

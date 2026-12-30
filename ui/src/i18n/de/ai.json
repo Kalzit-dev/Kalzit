@@ -237,7 +237,7 @@
   "ai.notice.once": "Einmal je Person und Anbieter.",
   "ai.notice.cancel": "Abbrechen",
   "ai.notice.confirm": "Verstanden",
-  "ai.reason.ai.chat_busy": "Dieser Chat beantwortet gerade schon eine Frage. Warte, bis die Antwort fertig ist.",
+  "ai.reason.ai.chat_busy": "In diesem Chat läuft gerade noch eine Antwort oder eine geänderte Abfrage. Warte, bis sie fertig ist.",
   "ai.reason.ai.chat_sources_invalid": "Wähle höchstens {max} Quellen für einen Chat.",
   "ai.reason.ai.chat_source_not_selected": "Diese Quelle ist für den Chat nicht ausgewählt.",
   "ai.reason.ai.chat_tool_unknown": "Der Assistent hat ein Werkzeug aufgerufen, das es nicht gibt: {name}",

@@ -653,12 +653,11 @@ the model with the next question, so the server treats the query like one of the
 
 - the caller's own chat (else `404`), AI on, a provider in effect and its notice acknowledged;
 - `datasources:query` on the source, the source open to AI and still chosen for the chat
-  (`ai.chat_source_not_selected`; when none of the chosen sources is left, that is no choice of
-  every source), no outward-facing source;
+  (`ai.chat_source_not_selected`), no outward-facing source;
 - read-only, with the limits and timeouts of every query;
 - a query that names an excluded field is refused (`ai.query_names_excluded_field`, with `field`);
-- excluded values are replaced and the result is cut to `ai.max_rows_to_model` before anything is
-  stored.
+- excluded values are replaced and the result is cut to `ai.max_rows_to_model`, and to the rows
+  that fit into 1 MB as JSON, before anything is stored (`truncated`).
 
 While the chat answers a question the change is refused (`ai.chat_busy`), and so is a question
 while a change runs. Only a query the model wrote and that reached its source can be changed
@@ -728,7 +727,7 @@ sources' own.
 | `ai.datasource_not_readable` | `name`, `datasourceId` | a result of a source closed to AI was to be sent (the params name the source where the call knows it) |
 | `ai.provider_unknown` | | `ai.provider_explain`, `ai.provider_summarize` or `ai.provider_chat` names no server provider |
 | `ai.leaves_network_invalid` | | `leavesNetwork` of a provider is not `yes`, `no` or `auto` |
-| `ai.chat_busy` | | the chat is answering a question already (`409 conflict`) |
+| `ai.chat_busy` | | an answer or a changed query is still running in the chat (`409 conflict`) |
 | `ai.chat_sources_invalid` | `max` | more than `max` sources chosen for a chat |
 | `ai.chat_source_not_selected` | `name` | a tool call on a source the chat is not narrowed to |
 | `ai.chat_tool_unknown` | `name` | the model called a tool that does not exist |
