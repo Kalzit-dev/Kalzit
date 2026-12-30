@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { DialogSearchField, DialogSearchHead } from "../components/DialogSearchHead";
+import { DialogTrigger } from "../components/DialogTrigger";
+import { DisclosureButton } from "../components/Disclosure";
 import { Icon } from "../components/Icon";
 import { Menu, MenuEntries, type MenuEntry } from "../components/Menu";
 import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
@@ -17,6 +20,8 @@ export function Triggers() {
   const g = useGalleryText();
   const menu = useMenuButton();
   const [shown, setShown] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const entries: readonly MenuEntry[] = [
     { key: "alpha", label: g("kitGallery.alpha"), onSelect: () => undefined },
     { key: "beta", label: g("kitGallery.beta"), onSelect: () => undefined },
@@ -50,6 +55,40 @@ export function Triggers() {
         >
           <Icon name="sidebar" />
         </NavToggle>
+      </Case>
+      <Case name="DialogTrigger">
+        <DialogTrigger className="kit-gallery__trigger" onOpen={() => undefined}>
+          <Icon name="search" />
+          {g("kitGallery.entries")}
+        </DialogTrigger>
+      </Case>
+      <Case name="DialogSearchHead">
+        <div className="kit-gallery__fill">
+          <DialogSearchHead
+            title={g("kitGallery.entries")}
+            titleId="kit-search-head"
+            closeLabel={g("kitGallery.navigation")}
+            onClose={() => undefined}
+          >
+            <DialogSearchField
+              label={g("kitGallery.row")}
+              value={query}
+              onValueChange={setQuery}
+              count={query === "" ? undefined : "2"}
+            />
+          </DialogSearchHead>
+        </div>
+      </Case>
+      <Case name="DisclosureButton: bar">
+        <div className="kit-gallery__fill">
+          <DisclosureButton
+            look="bar"
+            title={g("kitGallery.entries")}
+            count={2}
+            open={open}
+            onToggle={setOpen}
+          />
+        </div>
       </Case>
     </Group>
   );

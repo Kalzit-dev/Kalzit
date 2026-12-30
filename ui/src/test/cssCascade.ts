@@ -82,6 +82,7 @@ export function layerOfSheet(file: string): string {
 export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/contextMenu.css",
   "components/dialog.css",
+  "components/dialogSearchHead.css",
   "components/drawer.css",
   "components/emptyState.css",
   "components/iconButton.css",
