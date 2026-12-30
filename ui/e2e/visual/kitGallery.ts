@@ -40,6 +40,10 @@ export const GROUPS = [
   "forms",
   "cut",
   "settings",
+  "values",
+  "legends",
+  "choice-cards",
+  "rows",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 

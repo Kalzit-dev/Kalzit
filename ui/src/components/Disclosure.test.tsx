@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Disclosure, DisclosureSection } from "./Disclosure";
+import { Disclosure, DisclosureButton, DisclosureSection } from "./Disclosure";
 
 function Tls() {
   const [open, setOpen] = useState(false);
@@ -63,5 +63,49 @@ describe("DisclosureSection", () => {
     await user.click(toggle());
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("abc");
     expect(document.getElementById(toggle().getAttribute("aria-controls") ?? "")).not.toBeNull();
+  });
+});
+
+function Row() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <DisclosureButton title="Costs" count={3} open={open} onToggle={setOpen} controls="grid" />
+      <div id="grid" hidden={!open} />
+    </>
+  );
+}
+
+describe("DisclosureButton", () => {
+  it("says whether its part is open, with a click, Enter and Space", async () => {
+    const user = userEvent.setup();
+    render(<Row />);
+    const button = screen.getByRole("button", { name: "Costs 3" });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe("grid");
+    expect(screen.getByText("Costs").getAttribute("title")).toBe("Costs");
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    await user.keyboard("{Enter}");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard(" ");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("takes the count with its word, the tint of its open menu, and the focus back", () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <DisclosureButton
+        ref={ref}
+        title="Costs"
+        count="3 panels"
+        open={false}
+        menuOpen
+        onToggle={() => undefined}
+      />,
+    );
+    const shown = screen.getByRole("button", { name: "Costs 3 panels" });
+    expect(shown).toBe(ref.current);
+    expect(shown.className).toBe("disclosure-button disclosure-button--menu");
   });
 });

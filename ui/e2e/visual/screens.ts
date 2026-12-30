@@ -231,7 +231,7 @@ const EXTRA: Screen[] = [
     signedOut: false,
     prepare: failingPanels,
     ready: async (page, _seed, language) => {
-      const marker = page.locator(".panel-problem__marker").first();
+      const marker = page.locator(".panel-problem__anchor button").first();
       await expect(marker).toBeVisible();
       await marker.click();
       await expect(

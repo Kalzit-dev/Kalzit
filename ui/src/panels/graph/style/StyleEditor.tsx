@@ -15,6 +15,7 @@ import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { Select } from "../../../components/Select";
+import { Slider } from "../../../components/Slider";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
 import { matchesShortcut, shortcutProps } from "../../../shortcuts/registry";
@@ -1259,21 +1260,9 @@ function RangeField({
   max: number;
   onChange: (value: number) => void;
 }) {
-  const id = useId();
   return (
-    <Field label={label} id={id}>
-      <div className="graph-style-range">
-        <input
-          id={id}
-          type="range"
-          min={min}
-          max={max}
-          step={1}
-          value={value}
-          onChange={(event) => onChange(Number(event.currentTarget.value))}
-        />
-        <output htmlFor={id}>{value}</output>
-      </div>
+    <Field label={label}>
+      <Slider min={min} max={max} value={value} onChange={onChange} />
     </Field>
   );
 }

@@ -14,41 +14,6 @@
     max-width: 100%;
   }
 
-  .managed__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-height);
-    padding: 0 var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface);
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    /* Its words wrap on a narrow screen instead of widening the page. */
-    max-width: 100%;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .managed__badge .icon {
-    flex: none;
-  }
-
-  .managed__badge:hover,
-  .managed__badge[aria-expanded="true"] {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .managed__badge--compact {
-    min-height: 0;
-    padding: var(--space-px) var(--space-2);
-    gap: var(--space-1);
-    font-size: var(--font-size-xs);
-  }
-
   .managed__popover {
     position: fixed;
     inset: var(--menu-top, 0) auto auto var(--menu-left, 0);

@@ -461,21 +461,6 @@
     background: var(--bg-hover);
   }
 
-  /* Positioned: its hidden words stay inside it and scroll with the list. */
-  .explore-history__load {
-    position: relative;
-    display: grid;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-2);
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
   .explore-history__source {
     display: flex;
     align-items: center;

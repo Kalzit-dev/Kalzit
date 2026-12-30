@@ -1,18 +1,14 @@
 import {
-  createContext,
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
-  use,
   useId,
   useImperativeHandle,
   useRef,
 } from "react";
 import { FieldError, FieldHint } from "./Field";
-import { type RadioChoice, radioProps } from "./radioProps";
+import { type RadioChoice, RadioContext, useRadio } from "./radioProps";
 import "./radio.css";
-
-const RadioContext = createContext<RadioChoice<string> | null>(null);
 
 export interface RadioGroupProps<Value extends string> {
   /** What is chosen: the group's legend, in a field label's look. */
@@ -33,13 +29,18 @@ export interface RadioGroupProps<Value extends string> {
   hideLabel?: boolean;
   /** Under each other, or side by side where there is room (short words in a toolbar). */
   layout?: "stack" | "row";
+  /**
+   * Cards or tiles side by side: three (one on a phone), four (two on a phone), or as many as
+   * have room. Leave it out for one under the other.
+   */
+  columns?: 3 | 4 | "fit" | undefined;
   /** The group's id, and the base of the hint's and the error's; generated when left out. */
   id?: string | undefined;
   /** Further classes for the place the group sits in (layout only). */
   className?: string | undefined;
   /** To bring the focus back to the group, after a refusal: the chosen radio, else the first. */
   ref?: Ref<Pick<HTMLElement, "focus">> | undefined;
-  /** `Radio`s, and other controls that belong to one of them. */
+  /** `Radio`s, `ChoiceCard`s or `PictureTile`s, and other controls that belong to one of them. */
   children: ReactNode;
 }
 
@@ -58,6 +59,7 @@ export function RadioGroup<Value extends string>({
   required = false,
   hideLabel = false,
   layout = "stack",
+  columns,
   id: givenId,
   className,
   ref,
@@ -84,7 +86,12 @@ export function RadioGroup<Value extends string>({
   const description = [hasError ? `${id}-error` : null, hasHint ? `${id}-hint` : null]
     .filter((part) => part !== null)
     .join(" ");
-  const classes = ["radio-field", layout === "row" ? "radio-field--row" : null, className ?? null]
+  const classes = [
+    "radio-field",
+    layout === "row" ? "radio-field--row" : null,
+    columns === undefined ? null : `radio-field--columns-${columns}`,
+    className ?? null,
+  ]
     .filter((name) => name !== null)
     .join(" ");
   const group: RadioChoice<string> = {
@@ -139,18 +146,15 @@ export function Radio({
   "aria-describedby": describedBy,
   ...rest
 }: RadioProps) {
-  const group = use(RadioContext);
+  const radio = useRadio(value);
   const id = useId();
-  if (group === null) {
-    throw new Error("A Radio stands inside a RadioGroup");
-  }
   const described = description !== undefined && description !== null && description !== false;
   const detailed = detail !== undefined && detail !== null && detail !== false;
   return (
     <label className="radio-field__option">
       <input
         {...rest}
-        {...radioProps(group, value)}
+        {...radio}
         className="radio-field__input"
         // The whole line is the pointer target; the name leaves the description out.
         aria-labelledby={detailed ? `${id}-label ${id}-detail` : `${id}-label`}

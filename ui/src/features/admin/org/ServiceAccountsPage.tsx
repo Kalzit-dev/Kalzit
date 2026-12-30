@@ -16,6 +16,7 @@ import { Switch } from "../../../components/Switch";
 import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
 import { TextField } from "../../../components/TextField";
+import { ValueButton } from "../../../components/ValueButton";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { basePath } from "../../../lib/basePath";
 import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
@@ -144,15 +145,16 @@ export function ServiceAccountsPage() {
                     {...STACK_ROLES.row}
                   >
                     <td {...STACK_ROLES.cell}>
-                      <button
-                        type="button"
+                      <ValueButton
+                        strong
+                        target="line"
                         className="admin-table__pick"
-                        aria-pressed={account.id === selected}
+                        pressed={account.id === selected}
                         onClick={() => setSelected(account.id === selected ? null : account.id)}
                       >
                         <Icon name="robot" />
                         {account.name}
-                      </button>
+                      </ValueButton>
                       {account.disabled ? (
                         <Badge>{t("admin.serviceAccounts.disabled")}</Badge>
                       ) : null}

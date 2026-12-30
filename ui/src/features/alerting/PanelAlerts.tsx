@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BadgeButton } from "../../components/Badge";
 import { buttonClass } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
@@ -263,9 +264,17 @@ export function PanelAlertBadge({ rules, title }: { rules: readonly BadgeRule[];
         : stateText;
   return (
     <>
-      <button
-        type="button"
-        className={quiet ? "alert-badge alert-badge--quiet target-pad" : "alert-badge target-pad"}
+      <BadgeButton
+        tone={
+          quiet
+            ? "quiet"
+            : state === "firing"
+              ? "danger"
+              : state === "pending" || state === "error"
+                ? "warning"
+                : "neutral"
+        }
+        target="pad"
         data-state={state ?? "none"}
         aria-label={name}
         title={name}
@@ -279,7 +288,7 @@ export function PanelAlertBadge({ rules, title }: { rules: readonly BadgeRule[];
           play={seen.rises > 0 && state === "firing"}
         />
         {quiet ? null : <span aria-hidden="true">{chipText}</span>}
-      </button>
+      </BadgeButton>
       <Dialog
         open={open}
         title={t("alerting.badge.title", { panel: title })}

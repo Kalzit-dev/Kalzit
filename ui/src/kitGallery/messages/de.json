@@ -284,5 +284,15 @@
   "kitGallery.twelveEntries": "12 Mitglieder",
   "kitGallery.findAPerson": "Person suchen",
   "kitGallery.snapshots": "Snapshots",
-  "kitGallery.openTheServers": "Seite des Servers öffnen"
+  "kitGallery.openTheServers": "Seite des Servers öffnen",
+  "kitGallery.valuesAndSorting": "Werte und Sortierung",
+  "kitGallery.legendsAndSliders": "Legenden, Schieberegler und Zahlen",
+  "kitGallery.hideOrShow": "Ein- oder ausblenden",
+  "kitGallery.pointInTime": "Stand",
+  "kitGallery.less": "Eins weniger",
+  "kitGallery.oneMore": "Eins mehr",
+  "kitGallery.choicesAsCards": "Auswahl als Karten und Kacheln",
+  "kitGallery.recommended": "empfohlen",
+  "kitGallery.rowsAsButtons": "Zeilen und Marken als Schaltflächen",
+  "kitGallery.firing": "Feuert"
 }

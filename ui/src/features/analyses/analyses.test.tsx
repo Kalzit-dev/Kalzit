@@ -641,7 +641,7 @@ describe("a panel from a saved analysis", () => {
     await user.click(screen.getByRole("button", { name: "All" }));
     const editor = await screen.findByRole("region", { name: "New panel" });
     // How the panel begins: a new query by default.
-    const start = within(editor).getByRole("group", { name: "How should the panel begin?" });
+    const start = within(editor).getByRole("radiogroup", { name: "How should the panel begin?" });
     expect(
       (within(start).getByRole("radio", { name: /New query/ }) as HTMLInputElement).checked,
     ).toBe(true);

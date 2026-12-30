@@ -38,15 +38,6 @@
     font-weight: var(--font-weight-medium);
   }
 
-  .theme-choice__variants {
-    display: grid;
-    gap: var(--space-2);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
   /* The side's name, and under it when that side applies. */
   .theme-choice__legend {
     display: grid;
@@ -57,44 +48,6 @@
   .theme-choice__applies {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-  }
-
-  /* Each side has three variants: three columns, so none stands alone; one column on phones. */
-  .theme-choice__tiles {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  @media (max-width: 40rem) {
-    .theme-choice__tiles {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  .variant-tile {
-    position: relative;
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .variant-tile:hover {
-    background: var(--bg-hover);
-  }
-
-  .variant-tile:has(.variant-tile__input:checked) {
-    background: var(--bg-active);
-  }
-
-  .variant-tile:has(.variant-tile__input:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* The picture: the variant's page, sidebar, a card with two lines of text and a button. */
@@ -147,38 +100,5 @@
     height: var(--size-variant-tile-line);
     border-radius: var(--radius-pill);
     background: var(--accent);
-  }
-
-  .variant-tile__text {
-    display: grid;
-    gap: var(--space-half);
-    padding-inline-end: var(--space-4);
-  }
-
-  .variant-tile__name {
-    font-size: var(--font-size-md);
-  }
-
-  .variant-tile:has(.variant-tile__input:checked) .variant-tile__name {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .variant-tile__hint {
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-  }
-
-  /* The dot of the chosen tile, in the text color. */
-  .variant-tile__dot {
-    position: absolute;
-    inset-block-end: var(--space-3);
-    inset-inline-end: var(--space-3);
-    width: var(--size-status-dot);
-    height: var(--size-status-dot);
-    border-radius: var(--radius-pill);
-  }
-
-  .variant-tile:has(.variant-tile__input:checked) .variant-tile__dot {
-    background: var(--text);
   }
 }

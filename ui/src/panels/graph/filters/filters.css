@@ -222,60 +222,6 @@
     fill: var(--text-muted);
   }
 
-  /* Two sliders on one track: each takes pointer events only on its own handle. */
-  .graph-filterbar__handles {
-    position: relative;
-    block-size: var(--size-target-min);
-  }
-
-  .graph-filterbar__handle {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    margin: 0;
-    background: none;
-    pointer-events: none;
-    appearance: none;
-  }
-
-  .graph-filterbar__handle::-webkit-slider-runnable-track {
-    block-size: var(--border-width-strong);
-    background: var(--border);
-  }
-
-  .graph-filterbar__handle::-moz-range-track {
-    block-size: var(--border-width-strong);
-    background: var(--border);
-  }
-
-  .graph-filterbar__handle::-webkit-slider-thumb {
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    /* Centred on the thin track. */
-    translate: 0 calc((var(--border-width-strong) - var(--space-4)) / 2);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--bg-raised);
-    pointer-events: auto;
-    cursor: grab;
-    appearance: none;
-  }
-
-  .graph-filterbar__handle::-moz-range-thumb {
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    background: var(--bg-raised);
-    pointer-events: auto;
-    cursor: grab;
-  }
-
-  .graph-filterbar__handle:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .graph-filterbar__ends {
     display: grid;
     grid-template-columns: 1fr 1fr auto;

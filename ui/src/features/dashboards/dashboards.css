@@ -1248,29 +1248,6 @@
     gap: var(--space-half);
   }
 
-  .panel-card__about {
-    display: inline-grid;
-    width: var(--space-5);
-    height: var(--space-5);
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    cursor: help;
-  }
-
-  .panel-card__about:hover {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .panel-card__about:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   /* Static, so the description lays over the card itself (the card clips what sticks out). */
   .panel-card__about-anchor {
     position: static;
@@ -1321,32 +1298,6 @@
     display: inline-flex;
     flex: 0 1 auto;
     min-width: 0;
-  }
-
-  .panel-problem__marker {
-    display: inline-flex;
-    min-width: 0;
-    max-width: 100%;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--warning-text);
-    font-size: var(--font-size-xs);
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .panel-problem__marker:hover,
-  .panel-problem__marker[aria-expanded="true"] {
-    background: var(--bg-hover);
-  }
-
-  .panel-problem__marker:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .panel-problem__label {

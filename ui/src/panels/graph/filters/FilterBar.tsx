@@ -15,6 +15,7 @@ import { Checkbox } from "../../../components/Checkbox";
 import { Input } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { placeMenu } from "../../../components/menuPlacement";
+import { RangeSlider } from "../../../components/RangeSlider";
 import { isInsideSelectPopup } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
@@ -826,30 +827,23 @@ function RangeCard({
             })}
           </svg>
           {domainMax > domainMin ? (
-            <div className="graph-filterbar__handles">
-              <input
-                type="range"
-                className="graph-filterbar__handle"
-                min={domainMin}
-                max={domainMax}
-                step={step}
-                value={low ?? domainMin}
-                aria-label={t("graphCanvas.filter.fromSlider", { name })}
-                aria-valuetext={show(low ?? domainMin)}
-                onChange={(event) => setEnds(Number(event.target.value), high)}
-              />
-              <input
-                type="range"
-                className="graph-filterbar__handle"
-                min={domainMin}
-                max={domainMax}
-                step={step}
-                value={high ?? domainMax}
-                aria-label={t("graphCanvas.filter.toSlider", { name })}
-                aria-valuetext={show(high ?? domainMax)}
-                onChange={(event) => setEnds(low, Number(event.target.value))}
-              />
-            </div>
+            <RangeSlider
+              min={domainMin}
+              max={domainMax}
+              step={step}
+              low={{
+                value: low ?? domainMin,
+                label: t("graphCanvas.filter.fromSlider", { name }),
+                valueText: show(low ?? domainMin),
+              }}
+              high={{
+                value: high ?? domainMax,
+                label: t("graphCanvas.filter.toSlider", { name }),
+                valueText: show(high ?? domainMax),
+              }}
+              onLow={(next) => setEnds(next, high)}
+              onHigh={(next) => setEnds(low, next)}
+            />
           ) : null}
         </div>
       )}

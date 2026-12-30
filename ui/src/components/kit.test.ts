@@ -65,6 +65,17 @@ const KIT_SHEETS = [
   "components/pageHeader.css",
   "components/fileValuesCard.css",
   "components/settingRow.css",
+  "components/valueButton.css",
+  "components/sortButton.css",
+  "components/legendKey.css",
+  "components/slider.css",
+  "components/numberStepper.css",
+  "components/choiceCard.css",
+  "components/actionTile.css",
+  "components/rowButton.css",
+  "components/addPlace.css",
+  "components/rangeSlider.css",
+  "components/nextStep.css",
 ];
 
 function classesOf(selector: string): string[] {

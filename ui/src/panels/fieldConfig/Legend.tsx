@@ -1,5 +1,4 @@
 import { type ReactNode, useCallback, useRef, useState } from "react";
-import { Icon } from "../../components/Icon";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { type Calc, percentileOf } from "../calcs";
 import { useStyleVars } from "../styleVars";
@@ -9,6 +8,7 @@ import { freeColorVars } from "./seriesColor";
 import "../panels.css";
 import "../viz.css";
 import { Button } from "../../components/Button";
+import { SortButton } from "../../components/SortButton";
 import { useScrollStop } from "../../components/useScrollStop";
 
 export interface LegendItem {
@@ -137,20 +137,13 @@ export function Legend({
                     aria-sort={active ? (sort.descending ? "descending" : "ascending") : undefined}
                   >
                     {columns === undefined ? (
-                      <button
-                        type="button"
-                        className="viz-legend__sort"
+                      <SortButton
+                        mark="chevron"
+                        sort={active ? (sort.descending ? "descending" : "ascending") : "none"}
                         onClick={() => sortBy(column.key)}
                       >
                         {column.label}
-                        {active ? (
-                          <Icon
-                            name={sort.descending ? "chevronDown" : "chevronUp"}
-                            size="small"
-                            className="icon--inline"
-                          />
-                        ) : null}
-                      </button>
+                      </SortButton>
                     ) : (
                       column.label
                     )}

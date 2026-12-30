@@ -1,12 +1,11 @@
 {
   "auth/PasswordField.tsx": 3,
-  "auth/SetupPage.tsx": 2,
+  "auth/SetupPage.tsx": 1,
   "components/Select.tsx": 1,
   "components/ToolbarMenu.tsx": 1,
   "features/admin/access/AccessDialog.tsx": 1,
   "features/admin/org/RoleEditorPage.tsx": 3,
   "features/admin/org/ServiceAccountsPage.tsx": 1,
-  "features/admin/sso/KindDialog.tsx": 1,
   "features/admin/sso/LdapDialog.tsx": 5,
   "features/admin/sso/LocalTab.tsx": 3,
   "features/admin/sso/MappingsTab.tsx": 5,

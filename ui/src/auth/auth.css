@@ -741,7 +741,6 @@
     border: 0;
   }
 
-  .setup-choice > legend,
   .setup-choice > .field__label {
     display: block;
     margin-block-end: var(--space-1);
@@ -750,36 +749,6 @@
   /* The language choice's own cell: the kit control measures it to stack on a narrow page. */
   .setup-choice__segmented {
     min-width: 0;
-  }
-
-  .theme-tile:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .theme-tiles {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  .theme-tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .theme-tile:has(:checked) {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
   }
 
   .theme-tile__preview {
@@ -860,17 +829,6 @@
     background: var(--preview-contrast-line);
   }
 
-  .theme-tile__name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-half);
-  }
-
-  .theme-tile__name .icon {
-    margin-inline-start: auto;
-  }
-
   /* Setup done: the next steps as a list in the column, then the way to Start. */
   .next-list {
     display: flex;
@@ -883,53 +841,6 @@
 
   .next-list > li {
     border-block-end: var(--border-width) solid var(--border);
-  }
-
-  .next-step {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-1) var(--space-3);
-    width: 100%;
-    min-height: var(--size-access-target);
-    padding: var(--space-3) var(--space-1);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .next-step:hover {
-    background: var(--bg-hover);
-  }
-
-  .next-step__icon {
-    display: grid;
-    grid-row: span 2;
-    width: var(--size-access-tile);
-    height: var(--size-access-tile);
-    place-items: center;
-    border-radius: var(--radius-md);
-    background: var(--bg-active);
-  }
-
-  .next-step__title {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .next-step__text {
-    grid-column: 2;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .next-step__go {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-    color: var(--text-muted);
   }
 
   /* Help: the shipped guide pages. */
@@ -1556,10 +1467,6 @@
 
     .code-well__copy-text {
       display: none;
-    }
-
-    .theme-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }
