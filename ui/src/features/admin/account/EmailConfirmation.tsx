@@ -7,6 +7,7 @@ import { useI18n } from "../../../i18n/i18n";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { errorText } from "../errors";
 import { isDelivered } from "../invitationsApi";
+import "./permissions.css";
 
 /** Mails the signed-in user's own address a confirmation link (docs/api/mail.md). */
 export async function requestEmailConfirmation() {
