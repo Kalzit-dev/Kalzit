@@ -240,12 +240,17 @@
    * The dashboards page: a sticky side column (views, folders, more places), then a toolbar
    * with search, tag filter, order and list or tiles, then the list.
    */
-  /* Sticky, and scrolling on its own when a long folder tree would push the trash out of reach. */
+  /*
+   * Sticky, and scrolling on its own when a long folder tree would push the trash out of reach. The
+   * padding, taken back by the margin, leaves the focus ring of a button at its edge its room.
+   */
   .dashboards-side {
     position: sticky;
     top: calc(var(--top-bar-height, 0px) + var(--space-4));
     gap: var(--space-1);
     max-height: calc(100dvh - var(--top-bar-height, 0px) - var(--space-8));
+    margin-inline-start: var(--space-ring-pull);
+    padding-inline-start: var(--space-ring-room);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -357,11 +362,6 @@
   /* What can be created: a button of its own width under the links. */
   .dashboards-side__action {
     justify-self: start;
-  }
-
-  /* The column scrolls and clips: the ring is drawn inside the button, as at the links above. */
-  .dashboards-side__action:focus-visible {
-    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   /*
