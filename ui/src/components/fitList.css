@@ -21,6 +21,8 @@
   /* The rows are measured against the list. */
   .fit-list__rows {
     position: relative;
+    /* As wide as the block, never as its longest name. */
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     margin: 0;
   }
@@ -33,6 +35,11 @@
     flex-wrap: nowrap;
     min-height: max(var(--size-row), var(--size-tap));
     padding-block: var(--space-1);
+  }
+
+  /* No row stands in a corner of the card: the title line is above, the last line below. */
+  .fit-list__rows .list__row:is(:first-child, :last-child) {
+    border-radius: 0;
   }
 
   /* The name keeps half of the row; what stands behind it takes the rest and is cut there. */
