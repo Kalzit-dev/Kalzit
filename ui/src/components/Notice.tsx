@@ -1,16 +1,18 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
-export type NoticeTone = "info" | "warning" | "danger";
+export type NoticeTone = "info" | "success" | "warning" | "danger";
 
 export interface NoticeProps extends Omit<HTMLAttributes<HTMLDivElement>, "className"> {
   /**
+   * `success` for something that worked and stays to be read (a connection test): the success
+   * tint and the check; what only says "saved" is a toast.
    * `warning` for something to heed that still works (a check that is turned off): the warning
    * tint and the triangle; `danger` for an error or a risk: the danger tint and the octagon.
    */
   tone?: NoticeTone;
   /**
-   * The icon before the text: `info`, for `warning` the triangle (`warning`), for `danger` the
+   * The icon before the text: `info`, for `success` the check, for `warning` the triangle (`warning`), for `danger` the
    * octagon (`alert`) unless given; `null` for none.
    */
   icon?: IconName | null;
@@ -24,6 +26,7 @@ export interface NoticeProps extends Omit<HTMLAttributes<HTMLDivElement>, "class
 
 const TONE_ICONS: Readonly<Record<NoticeTone, IconName>> = {
   info: "info",
+  success: "check",
   warning: "warning",
   danger: "alert",
 };

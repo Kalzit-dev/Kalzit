@@ -36,34 +36,56 @@ export function FigureTile({
   value,
   note,
   small = false,
+  onPress,
+  pressed,
 }: {
   label: ReactNode;
   value: ReactNode;
   note?: ReactNode;
   /** A value that is a date or a sentence rather than a number, set a step smaller. */
   small?: boolean;
+  /** Makes the whole tile a button: it filters the list under it. */
+  onPress?: (() => void) | undefined;
+  /** With `onPress`: whether its filter is on, a quiet tint (`aria-pressed`). */
+  pressed?: boolean | undefined;
 }) {
   // Only a label that is plain text has a text to show whole; anything else names itself.
   const cut = useEllipsisTitle<HTMLSpanElement>(typeof label === "string" ? label : "", {
     lines: true,
   });
-  return (
-    <li className="figure-tile">
+  // The spaces keep the parts apart in a tile button's name; the grid layout drops them.
+  const content = (
+    <>
       <span
         ref={cut.ref}
         className="figure-tile__label"
         title={typeof label === "string" ? cut.title : undefined}
       >
         {label}
-      </span>
+      </span>{" "}
       <span
         className={small ? "figure-tile__value figure-tile__value--small" : "figure-tile__value"}
       >
         {value}
-      </span>
+      </span>{" "}
       {note === undefined || note === null ? null : (
         <span className="figure-tile__note">{note}</span>
       )}
+    </>
+  );
+  if (onPress === undefined) {
+    return <li className="figure-tile">{content}</li>;
+  }
+  return (
+    <li className="figure-tiles__item">
+      <button
+        type="button"
+        className="figure-tile figure-tile--button"
+        aria-pressed={pressed}
+        onClick={onPress}
+      >
+        {content}
+      </button>
     </li>
   );
 }
