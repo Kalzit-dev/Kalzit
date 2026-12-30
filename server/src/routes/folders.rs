@@ -15,17 +15,20 @@
 use std::collections::BTreeSet;
 
 use axum::extract::{Path, State};
-use axum::http::{Method, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 
 use super::support::{QueryParams, conflict};
-use super::table::{RouteDef, route};
+use super::table::{
+    RouteDef, ensure_may_change_rights, ensure_token_may_change_readers, ensure_token_may_restore, route,
+};
 use super::{clean_name, new_id};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
+use crate::auth::api_token::TokenCaller;
 use crate::authz::{self, Access, AccessIndex, OrgCtx, Permission, Resource, ResourceType};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
@@ -42,7 +45,9 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::DELETE, "/orgs/{orgId}/folders/{folderId}", Access::OrgMember, trash).changes_rights(),
         route(Method::POST, "/orgs/{orgId}/folders/{folderId}/restore", Access::OrgMember, restore).changes_rights(),
         route(Method::DELETE, "/orgs/{orgId}/folders/{folderId}/purge", Access::OrgMember, purge).changes_rights(),
-        route(Method::PUT, "/orgs/{orgId}/folders/{folderId}/owner", Access::OrgMember, set_owner).changes_rights(),
+        route(Method::PUT, "/orgs/{orgId}/folders/{folderId}/owner", Access::OrgMember, set_owner)
+            .changes_rights()
+            .rights(),
     ]
 }
 
@@ -555,6 +560,8 @@ async fn create(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
+    headers: HeaderMap,
     JsonBody(body): JsonBody<CreateFolder>,
 ) -> ApiResult<impl IntoResponse> {
     let name = clean_name(&body.name, "name").map_err(|e| e.with_field("name"))?;
@@ -593,6 +600,9 @@ async fn create(
                 ctx.check(Permission::FoldersPermissions)?;
             }
         }
+    }
+    if body.restricted || space.is_some() {
+        ensure_may_change_rights(&state, &ctx, caller.as_deref(), &headers, &info).await?;
     }
     let id = new_id();
     let now = state.clock.now_ms();
@@ -797,6 +807,8 @@ async fn update(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
+    headers: HeaderMap,
     Path((_, folder_id)): Path<(String, String)>,
     JsonBody(body): JsonBody<UpdateFolder>,
 ) -> ApiResult<Json<Folder>> {
@@ -832,12 +844,24 @@ async fn update(
                 authorize(&state, &ctx, parent, Permission::FoldersPermissions).await?;
             }
         }
+        if caller.is_some() {
+            let (old, new) = (before.parent_id.as_deref(), parent.as_deref());
+            // A restricted folder keeps its own readers wherever it lies.
+            if top != after.as_deref()
+                || tree.other_space(Some(&folder_id), new)
+                || (before.restricted == 0
+                    && tree.shared_with_others(&mut *state.db.acquire().await?, &ctx.org_id, old, new).await?)
+            {
+                ensure_token_may_change_readers(&ctx, caller.as_deref())?;
+            }
+        }
         checked = Some(subtree);
     }
     if body.restricted.is_some_and(|r| r != (before.restricted != 0)) {
         // Restriction decides who sees the folder at all, so it is a permissions change; an
         // admin grant on the folder allows it.
         authorize(&state, &ctx, &folder_id, Permission::FoldersPermissions).await?;
+        ensure_may_change_rights(&state, &ctx, caller.as_deref(), &headers, &info).await?;
     }
 
     let mut tx = crate::db::begin(&state.db).await?;
@@ -1075,9 +1099,11 @@ async fn restore(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, folder_id)): Path<(String, String)>,
 ) -> ApiResult<Json<Folder>> {
     let checked = authorize_subtree(&state, &ctx, &folder_id, |r| r.trash_batch.clone().map(Part::Batch)).await?;
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let tree = locked_tree(&mut tx, &ctx).await?;
     let current = visible_row(&tree, &folder_id)?.clone();
@@ -1096,6 +1122,10 @@ async fn restore(
     let Some((_, checked)) = checked.filter(|(p, _)| *p == part) else { return Err(changed_meanwhile()) };
     tree.check_subtree_visible(&folder_id)?;
     Subtree::of(&mut tx, &ctx, &tree, &folder_id, &part).await?.check_unchanged(&checked)?;
+    // Everything in the batch lies below the folder and was trashed with it.
+    for folder in &checked.folders {
+        ensure_token_may_restore(&ctx, caller.as_deref(), &tree, Some(folder), current.deleted_at)?;
+    }
     // Back from the trash its dashboards count again (RG-40).
     let (coming,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM dashboards WHERE org_id = $1 AND trash_batch = $2")
         .bind(&ctx.org_id)
@@ -1103,7 +1133,7 @@ async fn restore(
         .fetch_one(&mut *tx)
         .await?;
     if coming > 0 {
-        crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, coming).await?;
+        crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, coming).await?;
     }
     // Everything trashed together with this folder lies below it: a batch starts at the folder
     // that was trashed, and its parts cannot be restored on their own while it is in the trash.

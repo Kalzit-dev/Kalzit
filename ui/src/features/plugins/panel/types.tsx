@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId } from "react";
+import { Field, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { useI18n } from "../../../i18n/i18n";
 import { usePanelHost } from "../../../panels/host";
@@ -154,14 +155,10 @@ function OptionField({
     }
     case "text":
       return (
-        <div className="field">
-          <label className="field__label" htmlFor={id}>
-            {label}
-          </label>
+        <Field id={id} label={label}>
           {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-          <textarea
-            id={id}
-            className="input plugin-options__text"
+          <Textarea
+            className="plugin-options__text"
             value={typeof value === "string" ? value : ""}
             maxLength={MAX_OPTION_TEXT_CHARS}
             aria-describedby={hint === undefined ? undefined : `${id}-hint`}
@@ -170,7 +167,7 @@ function OptionField({
               onChange(text === "" ? undefined : text);
             }}
           />
-        </div>
+        </Field>
       );
     default:
       return (

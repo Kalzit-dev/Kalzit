@@ -22,6 +22,8 @@ import { Icon } from "./Icon";
 import { useEllipsisTitle } from "./useEllipsisTitle";
 import "./select.css";
 
+export { isInsideSelectPopup } from "./selectPopup";
+
 /** One entry of the list, read from an `<option>` child. */
 export interface SelectOption {
   value: string;
@@ -31,6 +33,11 @@ export interface SelectOption {
   hidden: boolean;
   /** The label of the `<optgroup>` around it. */
   group: string | undefined;
+  /**
+   * A quiet word at the end of its row in the open list (`data-detail`, a count): part of the
+   * option's name, but not of the closed control, which keeps its room for the label.
+   */
+  detail: string | undefined;
 }
 
 /** From this many options on, the list gets a search field (unless `searchable` says otherwise). */
@@ -73,6 +80,7 @@ interface OptionProps {
   label?: string;
   disabled?: boolean;
   hidden?: boolean;
+  "data-detail"?: string | number | undefined;
   children?: ReactNode;
 }
 
@@ -87,25 +95,17 @@ function collect(children: ReactNode, group: string | undefined, out: SelectOpti
       collect(child.props.children, child.props.label, out);
     } else if (child.type === "option") {
       const label = textOf(child.props.children) || (child.props.label ?? "");
+      const detail = child.props["data-detail"];
       out.push({
         value: child.props.value === undefined ? label : String(child.props.value),
         label,
         disabled: child.props.disabled === true,
         hidden: child.props.hidden === true,
         group,
+        detail: detail === undefined || detail === "" ? undefined : String(detail),
       });
     }
   });
-}
-
-/**
- * Whether a node is inside an open select's list. The list is drawn at the end of the page, so
- * focus moving into its search field leaves the surrounding part of the page only in the DOM; a
- * handler that acts when focus leaves treats the list as still inside.
- */
-export function isInsideSelectPopup(node: EventTarget | null): boolean {
-  const element = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
-  return element?.closest("[data-select-popup]") != null;
 }
 
 /** The options described by `<option>` and `<optgroup>` children, in order. */
@@ -128,6 +128,10 @@ export interface SelectProps extends ButtonProps {
   children: ReactNode;
   /** A search field above the list: on for long lists by default. */
   searchable?: boolean | undefined;
+  /** Code, addresses and keys: the monospaced font, in the control and its list. */
+  mono?: boolean | undefined;
+  /** What the list says when it shows no option; "No matching options" when left out. */
+  emptyText?: string | undefined;
   /** Submits the value with a surrounding form under this name. */
   name?: string | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;
@@ -146,6 +150,8 @@ export function Select({
   onChange,
   children,
   searchable,
+  emptyText,
+  mono = false,
   name,
   disabled,
   className,
@@ -469,6 +475,12 @@ export function Select({
           {selected ? <Icon name="check" /> : null}
         </span>
         <span className="select-option__label">{option.label}</span>
+        {option.detail === undefined ? null : (
+          <>
+            {" "}
+            <span className="select-option__detail">{option.detail}</span>
+          </>
+        )}
       </div>
     );
   }
@@ -513,7 +525,9 @@ export function Select({
         value={shown?.value ?? ""}
         disabled={disabled}
         title={title ?? cutLabel.title}
-        className={className === undefined ? "select" : `select ${className}`}
+        className={["select", mono ? "select--mono" : null, className ?? null]
+          .filter((part) => part !== null)
+          .join(" ")}
         onClick={(event) => {
           onClick?.(event);
           if (event.defaultPrevented) {
@@ -544,7 +558,7 @@ export function Select({
         ? createPortal(
             <div
               ref={popupRef}
-              className="select-popup"
+              className={mono ? "select-popup select-popup--mono" : "select-popup"}
               data-select-popup=""
               data-layout="popup"
               data-sheet={sheet ? "" : undefined}
@@ -609,7 +623,7 @@ export function Select({
               </div>
               {visible.length === 0 ? (
                 <p className="select-popup__empty" role="status">
-                  {t("common.select.noMatches")}
+                  {emptyText ?? t("common.select.noMatches")}
                 </p>
               ) : null}
             </div>,

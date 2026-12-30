@@ -34,6 +34,12 @@
     align-items: center;
   }
 
+  /* The room of a menu that still loads: as wide as its button, neither seen nor reached. */
+  .graph__menu-wait {
+    display: inline-flex;
+    visibility: hidden;
+  }
+
   .graph__row-tools-probe {
     position: absolute;
     inset-block-start: 0;
@@ -52,13 +58,13 @@
 
   /* With the canvas tools the row stays one row: they fold into "More" instead; it wraps only
      when even the folded tools do not fit. */
-  .graph__toolbar:has(.graph__row-tools):not([data-wrap]) {
+  .graph__toolbar[data-tools]:not([data-wrap]) {
     flex-wrap: nowrap;
   }
 
   /* The controls keep their width whether the row wraps or not, so the measured widths hold and
      the decision does not flip between the two. */
-  .graph__toolbar:has(.graph__row-tools) > * {
+  .graph__toolbar[data-tools] > * {
     flex-shrink: 0;
   }
 
@@ -76,6 +82,14 @@
     margin-block: var(--space-1);
     margin-inline: var(--space-1);
     background: var(--border);
+  }
+
+  /*
+   * Where the row wraps, the canvas tools start a row of their own: a rule at a row's start
+   * divides nothing (final UI run FR-53).
+   */
+  .graph__toolbar[data-wrap] .graph__toolbar-rule {
+    display: none;
   }
 
   /* Graph and Table as one segmented choice; the pressed one is a quiet neutral tint. */

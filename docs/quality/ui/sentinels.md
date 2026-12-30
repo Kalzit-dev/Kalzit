@@ -41,26 +41,29 @@ navigation request of the page's main frame; a route change inside the app sends
 in the same document, so a save sent twice around it is still a duplicate. The long frames are
 discussed under SEN-11.
 
-The keys of SEN-1 to SEN-10 are in `KNOWN_GLITCHES` (`ui/e2e/support/glitch-policy.ts`), so the
-report marks them as known and a new finding stands out. Every category is report-only;
-`GATING` may turn one on only once its known entries are gone.
+The keys of SEN-6 to SEN-10 are in `KNOWN_GLITCHES` (`ui/e2e/support/glitch-policy.ts`), so the
+report marks them as known and a new finding stands out; SEN-1 to SEN-5 are fixed and out of the
+list. Every category is report-only; `GATING` may turn one on only once its known entries are gone.
 
 Severity: medium = a person notices it in normal use (content jumps, keyboard focus lost after
 an action); low = rare, small or only in tests; none of them breaks a task.
 
 | Id | Category | Where | Severity | Status |
 |---|---|---|---|---|
-| SEN-1 | layout shift | Start page (`/`): pairs, sections, stat tile values | medium | not fixed |
-| SEN-2 | layout shift | Audit log (`/admin/audit`, `/admin/server/audit`): filters, pager | medium | not fixed |
-| SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | not fixed |
-| SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | not fixed |
-| SEN-5 | layout shift | Explore (`/explore`): help start section | medium | not fixed |
+| SEN-1 | layout shift | Start page (`/`): pairs, sections, stat tile values | medium | fixed (#805) |
+| SEN-2 | layout shift | Audit log (`/admin/audit`, `/admin/server/audit`): filters, pager | medium | fixed (#805) |
+| SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | fixed (#805) |
+| SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | fixed (#878): the cards below the list come with it, the SCIM card once its state is known |
+| SEN-5 | layout shift | Explore (`/explore`): help start section | medium | fixed (#805, #878): the start help waits for the editor and the AI row, and for the query form a source loads on first use, which pushed it off a phone (0.473); left: beside the start help on a wide page, the steps move up once when a source has only a few tables (0.02, below the limit) |
 | SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
-| SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | not fixed |
-| SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | not fixed |
-| SEN-9 | focus lost | Time picker and toolbar menus closed by a resize or outside action | low | not fixed |
+| SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | handbook fixed (#897): the footer comes with the text, pictures keep their place; members lead and organization breadcrumb not fixed, moves to 0.9.1 |
+| SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
+| SEN-9 | focus lost | Time picker and toolbar menus closed by a resize or outside action | low | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
 | SEN-10 | duplicate request | Sign-in: `POST /api/auth/passkey/options` twice | low | not fixed |
-| SEN-11 | long frame | First load of `/login`, one Explore frame; machine-dependent | low | not fixed (not in the known list) |
+| SEN-11 | long frame | First load of `/login`, Explore's result; machine-dependent | low | not fixed (not in the known list) |
+| SEN-12 | layout shift | Plugins, signature and trust (`/admin/server/plugins#trust`): the switches below the keys | low | fixed (#897): they come once the keys are known |
+| SEN-13 | scroll jump | Settings navigation: scrolled to the current entry when it appears | none | false alarm, the sentinel is corrected (#897): the list was never drawn anywhere else (9 loads of three sections, server answers up to 2.8 s late, about 2,200 frames) |
+| SEN-14 | layout shift | Explore beside the start help on a wide page: the steps move up once when a source has few tables (0.02) | low | not fixed, see below |
 
 ### SEN-1: the Start page moves while its data loads
 
@@ -117,7 +120,8 @@ an action); low = rare, small or only in tests; none of them breaks a task.
   (`ol.breadcrumbs__list > li.breadcrumbs__item`), `/handbook/explore`
   (`article.hb-article > footer.hb-footer`).
 - Problem: the members lead text and the organization breadcrumb take their final text late; the
-  handbook footer moves when the article's images or examples load (0.12 to 0.27).
+  handbook footer moves when the article's text arrives (0.12 to 0.30, on phones with "On this
+  page" below it), and the text below a picture when the picture does (0.08 to 0.22).
 - Proposed fix: render the lead and the breadcrumb label with their final text (or a fixed-width
   placeholder) and give handbook images their size.
 
@@ -157,9 +161,22 @@ an action); low = rare, small or only in tests; none of them breaks a task.
   "inline" scripts) came from the test harness (axe, `page.evaluate`) and are filtered out since;
   the a11y and smoke runs after the filter saw none. What is left depends on the machine and
   the parallel load.
+- Measured in the runs for #878 (Chromium, GitHub's Linux runners), in the task in which React draws
+  the result: Explore 268 and 289 ms, a graph in a saved analysis 385 and 466 ms, the panel editor
+  262 ms. The part that takes the time is not known; finding it needs a profile of the result.
 - Proposed fix: none in the product yet. Before `long-frame` can gate, calibrate its threshold
   like `budget.spec.ts` does and repeat the measurement on the CI machines; then split the first
   load bundle if it stays over the limit. Not in `KNOWN_GLITCHES`, since the keys are not stable.
+
+### SEN-14: Explore's steps move up once beside a short table list
+
+- Where: `/explore` from about 49rem of content width; `aside.explore__aside`.
+- Problem: while a source's tables are on their way, their place is as high as the list grows
+  (24rem), which most databases fill. A source with a few tables gets a shorter list, and the
+  steps below it move up once (0.02, a fifth of the limit).
+- Why it stays: keeping the height would leave an empty card of up to 24rem over the steps for as
+  long as the page is open, and holding the steps back would take them away while a slow source
+  answers, which `load-shifts.spec.ts` rules out.
 
 ## Notes on the runs
 

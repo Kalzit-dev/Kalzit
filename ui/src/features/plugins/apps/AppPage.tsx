@@ -5,9 +5,12 @@ import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Button } from "../../../components/Button";
 import { EmptyState } from "../../../components/EmptyState";
 import { Icon } from "../../../components/Icon";
+import { Notice } from "../../../components/Notice";
 import { Skeleton } from "../../../components/Skeleton";
 import { useI18n } from "../../../i18n/i18n";
+import { isMissing, loadFailure } from "../../../lib/loadFailure";
 import { useCurrentOrg } from "../../../org/useOrg";
+import { errorMessage } from "../../dashboards/ui/errors";
 import { APPS_KEY, type AppInfo, appFrameUrl, appInitials, appsQuery, pageTitle } from "./api";
 import { CapabilityList } from "./parts";
 import {
@@ -45,23 +48,44 @@ export function AppPage() {
   });
   const app = apps.data?.find((candidate) => candidate.id === appId);
   const page = app?.pages.find((candidate) => candidate.id === pageId);
-  if (org === undefined || apps.isPending) {
+  // Without the list nothing says whether the app is there: a failure is not "not available".
+  const failure = loadFailure(apps);
+  if (failure !== null && !isMissing(failure.error)) {
+    return (
+      <>
+        <Breadcrumbs crumbs={[{ label: t("shell.apps.title") }]} />
+        <div className="page">
+          <EmptyState
+            icon="alert"
+            title={t("apps.loadFailed")}
+            action={{ label: t("common.retry"), onClick: failure.retry }}
+          >
+            {failure.error === null ? t("common.loading") : errorMessage(t, failure.error)}
+          </EmptyState>
+        </div>
+      </>
+    );
+  }
+  if (org !== undefined && failure === null && apps.data === undefined) {
     return <Skeleton lines={4} />;
   }
-  if (app === undefined || page === undefined) {
+  if (org === undefined || app === undefined || page === undefined) {
     // Not installed, blocked for the organization, or the role is below the one it asks for.
     return (
       <>
         <Breadcrumbs
           crumbs={[{ label: t("shell.apps.title") }, { label: t("apps.unavailable") }]}
         />
-        <EmptyState
-          icon="lock"
-          title={t("apps.unavailable")}
-          action={{ label: t("apps.toStart"), link: (look) => <Link to="/" {...look} /> }}
-        >
-          {t("datasources.reason.plugin.app_unavailable")}
-        </EmptyState>
+        {/* In the page column, so the state stops at the content width like every page's. */}
+        <div className="page">
+          <EmptyState
+            icon="lock"
+            title={t("apps.unavailable")}
+            action={{ label: t("apps.toStart"), link: (look) => <Link to="/" {...look} /> }}
+          >
+            {t("datasources.reason.plugin.app_unavailable")}
+          </EmptyState>
+        </div>
       </>
     );
   }
@@ -219,24 +243,21 @@ function AppHost({
         <span id={aboutId} hidden />
       )}
       {state === "silent" ? (
-        <div className="notice app-host__notice" role="alert">
-          <Icon name="alert" />
-          <div>
-            <p>
-              <strong>{t("apps.silent")}</strong> {t("apps.silentText")}
-            </p>
-            <Button
-              size="small"
-              className="notice__action"
-              onClick={() => {
-                setState("loading");
-                setAttempt((count) => count + 1);
-              }}
-            >
-              {t("common.retry")}
-            </Button>
-          </div>
-        </div>
+        <Notice icon="alert" className="app-host__notice" role="alert">
+          <p>
+            <strong>{t("apps.silent")}</strong> {t("apps.silentText")}
+          </p>
+          <Button
+            size="small"
+            className="notice__action"
+            onClick={() => {
+              setState("loading");
+              setAttempt((count) => count + 1);
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        </Notice>
       ) : null}
       <iframe
         key={attempt}

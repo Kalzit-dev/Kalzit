@@ -96,7 +96,12 @@ impl<'a> Lexer<'a> {
             }
             let (quoted, rest) = self.rest.split_at(i + 1);
             self.rest = rest.trim_start();
-            return serde_json::from_str(quoted).map_err(|_| invalid("a quoted value is not valid"));
+            let value: String = serde_json::from_str(quoted).map_err(|_| invalid("a quoted value is not valid"))?;
+            // Kalzit stores none, and PostgreSQL does not take one in a comparison.
+            if value.contains('\0') {
+                return Err(invalid("a value contains a NUL character"));
+            }
+            return Ok(Value::String(value));
         }
         let word = self.word().ok_or_else(|| invalid("the comparison has no value"))?;
         match word.to_ascii_lowercase().as_str() {
@@ -143,6 +148,7 @@ mod tests {
             r#"(userName eq "a")"#,
             r#"emails[type eq "work"] eq "a""#,
             r#"userName eq "a" junk"#,
+            r#"userName eq "a\u0000""#,
         ] {
             let e = parse(bad).unwrap_err();
             assert_eq!(e.scim_type, Some("invalidFilter"), "{bad}");

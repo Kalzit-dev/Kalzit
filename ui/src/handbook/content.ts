@@ -1,6 +1,7 @@
 import {
   PAGES as BUILT_PAGES,
   type HandbookPageData as BuiltPage,
+  type HandbookPicture,
   type HandbookVersion,
   IMAGES,
   SEARCH,
@@ -125,8 +126,8 @@ export function resolveLink(from: string, href: string): LinkTarget | null {
   };
 }
 
-/** The address of a picture in the bundle, for a picture link of a guide file. */
-export function imageUrl(from: string, src: string): string | undefined {
+/** A picture of the bundle with its size, for a picture link of a guide file. */
+export function pictureOf(from: string, src: string): HandbookPicture | undefined {
   if (SCHEME.test(src)) return undefined;
   const path = resolveRepoPath(from, src);
   return path === null ? undefined : IMAGES.get(path);

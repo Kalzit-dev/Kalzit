@@ -52,7 +52,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* A small pill: the default provider, "Text for everyone", an excluded field. */
+  /* A small pill: the default provider, "Text for everyone". */
   .ai-chip {
     display: inline-flex;
     flex: none;
@@ -67,26 +67,9 @@
     white-space: nowrap;
   }
 
-  .ai-chip--field {
+  /* An excluded field in the kit's tag: its name in the text color. */
+  .ai-field-name {
     color: var(--text);
-  }
-
-  .ai-chip__remove {
-    display: grid;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-
-  .ai-chip__remove:hover {
-    color: var(--text);
-  }
-
-  .ai-chip__remove:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* Status strip below the switch while AI is on. */
@@ -300,11 +283,70 @@
 
   /* A long base URL is cut, so the table keeps to its card and its actions stay visible. */
   .ai-table td.ai-table__url {
-    max-width: 20rem;
+    max-width: var(--size-field);
   }
 
-  .ai-table__url > .ai-mono {
+  .ai-table td.ai-table__model {
+    max-width: var(--size-column);
+  }
+
+  :is(.ai-table__url, .ai-table__model) > .ai-mono {
     display: block;
+  }
+
+  /*
+   * With less room columns give way so Edit stays in view, and what they say moves under the name:
+   * first whether data leaves the server, then the address, then the kind. On a phone the table
+   * keeps its columns and scrolls sideways.
+   */
+  :is(.ai-table__leaves-moved, .ai-table__url-moved, .ai-table__kind-moved) {
+    display: none;
+  }
+
+  .ai-table .ai-provider__text {
+    flex: 1;
+  }
+
+  /* As wide as the name's column is anyway: an address never widens it. */
+  .ai-table__url-moved {
+    contain: inline-size;
+    font-size: var(--font-size-xs);
+  }
+
+  @media (width >= 48rem) {
+    @container settings-main (width < 68rem) {
+      .ai-table__leaves {
+        display: none;
+      }
+
+      .ai-table__leaves-moved {
+        display: inline;
+      }
+    }
+
+    @container settings-main (width < 60rem) {
+      .ai-table__url {
+        display: none;
+      }
+
+      .ai-table__url-moved {
+        display: block;
+      }
+    }
+
+    @container settings-main (width < 46rem) {
+      .ai-table__kind {
+        display: none;
+      }
+
+      .ai-table__kind-moved {
+        display: inline;
+      }
+
+      .ai-table td.ai-table__model {
+        max-width: var(--size-ai-label);
+      }
+    }
   }
 
   .ai-table th.ai-table__label {
@@ -386,8 +428,6 @@
   }
 
   .ai-dialog__value {
-    display: grid;
-    gap: var(--space-half);
     margin: 0;
   }
 
@@ -457,6 +497,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .ai-chips__list > li {
+    display: flex;
   }
 
   .ai-chips__input {

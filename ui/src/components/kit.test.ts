@@ -47,6 +47,7 @@ const KIT_SHEETS = [
   "components/tag.css",
   "components/popover.css",
   "components/drawer.css",
+  "components/menuSheet.css",
   "components/pagination.css",
   "components/progress.css",
   "components/avatar.css",
@@ -54,6 +55,13 @@ const KIT_SHEETS = [
   "components/toggletip.css",
   "components/saveBar.css",
   "components/stateStrip.css",
+  "components/colorInput.css",
+  "components/fileDrop.css",
+  "components/multiSelect.css",
+  "components/pagedSelect.css",
+  "components/swatchGroup.css",
+  "components/radio.css",
+  "components/disclosure.css",
 ];
 
 function classesOf(selector: string): string[] {

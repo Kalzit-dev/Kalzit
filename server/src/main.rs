@@ -253,14 +253,20 @@ enum SecretsCommand {
 #[derive(Subcommand)]
 enum BackupCommand {
     /// Put a backup back: the database (SQLite), acme/ and plugins/; the backup's kalzit.toml is
-    /// written next to the data as kalzit.toml.restored. Stop the server first; an encrypted
-    /// backup needs the secrets key it was taken with.
+    /// written next to the data as kalzit.toml.restored. The replaced database and folders are kept
+    /// next to the new ones. Stop the server first; an encrypted backup needs the secrets key it was
+    /// taken with.
     Restore {
-        /// The backup file (kalzit-backup-....zip or .zip.enc).
+        /// The backup file (kalzit-backup-....zip or .zip.enc), or a .db file from updates/backups,
+        /// which replaces only the database.
         file: std::path::PathBuf,
         /// Confirms that the current database and folders are replaced.
         #[arg(long)]
         yes: bool,
+        /// Restores a backup although some of its stored passwords and tokens need another secrets
+        /// key than the loaded one. They do not work until they are entered again.
+        #[arg(long)]
+        allow_unreadable_secrets: bool,
     },
 }
 
@@ -383,7 +389,7 @@ fn main() -> ExitCode {
                 }
             }
         }
-        Command::Backup { action: BackupCommand::Restore { file, yes } } => {
+        Command::Backup { action: BackupCommand::Restore { file, yes, allow_unreadable_secrets } } => {
             if !yes {
                 eprintln!(
                     "kalzit: restoring replaces the database, acme/ and plugins/ of {}; run again with --yes",
@@ -394,7 +400,9 @@ fn main() -> ExitCode {
             init_logging(&config.log);
             let now =
                 std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-            match kalzit::backups::restore::restore(&config, &file, now) {
+            let Some(runtime) = runtime() else { return ExitCode::FAILURE };
+            let restoring = kalzit::backups::restore::restore_file(&config, &file, now, allow_unreadable_secrets);
+            match runtime.block_on(restoring) {
                 Ok(done) => {
                     println!("{done}");
                     ExitCode::SUCCESS
@@ -549,12 +557,19 @@ fn serve(config_path: Option<&Path>, logging: Logging) -> ExitCode {
     }
     // An update in progress decides first, before anything opens the database: the first start
     // of a new version runs as a trial, a failed one returns.
-    let trial = match boot::guard(&config) {
-        Boot::Run(trial) => trial,
-        Boot::Relaunch(exe) => return kalzit::updates::platform::relaunch(&exe),
+    let (trial, lock) = match boot::guard(&config) {
+        Ok((Boot::Run(trial), lock)) => (trial, lock),
+        Ok((Boot::Relaunch(exe), lock)) => {
+            drop(lock);
+            return kalzit::updates::platform::relaunch(&exe);
+        }
+        Err(e) => {
+            logging.fatal(&format!("{e:#}"));
+            return ExitCode::FAILURE;
+        }
     };
     let Some(runtime) = runtime() else { return ExitCode::FAILURE };
-    let outcome = runtime.block_on(kalzit::server::run(config, trial));
+    let outcome = runtime.block_on(kalzit::server::run(config, trial, lock));
     // Every task and with it every handle on the data directory ends here, before another binary
     // starts on it.
     runtime.shutdown_timeout(Duration::from_secs(5));

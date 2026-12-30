@@ -12,10 +12,33 @@
     min-width: 0;
   }
 
+  /* On a phone: the search, and "Filter" beside it in the same row. */
+  .rule-list__find {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  /* It names the chosen state; a long one is cut before the search gets too narrow to use. */
+  .rule-list__filter-button {
+    max-width: calc(100% - var(--size-label) - var(--space-4) - var(--space-2));
+  }
+
   .rule-list__filters {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
+  }
+
+  /*
+   * On a phone a tag's touch area is higher than the tag (tag.css): its lines stand so far apart
+   * that the areas of two lines meet and never overlap.
+   */
+  @media (width < 48rem) {
+    .rule-list__filters {
+      gap: var(--space-tag-lines) var(--space-2);
+    }
   }
 
   .rule-list__count,

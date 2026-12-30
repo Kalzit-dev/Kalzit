@@ -597,13 +597,13 @@ pub fn spawn_views_flusher(state: AppState) {
                 () = stopping.cancelled() => true,
                 _ = tick.tick() => false,
             };
-            match flush_views(&state).await {
-                Ok(_) => {}
+            match crate::panic_log::caught("views of shared dashboards", flush_views(&state)).await {
+                None | Some(Ok(_)) => {}
                 // The last write before the server stops: what it did not write is lost.
-                Err(e) if last => {
+                Some(Err(e)) if last => {
                     tracing::warn!("writing the views of shared dashboards before stopping: {}", e.message)
                 }
-                Err(e) => tracing::debug!(
+                Some(Err(e)) => tracing::debug!(
                     "writing the views of shared dashboards, next try in {VIEWS_FLUSH_EVERY:?}: {}",
                     e.message
                 ),
@@ -2728,7 +2728,8 @@ pub fn public_dashboard(
 
 /// An answer as people without an account get it: the results in their shapes without the
 /// executed statement, paging cursors, notices or step reports, errors reduced to their code and
-/// a generic message. No query text, source name or text from the source passes.
+/// a generic message. No query text, source name or text from the source passes; that a frame's
+/// values are not the raw ones does, as a bare code (`shapes::VALUE_NOTICES`).
 pub fn public_response(response: QueryResponse) -> QueryResponse {
     let panel_options = response.panel_options;
     let results = response
@@ -2746,6 +2747,12 @@ pub fn public_response(response: QueryResponse) -> QueryResponse {
         })
         .collect();
     QueryResponse { results, panel_options }
+}
+
+/// What visitors get when the server is too busy to run a shared dashboard: that alone, without
+/// what was waited for or which variable needed it.
+pub fn busy_for_visitors() -> ApiError {
+    ApiError::new(axum::http::StatusCode::SERVICE_UNAVAILABLE, "busy", "the server is busy; try again in a moment")
 }
 
 fn neutral_error(error: &ErrorBody) -> ErrorBody {
@@ -2954,7 +2961,10 @@ mod tests {
         .unwrap();
         let frame: QueryResult = serde_json::from_value(json!({ "shape": "frame", "frame": {
             "fields": [ { "name": "n", "type": "number", "values": [1] } ],
-            "meta": { "executedQuery": "SELECT n FROM secret_table", "rowsTruncated": false, "notices": [] } } }))
+            "meta": { "executedQuery": "SELECT n FROM secret_table", "rowsTruncated": false, "notices": [
+                { "severity": "warning", "code": "values.hourly_avg", "params": { "x": "zabbix-intern" }, "text": "from zabbix-intern" },
+                { "severity": "info", "code": "values.other", "text": "from zabbix-intern" },
+                { "severity": "info", "code": "zabbix.trends_items", "params": { "items": "3" }, "text": "3 items" } ] } } }))
         .unwrap();
         let error = ErrorBody {
             code: "datasource_error".into(),
@@ -2982,6 +2992,14 @@ mod tests {
         let QueryOutcome::Ok { result, .. } = &shared.results["G"] else { panic!("{text}") };
         assert_eq!(result, &graph);
         assert!(matches!(&shared.results["F"], QueryOutcome::Ok { result: QueryResult::Frame { .. }, .. }));
+        // What the values are stays, as a code without a word from the source.
+        let shown = serde_json::to_value(&shared).unwrap();
+        assert_eq!(
+            shown["results"]["F"]["result"]["frame"]["meta"]["notices"],
+            json!([{ "severity": "warning", "code": "values.hourly_avg", "text": "" }]),
+            "{shown}"
+        );
+        assert!(!text.contains("zabbix"), "{text}");
     }
 
     #[test]

@@ -4,6 +4,8 @@ import { isApiError } from "../../../api/client";
 import type { Permission } from "../../../api/generated/shapes";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
+import { Dialog, DialogText } from "../../../components/Dialog";
+import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
@@ -26,7 +28,6 @@ import {
   type SubjectType,
 } from "../api";
 import { LEVEL_TEXT, roleLabel, SUBJECT_TEXT } from "../catalog";
-import { Dialog, DialogText } from "../components/Dialog";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { PagedSelect, type PickerOption } from "../components/PagedSelect";
@@ -36,6 +37,7 @@ import { errorText } from "../errors";
 import { GRANT_ERRORS } from "../errorTexts";
 import { useRoles } from "../org/shared";
 import { WhyCanI } from "./WhyCanI";
+import "../admin.css";
 
 /** A folder, dashboard or data source whose access the dialog shows. */
 export interface AccessResource {
@@ -177,7 +179,7 @@ export function AccessDialog({ open, onClose, resource, orgId }: AccessDialogPro
   return (
     <Dialog
       open={open}
-      wide
+      size="medium"
       title={t("admin.access.title", { name: resource.name })}
       onClose={onClose}
     >
@@ -260,7 +262,8 @@ function AddGrantForm({
         hasMore: boolean;
         loadMore: () => void;
         loadingMore: boolean;
-        query: { error: unknown; refetch: () => unknown };
+        pickerError: unknown;
+        query: { refetch: () => unknown };
       }
     | undefined;
   let loadError: unknown = null;
@@ -283,7 +286,7 @@ function AddGrantForm({
     retry = () => void roles.refetch();
   }
   if (paged !== undefined) {
-    loadError = paged.query.error;
+    loadError = paged.pickerError;
     const query = paged.query;
     retry = () => void query.refetch();
   }
@@ -310,10 +313,7 @@ function AddGrantForm({
     <form className="admin-access__add" noValidate onSubmit={submit}>
       <h3>{t("admin.access.addTitle")}</h3>
       <div className="admin-filters">
-        <div className="field">
-          <label className="field__label" htmlFor={ids.type}>
-            {t("admin.access.subjectType")}
-          </label>
+        <Field id={ids.type} label={t("admin.access.subjectType")}>
           <Select
             id={ids.type}
             value={subjectType}
@@ -328,11 +328,8 @@ function AddGrantForm({
               </option>
             ))}
           </Select>
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={ids.subject}>
-            {t(SUBJECT_TEXT[subjectType])}
-          </label>
+        </Field>
+        <Field id={ids.subject} label={t(SUBJECT_TEXT[subjectType])}>
           <PagedSelect
             id={ids.subject}
             value={chosen?.id ?? ""}
@@ -344,11 +341,8 @@ function AddGrantForm({
             onMore={paged?.loadMore ?? (() => undefined)}
             loadingMore={paged?.loadingMore ?? false}
           />
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={ids.level}>
-            {t("admin.access.level")}
-          </label>
+        </Field>
+        <Field id={ids.level} label={t("admin.access.level")}>
           <Select
             id={ids.level}
             value={level}
@@ -365,7 +359,7 @@ function AddGrantForm({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
       </div>
       {error === null ? null : (
         <KitNotice tone="danger" role="alert">

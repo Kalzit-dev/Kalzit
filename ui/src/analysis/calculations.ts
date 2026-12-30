@@ -1,4 +1,5 @@
 import type { Field, FieldType } from "../api/generated/shapes";
+import { isUnread } from "../lib/unread";
 import { compareText, parseNumber } from "./expr";
 import * as stats from "./stats";
 
@@ -150,6 +151,8 @@ export function aggregate(field: Field, key: Agg, rows: readonly number[]): unkn
       let best: unknown = null;
       for (const v of cells) {
         if (field.type !== "string" && numberAt(v) === null) continue;
+        // A value that was not read has no place in an order.
+        if (isUnread(v)) continue;
         if (best === null || (op === "min" ? less(v, best) : less(best, v))) best = v;
       }
       return best;

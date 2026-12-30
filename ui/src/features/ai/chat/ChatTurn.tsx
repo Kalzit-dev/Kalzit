@@ -1,14 +1,15 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
 import { useI18n } from "../../../i18n/i18n";
 import { markdown } from "../../../panels/text/markdown";
 import { newPanelId, type PanelModel } from "../../dashboards/model";
 import { AddToDashboardDialog } from "../../explore/AddToDashboardDialog";
 import { handOffToExplore } from "../../explore/handoff";
-import { aiReasonText } from "../reasons";
 import type { ChatError, ChatProvider, Feedback, Outcome, ToolCall, Usage } from "./api";
 import { ResultView } from "./ResultView";
+import { toolErrorText } from "./toolError";
 import { answerText, queriesRun, queryText, type Step, toolLabelKey } from "./turn";
 import "../ai-calls.css";
 import "./chat.css";
@@ -56,18 +57,28 @@ export function QuestionBubble({
   );
 }
 
-function errorText(t: ReturnType<typeof useI18n>["t"], error: ChatError | undefined): string {
-  if (error?.reason !== undefined) {
-    const text = aiReasonText(t, {
-      reason: error.reason,
-      params: error.params,
-      fallback: error.message,
-    });
-    if (text !== undefined) {
-      return text;
-    }
-  }
-  return error?.message ?? t("ai.call.error.generic");
+/** Why a call or the answer failed; the codes of a cause named in plain words stand below. */
+function ToolErrorNote({
+  error,
+  alert = false,
+}: {
+  error: ChatError | undefined;
+  alert?: boolean;
+}) {
+  const { t } = useI18n();
+  const { text, codes } = toolErrorText(t, error);
+  return (
+    <>
+      <p className="ask-tool__error" role={alert ? "alert" : undefined}>
+        {text}
+      </p>
+      {codes === undefined ? null : (
+        <p className="ask-result__note">
+          {t("dashboards.panelError.details")}: <code>{codes}</code>
+        </p>
+      )}
+    </>
+  );
 }
 
 function useCopy() {
@@ -89,9 +100,8 @@ function OpenInExplore({ datasourceId, query }: { datasourceId: string; query: u
   const { t } = useI18n();
   const navigate = useNavigate();
   return (
-    <button
-      type="button"
-      className="button button--secondary button--small"
+    <Button
+      size="small"
       onClick={() => {
         handOffToExplore({ datasourceId, query });
         void navigate({ to: "/explore", search: {} });
@@ -99,7 +109,7 @@ function OpenInExplore({ datasourceId, query }: { datasourceId: string; query: u
     >
       <Icon name="explore" />
       {t("ai.chat.openInExplore")}
-    </button>
+    </Button>
   );
 }
 
@@ -251,16 +261,10 @@ function ToolStep({ call, rights }: { call: ToolCall; rights: SourceRights }) {
           {record?.withheld === true ? (
             <p className="ask-result__note">{t("ai.chat.withheld")}</p>
           ) : null}
-          {failed ? (
-            <p className="ask-tool__error" role="alert">
-              {errorText(t, record?.error)}
-            </p>
-          ) : null}
+          {failed ? <ToolErrorNote error={record?.error} alert /> : null}
           {(record?.results ?? []).map((result) =>
             result.error !== undefined && !failed ? (
-              <p key={result.refId} className="ask-tool__error">
-                {errorText(t, result.error)}
-              </p>
+              <ToolErrorNote key={result.refId} error={result.error} />
             ) : null,
           )}
           {names.length === 0 ? null : <p className="ask-result__note">{names.join(", ")}</p>}
@@ -273,14 +277,10 @@ function ToolStep({ call, rights }: { call: ToolCall; rights: SourceRights }) {
               </span>
             )}
             {query === undefined ? null : (
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => void copy(queryText(query))}
-              >
+              <Button variant="ghost" size="small" onClick={() => void copy(queryText(query))}>
                 <Icon name="copy" />
                 {t("ai.chat.copy")}
-              </button>
+              </Button>
             )}
             {query !== undefined && datasourceId !== undefined && rights.mayQuery(datasourceId) ? (
               <OpenInExplore datasourceId={datasourceId} query={query} />
@@ -320,24 +320,24 @@ function Rating({
   return (
     <fieldset className="ask-rating">
       <legend className="visually-hidden">{t("ai.chat.rating")}</legend>
-      <button
-        type="button"
-        className="button button--ghost button--small"
+      <Button
+        variant="ghost"
+        size="small"
         aria-pressed={value === "helpful"}
         onClick={() => onRate(value === "helpful" ? null : "helpful")}
       >
         <Icon name="check" />
         {t("ai.chat.helpful")}
-      </button>
-      <button
-        type="button"
-        className="button button--ghost button--small"
+      </Button>
+      <Button
+        variant="ghost"
+        size="small"
         aria-pressed={value === "notHelpful"}
         onClick={() => onRate(value === "notHelpful" ? null : "notHelpful")}
       >
         <Icon name="close" />
         {t("ai.chat.notHelpful")}
-      </button>
+      </Button>
     </fieldset>
   );
 }
@@ -376,14 +376,10 @@ function ProposalCard({ call, rights }: { call: ToolCall; rights: SourceRights }
             {said}
           </span>
         )}
-        <button
-          type="button"
-          className="button button--ghost button--small"
-          onClick={() => void copy(queryText(record.query))}
-        >
+        <Button variant="ghost" size="small" onClick={() => void copy(queryText(record.query))}>
           <Icon name="copy" />
           {t("ai.chat.copy")}
-        </button>
+        </Button>
         {datasourceId !== undefined && rights.mayQuery(datasourceId) ? (
           <OpenInExplore datasourceId={datasourceId} query={record.query} />
         ) : null}
@@ -442,30 +438,18 @@ function QueryActions({ steps, rights }: { steps: readonly Step[]; rights: Sourc
   };
   return (
     <div className="ask-answer__actions">
-      <button
-        type="button"
-        className="button button--secondary button--small"
-        onClick={() => open(true)}
-      >
+      <Button size="small" onClick={() => open(true)}>
         <Icon name="save" />
         {t("ai.chat.saveAsPanel")}
-      </button>
-      <button
-        type="button"
-        className="button button--secondary button--small"
-        onClick={() => setAdding(true)}
-      >
+      </Button>
+      <Button size="small" onClick={() => setAdding(true)}>
         <Icon name="plusSquare" />
         {t("ai.chat.addToDashboard")}
-      </button>
-      <button
-        type="button"
-        className="button button--secondary button--small"
-        onClick={() => open(false)}
-      >
+      </Button>
+      <Button size="small" onClick={() => open(false)}>
         <Icon name="edit" />
         {t("ai.chat.adjustQuery")}
-      </button>
+      </Button>
       {adding ? (
         <AddToDashboardDialog
           orgId={rights.orgId}
@@ -570,11 +554,7 @@ export function ChatAnswer({
           );
         })}
         {waiting ? <p className="ask-result__note">{t("ai.chat.waiting")}</p> : null}
-        {outcome === "failed" || error !== undefined ? (
-          <p className="ask-tool__error" role="alert">
-            {errorText(t, error)}
-          </p>
-        ) : null}
+        {outcome === "failed" || error !== undefined ? <ToolErrorNote error={error} alert /> : null}
         {outcome === "stopped" ? <p className="ask-result__note">{t("ai.chat.stopped")}</p> : null}
         {outcome === "toolLimit" ? (
           <p className="ask-result__note">{t("ai.chat.toolLimit")}</p>
@@ -582,23 +562,15 @@ export function ChatAnswer({
         {running ? null : <QueryActions steps={steps} rights={rights} />}
         <div className="ask-answer__actions">
           {running && onStop !== undefined ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={onStop}
-            >
+            <Button size="small" onClick={onStop}>
               {t("ai.chat.stop")}
-            </button>
+            </Button>
           ) : null}
           {!running && words !== "" ? (
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => void copy(words)}
-            >
+            <Button variant="ghost" size="small" onClick={() => void copy(words)}>
               <Icon name="copy" />
               {t("ai.chat.copy")}
-            </button>
+            </Button>
           ) : null}
           {said === null ? null : (
             <span className="ask-result__note" role="status">

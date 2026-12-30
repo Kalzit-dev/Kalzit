@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge } from "../../../components/Badge";
 import { buttonClass } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { Select } from "../../../components/Select";
@@ -12,13 +13,13 @@ import { useI18n } from "../../../i18n/i18n";
 import { isLocked, ManagedBadge, useManagedOf } from "../../provisioning/Managed";
 import { adminKeys, deleteRole, getRoleHolders, MAX_CUSTOM_ROLES, type Role } from "../api";
 import { holdsAll, roleLabel } from "../catalog";
-import { ConfirmDialog } from "../components/Dialog";
 import { Notice, useNotice } from "../components/Notice";
 import { useRowKeys } from "../components/rows";
 import { LoadState, Section } from "../components/Section";
 import { errorText } from "../errors";
 import { allowedWhen, useAdminAccess, useAdminLinks } from "../sections";
 import { useRoles } from "./shared";
+import "../admin.css";
 import "../components/titleLink.css";
 
 /** Built-in roles (read only) and the organization's own roles. */
@@ -130,7 +131,7 @@ export function RolesPage() {
                 },
               )}
               actions={
-                <>
+                <span className="admin-role-end">
                   <ManagedBadge record={managed.get(role.id)} name={role.name} compact />
                   {role.builtin ? (
                     <Badge>{t("admin.roles.builtin")}</Badge>
@@ -141,7 +142,7 @@ export function RolesPage() {
                       entries={entriesOf(role)}
                     />
                   ) : null}
-                </>
+                </span>
               }
             />
           ))}
@@ -157,7 +158,7 @@ export function RolesPage() {
             ? null
             : errorText(t, remove.error, { conflict: "admin.roles.inUse" })
         }
-        onClose={() => setDeleting(null)}
+        onCancel={() => setDeleting(null)}
         confirmBlocked={deleting !== null && holders.data === undefined}
         onConfirm={() => {
           if (deleting !== null && holders.data !== undefined) {

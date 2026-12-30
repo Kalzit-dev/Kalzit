@@ -236,4 +236,32 @@ describe("Select", () => {
     await userEvent.click(screen.getByRole("combobox", { name: "Monat" }));
     expect(document.querySelector("[data-select-popup]")?.hasAttribute("data-sheet")).toBe(false);
   });
+
+  it("sets code in the monospaced font, in the control and its list", async () => {
+    render(
+      <Select aria-label="Feld" mono value="a" onChange={() => {}}>
+        <option value="a">host.name</option>
+      </Select>,
+    );
+    const control = screen.getByRole("combobox", { name: "Feld" });
+    expect(control.className).toBe("select select--mono");
+    await userEvent.click(control);
+    expect(screen.getByRole("listbox").closest(".select-popup--mono")).not.toBeNull();
+  });
+
+  it("shows an option's detail in the open list only, as part of the option's name", async () => {
+    render(
+      <Select aria-label="Folder" value="sales" onChange={() => {}}>
+        <option value="sales" data-detail={12}>
+          Sales
+        </option>
+        <option value="none">None</option>
+      </Select>,
+    );
+    const control = screen.getByRole("combobox", { name: "Folder" });
+    expect(control.textContent).not.toContain("12");
+    await userEvent.click(control);
+    expect(screen.getByRole("option", { name: "Sales 12" })).not.toBeNull();
+    expect(screen.getByRole("option", { name: "None" })).not.toBeNull();
+  });
 });

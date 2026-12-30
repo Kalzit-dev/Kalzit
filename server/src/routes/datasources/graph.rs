@@ -216,6 +216,7 @@ pub(crate) async fn run_one(
                 "query_rejected" => (S::UNPROCESSABLE_ENTITY, "query_rejected"),
                 "datasource_target_blocked" => (S::UNPROCESSABLE_ENTITY, "datasource_target_blocked"),
                 "query_timeout" => (S::GATEWAY_TIMEOUT, "query_timeout"),
+                "busy" => (S::SERVICE_UNAVAILABLE, "busy"),
                 "not_found" => (S::NOT_FOUND, "not_found"),
                 "forbidden" => (S::FORBIDDEN, "forbidden"),
                 "validation" => (S::UNPROCESSABLE_ENTITY, "validation"),

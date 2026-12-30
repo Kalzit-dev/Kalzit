@@ -2,12 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { buttonClass } from "../../components/Button";
+import { Dialog, DialogText } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
-import { Dialog, DialogText } from "../admin/components/Dialog";
+import { LoadState } from "../admin/components/Section";
 import { fetchSecurity, reasonOf, type SecondFactorSummary, securityKeys } from "./api";
 import { ConfirmFactorDialog, methodsOf } from "./ConfirmFactorDialog";
+import "../admin/admin.css";
 import "./security.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
@@ -79,7 +81,11 @@ export function ResetSecondFactorDialog({
   if (own.data === undefined) {
     return (
       <Dialog open title={title} onClose={onClose}>
-        <DialogText>{t("security.dialog.loading")}</DialogText>
+        {own.isError ? (
+          <LoadState error={own.error} onRetry={() => void own.refetch()} />
+        ) : (
+          <DialogText>{t("security.dialog.loading")}</DialogText>
+        )}
       </Dialog>
     );
   }

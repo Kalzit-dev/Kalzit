@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
+import { Dialog, DialogText } from "../../components/Dialog";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n/i18n";
-import { Dialog, DialogText } from "../admin/components/Dialog";
 import { errorText } from "../admin/errors";
 import {
   confirmFactor,
@@ -15,6 +15,7 @@ import {
   securityKeys,
 } from "./api";
 import { FactorForm } from "./FactorForm";
+import "../admin/admin.css";
 
 /** The methods a status offers for a confirmation. */
 export function methodsOf(status: SecurityStatus): FactorMethod[] {
@@ -169,8 +170,38 @@ export function useConfirmedCalls() {
     }
   }
 
+  // Without the factors there is nothing to confirm with: the failure shows in the dialog's place,
+  // from the first one until an answer arrives, and closing it ends the waiting call.
+  const failed = status.data === undefined && (status.isError || status.errorUpdateCount > 0);
   const dialog =
-    waiting === null || status.data === undefined ? null : (
+    waiting === null ? null : status.data === undefined ? (
+      failed ? (
+        <Dialog
+          open
+          title={t("security.dialog.confirmTitle")}
+          onClose={() => {
+            waiting.reject(waiting.error);
+            setWaiting(null);
+          }}
+        >
+          {status.error === null ? (
+            <DialogText>{t("common.loading")}</DialogText>
+          ) : (
+            <Notice
+              tone="danger"
+              role="alert"
+              actions={
+                <Button size="small" onClick={() => void status.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+            >
+              {errorText(t, status.error)}
+            </Notice>
+          )}
+        </Dialog>
+      ) : null
+    ) : (
       <ConfirmFactorDialog
         open
         title={t("security.dialog.confirmTitle")}

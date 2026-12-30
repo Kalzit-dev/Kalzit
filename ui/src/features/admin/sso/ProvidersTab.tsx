@@ -36,7 +36,6 @@ type Editing =
   | { mode: "sync"; provider: ProviderSummary }
   | null;
 
-/** The short mark of a provider kind, as on the board ("OI" for OpenID Connect, "LD" for LDAP). */
 /** A provider's address on one line, cut at its column; whole in its title, never translated. */
 function ProviderAddress({ address }: { address: string }) {
   const cut = useEllipsisTitle<HTMLSpanElement>(address);
@@ -52,6 +51,7 @@ function ProviderAddress({ address }: { address: string }) {
   );
 }
 
+/** The short mark of a provider kind, as on the board ("OI" for OpenID Connect, "LD" for LDAP). */
 function kindMark(kind: string): string {
   if (kind === "oidc") return "OI";
   if (kind === "saml") return "SA";
@@ -325,8 +325,12 @@ export function ProvidersTab({
                       <span className="visually-hidden">{t("sso.providers.order")}</span>
                     </th>
                     <th scope="col">{t("sso.providers.name")}</th>
-                    <th scope="col">{t("sso.providers.kind")}</th>
-                    <th scope="col">{t("sso.providers.place")}</th>
+                    <th scope="col" className="sso-table__kind">
+                      {t("sso.providers.kind")}
+                    </th>
+                    <th scope="col" className="sso-table__place">
+                      {t("sso.providers.place")}
+                    </th>
                     <th scope="col">{t("sso.providers.status")}</th>
                     <th scope="col" className="sso-table__number">
                       {t("sso.providers.people")}
@@ -345,6 +349,12 @@ export function ProvidersTab({
                     if (provider.enabled && !directory) {
                       place += 1;
                     }
+                    const kind = kindLabel(t, provider.kind, provider.flavor);
+                    const placeText = !provider.enabled
+                      ? t("sso.providers.placeHidden")
+                      : directory
+                        ? t("sso.providers.placeForm")
+                        : t("sso.providers.placeButton", { place });
                     return (
                       <tr
                         key={provider.id}
@@ -383,21 +393,24 @@ export function ProvidersTab({
                             <span className="sso-provider__text">
                               <span className="sso-provider__name">{provider.name}</span>
                               <ProviderAddress address={provider.issuer} />
+                              {/* What gives way as a column stands here instead (sso.css). */}
+                              <span className="sso-muted sso-small sso-table__moved">
+                                <span className="sso-table__kind-moved">
+                                  <span>{kind}</span>
+                                  {" · "}
+                                </span>
+                                <span className="visually-hidden">
+                                  {t("sso.providers.place")}:{" "}
+                                </span>
+                                <span>{placeText}</span>
+                              </span>
                             </span>
                           </span>
                         </td>
-                        <td>
-                          <span className="sso-pill">
-                            {kindLabel(t, provider.kind, provider.flavor)}
-                          </span>
+                        <td className="sso-table__kind">
+                          <span className="sso-pill">{kind}</span>
                         </td>
-                        <td>
-                          {!provider.enabled
-                            ? t("sso.providers.placeHidden")
-                            : directory
-                              ? t("sso.providers.placeForm")
-                              : t("sso.providers.placeButton", { place })}
-                        </td>
+                        <td className="sso-table__place">{placeText}</td>
                         <td>
                           <span className="sso-status">
                             <span className="ds-status" data-status={status.status}>

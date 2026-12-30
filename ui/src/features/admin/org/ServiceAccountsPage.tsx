@@ -5,16 +5,22 @@ import { isApiError } from "../../../api/client";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
 import { FigureTile, FigureTiles } from "../../../components/FigureTile";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { Switch } from "../../../components/Switch";
+import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
 import { TextField } from "../../../components/TextField";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { basePath } from "../../../lib/basePath";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import { zoneOption } from "../../../lib/timeSettings";
+import { Held } from "../../../shell/Held";
 import { relativeTime } from "../../../shell/startData";
 import { errorMessage } from "../../dashboards/ui/errors";
 import {
@@ -37,7 +43,6 @@ import {
 } from "../api";
 import { roleLabel } from "../catalog";
 import { DateField, isBadDay, parseDay } from "../components/DateField";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime, startOfDay, startOfNextDay } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
@@ -56,6 +61,7 @@ import {
   validAccountName,
 } from "./serviceAccountRules";
 import { holdsRole, RoleSelect, useRoles } from "./shared";
+import "../admin.css";
 
 /** "3 hours ago", in the short style of the lists. */
 function useAgo() {
@@ -109,24 +115,35 @@ export function ServiceAccountsPage() {
       ) : (
         <div className="admin-table-card">
           <TableScroll title={t("admin.serviceAccounts.title")}>
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th scope="col">{t("admin.serviceAccounts.account")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.role")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.tokens")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
-                  <th scope="col">{t("admin.serviceAccounts.createdBy")}</th>
+            <table className="admin-table admin-table--stack" {...STACK_ROLES.table}>
+              <thead {...STACK_ROLES.rowgroup}>
+                <tr {...STACK_ROLES.row}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.account")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.role")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.tokens")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.lastUsed")}
+                  </th>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("admin.serviceAccounts.createdBy")}
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody {...STACK_ROLES.rowgroup}>
                 {accounts.map((account) => (
                   <tr
                     key={account.id}
                     className="admin-table__row"
                     data-selected={account.id === selected}
+                    {...STACK_ROLES.row}
                   >
-                    <td>
+                    <td {...STACK_ROLES.cell}>
                       <button
                         type="button"
                         className="admin-table__pick"
@@ -140,12 +157,26 @@ export function ServiceAccountsPage() {
                         <Badge>{t("admin.serviceAccounts.disabled")}</Badge>
                       ) : null}
                     </td>
-                    <td>{roleLabel(t, account.role, roles.data)}</td>
-                    <td>
+                    <td {...STACK_ROLES.cell} data-label={t("admin.serviceAccounts.role")}>
+                      {roleLabel(t, account.role, roles.data)}
+                    </td>
+                    <td {...STACK_ROLES.cell} data-label={t("admin.serviceAccounts.tokens")}>
                       <TokenCount t={t} account={account} now={now} />
                     </td>
-                    <td className="admin-table__muted">{ago(account.lastUsedAt)}</td>
-                    <td className="admin-table__muted">{account.createdByName ?? "–"}</td>
+                    <td
+                      {...STACK_ROLES.cell}
+                      className="admin-table__muted"
+                      data-label={t("admin.serviceAccounts.lastUsed")}
+                    >
+                      {ago(account.lastUsedAt)}
+                    </td>
+                    <td
+                      {...STACK_ROLES.cell}
+                      className="admin-table__muted"
+                      data-label={t("admin.serviceAccounts.createdBy")}
+                    >
+                      {account.createdByName ?? "–"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -158,17 +189,20 @@ export function ServiceAccountsPage() {
           {t("admin.common.showMore")}
         </Button>
       ) : null}
-      <div className="admin-sa-grid">
-        {selected === null ? null : (
-          <AccountDetail
-            key={selected}
-            orgId={orgId}
-            accountId={selected}
-            onClose={() => setSelected(null)}
-          />
-        )}
-        {canScim ? <ScimCard orgId={orgId} /> : null}
-      </div>
+      {/* Below the list, so the cards come with it. */}
+      <Held until={!awaitsFirstAnswer(list.query)}>
+        <div className="admin-sa-grid">
+          {selected === null ? null : (
+            <AccountDetail
+              key={selected}
+              orgId={orgId}
+              accountId={selected}
+              onClose={() => setSelected(null)}
+            />
+          )}
+          {canScim ? <ScimCard orgId={orgId} /> : null}
+        </div>
+      </Held>
       {creating ? (
         <CreateAccountDialog
           orgId={orgId}
@@ -333,7 +367,11 @@ function AccountDetail({
         <div className="admin-sa-card__row admin-sa-card__row--plain">
           <h3>{t("admin.serviceAccounts.tokens")}</h3>
           {canAct ? (
-            <Button size="small" onClick={() => setCreatingToken(true)}>
+            <Button
+              size="small"
+              aria-label={t("admin.serviceAccounts.createTokenNamed", { name: account.name })}
+              onClick={() => setCreatingToken(true)}
+            >
               <Icon name="plus" />
               {t("admin.serviceAccounts.createToken")}
             </Button>
@@ -344,23 +382,35 @@ function AccountDetail({
         ) : (
           <div className="admin-table-card">
             <TableScroll title={t("admin.serviceAccounts.tokens")}>
-              <table className="admin-table" aria-label={t("admin.serviceAccounts.tokens")}>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("admin.serviceAccounts.token")}</th>
-                    <th scope="col">{t("admin.serviceAccounts.expires")}</th>
-                    <th scope="col">{t("admin.serviceAccounts.lastUsed")}</th>
-                    <th scope="col">{t("admin.serviceAccounts.allowedIps")}</th>
-                    <th scope="col">
+              <table
+                className="admin-table admin-table--stack"
+                {...STACK_ROLES.table}
+                aria-label={t("admin.serviceAccounts.tokens")}
+              >
+                <thead {...STACK_ROLES.rowgroup}>
+                  <tr {...STACK_ROLES.row}>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.token")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.expires")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.lastUsed")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
+                      {t("admin.serviceAccounts.allowedIps")}
+                    </th>
+                    <th scope="col" {...STACK_ROLES.columnheader}>
                       <span className="visually-hidden">{t("admin.serviceAccounts.actions")}</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody {...STACK_ROLES.rowgroup}>
                   {account.tokens.map((token) => {
                     const active = tokenActive(token, now);
                     const name = (
-                      <td>
+                      <td {...STACK_ROLES.cell}>
                         <div className={active ? "admin-table__strong" : undefined}>
                           {token.name}
                         </div>
@@ -378,17 +428,27 @@ function AccountDetail({
                               date: formatDateTime(token.expiresAt, dateLocale, timeZone),
                             });
                       return (
-                        <tr key={token.id} className="admin-table__row admin-table__row--ended">
+                        <tr
+                          key={token.id}
+                          className="admin-table__row admin-table__row--ended"
+                          {...STACK_ROLES.row}
+                        >
                           {name}
-                          <td colSpan={3}>{ended}</td>
-                          <td />
+                          <td {...STACK_ROLES.cell} colSpan={3}>
+                            {ended}
+                          </td>
+                          <td {...STACK_ROLES.cell} />
                         </tr>
                       );
                     }
                     return (
-                      <tr key={token.id} className="admin-table__row">
+                      <tr key={token.id} className="admin-table__row" {...STACK_ROLES.row}>
                         {name}
-                        <td className="admin-table__nowrap">
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__nowrap"
+                          data-label={t("admin.serviceAccounts.expires")}
+                        >
                           {formatDateTime(token.expiresAt, dateLocale, timeZone)}
                           <div className="admin-table__muted">
                             {t("admin.serviceAccounts.inDays", {
@@ -396,18 +456,26 @@ function AccountDetail({
                             })}
                           </div>
                         </td>
-                        <td className="admin-table__nowrap">
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__nowrap"
+                          data-label={t("admin.serviceAccounts.lastUsed")}
+                        >
                           {ago(token.lastUsedAt)}
                           {token.lastUsedAddress === null ? null : (
                             <div className="admin-table__mono">{token.lastUsedAddress}</div>
                           )}
                         </td>
-                        <td className="admin-table__mono">
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="admin-table__mono"
+                          data-label={t("admin.serviceAccounts.allowedIps")}
+                        >
                           {token.allowedIps.length === 0
                             ? t("admin.serviceAccounts.anywhere")
                             : token.allowedIps.join(", ")}
                         </td>
-                        <td className="admin-table__actions">
+                        <td {...STACK_ROLES.cell} className="admin-table__actions">
                           {canAct ? (
                             <Button
                               variant="ghost-danger"
@@ -493,7 +561,7 @@ function AccountDetail({
         confirmLabel={t("admin.serviceAccounts.revoke")}
         busy={revoke.isPending}
         error={revoke.error === null ? null : errorMessage(t, revoke.error)}
-        onClose={() => setRevoking(null)}
+        onCancel={() => setRevoking(null)}
         onConfirm={() => {
           if (revoking !== null) {
             revoke.mutate(revoking);
@@ -513,7 +581,7 @@ function AccountDetail({
         confirmLabel={t("admin.common.delete")}
         busy={remove.isPending}
         error={remove.error === null ? null : errorMessage(t, remove.error)}
-        onClose={() => setDeleting(false)}
+        onCancel={() => setDeleting(false)}
         onConfirm={() => remove.mutate()}
       >
         {t("admin.serviceAccounts.deleteText", { name: account.name })}
@@ -609,10 +677,7 @@ function CreateAccountDialog({
         value={description}
         onValueChange={setDescription}
       />
-      <div className="field">
-        <label className="field__label" htmlFor={roleId}>
-          {t("admin.serviceAccounts.role")}
-        </label>
+      <Field id={roleId} label={t("admin.serviceAccounts.role")}>
         <Hint>{t("admin.serviceAccounts.roleHint")}</Hint>
         <RoleSelect
           id={roleId}
@@ -622,7 +687,7 @@ function CreateAccountDialog({
           exclude={["owner"]}
           onChange={setRole}
         />
-      </div>
+      </Field>
       {formError === null ? null : (
         <Notice tone="danger" role="alert">
           {formError}
@@ -801,13 +866,9 @@ function CreateTokenDialog({
             : t("admin.serviceAccounts.expiryRule")}
         </Hint>
       </fieldset>
-      <div className="field">
-        <label className="field__label" htmlFor={ipsId}>
-          {t("admin.serviceAccounts.allowedIpsOptional")}
-        </label>
-        <textarea
-          id={ipsId}
-          className="input admin-textarea admin-table__mono"
+      <Field id={ipsId} label={t("admin.serviceAccounts.allowedIpsOptional")}>
+        <Textarea
+          className="admin-textarea admin-table__mono"
           rows={3}
           spellCheck={false}
           value={ips}
@@ -815,13 +876,9 @@ function CreateTokenDialog({
           aria-describedby={`${ipsId}-hint${ipError === undefined ? "" : ` ${ipsId}-error`}`}
           onChange={(event) => setIps(event.currentTarget.value)}
         />
-        {ipError === undefined ? null : (
-          <p className="field__error" id={`${ipsId}-error`} role="alert">
-            {ipError}
-          </p>
-        )}
-        <Hint id={`${ipsId}-hint`}>{t("admin.serviceAccounts.allowedIpsHint")}</Hint>
-      </div>
+        {ipError === undefined ? null : <FieldError id={`${ipsId}-error`}>{ipError}</FieldError>}
+        <FieldHint id={`${ipsId}-hint`}>{t("admin.serviceAccounts.allowedIpsHint")}</FieldHint>
+      </Field>
       {formError === null ? null : (
         <Notice tone="danger" role="alert">
           {formError}
@@ -870,14 +927,11 @@ function TokenShownDialog({ created, onClose }: { created: CreatedToken; onClose
         </Button>
       }
     >
-      <div className="notice">
-        <span>
-          <strong>{t("admin.serviceAccounts.onlyNow")}</strong>{" "}
-          {t("admin.serviceAccounts.onlyNowText")}
-        </span>
-      </div>
-      <div className="field">
-        <span className="field__label">{t("admin.serviceAccounts.token")}</span>
+      <Notice icon={null}>
+        <strong>{t("admin.serviceAccounts.onlyNow")}</strong>{" "}
+        {t("admin.serviceAccounts.onlyNowText")}
+      </Notice>
+      <Field readOnlyValue label={t("admin.serviceAccounts.token")}>
         <div className="admin-sa-secret">
           <span className="admin-sa-secret__text" translate="no">
             {created.token}
@@ -889,7 +943,7 @@ function TokenShownDialog({ created, onClose }: { created: CreatedToken; onClose
         <p className="visually-hidden" role="status">
           {copied ? t("admin.serviceAccounts.copied") : ""}
         </p>
-      </div>
+      </Field>
       {example === null ? null : (
         <pre className="admin-sa-example" translate="no">
           {example}
@@ -982,6 +1036,10 @@ function ScimCard({ orgId }: { orgId: string }) {
     }
   }
 
+  // Whole, once its state is known: its switch and its rows change the height of every part.
+  if (awaitsFirstAnswer(current)) {
+    return null;
+  }
   const status = current.data;
   const token = status?.token ?? null;
   return (
@@ -997,12 +1055,8 @@ function ScimCard({ orgId }: { orgId: string }) {
           </p>
         </div>
         {status === undefined ? null : (
-          <input
-            type="checkbox"
-            role="switch"
-            className="settings-switch"
+          <Switch
             checked={status.enabled}
-            aria-checked={status.enabled}
             aria-label={t("admin.serviceAccounts.scimSwitch")}
             aria-describedby={`${switchId}-lead`}
             aria-disabled={toggle.isPending ? true : undefined}
@@ -1020,8 +1074,7 @@ function ScimCard({ orgId }: { orgId: string }) {
           <LoadState error={current.error} onRetry={() => void current.refetch()} />
         ) : (
           <>
-            <div className="field">
-              <span className="field__label">{t("admin.serviceAccounts.scimEndpoint")}</span>
+            <Field readOnlyValue label={t("admin.serviceAccounts.scimEndpoint")}>
               <div className="admin-sa-secret">
                 <span className="admin-sa-secret__text" translate="no">
                   {status.endpoint}
@@ -1039,12 +1092,15 @@ function ScimCard({ orgId }: { orgId: string }) {
               <p className="visually-hidden" role="status">
                 {copied ? t("admin.serviceAccounts.copied") : ""}
               </p>
-            </div>
+            </Field>
             {token === null ? (
               <div className="admin-sa-card__row admin-sa-card__row--plain admin-sa-card__row--flush">
                 <p className="admin-empty">{t("admin.serviceAccounts.scimNone")}</p>
                 <Button
                   size="small"
+                  aria-label={t("admin.serviceAccounts.createTokenNamed", {
+                    name: t("admin.serviceAccounts.scimTitle"),
+                  })}
                   aria-disabled={create.isPending}
                   onClick={() => {
                     if (!create.isPending) {
@@ -1161,7 +1217,7 @@ function ScimCard({ orgId }: { orgId: string }) {
         confirmLabel={t("admin.serviceAccounts.scimNew")}
         busy={create.isPending}
         error={create.error === null ? null : errorMessage(t, create.error)}
-        onClose={() => setAsking(null)}
+        onCancel={() => setAsking(null)}
         onConfirm={() => create.mutate()}
       >
         {t("admin.serviceAccounts.scimReplaceText")}
@@ -1172,7 +1228,7 @@ function ScimCard({ orgId }: { orgId: string }) {
         confirmLabel={t("admin.serviceAccounts.revoke")}
         busy={revoke.isPending}
         error={revoke.error === null ? null : errorMessage(t, revoke.error)}
-        onClose={() => setAsking(null)}
+        onCancel={() => setAsking(null)}
         onConfirm={() => revoke.mutate()}
       >
         {t("admin.serviceAccounts.scimRevokeText")}

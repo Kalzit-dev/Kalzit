@@ -44,6 +44,11 @@
      */
     --logo-plate-light: var(--light-bg-raised);
     --logo-plate-dark: var(--dark-bg-raised);
+    /*
+     * A row reached through a search or a link: a clear step past the hover tint, so the row found
+     * is not taken for the row under the pointer.
+     */
+    --bg-found: color-mix(in oklch, var(--text) 7%, var(--bg-active));
 
     /*
      * Accent: sunstone, the warm copper of calcite in low light. Primary actions and links only,
@@ -109,7 +114,8 @@
       "Instrument Sans Variable", "Instrument Sans Fallback", system-ui, -apple-system, "Segoe UI",
       Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
     --font-mono:
-      "JetBrains Mono Variable", ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas,
+      "JetBrains Mono Variable", "JetBrains Mono as Consolas", "JetBrains Mono as Menlo",
+      "JetBrains Mono as Liberation", ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas,
       "Liberation Mono", monospace;
     --font-size-2xs: 0.6875rem;
     --font-size-xs: 0.75rem;
@@ -199,8 +205,8 @@
     --sidebar-rail-width: 3.5rem;
     --nav-row-height: 2rem;
     /*
-     * Reading width, for forms, settings and running text only. Dashboards, Explore and lists
-     * use the whole width of the window.
+     * The content width: pages with their lists, tables, forms and settings stop here.
+     * Dashboards, Explore and the dashboards page's cards use the whole width of the window.
      */
     --content-max-width: 72rem;
     /*
@@ -239,6 +245,8 @@
     /* A data source kind's mark: in the picker's cards, and next to a name in lists. */
     --size-kind-mark: 2.5rem;
     --size-kind-mark-small: 1.5rem;
+    /* The least height of a drop target for a file beside other content (FileDrop, tile). */
+    --size-file-drop: 10.5rem;
     /* The bar of the boot state under the mark (index.html). */
     --size-boot-bar: 6rem;
     /* A logo in a kind's tile; a family glyph there is a 24 px icon (16 px in the small tile),
@@ -279,6 +287,18 @@
     --size-target-min: 1.5rem;
     --space-target-pad: var(--space-1);
     --space-target-pull: calc(-1 * var(--space-target-pad));
+    /*
+     * Between two lines of tags that are chosen by touch: their touch areas are higher than the
+     * tags (tag.css), so the lines stand as far apart as it takes for the areas to meet, not
+     * overlap.
+     */
+    --space-tag-lines: calc(
+      var(--size-touch-target) -
+      var(--font-size-2xs) *
+      var(--line-height) -
+      2 *
+      var(--border-width)
+    );
     /*
      * The room a frame that scrolls leaves for the focus rings of the controls at its edges (the
      * ring and its offset), and the margin that takes it back, so nothing around the frame moves.
@@ -554,6 +574,8 @@
   :root {
     --size-label: 6rem;
     --size-card-min: 9rem;
+    /* A report's schedule in the list: three weekdays and a time on one line, more days on two. */
+    --size-report-schedule-min: 9rem;
     /* The smallest width of a choice in the variable bar (150 px), so a shorter value ("All")
        does not move the variables after it. */
     --size-variable-chip: 9.375rem;
@@ -588,6 +610,8 @@
     --size-textarea-min: 7rem;
     --size-legend-max: 4.5rem;
     --size-preview: 18rem;
+    /* A dashboard card's least width on a wide monitor. */
+    --size-preview-wide: 22rem;
     --size-result: 24rem;
     /* The least height of a panel shown alone, which otherwise fills the window (board Panels, 7). */
     --size-panel-alone-min: 24rem;
@@ -792,6 +816,78 @@
     size-adjust: 96.7%;
     ascent-override: 76%;
     descent-override: 27.4%;
+    line-gap-override: 0%;
+  }
+
+  /*
+   * The same for JetBrains Mono (ascent 1.020, descent 0.300), whose glyphs are all 0.6 em wide:
+   * a query wraps at the same place before the swap and after it. One family for each width of the
+   * systems' own monospace fonts: Consolas 0.550 em (Windows), Menlo and DejaVu 0.602 em (macOS,
+   * Linux), Liberation Mono and Courier New 0.600 em.
+   */
+  @font-face {
+    font-family: "JetBrains Mono as Consolas";
+    font-display: swap;
+    font-weight: 100 500;
+    src: local("Consolas");
+    size-adjust: 109.13%;
+    ascent-override: 93.47%;
+    descent-override: 27.49%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono as Consolas";
+    font-display: swap;
+    font-weight: 600 800;
+    src: local("Consolas Bold");
+    size-adjust: 109.13%;
+    ascent-override: 93.47%;
+    descent-override: 27.49%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono as Menlo";
+    font-display: swap;
+    font-weight: 100 500;
+    src: local("Menlo Regular"), local("Menlo"), local("DejaVu Sans Mono");
+    size-adjust: 99.66%;
+    ascent-override: 102.35%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono as Menlo";
+    font-display: swap;
+    font-weight: 600 800;
+    src: local("Menlo Bold"), local("DejaVu Sans Mono Bold");
+    size-adjust: 99.66%;
+    ascent-override: 102.35%;
+    descent-override: 30.1%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono as Liberation";
+    font-display: swap;
+    font-weight: 100 500;
+    src: local("Liberation Mono"), local("Courier New");
+    size-adjust: 99.98%;
+    ascent-override: 102.02%;
+    descent-override: 30%;
+    line-gap-override: 0%;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono as Liberation";
+    font-display: swap;
+    font-weight: 600 800;
+    src: local("Liberation Mono Bold"), local("Courier New Bold");
+    size-adjust: 99.98%;
+    ascent-override: 102.02%;
+    descent-override: 30%;
     line-gap-override: 0%;
   }
 
@@ -1128,8 +1224,8 @@
     --size-time-picker: 44rem;
     /* The search field in the top bar. */
     --size-top-search: 18rem;
-    /* The Add popover while editing: three visualization tiles abreast. */
-    --size-add-pane: 20rem;
+    /* The Add popover while editing: three visualization tiles abreast, their names whole. */
+    --size-add-pane: 27rem;
   }
 }
 

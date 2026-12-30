@@ -3,8 +3,11 @@ import { useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { Field } from "../../../components/Field";
+import { List, Row } from "../../../components/List";
 import { useI18n } from "../../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
 import type { DateLocale } from "../../../lib/regionalFormat";
+import { Held } from "../../../shell/Held";
 import { type AuditEvent, type AuditFilter, adminKeys, listAudit } from "../api";
 import { AUDIT_AREAS, auditActionLabel, knownAuditActions } from "../catalog";
 import { AuditExportDialog } from "./AuditExport";
@@ -21,6 +24,8 @@ import { Select } from "../../../components/Select";
 /** A list to filter by (people, organizations), loaded page by page. */
 export interface PickerSource {
   options: readonly PickerOption[] | undefined;
+  /** The first options are on their way. */
+  waiting?: boolean;
   error: unknown;
   onRetry: () => void;
   hasMore: boolean;
@@ -97,6 +102,8 @@ export function AuditLog({
     enabled: !backwards,
   });
   const events = page.data?.items ?? [];
+  // The server's entries name their organization: they come with the names, not first with ids.
+  const namesWaiting = orgId === null && orgs?.waiting === true;
   const keys = useRowKeys(events.length);
   const actions = knownAuditActions();
 
@@ -110,10 +117,7 @@ export function AuditLog({
       {/* biome-ignore lint/a11y/useSemanticElements: jsdom, which the tests run in, does not know the search element yet; the role gives the same landmark. */}
       <div role="search" className="admin-filters" aria-label={t("admin.audit.filters")}>
         {actors === undefined ? null : (
-          <div className="field">
-            <label className="field__label" htmlFor={ids.actor}>
-              {t("admin.audit.actor")}
-            </label>
+          <Field id={ids.actor} label={t("admin.audit.actor")}>
             <PagedSelect
               id={ids.actor}
               value={input.actor}
@@ -121,13 +125,10 @@ export function AuditLog({
               anyLabel={t("admin.audit.anyone")}
               {...actors}
             />
-          </div>
+          </Field>
         )}
         {orgs === undefined ? null : (
-          <div className="field">
-            <label className="field__label" htmlFor={ids.org}>
-              {t("admin.serverAudit.orgFilter")}
-            </label>
+          <Field id={ids.org} label={t("admin.serverAudit.orgFilter")}>
             <PagedSelect
               id={ids.org}
               value={input.orgId}
@@ -135,13 +136,10 @@ export function AuditLog({
               anyLabel={t("admin.serverAudit.anyOrg")}
               {...orgs}
             />
-          </div>
+          </Field>
         )}
-        <div className="field">
-          <label className="field__label" htmlFor={ids.action}>
-            {t("admin.audit.action")}
-          </label>
-          <Select id={ids.action} value={input.action} onChange={(next) => change("action", next)}>
+        <Field id={ids.action} label={t("admin.audit.action")}>
+          <Select value={input.action} onChange={(next) => change("action", next)}>
             <option value="">{t("admin.audit.anyAction")}</option>
             <optgroup label={t("admin.audit.areas")}>
               {Object.entries(AUDIT_AREAS).map(([prefix, label]) => (
@@ -158,7 +156,7 @@ export function AuditLog({
               ))}
             </optgroup>
           </Select>
-        </div>
+        </Field>
         {/* What server admins did here without being members (RG-4). */}
         <Field id={ids.via} label={t("admin.audit.via")}>
           <Select value={input.via} onChange={(next) => change("via", next)}>
@@ -184,14 +182,14 @@ export function AuditLog({
         />
       </div>
 
-      {backwards ? null : page.data === undefined ? (
+      {backwards ? null : page.data === undefined || namesWaiting ? (
         <LoadState error={page.error} onRetry={() => void page.refetch()} />
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
       ) : (
-        <ul className="admin-list" aria-label={t("admin.audit.events")} {...keys.listProps}>
+        <List label={t("admin.audit.events")} {...keys.listProps}>
           {events.map((event, index) => (
-            <li key={event.id} className="admin-row admin-row--audit" {...keys.rowProps(index)}>
+            <Row key={event.id} {...keys.rowProps(index)}>
               <AuditRow
                 event={event}
                 orgName={
@@ -201,30 +199,33 @@ export function AuditLog({
                 }
                 dateLocale={dateLocale}
               />
-            </li>
+            </Row>
           ))}
-        </ul>
+        </List>
       )}
 
-      <div className="admin-pager">
-        <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
-          {t("admin.audit.newer")}
-        </Button>
-        <Button
-          disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
-          onClick={() => {
-            const next = page.data?.nextCursor;
-            if (next !== null && next !== undefined) {
-              setCursors([...cursors, next]);
-            }
-          }}
-        >
-          {t("admin.audit.older")}
-        </Button>
-        <Button disabled={backwards} onClick={() => setExporting(true)}>
-          {t("admin.audit.export.button")}
-        </Button>
-      </div>
+      {/* Below the entries, so it comes with them. */}
+      <Held until={!awaitsFirstAnswer(page) && !namesWaiting}>
+        <div className="admin-pager">
+          <Button disabled={cursors.length <= 1} onClick={() => setCursors(cursors.slice(0, -1))}>
+            {t("admin.audit.newer")}
+          </Button>
+          <Button
+            disabled={backwards || page.data?.nextCursor === null || page.data === undefined}
+            onClick={() => {
+              const next = page.data?.nextCursor;
+              if (next !== null && next !== undefined) {
+                setCursors([...cursors, next]);
+              }
+            }}
+          >
+            {t("admin.audit.older")}
+          </Button>
+          <Button disabled={backwards} onClick={() => setExporting(true)}>
+            {t("admin.audit.export.button")}
+          </Button>
+        </div>
+      </Held>
       {exporting ? (
         <AuditExportDialog orgId={orgId} filter={filter} onClose={() => setExporting(false)} />
       ) : null}

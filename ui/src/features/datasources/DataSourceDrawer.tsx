@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
+import { Button, buttonClass } from "../../components/Button";
+import { CutText } from "../../components/CutText";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import { useTabsFit } from "../../components/Tabs";
+import { Tabs } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
-import { tabForKey } from "../../lib/tabKeys";
 import { zoneOption } from "../../lib/timeSettings";
 import { useOrgPermissions } from "../../org/useOrg";
 import { AccessDialog } from "../admin/access";
@@ -24,7 +25,7 @@ import {
 } from "./api";
 import { HealthResult } from "./DataSourceForm";
 import { KindMark } from "./kindMarks";
-import { initials, Sparkline, useAgo } from "./listCells";
+import { initials, Sparkline, UsageCell, useAgo } from "./listCells";
 import { StatusLabel } from "./StatusLabel";
 import { type HealthEntry, median, type SourceStatus } from "./sourceStatus";
 import { TeamAccess } from "./TeamAccess";
@@ -69,6 +70,7 @@ export function DataSourceDrawer({
   kindName,
   shapes,
   added,
+  changed,
   access,
   entry,
   status,
@@ -82,6 +84,8 @@ export function DataSourceDrawer({
   kindName: string;
   shapes: readonly Shape[];
   added: string;
+  /** When it last changed, as the list writes it. */
+  changed: string;
   access: DatasourceAccess;
   entry: HealthEntry | undefined;
   /** The status the list shows: a test of this session, else the stored one. */
@@ -111,22 +115,6 @@ export function DataSourceDrawer({
   const [chosen, setChosen] = useState<DrawerTab>(initialTab);
   const tab: DrawerTab = tabs.includes(chosen) ? chosen : "overview";
 
-  const fit = useTabsFit({
-    label: t("datasources.drawer.sections"),
-    value: tab,
-    items: tabs.map((name) => ({ key: name, label: t(`datasources.drawer.tab.${name}`) })),
-    onChange: (key) => setChosen(key as DrawerTab),
-  });
-  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(tabs, tab, event.key);
-    if (next === undefined) {
-      return;
-    }
-    event.preventDefault();
-    setChosen(next);
-    document.getElementById(`${tabsId}-${next}-tab`)?.focus();
-  }
-
   let body = null;
   if (tab === "access") {
     body = <AccessSection orgId={orgId} source={source} />;
@@ -152,9 +140,41 @@ export function DataSourceDrawer({
             <dt>{t("datasources.drawer.shapes")}</dt>
             <dd>{shapes.map((shape) => t(SHAPE_TEXT[shape])).join(", ")}</dd>
           </div>
+          {/* What a narrow list leaves out, for everyone: the other tabs depend on rights. */}
+          {source.details?.teams === undefined ? null : (
+            <div>
+              <dt>{t("datasources.column.team")}</dt>
+              <dd>
+                {source.details.teams.length === 0
+                  ? t("datasources.team.none")
+                  : source.details.teams.map((team) => team.name).join(", ")}
+              </dd>
+            </div>
+          )}
+          {source.details === undefined ? null : (
+            <div>
+              <dt>{t("datasources.column.usedIn")}</dt>
+              <dd>
+                <UsageCell usedIn={source.details.usedIn} lastUsedAt={source.details.lastUsedAt} />
+              </dd>
+            </div>
+          )}
           <div>
             <dt>{t("datasources.column.created")}</dt>
             <dd>{added}</dd>
+          </div>
+          <div>
+            <dt>{t("datasources.column.changed")}</dt>
+            <dd>
+              <span className="ds-cell">
+                <span>{changed}</span>
+                {source.details?.updatedBy === undefined ? null : (
+                  <span className="ds-cell__muted">
+                    {t("datasources.changed.by", { name: source.details.updatedBy })}
+                  </span>
+                )}
+              </span>
+            </dd>
           </div>
           <div>
             <dt>{t("datasources.drawer.yourAccess")}</dt>
@@ -185,7 +205,7 @@ export function DataSourceDrawer({
             {source.name}
           </h2>
           {source.details?.address === undefined ? null : (
-            <span className="ds-table__address">{source.details.address}</span>
+            <CutText className="ds-table__address" text={source.details.address} />
           )}
           <span className="ds-drawer__meta">
             <StatusLabel status={status} latencyMs={latencyMs} />
@@ -204,32 +224,32 @@ export function DataSourceDrawer({
         {access.query ? (
           <Link
             to="/explore"
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
+            aria-label={t("datasources.menu.explore")}
             onClick={() => openWithSource(source.id)}
           >
             <Icon name="explore" />
-            {t("datasources.drawer.explore")}
+            {/* Short where Edit stands in the row too; the name is always the whole one. */}
+            {t(access.write ? "datasources.drawer.explore" : "datasources.menu.explore")}
           </Link>
         ) : null}
         {access.query ? (
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={onTest}
             aria-busy={entry?.pending === true || undefined}
             disabled={entry?.pending === true}
           >
             <Icon name="refresh" />
-            {entry?.pending === true
-              ? t("datasources.health.testing")
-              : t("datasources.drawer.test")}
-          </button>
+            {/* The status above says that it tests; the button's width stays. */}
+            {t("datasources.drawer.test")}
+          </Button>
         ) : null}
         {access.write ? (
           <Link
             to="/data-sources/$datasourceId"
             params={{ datasourceId: source.id }}
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
           >
             <Icon name="edit" />
             {t("datasources.drawer.edit")}
@@ -237,39 +257,20 @@ export function DataSourceDrawer({
         ) : null}
       </div>
       {tabs.length > 1 ? (
-        <>
-          <div
-            className="tabs ds-drawer__tabs"
-            role="tablist"
-            aria-label={t("datasources.drawer.sections")}
-            onKeyDown={onTabKey}
-            {...fit.row}
-          >
-            {tabs.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                id={`${tabsId}-${name}-tab`}
-                className="tabs__tab"
-                aria-selected={tab === name}
-                aria-controls={`${tabsId}-${name}`}
-                tabIndex={tab === name ? 0 : -1}
-                onClick={() => setChosen(name)}
-              >
-                {t(`datasources.drawer.tab.${name}`)}
-              </button>
-            ))}
-          </div>
-          {fit.select}
-        </>
+        <Tabs
+          label={t("datasources.drawer.sections")}
+          idBase={tabsId}
+          tabs={tabs.map((name) => ({ key: name, label: t(`datasources.drawer.tab.${name}`) }))}
+          value={tab}
+          onChange={setChosen}
+        />
       ) : null}
       <div
         className="ds-drawer__body"
         {...(tabs.length > 1
           ? {
               role: "tabpanel",
-              id: `${tabsId}-${tab}`,
+              id: `${tabsId}-panel`,
               "aria-labelledby": `${tabsId}-${tab}-tab`,
             }
           : {})}
@@ -364,24 +365,19 @@ export function AccessSection({
       </h3>
       {body}
       {grants.hasMore ? (
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           onClick={grants.loadMore}
           disabled={grants.loadingMore}
         >
           {t("datasources.loadMore")}
-        </button>
+        </Button>
       ) : null}
-      <button
-        ref={opener}
-        type="button"
-        className="button button--secondary ds-access__manage"
-        onClick={() => setOpen(true)}
-      >
+      <Button className="ds-access__manage" ref={opener} onClick={() => setOpen(true)}>
         <Icon name="members" />
         {t("datasources.drawer.manageAccess")}
-      </button>
+      </Button>
       <dl className="ds-levels">
         {(["query", "edit", "admin"] as const).map((level) => (
           <div key={level}>

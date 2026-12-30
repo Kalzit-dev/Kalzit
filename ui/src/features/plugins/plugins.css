@@ -19,7 +19,9 @@
     gap: var(--space-3);
   }
 
-  .plugins__bar .tabs {
+  /* The tabs take the room; cut on a phone, the select that stands for them does. */
+  .plugins__bar .tabs,
+  .plugins__bar .tabs-fit {
     flex: 1 1 auto;
   }
 
@@ -472,10 +474,11 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Cards side by side share the row's height (final UI run FR-76). */
   .plugin-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--size-plugin-column), 100%), 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: var(--space-4);
   }
 

@@ -146,7 +146,7 @@ liefert die Form, die ihr Datenmodell hat; relationale und Zeitreihen-Quellen si
 | VictoriaLogs (Logs, LogsQL) | documents für strukturierte Logs, frame für reine Textzeilen (Umwandlung als sichtbarer Schritt) | HTTP-API, nur lesend | 0.10 (Entscheidung des Inhabers vom 19.12.2026, verschoben am 22.12.2026; Phase 0 in `docs/research/telemetry-storage-2026-12.md`) |
 | VictoriaTraces (Traces) | trace | Jaeger-Abfrage-API über HTTP, nur lesend | 0.10 (wie VictoriaLogs) |
 | CSV/JSON-Datei, HTTP-JSON | frame bzw. documents | eingebaut | M2 |
-| Zabbix (leicht: Item-Verlauf) | frame | JSON-RPC über die HTTP-Client-Factory, Positivliste lesender Methoden (`apiinfo.version`, `item.get`, `history.get`) | 0.8.6, voll in M11 |
+| Zabbix (leicht: Item-Verlauf) | frame | JSON-RPC über die HTTP-Client-Factory, Positivliste lesender Methoden (`apiinfo.version`, `item.get`, `history.get`, `trend.get`) | 0.8.6, voll in M11 |
 
 - Gemeinsame Basis für SQL-Quellen: ein Editor mit Schema-Browser (Datenbanken, Tabellen, Spalten),
   Makros für Zeitbereich und Intervall (`$__timeFilter`, `$__interval`), Variablen, Nur-Lesen-Prüfung
@@ -679,8 +679,9 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      30.11.2026; veröffentlicht), 0.8.7 mit den Netzwerkprofilen und der Graph-Stufe Größe und
      Tempo (veröffentlicht), 0.8.8 mit den Messgrößen für Graph-Alerts, Konto und Verwaltung, der
      Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
-     dem Umzug auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026), danach 0.9.0 bis 0.9.2
-     (Fehler und Tempo, Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
+     dem Beginn des Umzugs auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026;
+     veröffentlicht), 0.9.0 mit Fehlern und Tempo (veröffentlicht), danach 0.9.1 und 0.9.2
+     (Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
      Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
@@ -1534,6 +1535,10 @@ Jira-Panels und die deutschen Begriffe. Der Umzug auf CSS-Layer und den Baukaste
 
 ### 0.8.9 Fix-Version
 
+Veröffentlicht: Alerting und Berichte neu gestaltet (Board `Redesign089.dc.html`), die Fehler der
+Panels, die Einstellungen eines Panels neben dem Dashboard, das Einrasten als Schalter, Telefon und
+große Bildschirme, die Durchsicht der deutschen Texte und der Beginn des Umzugs auf den Baukasten.
+
 Entscheidung des Inhabers vom 14.12.2026: 0.8.9 bringt keine neue Graph-Stufe, sondern
 Behebungen: der Umzug der ganzen Oberfläche auf den Baukasten mit der Durchsicht der deutschen
 Texte, die Fehler der Panels (Balken, Torte, Farben, mehrere Abfragen), das Einrasten im Raster
@@ -1547,10 +1552,10 @@ folgt mit 0.9.1.
 Entscheidung des Inhabers vom 22.12.2026: 0.9 behebt Fehler und macht Kalzit schneller, bis in jede
 Kleinigkeit, in drei Versionen:
 
-- **0.9.0:** viele neue Tests für alle Datenquellen und Tests nach Industriestandard
-  (`docs/quality/tests/datasources-09.md`), Fehler und Tempo, und zuerst das Telefon-Layout der
-  Dashboard-Liste und der Dashboard-Ansicht (Befunde M-7 bis M-13, für 0.8.9 freigegeben und nicht
-  gebaut).
+- **0.9.0 (veröffentlicht):** viele neue Tests für alle Datenquellen und Tests nach
+  Industriestandard (`docs/quality/tests/datasources-09.md`), Fehler und Tempo, und zuerst das
+  Telefon-Layout der Dashboard-Liste und der Dashboard-Ansicht (Befunde M-7 bis M-13, für 0.8.9
+  freigegeben und nicht gebaut).
 - **0.9.1:** die ganze Oberfläche auf den eigenen Baukasten, bis keine Ausnahme mehr gezählt wird.
 - **0.9.2:** die vier einzigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
   `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`), alle
@@ -1563,7 +1568,7 @@ Quellen VictoriaLogs und VictoriaTraces. Die Arbeitsliste steht in `docs/quality
 ### Danach in M8
 
 Die übrigen Punkte von M8 (Explore und Variablen, Dashboard-Tabs, XY-Panel, Prognose und
-Ausreißer, MCP-Server, allgemeine Performance, Nachzügler aus M6, Einstellungslücken) ab 0.8.9;
+Ausreißer, MCP-Server, allgemeine Performance, Nachzügler aus M6, Einstellungslücken) ab 0.10;
 was davon den Graph-Stufen hilft, wird vorgezogen (das Karten-Panel in 0.8.1). Über das
 Parity-Programm kamen schon mit 0.8.1 das XY-Panel und Teile der tieferen Variablen.
 
@@ -1580,9 +1585,9 @@ Gebaut für 0.8.6 als Art `zabbix`: nur `apiinfo.version`, `item.get` und `histo
 Methode lehnt der Server ab, bevor eine Anfrage hinausgeht; Items über Key (mit Host) oder Item-ID,
 Verlaufstyp automatisch oder fest, wahlweise nur der neueste Wert; das allgemeine Formular für
 Datenquellen, kein eigener Bildschirm. Sie ist der leichte erste Schritt der vollen Unterstützung
-in M11, die dieselbe Art erweitert (docs/guide/zabbix.md). Für M11 vorgemerkt: der neueste Wert
-kostet heute einen `history.get`-Aufruf pro Item; M11 liest ihn für viele Items gebündelt (etwa
-über `lastvalue` aus `item.get`).
+in M11, die dieselbe Art erweitert (docs/guide/zabbix.md). Seit 0.9.0 kommt der neueste Wert aller
+Items aus einem `item.get` (`lastvalue`), und lange Zeiträume lesen Stundenwerte über `trend.get`, wo
+Rohwerte fehlen oder das Zeilenlimit sprengen; die Antwort und das Panel sagen es.
 
 ### Jira-Integration (nach 0.8.4)
 

@@ -19,6 +19,7 @@ export const SDK_SHAPES = "sdk/typescript/src/generated/shapes.ts";
 export const GENERATED_SHAPES = [SHAPES, SDK_SHAPES] as const;
 export const SETTINGS = "server/src/settings.rs";
 export const ROUTES_MOD = "server/src/routes/mod.rs";
+export const ACCESS_MATRIX = "server/src/routes/access_matrix.rs";
 
 /** `"dashboards:read"` -> `DashboardsRead`, from the `permissions!` table. */
 export function permissions(authz: string): Map<string, string> {

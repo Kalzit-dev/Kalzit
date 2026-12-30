@@ -6,6 +6,7 @@ import { Badge, BadgeItem, BadgeList } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Card, CardBody, CardGrid } from "../../../components/Card";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
@@ -13,6 +14,8 @@ import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../../lib/firstAnswer";
+import { useWaitAtMost } from "../../../lib/useWaitAtMost";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import {
   adminKeys,
@@ -30,7 +33,6 @@ import {
   type TeamRole,
 } from "../api";
 import { isBuiltInRole, roleLabel } from "../catalog";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -41,8 +43,9 @@ import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
 import { type AdminTo, allowedWhen, useAdminAccess } from "../sections";
 import { groupsText, holdsRole, useRoles } from "./shared";
-import { TeamGroupsCard } from "./TeamGroups";
+import { TeamGroupsCard, teamGroupsQuery } from "./TeamGroups";
 import { TeamSettingsCard } from "./TeamSettings";
+import "../admin.css";
 
 const TEAM_ROLE_TEXT = {
   member: "admin.teams.teamRole.member",
@@ -88,6 +91,16 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
     canRead && orgId !== "" && team.data !== undefined && seesMembers,
   );
   const roles = useRoles(access.orgId, access.has("roles:read"));
+  // The cards stand above each other and are drawn once, whole: one that grows as its own answer
+  // arrives pushes down what a person already reads below it. A part that fails holds nothing back,
+  // a slow one only for a moment.
+  const groups = useQuery({
+    ...teamGroupsQuery(orgId, teamId),
+    enabled: team.data !== undefined,
+  });
+  const waiting = useWaitAtMost(
+    team.data !== undefined && [members.query, roles, groups].some(awaitsFirstAnswer),
+  );
   const notice = useNotice();
   const [adding, setAdding] = useState(false);
   const [changingRoles, setChangingRoles] = useState(false);
@@ -262,7 +275,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
       }
     >
       {changingRoles ? null : <Notice notice={notice.notice} onDismiss={notice.clear} />}
-      {team.data === undefined ? (
+      {team.data === undefined || waiting ? (
         <LoadState error={team.error} onRetry={() => void team.refetch()} />
       ) : (
         <>
@@ -525,7 +538,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
         confirmLabel={t("admin.common.remove")}
         busy={remove.isPending}
         error={remove.error === null ? null : removeErrorText(t, remove.error)}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (removing !== null) {
             remove.mutate(removing);
@@ -695,7 +708,7 @@ function AddTeamMemberDialog({
                 value={chosen?.id ?? ""}
                 onChange={setUserId}
                 options={options}
-                error={candidates.query.error}
+                error={candidates.pickerError}
                 onRetry={() => void candidates.query.refetch()}
                 hasMore={candidates.hasMore}
                 onMore={candidates.loadMore}

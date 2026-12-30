@@ -86,6 +86,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/emptyState.css",
   "components/iconButton.css",
   "components/listToolbar.css",
+  "components/menuSheet.css",
   "components/pagination.css",
   "components/queryPreview.css",
   "components/toast.css",
@@ -112,22 +113,33 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   FieldGroup: ["field"],
   TabLinks: ["tabs"],
   Disclosure: ["disclosure-block"],
+  DisclosureSection: ["disclosure-section"],
   Drawer: ["drawer"],
   Field: ["field"],
+  FieldError: ["field__error"],
   FigureTiles: ["figure-tiles"],
+  FileButton: ["button", "link-button"],
+  FileDrop: ["file-drop"],
   FloatingTooltip: ["floating-tooltip"],
+  Form: ["form"],
+  FormActions: ["form__actions"],
   FormAlert: ["form-alert"],
   Hint: ["hint"],
   Icon: ["icon"],
   IconButton: ["button", "icon-button"],
+  FilterSheet: ["button"],
   Input: ["input"],
   LabelledSelect: ["labelled-select"],
   List: ["list"],
   ListToolbar: ["list-toolbar"],
   Menu: ["menu"],
+  MenuSheet: ["button", "icon-button"],
+  MultiSelect: ["multi-select"],
   NativeSelect: ["select"],
   Notice: ["notice"],
+  PagedSelect: ["paged-select"],
   Pagination: ["pagination"],
+  RadioGroup: ["radio-field"],
   Progress: ["progress"],
   Row: ["list__row"],
   SegmentedControl: ["segmented-control"],
@@ -363,6 +375,42 @@ export function subjectOf(selector: string): Subject {
   }
   const states = [...new Set(state)].sort();
   return { tag, classes: [...new Set(classes)].sort(), state: states.join(""), states };
+}
+
+/** Tags few enough on a page to name a subject on their own; a `div` or `span` is nearly `*`. */
+const NARROW_TAGS: ReadonlySet<string> = new Set(["thead", "tbody", "tfoot", "tr", "th", "td"]);
+
+/** The arguments of the `:is()` and `:where()` of one compound, each a complex selector. */
+function alternatives(states: readonly string[]): string[][] {
+  return states.flatMap((state) => {
+    const list = /^:(?:is|where)\(([\s\S]*)\)$/.exec(state)?.[1];
+    return list === undefined ? [] : [splitList(list)];
+  });
+}
+
+/** Whether the subject has a class, an id, an attribute or a narrow tag; a state names nothing. */
+function namesSubject(selector: string): boolean {
+  const { tag, classes, states } = subjectOf(selector);
+  return (
+    classes.length > 0 ||
+    (tag !== null && NARROW_TAGS.has(tag)) ||
+    states.some((state) => /^[[#]/.test(state)) ||
+    alternatives(states).some((list) => list.every(namesSubject))
+  );
+}
+
+/**
+ * Whether a selector hangs a subject without a name of its own on a `:has()` further out
+ * (`.a:has(> .b) > *`). The browser keeps one list of what a changed `:has()` may restyle, for
+ * the whole page: such a subject puts everything on it, so every node added below any element
+ * with a `:has()` rule restyles all of that element's content.
+ */
+export function restylesEverything(selector: string): boolean {
+  const parts = compounds(selector);
+  if (parts.slice(0, -1).some((part) => part.includes(":has(")) && !namesSubject(selector)) {
+    return true;
+  }
+  return parts.some((part) => alternatives(subjectOf(part).states).flat().some(restylesEverything));
 }
 
 // ---------------------------------------------------------------------------------------------

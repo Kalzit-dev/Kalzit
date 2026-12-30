@@ -19,8 +19,15 @@ import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Kbd } from "../components/Kbd";
 import { List, Row } from "../components/List";
-import { LabelledSelect, ListSearch, ListToolbar, ListToolbarEnd } from "../components/ListToolbar";
+import {
+  FilterSheet,
+  LabelledSelect,
+  ListSearch,
+  ListToolbar,
+  ListToolbarEnd,
+} from "../components/ListToolbar";
 import { Menu, MenuEntries, type MenuEntry } from "../components/Menu";
+import { MenuSheet } from "../components/MenuSheet";
 import { Notice } from "../components/Notice";
 import { Pagination } from "../components/Pagination";
 import { Popover } from "../components/Popover";
@@ -47,7 +54,10 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
+import { Forms } from "./GalleryForms";
+import { Colors, Files } from "./GalleryInputs";
 import { Layout, Parts } from "./GalleryParts";
+import { Pickers } from "./GalleryPickers";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -140,6 +150,9 @@ function Buttons() {
         <Button variant="secondary" loading>
           {g("kitGallery.saving")}
         </Button>
+      </Case>
+      <Case name="Button, joined with what follows">
+        <Button joinedEnd>{g("kitGallery.secondary")}</Button>
       </Case>
       <Case name="LinkButton">
         <LinkButton variant="primary" href="#kit-buttons">
@@ -352,6 +365,9 @@ function Menus() {
           appearance="button"
           entries={entries}
         />
+      </Case>
+      <Case name="MenuSheet (on a phone, for a long menu)">
+        <MenuSheet label={g("kitGallery.more")} icon="more" entries={entries} />
       </Case>
       <Case name="ContextMenu: right click the row">
         <List label={g("kitGallery.rowsWithAContext")}>
@@ -800,6 +816,18 @@ function Data() {
           </ListToolbar>
         </div>
       </Case>
+      <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
+        <FilterSheet count={0}>
+          <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
+        </FilterSheet>
+        <FilterSheet count={2} onReset={() => setKind("all")}>
+          <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
+          <LabelledSelect label={g("kitGallery.kind")} value={kind} onChange={setKind}>
+            <option value="all">{g("kitGallery.all")}</option>
+            <option value="dash">{g("kitGallery.dashboards")}</option>
+          </LabelledSelect>
+        </FilterSheet>
+      </Case>
       <Case name="Card and CardGrid">
         <div className="kit-gallery__fill">
           <CardGrid>
@@ -901,6 +929,10 @@ export function Gallery() {
       <Misc />
       <Parts />
       <Layout />
+      <Colors />
+      <Files />
+      <Pickers />
+      <Forms />
     </main>
   );
 }

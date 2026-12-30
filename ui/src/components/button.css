@@ -101,6 +101,12 @@
     width: 100%;
   }
 
+  /* The first half of a joined control: a menu button follows without a gap. */
+  .button--joined-end {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
   /* The smaller size for rows, cards and toolbars; on touch still the touch target (--size-tap). */
   .button--small {
     min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
@@ -126,9 +132,12 @@
     background: var(--bg-hover);
   }
 
-  /* A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). */
+  /*
+   * A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). No
+   * room at its sides: it starts where the text starts, also on a line of its own.
+   */
   .link-button {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) 0;
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;

@@ -267,7 +267,7 @@ fn sync_file(path: &Path) -> io::Result<()> {
 
 /// Flushes a directory's entries (new names, renames) to the disk. Windows has no such call;
 /// NTFS journals the rename itself.
-fn sync_dir(dir: &Path) -> io::Result<()> {
+pub(super) fn sync_dir(dir: &Path) -> io::Result<()> {
     #[cfg(unix)]
     fs::File::open(dir)?.sync_all()?;
     #[cfg(not(unix))]

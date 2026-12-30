@@ -1,11 +1,15 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../components/Icon";
+import { type MenuEntry, MenuHeading, MenuItem } from "../../components/Menu";
 import { useI18n } from "../../i18n/i18n";
+import { withBase } from "../../lib/basePath";
+import { type LoadFailure, loadFailure } from "../../lib/loadFailure";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { useFloatingMenu } from "../../shell/useFloatingMenu";
-import { useMenuButton } from "../../shell/useMenuButton";
+import { menuItems, useMenuButton } from "../../shell/useMenuButton";
 import { DASHBOARDS_KEY, fetchDashboards } from "./api";
 import { linkHref } from "./links";
 import { type DashboardLinkModel, holdOf, type VariableValues } from "./model";
@@ -13,6 +17,114 @@ import "../../shell/shellUx.css";
 import "./dashboardTools.css";
 import "./toolbar.css";
 import "./ui/shared.css";
+
+/** The dashboards a "dashboards" link leads to: those with its tag. */
+function tagQuery(orgId: string, tag: string | null, index: number) {
+  return {
+    queryKey: [DASHBOARDS_KEY, orgId, "menu-tag", index, tag],
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      fetchDashboards(orgId, { tag: tag ?? "" }, signal),
+    enabled: tag !== null,
+  };
+}
+
+const tagOf = (link: DashboardLinkModel) => (link.type === "dashboards" ? link.tag : null);
+
+/**
+ * The dashboard's links as entries of a menu, for the overflow menu of a phone's toolbar: the
+ * same links the bar shows on a wide screen, a tag's dashboards under the tag's title.
+ */
+export function useLinkEntries({
+  orgId,
+  dashboardId,
+  links,
+  values,
+  held,
+}: {
+  orgId: string;
+  dashboardId: string;
+  links: readonly DashboardLinkModel[];
+  values: VariableValues;
+  held?: Readonly<Record<string, string | null>> | undefined;
+}): MenuEntry[] {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const tagLists = useQueries({
+    queries: links.map((link, index) => tagQuery(orgId, tagOf(link), index)),
+  });
+  return links.flatMap((link, index): MenuEntry[] => {
+    if (link.type === "url") {
+      // As in the bar: a link that waits for a variable or whose address is not allowed is left out.
+      const href = holdOf(link.url, held) === null ? linkHref(link.url, values) : null;
+      return href === null
+        ? []
+        : [
+            {
+              kind: "link",
+              key: `link-${index}`,
+              label: link.title,
+              href,
+              newTab: link.newTab === true,
+              icon: link.newTab === true ? undefined : "link",
+            },
+          ];
+    }
+    const list = tagLists[index];
+    const others = (list?.data?.items ?? []).filter((d) => d.id !== dashboardId);
+    const title =
+      link.title === "" ? t("dashboardTools.links.tagTitle", { tag: link.tag }) : link.title;
+    return [
+      {
+        kind: "group",
+        key: `link-${index}`,
+        label: title,
+        entries:
+          list?.isError === true && list.data === undefined
+            ? [
+                { kind: "heading", key: "failed", label: t("dashboardTools.links.loadFailed") },
+                {
+                  key: "retry",
+                  label: t("common.retry"),
+                  icon: "refresh",
+                  onSelect: () => void list.refetch(),
+                },
+              ]
+            : others.length === 0
+              ? [
+                  {
+                    kind: "heading",
+                    key: "none",
+                    label:
+                      list?.isPending === true
+                        ? t("common.loading")
+                        : t("dashboardTools.links.noTagged"),
+                  },
+                ]
+              : others.map(
+                  (d): MenuEntry =>
+                    link.newTab === true
+                      ? {
+                          kind: "link",
+                          key: d.id,
+                          label: d.title,
+                          href: withBase(`/dashboards/${encodeURIComponent(d.id)}`),
+                          newTab: true,
+                        }
+                      : {
+                          key: d.id,
+                          label: d.title,
+                          icon: "dashboards",
+                          onSelect: () =>
+                            void navigate({
+                              to: "/dashboards/$dashboardId",
+                              params: { dashboardId: d.id },
+                            }),
+                        },
+                ),
+      },
+    ];
+  });
+}
 
 /** Up to this many links sit in the bar as small buttons; more go into one "Links" menu. */
 const INLINE_LINKS = 2;
@@ -98,6 +210,7 @@ function TagLinks({
     queryKey: [DASHBOARDS_KEY, orgId, "tag", link.tag],
     queryFn: ({ signal }) => fetchDashboards(orgId, { tag: link.tag }, signal),
   });
+  const failure = loadFailure(list);
   const others = (list.data?.items ?? []).filter((d) => d.id !== dashboardId);
   const title =
     link.title === "" ? t("dashboardTools.links.tagTitle", { tag: link.tag }) : link.title;
@@ -105,7 +218,11 @@ function TagLinks({
     <details className="dash-links__menu">
       <summary className="button button--ghost button--small">{title}</summary>
       <ul className="dash-links__dashboards">
-        {others.length === 0 ? (
+        {failure !== null ? (
+          <li className="dash-links__failed">
+            <LoadFailedNotice text={t("dashboardTools.links.loadFailed")} failure={failure} />
+          </li>
+        ) : others.length === 0 ? (
           <li className="field__hint">
             {list.isPending ? t("common.loading") : t("dashboardTools.links.noTagged")}
           </li>
@@ -154,19 +271,17 @@ function LinksMenu({
 
   // The tag lists are read before the menu opens, so it opens with its entries.
   const tagLists = useQueries({
-    queries: links.map((link, index) => ({
-      queryKey: [
-        DASHBOARDS_KEY,
-        orgId,
-        "menu-tag",
-        index,
-        link.type === "dashboards" ? link.tag : null,
-      ],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        fetchDashboards(orgId, { tag: link.type === "dashboards" ? link.tag : "" }, signal),
-      enabled: link.type === "dashboards",
-    })),
+    queries: links.map((link, index) => tagQuery(orgId, tagOf(link), index)),
   });
+
+  // The entry "Try again" goes once the dashboards are there: focus moves on into the menu.
+  function askAgain(index: number) {
+    void tagLists[index]?.refetch().then(() =>
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) menuItems(menuRef.current)[0]?.focus();
+      }),
+    );
+  }
 
   return (
     <nav className="dash-links dash-links--menu" aria-label={t("dashboardTools.links.title")}>
@@ -214,15 +329,18 @@ function LinksMenu({
                       </a>
                     );
                   }
+                  const list = tagLists[index];
+                  const failure = list === undefined ? null : loadFailure(list);
                   return (
                     <TagMenuItems
                       // biome-ignore lint/suspicious/noArrayIndexKey: links keep their order; tags can repeat
                       key={index}
                       link={link}
-                      others={(tagLists[index]?.data?.items ?? []).filter(
-                        (d) => d.id !== dashboardId,
-                      )}
-                      pending={tagLists[index]?.isPending ?? false}
+                      others={(list?.data?.items ?? []).filter((d) => d.id !== dashboardId)}
+                      pending={list?.isPending ?? false}
+                      failure={
+                        failure === null ? null : { ...failure, retry: () => askAgain(index) }
+                      }
                       onPick={closeUnlessModified}
                     />
                   );
@@ -240,11 +358,14 @@ function TagMenuItems({
   link,
   others,
   pending,
+  failure,
   onPick,
 }: {
   link: Extract<DashboardLinkModel, { type: "dashboards" }>;
   others: readonly { id: string; title: string }[];
   pending: boolean;
+  /** Why the tag's dashboards are not there, with the way to ask again. */
+  failure: LoadFailure | null;
   onPick: (event: MouseEvent) => void;
 }) {
   const { t } = useI18n();
@@ -256,7 +377,19 @@ function TagMenuItems({
       <div className="menu__label" role="presentation">
         {title}
       </div>
-      {others.length === 0 ? (
+      {failure !== null ? (
+        <>
+          <MenuHeading>
+            {failure.error === null ? t("common.loading") : t("dashboardTools.links.loadFailed")}
+          </MenuHeading>
+          <MenuItem
+            icon="refresh"
+            label={t("common.retry")}
+            disabled={failure.error === null}
+            onSelect={failure.retry}
+          />
+        </>
+      ) : others.length === 0 ? (
         <div className="menu__label" role="presentation">
           {pending ? t("common.loading") : t("dashboardTools.links.noTagged")}
         </div>

@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
@@ -201,14 +202,14 @@ function DataSourceList({
       <Link
         to="/data-sources"
         search={{ trash: true }}
-        className="button button--ghost"
+        className={buttonClass({ variant: "ghost" })}
         title={t("datasources.trash.link")}
       >
         <Icon name="trash" />
         <span className="ds-actions__quiet">{t("datasources.trash.link")}</span>
       </Link>
       {canCreate ? (
-        <Link to="/data-sources/new" search={{}} className="button button--primary">
+        <Link to="/data-sources/new" search={{}} className={buttonClass({ variant: "primary" })}>
           <Icon name="plus" />
           {t("datasources.add")}
         </Link>
@@ -236,7 +237,11 @@ function DataSourceList({
             title={t("datasources.empty.title")}
             actions={
               canCreate ? (
-                <Link to="/data-sources/new" search={{}} className="button button--secondary">
+                <Link
+                  to="/data-sources/new"
+                  search={{}}
+                  className={buttonClass({ variant: "secondary" })}
+                >
                   <Icon name="plus" />
                   {t("datasources.empty.addFirst")}
                 </Link>
@@ -256,14 +261,13 @@ function DataSourceList({
     );
   }
   const more = list.hasNextPage ? (
-    <button
-      type="button"
-      className="button button--secondary ds-list__more"
+    <Button
+      className="ds-list__more"
       onClick={() => void list.fetchNextPage()}
       disabled={list.isFetchingNextPage}
     >
       {t("datasources.loadMore")}
-    </button>
+    </Button>
   ) : null;
   if (trash) {
     return (
@@ -375,22 +379,21 @@ function TrashTable({
               )}
             </td>
             <td {...STACK_ROLES.cell} className="data-table__actions">
-              <button
-                type="button"
-                className="button button--secondary button--small"
+              <Button
+                size="small"
                 onClick={() => onRestore(source.id)}
                 aria-label={t("datasources.restoreNamed", { name: source.name })}
               >
                 {t("datasources.restore")}
-              </button>
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              </Button>
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => onPurge(source)}
                 aria-label={t("datasources.purgeNamed", { name: source.name })}
               >
                 {t("datasources.purge")}
-              </button>
+              </Button>
             </td>
           </tr>
         ))}
@@ -657,16 +660,14 @@ function SourceOverview({
           </LabelledSelect>
           {testable.length > 0 ? (
             <ListToolbarEnd>
-              <button
-                type="button"
-                className="button button--secondary"
+              <Button
                 onClick={() => void testAll()}
                 aria-busy={testingAll || undefined}
                 disabled={testingAll}
               >
                 <Icon name="refresh" />
                 {testingAll ? t("datasources.health.testing") : t("datasources.testAll.label")}
-              </button>
+              </Button>
             </ListToolbarEnd>
           ) : null}
         </ListToolbar>
@@ -702,13 +703,13 @@ function SourceOverview({
               })}
             </span>
             {isFiltered(filter) ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 onClick={() => setFilter((prev) => ({ ...NO_FILTER, sort: prev.sort }))}
               >
                 {t("datasources.filter.reset")}
-              </button>
+              </Button>
             ) : null}
           </p>
         </div>
@@ -734,10 +735,7 @@ function SourceOverview({
               {partial ? t("datasources.filter.noneLoading") : t("datasources.filter.noneText")}
             </EmptyState>
           ) : (
-            <div
-              className="ds-table-frame"
-              data-scroll-nested="with the side panel open the columns keep their least width and the table scrolls sideways in its frame"
-            >
+            <div className="ds-table-frame">
               <ContextMenu {...rowMenu.props} />
               <table
                 className="data-table data-table--stack ds-table"
@@ -777,16 +775,16 @@ function SourceOverview({
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.kind")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.team")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.status24")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" className="ds-table__used" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.usedIn")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" className="ds-table__date" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.changed")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader}>
@@ -836,10 +834,10 @@ function SourceOverview({
                                   params={{ datasourceId: source.id }}
                                   className="ds-table__link"
                                 >
-                                  <CutText text={source.name} className="ds-table__cut" />
+                                  <CutText text={source.name} className="ds-table__lines" lines />
                                 </Link>
                               ) : (
-                                <CutText text={source.name} className="ds-table__cut" />
+                                <CutText text={source.name} className="ds-table__lines" lines />
                               )}
                               {details?.address === undefined ? null : (
                                 <CutText text={details.address} className="ds-table__address" />
@@ -882,7 +880,11 @@ function SourceOverview({
                             </span>
                           </span>
                         </td>
-                        <td {...STACK_ROLES.cell} data-label={t("datasources.column.team")}>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="ds-table__team"
+                          data-label={t("datasources.column.team")}
+                        >
                           <TeamCell teams={details?.teams} />
                         </td>
                         <td {...STACK_ROLES.cell} data-label={t("datasources.column.status24")}>
@@ -898,7 +900,11 @@ function SourceOverview({
                             </span>
                           )}
                         </td>
-                        <td {...STACK_ROLES.cell} data-label={t("datasources.column.usedIn")}>
+                        <td
+                          {...STACK_ROLES.cell}
+                          className="ds-table__used"
+                          data-label={t("datasources.column.usedIn")}
+                        >
                           {details === undefined ? (
                             <span className="data-table__muted">–</span>
                           ) : (
@@ -963,6 +969,7 @@ function SourceOverview({
               kindName={kindName(current.kind)}
               shapes={shapesOf(current.kind)}
               added={added(current)}
+              changed={changedFormat.format(current.details?.updatedAt ?? current.createdAt)}
               access={accessOf(current)}
               entry={entries.get(current.id)}
               status={statusById(current.id)}
@@ -1051,11 +1058,14 @@ function StatusTiles({
         <span className="ds-tile__value">
           {partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
         </span>
-        <span className="ds-tile__note">
-          {kindCount === 1
-            ? t("datasources.tiles.kindOne", { count: kindCount })
-            : t("datasources.tiles.kindMany", { count: kindCount })}
-        </span>
+        <CutText
+          className="ds-tile__note"
+          text={
+            kindCount === 1
+              ? t("datasources.tiles.kindOne", { count: kindCount })
+              : t("datasources.tiles.kindMany", { count: kindCount })
+          }
+        />
       </div>
       {tiles.map((tile) => (
         <button
@@ -1072,7 +1082,7 @@ function StatusTiles({
             </span>
           </span>
           <span className="ds-tile__value">{tested === 0 ? "–" : tile.count}</span>
-          <span className="ds-tile__note">{tile.note}</span>
+          <CutText className="ds-tile__note" text={tile.note} />
         </button>
       ))}
     </section>

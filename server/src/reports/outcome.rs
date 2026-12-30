@@ -14,7 +14,7 @@ pub fn placeholder_only(code: &str) -> bool {
 }
 
 fn reason(code: &str, message: impl Into<String>) -> RunError {
-    RunError { code: code.to_string(), message: message.into() }
+    RunError { code: code.to_string(), message: message.into(), params: None }
 }
 
 /// The files a report made, or would have made: whether it has a PDF and CSV files.
@@ -32,7 +32,7 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
         .enumerate()
         .map(|(index, panel)| {
             let title = panel.title.clone();
-            if let Content::Unavailable { code, message } = &panel.content
+            if let Content::Unavailable { code, message, params } = &panel.content
                 && !placeholder_only(code)
             {
                 return PanelOutcome {
@@ -41,7 +41,10 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
                     result: PanelResult::Failed,
                     pdf: false,
                     csv: Vec::new(),
-                    reason: Some(reason(code, message.clone())),
+                    reason: Some(RunError {
+                        params: (!params.is_empty()).then(|| params.clone()),
+                        ..reason(code, message.clone())
+                    }),
                 };
             }
             let drawn_as = if formats.pdf { pdf::placeholder(panel) } else { None };
@@ -59,7 +62,7 @@ pub fn panels(g: &Gathered, formats: Formats) -> Vec<PanelOutcome> {
                     (Content::Results(_), None) if !formats.pdf => {
                         Some(reason("reports.no_data", "no data in the time range"))
                     }
-                    (Content::Unavailable { code, message }, None) if !formats.pdf => {
+                    (Content::Unavailable { code, message, .. }, None) if !formats.pdf => {
                         Some(reason(code, message.clone()))
                     }
                     _ => None,
@@ -153,6 +156,7 @@ mod tests {
             range: TimeRange { from: 0, to: 1 },
             zone: chrono_tz::UTC,
             variables: Default::default(),
+            constants: Default::default(),
             panels,
         }
     }
@@ -170,6 +174,7 @@ mod tests {
                 Content::Unavailable {
                     code: "reports.panel_removed".into(),
                     message: "this panel is no longer on the dashboard".into(),
+                    params: Default::default(),
                 },
             ),
             panel(
@@ -179,6 +184,7 @@ mod tests {
                 Content::Unavailable {
                     code: "steps.timeout".into(),
                     message: "step 1: the steps took too long".into(),
+                    params: Default::default(),
                 },
             ),
         ])

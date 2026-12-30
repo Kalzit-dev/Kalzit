@@ -2,7 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { MultiSelect } from "./MultiSelect";
 import { Popover } from "./Popover";
+import { Select } from "./Select";
 
 function Why({ onClose }: { onClose?: (returnFocus: boolean) => void }) {
   const [open, setOpen] = useState(false);
@@ -27,6 +29,34 @@ function Why({ onClose }: { onClose?: (returnFocus: boolean) => void }) {
         <button type="button">Mehr</button>
       </Popover>
       <button type="button">Danach</button>
+    </>
+  );
+}
+
+function WithLists({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [hosts, setHosts] = useState<string[]>([]);
+  const [region, setRegion] = useState("r1");
+  return (
+    <>
+      <button ref={ref} type="button">
+        Anker
+      </button>
+      <Popover open onClose={onClose} anchorRef={ref} title="Filter">
+        <MultiSelect
+          label="Hosts"
+          value={hosts}
+          onChange={setHosts}
+          options={[
+            { value: "h1", label: "h1" },
+            { value: "h2", label: "h2" },
+          ]}
+        />
+        <Select aria-label="Region" searchable value={region} onChange={setRegion}>
+          <option value="r1">r1</option>
+          <option value="r2">r2</option>
+        </Select>
+      </Popover>
     </>
   );
 }
@@ -123,6 +153,35 @@ describe("Popover", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("closes on a second press of its button instead of opening again", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Why onClose={onClose} />);
+    const button = screen.getByRole("button", { name: "Warum?" });
+    await user.click(button);
+    // The press moves focus out of the popover to the button before the click arrives.
+    await user.click(button);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes when Tab goes back to its button and on from there", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Davor</button>
+        <Why />
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Warum?" });
+    await user.click(button);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(button);
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Davor" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("lines up with its button's start or end, is wide on request, and may hide its heading", () => {
     let anchorAt = new DOMRect(100, 40, 80, 24);
     const rect = vi
@@ -148,5 +207,20 @@ describe("Popover", () => {
     expect(screen.getByRole("dialog").style.left).toBe("280px");
     rect.mockRestore();
     width.mockRestore();
+  });
+
+  it("stays open while a list of a control inside it is used", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<WithLists onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Hosts: No value" }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "h1" }));
+    await user.keyboard("{Escape}");
+    // A list with a search takes the focus out of the popover on opening.
+    await user.click(screen.getByRole("combobox", { name: "Region" }));
+    await user.click(screen.getByRole("option", { name: "r2" }));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Hosts: h1" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Region" }).textContent).toContain("r2");
   });
 });

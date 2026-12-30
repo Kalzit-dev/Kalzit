@@ -66,8 +66,10 @@ describe("Explore history", () => {
     expect(sent.explore).toBe(true);
     const panel = await openPanel(user);
     const load = await within(panel).findByRole("button", {
-      name: "Load into the editor: SELECT * FROM customers",
+      name: /^Load into the editor: .*SELECT \* FROM customers/,
     });
+    // Its name holds the words it shows, so voice control finds it by them.
+    expect(load.getAttribute("aria-label")).toBeNull();
     expect(within(load).getByText("Sales DB")).toBeTruthy();
     expect(within(load).getByText("SELECT * FROM customers")).toBeTruthy();
   });
@@ -85,14 +87,14 @@ describe("Explore history", () => {
     const panel = await openPanel(user);
     await user.click(
       await within(panel).findByRole("button", {
-        name: "Load into the editor: SELECT 1 FROM orders",
+        name: /^Load into the editor: .*SELECT 1 FROM orders/,
       }),
     );
     const editor = await screen.findByRole("textbox", { name: "Query" });
     await waitFor(() => expect((editor as HTMLTextAreaElement).value).toBe("SELECT 1 FROM orders"));
     expect(server.areas.datasources.queries).toHaveLength(0);
     // An entry of another source switches the source.
-    await user.click(within(panel).getByRole("button", { name: "Load into the editor: up" }));
+    await user.click(within(panel).getByRole("button", { name: /^Load into the editor: .*up/ }));
     expect(screen.getByRole("combobox", { name: "Data source" })).toHaveProperty("value", PROM_ID);
     expect(server.areas.datasources.queries).toHaveLength(0);
   });
@@ -204,7 +206,9 @@ describe("Explore history", () => {
     );
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        within(panel).getByRole("button", { name: "Load into the editor: SELECT 2 FROM orders" }),
+        within(panel).getByRole("button", {
+          name: /^Load into the editor: .*SELECT 2 FROM orders/,
+        }),
       ),
     );
     // The last entry gone: focus goes to the search.
@@ -227,7 +231,7 @@ describe("Explore history", () => {
     const { user } = open([entry(1)]);
     const panel = await openPanel(user);
     const load = await within(panel).findByRole("button", {
-      name: "Load into the editor: SELECT 1 FROM orders",
+      name: /^Load into the editor: .*SELECT 1 FROM orders/,
     });
     load.focus();
     expect(document.activeElement).toBe(load);

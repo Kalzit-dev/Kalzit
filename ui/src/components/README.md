@@ -55,10 +55,19 @@ page says when to use which.
 | A labelled field with help and error                              | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
 | A field of several controls (label rows, a list of choices)       | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap            | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
+| Fields under each other                                           | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
+| A second control in one field                                     | `FieldPart` in the `Field` (its own id and name)                                               | an `aria-label` and an id by hand                    |
+| One of a few choices in words, in a form                          | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                 |
 | A choice from a list                                              | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
-| On or off in a form, or several of a list                         | `Checkbox`                                                                                     | a raw checkbox                                       |
+| On or off in a form, or several of a list                         | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
 | One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
+| Several values out of a list                                      | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
+| A choice from a list the server hands out in pages                | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
+| One color out of a few                                            | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
+| Any color                                                         | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
+| A file, from a button in a row or form                            | `FileButton`                                                                                   | a hidden file input and a button                     |
+| A file, dropped or chosen                                         | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
 | A value that can be chosen among several (a filter, a suggestion) | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
 | A value that can be taken away (a label, a filter)                | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
@@ -68,10 +77,10 @@ page says when to use which.
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | A short word or count                             | `Badge` (`neutral`, `quiet`, `outlined`; `danger` and `warning` only for a problem state, always with its word) | a local `*-badge` class         |
 | A value that belongs to something (`region = eu`) | `Tag` (`mono` for code and labels)                                                                              | a local chip                    |
-| A message in the page                             | `Notice` (`info`, `warning`, `danger`)                                                                          | a colored box                   |
+| A message in the page                             | `Notice` (`info`, `success`, `warning`, `danger`)                                                               | a colored box                   |
 | An error that belongs to no field                 | `FormAlert`                                                                                                     | a red paragraph                 |
 | A quiet hint under a control                      | `Hint`                                                                                                          | muted text in a local class     |
-| A number of a summary                             | `FigureTile` in `FigureTiles`                                                                                   | a local tile                    |
+| A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter)                                                  | a local tile                    |
 | Progress                                          | `Progress`                                                                                                      | a local bar                     |
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |
@@ -84,11 +93,11 @@ page says when to use which.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
 | A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
-| A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`                                              | `<ul>` with local rows                              |
+| A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
 | Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away      | `Disclosure`                                                                                                  | `<details>` or a hand-made `aria-expanded`          |
+| More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
 | Two resizable parts           | `Splitter`                                                                                                    | a local drag handle                                 |
 | Text that may be long         | `CutText`                                                                                                     | `text-overflow` in a local class                    |
 
@@ -122,6 +131,19 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over
   disabled tabs.
 - **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose. A part with a `name` shows it as the kit tooltip on hover and keyboard focus.
+- **MultiSelect**: a button with a menu of check boxes; the arrow keys move, Space or Enter toggles
+  and the menu stays open, Escape or Tab closes it. A long list has a search with the focus on
+  opening, and what it finds is announced. On a phone a long list is a sheet from below.
+- **PagedSelect**: a `Select`; the focus goes to it when "Show more" or "Try again" goes away, and
+  the number of loaded entries is announced. Give `valueLabel` for a value that may stand on a
+  later page.
+- **RadioGroup**: one tab stop; the arrow keys move and choose, also past other controls between
+  the radios.
+- **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
+  never: when it comes or goes the fields are built anew and lose what was typed.
+- **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
+  browser's picker, then the hex field; its line is announced politely.
+- **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,

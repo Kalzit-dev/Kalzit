@@ -2,6 +2,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
@@ -10,10 +12,11 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
-import { ConfirmDialog } from "../dashboards/ui/Dialog";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { errorMessage } from "../dashboards/ui/errors";
 import { ANALYSES_KEY, type Analysis, fetchAnalyses, purgeAnalysis, restoreAnalysis } from "./api";
+import "../dashboards/ui/shared.css";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -23,9 +26,12 @@ export function AnalysesTrashPage() {
   useDocumentTitle("analyses.trash.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   let body = null;
   if (org !== undefined && permissions.has("analyses:read")) {
     body = <TrashList orgId={org.id} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (permissions.loaded) {
     body = (
       <EmptyState icon="lock" title={t("analyses.forbidden.title")}>
@@ -139,20 +145,19 @@ function TrashList({ orgId }: { orgId: string }) {
               </td>
               <td {...STACK_ROLES.cell} className="data-table__actions">
                 {item.access.write ? (
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     onClick={() => restore.mutate(item)}
                     disabled={restore.isPending}
                     aria-label={t("analyses.trash.restoreNamed", { title: item.title })}
                   >
                     {t("analyses.trash.restore")}
-                  </button>
+                  </Button>
                 ) : null}{" "}
                 {item.access.delete ? (
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     onClick={() => {
                       purge.reset();
                       setPurging(item);
@@ -160,7 +165,7 @@ function TrashList({ orgId }: { orgId: string }) {
                     aria-label={t("analyses.trash.purgeNamed", { title: item.title })}
                   >
                     {t("analyses.trash.purge")}
-                  </button>
+                  </Button>
                 ) : null}
               </td>
             </tr>
@@ -168,14 +173,9 @@ function TrashList({ orgId }: { orgId: string }) {
         </tbody>
       </table>
       {list.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
+        <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("analyses.list.loadMore")}
-        </button>
+        </Button>
       ) : null}
       {purging === null ? null : (
         <ConfirmDialog

@@ -56,10 +56,16 @@
     font-size: var(--font-size-sm);
   }
 
-  /* A long list on a phone: a sheet from the bottom edge, the window's width (Select.tsx). */
+  /*
+   * A long list on a phone: a sheet from the bottom edge, the window's width (Select.tsx, and
+   * MultiSelect.tsx with its menu).
+   */
   @media (width < 48rem) {
-    .select-popup[data-sheet] {
+    .select-popup[data-sheet],
+    .multi-select__menu.menu[data-sheet] {
       inset: auto 0 0;
+      width: auto;
+      margin: 0;
       min-width: 0;
       max-width: none;
       max-height: calc(100dvh - var(--space-16));
@@ -73,7 +79,7 @@
     }
 
     /* While a sheet is open the page behind it does not scroll. */
-    :root:has(.select-popup[data-sheet]) {
+    :root:has([data-select-popup][data-sheet]) {
       overflow: hidden;
     }
   }
@@ -87,6 +93,12 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .select--mono,
+  .select-popup--mono .select-popup__list {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
   }
 
   .select-popup__list:focus-visible {
@@ -146,8 +158,20 @@
     align-self: center;
   }
 
+  /* A count or a short word at the end of the row; the label keeps at least half of it. */
+  .select-option__detail {
+    flex: none;
+    align-self: center;
+    max-width: 50%;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
   @media (forced-colors: active) {
-    .select-option--active {
+    .select-option--active,
+    .select-option--active .select-option__detail {
       background: Highlight;
       color: HighlightText;
     }

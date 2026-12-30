@@ -3,12 +3,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/Switch";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { showToast } from "../../lib/toasts";
-import { Dialog } from "../admin/components/Dialog";
+import { Held } from "../../shell/Held";
 import { LoadState } from "../admin/components/Section";
 import { errorMessage } from "../dashboards/ui/errors";
 import { errorReason } from "../datasources/reasons";
@@ -18,6 +21,7 @@ import { keyBase64, keyIdOf, parsePublicKey } from "./fingerprint";
 import { useHostSwitch } from "./hooks";
 import { ROW_HEADER, TableScroll } from "./parts";
 import { groupedKeyId } from "./status";
+import "../admin/admin.css";
 import "./plugins.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 
@@ -195,63 +199,27 @@ export function TrustTab({
         )}
       </section>
 
-      <section className="plugins-card" aria-labelledby={`${titleId}-unsigned`}>
-        <div className="plugins-card__body">
-          <div className="plugin-switch">
-            <div className="plugin-switch__text">
-              <h3 className="plugin-switch__title" id={`${titleId}-unsigned`}>
-                {t("plugins.trust.unsigned.title")}
-              </h3>
-              <p className="plugins-hint">{t("plugins.trust.unsigned.lead")}</p>
-            </div>
-            <Switch
-              aria-labelledby={`${titleId}-unsigned`}
-              checked={list.allowUnsigned}
-              aria-disabled={hostSwitch.isPending}
-              onChange={(event) => {
-                if (hostSwitch.isPending) return;
-                if (event.currentTarget.checked) {
-                  setAsking("unsigned");
-                } else {
-                  hostSwitch.mutate({ allowUnsigned: false });
-                }
-              }}
-            />
-          </div>
-          <p className="plugins-note plugins-note--danger">
-            <Icon name="alert" />
-            <span>
-              <strong>{t("plugins.trust.unsigned.risk")}</strong>{" "}
-              {t("plugins.trust.unsigned.riskText")}
-            </span>
-          </p>
-        </div>
-      </section>
-
-      {linux ? (
-        <section className="plugins-card" aria-labelledby={`${titleId}-landlock`}>
+      {/* The keys above grow with their answer and would push the switches down. */}
+      <Held until={!awaitsFirstAnswer(keys)}>
+        <section className="plugins-card" aria-labelledby={`${titleId}-unsigned`}>
           <div className="plugins-card__body">
             <div className="plugin-switch">
               <div className="plugin-switch__text">
-                <h3 className="plugin-switch__title" id={`${titleId}-landlock`}>
-                  {t("plugins.trust.landlock.title")}
+                <h3 className="plugin-switch__title" id={`${titleId}-unsigned`}>
+                  {t("plugins.trust.unsigned.title")}
                 </h3>
-                <p className="plugins-hint">
-                  {list.landlockAvailable
-                    ? t("plugins.trust.landlock.available")
-                    : t("plugins.trust.landlock.missing")}
-                </p>
+                <p className="plugins-hint">{t("plugins.trust.unsigned.lead")}</p>
               </div>
               <Switch
-                aria-labelledby={`${titleId}-landlock`}
-                checked={list.allowWithoutLandlock}
+                aria-labelledby={`${titleId}-unsigned`}
+                checked={list.allowUnsigned}
                 aria-disabled={hostSwitch.isPending}
                 onChange={(event) => {
                   if (hostSwitch.isPending) return;
                   if (event.currentTarget.checked) {
-                    setAsking("landlock");
+                    setAsking("unsigned");
                   } else {
-                    hostSwitch.mutate({ allowWithoutLandlock: false });
+                    hostSwitch.mutate({ allowUnsigned: false });
                   }
                 }}
               />
@@ -260,12 +228,51 @@ export function TrustTab({
               <Icon name="alert" />
               <span>
                 <strong>{t("plugins.trust.unsigned.risk")}</strong>{" "}
-                {t("plugins.trust.landlock.riskText")}
+                {t("plugins.trust.unsigned.riskText")}
               </span>
             </p>
           </div>
         </section>
-      ) : null}
+
+        {linux ? (
+          <section className="plugins-card" aria-labelledby={`${titleId}-landlock`}>
+            <div className="plugins-card__body">
+              <div className="plugin-switch">
+                <div className="plugin-switch__text">
+                  <h3 className="plugin-switch__title" id={`${titleId}-landlock`}>
+                    {t("plugins.trust.landlock.title")}
+                  </h3>
+                  <p className="plugins-hint">
+                    {list.landlockAvailable
+                      ? t("plugins.trust.landlock.available")
+                      : t("plugins.trust.landlock.missing")}
+                  </p>
+                </div>
+                <Switch
+                  aria-labelledby={`${titleId}-landlock`}
+                  checked={list.allowWithoutLandlock}
+                  aria-disabled={hostSwitch.isPending}
+                  onChange={(event) => {
+                    if (hostSwitch.isPending) return;
+                    if (event.currentTarget.checked) {
+                      setAsking("landlock");
+                    } else {
+                      hostSwitch.mutate({ allowWithoutLandlock: false });
+                    }
+                  }}
+                />
+              </div>
+              <p className="plugins-note plugins-note--danger">
+                <Icon name="alert" />
+                <span>
+                  <strong>{t("plugins.trust.unsigned.risk")}</strong>{" "}
+                  {t("plugins.trust.landlock.riskText")}
+                </span>
+              </p>
+            </div>
+          </section>
+        ) : null}
+      </Held>
 
       {adding ? (
         <AddKeyDialog
@@ -366,16 +373,19 @@ function RiskDialog({
             <li>{t("plugins.risk.audit")}</li>
           </ul>
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={inputId}>
-            {t("plugins.risk.type")}{" "}
-            <strong className="plugins-mono" translate="no">
-              {name}
-            </strong>
-          </label>
-          <input
-            id={inputId}
-            className="input input--mono"
+        <Field
+          id={inputId}
+          label={
+            <>
+              {t("plugins.risk.type")}{" "}
+              <strong className="plugins-mono" translate="no">
+                {name}
+              </strong>
+            </>
+          }
+        >
+          <Input
+            mono
             autoComplete="off"
             spellCheck={false}
             value={typed}
@@ -385,12 +395,8 @@ function RiskDialog({
               setWrong(false);
             }}
           />
-          {wrong && !matches ? (
-            <p className="field__error" role="alert">
-              {t("plugins.risk.mismatch")}
-            </p>
-          ) : null}
-        </div>
+          {wrong && !matches ? <FieldError>{t("plugins.risk.mismatch")}</FieldError> : null}
+        </Field>
       </div>
     </Dialog>
   );
@@ -454,7 +460,7 @@ function AddKeyDialog({
       open
       title={t("plugins.trust.addTitle")}
       onClose={onClose}
-      wide
+      size="medium"
       footer={
         <>
           <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
@@ -478,30 +484,17 @@ function AddKeyDialog({
     >
       <div className="plugin-dialog">
         <p className="plugins-hint">{t("plugins.trust.addLead")}</p>
-        <div className="field">
-          <label className="field__label" htmlFor={nameId}>
-            {t("plugins.trust.name")}
-          </label>
-          <input
-            id={nameId}
-            className="input"
+        <Field id={nameId} label={t("plugins.trust.name")}>
+          <Input
             value={name}
             aria-invalid={nameError !== undefined}
             onChange={(event) => setName(event.currentTarget.value)}
           />
-          {nameError === undefined ? null : (
-            <p className="field__error" role="alert">
-              {nameError}
-            </p>
-          )}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={keyId}>
-            {t("plugins.trust.publicKey")}
-          </label>
-          <textarea
-            id={keyId}
-            className="input input--mono"
+          {nameError === undefined ? null : <FieldError>{nameError}</FieldError>}
+        </Field>
+        <Field id={keyId} label={t("plugins.trust.publicKey")}>
+          <Textarea
+            mono
             rows={3}
             spellCheck={false}
             value={text}
@@ -512,15 +505,9 @@ function AddKeyDialog({
               setCompared(false);
             }}
           />
-          <span className="field__hint" id={`${keyId}-hint`}>
-            {t("plugins.trust.publicKeyHint")}
-          </span>
-          {keyError === undefined ? null : (
-            <p className="field__error" role="alert">
-              {keyError}
-            </p>
-          )}
-        </div>
+          <FieldHint id={`${keyId}-hint`}>{t("plugins.trust.publicKeyHint")}</FieldHint>
+          {keyError === undefined ? null : <FieldError>{keyError}</FieldError>}
+        </Field>
         {fingerprint === null ? null : (
           <div className="plugin-fingerprint">
             <span className="plugin-dialog__heading">{t("plugins.trust.fingerprint")}</span>
@@ -549,9 +536,7 @@ function AddKeyDialog({
           onChange={(event) => setCompared(event.currentTarget.checked)}
         />
         {tried && !compared && fingerprint !== null ? (
-          <p className="field__error" role="alert">
-            {t("plugins.trust.compareFirst")}
-          </p>
+          <FieldError>{t("plugins.trust.compareFirst")}</FieldError>
         ) : null}
         {otherError === undefined ? null : (
           <p className="plugins-note plugins-note--danger" role="alert">

@@ -8,6 +8,8 @@ import {
   useRef,
 } from "react";
 import { useEscapeLayer } from "../lib/layers";
+import { returnWhenClosed } from "./focusReturn";
+import { isInsideSelectPopup } from "./selectPopup";
 import "./popover.css";
 
 // Space kept between the popover and the window's edge, and half of it to its button.
@@ -80,6 +82,18 @@ export function Popover({
     }
   }, [open]);
 
+  // Closed by something inside it (a choice, a button that opens a dialog), the focus goes back
+  // to its button too, instead of leaving with the popover. A focus that moved on stays there, and
+  // the page does not scroll: a press outside closes it too, with the button maybe out of view.
+  useLayoutEffect(() => {
+    const box = ref.current;
+    const anchor = anchorRef.current;
+    if (!open || box === null || anchor === null) {
+      return;
+    }
+    return returnWhenClosed(box, anchor);
+  }, [open, anchorRef]);
+
   // Written to the element, as styles stay out of JSX.
   const place = useEffectEvent(() => {
     const anchor = anchorRef.current;
@@ -116,12 +130,15 @@ export function Popover({
     };
   });
 
-  const onOutsidePointer = useEffectEvent((event: PointerEvent) => {
-    const target = event.target;
+  // Focus moving on closes it, as a menu does: out of the popover, and out of its button too when
+  // Tab went back there first. On the button itself it stays: a press closes it there, and closed
+  // already, the same press would open it again.
+  const onOutside = useEffectEvent((target: EventTarget | null) => {
     if (
       target instanceof Node &&
       ref.current?.contains(target) !== true &&
-      anchorRef.current?.contains(target) !== true
+      anchorRef.current?.contains(target) !== true &&
+      !isInsideSelectPopup(target)
     ) {
       onClose(false);
     }
@@ -131,9 +148,13 @@ export function Popover({
     if (!open) {
       return;
     }
-    const listener = (event: PointerEvent) => onOutsidePointer(event);
+    const listener = (event: Event) => onOutside(event.target);
     document.addEventListener("pointerdown", listener);
-    return () => document.removeEventListener("pointerdown", listener);
+    document.addEventListener("focusin", listener);
+    return () => {
+      document.removeEventListener("pointerdown", listener);
+      document.removeEventListener("focusin", listener);
+    };
   }, [open]);
 
   if (!open) {
@@ -148,13 +169,6 @@ export function Popover({
       className={size === "wide" ? "popover popover--wide" : "popover"}
       // Focusable, so a click on its text keeps focus inside instead of closing it.
       tabIndex={-1}
-      onBlur={(event) => {
-        // Leaving the popover with Tab closes it, as a menu does.
-        const next = event.relatedTarget;
-        if (next instanceof Node && !event.currentTarget.contains(next)) {
-          onClose(false);
-        }
-      }}
     >
       <Heading
         className={hideTitle ? "popover__title visually-hidden" : "popover__title"}
