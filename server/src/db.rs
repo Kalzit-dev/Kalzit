@@ -286,6 +286,13 @@ impl InstanceLock {
 
     /// The exclusive lock on `path`; `Err(None)` when another process holds it.
     fn take(path: &Path) -> Result<Self, Option<anyhow::Error>> {
+        // Before this process writes next to the database: whose files they are (`kalzit db copy`).
+        #[cfg(windows)]
+        if let Some(folder) = path.parent().filter(|f| f.is_dir())
+            && let Err(e) = crate::data_dir::acl::create_as_folder_owner(folder)
+        {
+            tracing::warn!("files written in {} may belong to another account than the folder: {e}", folder.display());
+        }
         let lock = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
