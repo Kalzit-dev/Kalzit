@@ -16,6 +16,7 @@ import {
   requestUrl,
   storedParams,
 } from "./httpQuery";
+import { FormEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import { StoredProblems } from "./StoredProblems";
 import "./editors.css";
@@ -183,6 +184,8 @@ export function HttpJsonQueryEditor({
   const url = requestUrl(base, value);
 
   return (
+    <FormEditorShell>
+      {() => (
     <fieldset className="query-editor source-query">
       <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
       <StoredProblems problems={problems} onRemove={() => update(value)} />
@@ -353,5 +356,7 @@ export function HttpJsonQueryEditor({
       )}
       <FieldHint>{t("datasources.editor.http.readOnly")}</FieldHint>
     </fieldset>
+      )}
+    </FormEditorShell>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from "../../../components/Button";
 import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
 import { type LabelsSchema, schemaQuery } from "../api";
@@ -24,6 +25,7 @@ import {
   validTraceId,
 } from "../traceQuery";
 import { CodeEditor } from "./CodeEditor";
+import { TextEditorShell, useInFrame } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -52,6 +54,7 @@ export function TraceQueryEditor({
   onPendingText,
 }: QueryEditorProps) {
   const { t } = useI18n();
+  const framed = useInFrame();
   const id = useId();
   const tempo = datasource.kind === "tempo";
   const mode = traceMode(query);
@@ -105,8 +108,18 @@ export function TraceQueryEditor({
   const maxBad = !durationOk(search.maxDuration);
 
   return (
-    <div className="query-editor trace-query">
-      {/* biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not a field set */}
+    <TextEditorShell
+      className="trace-query"
+      head={framed ? (
+        <SegmentedControl
+          size="small"
+          label={t("traces.query.mode")}
+          value={mode}
+          options={modes.map((name) => ({ value: name, label: t(`traces.query.${name}`) }))}
+          onChange={setMode}
+        />
+      ) : (
+        // biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not a field set
       <div className="trace-query__seg" role="group" aria-label={t("traces.query.mode")}>
         {modes.map((name) => (
           <button
@@ -120,6 +133,8 @@ export function TraceQueryEditor({
           </button>
         ))}
       </div>
+      )}
+      options={mode === "traceql" ? undefined : <>
       {mode === "search" ? (
         <>
           <div className="trace-query__grid">
@@ -298,16 +313,6 @@ export function TraceQueryEditor({
           )}
         </>
       ) : null}
-      {mode === "traceql" ? (
-        <CodeEditor
-          value={traceql}
-          language="promql"
-          label={t("traces.query.traceql")}
-          rows={3}
-          onChange={(text) => onChange({ traceql: text })}
-          {...(onRun === undefined ? {} : { onRun })}
-        />
-      ) : null}
       {mode === "traceId" ? (
         <Field id={`${id}-trace`} label={t("traces.col.id")} className="trace-query__id">
           <Input
@@ -334,6 +339,18 @@ export function TraceQueryEditor({
           )}
         </Field>
       ) : null}
-    </div>
+      </>}
+    >
+      {mode === "traceql" ? (
+        <CodeEditor
+          value={traceql}
+          language="promql"
+          label={t("traces.query.traceql")}
+          rows={3}
+          onChange={(text) => onChange({ traceql: text })}
+          {...(onRun === undefined ? {} : { onRun })}
+        />
+      ) : undefined}
+    </TextEditorShell>
   );
 }

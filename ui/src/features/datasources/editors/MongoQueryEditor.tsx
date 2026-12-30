@@ -29,6 +29,7 @@ import "../../../documents/documents.css";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
+import { FormEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /** Documents a stage preview asks for: enough to see the shape, cheap to run. */
@@ -149,6 +150,19 @@ export function MongoQueryEditor({
   return (
     <PreviewContext value={previewRun ?? fallback}>
       <PendingTextContext value={reportPending}>
+    <FormEditorShell
+      hintId={hintId}
+      hint={
+        <>
+            <span className="keyboard-only">
+              {t("datasources.editor.shortcuts", editorHintKeys())}
+            </span>{" "}
+            {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
+            {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+    >
+      {(plain) => (
         <fieldset className="pipeline">
           <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
           <div className="pipeline__head">
@@ -202,13 +216,7 @@ export function MongoQueryEditor({
               </Button>
             </div>
           )}
-          <FieldHint id={hintId}>
-            <span className="keyboard-only">
-              {t("datasources.editor.shortcuts", editorHintKeys())}
-            </span>{" "}
-            {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
-            {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-          </FieldHint>
+          {plain.hint}
           {mode === "aggregate" ? (
             <PipelineEditor
               orgId={orgId}
@@ -230,6 +238,8 @@ export function MongoQueryEditor({
             />
           )}
         </fieldset>
+      )}
+    </FormEditorShell>
       </PendingTextContext>
     </PreviewContext>
   );

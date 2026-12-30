@@ -22,6 +22,7 @@ import {
 } from "../queryKinds";
 import { CodeEditor } from "./CodeEditor";
 import { type Completion, type CompletionResult, matching } from "./completion";
+import { FormEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
@@ -195,6 +196,18 @@ export function JiraQueryEditor({
   };
 
   return (
+    <FormEditorShell
+      look="hint"
+      hintId={`${id}-hint`}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("jira.editor.hint")}
+        {schemaResult.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+    >
+      {(plain) => (
     <fieldset className="query-editor source-query">
       <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
       <div className="source-query__head">
@@ -268,11 +281,7 @@ export function JiraQueryEditor({
         complete={(text, cursor, explicit) => jqlCompletions(text, cursor, schema, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <Hint id={`${id}-hint`}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("jira.editor.hint")}
-        {schemaResult.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </Hint>
+      {plain.hint}
       {value.result === "links" ? (
         <fieldset className="source-query__choice">
           <legend className="source-query__legend">{t("jira.editor.edges")}</legend>
@@ -367,5 +376,7 @@ export function JiraQueryEditor({
         />
       ) : null}
     </fieldset>
+      )}
+    </FormEditorShell>
   );
 }

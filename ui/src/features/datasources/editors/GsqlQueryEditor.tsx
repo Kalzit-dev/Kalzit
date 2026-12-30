@@ -14,6 +14,7 @@ import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
+import { TextEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /**
@@ -101,7 +102,8 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
     onChange(parsed.params === undefined ? next : { ...next, params: parsed.params });
 
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      before={
       <fieldset className="query-editor__options">
         <legend className="field__label">{t("datasources.editor.gsql.mode")}</legend>
         <label className="radio">
@@ -123,6 +125,23 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
           {t("datasources.editor.gsql.installed")}
         </label>
       </fieldset>
+      }
+      hintId={hintId}
+      hint={installed ? undefined : (
+        <>
+            <span className="keyboard-only">
+              {t("datasources.editor.shortcuts", editorHintKeys())}
+            </span>{" "}
+            {t("datasources.editor.gsql.hint", { graph })}
+            {known ? "" : ` ${t("datasources.editor.gsql.graphUnknown", { gap: GRAPH_GAP })}`}
+        </>
+      )}
+      foot={!installed && value.gsql.trim() === "" ? (
+            <Button size="small" onClick={() => withParams({ gsql: gsqlTemplate(graph) })}>
+              {t("datasources.editor.gsql.template")}
+            </Button>
+      ) : undefined}
+      options={<>
       {installed ? (
         <Field id={pickId} label={t("datasources.editor.gsql.query")}>
           {queries.length === 0 ? (
@@ -159,33 +178,7 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
             </div>
           )}
         </Field>
-      ) : (
-        <>
-          <CodeEditor
-            language="gsql"
-            label={label ?? t("datasources.editor.label")}
-            describedBy={hintId}
-            value={value.gsql}
-            onChange={(gsql) => withParams({ gsql })}
-            complete={(text, cursor, explicit) =>
-              gsqlCompletions(text, cursor, rich.data, explicit)
-            }
-            {...(onRun === undefined ? {} : { onRun })}
-          />
-          <FieldHint id={hintId}>
-            <span className="keyboard-only">
-              {t("datasources.editor.shortcuts", editorHintKeys())}
-            </span>{" "}
-            {t("datasources.editor.gsql.hint", { graph })}
-            {known ? "" : ` ${t("datasources.editor.gsql.graphUnknown", { gap: GRAPH_GAP })}`}
-          </FieldHint>
-          {value.gsql.trim() === "" ? (
-            <Button size="small" onClick={() => withParams({ gsql: gsqlTemplate(graph) })}>
-              {t("datasources.editor.gsql.template")}
-            </Button>
-          ) : null}
-        </>
-      )}
+      ) : null}
       <Field id={paramsId} label={t("datasources.editor.gsql.params")}>
         <FieldHint id={`${paramsId}-hint`}>{t("datasources.editor.gsql.paramsHint")}</FieldHint>
         <Textarea
@@ -212,6 +205,21 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
           </FieldError>
         ) : null}
       </Field>
-    </div>
+      </>}
+    >
+      {installed ? undefined : (
+          <CodeEditor
+            language="gsql"
+            label={label ?? t("datasources.editor.label")}
+            describedBy={hintId}
+            value={value.gsql}
+            onChange={(gsql) => withParams({ gsql })}
+            complete={(text, cursor, explicit) =>
+              gsqlCompletions(text, cursor, rich.data, explicit)
+            }
+            {...(onRun === undefined ? {} : { onRun })}
+          />
+      )}
+    </TextEditorShell>
   );
 }

@@ -7,8 +7,8 @@ import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { datasourceQuery, schemaQuery } from "../api";
 import { type Reason, reasonText } from "../reasons";
 import { CodeEditor } from "./CodeEditor";
+import { FormEditorShell } from "./EditorShell";
 import { JsonField, PendingTextContext } from "./JsonField";
-import { MacroHelp } from "./MacroHelp";
 import type { QueryEditorProps } from "./QueryEditor";
 import { StoredProblems } from "./StoredProblems";
 import { dslCompletions, luceneCompletions, SEARCH_MACROS, searchFields } from "./searchCompletion";
@@ -203,6 +203,31 @@ export function SearchQueryEditor({
   const indexHelp = `${id}-index-help`;
 
   return (
+    <FormEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t(
+          mode === "lucene"
+            ? "datasources.editor.search.luceneHint"
+            : "datasources.editor.search.dslHint",
+        )}{" "}
+        {fields.length > 0
+          ? t("datasources.editor.search.fieldsHint", {
+              pattern: pattern === undefined || pattern === "" ? "*" : pattern,
+            })
+          : ""}
+        </>
+      }
+      macros={{ macros: SEARCH_MACROS.filter((m) => mode === "dsl" || m.dslOnly !== true).map((m) => ({
+          name: m.name,
+          help: m.help,
+        })), lead: mode === "lucene"
+            ? "datasources.editor.search.luceneMacrosLead"
+            : "datasources.editor.search.dslMacrosLead" }}
+    >
+      {(plain) => (
     <fieldset className="query-editor source-query">
       <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
       <StoredProblems problems={problems} onRemove={() => onChange(value)} />
@@ -321,19 +346,7 @@ export function SearchQueryEditor({
           </Button>
         </div>
       )}
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t(
-          mode === "lucene"
-            ? "datasources.editor.search.luceneHint"
-            : "datasources.editor.search.dslHint",
-        )}{" "}
-        {fields.length > 0
-          ? t("datasources.editor.search.fieldsHint", {
-              pattern: pattern === undefined || pattern === "" ? "*" : pattern,
-            })
-          : ""}
-      </FieldHint>
+      {plain.hint}
       <div className="query-editor__options">
         <Field
           id={`${id}-size`}
@@ -391,18 +404,10 @@ export function SearchQueryEditor({
             : "datasources.editor.search.resultDocuments",
         )}
       </p>
-      <MacroHelp
-        macros={SEARCH_MACROS.filter((m) => mode === "dsl" || m.dslOnly !== true).map((m) => ({
-          name: m.name,
-          help: m.help,
-        }))}
-        lead={
-          mode === "lucene"
-            ? "datasources.editor.search.luceneMacrosLead"
-            : "datasources.editor.search.dslMacrosLead"
-        }
-      />
+      {plain.macros}
     </fieldset>
+      )}
+    </FormEditorShell>
   );
 }
 

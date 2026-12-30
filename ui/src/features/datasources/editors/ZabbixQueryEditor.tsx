@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { Checkbox } from "../../../components/Checkbox";
 import { Field } from "../../../components/Field";
-import { Hint } from "../../../components/Hint";
 import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
@@ -12,6 +11,7 @@ import {
   ZABBIX_VALUES,
   type ZabbixQuery,
 } from "../queryKinds";
+import { FormEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -64,6 +64,11 @@ export function ZabbixQueryEditor({ query, onChange, label }: QueryEditorProps) 
     onChange(cleanZabbixQuery(next, nextBy));
 
   return (
+    <FormEditorShell
+      look="hint"
+      hint={t("datasources.editor.zabbix.hint")}
+    >
+      {(plain) => (
     <fieldset className="query-editor source-query">
       <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
       <Field id={`${id}-by`} label={t("datasources.editor.zabbix.findBy")}>
@@ -170,7 +175,9 @@ export function ZabbixQueryEditor({ query, onChange, label }: QueryEditorProps) 
         label={t("datasources.editor.zabbix.latest")}
         description={t("datasources.editor.zabbix.latestHint")}
       />
-      <Hint>{t("datasources.editor.zabbix.hint")}</Hint>
+      {plain.hint}
     </fieldset>
+      )}
+    </FormEditorShell>
   );
 }

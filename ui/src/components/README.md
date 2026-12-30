@@ -97,6 +97,7 @@ page says when to use which.
 | A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
 | A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
 | A row of controls that has to stay one line | `Toolbar` with `ToolbarGroup`s of `ToolbarItem`s (`fold` and `menuEntry` into "More", `shortFrom` for a shorter word), `ToolbarDivider` | container queries and hidden copies per screen |
+| An editor with its switch, actions, options and help | `EditorFrame` (`head`, `headEnd`, `assist`, `fields`, `error`, `foot`, `status`, `help`) | a frame, a hint and a help line per editor |
 | A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |

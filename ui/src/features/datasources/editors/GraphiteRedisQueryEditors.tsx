@@ -1,15 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
-import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { type KeysSchema, type PromSchema, schemaQuery } from "../api";
 import { parseGraphiteQuery, parseRedisQuery } from "../queryKinds";
 import { CodeEditor } from "./CodeEditor";
 import { type Completion, type CompletionResult, matching } from "./completion";
-import { MacroHelp } from "./MacroHelp";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
+import { TextEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /** Graphite's functions most targets use; the server passes any function through. */
@@ -184,7 +183,17 @@ export function GraphiteQueryEditor({
   const metrics = schema?.kind === "metrics" ? schema : undefined;
   const value = parseGraphiteQuery(query);
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.graphiteHint")}
+        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={{ macros: GRAPHITE_MACROS, lead: "datasources.editor.promMacrosLead" }}
+    >
       <CodeEditor
         language="promql"
         label={label ?? t("datasources.editor.label")}
@@ -195,13 +204,7 @@ export function GraphiteQueryEditor({
         complete={(text, cursor, explicit) => graphiteCompletions(text, cursor, metrics, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.graphiteHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      <MacroHelp macros={GRAPHITE_MACROS} lead="datasources.editor.promMacrosLead" />
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -220,7 +223,17 @@ export function RedisQueryEditor({
   const keys = schema?.kind === "keys" ? schema : undefined;
   const value = parseRedisQuery(query);
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.redisHint")}
+        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={{ macros: REDIS_MACROS, lead: "datasources.editor.promMacrosLead" }}
+    >
       <CodeEditor
         language="lucene"
         label={label ?? t("datasources.editor.label")}
@@ -231,12 +244,6 @@ export function RedisQueryEditor({
         complete={(text, cursor, explicit) => redisCompletions(text, cursor, keys, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.redisHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      <MacroHelp macros={REDIS_MACROS} lead="datasources.editor.promMacrosLead" />
-    </div>
+    </TextEditorShell>
   );
 }

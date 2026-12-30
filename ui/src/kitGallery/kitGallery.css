@@ -137,6 +137,13 @@
     width: 22rem;
   }
 
+  /* A text field without a box of its own, as an editor in its frame is. */
+  .kit-gallery__plain-text .input {
+    display: block;
+    border-color: transparent;
+    background: transparent;
+  }
+
   /* A trail with less room than its names need. */
   .kit-gallery__trail {
     width: 20rem;

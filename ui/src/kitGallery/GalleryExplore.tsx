@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { Breadcrumbs } from "../components/Breadcrumbs";
 import { Button } from "../components/Button";
+import { Checkbox } from "../components/Checkbox";
+import { EditorFrame } from "../components/EditorFrame";
+import { Textarea } from "../components/Field";
 import { Hint } from "../components/Hint";
 import { IconButton } from "../components/IconButton";
 import type { MenuEntry } from "../components/Menu";
 import { Page, PageActions } from "../components/Page";
 import { Select } from "../components/Select";
+import { SegmentedControl } from "../components/SegmentedControl";
 import { SplitButton } from "../components/SplitButton";
 import { TabPanel, Tabs } from "../components/Tabs";
 import { Tag } from "../components/Tag";
@@ -309,6 +313,85 @@ export function Toolbars() {
         <SplitButton icon="save" menuLabel={g("kitGallery.moreWaysToSave")} entries={[]}>
           {g("kitGallery.saveAlone")}
         </SplitButton>
+      </Case>
+    </Group>
+  );
+}
+
+/** K4: a frame around an editor, with what it has and without. */
+export function EditorFrames() {
+  const g = useGalleryText();
+  const [form, setForm] = useState<"query" | "text">("text");
+  const text = (label: string, id?: string, invalid = false) => (
+    <div className="kit-gallery__plain-text">
+      <Textarea
+        mono
+        rows={2}
+        aria-label={label}
+        aria-describedby={id}
+        aria-invalid={invalid ? true : undefined}
+        defaultValue="SELECT hall, avg(inlet_c) FROM racks"
+      />
+    </div>
+  );
+  return (
+    <Group id="kit-editor-frame" title={g("kitGallery.editorFrame")}>
+      <Case name="EditorFrame: only the text">
+        <div className="kit-gallery__fill">
+          <EditorFrame>{text(g("kitGallery.textOnly"))}</EditorFrame>
+        </div>
+      </Case>
+      <Case name="EditorFrame: foot with a state and the help">
+        <div className="kit-gallery__fill">
+          <EditorFrame
+            foot={
+              <Button variant="ghost" size="small">
+                {g("kitGallery.macros")}
+              </Button>
+            }
+            status={g("kitGallery.readOnly")}
+            help={g("kitGallery.editorHelpText")}
+            helpLabel={g("kitGallery.editorHelp")}
+            helpId="kit-editor-help"
+          >
+            {text(g("kitGallery.textAndFoot"), "kit-editor-help")}
+          </EditorFrame>
+        </div>
+      </Case>
+      <Case name="EditorFrame: head, assist, fields under the text">
+        <div className="kit-gallery__fill">
+          <EditorFrame
+            head={
+              <SegmentedControl
+                size="small"
+                label={g("kitGallery.view")}
+                value={form}
+                options={[
+                  { value: "query", label: g("kitGallery.query") },
+                  { value: "text", label: "Cypher" },
+                ]}
+                onChange={setForm}
+              />
+            }
+            headEnd={
+              <Button variant="ghost" size="small" pressed>
+                {g("kitGallery.draft")}
+              </Button>
+            }
+            assist={<Hint>{g("kitGallery.assistText")}</Hint>}
+            fields={<Checkbox label={g("kitGallery.live")} />}
+            status={g("kitGallery.readOnly")}
+          >
+            {text(g("kitGallery.textAndHead"))}
+          </EditorFrame>
+        </div>
+      </Case>
+      <Case name="EditorFrame: an error">
+        <div className="kit-gallery__fill">
+          <EditorFrame error={g("kitGallery.editorError")} errorId="kit-editor-error">
+            {text(g("kitGallery.textWithError"), "kit-editor-error", true)}
+          </EditorFrame>
+        </div>
       </Case>
     </Group>
   );

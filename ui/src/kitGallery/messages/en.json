@@ -291,5 +291,16 @@
   "kitGallery.step": "Step",
   "kitGallery.refresh": "Refresh",
   "kitGallery.saveDisabled": "Save, disabled",
-  "kitGallery.saveAlone": "Save, no menu"
+  "kitGallery.saveAlone": "Save, no menu",
+  "kitGallery.editorFrame": "Editor frame",
+  "kitGallery.macros": "Macros",
+  "kitGallery.editorHelp": "Editor help",
+  "kitGallery.editorHelpText": "Ctrl+Enter runs the query. Queries only read.",
+  "kitGallery.textOnly": "Text only",
+  "kitGallery.textAndFoot": "Text and foot",
+  "kitGallery.textAndHead": "Text and head",
+  "kitGallery.textWithError": "Text with an error",
+  "kitGallery.draft": "Draft",
+  "kitGallery.assistText": "What a button of the head opens stands here.",
+  "kitGallery.editorError": "This text cannot be read."
 }

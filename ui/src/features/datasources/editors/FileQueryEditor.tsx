@@ -5,6 +5,7 @@ import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useOrgPermissions } from "../../../org/useOrg";
 import { datasourceQuery, type SourceSchema, schemaQuery, sourceAccess } from "../api";
+import { FormEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -46,11 +47,15 @@ export function FileQueryEditor({ orgId, datasource, label }: QueryEditorProps) 
   const path = typeof settings?.path === "string" ? settings.path : undefined;
 
   return (
+    <FormEditorShell
+      hint={t("datasources.editor.file.hint")}
+    >
+      {(plain) => (
     <section className="query-editor source-query" aria-labelledby={`${id}-title`}>
       <h3 className="visually-hidden" id={`${id}-title`}>
         {label ?? t("datasources.editor.label")}
       </h3>
-      <FieldHint>{t("datasources.editor.file.hint")}</FieldHint>
+      {plain.hint}
       {settings === undefined ? null : (
         <dl className="source-query__summary">
           <div>
@@ -74,6 +79,8 @@ export function FileQueryEditor({ orgId, datasource, label }: QueryEditorProps) 
       ) : null}
       <FileSchema schema={schema.data} failed={schema.isError} pending={schema.isPending} />
     </section>
+      )}
+    </FormEditorShell>
   );
 }
 

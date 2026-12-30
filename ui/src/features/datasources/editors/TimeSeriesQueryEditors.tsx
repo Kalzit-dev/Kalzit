@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
+import { Field, FieldError, Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { schemaQuery } from "../api";
 import {
@@ -21,12 +21,12 @@ import {
   SQL_MACROS,
   sqlCompletions,
 } from "./completion";
-import { MacroHelp } from "./MacroHelp";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Checkbox } from "../../../components/Checkbox";
 import { Select } from "../../../components/Select";
+import { TextEditorShell, useInFrame } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /**
@@ -48,9 +48,42 @@ export function InfluxQueryEditor({
   const tables = schema.data?.kind === "tables" ? schema.data : undefined;
   const { language, text } = parseInfluxQuery(query);
   const flux = language === "flux";
+  const framed = useInFrame();
+  const languages = INFLUX_LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {t(`datasources.editor.influx.${l}`)}
+              </option>
+            ));
 
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t(`datasources.editor.influx.${language}Hint`)}
+        {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={
+        language === "flux"
+          ? { macros: FLUX_MACROS, lead: "datasources.editor.promMacrosLead" }
+          : language === "influxql"
+            ? { macros: INFLUXQL_MACROS, lead: "datasources.editor.promMacrosLead" }
+            : {
+                macros: SQL_MACROS.map((m) => ({ name: m.detail, help: m.help })),
+                lead: "datasources.editor.macrosLead",
+              }
+      }
+      head={framed ? (
+        <Select
+          value={language}
+          aria-label={t("datasources.editor.influx.language")}
+          onChange={(next) => onChange(influxQuery(next as InfluxLanguage, text))}
+        >
+          {languages}
+        </Select>
+      ) : (
       <div className="query-editor__options">
         <Field id={languageId} label={t("datasources.editor.influx.language")}>
           <Select
@@ -58,14 +91,12 @@ export function InfluxQueryEditor({
             value={language}
             onChange={(next) => onChange(influxQuery(next as InfluxLanguage, text))}
           >
-            {INFLUX_LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {t(`datasources.editor.influx.${l}`)}
-              </option>
-            ))}
+            {languages}
           </Select>
         </Field>
       </div>
+      )}
+    >
       <CodeEditor
         // A new editor per language, so highlighting and completion follow the choice.
         key={language}
@@ -82,22 +113,7 @@ export function InfluxQueryEditor({
         }
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t(`datasources.editor.influx.${language}Hint`)}
-        {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      {language === "flux" ? (
-        <MacroHelp macros={FLUX_MACROS} lead="datasources.editor.promMacrosLead" />
-      ) : language === "influxql" ? (
-        <MacroHelp macros={INFLUXQL_MACROS} lead="datasources.editor.promMacrosLead" />
-      ) : (
-        <MacroHelp
-          macros={SQL_MACROS.map((m) => ({ name: m.detail, help: m.help }))}
-          lead="datasources.editor.macrosLead"
-        />
-      )}
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -163,22 +179,17 @@ export function LokiQueryEditor({
   }
 
   return (
-    <div className="query-editor">
-      <CodeEditor
-        language="logql"
-        label={label ?? t("datasources.editor.label")}
-        describedBy={hintId}
-        rows={3}
-        value={value.logql}
-        onChange={(logql) => update({ logql })}
-        complete={(text, cursor, explicit) => logqlCompletions(text, cursor, labels, explicit)}
-        {...(onRun === undefined ? {} : { onRun })}
-      />
-      <FieldHint id={hintId}>
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
         <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
         {t("datasources.editor.loki.hint")}
         {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
+        </>
+      }
+      macros={{ macros: LOGQL_MACROS, lead: "datasources.editor.promMacrosLead" }}
+      options={
       <div className="query-editor__options">
         <Field
           id={limitId}
@@ -248,7 +259,18 @@ export function LokiQueryEditor({
           label={t("datasources.editor.loki.instant")}
         />
       </div>
-      <MacroHelp macros={LOGQL_MACROS} lead="datasources.editor.promMacrosLead" />
-    </div>
+      }
+    >
+      <CodeEditor
+        language="logql"
+        label={label ?? t("datasources.editor.label")}
+        describedBy={hintId}
+        rows={3}
+        value={value.logql}
+        onChange={(logql) => update({ logql })}
+        complete={(text, cursor, explicit) => logqlCompletions(text, cursor, labels, explicit)}
+        {...(onRun === undefined ? {} : { onRun })}
+      />
+    </TextEditorShell>
   );
 }

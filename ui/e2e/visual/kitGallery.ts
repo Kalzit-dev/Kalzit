@@ -40,6 +40,7 @@ export const GROUPS = [
   "forms",
   "toggles",
   "toolbar",
+  "editor-frame",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -369,6 +370,27 @@ export const STEPS: readonly Step[] = [
         page,
         inGroup(page, "toolbar").getByRole("button", { name: "Save", exact: true }).first(),
       );
+    },
+  },
+  {
+    group: "editor-frame",
+    name: "text focus",
+    run: async (page) => {
+      await toTop(page, "editor-frame");
+      await focusByKey(
+        page,
+        inGroup(page, "editor-frame").getByRole("textbox", { name: "Text and foot", exact: true }),
+      );
+    },
+  },
+  {
+    group: "editor-frame",
+    name: "help open",
+    run: async (page) => {
+      await toTop(page, "editor-frame");
+      await inGroup(page, "editor-frame")
+        .getByRole("button", { name: "Editor help", exact: true })
+        .click();
     },
   },
 ];

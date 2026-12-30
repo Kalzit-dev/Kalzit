@@ -291,5 +291,16 @@
   "kitGallery.step": "Schritt",
   "kitGallery.refresh": "Aktualisieren",
   "kitGallery.saveDisabled": "Speichern, gesperrt",
-  "kitGallery.saveAlone": "Speichern, ohne Menü"
+  "kitGallery.saveAlone": "Speichern, ohne Menü",
+  "kitGallery.editorFrame": "Rahmen des Editors",
+  "kitGallery.macros": "Makros",
+  "kitGallery.editorHelp": "Hilfe zum Editor",
+  "kitGallery.editorHelpText": "Strg+Enter führt die Abfrage aus. Abfragen lesen nur.",
+  "kitGallery.textOnly": "Nur Text",
+  "kitGallery.textAndFoot": "Text und Fuß",
+  "kitGallery.textAndHead": "Text und Kopf",
+  "kitGallery.textWithError": "Text mit Fehler",
+  "kitGallery.draft": "Entwerfen",
+  "kitGallery.assistText": "Was eine Schaltfläche im Kopf öffnet, steht hier.",
+  "kitGallery.editorError": "Dieser Text ist nicht lesbar."
 }

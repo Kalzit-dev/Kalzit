@@ -30,7 +30,6 @@ import { GsqlQueryEditor } from "./GsqlQueryEditor";
 import { cypherSchemaCompletions } from "./graphCompletion";
 import { HttpJsonQueryEditor } from "./HttpJsonQueryEditor";
 import { JsonField } from "./JsonField";
-import { MacroHelp } from "./MacroHelp";
 import { MongoQueryEditor, type PreviewRun } from "./MongoQueryEditor";
 import { SearchQueryEditor } from "./SearchQueryEditor";
 import { InfluxQueryEditor, LokiQueryEditor } from "./TimeSeriesQueryEditors";
@@ -38,6 +37,7 @@ import { ZabbixQueryEditor } from "./ZabbixQueryEditor";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Checkbox } from "../../../components/Checkbox";
+import { TextEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 // Jira's query form loads with the Jira texts (area jira).
@@ -154,7 +154,15 @@ function JsonQueryEditor({ query, onChange, onRun, label }: QueryEditorProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const value = typed !== null && sameJson(typed, object) ? typed : JSON.stringify(object, null, 2);
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.plugin.hint")}
+        </>
+      }
+    >
       <JsonField
         label={label ?? t("datasources.editor.label")}
         value={value}
@@ -171,11 +179,7 @@ function JsonQueryEditor({ query, onChange, onRun, label }: QueryEditorProps) {
         }}
         onRun={onRun}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.plugin.hint")}
-      </FieldHint>
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -200,7 +204,20 @@ function SqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
   const value = parseSqlQuery(query);
 
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.sqlHint")}
+        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={{
+        macros: SQL_MACROS.map((m) => ({ name: m.detail, help: m.help })),
+        lead: "datasources.editor.macrosLead",
+      }}
+    >
       <CodeEditor
         language="sql"
         label={label ?? t("datasources.editor.label")}
@@ -210,16 +227,7 @@ function SqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
         complete={(text, cursor, explicit) => sqlCompletions(text, cursor, sqlSchema, explicit)}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.sqlHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      <MacroHelp
-        macros={SQL_MACROS.map((m) => ({ name: m.detail, help: m.help }))}
-        lead="datasources.editor.macrosLead"
-      />
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -252,7 +260,17 @@ function CypherTextEditor({ orgId, datasource, query, onChange, onRun, label }: 
   const value = parseCypherQuery(query);
 
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t("datasources.editor.cypherHint")}
+        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+        </>
+      }
+      macros={{ macros: CYPHER_MACROS, lead: "datasources.editor.cypherMacrosLead" }}
+    >
       <CodeEditor
         language="cypher"
         label={label ?? t("datasources.editor.label")}
@@ -265,13 +283,7 @@ function CypherTextEditor({ orgId, datasource, query, onChange, onRun, label }: 
         }
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.cypherHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
-      <MacroHelp macros={CYPHER_MACROS} lead="datasources.editor.cypherMacrosLead" />
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -296,7 +308,15 @@ function TextLanguageQueryEditor({
   const { t } = useI18n();
   const hintId = useId();
   return (
-    <div className="query-editor">
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
+        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
+        {t(TEXT_LANGUAGE_HINTS[language])}
+        </>
+      }
+    >
       <CodeEditor
         language={language}
         label={label ?? t("datasources.editor.label")}
@@ -305,11 +325,7 @@ function TextLanguageQueryEditor({
         onChange={(text) => onChange({ [language]: text })}
         {...(onRun === undefined ? {} : { onRun })}
       />
-      <FieldHint id={hintId}>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t(TEXT_LANGUAGE_HINTS[language])}
-      </FieldHint>
-    </div>
+    </TextEditorShell>
   );
 }
 
@@ -342,22 +358,17 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
   }
 
   return (
-    <div className="query-editor">
-      <CodeEditor
-        language="promql"
-        label={label ?? t("datasources.editor.label")}
-        describedBy={hintId}
-        rows={3}
-        value={value.expr}
-        onChange={(expr) => update({ expr })}
-        complete={(text, cursor, explicit) => promqlCompletions(text, cursor, promSchema, explicit)}
-        {...(onRun === undefined ? {} : { onRun })}
-      />
-      <FieldHint id={hintId}>
+    <TextEditorShell
+      hintId={hintId}
+      hint={
+        <>
         <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
         {t("datasources.editor.promHint")}
         {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-      </FieldHint>
+        </>
+      }
+      macros={{ macros: PROMQL_MACROS, lead: "datasources.editor.promMacrosLead" }}
+      options={
       <div className="query-editor__options">
         <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
           <Input
@@ -388,7 +399,18 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
           label={t("datasources.editor.instant")}
         />
       </div>
-      <MacroHelp macros={PROMQL_MACROS} lead="datasources.editor.promMacrosLead" />
-    </div>
+      }
+    >
+      <CodeEditor
+        language="promql"
+        label={label ?? t("datasources.editor.label")}
+        describedBy={hintId}
+        rows={3}
+        value={value.expr}
+        onChange={(expr) => update({ expr })}
+        complete={(text, cursor, explicit) => promqlCompletions(text, cursor, promSchema, explicit)}
+        {...(onRun === undefined ? {} : { onRun })}
+      />
+    </TextEditorShell>
   );
 }
