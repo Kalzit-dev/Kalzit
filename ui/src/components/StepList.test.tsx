@@ -50,6 +50,23 @@ describe("StepList", () => {
     expect(list.getAttribute("aria-relevant")).toBe("additions text");
   });
 
+  it("reads a step as a whole when its state changes in a live list", () => {
+    const list = (status: StepStatus, live: boolean) => (
+      <StepList live={live}>
+        <Step status={status} title="Read the schema" />
+      </StepList>
+    );
+    const { rerender } = render(list("running", true));
+    const step = screen.getByRole("listitem");
+    expect(step.getAttribute("aria-atomic")).toBe("true");
+    rerender(list("done", true));
+    // The same item with another word, so the live list has a change to read.
+    expect(screen.getByRole("listitem")).toBe(step);
+    expect(step.textContent?.trim()).toBe("done: Read the schema");
+    rerender(list("done", false));
+    expect(step.hasAttribute("aria-atomic")).toBe(false);
+  });
+
   it("folds details open, and shows by itself why a step failed until someone closes it", async () => {
     const user = userEvent.setup();
     const list = (status: StepStatus) => (

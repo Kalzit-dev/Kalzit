@@ -33,6 +33,7 @@ export interface DisclosureProps {
   onToggle?: ((open: boolean) => void) | undefined;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** What unfolds; it stays in the page while closed, so the browser's search finds it. */
   children: ReactNode;
 }
 

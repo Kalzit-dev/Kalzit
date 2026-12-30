@@ -9,9 +9,11 @@ export interface Fact {
 }
 
 export interface FactListProps {
+  /** The facts, in the order they are read. */
   items: readonly Fact[];
   /** `aligned` (default) keeps the values in a column, on a phone under their terms; `stacked` always. */
   columns?: "aligned" | "stacked";
+  /** `small` (default) under an answer or in a line that unfolds; `medium` as the page's own text. */
   size?: "small" | "medium";
 }
 

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, use, useState } from "react";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import { Disclosure } from "./Disclosure";
 import { Icon, type IconName } from "./Icon";
@@ -22,11 +22,15 @@ const MARKS: Record<Exclude<StepStatus, "waiting" | "running">, IconName> = {
   stopped: "minus",
 };
 
+/** Whether the list around a step announces its changes. */
+const LiveContext = createContext(false);
+
 export interface StepListProps {
   /** The list's accessible name, when no heading or line right before it names it. */
   label?: string | undefined;
   /**
-   * New steps and changed states are announced politely while something runs. Off where the page
+   * New steps and changed states are announced politely while something runs, each as a whole step:
+   * its state, its words and its facts, so `meta` may not tick meanwhile. Off where the page
    * announces them itself, or nothing would be said once but twice.
    */
   live?: boolean;
@@ -43,7 +47,7 @@ export function StepList({ label, live = false, children }: StepListProps) {
       aria-live={live ? "polite" : undefined}
       aria-relevant={live ? "additions text" : undefined}
     >
-      {children}
+      <LiveContext value={live}>{children}</LiveContext>
     </ol>
   );
 }
@@ -52,7 +56,10 @@ export interface StepProps {
   status: StepStatus;
   /** What the step does, in words ("Schema gelesen"). */
   title: ReactNode;
-  /** Quiet facts after it ("3 Tabellen, 0,2 s"). */
+  /**
+   * Quiet facts after it ("3 Tabellen, 0,2 s"). Never a running clock or counter: in a `live` list
+   * every change of it reads the whole step out again. Set it once, when the step is done.
+   */
   meta?: ReactNode;
   /** Details that fold open: what failed, what was read. Open from the start for a failed step. */
   children?: ReactNode;
@@ -61,6 +68,7 @@ export interface StepProps {
 /** One step of a `StepList`: a mark, the words, its facts and details that fold open. */
 export function Step({ status, title, meta, children }: StepProps) {
   const { t } = useI18n();
+  const live = use(LiveContext);
   // Until someone opens or closes it, a step that fails shows why by itself.
   const [toggled, setToggled] = useState<boolean | null>(null);
   const words = (
@@ -69,7 +77,8 @@ export function Step({ status, title, meta, children }: StepProps) {
     </>
   );
   return (
-    <li className={`step-item step-item--${status}`}>
+    // Read whole when its state changes: "done" alone would not say what is done.
+    <li className={`step-item step-item--${status}`} aria-atomic={live ? true : undefined}>
       <span className="step-item__mark" aria-hidden="true">
         {status === "waiting" ? null : status === "running" ? (
           <Icon name="refresh" className="icon--busy" />

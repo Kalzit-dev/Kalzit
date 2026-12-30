@@ -125,7 +125,9 @@ directly except for chart overlays (the time series tooltip).
 Each component brings its keyboard handling; a screen adds none of its own.
 
 - **Disclosure**, `variant="line"`: a button with `aria-expanded`, named by the whole sentence with
-  its facts; closed content stays in the page and the browser's search opens it.
+  its facts; closed content stays in the page and the browser's search opens it. For a sentence in
+  running text that unfolds right below itself. The line that opens a part laid out elsewhere (a
+  grid, rows of a table) is a `DisclosureButton`.
 - **StepList**: each step says its state in a word; `live` only where the page does not announce the
   steps itself.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
