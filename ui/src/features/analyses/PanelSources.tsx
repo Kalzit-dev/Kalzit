@@ -33,6 +33,7 @@ export function PanelStartChoice({
     <RadioGroup
       label={t("analyses.start.label")}
       hideLabel
+      columns="fit"
       className="panel-start"
       value={value}
       onChange={onChange}

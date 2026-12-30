@@ -3,7 +3,10 @@ import { Icon, type IconName } from "./Icon";
 import "./actionTile.css";
 
 export interface ActionTileProps
-  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "className" | "children" | "title"> {
+  extends Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    "type" | "className" | "children" | "title"
+  > {
   icon: IconName;
   /** What it starts; cut in a narrow tile, whole in its title. */
   label: string;

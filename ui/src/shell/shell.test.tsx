@@ -272,8 +272,8 @@ describe("user menu", () => {
     const items = Array.from(menu.querySelectorAll('[role="menuitem"], [role="menuitemradio"]'));
     // Four modes, two languages, the account, two sign-outs; the variants are only in the settings.
     expect(items).toHaveLength(9);
-    expect(within(menu).queryByRole("group", { name: "Light variant" })).toBeNull();
-    expect(within(menu).queryByRole("group", { name: "Dark variant" })).toBeNull();
+    expect(within(menu).queryByRole("radiogroup", { name: "Light variant" })).toBeNull();
+    expect(within(menu).queryByRole("radiogroup", { name: "Dark variant" })).toBeNull();
     expect(document.activeElement).toBe(items[0]);
 
     await user.keyboard("{ArrowDown}");
@@ -353,7 +353,9 @@ describe("user menu", () => {
     await user.click(menuButton);
     await user.click(screen.getByRole("menuitem", { name: "Your account" }));
     const section = await screen.findByRole("region", { name: "Preferences" });
-    const variants = within(await within(section).findByRole("group", { name: /^Dark variant/ }));
+    const variants = within(
+      await within(section).findByRole("radiogroup", { name: /^Dark variant/ }),
+    );
     expect(variants.getByRole("radio", { name: /^Dark/ })).toHaveProperty("checked", true);
     await user.click(variants.getByRole("radio", { name: /^Night/ }));
 

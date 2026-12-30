@@ -16,7 +16,30 @@
     gap: var(--space-1) var(--space-4);
   }
 
-  /* Hint and error stay under the choices, also where the place gives those columns. */
+  /* Cards and tiles side by side (`columns`); fewer where a phone has no room for them. */
+  .radio-field--columns-fit {
+    grid-template-columns: repeat(auto-fit, minmax(var(--size-column), 1fr));
+  }
+
+  .radio-field--columns-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .radio-field--columns-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (max-width: 40rem) {
+    .radio-field--columns-3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .radio-field--columns-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Hint and error stay under the choices, also where those stand in columns. */
   .radio-field > p {
     grid-column: 1 / -1;
   }

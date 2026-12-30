@@ -773,10 +773,6 @@
     min-width: 0;
   }
 
-  .theme-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .theme-tile__preview {
     display: flex;
     height: var(--size-access-preview);
@@ -1540,10 +1536,6 @@
 
     .code-well__copy-text {
       display: none;
-    }
-
-    .theme-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

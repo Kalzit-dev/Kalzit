@@ -215,11 +215,8 @@
 
   /* Tiles side by side, as the places of tiles lay them out. */
   .kit-gallery__tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  div.kit-gallery__tiles {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
   }
 

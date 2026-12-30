@@ -732,7 +732,7 @@ describe("preferences", () => {
     expect(
       within(light).getByText("Applies with “Light” and with “System” on light devices."),
     ).toBeTruthy();
-    const dark = within(section).getByRole("group", { name: /^Dark variant/ });
+    const dark = within(section).getByRole("radiogroup", { name: /^Dark variant/ });
     await user.click(within(dark).getByRole("radio", { name: /^Night/ }));
     await waitFor(() => expect(server.state.preferences.themeDark).toBe("night"));
     expect(server.state.preferences.theme).toBeNull();
