@@ -251,7 +251,8 @@ for (const width of [900, 1280, 1500]) {
 
 // The extra Konto row made the navigation taller than the sidebar at 1280 x 800 with Explore open,
 // and "Dashboard anheften" was cut at its foot. The first-steps card gives way instead (owner
-// decision of 2026-12-16): it folds to one line, the navigation stays complete.
+// decision of 2026-12-16): on Start it shows in full while there is room and folds to one line
+// when there is not; beside every other page it is one line until it is opened (design pass D1-14).
 test("a sidebar short of height keeps the whole navigation; first steps fold to one line, off Start always", async ({
   page,
 }) => {
