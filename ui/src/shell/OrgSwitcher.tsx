@@ -14,6 +14,7 @@ import {
   MenuSeparator,
   menuItemClass,
 } from "../components/Menu";
+import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
 import { canOpenAdministration } from "../features/admin/visibility";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import { useChooseTeam, useTeamContext } from "../org/teamContext";
@@ -141,21 +142,11 @@ export function OrgSwitcher({ me, rail }: { me: Me; rail: boolean }) {
   }
 
   return (
-    <div className="menu-anchor org-switcher__anchor" ref={menu.anchorRef}>
-      <button
-        ref={menu.buttonRef}
-        type="button"
-        className="org-switcher"
-        title={rail ? name : undefined}
-        aria-haspopup="menu"
-        aria-expanded={menu.open}
-        aria-controls={menu.open ? menu.menuId : undefined}
-        onClick={menu.toggle}
-        onKeyDown={menu.onButtonKeyDown}
-      >
+    <MenuAnchor className="org-switcher__anchor" ref={menu.anchorRef}>
+      <MenuTrigger menu={menu} className="org-switcher" title={rail ? name : undefined}>
         <span className="visually-hidden">{t("shell.org.label")}</span> {content}
         <Icon name="chevronUpDown" className="org-switcher__chevron" />
-      </button>
+      </MenuTrigger>
       {menu.open ? (
         <Menu
           ref={menu.menuRef}
@@ -286,6 +277,6 @@ export function OrgSwitcher({ me, rail }: { me: Me; rail: boolean }) {
           }}
         />
       ) : null}
-    </div>
+    </MenuAnchor>
   );
 }

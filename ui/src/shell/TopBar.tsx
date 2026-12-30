@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { BrandMark } from "../appearance/BrandMark";
 import { Icon, type IconName } from "../components/Icon";
+import { NavToggle } from "../components/NavToggle";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
 import { REPOSITORY_URL } from "../help/docs";
 import { HANDBOOK_START, handbookLocation, useHandbookEnabled } from "../help/handbook";
@@ -143,36 +144,34 @@ export function TopBar({
   return (
     <div ref={barRef} className="shell__header top-bar" data-sticky-bar="">
       {wide ? (
-        <button
-          type="button"
+        <NavToggle
           className="shell__toggle"
-          aria-label={t("nav.sidebar")}
-          aria-expanded={!rail}
-          aria-controls={sidebarId}
+          label={t("nav.sidebar")}
+          expanded={!rail}
+          controls={sidebarId}
           aria-keyshortcuts={shortcutAria("sidebar.toggle")}
-          title={t("nav.sidebarHint", {
+          hint={t("nav.sidebarHint", {
             shortcut: shortcutText("sidebar.toggle"),
             focus: shortcutText("sidebar.focus"),
           })}
           onClick={onToggleSidebar}
         >
           <Icon name="sidebar" />
-        </button>
+        </NavToggle>
       ) : (
         <>
-          <button
+          <NavToggle
             ref={menuButtonRef}
-            type="button"
             className="top-bar__menu"
-            aria-label={t("shell.drawer.open")}
-            aria-haspopup="dialog"
-            aria-expanded={drawerOpen}
-            aria-controls={sidebarId}
+            label={t("shell.drawer.open")}
+            dialog
+            expanded={drawerOpen}
+            controls={sidebarId}
             aria-keyshortcuts={shortcutAria("sidebar.toggle")}
             onClick={onOpenDrawer}
           >
             <Icon name="sidebar" />
-          </button>
+          </NavToggle>
           <span className="top-bar__mark brand-tile" aria-hidden="true">
             <BrandMark />
           </span>

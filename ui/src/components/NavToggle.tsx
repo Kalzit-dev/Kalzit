@@ -16,8 +16,8 @@ export interface NavToggleProps
   /** The tooltip, such as the label or the keys that do the same. */
   hint?: string | undefined;
   /**
-   * The look of the place: the button brings none of its own. Without it the button looks like
-   * the browser's.
+   * The look of the place: the button brings none of its own, so the place also brings the
+   * 44 px on touch. Without it the button looks like the browser's.
    */
   className?: string | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;

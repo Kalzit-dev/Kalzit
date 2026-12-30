@@ -256,15 +256,6 @@
     "role=dialog": 1,
     "role=listbox": 1
   },
-  "shell/NavEntry.tsx": {
-    "button": 1
-  },
-  "shell/OrgSwitcher.tsx": {
-    "button": 1
-  },
-  "shell/PinnedSection.tsx": {
-    "button": 1
-  },
   "shell/SetupChecklist.tsx": {
     "button": 1
   },
@@ -274,9 +265,6 @@
     "role=dialog": 1
   },
   "shell/TopBar.tsx": {
-    "button": 3
-  },
-  "shell/UserMenu.tsx": {
     "button": 1
   }
 }

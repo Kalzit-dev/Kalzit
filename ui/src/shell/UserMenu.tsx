@@ -16,6 +16,7 @@ import {
   MenuSeparator,
   menuItemClass,
 } from "../components/Menu";
+import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
 import { LANGUAGES, useI18n } from "../i18n/i18n";
 import { clearChoice } from "../lib/localChoice";
 import { showErrorToast } from "../lib/toasts";
@@ -64,7 +65,7 @@ export function UserMenu({
   });
   // A sign-out error from an earlier attempt is stale once the user acts again.
   const menu = useMenuButton({ onOpen: () => signOut.reset() });
-  const { open, anchorRef, buttonRef, menuRef, menuId, closeMenu } = menu;
+  const { open, anchorRef, menuRef, menuId, closeMenu } = menu;
   const signOut = useMutation({
     // `logout` cancels every request of the session at once, before it tells the server, and
     // refuses new ones until the shell is gone: answered after the session ended, they would come
@@ -111,18 +112,12 @@ export function UserMenu({
 
   return (
     <>
-      <div className="menu-anchor" ref={anchorRef}>
-        <button
-          ref={buttonRef}
-          type="button"
+      <MenuAnchor ref={anchorRef}>
+        <MenuTrigger
+          menu={menu}
           className="user-button"
           // The rail shows only the avatar; the name is the tooltip there.
           title={rail ? me.name : undefined}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls={open ? menuId : undefined}
-          onClick={menu.toggle}
-          onKeyDown={menu.onButtonKeyDown}
         >
           <span className="user-button__avatar" aria-hidden="true">
             {initialsOf(me.name)}
@@ -139,7 +134,7 @@ export function UserMenu({
             <Icon name="chevronUpDown" />
           </span>
           <span className="visually-hidden">{t("userMenu.label")}</span>
-        </button>
+        </MenuTrigger>
 
         {open ? (
           <Menu

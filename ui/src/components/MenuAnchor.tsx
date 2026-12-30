@@ -46,8 +46,8 @@ export interface MenuTriggerProps
     "open" | "menuId" | "buttonRef" | "toggle" | "onButtonKeyDown"
   >;
   /**
-   * The look of the place: the button brings none of its own. Without it the button looks like
-   * the browser's.
+   * The look of the place: the button brings none of its own, so the place also brings the
+   * 44 px on touch. Without it the button looks like the browser's.
    */
   className?: string | undefined;
   children: ReactNode;

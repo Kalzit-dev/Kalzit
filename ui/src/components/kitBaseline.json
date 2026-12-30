@@ -68,7 +68,6 @@
   "panels/fieldConfig/LegendValuesField.tsx": 1,
   "panels/graph/ActionViews.tsx": 1,
   "panels/graph/canvas/InfoCardOptions.tsx": 1,
-  "panels/graph/canvas/ToolStrip.tsx": 1,
   "panels/graph/ExplorerBar.tsx": 1,
   "panels/graph/export/ExportDialogs.tsx": 4,
   "panels/graph/filters/FilterBar.tsx": 1,
@@ -80,7 +79,5 @@
   "panels/map/MapEditor.tsx": 1,
   "preferences/PreferencesSection.tsx": 1,
   "preferences/ThemeChoice.tsx": 1,
-  "shell/OrgSwitcher.tsx": 1,
-  "shell/PinnedSection.tsx": 2,
-  "shell/UserMenu.tsx": 1
+  "shell/PinnedSection.tsx": 1
 }
