@@ -149,7 +149,9 @@ describe("FileDrop", () => {
     const { container, rerender } = render(<FileDrop {...props} />);
     const input = inputOf(container);
     await userEvent.tab();
+    expect(container.querySelector(".icon--busy")).toBeNull();
     rerender(<FileDrop {...props} busy />);
+    expect(container.querySelector(".icon--busy")).not.toBeNull();
     expect(document.activeElement).toBe(input);
     expect(input.disabled).toBe(false);
     expect(input.getAttribute("aria-disabled")).toBe("true");
