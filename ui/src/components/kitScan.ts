@@ -48,6 +48,7 @@ export const KIT_MODULES = new Set([
   "components/Hint.tsx",
   "components/List.tsx",
   "components/Menu.tsx",
+  "components/MenuAnchor.tsx",
   "components/ListToolbar.tsx",
   "components/Notice.tsx",
   "components/SegmentedControl.tsx",

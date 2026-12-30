@@ -46,6 +46,8 @@ page says when to use which.
 | A value or a name that is a button and reads as text | `ValueButton` (`look="value"` for data that sets something; `pressed`, `current`; `target` for the pointer target); it adds no height, so it fits measured rows | a raw `<button>` with its frame taken off |
 | An action as an icon                                 | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                               | an icon in a raw button                   |
 | A few actions behind one button                      | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                  | an own `role="menu"` list                 |
+| A button of its own look that opens a menu           | `MenuAnchor` with `MenuTrigger` and `useMenuButton` (a card, an account row, a row's "more")                                                                    | `menu-anchor` and `aria-haspopup` by hand |
+| Show or hide the sidebar, the drawer or a group      | `NavToggle` (`label`, `expanded`, `controls`; no look of its own)                                                                                               | a raw `<button>` with `aria-expanded`     |
 | Actions on a right click or long press               | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                       | an own `onContextMenu`                    |
 | A menu's entries                                     | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                          | hand-built `menu__item` rows              |
 
@@ -149,6 +151,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
   click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
+- **MenuTrigger**: a click opens and closes; Arrow down and Arrow up open on the first and the last
+  item; in the menu the keys of every menu. A menu drawn elsewhere in the page also takes
+  `useFloatingMenu`, so Tab comes back to the button.
+- **NavToggle**: a button with `aria-expanded`.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over
   disabled tabs.
 - **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose. A part with a `name` shows it as the kit tooltip on hover and keyboard focus.
