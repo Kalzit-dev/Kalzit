@@ -191,6 +191,13 @@
     text-underline-offset: var(--link-underline-offset);
   }
 
+  /* Busy or with an icon: the icon stands before the words, not above them. */
+  .link-button:has(> .icon) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   /* It reads as a link, so it answers the pointer as one: a stronger line, no box around it. */
   .link-button:hover {
     text-decoration-thickness: var(--link-underline-hover);

@@ -77,11 +77,18 @@ describe("PagedSelect", () => {
     expect(screen.getByRole("combobox", { name: "Person" }).textContent).toContain("No entries");
     unmount();
     setLanguage("de");
-    render(<People value="" options={[]} hasMore />);
+    render(<People value="" options={[]} />);
     expect(screen.getByRole("combobox", { name: "Person" }).textContent).toContain(
       "Keine Einträge",
     );
-    expect(screen.getByRole("button", { name: "Mehr anzeigen" })).toBeTruthy();
+  });
+
+  it("does not call a list empty while there is more to load", () => {
+    render(<People value="" options={[]} hasMore />);
+    const text = screen.getByRole("combobox", { name: "Person" }).textContent;
+    expect(text).toContain("Choose…");
+    expect(text).not.toContain("No entries");
+    expect(screen.getByRole("button", { name: "Show more" })).toBeTruthy();
   });
 
   it("never shows another option for a value that is not in the loaded pages", () => {

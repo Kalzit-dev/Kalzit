@@ -300,6 +300,7 @@ export function MultiSelect({
               role="group"
               aria-label={label}
               className="menu multi-select__menu"
+              data-layout="popup"
               data-select-popup=""
               data-sheet={sheet ? "" : undefined}
               onKeyDown={onMenuKeyDown}
@@ -336,7 +337,7 @@ export function MultiSelect({
                       label={all.label}
                       onSelect={() => onChange(allChosen ? [] : [all.value])}
                     />
-                  ) : truncated || (needle !== "" && nothing !== null) ? null : (
+                  ) : truncated || nothing !== null ? null : (
                     <MenuItem
                       label={t(
                         needle === ""

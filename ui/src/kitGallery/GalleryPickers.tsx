@@ -116,7 +116,9 @@ export function Pickers() {
         </Field>
       </Case>
       <Case name="PagedSelect: loading, more loading, error, next page failed">
-        <PagedSelect {...paged} options={undefined} />
+        <Field label={g("kitGallery.person")}>
+          <PagedSelect {...paged} options={undefined} />
+        </Field>
         <Field label={g("kitGallery.person")}>
           <PagedSelect {...paged} options={people} hasMore loadingMore />
         </Field>

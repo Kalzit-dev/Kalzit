@@ -129,15 +129,15 @@ export function FreeColorInput({
       color === null || surface === "" ? null : contrastRatio(color, surface);
     const light = ratio(surfaces.light);
     const dark = ratio(surfaces.dark);
-    const problem =
+    const low =
       (light !== null && light < MIN_MARK_CONTRAST) || (dark !== null && dark < MIN_MARK_CONTRAST);
     return {
-      problem,
+      problem: invalid || low,
       text: invalid
         ? t("panels.color.hexInvalid")
         : light === null || dark === null
           ? t("panels.color.hexHint")
-          : t(problem ? "panels.color.contrastLow" : "panels.color.contrastOk", {
+          : t(low ? "panels.color.contrastLow" : "panels.color.contrastOk", {
               light: format.format(light),
               dark: format.format(dark),
             }),
