@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes, Ref } from "react";
-import { controlId, useFieldControl } from "./Field";
+import { useI18n } from "../i18n/i18n";
+import { controlId, describedBy, useFieldControl } from "./Field";
 import "./slider.css";
 
 export interface SliderProps
@@ -12,7 +13,10 @@ export interface SliderProps
   max: number;
   step?: number;
   onChange: (value: number) => void;
-  /** The value in words where the number alone says nothing (a date): shown and read out. */
+  /**
+   * The value in words where the number alone says nothing (a date): shown and read out. Without
+   * it the number, as the language writes it.
+   */
   valueText?: string | undefined;
   /** For a label outside a `Field`; inside one the control takes the field's id. */
   id?: string | undefined;
@@ -36,10 +40,13 @@ export function Slider({
   id,
   className,
   ref,
+  "aria-describedby": ownDescription,
   ...rest
 }: SliderProps) {
+  const { language } = useI18n();
   const field = useFieldControl();
   const own = controlId(field, id);
+  const shown = valueText ?? new Intl.NumberFormat(language).format(value);
   return (
     <div className={className === undefined ? "slider" : `slider ${className}`}>
       <input
@@ -47,17 +54,19 @@ export function Slider({
         {...field}
         {...rest}
         id={own}
+        aria-describedby={describedBy(field, ownDescription)}
         className="slider__input"
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
-        aria-valuetext={valueText}
+        // Read as it is shown, where the bare number would be read otherwise ("1,500").
+        aria-valuetext={shown === String(value) ? undefined : shown}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
       />
       <output className="slider__value" htmlFor={own}>
-        {valueText ?? value}
+        {shown}
       </output>
     </div>
   );
