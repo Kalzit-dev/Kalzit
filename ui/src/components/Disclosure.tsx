@@ -1,10 +1,32 @@
-import { type ReactNode, type SyntheticEvent, useId } from "react";
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Icon } from "./Icon";
 import "./disclosure.css";
 
 export interface DisclosureProps {
   /** The line that opens and closes it ("Erweiterte Optionen"). */
   summary: ReactNode;
+  /**
+   * `block` (default) is an option of a form that unfolds; `line` a quiet line of running text
+   * under something, whose facts stand behind the sentence ("So wurde das beantwortet · 4 Schritte").
+   */
+  variant?: "block" | "line";
+  /** Only `line`: facts after the summary, part of the button's name; no controls go here. */
+  meta?: ReactNode;
+  /** Only `line`: a fact to look at, last and in the warning tone ("gekürzt"); always in words. */
+  warning?: ReactNode;
+  /** Only `line`: `running` shows a turning mark in place of the chevron. */
+  status?: "running" | "done";
+  /** Only `line`: held by the caller, who follows `onToggle`; without it the line holds it. */
+  open?: boolean | undefined;
   /** Open when it first shows. */
   defaultOpen?: boolean;
   /** Called with the new state when it opens or closes. */
@@ -21,14 +43,34 @@ export interface DisclosureProps {
  * browser's filled triangle. The content stays in the page and is found by the browser's search.
  * The summary has no class: the page's rule for text disclosures (`summary:not([class])` in
  * styles/components.css) draws it, so it looks like every other disclosure in the app.
+ *
+ * `variant="line"` is a line of text without a heading (board Ask091, K4): a button whose name is
+ * the whole sentence with its facts. A part of a form under a heading is a `DisclosureSection`.
  */
 export function Disclosure({
+  variant = "block",
+  meta,
+  warning,
+  status,
+  open,
+  ...props
+}: DisclosureProps) {
+  return variant === "line" ? (
+    <Line meta={meta} warning={warning} status={status} open={open} {...props} />
+  ) : (
+    <Block {...props} />
+  );
+}
+
+type BlockProps = Omit<DisclosureProps, "variant" | "meta" | "warning" | "status" | "open">;
+
+function Block({
   summary,
   defaultOpen = false,
   onToggle,
   className,
   children,
-}: DisclosureProps) {
+}: BlockProps) {
   return (
     <details
       className={className === undefined ? "disclosure-block" : `disclosure-block ${className}`}
@@ -42,6 +84,93 @@ export function Disclosure({
       <summary>{summary}</summary>
       {children}
     </details>
+  );
+}
+
+interface LineProps extends BlockProps {
+  meta: ReactNode;
+  warning: ReactNode;
+  status: "running" | "done" | undefined;
+  open: boolean | undefined;
+}
+
+const given = (part: ReactNode) => part !== undefined && part !== null && part !== false;
+
+/** The words after a sentence, each behind a dot that is only drawn. */
+function Fact({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <>
+      {/* A space keeps the parts apart in the button's name. */}{" "}
+      <span className={className}>
+        <span aria-hidden="true">· </span>
+        {children}
+      </span>
+    </>
+  );
+}
+
+function Line({
+  summary,
+  meta,
+  warning,
+  status,
+  open: held,
+  defaultOpen = false,
+  onToggle,
+  className,
+  children,
+}: LineProps) {
+  const id = useId();
+  const [own, setOwn] = useState(defaultOpen);
+  const open = held ?? own;
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  function toggle(next: boolean) {
+    setOwn(next);
+    onToggle?.(next);
+  }
+
+  // Closed content stays in the page and is found by the browser's search, which opens it
+  // (`beforematch`). React knows `hidden` only as on or off, so the value is set here.
+  useLayoutEffect(() => {
+    if (open) {
+      bodyRef.current?.removeAttribute("hidden");
+    } else {
+      bodyRef.current?.setAttribute("hidden", "until-found");
+    }
+  }, [open]);
+  const onFound = useEffectEvent(() => toggle(true));
+  useEffect(() => {
+    const body = bodyRef.current;
+    const found = () => onFound();
+    body?.addEventListener("beforematch", found);
+    return () => body?.removeEventListener("beforematch", found);
+  }, []);
+
+  return (
+    <div className={className === undefined ? "disclosure-line" : `disclosure-line ${className}`}>
+      <button
+        type="button"
+        className="disclosure-line__toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => toggle(!open)}
+      >
+        {status === "running" ? (
+          <Icon name="refresh" className="icon--busy" />
+        ) : (
+          <Icon name="chevron" className="disclosure-line__chevron" />
+        )}
+        <span className="disclosure-line__text">
+          <span className="disclosure-line__summary">{summary}</span>
+          {given(meta) ? <Fact className="disclosure-line__meta">{meta}</Fact> : null}
+          {given(warning) ? <Fact className="disclosure-line__warning">{warning}</Fact> : null}
+        </span>
+      </button>
+      <div ref={bodyRef} id={id} className="disclosure-line__body">
+        {children}
+      </div>
+    </div>
   );
 }
 

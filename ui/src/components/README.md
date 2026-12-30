@@ -82,6 +82,8 @@ page says when to use which.
 | A quiet hint under a control                      | `Hint`                                                                                                          | muted text in a local class     |
 | A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter)                                                  | a local tile                    |
 | Progress                                          | `Progress`                                                                                                      | a local bar                     |
+| What was done, step by step | `StepList` with `Step`s (`status`, `meta`, details that fold open; `live` to announce them) | a list with icons by hand |
+| Facts as terms and values | `FactList` (`columns="stacked"`, `size`) | a `<dl>` with local classes |
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |
 | Keys                                              | `Kbd`                                                                                                           | `<kbd>` with a local class      |
@@ -97,7 +99,7 @@ page says when to use which.
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
 | Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
+| More that is folded away | `Disclosure` (`variant="line"` for a line of text with facts behind it, `status="running"`); `DisclosureSection` for a part of a form under a heading, with a summary while closed | `<details>` or a hand-made `aria-expanded` |
 | Two resizable parts           | `Splitter`                                                                                                    | a local drag handle                                 |
 | Text that may be long         | `CutText`                                                                                                     | `text-overflow` in a local class                    |
 
@@ -121,6 +123,10 @@ directly except for chart overlays (the time series tooltip).
 
 Each component brings its keyboard handling; a screen adds none of its own.
 
+- **Disclosure**, `variant="line"`: a button with `aria-expanded`, named by the whole sentence with
+  its facts; closed content stays in the page and the browser's search opens it.
+- **StepList**: each step says its state in a word; `live` only where the page does not announce the
+  steps itself.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.

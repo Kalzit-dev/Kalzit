@@ -67,4 +67,79 @@
   .disclosure-section__body[hidden] {
     display: none;
   }
+
+  /* A line of running text that unfolds (Disclosure, variant line). */
+  .disclosure-line {
+    min-width: 0;
+  }
+
+  .disclosure-line__toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: max(var(--size-target-min), var(--size-tap));
+    padding: var(--space-px) 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .disclosure-line__toggle:hover,
+  .disclosure-line__toggle[aria-expanded="true"] .disclosure-line__summary {
+    color: var(--text);
+  }
+
+  .disclosure-line__toggle[aria-expanded="true"] .disclosure-line__summary {
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* On the first line of a sentence that wraps. */
+  .disclosure-line__toggle > .icon {
+    margin-block-start: calc((1lh - var(--icon-size)) / 2);
+  }
+
+  .disclosure-line__chevron {
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  .disclosure-line__toggle[aria-expanded="true"] > .disclosure-line__chevron {
+    rotate: 90deg;
+  }
+
+  .disclosure-line__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (pointer: coarse) {
+    .disclosure-line__toggle {
+      align-items: center;
+    }
+  }
+
+  .disclosure-line__warning {
+    color: var(--warning-text);
+  }
+
+  /* On the sentence's edge: indented by the mark before it. */
+  .disclosure-line__body {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    padding-block: var(--space-2) var(--space-1);
+    padding-inline-start: calc(var(--icon-size) + var(--space-2));
+  }
+
+  /* Closed: not drawn, not reached with Tab, still found by the browser's search. */
+  .disclosure-line__body[hidden] {
+    content-visibility: hidden;
+    padding: 0;
+  }
 }
