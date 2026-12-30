@@ -15,6 +15,7 @@ export function FilterChips({
 }: {
   /** Names the list ("Filters"). */
   label: string;
+  /** What takes the focus when the last filter is removed ("Add filter"). */
   afterLast: RefObject<HTMLElement | null>;
   /** `FilterChip`s. */
   children: ReactNode;
@@ -46,6 +47,7 @@ export function FilterChip({
 }: {
   /** The remove button's name, with the filter in it ("Remove region = eu"). */
   removeLabel: string;
+  /** Takes the filter away. */
   onRemove: () => void;
   /** It does nothing now (its field is not in the result): muted. Say why in the part's text. */
   resting?: boolean;
@@ -76,7 +78,9 @@ export interface FilterChipPartProps
   tone?: "plain" | "sign" | "value";
   /** After the text, muted: how many match ("12 of 40"). */
   count?: ReactNode;
+  /** The button, for a popup that is placed against it. */
   ref?: Ref<HTMLButtonElement> | undefined;
+  /** The part's text; it ends in an ellipsis where it is too long. */
   children: ReactNode;
 }
 

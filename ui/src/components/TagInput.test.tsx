@@ -13,10 +13,10 @@ function Fields({
   ...props
 }: {
   start?: string[];
-  onAdd?: (text: string) => void;
+  onAdd?: (texts: string[]) => void;
   onRemove?: (key: string) => void;
   error?: string;
-} & Partial<Pick<TagInputProps, "busy" | "readOnly" | "empty" | "suggestions">>) {
+} & Partial<Pick<TagInputProps, "busy" | "readOnly" | "empty" | "suggestions" | "separators">>) {
   const [names, setNames] = useState(start);
   const [text, setText] = useState("");
   return (
@@ -26,9 +26,9 @@ function Fields({
         tags={names.map((name) => ({ key: name, text: name, removeLabel: `Remove ${name}` }))}
         value={text}
         onValueChange={setText}
-        onAdd={(value) => {
-          onAdd?.(value);
-          setNames([...names, value]);
+        onAdd={(texts) => {
+          onAdd?.(texts);
+          setNames([...names, ...texts]);
           setText("");
         }}
         onRemove={(key) => {
@@ -69,7 +69,7 @@ describe("TagInput", () => {
       </form>,
     );
     await user.type(input(), "  name {Enter}{Enter}");
-    expect(onAdd).toHaveBeenCalledExactlyOnceWith("name");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(["name"]);
     expect(shown()).toEqual(["iban", "email", "phone", "name"]);
     expect(input().value).toBe("");
     expect(submit).not.toHaveBeenCalled();
@@ -86,6 +86,50 @@ describe("TagInput", () => {
     await user.keyboard("{Backspace}");
     expect(shown()).toEqual(["iban", "email"]);
     expect(document.activeElement).toBe(input());
+  });
+
+  it("stops at the empty input while Backspace is held down", () => {
+    render(<Fields />);
+    fireEvent.keyDown(input(), { key: "Backspace", repeat: true });
+    expect(shown()).toHaveLength(3);
+    fireEvent.keyDown(input(), { key: "Backspace" });
+    expect(shown()).toHaveLength(2);
+  });
+
+  it("adds a pasted list in one call, one value per line, with what stood in the input", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    render(<Fields onAdd={onAdd} />);
+    await user.type(input(), "cust");
+    await user.paste("omer\r\n\n  name \nname\na, b\n");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(["customer", "name", "a, b"]);
+    expect(input().value).toBe("");
+    // One line is text to go on with.
+    await user.paste("one, two\n");
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(input().value.trim()).toBe("one, two");
+  });
+
+  it("ends a value at a separator where the place allows it, typed or pasted", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    render(<Fields onAdd={onAdd} separators={[",", ";"]} />);
+    await user.type(input(), ",one,");
+    expect(onAdd.mock.calls).toEqual([[["one"]]]);
+    expect(input().value).toBe("");
+    await user.paste("two; three,\nfour");
+    expect(onAdd).toHaveBeenLastCalledWith(["two", "three", "four"]);
+    await user.paste("five;six");
+    expect(onAdd).toHaveBeenLastCalledWith(["five", "six"]);
+    expect(onAdd).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps a separator as text without the setting", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    render(<Fields onAdd={onAdd} />);
+    await user.type(input(), "a,b;c{Enter}");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(["a,b;c"]);
   });
 
   it("keeps the keyboard's place when a tag is removed: the next one, at last the input", async () => {
@@ -113,6 +157,21 @@ describe("TagInput", () => {
     expect(onRemove).not.toHaveBeenCalled();
   });
 
+  it("waits for the running save with what is typed or pasted", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    const { rerender } = render(<Fields busy="Saving…" onAdd={onAdd} separators={[","]} />);
+    await user.type(input(), "one,two{Enter}");
+    expect(input().value).toBe("one,two");
+    await user.clear(input());
+    await user.paste("one\ntwo");
+    expect(input().value).toBe("one, two");
+    expect(onAdd).not.toHaveBeenCalled();
+    rerender(<Fields onAdd={onAdd} separators={[","]} />);
+    await user.type(input(), "{Enter}");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(["one", "two"]);
+  });
+
   it("adds a suggestion picked from the browser's list at once", () => {
     const onAdd = vi.fn();
     render(
@@ -123,7 +182,7 @@ describe("TagInput", () => {
     fireEvent.change(field, { target: { value: "ada" } });
     expect(onAdd).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: "ada@example.org" } });
-    expect(onAdd).toHaveBeenCalledExactlyOnceWith("ada@example.org");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(["ada@example.org"]);
   });
 
   it("shows the tags alone when read only, or that there are none", () => {

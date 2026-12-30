@@ -82,7 +82,7 @@ only, nothing that takes focus or a click of its own.
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
 | A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)     | an input with an own `role="listbox"`                |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
-| Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `busy`, `readOnly`)                                    | chips and an input in a local frame                  |
+| Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `separators`, `busy`, `readOnly`)                      | chips and an input in a local frame                  |
 | The filters that apply, each changed in a popup                                     | `FilterChips`, `FilterChip`, `FilterChipPart`; the popup is a `Popover` (`initialFocus`)       | a local chip with buttons in it                      |
 | A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
@@ -170,8 +170,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
-- **TagInput**: Enter adds, Backspace in the empty input takes the last tag away; every tag's remove
-  button is a tab stop. After a removal the focus goes to the next one, at last to the input.
+- **TagInput**: Enter adds, also each line of a pasted list and, with `separators`, each part
+  between them; Backspace in the empty input takes the last tag away; every tag's remove button is a
+  tab stop. With `busy` it waits for the running save. After a removal the focus goes to the next
+  one, at last to the input.
 - **FilterChips**: every part and every remove button is a tab stop; after a removal the focus goes
   to the next chip, at last to `afterLast`.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,

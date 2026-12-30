@@ -67,7 +67,6 @@
     white-space: nowrap;
   }
 
-  /* An excluded field in the kit's tag: its name in the text color. */
   /* Status strip below the switch while AI is on. */
   .ai-status {
     display: grid;

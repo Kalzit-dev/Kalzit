@@ -84,6 +84,27 @@ describe("AI access of a data source", () => {
     expect(server.areas.aiAdmin.access[PG_ID]).toEqual({ readable: true, excludedFields: [] });
   });
 
+  it("adds a pasted list with one save and keeps what is no name in the input", async () => {
+    const { user, server } = await openAdmin(`/data-sources/${PG_ID}`, {
+      setupServer: (s) => {
+        s.areas.aiAdmin.status = USABLE;
+        s.areas.aiAdmin.access[PG_ID] = { readable: true, excludedFields: ["iban"] };
+      },
+    });
+    const part = await aiPart();
+    const field = within(part).getByRole<HTMLInputElement>("textbox", { name: "Excluded fields" });
+    await user.click(field);
+    await user.paste("IBAN\nemail\na..b\nphone");
+    await waitFor(() =>
+      expect(puts(server)).toEqual([
+        { readable: true, excludedFields: ["iban", "email", "phone"] },
+      ]),
+    );
+    expect(await within(part).findByText("phone")).toBeTruthy();
+    expect(field.value).toBe("a..b");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("shows the remove buttons as off, and says why, while a change saves", async () => {
     const { user, server } = await openAdmin(`/data-sources/${PG_ID}`, {
       setupServer: (s) => {

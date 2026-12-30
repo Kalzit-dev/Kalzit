@@ -41,9 +41,9 @@ export function TagInputs() {
               value={text}
               onValueChange={setText}
               placeholder={g("kitGallery.addAName")}
-              onAdd={(name) => {
+              onAdd={(added) => {
                 setText("");
-                setNames([...names.filter((other) => other !== name), name]);
+                setNames([...names.filter((other) => !added.includes(other)), ...added]);
               }}
               onRemove={(name) => setNames(names.filter((other) => other !== name))}
             />
@@ -63,6 +63,7 @@ export function TagInputs() {
               onValueChange={none}
               onAdd={none}
               onRemove={none}
+              separators={[",", ";"]}
               suggestions={[{ value: "ben@example.org", label: g("kitGallery.ben") }]}
             />
           </Field>

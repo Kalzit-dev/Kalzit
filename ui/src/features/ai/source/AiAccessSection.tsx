@@ -62,13 +62,15 @@ export function AiAccessSection({
   const [draft, setDraft] = useState("");
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const save = useMutation({
-    mutationFn: (input: AccessInput & { previous?: AiAccess; undoable: boolean }) =>
+    mutationFn: (
+      input: AccessInput & { previous?: AiAccess; undoable: boolean; problem?: string },
+    ) =>
       saveAiAccess(orgId, datasourceId, {
         readable: input.readable,
         excludedFields: input.excludedFields,
       }),
     onSuccess: (saved, input) => {
-      setFieldError(undefined);
+      setFieldError(input.problem);
       queryClient.setQueryData(queryKey, saved);
       void queryClient.invalidateQueries({ queryKey: aiAdminKeys.readable(orgId) });
       const previous = input.previous;
@@ -117,25 +119,43 @@ export function AiAccessSection({
   const maxRows = status?.maxRowsToModel;
   const busy = save.isPending;
 
-  function apply(next: AccessInput) {
-    save.mutate({ ...next, previous: current, undoable: true });
+  function apply(next: AccessInput, problem?: string) {
+    save.mutate({
+      ...next,
+      previous: current,
+      undoable: true,
+      ...(problem === undefined ? {} : { problem }),
+    });
   }
 
-  function add(name: string) {
-    if (fieldProblem(name)) {
-      setFieldError(t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS }));
-      return;
+  /** What is not a name stays in the input with the reason; the rest of a pasted list is added. */
+  function add(names: string[]) {
+    const refused = names.filter(fieldProblem);
+    const problem =
+      refused.length === 0
+        ? undefined
+        : t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS });
+    const known = new Set(current.excludedFields.map((field) => field.toLowerCase()));
+    const added: string[] = [];
+    for (const name of names) {
+      if (!refused.includes(name) && !known.has(name.toLowerCase())) {
+        known.add(name.toLowerCase());
+        added.push(name);
+      }
     }
-    if (current.excludedFields.length >= MAX_EXCLUDED_FIELDS) {
+    if (current.excludedFields.length + added.length > MAX_EXCLUDED_FIELDS) {
+      setDraft(names.join(", "));
       setFieldError(t("ai.source.tooMany", { max: MAX_EXCLUDED_FIELDS }));
       return;
     }
-    setDraft("");
-    setFieldError(undefined);
-    if (current.excludedFields.some((field) => field.toLowerCase() === name.toLowerCase())) {
-      return;
+    setDraft(refused.join(", "));
+    setFieldError(problem);
+    if (added.length > 0) {
+      apply(
+        { readable: current.readable, excludedFields: [...current.excludedFields, ...added] },
+        problem,
+      );
     }
-    apply({ readable: current.readable, excludedFields: [...current.excludedFields, name] });
   }
 
   return (
