@@ -2,6 +2,7 @@ import { isRecord } from "../../api/client";
 import type { Field, FieldType } from "../../api/generated/shapes";
 import { clipChars } from "../../lib/chars";
 import { type HexColor, isHexColor } from "../../lib/hexColor";
+import { isSafeHref } from "../../lib/safeHref";
 import { getTimeZone } from "../../lib/timeSettings";
 import { isUnread } from "../../lib/unread";
 import { formatValue, isNumeric, jsonCellText, seriesName, toNumber } from "../frame";
@@ -23,6 +24,7 @@ import { GRAPH_STYLE_KEYS, type GraphStyleOptions, parseGraphStyle } from "./gra
 import { compilePattern } from "./pattern";
 
 export { type HexColor, isHexColor, parseHexColor } from "../../lib/hexColor";
+export { isSafeHref } from "../../lib/safeHref";
 export { compilePattern } from "./pattern";
 
 /**
@@ -594,33 +596,6 @@ export function fieldExtent(field: Field): { min: number; max: number } | null {
  */
 export function toneClass(tone: ColorValue | undefined, index = 0): string {
   return tone === undefined || isHexColor(tone) ? `series-${(index % 8) + 1}` : `tone--${tone}`;
-}
-
-const SAFE_LINK = /^(https?:\/\/|mailto:|\/(?!\/)|\.\/|\?|#)/i;
-
-/**
- * Whether an address may become a link: web, mail and same-site addresses only. A backslash is
- * refused anywhere, since browsers read `/\\host` as `//host`, another site.
- */
-export function isSafeHref(href: string): boolean {
-  // Browsers drop tabs and line breaks from addresses, so "/\t/evil.example" would become
-  // "//evil.example"; no control character may appear at all.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what it looks for
-  if (href.includes("\\") || /[\u0000-\u001f\u007f]/.test(href) || !SAFE_LINK.test(href)) {
-    return false;
-  }
-  // What the browser makes of it decides: a web or mail address, or a page of this server.
-  const origin = globalThis.location?.origin ?? "http://kalzit.invalid";
-  let url: URL;
-  try {
-    url = new URL(href, origin);
-  } catch {
-    return false;
-  }
-  if (/^(https?:|mailto:)/i.test(href)) {
-    return ["http:", "https:", "mailto:"].includes(url.protocol);
-  }
-  return url.origin === new URL(origin).origin;
 }
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a placeholder users type

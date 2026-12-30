@@ -121,6 +121,8 @@
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.8125rem;
     --font-size-md: 0.875rem;
+    /* Running text to read (Prose). */
+    --font-size-prose: 0.9375rem;
     --font-size-lg: 1.0625rem;
     --font-size-xl: 1.25rem;
     --line-height-tight: 1.25;
@@ -597,6 +599,9 @@
     --size-list-max: 16rem;
     --size-tooltip-max: 20rem;
     --size-text-max: 24rem;
+    /* The measure of running text (Prose), and the mark at its end while it is written. */
+    --size-prose: 46rem;
+    --size-caret: 0.4375rem;
     /* A panel's state message (no data, failed) is never wider than this, on any panel width. */
     --size-panel-message: 28rem;
     /* A notification (Toaster.tsx): every toast this wide, its text at least this wide beside

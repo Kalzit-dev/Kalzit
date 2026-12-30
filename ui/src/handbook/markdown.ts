@@ -31,7 +31,7 @@ export type Block =
   | { type: "rule" };
 
 // Every part has an upper length, so a long run of "[", "*" or "`" without a closing mark costs a
-// bounded scan per position: parsing stays linear (as in src/panels/text/markdown.tsx).
+// bounded scan per position: parsing stays linear (as in src/components/markdown.tsx).
 const INLINE =
   /(`{1,10})([\s\S]{0,2000}?)\1|\*\*([^*]{1,500})\*\*|__([^_]{1,500})__|\*([^*\s][^*]{0,499})\*|(?<![\w])_([^_\s][^_]{0,499})_(?![\w])|(!?)\[((?:[^\]]|\][^(]){0,500}?)\]\(((?:[^()\s]|\([^()\s]{0,200}\)){1,2000})(?:\s+"[^"]{0,200}")?\)|<(https?:\/\/[^>\s]{1,2000})>/;
 

@@ -95,5 +95,12 @@
   "common.saveBar.discard": "Discard",
   "common.saveBar.save": "Save",
   "common.leave.lostOne": "Your change is not saved yet and will be lost.",
+  "common.code.copied": "Copied.",
+  "common.code.copyFailed": "Copying did not work. Select the text instead.",
+  "common.code.more": "Show all",
+  "common.code.less": "Show less",
+  "common.prose.writing": "writing…",
+  "common.prose.code": "Code",
+  "common.prose.table": "Table",
   "common.leave.lostMany": "Your {count} changes are not saved yet and will be lost."
 }

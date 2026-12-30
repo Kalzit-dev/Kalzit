@@ -37,6 +37,7 @@ const KIT_SHEETS = [
   "components/notice.css",
   "components/dialog.css",
   "components/checkbox.css",
+  "components/codeBlock.css",
   // The kit's own Select: its closed control is a `.select` drawn as a button.
   "components/select.css",
   "components/toast.css",
@@ -48,6 +49,8 @@ const KIT_SHEETS = [
   "components/table.css",
   "components/tag.css",
   "components/popover.css",
+  "components/prose.css",
+  "components/markdown.css",
   "components/drawer.css",
   "components/menuSheet.css",
   "components/pagination.css",

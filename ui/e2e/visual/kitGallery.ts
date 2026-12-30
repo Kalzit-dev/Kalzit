@@ -33,6 +33,7 @@ export const GROUPS = [
   "feedback",
   "steps",
   "data",
+  "prose",
   "misc",
   "parts",
   "layout",
@@ -278,6 +279,14 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "data");
       await inGroup(page, "data").getByText("Interactive row").hover();
+    },
+  },
+  {
+    group: "prose",
+    name: "whole query open",
+    run: async (page) => {
+      await toTop(page, "prose");
+      await inGroup(page, "prose").getByRole("button", { name: "Show the whole query" }).click();
     },
   },
   {

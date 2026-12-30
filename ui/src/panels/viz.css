@@ -1063,27 +1063,6 @@
     text-decoration-thickness: var(--link-underline-hover);
   }
 
-  /* A link in text nobody here wrote that would leave Kalzit: text, with where it leads. */
-  .md-link-text__host {
-    color: var(--text-muted);
-  }
-
-  .text-panel__table {
-    overflow: auto;
-  }
-
-  .text-panel__table table {
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  .text-panel__table thead th,
-  .text-panel__table tbody td {
-    padding: var(--space-1) var(--space-2);
-    border-bottom: var(--border-width) solid var(--border);
-    text-align: start;
-  }
-
   .text-panel__plain {
     white-space: pre-wrap;
   }

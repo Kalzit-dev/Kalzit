@@ -111,6 +111,8 @@ only, nothing that takes focus or a click of its own.
 | Loading                                           | `Skeleton`                                                                                                       | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                 | a lone sentence                 |
 | Keys                                              | `Kbd`                                                                                                            | `<kbd>` with a local class      |
+| Running text, above all from a model              | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`)                           | a renderer of its own           |
+| Code or a query to read                           | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in a dialog that saves it               | a local `<pre>`                 |
 | A person                                          | `Avatar`                                                                                                         | initials in a circle of its own |
 
 ### Structure
@@ -219,6 +221,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
   browser's picker, then the hex field; its line is announced politely.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
+- **Prose** with `announce="sentences"`: a polite live region gets each finished sentence of a text
+  that arrives, never a token, and no code; text that stood there from the start is not read out.
+- **Prose**: code and tables in an answer are named tab stops while they are wider than the text.
+- **CodeBlock**: a tab stop only while it scrolls; the button for the rest says whether it is open.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
 - **TagInput**: Enter adds, also each line of a pasted list and, with `separators`, each part

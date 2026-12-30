@@ -1,6 +1,10 @@
 import { useId } from "react";
+import { CodeBlock } from "./CodeBlock";
 import { FieldLabel } from "./Field";
-import { useScrollStop } from "./useScrollStop";
+import "./queryPreview.css";
+
+/** How much of a query a dialog shows before it scrolls. */
+const LINES = 14;
 
 /** Keys whose text is the whole query of a source's query form. */
 const TEXT_KEYS = ["sql", "expr", "cypher", "gsql", "lucene", "aql", "gremlin", "sqlpp"];
@@ -27,17 +31,12 @@ export function fullQueryText(query: unknown): string {
 /** The query a dialog is about to save, in full and read-only, with its label above it. */
 export function QueryPreview({ label, query }: { label: string; query: unknown }) {
   const id = useId();
-  const { ref, stop } = useScrollStop({ text: true, name: { labelledBy: id } });
   return (
     <div className="query-preview__field">
       <FieldLabel as="span" id={id}>
         {label}
       </FieldLabel>
-      <figure className="query-preview__frame" aria-labelledby={id}>
-        <pre ref={ref} className="query-preview" translate="no" {...stop}>
-          {fullQueryText(query)}
-        </pre>
-      </figure>
+      <CodeBlock code={fullQueryText(query)} labelledBy={id} maxLines={LINES} rest="scroll" />
     </div>
   );
 }
