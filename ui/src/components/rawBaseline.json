@@ -148,10 +148,6 @@
     "button": 6,
     "role=dialog": 1
   },
-  "features/dashboards/panelShortcuts.ts": {
-    "role=menu": 1,
-    "role=listbox": 1
-  },
   "features/dashboards/PlaylistPlayer.tsx": {
     "button": 4
   },
@@ -388,8 +384,7 @@
     "button": 1
   },
   "panels/graph/timebar/TimeBar.tsx": {
-    "button": 8,
-    "role=dialog": 1
+    "button": 8
   },
   "panels/interplay/InterplayChip.tsx": {
     "button": 1
@@ -443,9 +438,5 @@
   },
   "shell/UserMenu.tsx": {
     "button": 1
-  },
-  "shell/useSidebarPeek.ts": {
-    "role=dialog": 1,
-    "role=menu": 1
   }
 }
