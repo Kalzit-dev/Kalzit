@@ -214,14 +214,13 @@ export function AiAccessSection({
                     {...(canWrite
                       ? {
                           removeLabel: t("ai.source.removeFieldNamed", { name: field }),
-                          onRemove: () => {
-                            if (!busy) {
-                              apply({
-                                readable: current.readable,
-                                excludedFields: current.excludedFields.filter((f) => f !== field),
-                              });
-                            }
-                          },
+                          removeTitle: busy ? t("ai.admin.dialog.saving") : undefined,
+                          removeDisabled: busy,
+                          onRemove: () =>
+                            apply({
+                              readable: current.readable,
+                              excludedFields: current.excludedFields.filter((f) => f !== field),
+                            }),
                         }
                       : {})}
                   >
