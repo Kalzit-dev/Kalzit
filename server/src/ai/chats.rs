@@ -95,6 +95,10 @@ pub struct Turn {
     pub outcome: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ErrorBody>,
+    /// Questions the model offers to go on with (`ai::follow_ups`): shown, never run, and never
+    /// part of a conversation sent to a provider.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub follow_ups: Vec<String>,
     /// Set when the answer is read or continued and one of its tool results shows less than when
     /// the model saw it (withheld, or rules tightened since): the model's words and the arguments
     /// of its calls may quote that data, so they are neither shown nor sent again. Never stored.
@@ -366,6 +370,10 @@ pub async fn visible_messages(state: &AppState, ctx: &OrgCtx, chat_id: &str) -> 
                 // answers after it are treated as if it were withheld.
                 Err(_) => {
                     tainted = true;
+                    let mut content = content;
+                    if let Some(content) = content.as_object_mut() {
+                        content.remove("followUps");
+                    }
                     content
                 }
             }
@@ -415,11 +423,12 @@ async fn checked_turn(
     turn
 }
 
-/// Takes out of an answer what the model wrote: its text, the arguments of its calls, the
-/// queries it wrote (a panel's stored queries stay) and its proposals. What is left are the
+/// Takes out of an answer what the model wrote: its text, its follow-up questions, the arguments
+/// of its calls, the queries it wrote (a panel's stored queries stay) and its proposals. What is left are the
 /// records, each as `Visibility::check` left it.
 fn withhold_words(turn: &mut Turn) {
     turn.withheld = true;
+    turn.follow_ups.clear();
     for round in &mut turn.rounds {
         round.text.clear();
         for call in &mut round.calls {
@@ -711,10 +720,11 @@ mod tests {
                 ],
             }],
             outcome: "ok".into(),
+            follow_ups: vec!["Schreibt ana@x.de noch andere an?".into()],
             ..Default::default()
         };
         withhold_words(&mut turn);
-        assert!(turn.withheld);
+        assert!(turn.withheld && turn.follow_ups.is_empty());
         let text = serde_json::to_string(&turn).unwrap();
         assert!(!text.contains("ana@x.de"), "{text}");
         let calls = &turn.rounds[0].calls;
@@ -740,9 +750,11 @@ mod tests {
             provider: None,
             outcome: "ok".into(),
             error: None,
+            follow_ups: vec!["Und je Monat?".into()],
             withheld: false,
         };
         let value = serde_json::to_value(&turn).unwrap();
+        assert_eq!(value["followUps"], serde_json::json!(["Und je Monat?"]));
         assert!(value.get("withheld").is_none(), "only set when read");
         assert_eq!(value["usage"]["inputTokens"], 3);
         assert_eq!(serde_json::from_value::<Turn>(value).unwrap(), turn);

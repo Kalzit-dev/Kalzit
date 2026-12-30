@@ -6,7 +6,7 @@
 //!
 //! The answer streams as server-sent events: `meta` (the chat and the provider), `text` deltas,
 //! `tool` when a tool call starts and `toolResult` when it ends (with the record the chat shows),
-//! then `done` (tokens, outcome) or `error`. The answer runs in a task of its own, so it is stored
+//! then `done` (tokens, outcome, follow-up questions) or `error`. The answer runs in a task of its own, so it is stored
 //! with what it reached also when the person stops it by closing the request (`stopped`).
 
 use std::collections::HashSet;
@@ -27,6 +27,7 @@ use tokio_util::sync::CancellationToken;
 use super::support::QueryParams;
 use super::table::{RouteDef, route};
 use crate::ai::chats::{self, Call, ChatRow, DAY_MS, Question, Round, StoredMessage, Turn};
+use crate::ai::follow_ups::Splitter;
 use crate::ai::prompts::{CHAT, Language};
 use crate::ai::service::{self, Caller};
 use crate::ai::tools::{self, ToolRecord, ToolScope};
@@ -413,6 +414,14 @@ fn add_usage(total: &mut Usage, more: Usage) {
     total.output_tokens = total.output_tokens.saturating_add(more.output_tokens);
 }
 
+/// Adds a part of the answer's words to the round and sends it.
+async fn show(tx: &mpsc::Sender<Event>, round: &mut Round, text: String) {
+    if !text.is_empty() {
+        round.text.push_str(&text);
+        let _ = tx.send(json_event("text", &json!({ "text": text }))).await;
+    }
+}
+
 impl AgentRun {
     async fn run(self, tx: mpsc::Sender<Event>) {
         let mut turn = Turn { outcome: "ok".into(), provider: Some(self.provider.clone()), ..Default::default() };
@@ -426,6 +435,9 @@ impl AgentRun {
         let mut done = json!({ "usage": turn.usage, "outcome": turn.outcome, "toolCalls": used });
         if let Some(error) = &turn.error {
             done["error"] = json!(error);
+        }
+        if !turn.follow_ups.is_empty() {
+            done["followUps"] = json!(turn.follow_ups);
         }
         let _ = tx.send(json_event("done", &done)).await;
     }
@@ -469,6 +481,7 @@ impl AgentRun {
             };
             let mut events = std::pin::pin!(events);
             let mut round = Round::default();
+            let mut splitter = Splitter::default();
             let mut calls = Vec::new();
             let mut usage = Usage::default();
             loop {
@@ -482,8 +495,7 @@ impl AgentRun {
                 match next {
                     None => break,
                     Some(Ok(ChatEvent::Text(text))) => {
-                        round.text.push_str(&text);
-                        let _ = tx.send(json_event("text", &json!({ "text": text }))).await;
+                        show(tx, &mut round, splitter.push(&text)).await;
                     }
                     Some(Ok(ChatEvent::ToolCall { id, name, arguments })) => {
                         // Compatible servers may send no id, or the same one twice.
@@ -503,11 +515,17 @@ impl AgentRun {
                     }
                 }
             }
+            let (rest, follow_ups) = splitter.finish();
+            show(tx, &mut round, rest).await;
             add_usage(&mut turn.usage, usage);
             if turn.outcome != "ok" || calls.is_empty() {
                 // Calls of an answer cut short are kept as stopped, so the conversation stays whole.
                 round.calls =
                     calls.into_iter().map(|(id, name, arguments)| Call { id, name, arguments, record: None }).collect();
+                // Only a whole answer in words offers questions to go on with.
+                if turn.outcome == "ok" && !round.text.trim().is_empty() {
+                    turn.follow_ups = follow_ups;
+                }
                 if !round.text.is_empty() || !round.calls.is_empty() {
                     turn.rounds.push(round);
                 }

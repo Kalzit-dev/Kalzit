@@ -307,6 +307,8 @@ impl TestApp {
 #[derive(Clone)]
 enum Answer {
     Text(String),
+    /// Text that arrives in these pieces.
+    Pieces(Vec<String>),
     Tools(Vec<(String, Value)>),
 }
 
@@ -341,7 +343,15 @@ impl Mock {
 }
 
 fn openai_stream(answer: &Answer, n: usize) -> String {
+    let mut before = String::new();
     let chunk = match answer {
+        Answer::Pieces(pieces) => {
+            for piece in pieces {
+                let chunk = json!({ "choices": [{ "delta": { "content": piece } }] });
+                before.push_str(&format!("data: {chunk}\n\n"));
+            }
+            json!({ "choices": [{ "delta": {}, "finish_reason": "stop" }] })
+        }
         Answer::Text(t) => json!({ "choices": [{ "delta": { "content": t }, "finish_reason": "stop" }] }),
         Answer::Tools(calls) => {
             let calls: Vec<Value> = calls
@@ -356,7 +366,7 @@ fn openai_stream(answer: &Answer, n: usize) -> String {
         }
     };
     format!(
-        "data: {chunk}\n\ndata: {{\"choices\":[],\"usage\":{{\"prompt_tokens\":40,\"completion_tokens\":8}}}}\n\ndata: [DONE]\n\n"
+        "{before}data: {chunk}\n\ndata: {{\"choices\":[],\"usage\":{{\"prompt_tokens\":40,\"completion_tokens\":8}}}}\n\ndata: [DONE]\n\n"
     )
 }
 
@@ -366,15 +376,22 @@ fn anthropic_stream(answer: &Answer, n: usize) -> String {
         json!({ "type": "message_start", "message": { "usage": { "input_tokens": 50, "output_tokens": 1 } } }),
     )];
     let stop = match answer {
-        Answer::Text(t) => {
+        Answer::Text(_) | Answer::Pieces(_) => {
             events.push((
                 "content_block_start",
                 json!({ "type": "content_block_start", "index": 0, "content_block": { "type": "text", "text": "" } }),
             ));
-            events.push((
-                "content_block_delta",
-                json!({ "type": "content_block_delta", "index": 0, "delta": { "type": "text_delta", "text": t } }),
-            ));
+            let pieces = match answer {
+                Answer::Pieces(pieces) => pieces.clone(),
+                Answer::Text(t) => vec![t.clone()],
+                Answer::Tools(_) => Vec::new(),
+            };
+            for piece in pieces {
+                events.push((
+                    "content_block_delta",
+                    json!({ "type": "content_block_delta", "index": 0, "delta": { "type": "text_delta", "text": piece } }),
+                ));
+            }
             events.push(("content_block_stop", json!({ "type": "content_block_stop", "index": 0 })));
             "end_turn"
         }
@@ -563,7 +580,7 @@ async fn answers_with_tools(kind: &str) {
     // row count, never result data.
     let calls = t.audited("ai.called").await;
     assert_eq!(calls.len(), 8);
-    assert!(calls.iter().all(|c| c["purpose"] == "chat" && c["promptVersion"] == 1));
+    assert!(calls.iter().all(|c| c["purpose"] == "chat" && c["promptVersion"] == 2));
     let tools = t.audited("ai.tool_called").await;
     let names: Vec<&str> = tools.iter().map(|c| c["tool"].as_str().unwrap()).collect();
     assert_eq!(names, ["list_datasources", "get_schema", "run_query", "run_query"]);
@@ -583,6 +600,79 @@ async fn the_chat_answers_with_tools_through_an_openai_compatible_provider() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_chat_answers_with_tools_through_anthropic() {
     answers_with_tools("anthropic").await;
+}
+
+/// The follow-up questions of an answer come with it, without a call of their own, and never go
+/// to a model; they are left out while the answer is withheld and come back with it.
+async fn follow_up_questions_come_with_the_answer(kind: &str) {
+    let t = test_app().await;
+    let (owner, org) = t.setup().await;
+    let editor = t.member(&owner, &org, "ede@example.de", "editor").await;
+    let ds = t.source(&owner, &org, "Kunden").await;
+    let mock = mock().await;
+    t.enable(&owner, &mock, kind).await;
+    t.ack(&org, &editor).await;
+    t.access(&org, &ds, true, &[], &owner).await;
+    let chat = t.new_chat(&org, &editor, &[&ds]).await;
+    let query = json!({ "datasourceId": ds, "query": { "sql": "SELECT name, email FROM kunden ORDER BY name" } });
+    let long = "x".repeat(121);
+    let answer = format!(
+        "Ana liegt vorn.<follow_ups>\n- Wer schreibt an Ana?\n- {long}\n- DROP TABLE kunden\n- Wie war es 2025?\n- Zu viel?\n</follow_ups>"
+    );
+    let pieces: Vec<String> = answer.chars().collect::<Vec<_>>().chunks(5).map(|c| c.iter().collect()).collect();
+    mock.script(vec![tool("run_query", query), Answer::Pieces(pieces)]);
+    let r = t.ask(&org, &chat, "Wer liegt vorn?", &editor).await;
+    let wanted = json!(["Wer schreibt an Ana?", "DROP TABLE kunden", "Wie war es 2025?"]);
+    assert_eq!(r.event("done")["followUps"], wanted, "{}", r.text);
+    let words: String = r.all("text").iter().filter_map(|d| d["text"].as_str()).collect();
+    assert_eq!(words, "Ana liegt vorn.");
+    assert_eq!(mock.requests().len(), 2, "no call of their own");
+    assert_eq!(t.audited("ai.tool_called").await.len(), 1, "none of them is run");
+
+    let path = format!("/api/orgs/{org}/ai/chats/{chat}");
+    let stored = t.get(&path, &editor).await.body["messages"][1]["content"].clone();
+    assert_eq!(stored["followUps"], wanted, "{stored}");
+    assert_eq!(stored["rounds"][1]["text"], "Ana liegt vorn.", "{stored}");
+
+    // An answer without a block offers none, and the earlier questions are not sent along.
+    mock.script(vec![text("Gern.")]);
+    let r = t.ask(&org, &chat, "Danke", &editor).await;
+    assert!(r.event("done").get("followUps").is_none(), "{}", r.text);
+    let sent = mock.requests().last().unwrap()["messages"].to_string();
+    assert!(sent.contains("Ana liegt vorn.") && !sent.contains("Wer schreibt an Ana?"), "{sent}");
+
+    // Withheld with the answer, for the person and the model; back when the rules allow it again.
+    for (readable, excluded) in [(true, vec!["kunden.email"]), (false, vec![])] {
+        t.access(&org, &ds, readable, &excluded, &owner).await;
+        let r = t.get(&path, &editor).await;
+        assert_eq!(r.body["messages"][1]["content"]["withheld"], true, "{}", r.body);
+        assert!(!r.text.contains("followUps") && !r.text.contains("Wer schreibt an Ana?"), "{}", r.text);
+        mock.script(vec![text("Gut.")]);
+        t.ask(&org, &chat, "Weiter", &editor).await;
+        let sent = mock.requests().last().unwrap()["messages"].to_string();
+        assert!(!sent.contains("Wer schreibt an Ana?") && !sent.contains("Ana liegt vorn."), "{sent}");
+    }
+    t.access(&org, &ds, true, &[], &owner).await;
+    let r = t.get(&path, &editor).await;
+    assert_eq!(r.body["messages"][1]["content"]["followUps"], wanted, "{}", r.body);
+
+    // A block cut short is neither shown nor offered.
+    mock.script(vec![Answer::Pieces(vec!["Moment.<follow".into(), "_ups>\n- Eine ganze Frage?\n- Halb".into()])]);
+    let r = t.ask(&org, &chat, "Und nun?", &editor).await;
+    let words: String = r.all("text").iter().filter_map(|d| d["text"].as_str()).collect();
+    assert_eq!(words, "Moment.");
+    assert!(r.event("done").get("followUps").is_none(), "{}", r.text);
+    t.finish().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn follow_up_questions_come_through_an_openai_compatible_provider() {
+    follow_up_questions_come_with_the_answer("openai").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn follow_up_questions_come_through_anthropic() {
+    follow_up_questions_come_with_the_answer("anthropic").await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
