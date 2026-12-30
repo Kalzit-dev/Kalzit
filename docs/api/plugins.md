@@ -312,15 +312,16 @@ variables `KALZIT_SETTING_PLUGINS_CATALOG_*` override them):
 | Key | Default | |
 |---|---|---|
 | `plugins.catalog_enabled` | `false` | Load the catalog. |
-| `plugins.catalog_url` | `""` | The index's `https://` address. No default host: the project's address is set when its hosting is decided. |
+| `plugins.catalog_url` | the project's catalog | The index's `https://` address. The default is `https://kalzit-dev.github.io/kalzit-plugins/catalog.json`, the signed catalog of Kalzit-dev/kalzit-plugins; nothing is loaded from it while the catalog is off. |
 | `plugins.catalog_refresh_hours` | `24` | How often it is loaded again while it is on (1 to 168); after a failure it is tried again within an hour. |
 | `plugins.catalog_use_proxy` | `true` | Index, signature and packages go through the outbound proxy (`network.proxy_url`) when one is set; `false` sends them directly. |
 
 **The index** is the JSON of `kalzit_plugin_api::catalog::CatalogIndex`, its signature a file next
 to it at the same address with `.sig` appended, JSON like a package's
 (`{ "keyId", "signature" }`), an Ed25519 signature over `kalzit-plugin-catalog-v1\n` followed by
-the index's exact bytes. It must be signed by a key allowed for the catalog: Kalzit's own plugin
-keys, or a trusted publisher key an administrator explicitly allowed to
+the index's exact bytes. It must be signed by a key allowed for the catalog: the project's catalog
+key, compiled in like the plugin keys (`COMPILED_CATALOG_KEYS` in `server/src/plugins/catalog.rs`;
+it signs lists only, never a plugin), Kalzit's own plugin keys, or a trusted publisher key an administrator explicitly allowed to
 (`PUT /admin/plugin-keys/{keyId}/catalog`); trusting a key for plugins alone is not enough. An
 index is taken only when
 

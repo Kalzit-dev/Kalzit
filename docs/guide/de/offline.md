@@ -39,7 +39,7 @@ Jedes davon ist aus oder wird erst genutzt, nachdem ein Admin es eingerichtet ha
 | Kontaktpunkte für Alerts: Webhooks, Slack, Microsoft Teams | Die Adressen, die du im Kontaktpunkt einträgst | Keine, bis du einen anlegst |
 | Anmeldeanbieter: OpenID Connect, SAML, LDAP | Der Identitätsanbieter oder das Verzeichnis, das du einträgst | Aus; lokale Konten funktionieren |
 | Automatische Zertifikate (ACME, Let's Encrypt) | Die Zertifizierungsstelle, die du einträgst | Aus; nutze eigene Zertifikatsdateien |
-| Plugin-Katalog | Die Katalogadresse, die du einträgst | Aus, keine Adresse voreingestellt; Installation aus einer Datei geht immer |
+| Plugin-Katalog | Der Katalog des Projekts auf `kalzit-dev.github.io` und die Pakete darin, oder die Adresse, die du einträgst | Aus; Installation aus einer Datei geht immer |
 | Update-Prüfung und Download | `api.github.com` und GitHubs Dateiserver | Prüfung nur auf Anforderung; „Automatisch suchen“ ist aus |
 | Kartenbilder | Die Kartenbild-Quelle, die du unter Verwaltung > Server > Karte einträgst; der Kalzit-Server holt die Bilder, nie der Browser | Aus; Karten zeichnen ihre Orte auf Umrissen, die Kalzit mitbringt |
 

@@ -467,7 +467,7 @@ async fn the_catalog_is_off_by_default_and_connects_nowhere() {
     let c = t.catalog("").await;
     assert_eq!(c["state"], "off", "{c}");
     assert_eq!(c["settings"]["enabled"]["value"], false);
-    assert_eq!(c["settings"]["url"]["value"], "", "no default host");
+    assert_eq!(c["settings"]["url"]["value"], kalzit::plugins::catalog::default_url());
     assert_eq!(c["settings"]["refreshHours"]["value"], 24);
     let r = t.refresh().await;
     assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "catalog.disabled"), "{}", r.body);
@@ -478,6 +478,7 @@ async fn the_catalog_is_off_by_default_and_connects_nowhere() {
     assert_eq!(t.files.hits.load(Ordering::SeqCst), 0, "no request while the catalog is off");
 
     // On without an address: still nothing to fetch.
+    t.setting("plugins.catalog_url", json!("")).await;
     t.setting("plugins.catalog_enabled", json!(true)).await;
     assert_eq!(t.catalog("").await["state"], "unconfigured");
     let r = t.refresh().await;
@@ -864,6 +865,31 @@ async fn only_keys_allowed_for_the_catalog_sign_it() {
     let org_admin = t.member("admin").await;
     let r = t.send_as(&org_admin, Method::PUT, &path, Some(json!({ "maySignCatalog": true }))).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN);
+    t.finish().await;
+}
+
+/// A key of the project's catalog signs the list without any key step, and nothing else: a plugin
+/// signed with it is as unknown as any other.
+#[tokio::test]
+async fn the_project_catalog_needs_no_key_step() {
+    for text in kalzit::plugins::catalog::COMPILED_CATALOG_KEYS {
+        assert!(kalzit::plugins::package::parse_public_key(text).is_some(), "{text} is a public key");
+    }
+    let t = test_app().await;
+    let project = key(9);
+    t.state.catalog.set_extra_project_keys(vec![project.verifying_key()]);
+    t.turn_on().await;
+    let zip = package(ID, "1.0.0", Some(&project), false, "");
+    t.publish(&index(1, vec![t.offer(ID, "1.0.0", &project, zip)]), &project);
+    let r = t.refresh().await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let c = t.catalog("").await;
+    assert_eq!((c["state"].as_str(), c["index"]["signer"].as_str()), (Some("ready"), Some("Kalzit")), "{c}");
+    assert_eq!(c["items"][0]["action"], "untrusted", "{c}");
+    let r = t.install(ID, "1.0.0").await;
+    assert!(r.status.is_client_error(), "{} {}", r.status, r.body);
+    let keys = t.send(Method::GET, "/admin/plugin-keys", None).await;
+    assert_eq!(keys.body["items"].as_array().map(Vec::len), Some(0), "{}", keys.body);
     t.finish().await;
 }
 

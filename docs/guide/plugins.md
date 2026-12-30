@@ -159,12 +159,11 @@ The catalog (Katalog) is a signed list of plugins to install from. It is **off b
 while it is off Kalzit makes no connection for it. Installing from a file always works, with or
 without it.
 
-To use it, a server administrator enters the **Address of the catalog** (Adresse des Katalogs) on
-the Catalog tab, an `https://` address of the list, and turns on **Use the catalog** (Katalog
-verwenden). There is no address by default; it can be the project's catalog or your own mirror in
-the internal network. The list must be signed with Kalzit's plugin key or a publisher key you
-allowed for the catalog: under **Signature and trust**, **Allow for the catalog…** (Für den Katalog
-erlauben…) on a trusted key, after a confirmation. Trusting a key for plugins alone does not let
+To use it, a server administrator turns on **Use the catalog** (Katalog verwenden) on the Catalog
+tab. The **Address of the catalog** (Adresse des Katalogs) is the project's catalog by default, and
+its key is built into Kalzit; enter another `https://` address for your own mirror in the internal
+network. A list must be signed with one of Kalzit's keys or a publisher key you allowed for the
+catalog: under **Signature and trust**, **Allow for the catalog…** (Für den Katalog erlauben…) on a trusted key, after a confirmation. Trusting a key for plugins alone does not let
 it sign the catalog. The signature lies next to the list at the same address with `.sig`
 appended. Packages and redirects on other hosts than the catalog's own must be public addresses,
 and the catalog address can never be Kalzit itself. **Load again every** (Erneut laden alle)

@@ -175,10 +175,10 @@ Der Katalog ist eine signierte Liste von Plugins zum Installieren. Er ist **stan
 solange er aus ist, baut Kalzit für ihn keine Verbindung auf. Installieren aus einer Datei
 funktioniert immer, mit oder ohne ihn.
 
-Um ihn zu nutzen, trägt ein Server-Admin im Reiter **Katalog** die **Adresse des Katalogs** ein,
-eine `https://`-Adresse der Liste, und schaltet **Katalog verwenden** ein. Standardmäßig gibt es
-keine Adresse; es kann der Katalog des Projekts sein oder dein eigener Spiegel im internen Netz. Die
-Liste muss mit Kalzits Plugin-Schlüssel signiert sein oder mit einem Herausgeber-Schlüssel, den du
+Um ihn zu nutzen, schaltet ein Server-Admin im Reiter **Katalog** **Katalog verwenden** ein. Als
+**Adresse des Katalogs** ist der Katalog des Projekts voreingestellt, sein Schlüssel ist in Kalzit
+eingebaut; für deinen eigenen Spiegel im internen Netz trägst du eine andere `https://`-Adresse ein.
+Eine Liste muss mit einem Schlüssel von Kalzit signiert sein oder mit einem Herausgeber-Schlüssel, den du
 für den Katalog erlaubt hast: unter **Signatur und Vertrauen** **Für den Katalog erlauben…** an einem
 vertrauenswürdigen Schlüssel, nach einer Bestätigung. Einem Schlüssel nur für Plugins zu vertrauen,
 lässt ihn den Katalog nicht signieren. Die Signatur liegt neben der Liste unter derselben Adresse

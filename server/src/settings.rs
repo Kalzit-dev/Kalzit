@@ -1053,7 +1053,7 @@ pub const REGISTRY: &[SettingDef] = &[
     SettingDef {
         key: "plugins.catalog_url",
         scope: Scope::Server,
-        default: || json!(""),
+        default: || json!(crate::plugins::catalog::default_url()),
         ui_editable: true,
         description: "HTTPS address of the catalog index; its signature is read from the same address with .sig appended.",
     },

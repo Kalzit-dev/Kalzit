@@ -884,7 +884,7 @@ signature) always works, also offline, and runs the same checks.
   Optional `description`, `publisher`, `network` and `categories` texts of an entry are for
   browsing only; the review before approval shows the package's own manifest.
 - The host side is `plugins::catalog` (settings `plugins.catalog_enabled`, off by default,
-  `plugins.catalog_url`, no default host, `plugins.catalog_refresh_hours` and
+  `plugins.catalog_url` (default: the project's catalog), `plugins.catalog_refresh_hours` and
   `plugins.catalog_use_proxy`, whether the outbound proxy carries it). Kalzit itself
   loads the index and `<url>.sig` (a detached signature like a package's) with the one HTTP
   client (`crate::http`): the data source target policy, HTTPS only on every hop, 30 s and 4 MiB
@@ -892,8 +892,9 @@ signature) always works, also offline, and runs the same checks.
   hop: the configured host and port use a client that may reach a private mirror but never
   Kalzit's own ports (`LocalGuard`), every other host one that refuses all but public addresses
   (`LocalGuard::is_private`), both resolving through the target policy and connecting to the
-  checked address. The signature must verify with a key allowed for the catalog: Kalzit's plugin
-  keys or publisher keys an administrator marked `may_sign_catalog` (a column of `plugin_keys`);
+  checked address. The signature must verify with a key allowed for the catalog: the
+  project's catalog keys (`COMPILED_CATALOG_KEYS`, for lists only), Kalzit's plugin keys, or
+  publisher keys an administrator marked `may_sign_catalog` (a column of `plugin_keys`);
   trust for plugins alone is not enough. Then
   `parse_index` with the accepted sequences. The first list of an address pins its key (another
   key needs `acceptKeyChange`), and the highest sequence is kept per key and per address. The index
