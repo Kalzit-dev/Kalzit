@@ -5,7 +5,7 @@
   data folder with a file others may read), then service running as NT SERVICE\Kalzit with only
   SeChangeNotifyPrivilege, HTTP health, data and program folder access lists, firewall rule,
   recovery actions, a graceful stop, a start after the commands an administrator runs on the data
-  folder (secrets rotate, backup restore, serve) and after a key file they closed to the service,
+  folder (secrets rotate, backup restore, a refused serve) and after a key file they closed to the service,
   an uninstallation that keeps the data, a reinstallation on the
   kept data with the German transform, an uninstallation that removes it, an upgrade of an
   English installation with a German one (one product left, the downgrade refused), and the same through `kalzit service install|uninstall`.
@@ -251,13 +251,9 @@ Assert-ServiceAccess $dataDir
 Start-Service Kalzit
 Wait-Ready "http://127.0.0.1:$Port/readyz"
 Stop-Service Kalzit
-# A start in the elevated prompt, which writes a new key and setup code.
-Remove-Item $keyFile, $token
-$own = Start-Process $exeInstalled -ArgumentList @('serve', '--config', "`"$configFile`"") -PassThru -NoNewWindow
-Wait-Ready "http://127.0.0.1:$Port/readyz"
-Stop-Process -Id $own.Id -Force
-$own.WaitForExit()
-if (-not (Test-Path $keyFile) -or -not (Test-Path $token)) { Fail 'the start as administrator wrote no key or setup code' }
+# A start in the elevated prompt is refused before it writes anything: the folder is the service's.
+& $exeInstalled serve --config $configFile
+if ($LASTEXITCODE -eq 0) { Fail 'kalzit serve as administrator took the data folder of the service' }
 Assert-ServiceAccess $dataDir
 Start-Service Kalzit
 Assert-Running | Out-Null

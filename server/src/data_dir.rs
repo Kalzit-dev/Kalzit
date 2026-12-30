@@ -1570,7 +1570,7 @@ mod tests {
         assert_eq!(only_account(PERSON, None), None);
     }
 
-    /// A key, a setup code or a plugin folder that an administrator's command writes in the
+    /// A key or a plugin folder that an administrator's command writes in the
     /// service's data folder stays open to the service; a group never gets in that way.
     #[cfg(windows)]
     #[test]

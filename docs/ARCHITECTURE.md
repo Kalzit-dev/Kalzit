@@ -1455,8 +1455,8 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   (`icacls "%ProgramData%\Kalzit\data" /remove <account>`).
 - `setup-token.txt` and the key files are created with their own file ACL (SYSTEM,
   Administrators, owner) on Windows and mode 0600 on Linux, through `data_dir::acl`, which also
-  serves `secrets.rs`. What an elevated command creates belongs to Administrators, so the ACL (and
-  that of a plugin folder) also names the account the data folder belongs to
+  serves `secrets.rs`. What an elevated command creates belongs to Administrators, so the ACL of a
+  key file and of a restored plugin folder also names the account the data folder belongs to
   (`acl::folder_account`: its only owner or entry besides SYSTEM and Administrators, never a
   group); otherwise the service could not open the key after `kalzit secrets rotate`. Every other
   file inherits the data folder's entries. When the folder belongs to the person who runs the
