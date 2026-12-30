@@ -3,6 +3,7 @@ import { Api, fixturesDir, unique } from "./support/api";
 import { seriousViolations } from "./support/axe";
 import { REGIONS } from "./support/fixture-db";
 import { t } from "./support/i18n";
+import { expectSelectValue, selectOption } from "./support/select";
 import { expect, signInOwner, test } from "./support/test";
 
 let owner: Api;
@@ -87,5 +88,48 @@ test("ad hoc filters narrow a SQL panel through $__filter", async ({ page }) => 
     .click();
   for (const region of REGIONS) {
     await expect(panel.getByRole("cell", { name: region, exact: true })).toBeVisible();
+  }
+});
+
+// The list of a select stands above the small box it is in, wherever that box opens: the option is
+// chosen with the mouse, which reaches it only when nothing lies over it.
+test("the comparison of an ad hoc filter is chosen with the mouse in the settings and beside one panel", async ({
+  page,
+}) => {
+  const source = await owner.createSqliteSource(unique("Verkauf"), join(fixturesDir(), "sales.db"));
+  const dashboardId = await owner.createDashboard({
+    schemaVersion: 2,
+    title: unique("Freie Filter"),
+    timeRange: { from: "now-6h", to: "now" },
+    variables: [{ name: "filters", label: "Filter", type: "adhoc", datasourceId: source }],
+    panels: [
+      {
+        id: "p1",
+        type: "table",
+        title: "Per region",
+        grid: { x: 0, y: 0, w: 12, h: 8 },
+        targets: [{ refId: "A", datasourceId: source, query: { sql: PER_REGION } }],
+      },
+    ],
+  });
+  await signInOwner(page);
+  for (const path of ["/settings?section=variables", "?viewPanel=p1"]) {
+    await test.step(path, async () => {
+      await page.goto(`/dashboards/${dashboardId}${path}`);
+      const add = page.getByRole("button", { name: t("dashboards.filters.add"), exact: true });
+      await add.click();
+      const editor = page.getByRole("dialog", {
+        name: t("dashboards.filters.addTitle", { label: "Filter" }),
+      });
+      await expect(editor).toBeVisible();
+      // Right under its button, also where a size container is around it.
+      const [box, button] = [await editor.boundingBox(), await add.boundingBox()];
+      expect(Math.abs((box?.x ?? 0) - (button?.x ?? 0))).toBeLessThanOrEqual(1);
+      expect((box?.y ?? 0) - (button?.y ?? 0) - (button?.height ?? 0)).toBeLessThanOrEqual(8);
+      const comparison = editor.getByRole("combobox", { name: t("dashboards.filters.operator") });
+      await selectOption(comparison, { value: "!=" });
+      await expectSelectValue(comparison, "!=");
+      await expect(editor).toBeVisible();
+    });
   }
 });

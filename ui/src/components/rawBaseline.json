@@ -2,17 +2,7 @@
   "analysis/ExportDialog.tsx": {
     "input": 2
   },
-  "analysis/StepCatalog.tsx": {
-    "input": 1,
-    "role=listbox": 1
-  },
   "analysis/StepsEditor.tsx": {
-    "button": 1
-  },
-  "auth/AccessLayout.tsx": {
-    "button": 1
-  },
-  "auth/PasswordField.tsx": {
     "button": 1
   },
   "auth/RegisterPage.tsx": {
@@ -52,21 +42,10 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/ai/source/AiAccessSection.tsx": {
-    "input": 1
-  },
   "features/analyses/AnalysisPicker.tsx": {
-    "input": 2,
-    "role=listbox": 1
-  },
-  "features/analyses/OpenDialog.tsx": {
-    "role=listbox": 1
+    "input": 2
   },
   "features/dashboards/AddPopover.tsx": {
-    "role=dialog": 1
-  },
-  "features/dashboards/AdhocFilters.tsx": {
-    "button": 5,
     "role=dialog": 1
   },
   "features/dashboards/Calendar.tsx": {
@@ -141,18 +120,9 @@
   "features/provisioning/ManagedBadge.tsx": {
     "role=dialog": 1
   },
-  "features/reports/RecipientsField.tsx": {
-    "button": 1
-  },
   "features/reports/ReportEditorPage.tsx": {
     "button": 1,
     "input": 6
-  },
-  "features/security/FactorForm.tsx": {
-    "button": 2
-  },
-  "features/security/SecondFactorStep.tsx": {
-    "button": 1
   },
   "features/settings/AppearanceSection.tsx": {
     "input": 1
@@ -165,10 +135,6 @@
     "button": 1,
     "input": 1
   },
-  "features/settings/SettingsLayout.tsx": {
-    "input": 1,
-    "role=listbox": 1
-  },
   "features/settings/TransferSection.tsx": {
     "input": 1
   },
@@ -178,10 +144,6 @@
   },
   "handbook/HandbookPage.tsx": {
     "button": 1
-  },
-  "handbook/HandbookSearch.tsx": {
-    "input": 1,
-    "role=listbox": 1
   },
   "logs/LogsView.tsx": {
     "button": 1
@@ -193,12 +155,7 @@
     "button": 2,
     "role=listbox": 1
   },
-  "panels/graph/canvas/SearchBox.tsx": {
-    "button": 2,
-    "input": 1
-  },
   "panels/graph/filters/FilterBar.tsx": {
-    "button": 1,
     "role=dialog": 1
   },
   "panels/graph/layouts/LayoutMenu.tsx": {
@@ -222,9 +179,6 @@
   "panels/trace/Waterfall.tsx": {
     "button": 2,
     "input": 1
-  },
-  "shell/AppShell.tsx": {
-    "button": 1
   },
   "shell/CommandPalette.tsx": {
     "input": 1,

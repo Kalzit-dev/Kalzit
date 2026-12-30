@@ -394,10 +394,32 @@ describe("the bar", () => {
       screen.getByRole("button", { name: "Remove filter: region does not equal West" }),
     );
     await waitFor(() => expect(sentFilters(server)).toEqual([]));
-    // The focus moves in the next animation frame (AdhocFilters.tsx), which may come after the
-    // query went out.
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add filter" })),
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add filter" }));
+  });
+
+  it("goes back to the part the editor was opened from, and to the next chip after a removal", async () => {
+    const { server } = setup("viewer", filterBoard({ current: [level, { ...level, value: "b" }] }));
+    const { user } = renderApp("/dashboards/d-main");
+    await waitFor(() => expect(sentFilters(server)).toHaveLength(2));
+    const list = await screen.findByRole("list", { name: "Filters" });
+    const [first, second] = within(list).getAllByRole("listitem") as [HTMLElement, HTMLElement];
+    const value = within(second).getByRole("button", { name: /^Change value/ });
+    await user.click(value);
+    expect(value.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(value);
+    await user.keyboard("{Enter}");
+    const change = screen.getByRole("dialog", { name: "Change filter: Filters" });
+    await user.clear(within(change).getByLabelText("Value"));
+    await user.keyboard("c{Enter}");
+    await waitFor(() => expect(sentFilters(server)).toEqual([level, { ...level, value: "c" }]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(value);
+
+    await user.click(within(first).getByRole("button", { name: /^Remove filter/ }));
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
+    expect(document.activeElement).toBe(
+      within(list).getByRole("button", { name: /^Remove filter/ }),
     );
   });
 

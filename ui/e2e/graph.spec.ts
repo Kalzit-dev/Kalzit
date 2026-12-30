@@ -407,7 +407,7 @@ test.describe("Neo4j", () => {
     await addStep.click({ timeout: STEP_MS });
     await expect(kind("analysis.kind.group")).toHaveCount(0);
     await page
-      .getByRole("searchbox", { name: t("analysis.catalog.search"), exact: true })
+      .getByRole("combobox", { name: t("analysis.catalog.search"), exact: true })
       .fill(t("analysis.kind.countLabels"));
     // "count" also finds Degree (edges per node), whose keywords hold it; the best hit comes first.
     await expect(catalog.getByRole("option")).toHaveCount(2);
@@ -928,7 +928,7 @@ test.describe("Neo4j canvas interaction", () => {
     // F opens the search; Enter jumps to the hit and selects it.
     await drawing.focus();
     await page.keyboard.press("f");
-    const field = customers.getByRole("textbox", {
+    const field = customers.getByRole("combobox", {
       name: t("graphCanvas.search.label"),
       exact: true,
     });

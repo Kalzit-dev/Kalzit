@@ -67,7 +67,7 @@ test("an Explore query is saved, found in the list, opened again and linked into
     const editor = page.getByRole("region", { name: t("dashboards.editor.newTitle") });
     await editor.getByRole("radio", { name: new RegExp(t("analyses.start.analysis")) }).check();
     const picker = editor.getByRole("region", { name: t("analyses.picker.label") });
-    await picker.getByRole("searchbox", { name: t("analyses.list.search") }).fill(title);
+    await picker.getByRole("combobox", { name: t("analyses.list.search") }).fill(title);
     await picker.getByRole("option", { name: new RegExp(title) }).click();
     await expect(picker.locator(".ts__plot")).toBeVisible();
     await picker.getByRole("button", { name: t("analyses.picker.apply") }).click();

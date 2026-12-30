@@ -1,9 +1,8 @@
 @layer features {
   /*
    * Reports after the board docs/design/blueprint/Reports.dc.html. Lists, steps, states and notes
-   * come from alerting's sheet; this adds what only reports have: the recipients as chips, the
-   * summary, the preview's file and the banner without a mail server. Tokens only; a refused
-   * recipient is a quiet fill and words, never a colored frame.
+   * come from alerting's sheet; this adds what only reports have: the recipients' row, the
+   * summary, the preview's file and the banner without a mail server. Tokens only.
    *
    * This sheet and alerting's are separate style chunks, and the browser may load either first.
    * Where a rule here changes what an alerting class sets on the same element, it names that
@@ -65,99 +64,25 @@
     line-height: var(--line-height);
   }
 
-  /* Recipients: chips that wrap, then the field that adds one. */
+  /* Recipients: the field with its tags, and at its last line the button that adds. */
   .report-recipients {
     display: flex;
-    flex-direction: column;
     gap: var(--space-2);
+    align-items: end;
   }
 
-  .report-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .report-recipients__field {
+    flex: 1;
+    min-width: 0;
   }
 
-  .report-chip {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
-    max-width: 100%;
-    padding: var(--space-half) var(--space-2) var(--space-half) var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface);
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height);
-  }
-
-  .report-chip--refused {
-    background: var(--danger-bg);
-  }
-
-  .report-chip__mark {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--size-avatar-tiny);
-    height: var(--size-avatar-tiny);
-    border-radius: var(--radius-pill);
-    background: var(--bg-hover);
-    color: var(--text-muted);
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .report-chip__name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .report-chip .alert-chip__remove {
-    flex: none;
-    border-radius: var(--radius-pill);
-    color: var(--text-muted);
-  }
-
-  .report-chip .alert-chip__remove:hover {
-    color: var(--text);
-  }
-
-  /*
-   * On a phone the filters in a report's form and a recipient's remove button are as large as a
-   * finger needs (frame 9: tap targets 44 px; phone audit D6). The remove button's transparent rim
-   * (`target-pad`) counts to its 44 px, and the chip's padding holds the rim, so the button does
-   * not reach past the chip.
-   */
+  /* On a phone the filters in a report's form are as large as a finger needs (phone audit D6). */
   @media (width < 48rem) {
     .report-form .alert-filter {
       justify-content: center;
       min-block-size: var(--size-touch-target);
       min-inline-size: var(--size-touch-target);
     }
-
-    .report-chip {
-      padding-block: var(--space-target-pad);
-    }
-
-    .report-chip .alert-chip__remove {
-      min-block-size: calc(var(--size-touch-target) - 2 * var(--space-target-pad));
-      min-inline-size: calc(var(--size-touch-target) - 2 * var(--space-target-pad));
-    }
-  }
-
-  .report-recipients__add {
-    display: flex;
-    gap: var(--space-2);
-  }
-
-  .report-recipients__add .input {
-    flex: 1;
-    min-width: 0;
   }
 
   /* The preview: the file with its size, then the note on what differs. */

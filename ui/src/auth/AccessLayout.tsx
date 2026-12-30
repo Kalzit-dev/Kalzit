@@ -7,6 +7,7 @@ import { BrandMark } from "../appearance/BrandMark";
 import { DEFAULT_PRODUCT_NAME, useBrand } from "../appearance/brand";
 import { buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { SkipLink } from "../components/SkipLink";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
 import { LANGUAGES, setLanguage, useI18n } from "../i18n/i18n";
 import { recordChoice } from "../lib/localChoice";
@@ -135,10 +136,7 @@ export function AccessLayout({
 
   return (
     <div className={width === "done" ? "access" : "access access--split"}>
-      {/* A button, not a link to "#...": the fragment of these pages carries the links' tokens. */}
-      <button type="button" className="access__skip" onClick={() => main.current?.focus()}>
-        {t("access.top.skip")}
-      </button>
+      <SkipLink target={main}>{t("access.top.skip")}</SkipLink>
       <header className="access__top">
         <Link to="/" className="access__brand">
           <span className="access__mark brand-tile">

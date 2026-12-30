@@ -43,6 +43,8 @@ page says when to use which.
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | An action in words                                   | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs)        | a styled `<button>` or `<a>`              |
 | A link that looks like a button                      | `LinkButton`                                                                                                                                                    | `buttonClass()` on an `<a>` in a screen   |
+| A side path beside the main action                   | `Button` or `LinkButton` with `variant="link-muted"` ("Use a recovery code", "Forgot password?")                                                                | a small gray link in a local class        |
+| "Skip to content"                                    | `SkipLink` (first in a layout, `target` is its `main`)                                                                                                          | a hash link or a clipped button           |
 | A value or a name that is a button and reads as text | `ValueButton` (`look="value"` for data that sets something; `pressed`, `current`; `target` for the pointer target); it adds no height, so it fits measured rows | a raw `<button>` with its frame taken off |
 | An action as an icon                                 | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                               | an icon in a raw button                   |
 | A few actions behind one button                      | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                  | an own `role="menu"` list                 |
@@ -62,6 +64,9 @@ only, nothing that takes focus or a click of its own.
 | Need                                                                                | Use                                                                                            | Not                                                  |
 | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | A labelled field with help and error                                                | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
+| A link at the end of a field's label ("Forgot password?")                           | `labelEnd` of the `Field`                                                                      | a label row in a local class                         |
+| An input with one small action inside it (show the password, clear)                 | `InputWithButton` (`pressed` for on and off)                                                   | a button placed over an `Input` by hand              |
+| An input that is part of another control in a field (the search of a list)          | `Input` with `standalone` and its own `aria-label`                                             | a raw `<input>` to keep out of the field's id        |
 | A field of several controls (label rows, a list of choices)                         | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap                              | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
 | The name of a group with a layout of its own (rows of a list, wrapping check boxes) | `FieldLabel` (a `legend`, or a `span` for `aria-labelledby`)                                   | `<legend className="field__label">`                  |
@@ -78,7 +83,10 @@ only, nothing that takes focus or a click of its own.
 | Any color                                                                           | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
 | A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                     |
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
+| A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)     | an input with an own `role="listbox"`                |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
+| Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `separators`, `busy`, `readOnly`)                      | chips and an input in a local frame                  |
+| The filters that apply, each changed in a popup                                     | `FilterChips`, `FilterChip`, `FilterChipPart`; the popup is a `Popover` (`initialFocus`)       | a local chip with buttons in it                      |
 | A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
 ### Showing state and facts
@@ -132,7 +140,7 @@ only, nothing that takes focus or a click of its own.
 | A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
 | A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
 | Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
-| Facts or a few controls next to a button              | `Popover` (`align`, `size="wide"`, `hideTitle` where the button already names it)           | a local popup                                |
+| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it)  | a local popup                                |
 | A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
 | A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
 | A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                               | a banner of its own                          |
@@ -147,8 +155,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
-- **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
-  click outside or Tab out closes it.
+- **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to
+  the button, a click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
 - **MenuTrigger**: a click opens and closes; Arrow down and Arrow up open on the first and the last
@@ -178,6 +186,15 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **RowButton**, **BadgeButton**, **AddPlace**, **NextStepButton**: buttons.
 - **DisclosureButton**: a button with `aria-expanded`, for a part laid out elsewhere (a grid, rows
   of a table).
+- **Combobox**: one tab stop, the field; the arrow keys move through the list and around its ends,
+  Enter chooses, Escape does what `onEscape` says. Where the list shows what is chosen
+  (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled
+  entry is read out with its reason. `start` says where the mark stands first, `waiting` holds Enter
+  back while the entries belong to the search before, and the field's `status` reads out the count.
+- **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
+  same, `aria-pressed` says whether it is on.
+- **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
+  its `target`.
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
@@ -185,6 +202,13 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
+- **TagInput**: Enter adds, also each line of a pasted list and, with `separators`, each part
+  between them; Backspace in the empty input takes the last tag away; every tag's remove button is a
+  tab stop. With `busy` it waits for the running save; a list pasted meanwhile is added when the
+  save ends. Values a place does not take go back into `value` as a list, so each stays one value.
+  After a removal the focus goes to the next one, at last to the input.
+- **FilterChips**: every part and every remove button is a tab stop; after a removal the focus goes
+  to the next chip, at last to `afterLast`.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,
   stays open after a press, and closes on the next press, Escape or blur.
 

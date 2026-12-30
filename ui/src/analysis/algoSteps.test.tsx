@@ -251,7 +251,7 @@ describe("algorithm steps in the steps editor", () => {
     const user = userEvent.setup();
     render(<Harness initial={[]} />);
     const dialog = await openCatalog(user);
-    await user.type(within(dialog).getByRole("searchbox"), "loop");
+    await user.type(within(dialog).getByRole("combobox"), "loop");
     const names = within(dialog)
       .getAllByRole("option")
       .map((o) => o.querySelector(".step-catalog__name")?.textContent);

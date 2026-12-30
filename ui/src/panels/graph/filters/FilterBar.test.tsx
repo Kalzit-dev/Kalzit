@@ -164,6 +164,7 @@ describe("filter bar", () => {
       "Filter removed: Product · price",
     );
     expect(announce).toHaveBeenLastCalledWith("Filter Product · price removed.");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a filter" }));
   });
 
   it("removes all filters in one undoable step", async () => {

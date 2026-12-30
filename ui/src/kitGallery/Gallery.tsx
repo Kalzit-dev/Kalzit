@@ -55,12 +55,15 @@ import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { ChoiceCards } from "./GalleryChoices";
+import { Comboboxes } from "./GalleryCombobox";
 import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Rows } from "./GalleryRows";
+import { TagInputs } from "./GalleryTagInputs";
+import { TextInputs } from "./GalleryTextInputs";
 import { Triggers } from "./GalleryTriggers";
 import { Values } from "./GalleryValues";
 import { type GalleryText, useGalleryText } from "./messages";
@@ -945,6 +948,9 @@ export function Gallery() {
       <ChoiceCards />
       <Rows />
       <Triggers />
+      <TextInputs />
+      <Comboboxes />
+      <TagInputs />
     </main>
   );
 }

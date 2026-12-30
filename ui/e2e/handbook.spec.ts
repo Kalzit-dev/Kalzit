@@ -80,12 +80,12 @@ for (const language of ["en", "de"] as const) {
         expect(ringed.length).toBeGreaterThan(20);
         expect(new Set(ringed)).toEqual(new Set(["solid"]));
         const field = await page.evaluate(measureFieldRings, {
-          focus: ".hb-search__field input",
+          focus: ".combobox-field .input",
           max: 1,
         });
         expect(judgeGlitches(field), `${width} px`).toEqual([]);
-        await page.locator(".hb-search__field input").focus();
-        await expect(page.locator(".hb-search__field")).toHaveCSS("outline-style", "solid");
+        await page.locator(".combobox-field .input").focus();
+        await expect(page.locator(".combobox-field .input")).toHaveCSS("outline-style", "solid");
         await page.keyboard.press("Escape");
       }
     });

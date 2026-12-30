@@ -84,6 +84,7 @@
    */
   .tag__remove {
     display: inline-grid;
+    flex: none;
     place-items: center;
     padding: 0;
     border: 0;
