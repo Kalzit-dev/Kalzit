@@ -229,6 +229,18 @@ export const STEPS: readonly Step[] = [
       await inGroup(page, "data").getByText("Interactive row").hover();
     },
   },
+  {
+    group: "start",
+    name: "block menu open",
+    run: async (page) => {
+      await toTop(page, "start");
+      // By key: with a mouse the button shows only once its block is hovered or has the focus.
+      await inGroup(page, "start")
+        .getByRole("button", { name: "Menu of “Needs attention”" })
+        .press("Enter");
+      await page.getByRole("menu").first().waitFor();
+    },
+  },
 ];
 
 /** A picture's name: the group at rest, or a state of it. */

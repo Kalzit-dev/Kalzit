@@ -230,5 +230,8 @@
   "kitGallery.pending": "Pending",
   "kitGallery.fine": "OK",
   "kitGallery.noData": "No data",
-  "kitGallery.paused": "Paused"
+  "kitGallery.paused": "Paused",
+  "kitGallery.longName": "Month-end closing and forecast of the northern region including addenda",
+  "kitGallery.longPlace": "Controlling and corporate planning",
+  "kitGallery.longNames": "Long names"
 }

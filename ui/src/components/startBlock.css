@@ -15,7 +15,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: max(var(--size-panel-header), var(--size-tap));
+    min-height: max(var(--size-panel-header), var(--size-tap));
     padding-inline: var(--space-4) var(--space-2);
   }
 
@@ -67,7 +67,8 @@
 
   /* No connection: what is there stays readable, only quieter. */
   .start-block__body[data-offline],
-  .start-block__body[data-offline] .list__row {
+  .start-block__body[data-offline] .list__row,
+  .start-block__body[data-offline] .list__title > a {
     color: var(--text-muted);
   }
 
@@ -80,6 +81,11 @@
     min-height: 0;
     padding: var(--space-1) var(--space-4) var(--space-3);
     overflow-y: auto;
+  }
+
+  /* The placeholder only stands for the content: in a small block its last bar is cut. */
+  .start-block[aria-busy="true"] .start-block__state {
+    overflow: clip;
   }
 
   .start-block__state > .skeleton-group {

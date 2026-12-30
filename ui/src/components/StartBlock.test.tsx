@@ -75,10 +75,16 @@ describe("StartBlock", () => {
 
   it("says that it is no longer available, and offers to take it away", async () => {
     const onRemove = vi.fn();
-    render(<StartBlock title="Favorites" state={{ kind: "missing", onRemove }} />);
+    const { rerender } = render(
+      <StartBlock title="Favorites" state={{ kind: "missing", onRemove }} />,
+    );
     expect(screen.getByText("This block is no longer available to you.")).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Remove" }));
     expect(onRemove).toHaveBeenCalledOnce();
+    rerender(<StartBlock title="Favorites">Content</StartBlock>);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Favorites" })),
+    );
   });
 
   it("keeps its content without a connection, with the time it is from", () => {

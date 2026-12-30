@@ -40,7 +40,7 @@ function Favorites({ named = false }: { named?: boolean }) {
           key={item.name}
           leading={<Icon name="star" />}
           title={item.name}
-          actions={<span className="kit-gallery__caption">{item.place}</span>}
+          detail={item.place}
         />
       ))}
     </FitList>
@@ -161,6 +161,33 @@ export function Start() {
         <div className="kit-gallery__fill kit-gallery__block--compact">
           <StartBlock titleAs="h3" title={favorites}>
             <Favorites />
+          </StartBlock>
+        </div>
+      </Case>
+      <Case name="FitList: names that are cut, in one line per row, and links without a connection">
+        <div className="kit-gallery__block kit-gallery__block--compact">
+          <StartBlock titleAs="h3" title={g("kitGallery.longNames")}>
+            <FitList>
+              <Row
+                leading={<Icon name="star" />}
+                title={g("kitGallery.longName")}
+                detail={g("kitGallery.sales")}
+              />
+              <Row
+                leading={<Icon name="star" />}
+                title={<a href="#kit-start">{g("kitGallery.longName")}</a>}
+                detail={g("kitGallery.longPlace")}
+              />
+              <Row title={g("kitGallery.stock")} />
+            </FitList>
+          </StartBlock>
+        </div>
+        <div className="kit-gallery__block">
+          <StartBlock titleAs="h3" title={favorites} state={{ kind: "offline", time: "10:42" }}>
+            <FitList>
+              <Row title={<a href="#kit-start">{g("kitGallery.dailyBusiness")}</a>} />
+              <Row title={<a href="#kit-start">{g("kitGallery.supplyChain")}</a>} />
+            </FitList>
           </StartBlock>
         </div>
       </Case>

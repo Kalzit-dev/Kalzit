@@ -154,7 +154,7 @@ function StateContent({ state }: { state: Exclude<StartBlockState, { kind: "offl
     <>
       <p className="start-block__text">{t("common.startBlock.missing")}</p>
       {state.onRemove === undefined ? null : (
-        <Button size="small" onClick={state.onRemove}>
+        <Button ref={returnWhenRemoved} size="small" onClick={state.onRemove}>
           {t("common.startBlock.remove")}
         </Button>
       )}

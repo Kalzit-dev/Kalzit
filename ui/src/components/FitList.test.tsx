@@ -1,4 +1,5 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
 import { FitList, fitRows, type LinkLook } from "./FitList";
@@ -159,6 +160,83 @@ describe("FitList", () => {
     rerender(<FitList link={link}>{rows.slice(0, 4)}</FitList>);
     expect(visible()).toHaveLength(4);
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  const drawFrames = () =>
+    act(() => {
+      for (const frame of frames.splice(0)) {
+        frame(0);
+      }
+    });
+
+  it("still says how many more there are in the title line when nothing leads to them", () => {
+    room = 80;
+    render(
+      <StartBlock title="Favorites">
+        <FitList>{rows}</FitList>
+      </StartBlock>,
+    );
+    expect(screen.getByText("3 more").closest(".start-block__head")).not.toBeNull();
+    expect(screen.queryByText("All 5")).toBeNull();
+  });
+
+  it("measures rows that change without the list being drawn again", async () => {
+    room = 150;
+    let grow: () => void = () => undefined;
+    function Growing() {
+      const [count, setCount] = useState(2);
+      grow = () => setCount(5);
+      return rows.slice(0, count);
+    }
+    render(
+      <FitList link={link}>
+        <Growing />
+      </FitList>,
+    );
+    drawFrames();
+    expect(visible()).toHaveLength(2);
+    act(() => grow());
+    await waitFor(() => expect(frames.length).toBeGreaterThan(0));
+    drawFrames();
+    expect(visible()).toEqual(["One", "Two", "Three"]);
+    expect(screen.getByRole("link", { name: "2 more" })).toBeTruthy();
+  });
+
+  it("gives the focus of a row that no longer fits to the block's title", async () => {
+    room = 180;
+    render(
+      <StartBlock title="Favorites">
+        <FitList>
+          {["One", "Two", "Three", "Four", "Five"].map((name) => (
+            <Row key={name} title={<a href={`/${name}`}>{name}</a>} />
+          ))}
+        </FitList>
+      </StartBlock>,
+    );
+    screen.getByRole("link", { name: "Two" }).focus();
+    room = 80;
+    act(() => resized());
+    drawFrames();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Two" }));
+    room = 40;
+    act(() => resized());
+    drawFrames();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Favorites" })),
+    );
+  });
+
+  it("gives a cut name its whole text as a tooltip while it is cut", () => {
+    let width = 80;
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    const { container } = render(<FitList>{rows.slice(0, 1)}</FitList>);
+    const title = container.querySelector<HTMLElement>(".list__title");
+    expect(title?.title).toBe("One");
+    width = 100;
+    act(() => resized());
+    drawFrames();
+    expect(title?.hasAttribute("title")).toBe(false);
   });
 
   it("puts the way to all of them into the title line of a small block", () => {

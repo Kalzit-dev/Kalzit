@@ -227,8 +227,11 @@
   "kitGallery.openItems": "Offene Posten",
   "kitGallery.needsAttention": "Braucht Aufmerksamkeit",
   "kitGallery.firing": "Feuert",
-  "kitGallery.pending": "Wartet",
+  "kitGallery.pending": "Ausstehend",
   "kitGallery.fine": "In Ordnung",
   "kitGallery.noData": "Keine Daten",
-  "kitGallery.paused": "Pausiert"
+  "kitGallery.paused": "Pausiert",
+  "kitGallery.longName": "Monatsabschluss und Forecast der Region Nord einschließlich Nachträge",
+  "kitGallery.longPlace": "Controlling und Unternehmensplanung",
+  "kitGallery.longNames": "Lange Namen"
 }

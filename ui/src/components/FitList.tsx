@@ -2,6 +2,7 @@ import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useStat
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/i18n";
 import { buttonClass } from "./Button";
+import { originAt, returnFocus } from "./focusReturn";
 import { List } from "./List";
 import { StartBlockHead } from "./startBlockHead";
 import "./fitList.css";
@@ -19,7 +20,7 @@ interface FitListProps {
   /** Its words while every row fits ("All dashboards"); without them there is no link then. */
   linkLabel?: string | undefined;
   className?: string | undefined;
-  /** The `Row`s, the most important first. */
+  /** The `Row`s, the most important first; a quiet word at the end of one is its `detail`. */
   children: ReactNode;
 }
 
@@ -35,8 +36,8 @@ const LINES_WITH_FOOT = 3;
 
 /**
  * As many rows as the height of its place holds, without a scrollbar; the rest is "3 more" below
- * them or, where a line for that would cost too much, "All 5" in the title line of the
- * `StartBlock` around it. Two rows stand side by side from 40rem, three from 72rem. The first line
+ * them or, where a line for that would cost too much, "All 5" (without a link still "3 more") in the title
+ * line of the `StartBlock` around it. Two rows stand side by side from 40rem, three from 72rem. The first line
  * always shows. Its place needs a height of its own; without one, every row shows.
  *
  * Every row stays laid out and those that do not fit are only hidden (from the keyboard and from
@@ -62,6 +63,7 @@ export function FitList({ label, total, link, linkLabel, className, children }: 
         return;
       }
       const rows = Array.from(list.current.children) as HTMLElement[];
+      markCut(list.current);
       const next = fitRows({
         room: root.current.clientHeight,
         foot: foot.current.offsetHeight,
@@ -70,9 +72,17 @@ export function FitList({ label, total, link, linkLabel, className, children }: 
         hasHead,
         named,
       });
+      const focused = document.activeElement;
+      const leaves = rows.slice(next.shown).some((row) => row.contains(focused));
       rows.forEach((row, index) => {
         row.toggleAttribute("data-unfit", index >= next.shown);
       });
+      // A hidden row lets go of the focus, which would fall to the page: the block's title has it.
+      if (leaves && focused instanceof HTMLElement) {
+        const { around } = originAt(focused);
+        focused.blur();
+        returnFocus({ element: null, around }, { preventScroll: true });
+      }
       setFit((last) =>
         last.shown === next.shown && last.all === next.all && last.rest === next.rest ? last : next,
       );
@@ -81,22 +91,28 @@ export function FitList({ label, total, link, linkLabel, className, children }: 
     run();
   });
 
-  // A new size is measured in the next frame, never in the observer's own callback: a change of
-  // size there is what the browser reports as a "ResizeObserver loop".
+  // A new size, and rows that change without this list being drawn again (a part of the caller's
+  // with a state of its own), are measured in the next frame, never in the observer's own
+  // callback: a change of size there is what the browser reports as a "ResizeObserver loop".
   useEffect(() => {
     if (typeof ResizeObserver === "undefined" || root.current === null || list.current === null) {
       return;
     }
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const later = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => measure.current());
-    });
-    observer.observe(root.current);
-    observer.observe(list.current);
+    };
+    const sizes = new ResizeObserver(later);
+    sizes.observe(root.current);
+    sizes.observe(list.current);
+    // Not the attributes: this list sets some on the rows itself.
+    const content = new MutationObserver(later);
+    content.observe(list.current, { childList: true, characterData: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      sizes.disconnect();
+      content.disconnect();
     };
   }, []);
 
@@ -104,7 +120,7 @@ export function FitList({ label, total, link, linkLabel, className, children }: 
   const words =
     hidden === 0
       ? linkLabel
-      : fit.rest === "head"
+      : fit.rest === "head" && link !== undefined
         ? t("common.fitList.all", { count: fit.all })
         : t("common.fitList.more", { count: hidden });
   const rest =
@@ -126,6 +142,25 @@ export function FitList({ label, total, link, linkLabel, className, children }: 
       {fit.rest === "head" && head !== null ? createPortal(rest, head) : null}
     </div>
   );
+}
+
+/** The parts of a row that are cut with an ellipsis (fitList.css). */
+const CUT = ".list__title, .list__title > :is(a, button), .list__meta";
+
+/** Gives a cut text its whole words as a tooltip, as `CutText` does, and takes it away again. */
+function markCut(list: HTMLElement): void {
+  for (const text of list.querySelectorAll<HTMLElement>(CUT)) {
+    const own = text.hasAttribute("data-cut");
+    if (text.scrollWidth > text.clientWidth + 1) {
+      if (own || !text.hasAttribute("title")) {
+        text.title = text.textContent ?? "";
+        text.setAttribute("data-cut", "");
+      }
+    } else if (own) {
+      text.removeAttribute("title");
+      text.removeAttribute("data-cut");
+    }
+  }
 }
 
 /**
