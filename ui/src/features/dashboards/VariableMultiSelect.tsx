@@ -16,6 +16,7 @@ export function VariableMultiSelect({
   includeAll = false,
   allowCustom = false,
   describedBy,
+  framed = false,
   onChange,
 }: {
   id: string;
@@ -28,6 +29,8 @@ export function VariableMultiSelect({
   /** Values outside the list may be typed into the search and used. */
   allowCustom?: boolean;
   describedBy?: string | undefined;
+  /** With a frame of its own, where no box stands around the label and the control. */
+  framed?: boolean;
   onChange: (values: string[]) => void;
 }) {
   const { t } = useI18n();
@@ -40,7 +43,7 @@ export function VariableMultiSelect({
       truncated={truncated}
       all={includeAll ? { value: ALL_VALUE, label: t("dashboards.variables.all") } : undefined}
       allowCustom={allowCustom}
-      appearance="inline"
+      appearance={framed ? "field" : "inline"}
       describedBy={describedBy}
       onChange={onChange}
     />

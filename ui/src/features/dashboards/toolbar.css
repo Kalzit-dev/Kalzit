@@ -1619,16 +1619,6 @@
     min-width: 100%;
   }
 
-  .dash-filter-sheet .multi-select__button {
-    flex: 1;
-    max-width: none;
-    min-height: var(--control-height);
-    padding-inline: var(--space-3) var(--space-2);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-  }
-
   /* The one choice of the "Refresh automatically" sheet, across its width. */
   .dash-refresh-choice {
     width: 100%;
