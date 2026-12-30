@@ -65,6 +65,18 @@
     color: var(--danger-text);
   }
 
+  /*
+   * One long unbroken word (a column name, a typed pattern) breaks instead of widening its place:
+   * without this the line, and the error's words beside its icon, keep the word's width as their
+   * least. A cut line (`truncate`) stays on one line, the utility's layer being the later one.
+   */
+  .field__hint,
+  .field__error,
+  .field__error > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   .field__error .icon {
     width: var(--icon-size);
     height: var(--icon-size);

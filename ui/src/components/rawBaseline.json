@@ -1,153 +1,61 @@
 {
   "analysis/ExportDialog.tsx": {
-    "button": 2,
     "input": 2
   },
   "analysis/StepCatalog.tsx": {
-    "button": 5,
     "input": 1,
     "role=listbox": 1
   },
-  "analysis/stepFields.tsx": {
-    "input": 2
-  },
   "analysis/StepsEditor.tsx": {
-    "button": 11,
-    "input": 1,
-    "textarea": 1
-  },
-  "analysis/TableStepForms.tsx": {
-    "button": 6,
-    "input": 1
-  },
-  "analysis/TraceStepForm.tsx": {
-    "input": 2
+    "button": 1
   },
   "auth/AccessLayout.tsx": {
     "button": 1
   },
-  "auth/ConfirmEmailPage.tsx": {
-    "button": 1
-  },
-  "auth/InvitePage.tsx": {
-    "button": 4
-  },
-  "auth/LoginPage.tsx": {
-    "button": 5
-  },
   "auth/PasswordField.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "auth/RegisterPage.tsx": {
     "button": 5
   },
-  "auth/ResetPasswordPage.tsx": {
-    "button": 4
-  },
   "auth/SetupCode.tsx": {
-    "button": 2
+    "button": 1
   },
   "auth/SetupDone.tsx": {
     "button": 1
   },
   "auth/SetupPage.tsx": {
-    "button": 5,
     "input": 1
-  },
-  "documents/DocumentTree.tsx": {
-    "button": 5
-  },
-  "documents/ProjectionEditor.tsx": {
-    "button": 4,
-    "input": 2
   },
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
-  "features/admin/components/Section.tsx": {
-    "button": 1
-  },
-  "features/admin/org/Invitations.tsx": {
-    "input": 1,
-    "textarea": 1
-  },
-  "features/admin/org/MembersPage.tsx": {
-    "button": 1
-  },
-  "features/admin/org/RoleEditorPage.tsx": {
-    "textarea": 1
-  },
   "features/admin/org/ServiceAccountsPage.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
-  },
-  "features/admin/server/AccountDialogs.tsx": {
-    "role=dialog": 1
+    "button": 1
   },
   "features/admin/server/UpdatesPage.tsx": {
     "button": 2,
     "input": 2
   },
-  "features/admin/server/UserPage.tsx": {
-    "input": 1,
-    "role=dialog": 1
-  },
   "features/admin/sso/KindDialog.tsx": {
     "button": 1
   },
   "features/admin/sso/LdapDialog.tsx": {
-    "button": 1,
-    "input": 1,
-    "textarea": 1
-  },
-  "features/admin/sso/LocalTab.tsx": {
-    "input": 1
-  },
-  "features/admin/sso/MappingsTab.tsx": {
-    "input": 1
+    "button": 1
   },
   "features/admin/sso/ProviderDialog.tsx": {
-    "button": 1,
-    "input": 3
+    "button": 1
   },
   "features/admin/sso/SamlDialog.tsx": {
     "button": 1,
-    "input": 4,
-    "textarea": 2
-  },
-  "features/admin/sso/SignInSection.tsx": {
-    "button": 1
-  },
-  "features/ai/admin/AiOrgSection.tsx": {
     "input": 1
-  },
-  "features/ai/admin/AiServerSection.tsx": {
-    "input": 1
-  },
-  "features/ai/admin/PrivacyNotice.tsx": {
-    "textarea": 1
-  },
-  "features/ai/admin/ProviderDialog.tsx": {
-    "input": 4
-  },
-  "features/ai/AiAnswer.tsx": {
-    "button": 5
-  },
-  "features/ai/AiNotice.tsx": {
-    "button": 2
   },
   "features/ai/chat/AskPage.tsx": {
-    "button": 9,
+    "button": 5,
     "textarea": 1
   },
   "features/ai/chat/ChatHistoryPage.tsx": {
-    "button": 3,
     "input": 1
-  },
-  "features/ai/chat/ChatTurn.tsx": {
-    "button": 10
   },
   "features/ai/chat/ContextPicker.tsx": {
     "button": 1,
@@ -156,221 +64,91 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/ai/ExploreAi.tsx": {
-    "button": 7,
-    "textarea": 1
-  },
   "features/ai/source/AiAccessSection.tsx": {
-    "button": 1,
-    "input": 2
+    "input": 1
   },
   "features/alerting/PanelAlerts.tsx": {
     "button": 1
   },
-  "features/analyses/AnalysesPage.tsx": {
-    "button": 5,
-    "input": 1
-  },
-  "features/analyses/AnalysesTrashPage.tsx": {
-    "button": 3
-  },
   "features/analyses/AnalysisPicker.tsx": {
-    "button": 1,
-    "input": 3,
+    "input": 2,
     "role=listbox": 1
   },
-  "features/analyses/AnalysisVersionsPage.tsx": {
-    "button": 3
-  },
-  "features/analyses/AnalysisViewPage.tsx": {
-    "button": 1
-  },
-  "features/analyses/Conflict.tsx": {
-    "button": 5
-  },
-  "features/analyses/ExploreSaved.tsx": {
-    "button": 1
-  },
-  "features/analyses/LinkedQueries.tsx": {
-    "button": 2
-  },
   "features/analyses/OpenDialog.tsx": {
-    "input": 1,
     "role=listbox": 1
   },
   "features/analyses/PanelSources.tsx": {
-    "button": 1,
     "input": 2
-  },
-  "features/analyses/SaveAnalysisDialog.tsx": {
-    "button": 2,
-    "textarea": 1
-  },
-  "features/dashboards/accessIntegration.tsx": {
-    "button": 1
   },
   "features/dashboards/AddPopover.tsx": {
     "button": 3,
     "role=dialog": 1
   },
   "features/dashboards/AdhocFilters.tsx": {
-    "button": 7,
-    "input": 2,
+    "button": 5,
     "role=dialog": 1
-  },
-  "features/dashboards/AnnotationDialog.tsx": {
-    "button": 3,
-    "textarea": 1
   },
   "features/dashboards/Calendar.tsx": {
     "button": 3
   },
   "features/dashboards/DashboardGrid.tsx": {
-    "button": 4
-  },
-  "features/dashboards/DashboardLinks.tsx": {
-    "button": 1,
-    "role=menu": 1
+    "button": 1
   },
   "features/dashboards/DashboardPage.tsx": {
-    "button": 7
-  },
-  "features/dashboards/DashboardSettingsPage.tsx": {
-    "button": 11
+    "button": 1
   },
   "features/dashboards/DashboardsPage.tsx": {
-    "button": 13
-  },
-  "features/dashboards/DashboardToolbar.tsx": {
-    "button": 7
+    "button": 4
   },
   "features/dashboards/FolderTree.tsx": {
     "button": 1
   },
-  "features/dashboards/LibraryPanelsPage.tsx": {
+  "features/dashboards/PanelCard.tsx": {
     "button": 1
   },
-  "features/dashboards/PanelCard.tsx": {
-    "button": 7
-  },
   "features/dashboards/PanelEditor.tsx": {
-    "button": 17,
-    "input": 2,
-    "textarea": 1
-  },
-  "features/dashboards/PanelExtras.tsx": {
-    "button": 4
+    "button": 2
   },
   "features/dashboards/PanelInspector.tsx": {
-    "button": 9,
-    "input": 1,
-    "textarea": 1
-  },
-  "features/dashboards/PanelMenu.tsx": {
-    "button": 1,
-    "role=menu": 1
+    "button": 8
   },
   "features/dashboards/PanelProblem.tsx": {
-    "button": 6,
+    "button": 1,
     "role=dialog": 1
-  },
-  "features/dashboards/panelShortcuts.ts": {
-    "role=menu": 1,
-    "role=listbox": 1
-  },
-  "features/dashboards/PlaylistPlayer.tsx": {
-    "button": 4
-  },
-  "features/dashboards/PlaylistsPage.tsx": {
-    "button": 9
   },
   "features/dashboards/QueryOptions.tsx": {
     "button": 1
   },
   "features/dashboards/RangePopover.tsx": {
-    "button": 3,
-    "input": 2,
+    "button": 2,
     "role=dialog": 1
   },
   "features/dashboards/SaveDialogs.tsx": {
-    "button": 8
-  },
-  "features/dashboards/SettingsParts.tsx": {
-    "button": 4
+    "button": 1
   },
   "features/dashboards/TeamDialogs.tsx": {
-    "button": 4,
     "input": 1
-  },
-  "features/dashboards/TimeRangePicker.tsx": {
-    "button": 1
-  },
-  "features/dashboards/ToolDialogs.tsx": {
-    "button": 14,
-    "input": 2,
-    "textarea": 1
-  },
-  "features/dashboards/TrashPage.tsx": {
-    "button": 3
-  },
-  "features/dashboards/VariableDependencies.tsx": {
-    "button": 2
-  },
-  "features/dashboards/Variables.tsx": {
-    "input": 1
-  },
-  "features/dashboards/VersionsPage.tsx": {
-    "button": 3
-  },
-  "features/datasources/DataSourceDrawer.tsx": {
-    "button": 4
-  },
-  "features/datasources/DataSourceEdit.tsx": {
-    "button": 2
   },
   "features/datasources/DataSourceForm.tsx": {
-    "button": 9,
-    "input": 1,
-    "textarea": 1
-  },
-  "features/datasources/DataSourcesPage.tsx": {
-    "button": 6
-  },
-  "features/datasources/editors/GraphModes.tsx": {
-    "button": 4
-  },
-  "features/datasources/editors/GsqlQueryEditor.tsx": {
-    "button": 1,
-    "input": 2,
-    "textarea": 1
-  },
-  "features/datasources/editors/HttpJsonQueryEditor.tsx": {
-    "button": 2,
-    "input": 4
-  },
-  "features/datasources/editors/MongoQueryEditor.tsx": {
-    "button": 6,
-    "input": 4
-  },
-  "features/datasources/editors/QueryEditor.tsx": {
-    "input": 1
-  },
-  "features/datasources/editors/SearchQueryEditor.tsx": {
-    "button": 1,
-    "input": 4
-  },
-  "features/datasources/editors/StoredProblems.tsx": {
     "button": 1
   },
-  "features/datasources/editors/TimeSeriesQueryEditors.tsx": {
+  "features/datasources/DataSourcesPage.tsx": {
+    "button": 1
+  },
+  "features/datasources/editors/GraphModes.tsx": {
+    "button": 2
+  },
+  "features/datasources/editors/GsqlQueryEditor.tsx": {
     "input": 2
   },
-  "features/datasources/editors/TraceQueryEditor.tsx": {
-    "button": 4,
-    "input": 8
+  "features/datasources/editors/MongoQueryEditor.tsx": {
+    "input": 2
   },
-  "features/datasources/SourceActions.tsx": {
-    "button": 7
+  "features/datasources/editors/SearchQueryEditor.tsx": {
+    "input": 1
+  },
+  "features/datasources/editors/TraceQueryEditor.tsx": {
+    "button": 2
   },
   "features/explore/AddToDashboardDialog.tsx": {
     "input": 2
@@ -382,7 +160,7 @@
     "button": 1
   },
   "features/graphPatterns/ElementPanel.tsx": {
-    "input": 5
+    "input": 4
   },
   "features/graphPatterns/GraphSchemaView.tsx": {
     "button": 1
@@ -395,45 +173,25 @@
   },
   "features/plugins/CatalogTab.tsx": {
     "button": 1,
-    "input": 2
+    "input": 1
   },
   "features/plugins/InstallDialog.tsx": {
-    "input": 2
-  },
-  "features/plugins/panel/types.tsx": {
-    "textarea": 1
-  },
-  "features/plugins/PluginPage.tsx": {
-    "button": 1
-  },
-  "features/plugins/PluginsSection.tsx": {
-    "button": 1
-  },
-  "features/plugins/TrustTab.tsx": {
-    "input": 2,
-    "textarea": 1
+    "input": 1
   },
   "features/provisioning/GrafanaImportPage.tsx": {
     "button": 1,
-    "input": 4
-  },
-  "features/provisioning/ImportReport.tsx": {
-    "input": 1
+    "input": 3
   },
   "features/provisioning/ManagedBadge.tsx": {
     "button": 1,
     "role=dialog": 1
   },
   "features/reports/RecipientsField.tsx": {
-    "button": 1,
-    "input": 1
+    "button": 1
   },
   "features/reports/ReportEditorPage.tsx": {
     "button": 1,
     "input": 6
-  },
-  "features/reports/shared.tsx": {
-    "button": 1
   },
   "features/security/FactorForm.tsx": {
     "button": 2
@@ -441,33 +199,15 @@
   "features/security/SecondFactorStep.tsx": {
     "button": 2
   },
-  "features/settings/AcmeSection.tsx": {
-    "input": 2,
-    "textarea": 2
-  },
   "features/settings/AppearanceSection.tsx": {
-    "input": 1,
-    "textarea": 2
+    "input": 1
   },
   "features/settings/BackupsSection.tsx": {
     "button": 1,
     "input": 4
   },
-  "features/settings/CorsSection.tsx": {
-    "input": 1
-  },
-  "features/settings/MailSection.tsx": {
-    "input": 8
-  },
-  "features/settings/MapSection.tsx": {
-    "input": 6
-  },
   "features/settings/rows.tsx": {
     "button": 1,
-    "input": 3,
-    "textarea": 1
-  },
-  "features/settings/serverRows.tsx": {
     "input": 1
   },
   "features/settings/SettingsLayout.tsx": {
@@ -477,61 +217,24 @@
   "features/settings/TransferSection.tsx": {
     "input": 1
   },
-  "features/sharing/ExplorationShareDialog.tsx": {
-    "button": 1
-  },
   "features/sharing/PublicPages.tsx": {
     "button": 1,
-    "input": 2,
     "role=dialog": 1
   },
   "features/sharing/SharedBoard.tsx": {
     "button": 1
   },
-  "features/sharing/ShareDialog.tsx": {
-    "button": 1,
-    "input": 1
-  },
-  "features/sharing/ShareDialogs.tsx": {
-    "input": 1
-  },
-  "features/sharing/SharesList.tsx": {
-    "input": 1
-  },
-  "handbook/Article.tsx": {
+  "handbook/HandbookPage.tsx": {
     "button": 1
   },
-  "handbook/HandbookPage.tsx": {
-    "button": 4
-  },
   "handbook/HandbookSearch.tsx": {
-    "button": 3,
     "input": 1,
     "role=listbox": 1
   },
-  "help/components/HelpPanel.tsx": {
-    "button": 1,
-    "input": 1
-  },
-  "help/components/Snippet.tsx": {
-    "button": 1
-  },
-  "help/components/StartPanel.tsx": {
-    "button": 1
-  },
   "logs/LogsView.tsx": {
-    "button": 9
-  },
-  "logs/LogsVolume.tsx": {
-    "button": 1
-  },
-  "org/OrgGate.tsx": {
     "button": 2
   },
-  "pages/HomePage.tsx": {
-    "button": 1
-  },
-  "pages/StatusPages.tsx": {
+  "logs/LogsVolume.tsx": {
     "button": 1
   },
   "panels/AnnotationMarks.tsx": {
@@ -557,18 +260,14 @@
     "button": 2,
     "input": 1
   },
-  "panels/graph/canvas/ToolStrip.tsx": {
-    "button": 2
-  },
   "panels/graph/ExplorerBar.tsx": {
     "button": 2
   },
   "panels/graph/export/ExportDialogs.tsx": {
-    "button": 1,
     "input": 4
   },
   "panels/graph/filters/FilterBar.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 2,
     "role=dialog": 1
   },
@@ -582,7 +281,6 @@
     "button": 2
   },
   "panels/graph/layouts/LayoutMenu.tsx": {
-    "button": 3,
     "role=menu": 1
   },
   "panels/graph/Legend.tsx": {
@@ -602,8 +300,7 @@
     "button": 1
   },
   "panels/graph/timebar/TimeBar.tsx": {
-    "button": 8,
-    "role=dialog": 1
+    "button": 3
   },
   "panels/interplay/InterplayChip.tsx": {
     "button": 1
@@ -616,9 +313,6 @@
   },
   "panels/table/index.tsx": {
     "button": 2
-  },
-  "panels/trace/SpanDetail.tsx": {
-    "button": 1
   },
   "panels/trace/TraceList.tsx": {
     "button": 2
@@ -660,9 +354,5 @@
   },
   "shell/UserMenu.tsx": {
     "button": 1
-  },
-  "shell/useSidebarPeek.ts": {
-    "role=dialog": 1,
-    "role=menu": 1
   }
 }

@@ -41,6 +41,7 @@ import { resetSetting } from "./api";
 import { environmentName } from "./environment";
 import { findFrameSection, levelAt, mayOpen } from "./frame";
 import { MailSection } from "./MailSection";
+import { getMail, mailKey } from "./mailApi";
 import { usePasswordOffWarning } from "./PasswordOffWarning";
 import { QueryCacheCard } from "./QueryCacheCard";
 import { type Changes, SettingRow, shownValue } from "./rows";
@@ -278,7 +279,9 @@ function SectionBody({ section }: { section: SectionDef }) {
       return (
         <>
           <MailSection />
-          <ServerSettings section={section} />
+          <AfterMail>
+            <ServerSettings section={section} />
+          </AfterMail>
         </>
       );
     case "accountSecurity":
@@ -433,6 +436,12 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
   return saved;
 }
 
+/** The card below the mail server's: it comes once that is there, not to be pushed down. */
+function AfterMail({ children }: { children: ReactNode }) {
+  const mail = useQuery({ queryKey: mailKey, queryFn: getMail });
+  return awaitsFirstAnswer(mail) ? null : children;
+}
+
 /**
  * The server's settings of a section: one card, `after` still inside it, then `between` (the
  * section's further cards), and last the values that only the file sets (board
@@ -463,7 +472,13 @@ function ServerSettings({
       ),
   });
   if (settings.data === undefined) {
-    return <LoadState error={settings.error} onRetry={() => void settings.refetch()} />;
+    return (
+      <>
+        <LoadState error={settings.error} onRetry={() => void settings.refetch()} />
+        {/* The further cards do not depend on these settings: a refusal here leaves them. */}
+        {awaitsFirstAnswer(settings) ? null : between}
+      </>
+    );
   }
   if (section.kind === "appearance") {
     return <AppearanceSection settings={settings.data} changes={changes} />;
