@@ -1,17 +1,19 @@
 /*
  * A slider and its value (Slider.tsx): the system's control, neutral, as high as a pointer target
- * (44 px on touch). The value keeps its digits in place while it changes.
+ * (44 px on touch). The value keeps its digits in place while it changes; a long one (a date) goes
+ * under the slider where less than a label's width is left to drag in.
  */
 @layer kit.parts {
   .slider {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
   }
 
   .slider__input {
-    flex: 1;
+    flex: 1 1 var(--size-label);
     min-width: 0;
     min-block-size: var(--size-target-min);
     margin: 0;

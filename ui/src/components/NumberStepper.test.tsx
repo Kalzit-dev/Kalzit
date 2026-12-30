@@ -33,10 +33,14 @@ describe("NumberStepper", () => {
     render(<Height start={11} />);
     await user.click(button("Height: more"));
     expect(field().value).toBe("12");
-    expect(button("Height: more").disabled).toBe(true);
+    // At the limit the button is off but keeps the focus, and a press changes nothing.
+    expect(button("Height: more").getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button("Height: more"));
+    await user.keyboard("{Enter}");
+    expect(field().value).toBe("12");
     await user.click(button("Height: less"));
     expect(field().value).toBe("11");
-    expect(button("Height: more").disabled).toBe(false);
+    expect(button("Height: more").getAttribute("aria-disabled")).toBeNull();
   });
 
   it("takes a typed number with Enter or on leaving, within the limits", async () => {
@@ -54,6 +58,19 @@ describe("NumberStepper", () => {
     expect(onChange).toHaveBeenLastCalledWith(12);
     expect(field().value).toBe("12");
     expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes Enter for itself: the form around it is not sent", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Height />
+        <button type="submit">Save</button>
+      </form>,
+    );
+    await user.type(field(), "{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("goes back from an empty or wrong entry", async () => {
