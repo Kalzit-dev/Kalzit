@@ -58,7 +58,10 @@ export function CodeBlock({
   });
   const boxRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    boxRef.current?.style.setProperty("--code-lines", maxLines === undefined ? null : `${maxLines}`);
+    boxRef.current?.style.setProperty(
+      "--code-lines",
+      maxLines === undefined ? null : `${maxLines}`,
+    );
   }, [maxLines]);
   const limited = maxLines !== undefined && !whole;
   const folds = maxLines !== undefined && rest === "button";

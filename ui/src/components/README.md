@@ -85,8 +85,8 @@ page says when to use which.
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |
 | Keys                                              | `Kbd`                                                                                                           | `<kbd>` with a local class      |
-| Running text, above all from a model | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`) | `dangerouslySetInnerHTML`, a renderer of its own |
-| Code or a query to read | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in a dialog that saves it | a local `<pre>` |
+| Running text, above all from a model              | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`)                          | a renderer of its own           |
+| Code or a query to read                           | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in a dialog that saves it              | a local `<pre>`                 |
 | A person                                          | `Avatar`                                                                                                        | initials in a circle of its own |
 
 ### Structure

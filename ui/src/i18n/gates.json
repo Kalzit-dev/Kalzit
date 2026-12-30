@@ -456,7 +456,7 @@
     "usage"
   ],
   "handbook/HandbookPage.tsx": ["admin", "handbook", "settings"],
-  "help/HelpPage.tsx": ["access", "core"],
+  "help/HelpPage.tsx": ["access"],
   "panels/graph/GraphPanels.tsx": [
     "analysis",
     "core",
