@@ -5,11 +5,10 @@ import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { List, Row } from "../../../components/List";
+import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Notice as KitNotice } from "../../../components/Notice";
-import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
@@ -23,7 +22,6 @@ import {
   MAX_PAGE_SIZE,
   ORG_FILTERS,
   ORG_SORTS,
-  type OrgFilter,
   type OrgSort,
   renameOrg,
   resetOrgSignInRules,
@@ -55,7 +53,7 @@ export function OrgsPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const q = useDeferredValue(search.trim());
-  const [filter, setFilter] = useState<OrgFilter>("all");
+  const [filter, setFilter] = useState<(typeof ORG_FILTERS)[number]>("all");
   const [sort, setSort] = useState<OrgSort>("created");
   const list = usePagedList(
     [...adminKeys.orgs, q, filter, sort],
@@ -107,40 +105,58 @@ export function OrgsPage() {
       }
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <div className="admin-filters admin-filters--three">
-        <Field label={t("admin.orgs.search")}>
-          <Input
-            type="search"
-            value={search}
-            autoComplete="off"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </Field>
-        <Field label={t("admin.orgs.filter")}>
-          <Select
-            value={filter}
-            onChange={(next) => setFilter(ORG_FILTERS.find((option) => option === next) ?? "all")}
-          >
-            {ORG_FILTERS.map((option) => (
-              <option key={option} value={option}>
-                {t(`admin.orgs.filter.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t("admin.orgs.sort")}>
-          <Select
-            value={sort}
-            onChange={(next) => setSort(ORG_SORTS.find((option) => option === next) ?? "created")}
-          >
-            {ORG_SORTS.map((option) => (
-              <option key={option} value={option}>
-                {t(`admin.orgs.sort.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+      <ListToolbar
+        filters={{
+          count: filter === "all" ? 0 : 1,
+          chosen: t(`admin.orgs.filter.${filter}`),
+          onReset: () => setFilter("all"),
+          controls: (
+            <>
+              <LabelledSelect
+                label={t("admin.orgs.filter")}
+                value={filter}
+                onChange={(next) =>
+                  setFilter(ORG_FILTERS.find((option) => option === next) ?? "all")
+                }
+              >
+                {ORG_FILTERS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.orgs.filter.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect
+                label={t("admin.orgs.sort")}
+                value={sort}
+                onChange={(next) =>
+                  setSort(ORG_SORTS.find((option) => option === next) ?? "created")
+                }
+              >
+                {ORG_SORTS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.orgs.sort.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+            </>
+          ),
+        }}
+        result={
+          list.firstPage === undefined
+            ? null
+            : t(list.firstPage.total === 1 ? "admin.orgs.summaryOne" : "admin.orgs.summary", {
+                total: list.firstPage.total,
+                trash: list.firstPage.inTrash,
+              })
+        }
+      >
+        <ListSearch
+          label={t("admin.orgs.search")}
+          value={search}
+          onChange={setSearch}
+          autoComplete="off"
+        />
+      </ListToolbar>
       {list.items !== undefined && orgs.length === 0 ? (
         <p className="admin-empty">{t("admin.orgs.noMatch")}</p>
       ) : null}
@@ -236,14 +252,6 @@ export function OrgsPage() {
         </List>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
-      {list.firstPage === undefined ? null : (
-        <p className="admin-row__meta">
-          {t(list.firstPage.total === 1 ? "admin.orgs.summaryOne" : "admin.orgs.summary", {
-            total: list.firstPage.total,
-            trash: list.firstPage.inTrash,
-          })}
-        </p>
-      )}
       {quotas === null ? null : (
         <Dialog
           open

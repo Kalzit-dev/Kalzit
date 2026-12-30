@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Button } from "../components/Button";
 import { Input, Textarea } from "../components/Field";
 import { FileValuesCard } from "../components/FileValuesCard";
+import { Hint } from "../components/Hint";
+import { LabelledSelect, ListSearch, ListToolbar } from "../components/ListToolbar";
 import { PageHeader } from "../components/PageHeader";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Select } from "../components/Select";
 import { SettingCard, SettingRow, SettingRows } from "../components/SettingRow";
 import { Switch } from "../components/Switch";
+import { TabPanel, Tabs } from "../components/Tabs";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -21,6 +24,9 @@ const none = () => undefined;
 export function Settings() {
   const g = useGalleryText();
   const [on, setOn] = useState(true);
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState("all");
+  const [people, setPeople] = useState<"members" | "invitations">("members");
   const [size, setSize] = useState<"small" | "large">("small");
   return (
     <Group id="kit-settings" title={g("kitGallery.settings")}>
@@ -165,6 +171,48 @@ export function Settings() {
               },
             ]}
           />
+        </div>
+      </Case>
+      <Case name="ListToolbar: tabs with counts, search, filters, number of entries, action">
+        <div className="kit-gallery__fill">
+          <ListToolbar
+            label={g("kitGallery.members")}
+            tabs={
+              <Tabs
+                label={g("kitGallery.members")}
+                idBase="kit-people"
+                tabs={[
+                  { key: "members", label: g("kitGallery.members"), count: 12 },
+                  { key: "invitations", label: g("kitGallery.invitations"), count: 2 },
+                ]}
+                value={people}
+                onChange={setPeople}
+              />
+            }
+            filters={{
+              count: role === "all" ? 0 : 1,
+              chosen: g("kitGallery.editor"),
+              onReset: () => setRole("all"),
+              controls: (
+                <LabelledSelect label={g("kitGallery.role")} value={role} onChange={setRole}>
+                  <option value="all">{g("kitGallery.all")}</option>
+                  <option value="editor">{g("kitGallery.editor")}</option>
+                </LabelledSelect>
+              ),
+            }}
+            result={g("kitGallery.twelveEntries")}
+            actions={<Button>{g("kitGallery.export")}</Button>}
+          >
+            <ListSearch
+              label={g("kitGallery.findAPerson")}
+              value={search}
+              onChange={setSearch}
+              autoComplete="off"
+            />
+          </ListToolbar>
+          <TabPanel idBase="kit-people" value={people}>
+            <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
+          </TabPanel>
         </div>
       </Case>
     </Group>

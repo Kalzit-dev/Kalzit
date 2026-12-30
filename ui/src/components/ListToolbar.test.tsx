@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { stubPhone } from "../test/matchMedia";
 import {
   FilterSheet,
   LabelledSelect,
@@ -147,5 +148,66 @@ describe("FilterSheet", () => {
     expect(cleared).toBe(1);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter" }));
+  });
+});
+
+function People({ result }: { result: string | null }) {
+  const [role, setRole] = useState("all");
+  return (
+    <ListToolbar
+      label="Personen filtern"
+      tabs={<nav aria-label="Listen" />}
+      filters={{
+        count: role === "all" ? 0 : 1,
+        chosen: "Bearbeiter",
+        onReset: () => setRole("all"),
+        controls: (
+          <LabelledSelect label="Rolle" value={role} onChange={setRole}>
+            <option value="all">Alle</option>
+            <option value="editor">Bearbeiter</option>
+          </LabelledSelect>
+        ),
+      }}
+      result={result}
+      actions={<button type="button">Exportieren</button>}
+    >
+      <ListSearch label="Person suchen" value="" onChange={() => undefined} />
+    </ListToolbar>
+  );
+}
+
+describe("ListToolbar with filters, a result and tabs", () => {
+  it("shows the filters in the row on a wide screen, the tabs over it", () => {
+    render(<People result="12 Personen" />);
+    const row = screen.getByRole("group", { name: "Personen filtern" });
+    expect([...row.children].map((child) => child.className)).toEqual([
+      "list-toolbar__search",
+      "labelled-select",
+      "list-toolbar__result",
+      "list-toolbar__end",
+    ]);
+    expect(row.contains(screen.getByRole("navigation", { name: "Listen" }))).toBe(false);
+  });
+
+  it("keeps one live region from loading to the number of entries", () => {
+    const { rerender } = render(<People result={null} />);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    rerender(<People result="12 Personen" />);
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status.textContent).toBe("12 Personen");
+  });
+
+  it("puts the filters behind one button on a phone and names the one that is set", async () => {
+    stubPhone();
+    render(<People result="12 Personen" />);
+    expect(screen.queryByRole("combobox", { name: "Rolle" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = within(screen.getByRole("dialog", { name: "Filter" }));
+    await userEvent.click(sheet.getByRole("combobox", { name: "Rolle" }));
+    await userEvent.click(screen.getByRole("option", { name: "Bearbeiter" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Clear filters" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
   });
 });

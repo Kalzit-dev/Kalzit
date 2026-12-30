@@ -37,6 +37,25 @@
     padding-inline-start: var(--space-8);
   }
 
+  /* The lists of a page as tabs, then the row of the chosen one. */
+  .list-toolbar-tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* How many entries there are: at the end of the row, before the list's own actions. */
+  .list-toolbar__result {
+    margin: 0;
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .list-toolbar__result:empty {
+    display: none;
+  }
+
   .list-toolbar__end {
     display: flex;
     flex-wrap: wrap;
@@ -124,10 +143,26 @@
     margin-inline-start: 0;
   }
 
+  /* The number of entries already took the free room of the row. */
+  .list-toolbar__result:not(:empty) + .list-toolbar__end {
+    margin-inline-start: 0;
+  }
+
   @media (max-width: 30rem) {
     .list-toolbar__search {
       flex-basis: 100%;
       max-width: none;
     }
+  }
+
+  /* A phone: search and filter button share the first line, the number of entries follows. */
+  .list-toolbar--filter-button > .list-toolbar__search {
+    flex-basis: 0;
+    max-width: none;
+  }
+
+  .list-toolbar--filter-button > .list-toolbar__result {
+    flex-basis: 100%;
+    margin-inline-start: 0;
   }
 }

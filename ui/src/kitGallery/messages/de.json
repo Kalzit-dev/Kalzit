@@ -275,5 +275,9 @@
   "kitGallery.large": "Groß",
   "kitGallery.settingsApplyAtOnce": "Änderungen gelten sofort.",
   "kitGallery.settingsFootnote": "Jede Änderung steht im Audit-Log.",
-  "kitGallery.fileValuesHelp": "Wo der Server lauscht."
+  "kitGallery.fileValuesHelp": "Wo der Server lauscht.",
+  "kitGallery.role": "Rolle",
+  "kitGallery.invitations": "Einladungen",
+  "kitGallery.twelveEntries": "12 Mitglieder",
+  "kitGallery.findAPerson": "Person suchen"
 }

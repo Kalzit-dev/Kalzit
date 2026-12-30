@@ -1,5 +1,6 @@
 import { type KeyboardEventHandler, type ReactNode, type Ref, useId, useState } from "react";
 import { useI18n } from "../i18n/i18n";
+import { usePhone } from "../styles/breakpoints";
 import { Button } from "./Button";
 import { CutText } from "./CutText";
 import { Drawer } from "./Drawer";
@@ -7,31 +8,98 @@ import { Icon } from "./Icon";
 import { Select } from "./Select";
 import "./listToolbar.css";
 
+export interface ListFilters {
+  /** `LabelledSelect`s and other filters; they apply at once. */
+  controls: ReactNode;
+  /** How many of them are set, for the button on a phone; 0 shows the plain word. */
+  count: number;
+  /** The name of the filter where exactly one is set. */
+  chosen?: string | undefined;
+  /** Clears them all; offered in the sheet on a phone while one is set. */
+  onReset?: (() => void) | undefined;
+}
+
 /**
  * The row above a list that searches, filters and sorts it (listToolbar.css), after the data
- * source list: the search field first, then selects with their label inside the frame
- * (`LabelledSelect`), then what acts on the whole list at the end (`ListToolbarEnd`). The row
- * wraps as a whole on narrow screens; on a phone the search takes the whole width.
+ * source list: the search field first (`ListSearch`), then the filters, then how many entries
+ * there are and what acts on the whole list at the end. Several lists of one page are `tabs`
+ * with counts above the row, never a select. The row wraps as a whole on narrow screens; on a
+ * phone the filters stand behind one button next to the search (`FilterSheet`).
+ *
+ * `children` may also hold the filters (`LabelledSelect`) and a `ListToolbarEnd` themselves;
+ * then they wrap on a phone unless the page puts them into a `FilterSheet`.
  */
 export function ListToolbar({
   label,
   className,
+  tabs,
+  filters,
+  result,
+  actions,
   children,
 }: {
   /** Names the row for screen readers (a group) where the heading above does not. */
   label?: string | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
-  children: ReactNode;
+  /** The lists of the page as `Tabs` with counts; their `TabPanel` holds the list below. */
+  tabs?: ReactNode;
+  filters?: ListFilters | undefined;
+  /**
+   * How many entries the list shows ("12 members"), read out when a search or a filter changes
+   * it. Pass `null` while the list loads, so the line is there before its first text.
+   */
+  result?: string | null | undefined;
+  /** What acts on the whole list (test all, export). What makes a new entry is the page's action. */
+  actions?: ReactNode;
+  /** The `ListSearch`. */
+  children?: ReactNode;
 }) {
-  const classes = className === undefined ? "list-toolbar" : `list-toolbar ${className}`;
-  if (label === undefined) {
-    return <div className={classes}>{children}</div>;
+  const phone = usePhone();
+  const inSheet = phone && filters !== undefined;
+  const classes = [
+    "list-toolbar",
+    inSheet ? "list-toolbar--filter-button" : null,
+    className ?? null,
+  ]
+    .filter((name) => name !== null)
+    .join(" ");
+  const content = (
+    <>
+      {children}
+      {filters === undefined ? null : inSheet ? (
+        <FilterSheet count={filters.count} chosen={filters.chosen} onReset={filters.onReset}>
+          {filters.controls}
+        </FilterSheet>
+      ) : (
+        filters.controls
+      )}
+      {result === undefined ? null : (
+        <p className="list-toolbar__result" role="status">
+          {result}
+        </p>
+      )}
+      {actions === undefined || actions === null ? null : (
+        <ListToolbarEnd>{actions}</ListToolbarEnd>
+      )}
+    </>
+  );
+  const row =
+    label === undefined ? (
+      <div className={classes}>{content}</div>
+    ) : (
+      // biome-ignore lint/a11y/useSemanticElements: a row of controls named as a group, not a form's field set
+      <div className={classes} role="group" aria-label={label}>
+        {content}
+      </div>
+    );
+  if (tabs === undefined || tabs === null) {
+    return row;
   }
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a row of controls named as a group, not a form's field set
-    <div className={classes} role="group" aria-label={label}>
-      {children}
+    <div className="list-toolbar-tabs">
+      {tabs}
+      {row}
     </div>
   );
 }

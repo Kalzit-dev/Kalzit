@@ -275,5 +275,9 @@
   "kitGallery.large": "Large",
   "kitGallery.settingsApplyAtOnce": "Changes apply at once.",
   "kitGallery.settingsFootnote": "Every change is in the audit log.",
-  "kitGallery.fileValuesHelp": "Where the server listens."
+  "kitGallery.fileValuesHelp": "Where the server listens.",
+  "kitGallery.role": "Role",
+  "kitGallery.invitations": "Invitations",
+  "kitGallery.twelveEntries": "12 members",
+  "kitGallery.findAPerson": "Find a person"
 }
