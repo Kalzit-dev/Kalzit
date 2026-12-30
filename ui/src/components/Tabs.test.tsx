@@ -95,6 +95,21 @@ function Counted() {
 }
 
 describe("Tabs", () => {
+  it("points each tab at its own panel where all of them stay mounted", () => {
+    render(
+      <Tabs
+        label="Parts"
+        idBase="parts"
+        tabs={TABS}
+        value="one"
+        onChange={() => undefined}
+        panelIdOf={(key) => `parts-${key}`}
+      />,
+    );
+    const panels = screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-controls"));
+    expect(panels).toEqual(["parts-one", "parts-two", "parts-three"]);
+  });
+
   it("names the tab set and marks the chosen tab, tied to its panel", () => {
     render(<Harness />);
     expect(screen.getByRole("tablist", { name: "Parts" })).toBeTruthy();
