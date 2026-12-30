@@ -8,7 +8,7 @@
 
   /* The text ends before the button; a page may ask for more (--input-button-room). */
   .input-with-button > .input {
-    padding-inline-end: var(--input-button-room, calc(var(--control-height) + var(--space-1)));
+    padding-inline-end: calc(var(--input-button-room, var(--control-height)) + var(--space-1));
   }
 
   /* Edge draws its own reveal button in a password field; the button here replaces it. */
