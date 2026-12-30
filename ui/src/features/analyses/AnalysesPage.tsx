@@ -225,6 +225,19 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
     markSettled &&
     !awaitsFirstAnswer(folders) &&
     !awaitsFirstAnswer(sources);
+  // The filters that are set, by name, for the button on a phone; the order is not a filter.
+  const chosen = [
+    search.source === undefined
+      ? undefined
+      : (sources.data?.find((source) => source.id === search.source)?.name ??
+        t("analyses.list.source")),
+    search.mine === true ? t("analyses.list.me") : undefined,
+    search.ownerTeam === undefined
+      ? undefined
+      : (myTeams.find((team) => team.id === search.ownerTeam)?.name ?? t("analyses.list.owner")),
+    search.templates === true ? t("analyses.kind.template") : undefined,
+    search.explorations === true ? t("analyses.kind.exploration") : undefined,
+  ].filter((name) => name !== undefined);
 
   return (
     <div className="analyses-layout">
