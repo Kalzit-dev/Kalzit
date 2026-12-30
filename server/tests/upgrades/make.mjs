@@ -452,7 +452,7 @@ async function seed(at, work) {
     };
     made.analysis = (await owner.post(`${org}/analyses`, { model })).id;
     await viewer.post(`${org}/analyses/${made.analysis}/opens`);
-    if (since("0.9.1")) await viewer.put(`${org}/analyses/${made.analysis}/star`);
+    if (since("0.9.2")) await viewer.put(`${org}/analyses/${made.analysis}/star`);
   });
   await part("start views", "0.9.1", async () => {
     const block = (id, type, x, settings) => ({ id, type, grid: { x, y: 0, w: 8, h: 7 }, settings });

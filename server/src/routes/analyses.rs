@@ -1023,24 +1023,36 @@ async fn star(
     if others >= MAX_STARS {
         return Err(ApiError::validation(format!("at most {MAX_STARS} analyses can be starred")));
     }
-    // Purged since it was read above: there is nothing to star (and no row to refer to).
-    let made = sqlx::query(
-        "INSERT INTO analysis_stars (user_id, org_id, analysis_id, created_at) \
-         SELECT CAST($1 AS TEXT), org_id, id, CAST($4 AS BIGINT) FROM analyses WHERE org_id = $2 AND id = $3 \
+    // Held against a purge until the commit. Purged since it was read above: there is nothing to star.
+    let held = sqlx::query("UPDATE analyses SET version = version WHERE org_id = $1 AND id = $2")
+        .bind(&ctx.org_id)
+        .bind(&id)
+        .execute(&mut *tx)
+        .await?;
+    if held.rows_affected() == 0 {
+        return Err(ApiError::not_found());
+    }
+    sqlx::query(
+        "INSERT INTO analysis_stars (user_id, org_id, analysis_id, created_at) VALUES ($1, $2, $3, $4) \
          ON CONFLICT (user_id, analysis_id) DO NOTHING",
-    );
-    made.bind(&ctx.user.id).bind(&ctx.org_id).bind(&id).bind(state.clock.now_ms()).execute(&mut *tx).await?;
+    )
+    .bind(&ctx.user.id)
+    .bind(&ctx.org_id)
+    .bind(&id)
+    .bind(state.clock.now_ms())
+    .execute(&mut *tx)
+    .await?;
     crate::db::commit(tx).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Removes the caller's own star of an analysis they may read, whether or not there was one.
+/// Removes the caller's own star; also of an analysis they can no longer see, and without an answer
+/// that tells whether there was one.
 async fn unstar(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Path((_, id)): Path<(String, String)>,
 ) -> ApiResult<StatusCode> {
-    load(&state, &ctx, &id, Permission::AnalysesRead).await?;
     sqlx::query("DELETE FROM analysis_stars WHERE user_id = $1 AND org_id = $2 AND analysis_id = $3")
         .bind(&ctx.user.id)
         .bind(&ctx.org_id)

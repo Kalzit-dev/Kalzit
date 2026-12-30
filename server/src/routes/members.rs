@@ -867,7 +867,13 @@ pub async fn remove_membership(conn: &mut sqlx::AnyConnection, org_id: &str, use
         .bind(user_id)
         .execute(&mut *conn)
         .await?;
-    // So does what they kept of panels in this organization (`panel_state.rs`).
+    // So do their stars, and what they kept of panels in this organization (`panel_state.rs`).
+    for sql in [
+        "DELETE FROM dashboard_stars WHERE org_id = $1 AND user_id = $2",
+        "DELETE FROM analysis_stars WHERE org_id = $1 AND user_id = $2",
+    ] {
+        sqlx::query(sql).bind(org_id).bind(user_id).execute(&mut *conn).await?;
+    }
     sqlx::query("DELETE FROM panel_view_state WHERE org_id = $1 AND user_id = $2")
         .bind(org_id)
         .bind(user_id)

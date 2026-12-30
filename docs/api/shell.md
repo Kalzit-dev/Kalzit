@@ -20,7 +20,8 @@ grants, the rule of `authz::check_resource`):
 - trashed folders, dashboards and data sources are left out.
 
 A star or view of a dashboard the caller can no longer see stays stored but is left out of every
-answer; it comes back if access returns. Purging a dashboard deletes its stars and views.
+answer; it comes back if access returns. Purging a dashboard deletes its stars and views; leaving
+the organization ends a member's stars there.
 
 ## Search
 

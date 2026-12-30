@@ -111,7 +111,7 @@ interface Analysis {
 
 Stars are personal and not audited. A star of an analysis the caller can no longer read, or that is
 in the trash, stays stored and shows nowhere; it comes back with the access or the restore, and goes
-with the purge.
+with the purge and with the caller's membership.
 
 ## Routes
 
@@ -128,7 +128,7 @@ with the purge.
 | `PUT /analyses/{analysisId}/owner` | `{"ownerTeamId", "visibility": "shared" \| "team", "version"?}`, rules as for a dashboard's owner. Team only is refused (`409`, `analysis.in_use`) while dashboards link it |
 | `POST /analyses/{analysisId}/opens` | `204`: records that the caller opened it now, for the `opened` sort; needs `analyses:read` on it |
 | `PUT /analyses/{analysisId}/star` | `204`: stars it for the caller; needs `analyses:read` on it. Again changes nothing; `409 conflict` for one in the trash; at most 1000 stars of analyses per user and organization (`422`) |
-| `DELETE /analyses/{analysisId}/star` | `204`: takes the caller's star away, whether or not there was one; needs `analyses:read` on it |
+| `DELETE /analyses/{analysisId}/star` | `204`: takes the caller's star away; also of an analysis they can no longer see, and without telling whether there was one |
 | `GET /analyses/{analysisId}/uses` | `{"items": [{"id", "title", "deletedAt"}]}`: the dashboards linking it that the caller may read |
 | `GET /analyses/{analysisId}/versions?limit=&cursor=` | `Page<{version, authorId, authorName, restoredFrom, createdAt}>`, newest first |
 | `GET /analyses/{analysisId}/versions/{version}` | one version with its `model` |

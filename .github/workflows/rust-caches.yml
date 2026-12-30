@@ -4,8 +4,9 @@ name: Rust caches
 # one e2e-profile cache per system (the `shared-key` values of ci.yml). GitHub lets a branch read
 # main's caches and its own, and a gate runs on a branch of its own (tools/local-ci/gh-run.sh), so
 # only a cache of main helps the next one. A key holds the Rust version, the build settings, the
-# manifests and Cargo.lock: this runs when one of them changes on main, and twice a week in case
-# GitHub dropped a cache (its limit is 10 GB for the repository). With the cache in place a job
+# packages' manifests and Cargo.lock, but not the profiles in the root Cargo.toml (see there): this
+# runs when one of them changes on main, and twice a week in case GitHub dropped a cache (its
+# limit is 10 GB for the repository). With the cache in place a job
 # ends after a minute.
 
 on:
@@ -40,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        cache: [server, e2e-profile]
+        cache: [server, e2e-profile-2]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -62,5 +63,5 @@ jobs:
         run: cargo clippy --locked --all-targets
       - if: ${{ matrix.cache == 'server' && steps.cache.outputs.cache-hit != 'true' }}
         run: cargo test --locked --no-run --lib --bins
-      - if: ${{ matrix.cache == 'e2e-profile' && steps.cache.outputs.cache-hit != 'true' }}
+      - if: ${{ matrix.cache == 'e2e-profile-2' && steps.cache.outputs.cache-hit != 'true' }}
         run: cargo build --profile e2e --locked -p kalzit -p kalzit-test-plugin

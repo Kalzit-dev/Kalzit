@@ -74,6 +74,21 @@ describe("next_migration", () => {
     expect(existsSync(join(root, "server/migrations/0035_sort_keys.sql"))).toBe(true);
   });
 
+  it("counts additions apart, and names the migration an addition runs after", () => {
+    const root = checkout([...MAIN, "additions/0001_stars.sql"]);
+    const forge = fakeForge({
+      mainFiles: (dir) => (dir.endsWith("additions") ? ["0001_stars.sql"] : MAIN),
+      openPullRequests: () => [
+        pr(190, "feat/views", ["server/migrations/additions/0002_views.sql"]),
+      ],
+    });
+    expect(nextMigration(root, forge).padded).toBe("0035");
+    const result = nextMigration(root, forge, { addition: true, create: true, name: "seen" });
+    expect(result.created).toBe("server/migrations/additions/0003_seen.sql");
+    const text = readFileSync(join(root, "server/migrations/additions/0003_seen.sql"), "utf8");
+    expect(text).toMatch(/^-- After migration 0034\.\n/);
+  });
+
   it("refuses a name without letters or digits", () => {
     expect(() => migrationName("---")).toThrow(/name/);
     expect(migrationName("Recent sign-ins")).toBe("recent_sign_ins");
@@ -109,6 +124,27 @@ describe("check_migrations", () => {
     const result = checkMigrations(root, forge, "feat/late");
     expect(result.clashes[0]?.with[0]?.where).toBe("main");
     expect(result.belowMain).toEqual(["0034_mine.sql"]);
+  });
+
+  it("compares additions with additions only", () => {
+    const forge = fakeForge({
+      mainFiles: (dir) => (dir.endsWith("additions") ? [] : MAIN),
+      branchFiles: () => ["server/migrations/additions/0001_stars.sql"],
+      openPullRequests: () => [
+        pr(190, "feat/views", ["server/migrations/additions/0001_views.sql"]),
+        pr(191, "feat/more", ["server/migrations/0035_more.sql"]),
+      ],
+    });
+    const result = checkMigrations(checkout(), forge, "feat/stars");
+    expect(result.added).toEqual(["additions/0001_stars.sql"]);
+    expect(result.belowMain).toEqual([]);
+    expect(result.clashes).toEqual([
+      {
+        file: "additions/0001_stars.sql",
+        number: 1,
+        with: [{ number: 1, file: "0001_views.sql", where: "#190 feat/views" }],
+      },
+    ]);
   });
 
   it("is quiet for a branch with a free number", () => {
