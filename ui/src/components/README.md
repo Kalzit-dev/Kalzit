@@ -53,8 +53,9 @@ page says when to use which.
 
 | Need                                                              | Use                                                                                            | Not                                                  |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| A labelled field with help and error | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case; `Textarea` with `autoGrow` grows with its text | a raw `<input>` with a local label |
-| Writing a message to send | `Composer` (a growing field, `controls`, `note`, Send that turns into Stop while `busy`, `disabledReason`) | a `Textarea` with a button beside it |
+| A labelled field with help and error                              | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
+| A text of any length in a field                                   | `Textarea` with `autoGrow` (`minRows`, `maxRows`)                                              | a fixed height with a grip                           |
+| Writing a message to send                                         | `Composer` (`controls`, `note`, `disabledReason`; Send is Stop while `busy`)                   | a `Textarea` with a button beside it                 |
 | A field of several controls (label rows, a list of choices)       | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap            | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
 | Fields under each other                                           | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
