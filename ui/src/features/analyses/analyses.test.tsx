@@ -255,7 +255,8 @@ describe("the list of saved analyses", () => {
   });
 
   it("names the place over the list only for a folder", async () => {
-    setup();
+    const server = setup();
+    addFolder(server.areas.dashboards, "f-sales", "Sales");
     const all = renderApp("/explore/saved");
     const heading = await screen.findByRole("heading", { level: 2, name: "All analyses" });
     expect(heading.className).toBe("visually-hidden");
