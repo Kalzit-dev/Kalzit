@@ -74,7 +74,7 @@ page says when to use which.
 | Any color                                                                           | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
 | A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                     |
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
-| A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField` and `ComboboxList`; `Combobox` and `ComboboxPopup` for a list over the page | an input with an own `role="listbox"`                |
+| A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)     | an input with an own `role="listbox"`                |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
 | A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 

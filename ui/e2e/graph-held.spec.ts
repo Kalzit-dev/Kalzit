@@ -509,7 +509,10 @@ test.describe("Large graph results on the canvas", () => {
     // The canvas search finds the group's disc; Enter opens it (frame 6).
     await drawing.focus();
     await page.keyboard.press("f");
-    const field = result.getByRole("combobox", { name: t("graphCanvas.search.label"), exact: true });
+    const field = result.getByRole("combobox", {
+      name: t("graphCanvas.search.label"),
+      exact: true,
+    });
     await field.fill("Product");
     await field.press("Enter");
     await expect

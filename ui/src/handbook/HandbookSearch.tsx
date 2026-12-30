@@ -290,7 +290,9 @@ export function HandbookSearch({
                   {option.section === "" ? null : (
                     <span className="hb-search__section">{option.section}</span>
                   )}
-                  {option.mark === undefined ? null : <span className="hb-mark">{option.mark}</span>}
+                  {option.mark === undefined ? null : (
+                    <span className="hb-mark">{option.mark}</span>
+                  )}
                 </span>
                 {option.hit?.snippet == null ? null : (
                   <span className="hb-search__snippet" lang={option.language}>

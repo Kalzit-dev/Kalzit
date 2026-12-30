@@ -94,6 +94,11 @@
     background: var(--bg-hover);
   }
 
+  /* The field keeps the focus; should an entry take it, the ring stays inside the list's edge. */
+  .combobox-list__option:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
   /* The active or chosen one: a neutral tint, no frame. */
   .combobox-list__option[aria-selected="true"] {
     background: var(--bg-active);
