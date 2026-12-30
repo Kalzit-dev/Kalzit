@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { type FormEvent, useDeferredValue, useId, useState } from "react";
 import { orgAppearanceQuery } from "../../../appearance/api";
+import { BackLink } from "../../../components/BackLink";
 import { Badge, BadgeItem, BadgeList } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Card, CardBody, CardGrid } from "../../../components/Card";
@@ -9,7 +10,6 @@ import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
-import { Icon } from "../../../components/Icon";
 import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
@@ -205,12 +205,7 @@ export function TeamPage({ teamId, listPath }: { teamId: string; listPath: Admin
     },
   });
 
-  const back = (
-    <Link to={listPath} className="back-link">
-      <Icon name="back" />
-      {t("admin.teams.back")}
-    </Link>
-  );
+  const back = <BackLink link={{ to: listPath }}>{t("admin.teams.back")}</BackLink>;
 
   const offeredRoles = (roles.data ?? []).filter((role) => role.id !== "owner");
   const full = assigned.length >= MAX_TEAM_ROLES;

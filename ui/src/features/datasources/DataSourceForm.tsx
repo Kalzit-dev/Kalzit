@@ -3,6 +3,7 @@ import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { CertificateOffer } from "../../api/generated/shapes";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
@@ -387,10 +388,11 @@ function NewDataSource({ orgId }: { orgId: string }) {
           </div>
         ) : (
           <>
-            <Link to="/data-sources/new" search={{}} className="back-link ds-new__change">
-              <Icon name="back" />
-              {t("datasources.new.changeKind")}
-            </Link>
+            <div className="ds-new__change">
+              <BackLink link={{ to: "/data-sources/new", search: {} }}>
+                {t("datasources.new.changeKind")}
+              </BackLink>
+            </div>
             <SettingsForm
               key={kind.kind}
               kind={kind}
