@@ -1,7 +1,7 @@
 import type { Browser } from "@playwright/test";
 import { baseUrl } from "./support/api";
 import { seriousViolations } from "./support/axe";
-import { shareBehindText } from "./support/colors";
+import { shareBehindText, systemColor } from "./support/colors";
 import { expect, test } from "./support/test";
 import { GALLERY_PATH, STEPS } from "./visual/kitGallery";
 
@@ -72,7 +72,7 @@ for (const variant of VARIANTS) {
  * text: nothing of the fill is left there. Without the box it is everything but the letters.
  */
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`forced colors, ${colorScheme}: a chosen tab or part is readable`, async ({ browser }) => {
+  test(`forced colors, ${colorScheme}: what is chosen is readable`, async ({ browser }) => {
     const context = await browser.newContext({
       baseURL: baseUrl(),
       locale: "en-US",
@@ -87,6 +87,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     const chosen = {
       tab: page.locator('.tabs__tab[aria-selected="true"]:enabled'),
       part: page.locator('.segmented-control__option[aria-checked="true"]:enabled'),
+      tag: page.locator('.tag--selectable[aria-pressed="true"]:enabled'),
+      "figure tile": page.locator('.figure-tile--button[aria-pressed="true"]'),
     };
     for (const [name, all] of Object.entries(chosen)) {
       const count = await all.count();
@@ -95,6 +97,13 @@ for (const colorScheme of ["light", "dark"] as const) {
         const label = `${name} "${await all.nth(i).innerText()}"`;
         expect(await shareBehindText(all.nth(i), "Highlight"), label).toBeGreaterThan(0.5);
       }
+      // Its focus ring is a system color as well: these elements keep the colors they are given.
+      await page.keyboard.press("Tab");
+      await all.first().focus();
+      const ring = await all.first().evaluate((node) => getComputedStyle(node).outlineColor);
+      expect(ring, `${name}: focus ring`).toBe(
+        await systemColor(page, name === "part" ? "HighlightText" : "CanvasText"),
+      );
     }
     await context.close();
   });

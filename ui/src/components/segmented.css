@@ -98,7 +98,7 @@
    */
   @media (forced-colors: active) {
     .segmented-control__option[aria-checked="true"] {
-      --focus-ring: HighlightText;
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;

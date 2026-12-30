@@ -1,3 +1,3 @@
 ## Fixed
 
-- Windows high contrast: the name of the chosen tab, and of the chosen part of a switch with several parts, can be read again.
+- Windows high contrast: what is chosen can be read again: tabs, the parts of a switch with several parts, tags and figures that filter a list, and the current page in the menu on a phone. Their focus ring keeps to the system colors too.
