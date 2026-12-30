@@ -168,6 +168,7 @@ import { clearExploreHandoff, peekExploreHandoff } from "./handoff";
 import { HISTORY_KEY, type HistoryEntry } from "./history";
 import { LAST_DATASOURCE_KEY } from "./lastSource";
 import { useLogsVolume } from "./logsVolume";
+import { OtherQueries } from "./OtherQueries";
 import {
   FOOT_FROM,
   ResultBar,
@@ -2081,6 +2082,14 @@ function Explore({
           {saved?.analysis.model.description === undefined ? null : (
             <p className="explore-saved__description">{saved.analysis.model.description}</p>
           )}
+          {redesigned && saved !== null ? (
+            <OtherQueries
+              first={REF_ID}
+              source={datasource}
+              others={saved.analysis.model.targets.slice(1)}
+              sources={list}
+            />
+          ) : null}
           {rangeError === null ? null : <FormAlert>{rangeError}</FormAlert>}
           {filterError === null ? null : <FormAlert>{filterError}</FormAlert>}
           {redesigned ? (

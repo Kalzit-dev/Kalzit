@@ -8,7 +8,7 @@ import { renderApp } from "../../test/renderApp";
 import { aiEvents } from "../ai/test/fakeAiAdmin";
 import { addAnalysis } from "../analyses/test/fakeAnalyses";
 import { addFolder } from "../dashboards/test/fakeDashboards";
-import { PG_ID } from "../datasources/test/fakeDatasources";
+import { PG_ID, PROM_ID } from "../datasources/test/fakeDatasources";
 import { WorkBar, type WorkBarProps } from "./WorkBar";
 
 /** Every trail the page drew, however short it stood. */
@@ -335,6 +335,49 @@ describe("the editor in its frame", () => {
       expect(reason?.closest(".editor-frame__assist")).toBeTruthy();
       expect(reason?.textContent).toMatch(/You used your 200 AI calls for today/);
     }
+  });
+});
+
+describe("an analysis with more than one query", () => {
+  beforeEach(() => overrideSwitch("explore_091", true));
+
+  function stored(others: { refId: string; datasourceId: string }[]) {
+    const server = setup();
+    const analysis = addAnalysis(server.areas.analyses, {
+      title: "Racks per hall",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT * FROM customers" },
+    });
+    for (const version of analysis.versions) {
+      const model = version.model as { targets: unknown[] };
+      model.targets.push(...others.map((one) => ({ ...one, query: { expr: "up" } })));
+    }
+    return analysis;
+  }
+
+  it("names the others with their sources above the editor, and says that they stay", async () => {
+    const analysis = stored([
+      { refId: "B", datasourceId: PROM_ID },
+      { refId: "C", datasourceId: "ds-gone" },
+    ]);
+    renderApp(`/explore?analysis=${analysis.id}`);
+    const note = await screen.findByRole("region", { name: "Queries of this analysis" });
+    const items = within(note).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]?.textContent).toMatch(/^A.*edited here$/);
+    expect(items[1]?.textContent).toMatch(/^B/);
+    expect(items[1]?.textContent).not.toMatch(/not available/);
+    expect(items[2]?.textContent).toBe("CData source not available to you");
+    expect(note.textContent).toContain("B and C stay as they are when you save.");
+    const text = screen.getByRole("textbox", { name: "Query" });
+    expect(note.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says nothing about an analysis with one query", async () => {
+    const analysis = stored([]);
+    renderApp(`/explore?analysis=${analysis.id}`);
+    await screen.findByRole("heading", { level: 1, name: "Racks per hall" });
+    expect(screen.queryByRole("region", { name: "Queries of this analysis" })).toBeNull();
   });
 });
 
