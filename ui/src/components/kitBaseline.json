@@ -1,6 +1,5 @@
 {
   "auth/PasswordField.tsx": 3,
-  "auth/RegisterPage.tsx": 6,
   "auth/SetupPage.tsx": 2,
   "components/QueryPreview.tsx": 2,
   "components/Select.tsx": 1,

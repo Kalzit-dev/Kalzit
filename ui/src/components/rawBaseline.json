@@ -15,9 +15,6 @@
   "auth/PasswordField.tsx": {
     "button": 1
   },
-  "auth/RegisterPage.tsx": {
-    "button": 5
-  },
   "auth/SetupCode.tsx": {
     "button": 1
   },
