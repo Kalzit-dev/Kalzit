@@ -100,17 +100,15 @@
     gap: var(--space-half);
   }
 
-  .catalog-nav__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    text-align: start;
-  }
-
   /* A category, indented under its kind (board frame 5B). */
   .catalog-nav__item--sub {
-    padding-inline-start: var(--space-5);
+    --row-button-indent: var(--space-3);
+  }
+
+  .catalog-nav__count {
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
   }
 
   .catalog-nav__trusted {
@@ -210,6 +208,11 @@
       align-items: center;
       /* A wrapped check box keeps a 24 px target clear of the categories above (WCAG 2.5.8). */
       row-gap: var(--space-2);
+    }
+
+    /* As wide as its name here, side by side with the others. */
+    .catalog-nav__item {
+      width: auto;
     }
 
     .catalog-nav__trusted {

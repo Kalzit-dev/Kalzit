@@ -1,13 +1,4 @@
 {
-  "features/admin/sso/LdapDialog.tsx": {
-    "button": 1
-  },
-  "features/admin/sso/ProviderDialog.tsx": {
-    "button": 1
-  },
-  "features/admin/sso/SamlDialog.tsx": {
-    "button": 1
-  },
   "features/ai/chat/AskPage.tsx": {
     "button": 5,
     "textarea": 1
@@ -44,9 +35,6 @@
     "input": 2
   },
   "features/explore/ExplorePage.tsx": {
-    "button": 1
-  },
-  "features/plugins/CatalogTab.tsx": {
     "button": 1
   },
   "logs/LogsView.tsx": {

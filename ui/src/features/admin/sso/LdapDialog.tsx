@@ -4,6 +4,7 @@ import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Dialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
 import { FieldLabel, Input, Field as KitField, Textarea } from "../../../components/Field";
 import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
@@ -689,72 +690,65 @@ function LdapForm({
               })}
             </div>
           </fieldset>
-          <div className="sso-advanced">
-            <button
-              type="button"
-              className="sso-advanced__toggle"
-              aria-expanded={advanced}
-              aria-controls={`${ids}-advanced`}
-              onClick={() => setAdvanced(!advanced)}
-            >
-              <Icon name={advanced ? "chevronDown" : "chevron"} />
-              {t("sso.ldap.advanced")}
-            </button>
-            <div id={`${ids}-advanced`} className="sso-advanced__body" hidden={!advanced}>
-              {textInput("groupBaseDn", groupBaseDn, setGroupBaseDn, {
-                label: t("sso.ldap.groupBaseDn"),
+          <Disclosure
+            variant="line"
+            summary={t("sso.ldap.advanced")}
+            open={advanced}
+            onToggle={setAdvanced}
+          >
+            {textInput("groupBaseDn", groupBaseDn, setGroupBaseDn, {
+              label: t("sso.ldap.groupBaseDn"),
+              mono: true,
+              hint: t("sso.ldap.groupBaseDnHint"),
+            })}
+            <div className="sso-form__pair">
+              {textInput("emailAttribute", emailAttribute, setEmailAttribute, {
+                label: t("sso.ldap.emailAttribute"),
                 mono: true,
-                hint: t("sso.ldap.groupBaseDnHint"),
               })}
-              <div className="sso-form__pair">
-                {textInput("emailAttribute", emailAttribute, setEmailAttribute, {
-                  label: t("sso.ldap.emailAttribute"),
-                  mono: true,
-                })}
-                {textInput("nameAttribute", nameAttribute, setNameAttribute, {
-                  label: t("sso.ldap.nameAttribute"),
-                  mono: true,
-                })}
-              </div>
-              <Checkbox
-                label={t("sso.ldap.trustEmail")}
-                description={t("sso.ldap.trustEmailHint")}
-                checked={trustEmail}
-                onChange={(event) => setTrustEmail(event.currentTarget.checked)}
-              />
-              {segmented(
-                null,
-                t("sso.ldap.certificate"),
-                certificate,
-                [
-                  { value: "system", label: t("sso.ldap.certificate.system") },
-                  { value: "custom", label: t("sso.ldap.certificate.custom") },
-                ],
-                setCertificate,
-              )}
-              {certificate === "custom" ? (
-                <KitField
-                  id={caId}
-                  label={t("sso.ldap.caPem")}
-                  hint={t("sso.ldap.caPemHint")}
-                  error={caError}
-                >
-                  <Textarea
-                    ref={refs.caPem}
-                    mono
-                    className="admin-textarea"
-                    rows={4}
-                    spellCheck={false}
-                    value={caPem}
-                    onChange={(event) => {
-                      setCaPem(event.currentTarget.value);
-                      clearError("caPem");
-                    }}
-                  />
-                </KitField>
-              ) : null}
+              {textInput("nameAttribute", nameAttribute, setNameAttribute, {
+                label: t("sso.ldap.nameAttribute"),
+                mono: true,
+              })}
             </div>
-          </div>
+            <Checkbox
+              label={t("sso.ldap.trustEmail")}
+              description={t("sso.ldap.trustEmailHint")}
+              checked={trustEmail}
+              onChange={(event) => setTrustEmail(event.currentTarget.checked)}
+            />
+            {segmented(
+              null,
+              t("sso.ldap.certificate"),
+              certificate,
+              [
+                { value: "system", label: t("sso.ldap.certificate.system") },
+                { value: "custom", label: t("sso.ldap.certificate.custom") },
+              ],
+              setCertificate,
+            )}
+            {certificate === "custom" ? (
+              <KitField
+                id={caId}
+                label={t("sso.ldap.caPem")}
+                hint={t("sso.ldap.caPemHint")}
+                error={caError}
+              >
+                <Textarea
+                  ref={refs.caPem}
+                  mono
+                  className="admin-textarea"
+                  rows={4}
+                  spellCheck={false}
+                  value={caPem}
+                  onChange={(event) => {
+                    setCaPem(event.currentTarget.value);
+                    clearError("caPem");
+                  }}
+                />
+              </KitField>
+            ) : null}
+          </Disclosure>
           <fieldset className="sso-fieldset">
             <FieldLabel>{t("sso.ldap.test")}</FieldLabel>
             <Hint>{t("sso.ldap.testHint")}</Hint>
