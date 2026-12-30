@@ -44,12 +44,22 @@ describe("BadgeButton", () => {
         <BadgeButton tone="quiet" aria-label="OK">
           <i />
         </BadgeButton>
+        <BadgeButton tone="outlined" target="control">
+          From files
+        </BadgeButton>
+        <BadgeButton tone="warning" target="text" bare>
+          As of 09:41
+        </BadgeButton>
       </>,
     );
     const classOf = (name: string) => screen.getByRole("button", { name }).className;
     expect(classOf("12")).toBe("badge badge-button badge-button--line");
     expect(classOf("Firing")).toBe("badge badge-button badge--danger badge-button--pad target-pad");
     expect(classOf("OK")).toBe("badge badge-button badge--quiet badge-button--line");
+    expect(classOf("From files")).toBe("badge badge-button badge--outlined badge-button--control");
+    expect(classOf("As of 09:41")).toBe(
+      "badge badge-button badge--warning badge-button--bare badge-button--text",
+    );
     expect(screen.getByRole("button", { name: "Firing" }).getAttribute("aria-haspopup")).toBe(
       "dialog",
     );

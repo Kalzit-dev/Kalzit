@@ -87,7 +87,8 @@
     cursor: pointer;
   }
 
-  .disclosure-button:hover {
+  .disclosure-button:hover,
+  .disclosure-button--menu {
     background: var(--bg-hover);
   }
 

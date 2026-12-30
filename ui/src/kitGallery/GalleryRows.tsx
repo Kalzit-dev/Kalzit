@@ -60,7 +60,21 @@ export function Rows() {
           {g("kitGallery.production")}
         </BadgeButton>
       </Case>
-      <Case name="DisclosureButton: open, closed, without a count">
+      <Case name="BadgeButton: outlined beside text and as high as a control, bare">
+        <BadgeButton tone="outlined" target="text" onClick={none}>
+          <Icon name="file" />
+          {g("kitGallery.north")}
+        </BadgeButton>
+        <BadgeButton tone="outlined" target="control" onClick={none}>
+          <Icon name="file" />
+          {g("kitGallery.production")}
+        </BadgeButton>
+        <BadgeButton tone="warning" target="text" bare onClick={none}>
+          <Icon name="alert" />
+          <span className="truncate">{g("kitGallery.firing")}</span>
+        </BadgeButton>
+      </Case>
+      <Case name="DisclosureButton: open, closed, without a count, with its menu open">
         <div className="kit-gallery__fill">
           <DisclosureButton
             title={g("kitGallery.production")}
@@ -75,6 +89,14 @@ export function Rows() {
             onToggle={none}
           />
           <DisclosureButton title={g("kitGallery.north")} open={false} onToggle={none} />
+          <DisclosureButton title={g("kitGallery.name")} open={false} menuOpen onToggle={none} />
+        </div>
+      </Case>
+      <Case name="AddPlace: at the end of a canvas">
+        <div className="kit-gallery__fill">
+          <AddPlace size="area" onClick={none}>
+            {g("kitGallery.addAnother")}
+          </AddPlace>
         </div>
       </Case>
       <Case name="AddPlace: plain, off">

@@ -1,15 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
-import { Field, FieldHint, Input, Textarea } from "../../components/Field";
+import { Field, FieldHint, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Kbd } from "../../components/Kbd";
+import { NumberInput, NumberStepper } from "../../components/NumberStepper";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Switch } from "../../components/Switch";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
 import { Keys } from "../../shortcuts/Keys";
 import { shortcutAria, shortcutProps } from "../../shortcuts/registry";
@@ -464,11 +464,7 @@ function InspectorSection({
   );
 }
 
-/**
- * A whole number with its label, optionally with − and + buttons. Typing changes nothing until
- * Enter or leaving the field, so a number typed digit by digit does not move panels around on
- * the way; an empty or wrong entry goes back to the value.
- */
+/** A whole number with its label, optionally with − and + buttons. */
 function NumberRow({
   label,
   hint,
@@ -488,71 +484,28 @@ function NumberRow({
 }) {
   const { t } = useI18n();
   const id = useId();
-  const [text, setText] = useState(String(value));
-  const [shown, setShown] = useState(value);
-  if (value !== shown) {
-    setShown(value);
-    setText(String(value));
-  }
-  const within = (n: number) => Math.min(Math.max(n, min), max ?? Number.POSITIVE_INFINITY);
-  function commit() {
-    const next = Number(text);
-    if (text.trim() === "" || !Number.isInteger(next)) {
-      setText(String(value));
-      return;
-    }
-    const clamped = within(next);
-    setText(String(clamped));
-    if (clamped !== value) onChange(clamped);
-  }
+  const field = {
+    id,
+    value,
+    min,
+    max,
+    onChange,
+    "aria-describedby": hint === undefined ? undefined : `${id}-hint`,
+  };
   return (
     <div className="inspector__row">
       <label className="inspector__label" htmlFor={id}>
         {label}
       </label>
-      <span className="inspector__number">
-        {stepper ? (
-          <button
-            type="button"
-            className="inspector__step"
-            aria-label={t("dashboardTools.inspector.less", { label })}
-            disabled={value <= min}
-            onClick={() => onChange(within(value - 1))}
-          >
-            <Icon name="minus" />
-          </button>
-        ) : null}
-        <Input
-          id={id}
-          className="inspector__input"
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={1}
-          value={text}
-          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
-          onChange={(event) => setText(event.currentTarget.value)}
-          onBlur={commit}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !isComposingKey(event)) {
-              event.preventDefault();
-              commit();
-            }
-          }}
+      {stepper ? (
+        <NumberStepper
+          {...field}
+          lessLabel={t("dashboardTools.inspector.less", { label })}
+          moreLabel={t("dashboardTools.inspector.more", { label })}
         />
-        {stepper ? (
-          <button
-            type="button"
-            className="inspector__step"
-            aria-label={t("dashboardTools.inspector.more", { label })}
-            disabled={max !== undefined && value >= max}
-            onClick={() => onChange(within(value + 1))}
-          >
-            <Icon name="plus" />
-          </button>
-        ) : null}
-      </span>
+      ) : (
+        <NumberInput {...field} />
+      )}
       {hint === undefined ? null : (
         <span className="inspector__hint" id={`${id}-hint`}>
           {hint}

@@ -21,7 +21,7 @@ function card(): HTMLElement {
         <span class="panel-card__size">6 × 4</span>
         <div class="panel-card__mini"><button class="edit"><svg class="icon"></svg>Edit</button></div>
         <button class="panel-menu__button">…</button>
-        <button class="panel-card__about">i</button>
+        <button class="badge badge-button">i</button>
       </div>
     </header>
     <div class="panel-card__body">
@@ -56,7 +56,7 @@ describe("dragging a panel by its header", () => {
     expect(dragsFrom(at(root, ".edit"), header)).toBe(false);
     expect(dragsFrom(at(root, ".edit svg"), header)).toBe(false);
     expect(dragsFrom(at(root, ".panel-menu__button"), header)).toBe(false);
-    expect(dragsFrom(at(root, ".panel-card__about"), header)).toBe(false);
+    expect(dragsFrom(at(root, ".badge-button"), header)).toBe(false);
     expect(dragsFrom(null, header)).toBe(false);
     root.remove();
   });

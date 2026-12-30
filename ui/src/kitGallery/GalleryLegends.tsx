@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Field } from "../components/Field";
 import { LegendKey } from "../components/LegendKey";
-import { NumberStepper } from "../components/NumberStepper";
+import { NumberInput, NumberStepper } from "../components/NumberStepper";
 import { Slider } from "../components/Slider";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
@@ -90,6 +90,11 @@ export function Legends() {
           moreLabel={g("kitGallery.oneMore")}
           onChange={none}
         />
+      </Case>
+      <Case name="NumberInput: the field alone">
+        <Field label={g("kitGallery.amount")}>
+          <NumberInput value={height} min={2} max={12} onChange={setHeight} />
+        </Field>
       </Case>
     </Group>
   );

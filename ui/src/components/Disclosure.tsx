@@ -1,4 +1,4 @@
-import { type ReactNode, type SyntheticEvent, useId } from "react";
+import { type ReactNode, type Ref, type SyntheticEvent, useId } from "react";
 import { Icon } from "./Icon";
 import "./disclosure.css";
 
@@ -114,12 +114,16 @@ export function DisclosureSection({
 export interface DisclosureButtonProps {
   /** Names the part; cut on one line, whole in its title. */
   title: string;
-  /** How many are inside, quieter after the title. */
-  count?: number | undefined;
+  /** How many are inside, quieter after the title: the number alone or with its word. */
+  count?: number | string | undefined;
   open: boolean;
   onToggle: (open: boolean) => void;
   /** The id of what it opens, where that stays in the page while closed. */
   controls?: string | undefined;
+  /** The line's context menu is open: it keeps the hover tint. */
+  menuOpen?: boolean | undefined;
+  /** To bring the focus back to it, after its menu. */
+  ref?: Ref<HTMLButtonElement> | undefined;
 }
 
 /**
@@ -133,11 +137,14 @@ export function DisclosureButton({
   open,
   onToggle,
   controls,
+  menuOpen = false,
+  ref,
 }: DisclosureButtonProps) {
   return (
     <button
+      ref={ref}
       type="button"
-      className="disclosure-button"
+      className={menuOpen ? "disclosure-button disclosure-button--menu" : "disclosure-button"}
       aria-expanded={open}
       aria-controls={controls}
       onClick={() => onToggle(!open)}

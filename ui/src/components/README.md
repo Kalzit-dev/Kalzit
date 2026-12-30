@@ -106,14 +106,14 @@ only, nothing that takes focus or a click of its own.
 | The head of a column that sorts                                         | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend) | a button with an arrow by hand                      |
 | An entry of a legend apart from its chart                               | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
 | A number judged by what it does (a size, a point in time)               | `Slider` (`valueText` for a value in words)                                                                     | `<input type="range">`                              |
-| A whole number typed or moved by one                                    | `NumberStepper`                                                                                                 | an input between two buttons by hand                |
+| A whole number typed or moved by one                                    | `NumberStepper`; `NumberInput` where it is only typed                                                           | an input between two buttons by hand                |
 | Two to four ways to go on, a sentence each                              | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                             | buttons with `role="radio"`                         |
 | A choice judged by its look (a theme)                                   | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                  | a radio in a label with a picture                   |
 | Actions as tiles, icon over name                                        | `ActionTile`                                                                                                    | a tile button by hand                               |
 | A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines)                                                     | a full-width button by hand                         |
-| A badge that opens what it stands for                                   | `BadgeButton`                                                                                                   | a pill button by hand                               |
+| A badge that opens what it stands for                                   | `BadgeButton` (`target` for where it stands, `bare` for a calm note in a header)                                | a pill button by hand                               |
 | The line that opens a part laid out elsewhere (a grid, rows of a table) | `DisclosureButton`; where the part unfolds right below, in one block, `Disclosure` or `DisclosureSection`       | a button with a chevron by hand                     |
-| The place where the next one would stand                                | `AddPlace`                                                                                                      | a dashed button by hand                             |
+| The place where the next one would stand                                | `AddPlace` (`size="area"` at the end of a canvas)                                                               | a dashed button by hand                             |
 | Views of one thing                                                      | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)   | an own `role="tablist"`                             |
 | Pages of one area as tabs                                               | `TabLinks` (links with their own address, the current page marked)                                              | a `<nav>` of links with `tabs__tab` written by hand |
 | More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed             | `<details>` or a hand-made `aria-expanded`          |
@@ -160,9 +160,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
   the radios.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
-- **NumberStepper**: typing and the arrow keys change only the text; it counts on Enter or on
-  leaving the field. Enter does not send the form around it. The two buttons move by one at once
-  and keep the focus at a limit (`aria-disabled`).
+- **NumberStepper**, **NumberInput**: typing and the arrow keys change only the text; it counts on
+  Enter or on leaving the field. Enter does not send the form around it. The two buttons move by
+  one at once and keep the focus at a limit (`aria-disabled`).
 - **ValueButton**, **LegendKey**: buttons; `pressed` and `shown` are announced as pressed.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.

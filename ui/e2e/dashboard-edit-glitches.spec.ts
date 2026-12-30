@@ -647,7 +647,7 @@ async function openNoted(page: Page, id: string, panels: string[]): Promise<void
   }
 }
 
-const notesOf = (panel: Locator) => panel.locator(".panel-card__note, .panel-card__about");
+const notesOf = (panel: Locator) => panel.locator(".panel-card__note, .panel-card__about-anchor");
 
 /**
  * A selected panel's crowded header (#637, the 360 px picture of kalzit-visual #67): the title,

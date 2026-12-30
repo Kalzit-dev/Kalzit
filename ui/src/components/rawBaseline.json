@@ -76,29 +76,19 @@
   "features/dashboards/Calendar.tsx": {
     "button": 3
   },
-  "features/dashboards/DashboardGrid.tsx": {
-    "button": 1
-  },
-  "features/dashboards/DashboardPage.tsx": {
-    "button": 1
-  },
   "features/dashboards/DashboardsPage.tsx": {
     "button": 4
   },
   "features/dashboards/FolderTree.tsx": {
     "button": 1
   },
-  "features/dashboards/PanelCard.tsx": {
-    "button": 1
-  },
   "features/dashboards/PanelEditor.tsx": {
     "button": 2
   },
   "features/dashboards/PanelInspector.tsx": {
-    "button": 8
+    "button": 6
   },
   "features/dashboards/PanelProblem.tsx": {
-    "button": 1,
     "role=dialog": 1
   },
   "features/dashboards/QueryOptions.tsx": {
@@ -159,7 +149,6 @@
     "input": 3
   },
   "features/provisioning/ManagedBadge.tsx": {
-    "button": 1,
     "role=dialog": 1
   },
   "features/reports/RecipientsField.tsx": {

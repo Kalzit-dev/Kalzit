@@ -72,7 +72,7 @@
     cursor: pointer;
   }
 
-  .badge.badge-button:not(.badge--quiet, .badge--danger, .badge--warning) {
+  .badge.badge-button:not(.badge--quiet, .badge--danger, .badge--warning, .badge--outlined) {
     background: var(--bg-active);
   }
 
@@ -93,16 +93,60 @@
     min-height: var(--size-target-min);
   }
 
+  /* About a whole record: the frame of the outlined badge, a tint while pointed at or open. */
+  .badge.badge-button.badge--outlined {
+    border: var(--border-width) solid var(--border);
+  }
+
+  .badge.badge-button.badge--outlined:is(:hover, [aria-expanded="true"]) {
+    background: var(--bg-hover);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  /* A calm note in a header: the word gives way where the room ends. */
+  .badge.badge-button.badge-button--bare {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-weight: var(--font-weight-regular);
+  }
+
+  .badge.badge-button.badge-button--bare:is(:hover, [aria-expanded="true"]) {
+    background: var(--bg-hover);
+    text-decoration: none;
+  }
+
+  /* 24 px, which on a phone does not grow with the least target: the layer below does. */
+  .badge.badge-button--text {
+    min-height: calc(var(--font-size-xs) * 2);
+  }
+
+  .badge.badge-button--control {
+    flex: 0 1 auto;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: var(--control-height);
+    padding-inline: var(--space-3);
+    font-size: var(--font-size-sm);
+    text-align: start;
+    white-space: normal;
+  }
+
   /*
-   * Alone in a header, on a phone: an invisible layer around the pill and its rim (`target-pad`)
+   * Alone in a header or beside text, on a phone: an invisible layer around the pill and its rim (`target-pad`)
    * takes the touch, as on a chosen tag (tag.css); the pill keeps its size.
    */
   @media (width < 48rem) {
-    .badge-button--pad {
+    .badge-button--pad,
+    .badge-button--text {
       position: relative;
     }
 
-    .badge-button--pad::before {
+    .badge-button--pad::before,
+    .badge-button--text::before {
       position: absolute;
       inset-block-start: 50%;
       inset-inline-start: 50%;

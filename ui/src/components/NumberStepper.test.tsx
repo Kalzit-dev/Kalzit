@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Field } from "./Field";
-import { NumberStepper } from "./NumberStepper";
+import { NumberInput, NumberStepper } from "./NumberStepper";
 
 function Height({ start = 8, onChange }: { start?: number; onChange?: (value: number) => void }) {
   const [value, setValue] = useState(start);
@@ -92,5 +92,31 @@ describe("NumberStepper", () => {
     const { rerender } = render(<NumberStepper aria-label="Height" value={4} {...props} />);
     rerender(<NumberStepper aria-label="Height" value={6} {...props} />);
     expect(field().value).toBe("6");
+  });
+});
+
+describe("NumberInput", () => {
+  it("is the field alone, read with its hint, and takes a number on Enter", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <NumberInput
+          aria-label="Column"
+          aria-describedby="hint"
+          value={4}
+          min={0}
+          max={24}
+          onChange={onChange}
+        />
+        <p id="hint">From the left</p>
+      </>,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    const column = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Column" });
+    expect(column.getAttribute("aria-describedby")).toBe("hint");
+    await user.clear(column);
+    await user.type(column, "30{Enter}");
+    expect(onChange).toHaveBeenLastCalledWith(24);
   });
 });

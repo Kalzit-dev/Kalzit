@@ -20,6 +20,17 @@ describe("AddPlace", () => {
     expect(onClick).toHaveBeenCalledTimes(3);
   });
 
+  it("is higher at the end of a canvas, and carries what the place looks for", () => {
+    render(
+      <AddPlace size="area" data-place="">
+        Add panel
+      </AddPlace>,
+    );
+    const add = screen.getByRole("button", { name: "Add panel" });
+    expect(add.className).toBe("add-place add-place--area");
+    expect(add.hasAttribute("data-place")).toBe(true);
+  });
+
   it("does nothing while it is off", async () => {
     const onClick = vi.fn();
     render(

@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Disclosure, DisclosureButton, DisclosureSection } from "./Disclosure";
 
@@ -90,5 +90,22 @@ describe("DisclosureButton", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     await user.keyboard(" ");
     expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("takes the count with its word, the tint of its open menu, and the focus back", () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <DisclosureButton
+        ref={ref}
+        title="Costs"
+        count="3 panels"
+        open={false}
+        menuOpen
+        onToggle={() => undefined}
+      />,
+    );
+    const shown = screen.getByRole("button", { name: "Costs 3 panels" });
+    expect(shown).toBe(ref.current);
+    expect(shown.className).toBe("disclosure-button disclosure-button--menu");
   });
 });

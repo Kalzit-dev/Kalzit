@@ -16,6 +16,13 @@
     cursor: pointer;
   }
 
+  .add-place--area {
+    justify-content: center;
+    min-height: calc(var(--control-height) * 2);
+    border-color: var(--border);
+    border-radius: var(--radius-lg);
+  }
+
   .add-place:hover:not(:disabled) {
     background: var(--bg-hover);
     color: var(--text);
