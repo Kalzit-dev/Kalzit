@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Registration } from "../../../auth/registrationApi";
 import { type FakeServer, installFakeServer } from "../../../test/fakeServer";
+import { optionLabels, pickOption } from "../../../test/select";
 import { openAdmin } from "../../admin/test/openAdmin";
 import { SAMPLE_APP } from "../../settings/test/fake075";
 import { fakePlugin } from "../test/fakePlugins";
@@ -373,8 +374,9 @@ describe("apps among the plugins", () => {
         server.areas.plugins.plugins.push(app);
       },
     });
-    const filter = await screen.findByRole("radio", { name: /^Apps 1$/ });
-    await user.click(filter);
+    const filter = await screen.findByRole("combobox", { name: "Kind" });
+    expect(optionLabels(filter)).toContain("Apps (1)");
+    await pickOption(user, filter, "app");
     const row = screen.getByRole("row", { name: /Capacity planning/ });
     expect(within(row).getByText("App")).toBeTruthy();
     await user.click(
