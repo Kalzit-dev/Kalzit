@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, Ref } from "react";
-import { controlId, useFieldControl } from "./Field";
+import { controlId, describedBy, useFieldControl } from "./Field";
 
 export interface SwitchProps
   extends Omit<
@@ -37,6 +37,7 @@ export function Switch({ checked, className, id, ref, ...rest }: SwitchProps) {
       checked={checked}
       aria-checked={checked}
       {...rest}
+      aria-describedby={describedBy(field, rest["aria-describedby"])}
     />
   );
 }

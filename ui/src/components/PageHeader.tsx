@@ -60,22 +60,19 @@ export function PageHeader({
           </p>
         ) : null}
       </div>
-      {hasOwn ? (
+      {hasOwn || actionsRef !== undefined ? (
         <div className="page__actions" data-layout="row" data-layout-part="actions">
           {hasMenu ? (
             <ToolbarMenu label={t("common.pageHeader.more")} icon="more" framed entries={menu} />
           ) : null}
-          {actionsRef === undefined ? null : <div ref={actionsRef} className="page-header__slot" />}
+          {/* One element for the content's actions as long as the page stands: they are drawn into
+              it, and a menu or an action that comes later must not take it away. */}
+          {actionsRef === undefined ? null : (
+            <div ref={actionsRef} className="page-header__slot" data-layout="row" />
+          )}
           {action}
         </div>
-      ) : actionsRef === undefined ? null : (
-        <div
-          ref={actionsRef}
-          className="page__actions"
-          data-layout="row"
-          data-layout-part="actions"
-        />
-      )}
+      ) : null}
     </div>
   );
   if (back === undefined || back === null) {

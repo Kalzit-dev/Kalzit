@@ -41,7 +41,7 @@ describe("FileValuesCard", () => {
     // Nothing to operate: one sentence says for all of them where they are changed.
     expect(card.queryByRole("textbox")).toBeNull();
     expect(card.queryByRole("button")).toBeNull();
-    expect(card.getByText(/can only be changed there/)).toBeTruthy();
+    expect(card.getByText(/can only be changed in kalzit.toml/)).toBeTruthy();
   });
 
   it("takes the focus of a search that leads to a value", () => {
@@ -54,6 +54,16 @@ describe("FileValuesCard", () => {
     row?.focus();
     expect(document.activeElement).toBe(row);
     expect(row?.className).toContain("file-values__row--found");
+  });
+
+  it("marks a value that nobody set as the default", () => {
+    const value = { id: "a.b", label: "A", source: "a.b", isDefault: true };
+    const { rerender } = render(<FileValuesCard values={[{ ...value, value: "/srv/plugins" }]} />);
+    const shown = () => document.querySelector(".file-values__value")?.textContent;
+    expect(shown()).toBe("/srv/plugins default");
+    // "Not set" says as much by itself.
+    rerender(<FileValuesCard values={[{ ...value, value: null }]} />);
+    expect(shown()).toBe("not set");
   });
 
   it("draws nothing without values", () => {

@@ -79,8 +79,14 @@
   }
 
   .file-values__value--unset,
+  .file-values__default,
   .file-values__source {
     color: var(--text-muted);
+  }
+
+  .file-values__default {
+    font-family: var(--font-sans);
+    font-size: var(--font-size-xs);
   }
 
   .file-values__source {
