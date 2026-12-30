@@ -26,6 +26,7 @@ export interface CodeBlockProps {
   rest?: "button" | "scroll";
   /** The words of that button; by default "Show all" and "Show less". */
   moreLabel?: string | undefined;
+  /** The words of the button that folds the code back to `maxLines`. */
   lessLabel?: string | undefined;
   /** Buttons at the end of the head, before Copy. */
   actions?: ReactNode;

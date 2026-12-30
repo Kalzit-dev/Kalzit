@@ -8,13 +8,21 @@ export interface RangeSliderEnd {
 }
 
 export interface RangeSliderProps {
+  /** Where the track begins. */
   min: number;
+  /** Where the track ends. */
   max: number;
+  /** How far a handle moves at once; 1 when left out. */
   step?: number;
+  /** The lower handle: its value, its name, and the value in words. */
   low: RangeSliderEnd;
+  /** The upper handle, as `low`. */
   high: RangeSliderEnd;
+  /** Called with the new value while the lower handle moves. */
   onLow: (value: number) => void;
+  /** Called with the new value while the upper handle moves. */
   onHigh: (value: number) => void;
+  /** Neither handle can be moved now. */
   disabled?: boolean;
 }
 

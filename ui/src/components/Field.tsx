@@ -225,7 +225,9 @@ export function FieldLabel({
   id,
   children,
 }: {
+  /** A `legend` in a fieldset, a `span` for `aria-labelledby`, a heading in a list of parts. */
   as?: "legend" | "span" | "h4";
+  /** For the `aria-labelledby` of the group it names. */
   id?: string | undefined;
   children: ReactNode;
 }) {
@@ -358,6 +360,7 @@ export function FieldPart({
 }: {
   /** Names this control; the field's label names the first one. */
   label: ReactNode;
+  /** The control's id; generated when left out. */
   id?: string | undefined;
   /** One control that reads the field through `useFieldControl`. */
   children: ReactNode;
@@ -385,7 +388,9 @@ export interface InputProps extends Without<InputHTMLAttributes<HTMLInputElement
    * a part of another control (the search in a select's list), whose id the field's label names.
    */
   standalone?: boolean;
+  /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** Its id; inside a `<Field>` the field gives it one. */
   id?: string | undefined;
   ref?: Ref<HTMLInputElement> | undefined;
 }
@@ -418,7 +423,9 @@ export interface TextareaProps extends Without<TextareaHTMLAttributes<HTMLTextAr
   maxRows?: number;
   /** Without a frame of its own, inside a box that has one and shows the focus (Composer). */
   bare?: boolean;
+  /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** Its id; inside a `<Field>` the field gives it one. */
   id?: string | undefined;
   ref?: Ref<HTMLTextAreaElement> | undefined;
 }
@@ -457,7 +464,9 @@ export function Textarea({
 }
 
 export interface NativeSelectProps extends Without<SelectHTMLAttributes<HTMLSelectElement>> {
+  /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
+  /** Its id; inside a `<Field>` the field gives it one. */
   id?: string | undefined;
   ref?: Ref<HTMLSelectElement> | undefined;
 }

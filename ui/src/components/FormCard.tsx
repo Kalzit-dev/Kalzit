@@ -6,6 +6,7 @@ import "./formCard.css";
 export interface FormCardProps extends Omit<FormProps, "title" | "className"> {
   /** What the form sets up; it names the form too. */
   title: ReactNode;
+  /** The level of its heading; `h3` when left out. */
   titleAs?: "h2" | "h3" | "h4";
   /** At the end of the title line: a badge with where the values come from. */
   headerEnd?: ReactNode;

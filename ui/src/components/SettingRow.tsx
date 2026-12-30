@@ -38,6 +38,7 @@ export interface SettingControlProps {
 export interface SettingRowProps {
   /** The setting's name; it names the control. */
   label: ReactNode;
+  /** The level of the label as a heading; `h3` when left out. */
   labelAs?: "h2" | "h3" | "h4";
   /** What the setting does, at most two sentences. */
   help?: ReactNode;
@@ -292,6 +293,7 @@ export interface SettingCardProps
   extends Omit<HTMLAttributes<HTMLElement>, "className" | "title" | "children"> {
   /** The name of the group; a page with one group needs none. */
   title?: ReactNode;
+  /** The level of the title as a heading; `h2` when left out. */
   titleAs?: "h2" | "h3" | "h4";
   /** One sentence for all rows, in place of the same sentence on each. */
   lead?: ReactNode;

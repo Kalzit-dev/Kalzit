@@ -17,7 +17,7 @@ rules:
       text: "Der Name der Farbe: Er sagt nicht, was geschehen ist."
   - do:
       code: '<Row title="Warteschlange zu lang" detail={<Badge tone="danger">Feuert</Badge>} />'
-      text: "Sag neben dem Streifen mit einem Wort, wie es jetzt ist."
+      text: "Sage neben dem Streifen mit einem Wort, wie es jetzt ist."
     dont:
       code: '<StateStrip segments={[now]} … />'
       text: "Ein Streifen mit einem einzigen Abschnitt: Das ist ein `Badge`."

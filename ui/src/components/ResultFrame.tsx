@@ -23,6 +23,7 @@ export interface ResultFrameProps<V extends string = string> {
   legend?: ReactNode;
   /** The ways to look at it, as a small choice in the head ("Zeitreihe", "Tabelle"). */
   views?: readonly { id: V; label: string }[] | undefined;
+  /** The view that shows, one of `views`. */
   view?: V | undefined;
   /**
    * Another view was chosen. It may be called while the result loads: the choice then applies to
@@ -40,6 +41,7 @@ export interface ResultFrameProps<V extends string = string> {
   height?: "auto" | "chart" | "canvas";
   /** `pane` fills the place beside the text, without a frame. */
   variant?: "inline" | "pane";
+  /** What stands in the frame: the result, or why there is none (yet). */
   state?: ResultState;
   /** In place of the usual words when it is empty, failed or withheld. */
   message?: ReactNode;

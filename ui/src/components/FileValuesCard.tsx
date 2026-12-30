@@ -39,6 +39,7 @@ export function FileValuesCard({
   title,
   lead,
 }: {
+  /** The values, in the order they are read. */
   values: readonly FileValue[];
   /** "Set in the file" when left out. */
   title?: string | undefined;

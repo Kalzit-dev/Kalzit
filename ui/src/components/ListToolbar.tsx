@@ -45,6 +45,7 @@ export function ListToolbar({
   className?: string | undefined;
   /** The lists of the page as `Tabs` with counts; their `TabPanel` holds the list below. */
   tabs?: ReactNode;
+  /** The filters: beside the search, on a phone behind one button. */
   filters?: ListFilters | undefined;
   /**
    * How many entries the list shows ("12 members"), read out when a search or a filter changes

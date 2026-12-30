@@ -3,6 +3,8 @@ import {
   chooseTheme,
   expectAxeClean,
   expectNoSidewaysScroll,
+  layOutOnly,
+  type RowRange,
   waitForExamples,
   watch,
 } from "./support";
@@ -38,22 +40,41 @@ const RUNS = [
   { locale: "de", width: 360, theme: "dark" },
 ] as const;
 
+/**
+ * The page Accessibility holds a live example, a document of its own, for each keyboard row (about
+ * forty), too many for one test. Each part starts where the one before ends and the last has no
+ * end, so a new row is always in one of them.
+ */
+const PARTS: RowRange[] = [{ from: 1, to: 14 }, { from: 15, to: 28 }, { from: 29 }];
+
 for (const entry of PAGES) {
   for (const run of RUNS) {
     const path = entry[run.locale];
-    test(`${path} at ${run.width}, ${run.theme}: clean`, async ({ page }) => {
-      const seen = watch(page);
-      await page.setViewportSize({ width: run.width, height: 900 });
-      await chooseTheme(page, run.theme);
-      await page.goto(path);
-      const name = entry.heading[run.locale === "en" ? 0 : 1];
-      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-      await waitForExamples(page);
-      await expectNoSidewaysScroll(page);
-      await expectAxeClean(page);
-      expect(seen.external).toEqual([]);
-      expect(seen.errors).toEqual([]);
-    });
+    for (const rows of entry.en === "/accessibility/" ? PARTS : [undefined]) {
+      const part = rows === undefined ? "" : `, rows ${rows.from} to ${rows.to ?? "the last"}`;
+      test(`${path} at ${run.width}, ${run.theme}${part}: clean`, async ({ page }) => {
+        const seen = watch(page);
+        await page.setViewportSize({ width: run.width, height: 900 });
+        await chooseTheme(page, run.theme);
+        if (rows !== undefined) await layOutOnly(page, rows);
+        await page.goto(path);
+        const name = entry.heading[run.locale === "en" ? 0 : 1];
+        await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+        if (rows !== undefined) {
+          // Exactly the rows of this part show; the others belong to the other parts.
+          const all = await page.locator(".s-keyrow").count();
+          expect(all).toBeGreaterThanOrEqual(rows.from);
+          await expect(page.locator(".s-keyrow:visible")).toHaveCount(
+            (rows.to ?? all) - rows.from + 1,
+          );
+        }
+        await waitForExamples(page, rows);
+        await expectNoSidewaysScroll(page);
+        await expectAxeClean(page, rows);
+        expect(seen.external).toEqual([]);
+        expect(seen.errors).toEqual([]);
+      });
+    }
   }
 }
 
@@ -117,7 +138,9 @@ test("Accessibility: every keyboard row has its example, and no gaps are listed"
   await expect(page.locator("#gaps ~ p").first()).toHaveText(
     "No open gap is listed at the moment.",
   );
-  // A tab of the Tabs example moves with the arrow keys inside its frame.
+  // A tab of the Tabs example moves with the arrow keys inside its frame. The frame is far down
+  // the page and loads only when it is scrolled to.
+  await page.locator('iframe[data-example="tabs"]').scrollIntoViewIfNeeded();
   const tabs = page.frameLocator('iframe[data-example="tabs"]');
   await tabs.getByRole("tab").first().click();
   await page.keyboard.press("ArrowRight");

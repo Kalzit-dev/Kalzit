@@ -35,11 +35,50 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-/** axe finds nothing on the page (WCAG 2.2 A and AA). */
-export async function expectAxeClean(page: Page): Promise<void> {
-  const result = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
+/**
+ * Some keyboard rows of the page Accessibility, counted from 1, both ends included. Without `to`
+ * it reaches the last row, however many there are.
+ */
+export interface RowRange {
+  from: number;
+  to?: number;
+}
+
+/** The rows outside a range, as selectors: the ones before it and the ones after it. */
+export function rowsOutside({ from, to }: RowRange): string[] {
+  return [
+    ...(from > 1 ? [`.s-keyrow:nth-of-type(-n + ${from - 1})`] : []),
+    ...(to === undefined ? [] : [`.s-keyrow:nth-of-type(n + ${to + 1})`]),
+  ];
+}
+
+/**
+ * Takes the keyboard rows outside a range out of the layout, before the page loads. A jump to a
+ * row far down starts every example near the way at once, more than twenty documents, and the one
+ * waited for comes last; an example that is not laid out does not load.
+ */
+export async function layOutOnly(page: Page, rows: RowRange): Promise<void> {
+  await page.addInitScript((selector) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(`${selector} { display: none; }`);
+    document.adoptedStyleSheets = [sheet];
+  }, rowsOutside(rows).join(", "));
+}
+
+/**
+ * axe finds nothing on the page (WCAG 2.2 A and AA). With a range it leaves out the keyboard rows
+ * outside it, and only them: everything around the rows is checked every time.
+ */
+export async function expectAxeClean(page: Page, rows?: RowRange): Promise<void> {
+  const axe = new AxeBuilder({ page }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa",
+  ]);
+  for (const outside of rows === undefined ? [] : rowsOutside(rows)) axe.exclude(outside);
+  const result = await axe.analyze();
   expect(
     result.violations.map((violation) => ({
       id: violation.id,
@@ -51,9 +90,13 @@ export async function expectAxeClean(page: Page): Promise<void> {
 /**
  * Waits until every live example in the page is ready, then goes back to the top: scrolled, the
  * header lies over whatever is under it, and axe measures that part as a target cut in half.
+ * With a range it leaves out the examples of the keyboard rows outside it.
  */
-export async function waitForExamples(page: Page): Promise<void> {
-  const frames = page.locator("iframe[data-example]");
+export async function waitForExamples(page: Page, rows?: RowRange): Promise<void> {
+  const outside = rows === undefined ? [] : rowsOutside(rows);
+  const frames = page.locator(
+    `iframe[data-example]${outside.map((selector) => `:not(${selector} *)`).join("")}`,
+  );
   const count = await frames.count();
   for (let index = 0; index < count; index += 1) {
     const frame = frames.nth(index);

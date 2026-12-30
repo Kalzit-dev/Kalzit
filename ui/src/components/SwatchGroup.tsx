@@ -21,7 +21,9 @@ export interface SwatchGroupProps<Value extends string>
   hideLabel?: boolean;
   /** The chosen option; null while none of them is. */
   value: Value | null;
+  /** Called with the value of the colour that was chosen. */
   onChange: (value: Value) => void;
+  /** The colours, in the order they stand in. */
   options: readonly SwatchOption<Value>[];
   /** Swatches closer together, for rows such as threshold steps. */
   compact?: boolean;

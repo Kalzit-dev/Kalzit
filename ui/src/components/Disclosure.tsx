@@ -175,6 +175,7 @@ function Line({
 
 export interface DisclosureSectionProps
   extends Omit<HTMLAttributes<HTMLElement>, "title" | "className" | "children" | "onToggle"> {
+  /** The part's name, in its heading. */
   title: ReactNode;
   /** The heading level of the title within the page. */
   titleAs?: "h2" | "h3" | "h4";
@@ -191,7 +192,9 @@ export interface DisclosureSectionProps
    * `title`), and a hairline between the groups.
    */
   size?: "medium" | "small";
+  /** Whether its content shows; the caller holds it. */
   open: boolean;
+  /** Called with the new state when its heading is pressed. */
   onToggle: (open: boolean) => void;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
@@ -257,7 +260,9 @@ export interface DisclosureButtonProps {
   title: string;
   /** How many are inside, quieter after the title: the number alone or with its word. */
   count?: number | string | undefined;
+  /** Whether the part it opens shows; the caller holds it. */
   open: boolean;
+  /** Called with the new state when it is pressed. */
   onToggle: (open: boolean) => void;
   /** The id of what it opens, where that stays in the page while closed. */
   controls?: string | undefined;

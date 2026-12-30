@@ -8,6 +8,7 @@ interface ChoiceProps {
   value: string;
   /** The choice in words: its accessible name. */
   label: ReactNode;
+  /** It cannot be chosen now. */
   disabled?: boolean;
 }
 

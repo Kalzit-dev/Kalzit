@@ -38,7 +38,7 @@ Das Suchfeld einer Liste: eine Lupe im Feld, sein Label nur für Screenreader. D
 
 ## LabelledSelect
 
-Eine Auswahl mit ihrem Label im selben Rahmen: das Label in der gedämpften Textfarbe, eine Haarlinie, dann die `Select` des Kits ohne eigenen Rahmen.
+Eine Auswahl mit ihrem Label im selben Rahmen: das Label in der gedämpften Textfarbe, eine Haarlinie, dann das `Select` des Kits ohne eigenen Rahmen.
 
 ## ListToolbarEnd
 

@@ -53,6 +53,7 @@ export function StepList({ label, live = false, children }: StepListProps) {
 }
 
 export interface StepProps {
+  /** How far the step is; its sign and the word that is read out. */
   status: StepStatus;
   /** What the step does, in words ("Schema gelesen"). */
   title: ReactNode;

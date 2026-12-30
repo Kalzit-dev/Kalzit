@@ -13,10 +13,10 @@ accessibility:
 rules:
   - do:
       code: '{ key: "move", label: "Verschieben", disabled: true, reason: "Braucht die Rolle Bearbeiter" }'
-      text: "Behalte einen Eintrag, der nicht erlaubt ist, und sag, warum."
+      text: "Behalte einen Eintrag, der nicht erlaubt ist, und sage, warum."
     dont:
       code: 'entries.filter((entry) => allowed(entry))'
-      text: "Einträge, die wortlos verschwinden, sodass man sie sucht."
+      text: "Einträge, die wortlos verschwinden, sodass du sie suchst."
   - do:
       code: '<ToolbarMenu label="Erstellen" icon="plus" text="Erstellen" appearance="button" … />'
       text: "Worte auf dem Button, wo die Aktionen der Zweck der Stelle sind."

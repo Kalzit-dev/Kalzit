@@ -27,6 +27,7 @@ type Removable =
       removeLabel: string;
       /** The remove button's tooltip. */
       removeTitle?: string | undefined;
+      /** The remove button stays, but cannot be used now. */
       removeDisabled?: boolean | undefined;
     };
 

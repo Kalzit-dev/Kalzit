@@ -83,9 +83,11 @@ export interface MultiSelectProps {
   id?: string | undefined;
   /** What is chosen ("Region"): with the summary the control's name, and the menu's. */
   label: string;
+  /** The values that are chosen. */
   value: readonly string[];
   /** The chosen values in the options' order; values the options no longer list come first. */
   onChange: (value: string[]) => void;
+  /** What can be chosen, in the order it stands in. */
   options: readonly MultiSelectOption[];
   /** There are more values than `options` lists: "All" is not claimed, nothing selects them all. */
   truncated?: boolean;
@@ -109,7 +111,9 @@ export interface MultiSelectProps {
   summary?: string | undefined;
   /** With nothing to choose (one entry, and it is chosen) it is that entry as text. */
   soleAsText?: boolean;
+  /** The id of a text outside that describes it (a hint, an error). */
   describedBy?: string | undefined;
+  /** It cannot be opened now. */
   disabled?: boolean;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
