@@ -258,11 +258,28 @@ describe("Drawer", () => {
     const { rerender } = render(drawer(true));
     setPhone(true);
     expect(screen.queryByText("Text")).toBeNull();
+    // It asks the caller to clear the `open` that is left over.
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith("modal");
     rerender(drawer(false));
     expect(screen.queryByText("Text")).toBeNull();
     rerender(drawer(true));
     expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens again with its button after it was open on a phone and the window widened and narrowed", async () => {
+    const user = userEvent.setup();
+    const setPhone = stubWindow(true);
+    render(<History pinned />);
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
+    setPhone(false);
+    expect(screen.getByRole("complementary", { name: "History" })).toBeTruthy();
+    setPhone(true);
+    expect(screen.queryByText("Chat 1")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("dialog", { name: "History" })).toBeTruthy();
   });
 
   it("closes a docked column when the window narrows, and brings it back when it widens", async () => {

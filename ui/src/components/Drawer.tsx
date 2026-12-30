@@ -1,6 +1,8 @@
 import {
   type KeyboardEvent,
   type ReactNode,
+  useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -22,7 +24,9 @@ export interface DrawerProps {
   /**
    * The X, and while it is modal Escape, the dimmed page and Back. `from` says which one was
    * closed. For `modal` clear `open` and leave `docked` as it is: closing it on a phone does not
-   * unpin it for a wide window. For `column` clear `docked`, and `open` with it.
+   * unpin it for a wide window. For `column` clear `docked`, and `open` with it. It is also called
+   * once with `modal` when the window gets narrow and `open` is left over, so that the button that
+   * opens the drawer works again.
    */
   onClose: (from: "modal" | "column") => void;
   /**
@@ -97,6 +101,14 @@ export function Drawer({
   }
   const kind = column ? "column" : open && !old ? "modal" : "closed";
   const modal = kind === "modal";
+  // The caller clears the leftover, or its next `open` would be no change.
+  const leftover = !column && old;
+  const clearOpen = useEffectEvent(() => onClose("modal"));
+  useEffect(() => {
+    if (leftover) {
+      clearOpen();
+    }
+  }, [leftover]);
 
   const close = () => onClose(modal ? "modal" : "column");
   useEscapeLayer(modal, close);
