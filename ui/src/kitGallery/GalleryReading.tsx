@@ -5,8 +5,8 @@ import { FloatingAction } from "../components/FloatingAction";
 import { Icon } from "../components/Icon";
 import { MultiSelect } from "../components/MultiSelect";
 import { Page, PageActions } from "../components/Page";
-import { Case, Group } from "./GalleryParts";
 import { usePhone } from "../styles/breakpoints";
+import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
 
