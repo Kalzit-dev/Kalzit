@@ -279,7 +279,106 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
                 </h2>
               </div>
             )}
-            <ListToolbar>
+            <ListToolbar
+              filters={{
+                count: chosen.length,
+                chosen: chosen[0],
+                onReset: () =>
+                  void navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      source: undefined,
+                      mine: undefined,
+                      ownerTeam: undefined,
+                      templates: undefined,
+                      explorations: undefined,
+                    }),
+                    replace: true,
+                  }),
+                controls: (
+                  <>
+                    <LabelledSelect
+                      id={`${searchId}-source`}
+                      label={t("analyses.list.source")}
+                      value={search.source ?? ""}
+                      onChange={(value) => {
+                        void navigate({
+                          search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
+                          replace: true,
+                        });
+                      }}
+                    >
+                      <option value="">{t("analyses.list.any")}</option>
+                      {(sources.data ?? []).map((source) => (
+                        <option key={source.id} value={source.id}>
+                          {source.name}
+                        </option>
+                      ))}
+                    </LabelledSelect>
+                    <LabelledSelect
+                      id={`${searchId}-owner`}
+                      label={t("analyses.list.owner")}
+                      value={
+                        search.mine === true
+                          ? "me"
+                          : search.ownerTeam === undefined
+                            ? ""
+                            : `team:${search.ownerTeam}`
+                      }
+                      onChange={(value) => {
+                        const mine = value === "me" ? true : undefined;
+                        const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
+                        void navigate({
+                          search: (prev) => ({ ...prev, mine, ownerTeam }),
+                          replace: true,
+                        });
+                      }}
+                    >
+                      <option value="">{t("analyses.list.any")}</option>
+                      <option value="me">{t("analyses.list.me")}</option>
+                      {myTeams.map((team) => (
+                        <option key={team.id} value={`team:${team.id}`}>
+                          {t("analyses.list.teamOption", { team: team.name })}
+                        </option>
+                      ))}
+                    </LabelledSelect>
+                    <LazyPiece
+                      source={KIND_FILTER}
+                      props={{
+                        kind:
+                          search.templates === true
+                            ? "templates"
+                            : search.explorations === true
+                              ? "explorations"
+                              : "",
+                        onChange: (kind: SavedKind) =>
+                          void navigate({
+                            search: (prev) => ({
+                              ...prev,
+                              templates: kind === "templates" ? true : undefined,
+                              explorations: kind === "explorations" ? true : undefined,
+                            }),
+                            replace: true,
+                          }),
+                      }}
+                    />
+                    <LabelledSelect
+                      id={`${searchId}-sort`}
+                      label={t("analyses.list.sort")}
+                      value={search.sort ?? "updated"}
+                      onChange={(next) => {
+                        const sort = next === "title" || next === "opened" ? next : undefined;
+                        void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
+                      }}
+                    >
+                      <option value="updated">{t("analyses.list.sortUpdated")}</option>
+                      <option value="title">{t("analyses.list.sortTitle")}</option>
+                      <option value="opened">{t("analyses.list.sortOpened")}</option>
+                    </LabelledSelect>
+                  </>
+                ),
+              }}
+            >
               <ListSearch
                 id={searchId}
                 label={t("analyses.list.search")}
@@ -287,84 +386,6 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
                 value={query}
                 onChange={setQuery}
               />
-              <LabelledSelect
-                id={`${searchId}-source`}
-                label={t("analyses.list.source")}
-                value={search.source ?? ""}
-                onChange={(value) => {
-                  void navigate({
-                    search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
-                    replace: true,
-                  });
-                }}
-              >
-                <option value="">{t("analyses.list.any")}</option>
-                {(sources.data ?? []).map((source) => (
-                  <option key={source.id} value={source.id}>
-                    {source.name}
-                  </option>
-                ))}
-              </LabelledSelect>
-              <LabelledSelect
-                id={`${searchId}-owner`}
-                label={t("analyses.list.owner")}
-                value={
-                  search.mine === true
-                    ? "me"
-                    : search.ownerTeam === undefined
-                      ? ""
-                      : `team:${search.ownerTeam}`
-                }
-                onChange={(value) => {
-                  const mine = value === "me" ? true : undefined;
-                  const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
-                  void navigate({
-                    search: (prev) => ({ ...prev, mine, ownerTeam }),
-                    replace: true,
-                  });
-                }}
-              >
-                <option value="">{t("analyses.list.any")}</option>
-                <option value="me">{t("analyses.list.me")}</option>
-                {myTeams.map((team) => (
-                  <option key={team.id} value={`team:${team.id}`}>
-                    {t("analyses.list.teamOption", { team: team.name })}
-                  </option>
-                ))}
-              </LabelledSelect>
-              <LazyPiece
-                source={KIND_FILTER}
-                props={{
-                  kind:
-                    search.templates === true
-                      ? "templates"
-                      : search.explorations === true
-                        ? "explorations"
-                        : "",
-                  onChange: (kind: SavedKind) =>
-                    void navigate({
-                      search: (prev) => ({
-                        ...prev,
-                        templates: kind === "templates" ? true : undefined,
-                        explorations: kind === "explorations" ? true : undefined,
-                      }),
-                      replace: true,
-                    }),
-                }}
-              />
-              <LabelledSelect
-                id={`${searchId}-sort`}
-                label={t("analyses.list.sort")}
-                value={search.sort ?? "updated"}
-                onChange={(next) => {
-                  const sort = next === "title" || next === "opened" ? next : undefined;
-                  void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
-                }}
-              >
-                <option value="updated">{t("analyses.list.sortUpdated")}</option>
-                <option value="title">{t("analyses.list.sortTitle")}</option>
-                <option value="opened">{t("analyses.list.sortOpened")}</option>
-              </LabelledSelect>
             </ListToolbar>
             <AnalysisList
               orgId={orgId}

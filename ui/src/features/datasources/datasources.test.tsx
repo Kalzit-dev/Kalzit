@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
+import { stubPhone } from "../../test/matchMedia";
 import { optionLabels, pickOption } from "../../test/select";
 import { fakeAdmin } from "../admin/test/fakeAdmin";
 import { profileView } from "../settings/test/fakeNetwork";
@@ -237,6 +238,21 @@ describe("data source list", () => {
     await pickOption(user, screen.getByRole("combobox", { name: "Team" }), "Betrieb");
     expect(screen.queryByRole("link", { name: "Metrics" })).toBeNull();
     expect(screen.getByRole("link", { name: "Sales DB" })).toBeTruthy();
+  });
+
+  it("keeps the filters and the order behind one button on a phone", async () => {
+    stubPhone();
+    const { user } = open("/data-sources");
+    await screen.findByRole("link", { name: "Sales DB" });
+    expect(screen.queryByRole("combobox", { name: "Status" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    expect(within(sheet).getByRole("combobox", { name: "Sort" })).toBeTruthy();
+    await pickOption(user, within(sheet).getByRole("combobox", { name: "Status" }), "Connected");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Filter: Connected" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
   });
 
   it("moves selected sources to the trash at once and brings them back with Undo", async () => {

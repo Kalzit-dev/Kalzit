@@ -998,13 +998,9 @@
    * other, and "Alle testen" joins them as the last row (UIP-18).
    */
   @media (width < 48rem) {
-    .ds-toolbar > :is(.list-toolbar__search, .labelled-select, .list-toolbar__end) {
+    .ds-toolbar > .list-toolbar__end {
       flex: 1 1 100%;
       max-width: none;
-    }
-
-    .ds-toolbar .labelled-select__select {
-      flex: 1 1 auto;
     }
 
     .ds-toolbar .list-toolbar__end > .button {

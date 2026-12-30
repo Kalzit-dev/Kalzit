@@ -231,8 +231,8 @@
   }
 
   /*
-   * A phone: the history's filters stand one under the other, each across the width, instead of
-   * rows of controls of ragged widths.
+   * A phone: the history's parts stand one under the other, each across the width; its selects
+   * are behind one button next to the label search.
    */
   @media (width < 48rem) {
     .alert-toolbar > * {
@@ -243,6 +243,15 @@
     .alert-search > * {
       flex: 1 1 auto;
       min-width: 0;
+    }
+
+    /* The label search and the "Filter" button share their line. */
+    .alert-toolbar > .alert-search {
+      flex-basis: 0;
+    }
+
+    .alert-toolbar > .alert-toolbar__filter {
+      flex: none;
     }
   }
 
