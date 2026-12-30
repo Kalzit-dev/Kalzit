@@ -1,0 +1,68 @@
+---
+import SideNav from "../components/SideNav.astro";
+import { t } from "../i18n";
+import type { Locale, PageId } from "../i18n/routes";
+import Base from "./Base.astro";
+
+export interface TocEntry {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+  title: string;
+  description: string;
+  /** The sections of the page for "On this page"; none leaves the column out. */
+  toc?: readonly TocEntry[];
+}
+
+const { locale, page, title, description, toc = [] } = Astro.props;
+const text = t(locale);
+---
+
+{/*
+  A page with the navigation on the left and "On this page" on the right (board UiSite, frames 3,
+  4 and 6). The navigation stands still and scrolls on its own; from 768 to 1279 "On this page" is
+  a jump list under the page's head (the page puts <slot name="jump" /> there).
+*/}
+<Base locale={locale} page={page} title={title} description={description}>
+  <div class="s-page">
+    <aside class="s-page__nav" aria-label={text.nav.sections}>
+      <SideNav locale={locale} page={page} />
+    </aside>
+    <main id="main" tabindex="-1" class="s-page__content">
+      <slot name="head" />
+      {
+        toc.length > 0 && (
+          <nav class="s-jump" aria-label={text.nav.onThisPage}>
+            {toc.map((entry) => (
+              <a href={`#${entry.id}`}>{entry.label}</a>
+            ))}
+          </nav>
+        )
+      }
+      <slot />
+    </main>
+    {
+      toc.length > 0 && (
+        <nav class="s-page__toc" aria-labelledby="toc-title">
+          <p id="toc-title" class="s-toc__title">
+            {text.nav.onThisPage}
+          </p>
+          <ul class="s-toc__list" role="list" data-toc>
+            {toc.map((entry) => (
+              <li>
+                <a href={`#${entry.id}`}>{entry.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+  <script>
+    import "../scripts/toc";
+  </script>
+</Base>

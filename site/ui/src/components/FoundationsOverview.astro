@@ -1,0 +1,34 @@
+---
+import { t } from "../i18n";
+import { FOUNDATION_IDS, type Locale, pathFor } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations;
+---
+
+{/* The foundations (board UiSite, frame 1): a card per page, in the order of the navigation. */}
+<Docs locale={locale} page="foundations" title={`${words.title} · ${text.meta.siteName}`} description={words.description}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{words.title}</h1>
+    <p class="s-head__lead">{words.lead}</p>
+  </header>
+
+  <ul class="s-cards" role="list">
+    {
+      FOUNDATION_IDS.map((id) => (
+        <li>
+          <a class="s-card" href={pathFor(`foundation:${id}`, locale)}>
+            <span class="s-card__name">{words.pages[id].title}</span>
+            <span class="s-card__text">{words.pages[id].text}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Docs>

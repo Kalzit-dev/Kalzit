@@ -1,0 +1,200 @@
+/* Reset and base of the site's pages, after kalzit.dev's. */
+
+/* Georgia and Arial stand in while Newsreader and Instrument Sans load, scaled to their metrics. */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 92%;
+  ascent-override: 102%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Instrument Sans Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  size-adjust: 97%;
+  ascent-override: 100%;
+  descent-override: 25.8%;
+  line-gap-override: 0%;
+}
+
+@layer s-reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body,
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  ol,
+  dl,
+  dd,
+  figure,
+  pre,
+  table {
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  ul[role="list"],
+  ol[role="list"] {
+    list-style: none;
+    padding: 0;
+  }
+}
+
+@layer s-base {
+  html {
+    background: var(--s-bg);
+    color: var(--s-text);
+    font-family: var(--s-font-sans);
+    line-height: var(--s-leading-body);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: calc(var(--s-header-height) + var(--s-space-4));
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    font-size: var(--s-text-md);
+    overflow-wrap: break-word;
+  }
+
+  main {
+    flex: 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: var(--s-leading-snug);
+    letter-spacing: var(--s-tracking-tight);
+    text-wrap: balance;
+  }
+
+  /* Headlines in the light serif, everything below them in the grotesk. */
+  h1,
+  h2 {
+    font-family: var(--s-font-display);
+    font-weight: var(--s-weight-display);
+    letter-spacing: var(--s-tracking-display);
+  }
+
+  h3,
+  h4 {
+    font-weight: var(--s-weight-medium);
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  [id] {
+    scroll-margin-top: calc(var(--s-header-height) + var(--s-space-5));
+  }
+
+  a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--s-hairline);
+    text-decoration-color: var(--s-line-strong);
+    text-underline-offset: 0.22em;
+  }
+
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Focus: neutral, only on :focus-visible. */
+  :focus-visible {
+    outline: 2px solid var(--s-focus);
+    outline-offset: 2px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  code,
+  kbd,
+  pre {
+    font-family: var(--s-font-mono);
+    font-size: 0.9em;
+    font-variant-ligatures: none;
+    letter-spacing: var(--s-tracking-mono);
+  }
+
+  :not(pre) > code {
+    padding: 0.08em 0.32em;
+    border-radius: var(--s-radius-sm);
+    background: var(--s-sunken);
+    overflow-wrap: anywhere;
+  }
+
+  strong {
+    font-weight: var(--s-weight-semibold);
+  }
+
+  ::selection {
+    background: var(--s-active);
+    color: var(--s-text);
+  }
+
+  .s-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .s-skip-link {
+    position: absolute;
+    left: var(--s-space-4);
+    top: var(--s-space-2);
+    z-index: var(--s-z-skip);
+    padding: var(--s-space-2) var(--s-space-4);
+    background: var(--s-text);
+    color: var(--s-bg);
+    border-radius: var(--s-radius-md);
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .s-skip-link:focus-visible {
+    transform: none;
+  }
+}

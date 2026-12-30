@@ -1,0 +1,62 @@
+---
+import { guideSections } from "../data/guide";
+import { t } from "../i18n";
+import type { Locale } from "../i18n/routes";
+import Docs from "../layouts/Docs.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const page = text.gettingStarted;
+// The guide's sections in the order of the guide; this page shows its rules and its steps.
+const sections = guideSections(locale);
+const rules = sections[0];
+const adding = sections.at(-1);
+if (rules === undefined || adding === undefined) throw new Error("The kit's guide has no sections");
+
+const toc = [
+  { id: "status", label: page.statusTitle },
+  { id: "audience", label: page.audienceTitle },
+  { id: "rules", label: page.rulesTitle },
+  { id: "adding", label: page.addingTitle },
+];
+---
+
+{/*
+  Getting started (board UiSite, frame 3): the status and the rules from the kit's guide
+  (ui/src/components/README.md, embedded, never copied by hand). The German version is the
+  translation in src/content/guide, checked against its English source.
+*/}
+<Docs locale={locale} page="getting-started" title={`${page.title} · ${text.meta.siteName}`} description={page.description} toc={toc}>
+  <header slot="head" class="s-head">
+    <h1 class="s-head__title">{page.title}</h1>
+    <p class="s-head__lead">{page.lead}</p>
+  </header>
+
+  <p class="s-note">{text.internalKit}</p>
+
+  <section class="s-section" aria-labelledby="status">
+    <h2 id="status">{page.statusTitle}</h2>
+    <p>{page.status}</p>
+  </section>
+
+  <section class="s-section" aria-labelledby="audience">
+    <h2 id="audience">{page.audienceTitle}</h2>
+    <p>{page.audience}</p>
+  </section>
+
+  <section class="s-section s-prose s-rules" aria-labelledby="rules">
+    <h2 id="rules">{page.rulesTitle}</h2>
+    <Fragment set:html={rules.html} />
+  </section>
+
+  <section class="s-section s-prose" aria-labelledby="adding">
+    <h2 id="adding">{page.addingTitle}</h2>
+    <p>{page.addingLead}</p>
+    <Fragment set:html={adding.html} />
+    <p class="s-source">{page.source}</p>
+  </section>
+</Docs>

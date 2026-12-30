@@ -1,0 +1,13 @@
+---
+import ComponentPage from "../../../components/ComponentPage.astro";
+import { slugOf } from "../../../data/groups";
+import { componentPages } from "../../../data/pages";
+
+export function getStaticPaths() {
+  return componentPages().map((file) => ({ params: { slug: slugOf(file) }, props: { file } }));
+}
+
+const { file } = Astro.props;
+---
+
+<ComponentPage locale="de" file={file} />

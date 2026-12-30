@@ -1,0 +1,140 @@
+/*
+ * The search (board UiSite, frame 9). The button in the header is the site's; the dialog is the
+ * kit's, so what stands in it uses the kit's tokens and follows the theme like the dialog does.
+ * The chosen result has a quiet fill and more weight, never a colored frame or bar.
+ */
+@layer s-search {
+  .s-search-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-space-2);
+    min-height: var(--s-tap);
+    padding-inline: var(--s-space-3);
+    border: var(--s-line-width) solid var(--s-line);
+    border-radius: var(--s-radius-md);
+    background: transparent;
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
+    white-space: nowrap;
+  }
+
+  .s-search-button:hover {
+    background: var(--s-hover);
+    color: var(--s-text);
+  }
+
+  /* Narrow: the icon alone; its name stays for assistive technology. */
+  .s-search-button__label,
+  .s-search-button__key {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (min-width: 48rem) {
+    .s-search-button__label,
+    .s-search-button__key {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
+
+  .s-search__status {
+    margin-block: var(--space-3) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .s-search__status:empty {
+    display: none;
+  }
+
+  .s-search__none {
+    margin-block-end: var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+
+  .s-search__none a {
+    color: var(--accent-text);
+  }
+
+  .s-search__list {
+    display: grid;
+    gap: var(--space-3);
+    max-block-size: var(--s-search-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .s-search__group {
+    padding: var(--space-1) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: var(--letter-spacing-caps);
+    text-transform: uppercase;
+  }
+
+  .s-search__option {
+    display: grid;
+    gap: var(--space-half);
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+
+  .s-search__option[aria-selected="true"] {
+    background: var(--bg-active);
+  }
+
+  .s-search__title {
+    color: var(--text);
+    font-size: var(--font-size-md);
+    overflow-wrap: anywhere;
+  }
+
+  .s-search__option[aria-selected="true"] .s-search__title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .s-search__via,
+  .s-search__detail {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .s-search__detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .s-search__keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    align-items: center;
+    margin-block-start: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  @media (forced-colors: active) {
+    .s-search__option[aria-selected="true"] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .s-search__option[aria-selected="true"]
+      :is(.s-search__title, .s-search__via, .s-search__detail) {
+      color: HighlightText;
+    }
+  }
+}
