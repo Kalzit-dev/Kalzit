@@ -537,9 +537,10 @@ describe("dashboard view", () => {
     };
     server.failNext("/api/orgs/o1/dashboards/d-sales/variables/city/options", 404, "not_found");
     renderApp("/dashboards/d-sales");
-    expect(
-      await screen.findByText(/This variable is not part of the saved dashboard/),
-    ).toBeTruthy();
+    const words = await screen.findByText(/This variable is not part of the saved dashboard/);
+    // The bar keeps to one line: cut, with the whole text as the tooltip.
+    expect(words.className).toBe("truncate");
+    expect(words.closest(".field__error")?.getAttribute("title")).toBe(words.textContent);
   });
 
   it("reads query variable options from the options route", async () => {

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { TimeRange } from "../../api/generated/shapes";
 import { Checkbox } from "../../components/Checkbox";
+import { FieldHint } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { TextField } from "../../components/TextField";
 import { useI18n } from "../../i18n/i18n";
@@ -187,9 +188,7 @@ export function QueryOptions({
             onChange((p) => withOption(p, "hideTimeNote", hide));
           }}
         />
-        <p className="field__hint" id={`${id}-hide-hint`}>
-          {t("dashboards.queryOptions.hideNote.hint")}
-        </p>
+        <FieldHint id={`${id}-hide-hint`}>{t("dashboards.queryOptions.hideNote.hint")}</FieldHint>
       </div>
     </section>
   );

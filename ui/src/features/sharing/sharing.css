@@ -18,7 +18,8 @@
     min-width: 0;
   }
 
-  .share__tabs {
+  /* The line belongs to the row of tabs; the select it becomes on a phone has its own frame. */
+  .share__tabs:has(> .tabs) {
     padding-block-end: var(--space-3);
     border-block-end: var(--border-width) solid var(--border);
   }
