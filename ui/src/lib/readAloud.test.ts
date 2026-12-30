@@ -19,6 +19,9 @@ describe("reading an answer out", () => {
     );
     expect(spoken("## Result\n\n- first\n- second\n1. third")).toBe("Result first second third");
     expect(spoken("| Hall | Rack |\n|---|---|\n| B | B2-06 |")).toBe("Hall Rack B B2-06");
+    // A mark at the end of a line takes nothing from the next one.
+    expect(spoken("Total:\n-\nHall B")).toBe("Total: Hall B");
+    expect(spoken(`One.${"\n   ".repeat(500)}\n  - two`)).toBe("One. two");
     expect(spoken("rack_metrics stays, 3 - 1 too")).toBe("rack_metrics stays, 3 - 1 too");
   });
 });

@@ -8,6 +8,7 @@ import { useScrollStop } from "./useScrollStop";
 import "./codeBlock.css";
 
 export interface CodeBlockProps {
+  /** The code as it is shown and copied, line breaks and all. */
   code: string;
   /** Its language in words ("SQL"), shown before the caption. */
   language?: string | undefined;
@@ -52,7 +53,7 @@ export function CodeBlock({
   const [whole, setWhole] = useState(false);
   const head = language !== undefined || caption !== undefined;
   const name = labelledBy ?? (head ? `${id}-name` : undefined);
-  const { ref, overflows, stop } = useScrollStop({
+  const { ref, wide, tall, stop } = useScrollStop({
     text: true,
     ...(name === undefined ? {} : { name: { labelledBy: name } }),
   });
@@ -65,8 +66,8 @@ export function CodeBlock({
   }, [maxLines]);
   const limited = maxLines !== undefined && !whole;
   const folds = maxLines !== undefined && rest === "button";
-  // Counted, and measured too: a few long lines wrap to many.
-  const cut = folds && limited && (overflows || code.split("\n").length > maxLines);
+  // Counted, and where lines wrap measured too: a few long ones become many. Width never counts.
+  const cut = folds && limited && ((wrap && tall) || code.split("\n").length > maxLines);
   const classes = [
     "code-block__code",
     wrap ? "code-block__code--wrap" : null,
@@ -104,8 +105,8 @@ export function CodeBlock({
         id={`${id}-code`}
         className={classes}
         translate="no"
-        // Cut off is no scroll box: the button below shows the rest.
-        {...(cut ? {} : stop)}
+        // Cut off is no box to scroll down: the button below shows the rest. Sideways it still is.
+        {...(cut && !wide ? {} : stop)}
       >
         {code}
       </pre>

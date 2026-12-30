@@ -33,9 +33,11 @@ export function withoutCode(markdown: string): string {
 /** A piece of Markdown as it is read out: the words without the marks, a link by its text. */
 export function spoken(markdown: string): string {
   return markdown
+    .replace(/[ \t]+/g, " ")
+    .replace(/(?: ?\n)+/g, "\n")
     .replace(/!?\[([^\]]{1,500})\]\([^()\s]{1,2000}\)/g, "$1")
-    .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+[.)])\s+/gm, "")
-    .replace(/^[\s|:-]+$/gm, " ")
+    .replace(/^ ?(?:#{1,6}|>|[-*+]|\d+[.)]) /gm, "")
+    .replace(/^[ |:-]+$/gm, " ")
     .replace(/[*`|]+|__/g, " ")
     .replace(/\s+/g, " ")
     .replace(/ (?=[.,;:!?])/g, "")

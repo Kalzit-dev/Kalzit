@@ -1,10 +1,46 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Prose } from "./Prose";
 
 const status = () => screen.getByRole("status").textContent;
 
 describe("Prose", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("lets Tab reach code and a table by name while they are wider than the text", () => {
+    const reports: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          reports.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(
+      <Prose text={"```\nSELECT 1\n```\n\n| Hall | Rack |\n|---|---|\n| B | B2-06 |"} />,
+    );
+    expect(screen.queryByRole("group")).toBeNull();
+    for (const box of container.querySelectorAll("pre, .md-table")) {
+      Object.defineProperty(box, "scrollWidth", { configurable: true, value: 900 });
+      Object.defineProperty(box, "clientWidth", { configurable: true, value: 300 });
+    }
+    act(() => {
+      for (const report of reports) {
+        report();
+      }
+    });
+    expect(screen.getByRole("group", { name: "Code" }).tagName).toBe("PRE");
+    expect(screen.getByRole("group", { name: "Code" }).tabIndex).toBe(0);
+    const table = screen.getByRole("group", { name: "Table" });
+    expect(table.tabIndex).toBe(0);
+    expect(table.contains(screen.getByRole("table"))).toBe(true);
+  });
+
   it("shows Markdown as elements and markup as the characters it is, never as HTML", () => {
     const { container } = render(
       <Prose

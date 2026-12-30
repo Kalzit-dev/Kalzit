@@ -87,6 +87,25 @@ describe("CodeBlock", () => {
     expect(code.hasAttribute("tabindex")).toBe(false);
   });
 
+  it("scrolls sideways without offering a rest that is not there, and with one keeps the keys", () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const wide = () => {
+      const code = screen.getByText(/line 1/);
+      Object.defineProperty(code, "scrollWidth", { configurable: true, value: 900 });
+      Object.defineProperty(code, "clientWidth", { configurable: true, value: 300 });
+      act(() => report());
+      return code;
+    };
+    const { rerender } = render(
+      <CodeBlock code="line 1" caption="Query" wrap={false} maxLines={2} />,
+    );
+    expect(wide().getAttribute("tabindex")).toBe("0");
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<CodeBlock code={TEN} caption="Query" wrap={false} maxLines={2} />);
+    expect(screen.getByRole("button", { name: "Show all" })).toBeTruthy();
+    expect(wide().getAttribute("tabindex")).toBe("0");
+  });
+
   it("is a named tab stop while it scrolls", () => {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     render(<CodeBlock code={TEN} caption="Query" wrap={false} maxLines={2} rest="scroll" />);

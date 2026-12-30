@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { isSafeHref } from "../lib/safeHref";
+import { useScrollStop } from "./useScrollStop";
 import "./markdown.css";
 
 /**
@@ -24,6 +25,34 @@ const NONE: Variables = {};
  * (`external-as-text`), so a crafted link cannot carry data away with one click.
  */
 export type LinkMode = "follow" | "external-as-text";
+
+/** What a screen reader calls a block of code and a table that scroll ("Code", "Table"). */
+export interface BlockNames {
+  code: string;
+  table: string;
+}
+
+/** A block of code or a table that Tab reaches, by its name, while it is wider than the text. */
+function ScrollBlock({
+  as,
+  name,
+  children,
+}: {
+  as: "pre" | "div";
+  name: string;
+  children: ReactNode;
+}) {
+  const { ref, stop } = useScrollStop({ text: true, name: { label: name } });
+  return as === "pre" ? (
+    <pre ref={ref} {...stop}>
+      {children}
+    </pre>
+  ) : (
+    <div ref={ref} className="md-table" {...stop}>
+      {children}
+    </div>
+  );
+}
 
 /** The place an address leads to when it leaves this server, else undefined. */
 function externalHost(href: string): string | undefined {
@@ -176,6 +205,8 @@ export function markdown(
   /** How many levels headings move down; panel text sits below the panel's own title. */
   headingShift = 2,
   links: LinkMode = "follow",
+  /** With names, code and tables that scroll are tab stops (Prose); else they are plain boxes. */
+  names?: BlockNames,
 ): ReactNode[] {
   const text = (part: string, key?: string) => inline(part, key, variables, links);
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
@@ -198,10 +229,15 @@ export function markdown(
         i++;
       }
       i++;
+      const code = <code>{interpolate(body.join("\n"), variables)}</code>;
       blocks.push(
-        <pre key={key()}>
-          <code>{interpolate(body.join("\n"), variables)}</code>
-        </pre>,
+        names === undefined ? (
+          <pre key={key()}>{code}</pre>
+        ) : (
+          <ScrollBlock key={key()} as="pre" name={names.code}>
+            {code}
+          </ScrollBlock>
+        ),
       );
       continue;
     }
@@ -226,7 +262,7 @@ export function markdown(
       }
       blocks.push(
         <blockquote key={key()}>
-          {markdown(quoted.join("\n"), variables, headingShift, links)}
+          {markdown(quoted.join("\n"), variables, headingShift, links, names)}
         </blockquote>,
       );
       continue;
@@ -254,32 +290,41 @@ export function markdown(
         body.push(cellsOf(lines[i] as string));
         i++;
       }
-      blocks.push(
-        <div key={key()} className="md-table">
-          <table>
-            <thead>
-              <tr>
-                {head.map((cell, n) => (
+      const table = (
+        <table>
+          <thead>
+            <tr>
+              {head.map((cell, n) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
+                <th key={n} scope="col">
+                  {text(cell, `h${n}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {body.map((row, r) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
+              <tr key={r}>
+                {head.map((_, c) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                  <th key={n} scope="col">
-                    {text(cell, `h${n}`)}
-                  </th>
+                  <td key={c}>{text(row[c] ?? "", `c${r}-${c}`)}</td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {body.map((row, r) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
-                <tr key={r}>
-                  {head.map((_, c) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                    <td key={c}>{text(row[c] ?? "", `c${r}-${c}`)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>,
+            ))}
+          </tbody>
+        </table>
+      );
+      blocks.push(
+        names === undefined ? (
+          <div key={key()} className="md-table">
+            {table}
+          </div>
+        ) : (
+          <ScrollBlock key={key()} as="div" name={names.table}>
+            {table}
+          </ScrollBlock>
+        ),
       );
       continue;
     }

@@ -77,5 +77,7 @@
   "common.code.more": "Ganz zeigen",
   "common.code.less": "Weniger zeigen",
   "common.prose.writing": "schreibt…",
+  "common.prose.code": "Code",
+  "common.prose.table": "Tabelle",
   "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren."
 }

@@ -44,6 +44,7 @@ export function Prose({ children, text, streaming = false, muted = false, announ
   const classes = ["prose", streaming ? "prose--streaming" : null, muted ? "prose--muted" : null]
     .filter((part) => part !== null)
     .join(" ");
+  const names = { code: t("common.prose.code"), table: t("common.prose.table") };
   const empty = text !== undefined && text.trim() === "";
   return (
     <div className={classes}>
@@ -53,7 +54,7 @@ export function Prose({ children, text, streaming = false, muted = false, announ
         ) : null
       ) : (
         <div className="prose__text">
-          {text === undefined ? children : markdown(text, {}, 2, "external-as-text")}
+          {text === undefined ? children : markdown(text, {}, 2, "external-as-text", names)}
         </div>
       )}
       {/* In place of the blinking mark where the person asked for less motion (prose.css). */}

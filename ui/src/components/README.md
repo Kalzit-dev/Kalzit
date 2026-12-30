@@ -148,6 +148,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
 - **Prose** with `announce="sentences"`: a polite live region gets each finished sentence of a text
   that arrives, never a token, and no code; text that stood there from the start is not read out.
+- **Prose**: code and tables in an answer are named tab stops while they are wider than the text.
 - **CodeBlock**: a tab stop only while it scrolls; the button for the rest says whether it is open.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
