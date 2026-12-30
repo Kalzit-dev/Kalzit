@@ -20,7 +20,7 @@ import type { Plugin } from "vite";
  * the test fails; the renderer then works as before, only slower.
  */
 
-/** The helper as Sigma 4.0.6 ships it (dist/loop-*.esm.js). */
+/** The helper as Sigma 4.0.6 and 4.1.4 ship it (dist/loop-*.esm.js). */
 export const BABEL_OBJECT_SPREAD = `function _objectSpread2(e) {
   for (var r = 1; r < arguments.length; r++) {
     var t = null != arguments[r] ? arguments[r] : {};
