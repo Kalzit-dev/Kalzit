@@ -155,7 +155,8 @@ export function AuditLog({
   const set = [
     input.actor === "" ? undefined : t("admin.audit.actor"),
     input.action === "" ? undefined : t("admin.audit.action"),
-    input.period === "" ? undefined : periodText(t, input),
+    // A time range of one's own filters nothing until a day is set.
+    filter.from === undefined && filter.to === undefined ? undefined : periodText(t, input),
     input.orgId === "" ? undefined : t("admin.serverAudit.orgFilter"),
     input.via === "" ? undefined : t("admin.audit.via"),
   ].filter((name) => name !== undefined);

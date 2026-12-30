@@ -186,8 +186,8 @@ und **Ältere**. Ereignisse zu eingeschränkten Ordnern, die du nicht sehen kann
 werden nach der Aufbewahrungszeit gelöscht (standardmäßig 365 Tage, Einstellung
 `audit.retention_days`). Server-Admins haben außerdem ein serverweites Audit-Log unter **Server**.
 
-**Exportieren…** unter der Liste speichert jedes Ereignis, das zu den Filtern passt, nicht nur die
-Seite, die du siehst, als **CSV** (für Excel und andere Tabellenkalkulationen, mit deutschen oder
+**Exportieren…** oben auf der Seite (in den Details einer Organisation am Ende der Filterzeile)
+speichert jedes Ereignis, das zu den Filtern passt, nicht nur die Seite, die du siehst, als **CSV** (für Excel und andere Tabellenkalkulationen, mit deutschen oder
 englischen Trennzeichen) oder **JSON**. Zeiten sind in UTC; Text, den eine Tabellenkalkulation als
 Formel lesen würde, bekommt ein führendes `'`. Exportieren braucht dasselbe Recht wie das Lesen des
 Logs, und jeder Export steht selbst im Log (**Audit-Log exportiert**, mit dem Format, den Filtern und
