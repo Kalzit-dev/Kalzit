@@ -24,8 +24,6 @@
   "features/admin/access/AccessDialog.tsx": 1,
   "features/admin/account/AccountPage.tsx": 3,
   "features/admin/components/AuditExport.tsx": 3,
-  "features/admin/org/Invitations.tsx": 11,
-  "features/admin/org/MembersPage.tsx": 4,
   "features/admin/org/RoleEditorPage.tsx": 3,
   "features/admin/org/ServiceAccountsPage.tsx": 1,
   "features/admin/server/OrgsPage.tsx": 3,
