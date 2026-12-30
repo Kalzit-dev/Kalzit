@@ -356,7 +356,7 @@
     },
     "DashboardTopbar.dc.html": {
       "expand": "fill",
-      "h": 2400,
+      "h": 3800,
       "title": "Dashboard: options in the top bar, no rail, no outline",
       "w": 1440,
       "x": 0,
@@ -473,6 +473,14 @@
       "w": 1440,
       "x": 71440,
       "y": 0
+    },
+    "Explore091.dc.html": {
+      "expand": "fill",
+      "h": 22800,
+      "title": "Explore, reordered: the result on top, three weights in the bar (0.9.1, draft for approval)",
+      "w": 1440,
+      "x": 77520,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -552,7 +560,8 @@
     "Start089.dc.html",
     "Kubernetes.dc.html",
     "GraphTouch.dc.html",
-    "ChartPicker09.dc.html"
+    "ChartPicker09.dc.html",
+    "Explore091.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
