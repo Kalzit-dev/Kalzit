@@ -274,5 +274,6 @@
   "kitGallery.small": "Small",
   "kitGallery.large": "Large",
   "kitGallery.settingsApplyAtOnce": "Changes apply at once.",
-  "kitGallery.settingsFootnote": "Every change is in the audit log."
+  "kitGallery.settingsFootnote": "Every change is in the audit log.",
+  "kitGallery.fileValuesHelp": "Where the server listens."
 }

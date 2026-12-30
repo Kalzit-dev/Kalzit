@@ -63,6 +63,7 @@ const KIT_SHEETS = [
   "components/radio.css",
   "components/disclosure.css",
   "components/pageHeader.css",
+  "components/fileValuesCard.css",
   "components/settingRow.css",
 ];
 

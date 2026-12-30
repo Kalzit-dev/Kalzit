@@ -334,13 +334,13 @@ describe("server settings rows", () => {
 
     const folder = within(await row("paths.plugins_dir"));
     expect(folder.getByText("Plugin folder")).toBeTruthy();
-    expect(folder.getByText("locked")).toBeTruthy();
-    const path = folder.getByRole("textbox") as HTMLInputElement;
-    expect(path.value).toBe("/srv/kalzit/plugins");
-    expect(path.matches(":disabled")).toBe(true);
-    expect(
-      folder.getByText("Set in kalzit.toml. Change it there; it cannot be changed here."),
-    ).toBeTruthy();
+    // Only the file sets it: text in a card of its own, with the key to look for, no control.
+    expect(folder.getByText("/srv/kalzit/plugins")).toBeTruthy();
+    expect(folder.getByText("paths.plugins_dir")).toBeTruthy();
+    expect(folder.queryByRole("textbox")).toBeNull();
+    expect(folder.queryByText("locked")).toBeNull();
+    const card = within(screen.getByRole("region", { name: "Set in the file" }));
+    expect(card.queryByText("Data source trash (days)")).toBeNull();
   });
 
   it("shows the updates and their remaining settings on one page", async () => {

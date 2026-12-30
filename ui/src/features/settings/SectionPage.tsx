@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
+import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { useI18n } from "../../i18n/i18n";
@@ -21,6 +22,7 @@ import {
   updateOrgSetting,
   updateServerSetting,
 } from "../admin/api";
+import { settingText } from "../admin/catalog";
 import { OrgLimitsCards } from "../admin/components/OrgLimits";
 import { LoadState } from "../admin/components/Section";
 import { ConflictDialog, useSettingChanges } from "../admin/components/Settings";
@@ -41,7 +43,7 @@ import { findFrameSection, levelAt, mayOpen } from "./frame";
 import { MailSection } from "./MailSection";
 import { usePasswordOffWarning } from "./PasswordOffWarning";
 import { QueryCacheCard } from "./QueryCacheCard";
-import { type Changes, SettingRow } from "./rows";
+import { type Changes, SettingRow, shownValue } from "./rows";
 import { SectionActionsSlot } from "./SectionActions";
 import { useSettingsAccess } from "./SettingsLayout";
 import { findSection, rowId, type SectionDef, UPDATES_PAGE_KEYS } from "./sections";
@@ -122,11 +124,11 @@ export function useFoundRow(): string | null {
       // (rows have tabIndex -1), so the jump still ends where the value is.
       const control = element.querySelector<HTMLElement>(
         [
-          ".settings-row__control input:not(:disabled)",
-          ".settings-row__control select:not(:disabled)",
-          ".settings-row__control textarea:not(:disabled)",
-          ".settings-row__control button:not(:disabled)",
-          ".settings-row__control output",
+          ":is(.settings-row__control, .setting-row__control) input:not(:disabled)",
+          ":is(.settings-row__control, .setting-row__control) select:not(:disabled)",
+          ":is(.settings-row__control, .setting-row__control) textarea:not(:disabled)",
+          ":is(.settings-row__control, .setting-row__control) button:not(:disabled)",
+          ":is(.settings-row__control, .setting-row__control) output",
           "[data-found-control]:not(:disabled)",
         ].join(", "),
       );
@@ -463,17 +465,54 @@ function ServerSettings({ section, after }: { section: SectionDef; after?: React
   if (section.kind === "appearance") {
     return <AppearanceSection settings={settings.data} changes={changes} />;
   }
+  const fileKeys = section.fileKeys ?? [];
   return (
-    <SettingsCard
-      settings={settings.data}
-      section={section}
-      changes={changes}
-      canWrite
-      inheritable={false}
-      before={confirmed.dialog}
-      after={after}
-    />
+    <>
+      <SettingsCard
+        settings={settings.data}
+        section={
+          fileKeys.length === 0
+            ? section
+            : { ...section, keys: (section.keys ?? []).filter((key) => !fileKeys.includes(key)) }
+        }
+        changes={changes}
+        canWrite
+        inheritable={false}
+        before={confirmed.dialog}
+        after={after}
+      />
+      <FileValues section={section} settings={settings.data} />
+    </>
   );
+}
+
+/** The section's values that only the file or the environment sets, as text at its end. */
+function FileValues({ section, settings }: { section: SectionDef; settings: readonly Setting[] }) {
+  const { t, language, timeZone } = useI18n();
+  const found = useFoundRow();
+  const values = (section.fileKeys ?? []).flatMap((key): FileValue[] => {
+    const setting = settings.find((one) => one.key === key);
+    if (setting === undefined) {
+      return [];
+    }
+    const { label, description } = settingText(t, setting);
+    const { value } = setting;
+    const unset = value === null || value === "" || (Array.isArray(value) && value.length === 0);
+    const id = rowId(section, key);
+    return [
+      {
+        id,
+        label: label ?? key,
+        help: description,
+        value: unset ? null : shownValue(t, key, value, { language, timeZone }),
+        // Words ("On", a choice) stay in the text font.
+        mono: typeof value === "string" || typeof value === "number" || Array.isArray(value),
+        source: setting.source === "env" ? `KALZIT_${key.toUpperCase().replaceAll(".", "_")}` : key,
+        found: found === id,
+      },
+    ];
+  });
+  return <FileValuesCard values={values} />;
 }
 
 /**

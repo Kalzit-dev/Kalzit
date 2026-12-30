@@ -63,6 +63,11 @@ export interface SectionDef {
   keywords: MessageKey;
   /** Registry rows, in display order. */
   keys?: readonly SettingKey[];
+  /**
+   * Those of `keys` that only kalzit.toml or the environment sets: they leave the rows for one
+   * card at the end of the section (board SettingsRedesign2, D5). Sections move one by one.
+   */
+  fileKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
 }
 
@@ -460,6 +465,7 @@ export const SECTIONS: readonly SectionDef[] = [
       "usage.retention_days",
       "paths.plugins_dir",
     ],
+    fileKeys: ["paths.plugins_dir"],
     visible: serverAdmin,
   },
   {

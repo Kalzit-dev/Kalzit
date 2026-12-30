@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "../components/Button";
 import { Input, Textarea } from "../components/Field";
+import { FileValuesCard } from "../components/FileValuesCard";
 import { PageHeader } from "../components/PageHeader";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Select } from "../components/Select";
@@ -135,6 +136,35 @@ export function Settings() {
               <Input inputMode="numeric" defaultValue="99999" />
             </SettingRow>
           </SettingRows>
+        </div>
+      </Case>
+      <Case name="FileValuesCard: a path, a word, not set, found">
+        <div className="kit-gallery__fill">
+          <FileValuesCard
+            values={[
+              {
+                id: "kit-file-address",
+                label: g("kitGallery.port"),
+                help: g("kitGallery.fileValuesHelp"),
+                value: "0.0.0.0:3000",
+                mono: true,
+                source: "server.http_addr",
+              },
+              {
+                id: "kit-file-links",
+                label: g("kitGallery.publicLinks"),
+                value: g("kitGallery.off"),
+                source: "KALZIT_SHARING_PUBLIC",
+                found: true,
+              },
+              {
+                id: "kit-file-title",
+                label: g("kitGallery.title"),
+                value: null,
+                source: "server.public_url",
+              },
+            ]}
+          />
         </div>
       </Case>
     </Group>
