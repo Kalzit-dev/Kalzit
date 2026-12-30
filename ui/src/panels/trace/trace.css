@@ -955,7 +955,7 @@
    * covers is inert for as long (SpanDetail), also under the overlay of a narrow panel.
    */
   @container (width < 40rem) {
-    .span-detail:not(.span-detail--overlay) {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) {
       position: absolute;
       inset: 0;
       z-index: var(--z-sticky-corner);
@@ -981,32 +981,97 @@
    * cell with its select (`tabs-fit`): that cell is as wide as the row too, so the detail grows
    * and the tabs come back.
    */
-  .span-detail:not(.span-detail--overlay) {
+  .span-detail:not(.span-detail--overlay, .span-detail--split) {
     min-width: min-content;
   }
 
-  .span-detail:not(.span-detail--overlay) > .tabs-fit {
+  .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit {
     min-width: max-content;
   }
 
-  .span-detail:not(.span-detail--overlay) > .tabs,
-  .span-detail:not(.span-detail--overlay) > .tabs-fit > .tabs {
+  .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs,
+  .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit > .tabs {
     width: max-content;
   }
 
   @container (width < 40rem) {
-    .span-detail:not(.span-detail--overlay) {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) {
       min-width: 0;
     }
 
-    .span-detail:not(.span-detail--overlay) > .tabs-fit {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit {
       min-width: 0;
     }
 
-    .span-detail:not(.span-detail--overlay) > .tabs,
-    .span-detail:not(.span-detail--overlay) > .tabs-fit > .tabs {
+    .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs,
+    .span-detail:not(.span-detail--overlay, .span-detail--split) > .tabs-fit > .tabs {
       width: auto;
     }
+  }
+
+  /*
+   * In Explore the detail is a part of the trace (board Explore091, frame 8; SpanSplit.tsx): a
+   * hairline and a line to drag, not a card in the card. The two parts share the room by their
+   * fractions, so a trace as tall as its content keeps the same proportions.
+   */
+  .trace-body--beside,
+  .trace-body--below {
+    display: grid;
+    gap: 0;
+  }
+
+  .trace-body--beside {
+    grid-template-columns:
+      minmax(0, var(--waterfall, 60fr))
+      auto
+      minmax(20rem, var(--detail, 40fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .trace-body--below {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows:
+      minmax(0, var(--waterfall, 60fr))
+      auto
+      minmax(10rem, var(--detail, 40fr));
+  }
+
+  .trace-body > .splitter::before {
+    position: absolute;
+    background: var(--border);
+    content: "";
+  }
+
+  .trace-body--beside > .splitter::before {
+    inset-block: 0;
+    inset-inline-start: 50%;
+    width: var(--border-width);
+  }
+
+  .trace-body--below > .splitter::before {
+    inset-block-start: 50%;
+    inset-inline: 0;
+    height: var(--border-width);
+  }
+
+  .span-detail--split {
+    width: auto;
+    min-width: 0;
+    padding: var(--space-1);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* A phone: the sheet leaves the upper part of the window to the bars. */
+  .span-sheet {
+    max-height: 60dvh;
+    font-size: var(--font-size-sm);
+  }
+
+  /* Room below the last rows, so that they too can scroll to above the sheet. */
+  .trace-body--sheet {
+    margin-block-end: 60dvh;
   }
 
   .span-detail__head {

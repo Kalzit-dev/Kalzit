@@ -17,6 +17,7 @@ import {
   tracesOf,
   treeDepth,
 } from "./model";
+import { detailBounds, detailPlace, revealAbove } from "./detailPlace";
 import { parseTraceOptions } from "./options";
 import { coversWaterfall } from "./sheet";
 import { checkoutSpans, checkoutTrace, searchFrame, TRACE_ID } from "./test/fixture";
@@ -707,6 +708,103 @@ describe("trace panel: options", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ events: false }));
     fireEvent.change(screen.getByLabelText("Closed from depth"), { target: { value: "4" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ collapseDepth: 4 }));
+  });
+});
+
+describe("trace panel: the detail as a part of the trace", () => {
+  const FAILED = "00f067aa0ba902b7";
+  const host: PanelHost = { userId: "me", traces: { splitDetail: true } };
+  const rowOf = (container: HTMLElement) =>
+    container.querySelector(`[data-span="${FAILED}"]`) as HTMLElement;
+
+  it("stands beside from 44rem, else below, and is a sheet on a phone", () => {
+    expect(detailPlace(704, 16, false)).toBe("beside");
+    expect(detailPlace(703, 16, false)).toBe("below");
+    expect(detailPlace(1200, 16, true)).toBe("sheet");
+    expect(detailBounds("beside", 40, 1000, 16)).toEqual({ min: 320, max: 600, value: 400 });
+    // Too low for its least height and the most it may take: the least height wins.
+    expect(detailBounds("below", 40, 200, 16)).toEqual({ min: 160, max: 160, value: 160 });
+  });
+
+  it("is moved with the keyboard, and remembers its size", async () => {
+    const user = userEvent.setup();
+    // Without layout the trace counts as 640 px wide and 220 px high: the detail is below it.
+    const first = await renderTrace({ trace: checkoutTrace() }, {}, host);
+    await user.click(rowOf(first.container));
+    const detail = screen.getByRole("complementary", { name: "Span" });
+    expect(first.container.querySelector(".trace-body--below")).not.toBeNull();
+    expect(first.container.querySelector(".trace-main")?.hasAttribute("inert")).toBe(false);
+    const line = screen.getByRole("separator", { name: "Height of the span" });
+    expect(line.getAttribute("aria-controls")).toBe(detail.id);
+    line.focus();
+    await user.keyboard("{End}");
+    expect(line.getAttribute("aria-valuenow")).toBe(line.getAttribute("aria-valuemax"));
+    expect(window.localStorage.getItem("kalzit.traces.detail.below.me")).not.toBeNull();
+    window.localStorage.clear();
+  });
+
+  it("gives the focus back to the row as it closes", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderTrace({ trace: checkoutTrace() }, {}, host);
+    await user.click(rowOf(container));
+    const detail = screen.getByRole("complementary", { name: "Span" });
+    await user.click(within(detail).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("separator")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+  });
+
+  it("is a sheet from the bottom on a phone", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      const { container } = await renderTrace({ trace: checkoutTrace() }, {}, host);
+      await user.click(rowOf(container));
+      const sheet = screen.getByRole("dialog", { name: /^payment/ });
+      expect(within(sheet).getByText("upstream timeout after 3 retries")).toBeTruthy();
+      expect(within(sheet).getByText("Error")).toBeTruthy();
+      expect(screen.queryByRole("separator")).toBeNull();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("scrolls the row out from under the sheet, in every box that scrolls", () => {
+    const outer = document.createElement("div");
+    const inner = document.createElement("div");
+    const row = document.createElement("div");
+    outer.style.overflowY = "auto";
+    inner.style.overflowY = "auto";
+    outer.append(inner);
+    inner.append(row);
+    document.body.append(outer);
+    // The inner box has 50 px left to scroll, the outer one more than enough.
+    let within50 = 0;
+    Object.defineProperty(inner, "scrollTop", {
+      get: () => within50,
+      set: (to: number) => {
+        within50 = Math.min(to, 50);
+      },
+    });
+    row.getBoundingClientRect = () => new DOMRect(0, 580 - within50 - outer.scrollTop, 100, 20);
+    revealAbove(row, 400);
+    expect([within50, outer.scrollTop]).toEqual([50, 150]);
+    outer.remove();
+  });
+
+  it("stays an overlay on a dashboard", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderTrace({ trace: checkoutTrace() });
+    await user.click(rowOf(container));
+    expect(container.querySelector(".span-detail--split")).toBeNull();
+    expect(screen.queryByRole("separator")).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { checkoutTrace, searchFrame, TRACE_ID } from "../src/panels/trace/test/fixture";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
+import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
 // The screens of 0.7.5 against the real server: Verwaltung > CORS, Registrierung and Sicherungen
@@ -31,7 +32,8 @@ async function shot(page: Page, name: string): Promise<void> {
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test("searches traces without a query language and opens one as a waterfall", async ({ page }) => {
+/** A Tempo source whose answers are given here: a search is a table of traces, an id the trace. */
+async function tempoSource(page: Page): Promise<string> {
   const owner = await Api.owner();
   const name = unique("Tempo");
   const sourceId = await owner.createSource(name, "tempo", { url: "http://127.0.0.1:3200" });
@@ -60,6 +62,11 @@ test("searches traces without a query language and opens one as a waterfall", as
       },
     }),
   );
+  return sourceId;
+}
+
+test("searches traces without a query language and opens one as a waterfall", async ({ page }) => {
+  const sourceId = await tempoSource(page);
 
   await signInOwner(page, "en");
   await page.goto(`/explore?source=${sourceId}`);
@@ -89,6 +96,49 @@ test("searches traces without a query language and opens one as a waterfall", as
 
   await page.getByRole("button", { name: t("traces.backToList") }).click();
   await expect(page.getByRole("table", { name: t("explore.result") })).toBeVisible();
+});
+
+test("a span opens beside or below the waterfall, never over its bars", async ({ page }) => {
+  const sourceId = await tempoSource(page);
+  await enableSwitches(page, "explore_091");
+  await signInOwner(page, "en");
+  await page.goto(`/explore?source=${sourceId}`);
+  await page.getByRole("combobox", { name: t("traces.query.service") }).fill("frontend");
+  await page.getByRole("button", { name: t("explore.run"), exact: true }).click();
+  await page.getByRole("button", { name: t("traces.open", { id: TRACE_ID.slice(0, 8) }) }).click();
+  const failed = page.locator('[data-span="00f067aa0ba902b7"]');
+  await failed.click();
+  const detail = page.getByRole("complementary", { name: t("traces.span") });
+  const waterfall = page.getByRole("treegrid", { name: t("explore.result") });
+  const boxes = async () => {
+    const [bars, span] = [await waterfall.boundingBox(), await detail.boundingBox()];
+    if (bars === null || span === null) throw new Error("the trace is not drawn");
+    return { bars, span };
+  };
+  await expect(detail.getByText("upstream timeout after 3 retries")).toBeVisible();
+  const wide = await boxes();
+  expect(wide.span.x).toBeGreaterThanOrEqual(wide.bars.x + wide.bars.width);
+
+  const line = page.getByRole("separator", { name: t("traces.resizeWidth") });
+  await line.focus();
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect.poll(async () => (await boxes()).span.width).toBeGreaterThan(wide.span.width + 40);
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect(page.getByRole("separator", { name: t("traces.resizeHeight") })).toBeVisible();
+  const narrow = await boxes();
+  expect(narrow.span.y).toBeGreaterThanOrEqual(narrow.bars.y + narrow.bars.height);
+
+  // On a phone it is a sheet, and the chosen row stands above it.
+  await page.setViewportSize({ width: 375, height: 812 });
+  const sheet = page.getByRole("dialog", { name: /^payment/ });
+  await expect(sheet).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [row, over] = [await failed.boundingBox(), await sheet.boundingBox()];
+      return row !== null && over !== null && row.y + row.height <= over.y + 1;
+    })
+    .toBe(true);
 });
 
 test("sets CORS at once with undo and checks an origin", { tag: "@smoke" }, async ({ page }) => {

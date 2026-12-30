@@ -63,6 +63,8 @@ export interface PanelHost {
     open?: (traceId: string) => void;
     back?: (() => void) | undefined;
     filter?: ((key: string, value: string) => void) | undefined;
+    /** A span's detail is a part of the trace with a line to drag, instead of over the bars. */
+    splitDetail?: boolean;
     /** Next steps beside a search without hits: a longer time range, the filters taken out. */
     widen?: (() => void) | undefined;
     reset?: (() => void) | undefined;

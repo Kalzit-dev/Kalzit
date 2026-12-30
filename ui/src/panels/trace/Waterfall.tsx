@@ -1,10 +1,21 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Span } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { usePhone } from "../../styles/breakpoints";
 import { useElementSize } from "../useElementSize";
+import { detailPlace } from "./detailPlace";
 import {
   axisTicks,
   criticalPath,
@@ -15,6 +26,7 @@ import {
   treeDepth,
 } from "./model";
 import { type SpanActions, SpanDetail } from "./SpanDetail";
+import { SpanSplit } from "./SpanSplit";
 import { clockTime } from "./TraceList";
 import { cssVars } from "./vars";
 import "./trace.css";
@@ -67,6 +79,7 @@ export function Waterfall({
   collapseDepth,
   events,
   actions,
+  splitFor,
   onSpanClick,
 }: {
   trace: TraceView;
@@ -77,6 +90,11 @@ export function Waterfall({
   collapseDepth: number;
   events: boolean;
   actions: SpanActions;
+  /**
+   * The detail is a part of the trace beside or below the waterfall, a sheet on a phone, never
+   * over the bars; the person whose sizes are remembered.
+   */
+  splitFor?: string | undefined;
   /** A click on a span, beyond selecting it (a panel setting a variable). */
   onSpanClick?: ((span: Span) => void) | undefined;
 }) {
@@ -103,6 +121,9 @@ export function Waterfall({
   const [scrollTop, setScrollTop] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
   const { height } = useElementSize(gridRef);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const bodySize = useElementSize(bodyRef);
+  const phone = usePhone();
 
   const needle = query.trim().toLocaleLowerCase();
   const visible = useMemo(() => {
@@ -180,16 +201,20 @@ export function Waterfall({
     setDetail(true);
     onSpanClick?.(row.span);
   }
+  /** Scrolls the waterfall to a row, in a grid of this height. */
+  function scrollToRow(id: string, room: number) {
+    const index = visible.findIndex((row) => row.span.spanId === id);
+    const grid = gridRef.current;
+    if (grid !== null && index >= 0 && room > 0) {
+      const top = index * rowPx;
+      if (top < grid.scrollTop) grid.scrollTop = top;
+      else if (top + 2 * rowPx > grid.scrollTop + room) grid.scrollTop = top + 2 * rowPx - room;
+    }
+  }
   function focusRow(id: string) {
     wantFocus.current = id;
     setActive(id);
-    const index = visible.findIndex((row) => row.span.spanId === id);
-    const grid = gridRef.current;
-    if (grid !== null && index >= 0 && height > 0) {
-      const top = index * rowPx;
-      if (top < grid.scrollTop) grid.scrollTop = top;
-      else if (top + 2 * rowPx > grid.scrollTop + height) grid.scrollTop = top + 2 * rowPx - height;
-    }
+    scrollToRow(id, height);
   }
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const index = visible.findIndex((row) => row.span.spanId === activeId);
@@ -234,6 +259,21 @@ export function Waterfall({
     }
     if (handled) event.preventDefault();
   }
+
+  const open = detail && selectedSpan !== undefined;
+  const place =
+    splitFor === undefined || !open ? null : detailPlace(bodySize.width, bodySize.rem, phone);
+  // The detail below takes a part of the height: the chosen row scrolls into what is left.
+  const onPlaced = useEffectEvent(() => {
+    if (place === "below" && selected !== null) {
+      scrollToRow(selected, gridRef.current?.clientHeight ?? 0);
+    }
+  });
+  useLayoutEffect(() => onPlaced(), [place]);
+  const closeDetail = () => {
+    setDetail(false);
+    if (selected !== null) focusRow(selected);
+  };
 
   const parents = rows.filter((row) => row.children > 0);
   const errors = trace.errors;
@@ -327,7 +367,10 @@ export function Waterfall({
           </Button>
         </div>
       </div>
-      <div className="trace-body">
+      <div
+        ref={bodyRef}
+        className={place === null ? "trace-body" : `trace-body trace-body--${place}`}
+      >
         <div className="trace-main">
           <Overview trace={trace} rows={rows} zoom={zoom} onZoom={setZoom} />
           <div
@@ -471,19 +514,29 @@ export function Waterfall({
             </div>
           </div>
         </div>
-        {detail && selectedSpan !== undefined ? (
+        {!detail || selectedSpan === undefined ? null : place === null ||
+          splitFor === undefined ? (
           <SpanDetail
             key={selectedSpan.spanId}
             span={selectedSpan}
             trace={trace}
             overlay={compact}
             actions={actions}
-            onClose={() => {
-              setDetail(false);
-              if (selected !== null) focusRow(selected);
-            }}
+            onClose={closeDetail}
           />
-        ) : null}
+        ) : (
+          <SpanSplit
+            key={selectedSpan.spanId}
+            place={place}
+            bodyRef={bodyRef}
+            size={bodySize}
+            userId={splitFor}
+            span={selectedSpan}
+            trace={trace}
+            actions={actions}
+            onClose={closeDetail}
+          />
+        )}
       </div>
     </div>
   );

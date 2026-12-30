@@ -2350,7 +2350,9 @@ function Explore({
                             userId: meId,
                             exportsHeld: permissions.has("data:export"),
                             ...(countOnly ? { countBeside: { ms: tookMs } } : {}),
-                            ...(traceHost === undefined ? {} : { traces: traceHost }),
+                            ...(traceHost === undefined
+                              ? {}
+                              : { traces: { ...traceHost, splitDetail: redesigned } }),
                             ...(EXPLORABLE.has(datasource.kind)
                               ? {
                                   exploration: {
