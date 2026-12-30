@@ -824,8 +824,6 @@
     "panels/panels.css .ts__tooltip { padding }",
     "panels/trace/trace.css .span-kv__actions .span-kv__action { min-height }",
     "panels/trace/trace.css .span-kv__actions .span-kv__action { padding }",
-    "panels/trace/trace.css .trace-row__toggle .icon { transition }",
-    "panels/trace/trace.css .trace-row__toggle[aria-expanded=\"true\"] .icon { rotate }",
     "panels/viz.css .readout__tooltip { background }",
     "panels/viz.css .readout__tooltip { border }",
     "panels/viz.css .readout__tooltip { border-radius }",

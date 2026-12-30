@@ -83,6 +83,7 @@ only, nothing that takes focus or a click of its own.
 | A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                      |
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                     |
 | A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)     | an input with an own `role="listbox"`                 |
+| Several out of a searched list, each with a line about it                           | the same with `multiple` on the `ComboboxList` and `chosen` on the entries                     | a list of check boxes under a search                  |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                    |
 | Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `separators`, `busy`, `readOnly`)                      | chips and an input in a local frame                   |
 | The filters that apply, each changed in a popup                                     | `FilterChips`, `FilterChip`, `FilterChipPart`; the popup is a `Popover` (`initialFocus`)       | a local chip with buttons in it                       |
@@ -106,30 +107,31 @@ only, nothing that takes focus or a click of its own.
 
 ### Structure
 
-| Need                                                                    | Use                                                                                                             | Not                                                 |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| A page with title and actions                                           | `Page`, `PageActions`, `Breadcrumbs`                                                                            | an own header row                                   |
-| A section with its own action                                           | `Card` (header with the action), `CardGrid`                                                                     | a bare row under the title                          |
-| A list of things                                                        | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`     | `<ul>` with local rows                              |
-| Rows and columns                                                        | `Table` and its parts (sortable, compact, stacked on phones)                                                    | `<table>` with local classes                        |
-| The head of a column that sorts                                         | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend) | a button with an arrow by hand                      |
-| An entry of a legend apart from its chart                               | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                | a button with a swatch by hand                      |
-| A number judged by what it does (a size, a point in time)               | `Slider` (`valueText` for a value in words)                                                                     | `<input type="range">`                              |
-| A part of a range, both ends judged by the data over them               | `RangeSlider`                                                                                                   | two `<input type="range">` over each other          |
-| A whole number typed or moved by one                                    | `NumberStepper`; `NumberInput` where it is only typed                                                           | an input between two buttons by hand                |
-| Two to four ways to go on, a sentence each                              | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                             | buttons with `role="radio"`                         |
-| A choice judged by its look (a theme)                                   | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                  | a radio in a label with a picture                   |
-| Actions as tiles, icon over name                                        | `ActionTile`                                                                                                    | a tile button by hand                               |
-| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines, `tone="danger"`)                                                     | a full-width button by hand                         |
-| A badge that opens what it stands for                                   | `BadgeButton` (`target` for where it stands, `bare` for a calm note in a header)                                | a pill button by hand                               |
-| The line that opens a part laid out elsewhere (a grid, rows of a table) | `DisclosureButton`; where the part unfolds right below, in one block, `Disclosure` or `DisclosureSection`       | a button with a chevron by hand                     |
-| The place where the next one would stand                                | `AddPlace` (`size="area"` at the end of a canvas)                                                               | a dashed button by hand                             |
-| One of a few ways to go on after something is done                      | `NextStepButton`; `NextStepContent` in a `Link` with `nextStepClass`                                            | a button with an icon and two lines by hand         |
-| Views of one thing                                                      | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)   | an own `role="tablist"`                             |
-| Pages of one area as tabs                                               | `TabLinks` (links with their own address, the current page marked)                                              | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed (`size="small"` in a pane)             | `<details>` or a hand-made `aria-expanded`          |
-| Two resizable parts                                                     | `Splitter`                                                                                                      | a local drag handle                                 |
-| Text that may be long                                                   | `CutText`                                                                                                       | `text-overflow` in a local class                    |
+| Need                                                                    | Use                                                                                                                            | Not                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| A page with title and actions                                           | `Page`, `PageActions`, `Breadcrumbs`                                                                                           | an own header row                                   |
+| A section with its own action                                           | `Card` (header with the action), `CardGrid`                                                                                    | a bare row under the title                          |
+| A list of things                                                        | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`                    | `<ul>` with local rows                              |
+| Rows and columns                                                        | `Table` and its parts (sortable, compact, stacked on phones)                                                                   | `<table>` with local classes                        |
+| The head of a column that sorts                                         | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend)                | a button with an arrow by hand                      |
+| An entry of a legend apart from its chart                               | `LegendKey` (`shown` hides and shows, `onClick` alone selects, neither explains)                                               | a button with a swatch by hand                      |
+| A number judged by what it does (a size, a point in time)               | `Slider` (`valueText` for a value in words)                                                                                    | `<input type="range">`                              |
+| A part of a range, both ends judged by the data over them               | `RangeSlider`                                                                                                                  | two `<input type="range">` over each other          |
+| A whole number typed or moved by one                                    | `NumberStepper`; `NumberInput` where it is only typed                                                                          | an input between two buttons by hand                |
+| Two to four ways to go on, a sentence each                              | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                                            | buttons with `role="radio"`                         |
+| A choice judged by its look (a theme)                                   | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                                 | a radio in a label with a picture                   |
+| Actions as tiles, icon over name                                        | `ActionTile`                                                                                                                   | a tile button by hand                               |
+| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines, `tone="danger"`)                                                   | a full-width button by hand                         |
+| A badge that opens what it stands for                                   | `BadgeButton` (`target` for where it stands, `bare` for a calm note in a header)                                               | a pill button by hand                               |
+| The line that opens a part laid out elsewhere (a grid, rows of a table) | `DisclosureButton`; where the part unfolds right below, in one block, `Disclosure` or `DisclosureSection`                      | a button with a chevron by hand                     |
+| The chevron of a tree's row (a tree grid, rows of a fixed height)       | `TreeToggle`, and `TreeLeaf` in a row with nothing under it                                                                    | a button with a chevron by hand                     |
+| The place where the next one would stand                                | `AddPlace` (`size="area"` at the end of a canvas)                                                                              | a dashed button by hand                             |
+| One of a few ways to go on after something is done                      | `NextStepButton`; `NextStepContent` in a `Link` with `nextStepClass`                                                           | a button with an icon and two lines by hand         |
+| Views of one thing                                                      | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)                  | an own `role="tablist"`                             |
+| Pages of one area as tabs                                               | `TabLinks` (links with their own address, the current page marked)                                                             | a `<nav>` of links with `tabs__tab` written by hand |
+| More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed (`size="small"` in a pane) | `<details>` or a hand-made `aria-expanded`          |
+| Two resizable parts                                                     | `Splitter`                                                                                                                     | a local drag handle                                 |
+| Text that may be long                                                   | `CutText`                                                                                                                      | `text-overflow` in a local class                    |
 
 ### Layers
 
@@ -176,6 +178,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
   (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled
   entry is read out with its reason. `start` says where the mark stands first, `waiting` holds Enter
   back while the entries belong to the search before, and the field's `status` reads out the count.
+  With `multiple` the chosen entries are announced as selected and choosing one again takes it out.
 - **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
   same, `aria-pressed` says whether it is on.
 - **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
@@ -190,6 +193,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.
 - **RowButton**, **BadgeButton**, **AddPlace**, **NextStepButton**: buttons.
+- **TreeToggle**: no tab stop; the row it stands in has the focus, and the tree opens and closes it
+  with the arrow keys.
 - **DisclosureButton**: a button with `aria-expanded`, for a part laid out elsewhere (a grid, rows
   of a table).
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or

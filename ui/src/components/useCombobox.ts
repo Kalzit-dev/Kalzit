@@ -9,6 +9,8 @@ export interface ComboboxOption {
   disabled?: boolean | undefined;
   /** Can be chosen, but does not fit now: its name is muted. */
   dim?: boolean | undefined;
+  /** In a list with `multiple`: one of those that are chosen now; choosing it again takes it out. */
+  chosen?: boolean | undefined;
 }
 
 export interface ComboboxGroup<T extends ComboboxOption> {

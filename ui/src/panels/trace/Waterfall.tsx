@@ -1,7 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
-import { Icon } from "../../components/Icon";
 import { ListSearch } from "../../components/ListToolbar";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { useI18n } from "../../i18n/i18n";
@@ -400,21 +399,13 @@ export function Waterfall({
                     >
                       <span className="trace-row__indent" />
                       {row.children > 0 ? (
-                        <button
-                          type="button"
-                          className="trace-row__toggle target-pad"
-                          tabIndex={-1}
-                          aria-expanded={!isClosed}
-                          aria-label={t(isClosed ? "traces.openSpan" : "traces.closeSpan")}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            toggle(span.spanId);
-                          }}
-                        >
-                          <Icon name="chevron" />
-                        </button>
+                        <TreeToggle
+                          open={!isClosed}
+                          label={t(isClosed ? "traces.openSpan" : "traces.closeSpan")}
+                          onToggle={() => toggle(span.spanId)}
+                        />
                       ) : (
-                        <span className="trace-row__leaf" />
+                        <TreeLeaf />
                       )}
                       <span className="trace-row__service">{span.service}</span>
                       <span className="trace-row__operation">{span.operation}</span>

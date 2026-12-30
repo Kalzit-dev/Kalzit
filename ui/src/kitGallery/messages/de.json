@@ -318,5 +318,7 @@
   "kitGallery.largePopover": "Großes Popover",
   "kitGallery.restHere": "Zeiger hier ruhen lassen",
   "kitGallery.openedByHover": "Vom Zeiger geöffnet",
-  "kitGallery.theFocusStays": "Der Fokus bleibt, wo er ist, bis du die Schaltfläche drückst."
+  "kitGallery.theFocusStays": "Der Fokus bleibt, wo er ist, bis du die Schaltfläche drückst.",
+  "kitGallery.openTheRow": "Zeile aufklappen",
+  "kitGallery.closeTheRow": "Zeile zuklappen"
 }

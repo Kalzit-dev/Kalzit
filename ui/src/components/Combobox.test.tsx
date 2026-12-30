@@ -215,6 +215,54 @@ describe("a combobox with its list", () => {
   });
 });
 
+function Several({ onChoose }: { onChoose: (key: string) => void }) {
+  const [chosen, setChosen] = useState<readonly string[]>(["wien/1"]);
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "all",
+        options: CITIES.map((city) => ({ ...city, chosen: chosen.includes(city.key) })),
+      },
+    ],
+    onChoose: ({ key }) => {
+      onChoose(key);
+      setChosen(chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key]);
+    },
+    search: "",
+  });
+  return (
+    <>
+      <ComboboxField combobox={combobox} label="Find a city" value="" onValueChange={() => {}} />
+      <ComboboxList combobox={combobox} label="Cities" multiple renderOption={(city) => city.name} />
+    </>
+  );
+}
+
+describe("a combobox with several chosen entries", () => {
+  it("marks the chosen ones apart from the active one, and Enter puts in and takes out", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    render(<Several onChoose={onChoose} />);
+    expect(screen.getByRole("listbox").getAttribute("aria-multiselectable")).toBe("true");
+    const chosen = () =>
+      screen.getAllByRole("option", { selected: true }).map((entry) => entry.textContent);
+    expect(chosen()).toEqual(["Wien"]);
+    expect(activeName()).toBe("Berlin");
+    expect(option("Berlin").getAttribute("data-active")).toBe("true");
+    await user.click(field());
+    await user.keyboard("{Enter}");
+    expect(chosen()).toEqual(["Berlin", "Wien"]);
+    expect(option("Berlin").querySelector("svg")).not.toBeNull();
+    await user.keyboard("{ArrowUp}{Enter}");
+    expect(chosen()).toEqual(["Berlin"]);
+    expect(activeName()).toBe("Wien");
+    // Bern is off: a click on it changes nothing.
+    await user.click(option("Bern"));
+    expect(onChoose.mock.calls.flat()).toEqual(["berlin", "wien/1"]);
+    expect(document.activeElement).toBe(field());
+  });
+});
+
 function Counted({ status }: { status: string }) {
   const combobox = useCombobox<City>({
     groups: [{ key: "all", options: CITIES }],

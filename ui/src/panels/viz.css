@@ -1186,57 +1186,13 @@
     background: var(--bg-raised);
   }
 
-  .legend-values__list,
-  .legend-values__list [role="group"] {
+  /* A value and its explanation on one line. */
+  .legend-values__entry {
     display: grid;
-    gap: var(--space-half);
-  }
-
-  .legend-values__list {
-    max-height: var(--size-preview);
-    overflow: auto;
-  }
-
-  .legend-values__group {
-    display: block;
-    padding: var(--space-1) var(--space-1) 0;
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    text-transform: uppercase;
-  }
-
-  .legend-values__option {
-    display: grid;
-    grid-template-columns: var(--size-target-min) auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--size-target-min);
-    padding-inline-end: var(--space-1);
-    border-radius: var(--radius-sm);
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-2);
     font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .legend-values__option:hover,
-  .legend-values__option--active {
-    background: var(--bg-hover);
-  }
-
-  /* Chosen: a quiet tint, bold text and a check; never an accent border. */
-  .legend-values__option[aria-selected="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .legend-values__option[aria-disabled="true"] {
-    color: var(--text-muted);
-    cursor: default;
-  }
-
-  .legend-values__check {
-    display: inline-grid;
-    place-items: center;
   }
 
   .legend-values__explain {

@@ -242,4 +242,11 @@
   .kit-gallery__deeper {
     --row-button-indent: var(--space-4);
   }
+
+  /* A row of a tree grid: its chevron and its name. */
+  .kit-gallery__tree-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
 }

@@ -79,6 +79,7 @@ const KIT_SHEETS = [
   "components/rangeSlider.css",
   "components/nextStep.css",
   "components/calendar.css",
+  "components/treeToggle.css",
 ];
 
 function classesOf(selector: string): string[] {

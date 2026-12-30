@@ -5,6 +5,7 @@ import { DisclosureButton } from "../components/Disclosure";
 import { Icon } from "../components/Icon";
 import { NextStepButton, NextStepContent, nextStepClass } from "../components/NextStep";
 import { RowButton } from "../components/RowButton";
+import { TreeLeaf, TreeToggle } from "../components/TreeToggle";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -55,6 +56,20 @@ export function Rows() {
             <span>{g("kitGallery.checkout")}</span>
           </RowButton>
         </div>
+      </Case>
+      <Case name="TreeToggle: open, closed; TreeLeaf">
+        <span className="kit-gallery__tree-row">
+          <TreeToggle open label={g("kitGallery.closeTheRow")} onToggle={none} />
+          {g("kitGallery.production")}
+        </span>
+        <span className="kit-gallery__tree-row">
+          <TreeToggle open={false} label={g("kitGallery.openTheRow")} onToggle={none} />
+          {g("kitGallery.checkout")}
+        </span>
+        <span className="kit-gallery__tree-row">
+          <TreeLeaf />
+          {g("kitGallery.north")}
+        </span>
       </Case>
       <Case name="NextStepButton: plain, loading; NextStepContent in a link">
         <div className="kit-gallery__fill">

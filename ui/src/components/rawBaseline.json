@@ -126,9 +126,6 @@
   "panels/AnnotationMarks.tsx": {
     "button": 1
   },
-  "panels/fieldConfig/LegendValuesField.tsx": {
-    "role=listbox": 1
-  },
   "panels/graph/canvas/QuickActions.tsx": {
     "button": 1
   },
@@ -163,9 +160,6 @@
   },
   "panels/picker/PanelPicker.tsx": {
     "input": 1
-  },
-  "panels/trace/Waterfall.tsx": {
-    "button": 1
   },
   "shell/CommandPalette.tsx": {
     "input": 1,

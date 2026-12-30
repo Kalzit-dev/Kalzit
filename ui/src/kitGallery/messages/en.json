@@ -318,5 +318,7 @@
   "kitGallery.largePopover": "Large popover",
   "kitGallery.restHere": "Rest the pointer here",
   "kitGallery.openedByHover": "Opened by the pointer",
-  "kitGallery.theFocusStays": "The focus stays where it is until you press the button."
+  "kitGallery.theFocusStays": "The focus stays where it is until you press the button.",
+  "kitGallery.openTheRow": "Open the row",
+  "kitGallery.closeTheRow": "Close the row"
 }
