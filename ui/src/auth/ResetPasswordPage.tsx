@@ -99,7 +99,7 @@ function RequestLink() {
         title={t("access.reset.noMailTitle")}
         text={t("access.reset.noMailText")}
         action={
-          <Link to="/login" className={buttonClass({ block: true })}>
+          <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
             {t("access.reset.back")}
           </Link>
         }
