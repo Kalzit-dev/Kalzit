@@ -55,13 +55,6 @@
     "button": 5,
     "input": 1
   },
-  "documents/DocumentTree.tsx": {
-    "button": 5
-  },
-  "documents/ProjectionEditor.tsx": {
-    "button": 4,
-    "input": 2
-  },
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
