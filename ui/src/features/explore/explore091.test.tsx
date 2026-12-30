@@ -512,7 +512,7 @@ describe("Explore on a phone", () => {
     for (const name of [/^Save/, /^Open/, "Copy link"]) {
       expect(sheet.getByRole("menuitem", { name })).toBeTruthy();
     }
-    // Live says what it does, as its tooltip does on a wider window.
+    // Live says under its name what it does.
     const live = /^Live.*Run this query again whenever its data changes$/;
     for (const name of ["History", /^Cheat sheet/, live]) {
       expect(sheet.getByRole("menuitemcheckbox", { name })).toBeTruthy();
