@@ -379,7 +379,7 @@ export async function orderChanges(page: Page, limit = 60): Promise<string[]> {
  */
 /** Paths in the run folder: locked folder settings, a source's address, file and form. */
 const RUN_FOLDER =
-  ".settings-locked .input, .ds-table__address, .source-query__summary dd, .ds-section .field .input";
+  ".settings-locked .input, .ds-table__address, .source-query__summary dd, .ds-card .disclosure-section .field .input";
 /** Ids of this run: the audit details, a link's address, a service account's example. */
 const IDS = ".admin-row__meta, .share-address .input, .admin-sa-secret__text";
 /** The server's own address with its free port: a link's address, a service account's example. */

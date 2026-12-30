@@ -22,6 +22,7 @@ import { Checkbox } from "../../components/Checkbox";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
+import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
@@ -1052,39 +1053,38 @@ function StatusTiles({
   ];
 
   return (
-    <section className="ds-tiles" aria-label={t("datasources.tiles.label")}>
-      <div className="ds-tile">
-        <span className="ds-tile__label">{t("datasources.tiles.sources")}</span>
-        <span className="ds-tile__value">
-          {partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
-        </span>
-        <CutText
-          className="ds-tile__note"
-          text={
-            kindCount === 1
-              ? t("datasources.tiles.kindOne", { count: kindCount })
-              : t("datasources.tiles.kindMany", { count: kindCount })
+    <section aria-label={t("datasources.tiles.label")}>
+      <FigureTiles pairs>
+        <FigureTile
+          label={t("datasources.tiles.sources")}
+          value={partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
+          note={
+            <CutText
+              className="ds-tile__note"
+              text={
+                kindCount === 1
+                  ? t("datasources.tiles.kindOne", { count: kindCount })
+                  : t("datasources.tiles.kindMany", { count: kindCount })
+              }
+            />
           }
         />
-      </div>
-      {tiles.map((tile) => (
-        <button
-          key={tile.status}
-          type="button"
-          className="ds-tile ds-tile--button"
-          aria-pressed={status === tile.status}
-          onClick={() => onStatus(tile.status)}
-        >
-          <span className="ds-tile__label">
-            <span className="ds-status" data-status={tile.status}>
-              <span className="ds-status__dot" aria-hidden="true" />
-              <span>{t(`datasources.status.${tile.status}`)}</span>
-            </span>
-          </span>
-          <span className="ds-tile__value">{tested === 0 ? "–" : tile.count}</span>
-          <CutText className="ds-tile__note" text={tile.note} />
-        </button>
-      ))}
+        {tiles.map((tile) => (
+          <FigureTile
+            key={tile.status}
+            label={
+              <span className="ds-status" data-status={tile.status}>
+                <span className="ds-status__dot" aria-hidden="true" />
+                <span>{t(`datasources.status.${tile.status}`)}</span>
+              </span>
+            }
+            value={tested === 0 ? "–" : tile.count}
+            note={<CutText className="ds-tile__note" text={tile.note} />}
+            pressed={status === tile.status}
+            onPress={() => onStatus(tile.status)}
+          />
+        ))}
+      </FigureTiles>
     </section>
   );
 }

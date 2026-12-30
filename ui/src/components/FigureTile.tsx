@@ -11,6 +11,7 @@ export function FigureTiles({
   label,
   className,
   narrow = false,
+  pairs = false,
   children,
 }: {
   /** Names the row for screen readers where the heading above does not. */
@@ -18,10 +19,13 @@ export function FigureTiles({
   className?: string;
   /** Four tiles that stay in one row in a narrow column: a card's minimum, not a field's. */
   narrow?: boolean;
+  /** Four tiles, two by two until all four fit in a row: never three and a lonely fourth. */
+  pairs?: boolean;
   children: ReactNode;
 }) {
   const classes = ["figure-tiles"];
   if (narrow) classes.push("figure-tiles--narrow");
+  if (pairs) classes.push("figure-tiles--pairs");
   if (className !== undefined) classes.push(className);
   return (
     <ul className={classes.join(" ")} aria-label={label}>

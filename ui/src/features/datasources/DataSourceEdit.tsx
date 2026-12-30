@@ -557,7 +557,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
 function ManagedDefault({ orgId, source }: { orgId: string; source: Datasource }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const id = useId();
   const change = useMutation({
     mutationFn: (isDefault: boolean) => setDefaultDatasource(orgId, source.id, isDefault),
     onSuccess: (saved, isDefault) => {
@@ -572,16 +571,12 @@ function ManagedDefault({ orgId, source }: { orgId: string; source: Datasource }
     onError: (error) => showErrorToast(errorMessage(t, error)),
   });
   return (
-    <div className="field">
-      <Checkbox
-        id={id}
-        checked={source.isDefault === true}
-        disabled={change.isPending}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => change.mutate(event.currentTarget.checked)}
-        label={t("datasources.default.field")}
-      />
-      <FieldHint id={`${id}-hint`}>{t("datasources.default.managedHint")}</FieldHint>
-    </div>
+    <Checkbox
+      label={t("datasources.default.field")}
+      description={t("datasources.default.managedHint")}
+      checked={source.isDefault === true}
+      disabled={change.isPending}
+      onChange={(event) => change.mutate(event.currentTarget.checked)}
+    />
   );
 }

@@ -64,12 +64,6 @@
   "features/dashboards/TeamDialogs.tsx": {
     "input": 1
   },
-  "features/datasources/DataSourceForm.tsx": {
-    "button": 1
-  },
-  "features/datasources/DataSourcesPage.tsx": {
-    "button": 1
-  },
   "features/datasources/editors/GraphModes.tsx": {
     "button": 2
   },

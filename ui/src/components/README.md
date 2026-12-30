@@ -97,7 +97,7 @@ only, nothing that takes focus or a click of its own.
 | A message in the page                             | `Notice` (`info`, `success`, `warning`, `danger`)                                                               | a colored box                   |
 | An error that belongs to no field                 | `FormAlert`                                                                                                     | a red paragraph                 |
 | A quiet hint under a control                      | `Hint`                                                                                                          | muted text in a local class     |
-| A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter)                                                  | a local tile                    |
+| A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter; `pairs` for four)                                | a local tile                    |
 | Progress                                          | `Progress`                                                                                                      | a local bar                     |
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |

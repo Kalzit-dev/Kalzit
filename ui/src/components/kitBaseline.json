@@ -30,8 +30,6 @@
   "features/dashboards/SaveDialogs.tsx": 1,
   "features/dashboards/TeamDialogs.tsx": 3,
   "features/dashboards/VariableOptionsEditor.tsx": 1,
-  "features/datasources/DataSourceEdit.tsx": 1,
-  "features/datasources/DataSourceForm.tsx": 5,
   "features/datasources/editors/GsqlQueryEditor.tsx": 1,
   "features/datasources/editors/HttpJsonQueryEditor.tsx": 3,
   "features/datasources/editors/MongoQueryEditor.tsx": 4,
