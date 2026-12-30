@@ -339,10 +339,7 @@ export function MembersPage() {
         canWrite || canInvite ? (
           <>
             {canWrite ? (
-              <Button
-                variant={canInvite ? "secondary" : "primary"}
-                onClick={() => setAdding(true)}
-              >
+              <Button variant={canInvite ? "secondary" : "primary"} onClick={() => setAdding(true)}>
                 {t("admin.members.add")}
               </Button>
             ) : null}
