@@ -11,8 +11,8 @@ import { REPORTS_KEY, type ReportsStatus } from "./api";
 import { type DraftRecipient, initials, looksLikeEmail } from "./model";
 import "./reports.css";
 
-/** What ends an address besides Enter; a member's name may have one in it ("Hopper, Grace"). */
-const SEPARATORS = [",", ";"] as const;
+/** What ends an address besides Enter; the comma comes last, a name may have one ("Hopper, Grace"). */
+const SEPARATORS = [";", ","] as const;
 
 /** Tells the recipients of one report apart. */
 const keyOf = (recipient: DraftRecipient) => recipient.userId ?? recipient.key ?? recipient.email;
@@ -68,7 +68,10 @@ export function RecipientsField({
   const [text, setText] = useState<TagInputDraft>("");
   const [own, setOwn] = useState<string | undefined>(undefined);
   const chosen = new Set(recipients.map((recipient) => recipient.userId ?? recipient.email));
-  const open = (members.data ?? []).filter((member) => !chosen.has(member.userId));
+  const everyone = members.data ?? [];
+  const open = everyone.filter((member) => !chosen.has(member.userId));
+  // Until the members are here, a comma may stand in one of their names.
+  const namesKnown = !canList || !members.isPending;
 
   function memberFor(value: string) {
     const needle = value.trim().toLowerCase();
@@ -77,17 +80,35 @@ export function RecipientsField({
     );
   }
 
+  /** The people and addresses in a text: a member's name stays whole, also one with a comma. */
+  function valuesIn(given: string, separators: readonly string[] = SEPARATORS): string[] {
+    const entry = given.trim();
+    const needle = entry.toLowerCase();
+    const [separator, ...weaker] = separators;
+    if (entry === "") {
+      return [];
+    }
+    if (
+      separator === undefined ||
+      everyone.some((member) => member.name.toLowerCase() === needle)
+    ) {
+      return [entry];
+    }
+    const parts = entry.split(separator);
+    // Perhaps a name whose member is not here yet: it stays whole for the next try.
+    if (separator === "," && !namesKnown && !parts.every((part) => looksLikeEmail(part.trim()))) {
+      return [entry];
+    }
+    return parts.flatMap((part) => valuesIn(part, weaker));
+  }
+
   /** Adds what may be added in one change; the rest stays in the input with the first reason. */
   function add(texts: readonly string[]) {
     const added: DraftRecipient[] = [];
     const refused: string[] = [];
     let reason: string | undefined;
     const taken = new Set(chosen);
-    const values = texts
-      .flatMap((entry) => (memberFor(entry) === undefined ? entry.split(/[,;]/) : [entry]))
-      .map((entry) => entry.trim())
-      .filter((entry) => entry !== "");
-    for (const value of values) {
+    for (const value of texts.flatMap((entry) => valuesIn(entry))) {
       const member = memberFor(value);
       const address = value.toLowerCase();
       const problem =
@@ -145,7 +166,11 @@ export function RecipientsField({
               setOwn(undefined);
             }}
             // A name with a comma in it can only be typed where a comma does not end it.
-            separators={open.some(({ name }) => /[,;]/.test(name)) ? undefined : SEPARATORS}
+            separators={SEPARATORS.filter(
+              (separator) =>
+                (separator === ";" || namesKnown) &&
+                !everyone.some(({ name }) => name.includes(separator)),
+            )}
             suggestions={open
               .filter(({ email }) => email !== "")
               .map(({ email, name }) => ({ value: email, label: name }))}

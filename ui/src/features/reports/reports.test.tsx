@@ -4,6 +4,8 @@ import { translate } from "../../i18n/i18n";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
+import { MAX_PAGE_SIZE } from "../admin/api";
+import { fakeAdmin } from "../admin/test/fakeAdmin";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -639,6 +641,47 @@ describe("Reports pages", () => {
     expect(add.value).toBe("b@krause.test");
     await user.click(screen.getByRole("button", { name: t("reports.recipients.addButton") }));
     expect(screen.getByRole("button", { name: "Remove b@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("");
+  });
+
+  it("knows a member whose name has a comma in a pasted list", async () => {
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, allowExternalRecipients: true };
+      const grace = fakeAdmin(s).members.find((member) => member.userId === "u2");
+      if (grace !== undefined) grace.name = "Hopper, Grace";
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+    await user.click(add);
+    await user.paste("Hopper, Grace; a@krause.test");
+    expect(screen.getByRole("button", { name: "Remove Hopper, Grace" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove a@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("");
+    // Typed, a comma ends nothing here; Enter still splits a list of addresses.
+    await user.type(add, "b@krause.test, c@krause.test{Enter}");
+    expect(screen.getByRole("button", { name: "Remove b@krause.test" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove c@krause.test" })).toBeTruthy();
+  });
+
+  it("leaves a name with a comma whole until the members are loaded", async () => {
+    let release = () => {};
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, allowExternalRecipients: true };
+      const grace = fakeAdmin(s).members.find((member) => member.userId === "u2");
+      if (grace !== undefined) grace.name = "Hopper, Grace";
+      release = s.holdNext(`/api/orgs/o1/members?picker=true&limit=${MAX_PAGE_SIZE}`);
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await user.click(add);
+    await user.paste("Hopper, Grace; a@krause.test");
+    expect(screen.getByRole("button", { name: "Remove a@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("Hopper, Grace");
+    release();
+    await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+    await user.type(add, "{Enter}");
+    expect(screen.getByRole("button", { name: "Remove Hopper, Grace" })).toBeTruthy();
     expect(add.value).toBe("");
   });
 
