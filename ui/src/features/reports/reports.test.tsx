@@ -4,6 +4,8 @@ import { translate } from "../../i18n/i18n";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { pickOption } from "../../test/select";
+import { MAX_PAGE_SIZE } from "../admin/api";
+import { fakeAdmin } from "../admin/test/fakeAdmin";
 import { emptyModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -502,7 +504,7 @@ describe("Reports pages", () => {
     const field = screen.getByLabelText(t("reports.recipients.add"));
     expect(field.getAttribute("aria-describedby")).toBe(error.closest("p")?.id);
     const chip = screen.getByRole("button", { name: "Remove Alan Turing" }).closest("li");
-    expect(chip?.className).toContain("report-chip--refused");
+    expect(chip?.hasAttribute("data-refused")).toBe(true);
     expect(within(chip as HTMLElement).getByText("refused")).toBeTruthy();
 
     // Removing someone else moves nobody into the refused place: the mark and the error go,
@@ -511,8 +513,11 @@ describe("Reports pages", () => {
     expect(screen.queryByText("refused")).toBeNull();
     expect(screen.queryByText("Alan Turing cannot read the dashboard.")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Remove Alan Turing" }).closest("li")?.className,
-    ).not.toContain("report-chip--refused");
+      screen
+        .getByRole("button", { name: "Remove Alan Turing" })
+        .closest("li")
+        ?.hasAttribute("data-refused"),
+    ).toBe(false);
   });
 
   it("saves the other recipients when one with a shortened address is removed", async () => {
@@ -613,6 +618,71 @@ describe("Reports pages", () => {
     ).toBeTruthy();
     await user.type(add, "not an address{Enter}");
     expect(await screen.findByText(t("reports.reason.recipient_email_invalid"))).toBeTruthy();
+  });
+
+  it("adds a pasted list of people and addresses at once and keeps what is none", async () => {
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, allowExternalRecipients: true };
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await user.type(add, "Grace Hopper{Enter}");
+    expect(await screen.findByRole("button", { name: "Remove Grace Hopper" })).toBeTruthy();
+    await user.paste("einkauf@krause.test, nobody; lager@krause.test");
+    expect(screen.getByRole("button", { name: "Remove einkauf@krause.test" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove lager@krause.test" })).toBeTruthy();
+    expect(screen.getByText("3 of 20")).toBeTruthy();
+    expect(add.value).toBe("nobody");
+    expect(screen.getByText(t("reports.reason.recipient_email_invalid"))).toBeTruthy();
+    // A comma ends an address; the button adds what is typed as Enter does.
+    await user.clear(add);
+    await user.type(add, "a@krause.test,b@krause.test");
+    expect(screen.getByRole("button", { name: "Remove a@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("b@krause.test");
+    await user.click(screen.getByRole("button", { name: t("reports.recipients.addButton") }));
+    expect(screen.getByRole("button", { name: "Remove b@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("");
+  });
+
+  it("knows a member whose name has a comma in a pasted list", async () => {
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, allowExternalRecipients: true };
+      const grace = fakeAdmin(s).members.find((member) => member.userId === "u2");
+      if (grace !== undefined) grace.name = "Hopper, Grace";
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+    await user.click(add);
+    await user.paste("Hopper, Grace; a@krause.test");
+    expect(screen.getByRole("button", { name: "Remove Hopper, Grace" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove a@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("");
+    // Typed, a comma ends nothing here; Enter still splits a list of addresses.
+    await user.type(add, "b@krause.test, c@krause.test{Enter}");
+    expect(screen.getByRole("button", { name: "Remove b@krause.test" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove c@krause.test" })).toBeTruthy();
+  });
+
+  it("leaves a name with a comma whole until the members are loaded", async () => {
+    let release = () => {};
+    const { user } = open("/reports/new", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, allowExternalRecipients: true };
+      const grace = fakeAdmin(s).members.find((member) => member.userId === "u2");
+      if (grace !== undefined) grace.name = "Hopper, Grace";
+      release = s.holdNext(`/api/orgs/o1/members?picker=true&limit=${MAX_PAGE_SIZE}`);
+    });
+    const add = await screen.findByLabelText<HTMLInputElement>(t("reports.recipients.add"));
+    await user.click(add);
+    await user.paste("Hopper, Grace; a@krause.test");
+    expect(screen.getByRole("button", { name: "Remove a@krause.test" })).toBeTruthy();
+    expect(add.value).toBe("Hopper, Grace");
+    release();
+    await waitFor(() => expect(document.querySelectorAll("datalist option")).toHaveLength(3));
+    await user.type(add, "{Enter}");
+    expect(screen.getByRole("button", { name: "Remove Hopper, Grace" })).toBeTruthy();
+    expect(add.value).toBe("");
   });
 
   it("offers CSV only with the right to export data, and says why not", async () => {
@@ -835,8 +905,11 @@ describe("Reports pages", () => {
     expect(screen.queryByText("refused")).toBeNull();
     expect(screen.queryByText("Alan Turing cannot read the dashboard.")).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Remove Ada Lovelace" }).closest("li")?.className,
-    ).not.toContain("report-chip--refused");
+      screen
+        .getByRole("button", { name: "Remove Ada Lovelace" })
+        .closest("li")
+        ?.hasAttribute("data-refused"),
+    ).toBe(false);
     // The next save goes out without the refused person.
     await user.click(await barButton(t("common.saveBar.save")));
     await waitFor(() => expect(server.areas.reports.saved).toHaveLength(1));
