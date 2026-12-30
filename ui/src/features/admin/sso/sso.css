@@ -355,39 +355,6 @@
     font-size: var(--font-size-sm);
   }
 
-  .sso-advanced {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .sso-advanced__toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    gap: var(--space-1);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-  }
-
-  .sso-advanced__toggle:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .sso-advanced__body {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .sso-advanced__body[hidden] {
-    display: none;
-  }
-
   .sso-dialog__footer {
     display: flex;
     flex-wrap: wrap;

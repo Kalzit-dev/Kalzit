@@ -922,11 +922,11 @@ describe("help pages", () => {
     }
   });
 
-  it("imports a guide page once and tries again after a failed load", async () => {
+  it("fetches a guide page once and tries again after a failed load", async () => {
     const load = vi
-      .fn<() => Promise<{ default: string }>>()
-      .mockRejectedValueOnce(new Error("Failed to fetch dynamically imported module"))
-      .mockResolvedValue({ default: "# Guide" });
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("Failed to fetch"))
+      .mockResolvedValue("# Guide");
     const source = once(load);
     await expect(source()).rejects.toThrow("Failed to fetch");
     expect(await source()).toBe("# Guide");

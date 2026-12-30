@@ -75,6 +75,8 @@ export function SignInSection({ twoFactor }: { twoFactor?: ReactNode }) {
       to: "/admin/server/$section",
       params: { section: "signin" },
       hash: next === "providers" ? "" : next,
+      // Kept: the way back to the phone's list of sections (SettingsLayout.tsx).
+      state: true,
       replace: true,
     });
   }

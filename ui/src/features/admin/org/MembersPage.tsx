@@ -194,6 +194,8 @@ export function MembersPage() {
       // The organization's detail keeps its tab there.
       search: (previous) => previous,
       hash: next === "members" ? "" : next,
+      // Kept: the way back to the phone's list of sections (SettingsLayout.tsx).
+      state: true,
       replace: true,
       resetScroll: false,
     });

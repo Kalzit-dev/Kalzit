@@ -4,6 +4,7 @@ import { isApiError } from "../../../api/client";
 import { Button, LinkButton } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
 import {
   FieldError,
   FieldHint,
@@ -689,66 +690,59 @@ function SamlForm({
               </FieldError>
             )}
           </div>
-          <div className="sso-advanced">
-            <button
-              type="button"
-              className="sso-advanced__toggle"
-              aria-expanded={manual}
-              aria-controls={`${ids}-manual`}
-              onClick={() => setManual(!manual)}
+          <Disclosure
+            variant="line"
+            summary={t("sso.saml.manual")}
+            open={manual}
+            onToggle={setManual}
+          >
+            <Hint>{t("sso.saml.manualHint")}</Hint>
+            {textInput("idpEntityId", idpEntityId, setIdpEntityId, {
+              label: t("sso.saml.idpEntityId"),
+              mono: true,
+            })}
+            {textInput("ssoUrl", ssoUrl, setSsoUrl, {
+              label: t("sso.saml.ssoUrl"),
+              mono: true,
+              hint: t("sso.saml.ssoUrlHint"),
+            })}
+            <KitField
+              id={certId}
+              label={t("sso.saml.certificate")}
+              hint={t("sso.saml.certificateHint")}
+              error={certError}
             >
-              <Icon name={manual ? "chevronDown" : "chevron"} />
-              {t("sso.saml.manual")}
-            </button>
-            <div id={`${ids}-manual`} className="sso-advanced__body" hidden={!manual}>
-              <Hint>{t("sso.saml.manualHint")}</Hint>
-              {textInput("idpEntityId", idpEntityId, setIdpEntityId, {
-                label: t("sso.saml.idpEntityId"),
-                mono: true,
-              })}
-              {textInput("ssoUrl", ssoUrl, setSsoUrl, {
-                label: t("sso.saml.ssoUrl"),
-                mono: true,
-                hint: t("sso.saml.ssoUrlHint"),
-              })}
-              <KitField
-                id={certId}
-                label={t("sso.saml.certificate")}
-                hint={t("sso.saml.certificateHint")}
-                error={certError}
-              >
-                <Textarea
-                  ref={refs.certificates}
-                  mono
-                  className="admin-textarea"
-                  rows={4}
-                  spellCheck={false}
-                  value={certificate}
-                  onChange={(event) => {
-                    setCertificate(event.currentTarget.value);
-                    clearError("certificates");
-                  }}
-                />
-              </KitField>
-              <KitField
-                id={`${certId}-next`}
-                label={t("sso.saml.nextCertificate")}
-                hint={t("sso.saml.nextCertificateHint")}
-              >
-                <Textarea
-                  mono
-                  className="admin-textarea"
-                  rows={3}
-                  spellCheck={false}
-                  value={nextCertificate}
-                  onChange={(event) => {
-                    setNextCertificate(event.currentTarget.value);
-                    clearError("certificates");
-                  }}
-                />
-              </KitField>
-            </div>
-          </div>
+              <Textarea
+                ref={refs.certificates}
+                mono
+                className="admin-textarea"
+                rows={4}
+                spellCheck={false}
+                value={certificate}
+                onChange={(event) => {
+                  setCertificate(event.currentTarget.value);
+                  clearError("certificates");
+                }}
+              />
+            </KitField>
+            <KitField
+              id={`${certId}-next`}
+              label={t("sso.saml.nextCertificate")}
+              hint={t("sso.saml.nextCertificateHint")}
+            >
+              <Textarea
+                mono
+                className="admin-textarea"
+                rows={3}
+                spellCheck={false}
+                value={nextCertificate}
+                onChange={(event) => {
+                  setNextCertificate(event.currentTarget.value);
+                  clearError("certificates");
+                }}
+              />
+            </KitField>
+          </Disclosure>
           {certificateInfo.length === 0 ? null : (
             <ul className="sso-certs" aria-label={t("sso.saml.pinned")}>
               {certificateInfo.map((cert) => (
