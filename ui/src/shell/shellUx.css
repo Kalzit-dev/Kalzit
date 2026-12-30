@@ -215,29 +215,6 @@
     list-style: none;
   }
 
-  .pin-picker__item {
-    display: grid;
-    width: 100%;
-    gap: var(--space-half);
-    padding: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .pin-picker__item:hover {
-    background: var(--bg-hover);
-  }
-
-  .pin-picker__item:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-width));
-  }
-
   .pin-picker__path {
     color: var(--text-muted);
     font-size: var(--font-size-xs);

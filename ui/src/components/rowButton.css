@@ -31,6 +31,15 @@
     padding-block: var(--space-2);
   }
 
+  .row-button--entry {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    padding: var(--space-2);
+    font-size: var(--font-size-sm);
+  }
+
   .row-button:hover {
     background: var(--bg-hover);
   }

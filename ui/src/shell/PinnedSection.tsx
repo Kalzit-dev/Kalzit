@@ -9,6 +9,7 @@ import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusRetur
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
+import { RowButton } from "../components/RowButton";
 import { useEllipsisTitle } from "../components/useEllipsisTitle";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { useI18n } from "../i18n/i18n";
@@ -365,9 +366,8 @@ function PinPicker({
         <ul className="pin-picker" aria-label={t("shell.pins.results")}>
           {hits.map((hit) => (
             <li key={hit.id}>
-              <button
-                type="button"
-                className="pin-picker__item"
+              <RowButton
+                layout="stack"
                 disabled={pin.isPending}
                 onClick={() => pin.mutate(hit.id)}
               >
@@ -379,7 +379,7 @@ function PinPicker({
                     {hit.path.join(" / ")}
                   </span>
                 )}
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

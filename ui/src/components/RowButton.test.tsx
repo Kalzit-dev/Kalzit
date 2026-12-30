@@ -32,4 +32,14 @@ describe("RowButton", () => {
     rerender(<RowButton pressed>Load</RowButton>);
     expect(row.getAttribute("aria-pressed")).toBe("true");
   });
+
+  it("has a layout for lines, for several lines and for an entry with an icon", () => {
+    const classOf = () => screen.getByRole("button").className;
+    const { rerender } = render(<RowButton>Load</RowButton>);
+    expect(classOf()).toBe("row-button");
+    rerender(<RowButton layout="stack">Load</RowButton>);
+    expect(classOf()).toBe("row-button row-button--stack");
+    rerender(<RowButton layout="entry">Load</RowButton>);
+    expect(classOf()).toBe("row-button row-button--entry");
+  });
 });

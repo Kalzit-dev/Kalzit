@@ -21,9 +21,6 @@
   "auth/SetupCode.tsx": {
     "button": 1
   },
-  "auth/SetupDone.tsx": {
-    "button": 1
-  },
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
@@ -66,7 +63,6 @@
     "role=listbox": 1
   },
   "features/dashboards/AddPopover.tsx": {
-    "button": 1,
     "role=dialog": 1
   },
   "features/dashboards/AdhocFilters.tsx": {
@@ -218,7 +214,6 @@
   },
   "panels/graph/filters/FilterBar.tsx": {
     "button": 2,
-    "input": 2,
     "role=dialog": 1
   },
   "panels/graph/GraphToolbar.tsx": {
@@ -268,7 +263,7 @@
     "button": 1
   },
   "shell/PinnedSection.tsx": {
-    "button": 2
+    "button": 1
   },
   "shell/SetupChecklist.tsx": {
     "button": 1

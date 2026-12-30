@@ -3,6 +3,7 @@ import { AddPlace } from "../components/AddPlace";
 import { BadgeButton } from "../components/Badge";
 import { DisclosureButton } from "../components/Disclosure";
 import { Icon } from "../components/Icon";
+import { NextStepButton, NextStepContent, nextStepClass } from "../components/NextStep";
 import { RowButton } from "../components/RowButton";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
@@ -41,6 +42,37 @@ export function Rows() {
           <RowButton layout="stack" onClick={none}>
             <span>{g("kitGallery.production")}</span> <span>{g("kitGallery.typesHint")}</span>
           </RowButton>
+        </div>
+      </Case>
+      <Case name="RowButton: an entry with an icon">
+        <div className="kit-gallery__fill">
+          <RowButton layout="entry" onClick={none}>
+            <Icon name="rows" />
+            <span>{g("kitGallery.addAnother")}</span>
+          </RowButton>
+        </div>
+      </Case>
+      <Case name="NextStepButton: plain, loading; NextStepContent in a link">
+        <div className="kit-gallery__fill">
+          <NextStepButton
+            icon="explore"
+            title={g("kitGallery.production")}
+            text={g("kitGallery.typesHint")}
+            onClick={none}
+          />
+          <NextStepButton
+            icon="explore"
+            title={g("kitGallery.checkout")}
+            text={g("kitGallery.typesHint")}
+            loading
+          />
+          <a href="#kit-rows" className={nextStepClass}>
+            <NextStepContent
+              icon="members"
+              title={g("kitGallery.north")}
+              text={g("kitGallery.typesHint")}
+            />
+          </a>
         </div>
       </Case>
       <Case name="BadgeButton: neutral, danger, warning, quiet, with a rim">

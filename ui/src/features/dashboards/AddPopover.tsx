@@ -12,6 +12,7 @@ import { ActionTile } from "../../components/ActionTile";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { ListSearch } from "../../components/ListToolbar";
+import { RowButton } from "../../components/RowButton";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
 import { getPanel } from "../../panels/registry";
@@ -362,9 +363,8 @@ function AddPopover({
           <ul className="dash-add__list">
             {group.entries.map((entry) => (
               <li key={entry.key}>
-                <button
-                  type="button"
-                  className="dash-add__entry"
+                <RowButton
+                  layout="entry"
                   {...(entry.shortcut === undefined ? {} : shortcutProps(entry.shortcut))}
                   onClick={run(entry.onSelect)}
                 >
@@ -376,7 +376,7 @@ function AddPopover({
                   {entry.shortcut === undefined ? null : (
                     <Keys id={entry.shortcut} className="dash-add__entry-key" />
                   )}
-                </button>
+                </RowButton>
               </li>
             ))}
           </ul>

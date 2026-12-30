@@ -71,6 +71,8 @@ const KIT_SHEETS = [
   "components/actionTile.css",
   "components/rowButton.css",
   "components/addPlace.css",
+  "components/rangeSlider.css",
+  "components/nextStep.css",
 ];
 
 function classesOf(selector: string): string[] {

@@ -10,9 +10,10 @@ export interface RowButtonProps
   pressed?: boolean | undefined;
   /**
    * `line` (default): name and details on one line that wraps. `stack`: under each other, for an
-   * entry of two or three lines, each cut where it is too long.
+   * entry of two or three lines, each cut where it is too long. `entry`: an icon, a name with a
+   * line under it, and keys at the end, on one line that never wraps: what can be added.
    */
-  layout?: "line" | "stack";
+  layout?: "line" | "stack" | "entry";
   /**
    * Further classes for the place it sits in (layout only). A tree sets
    * `--row-button-indent` with them, how far the text of a deeper step stands in.
@@ -34,7 +35,7 @@ export function RowButton({
   children,
   ...rest
 }: RowButtonProps) {
-  const base = layout === "stack" ? "row-button row-button--stack" : "row-button";
+  const base = layout === "line" ? "row-button" : `row-button row-button--${layout}`;
   return (
     <button
       ref={ref}

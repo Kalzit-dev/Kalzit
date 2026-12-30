@@ -418,21 +418,6 @@
     list-style: none;
   }
 
-  .dash-add__entry {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: var(--control-height);
-    padding: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    text-align: start;
-  }
-
   .dash-add__entry-text {
     display: grid;
     min-width: 0;
@@ -455,14 +440,6 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
-  }
-
-  .dash-add__entry:hover {
-    background: var(--bg-hover);
-  }
-
-  .dash-add__entry:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .dash-add__empty {

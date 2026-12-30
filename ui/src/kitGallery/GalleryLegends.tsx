@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Field } from "../components/Field";
 import { LegendKey } from "../components/LegendKey";
 import { NumberInput, NumberStepper } from "../components/NumberStepper";
+import { RangeSlider } from "../components/RangeSlider";
 import { Slider } from "../components/Slider";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
@@ -18,6 +19,8 @@ export function Legends() {
   const g = useGalleryText();
   const [shown, setShown] = useState(true);
   const [width, setWidth] = useState(3);
+  const [low, setLow] = useState(20);
+  const [high, setHigh] = useState(70);
   const [height, setHeight] = useState(8);
   return (
     <Group id="kit-legends" title={g("kitGallery.legendsAndSliders")}>
@@ -90,6 +93,27 @@ export function Legends() {
           moreLabel={g("kitGallery.oneMore")}
           onChange={none}
         />
+      </Case>
+      <Case name="RangeSlider: two handles, off">
+        <div className="kit-gallery__fill">
+          <RangeSlider
+            min={0}
+            max={100}
+            low={{ value: low, label: g("kitGallery.north") }}
+            high={{ value: high, label: g("kitGallery.checkout") }}
+            onLow={setLow}
+            onHigh={setHigh}
+          />
+          <RangeSlider
+            min={0}
+            max={100}
+            low={{ value: 30, label: g("kitGallery.alpha") }}
+            high={{ value: 60, label: g("kitGallery.beta") }}
+            onLow={none}
+            onHigh={none}
+            disabled
+          />
+        </div>
       </Case>
       <Case name="NumberInput: the field alone">
         <Field label={g("kitGallery.amount")}>
