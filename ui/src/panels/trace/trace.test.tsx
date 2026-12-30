@@ -344,14 +344,14 @@ describe("trace panel: waterfall", () => {
   it("filters to the failed spans and to a text, keeping their ancestors", async () => {
     const user = userEvent.setup();
     await renderTrace({ trace: checkoutTrace() });
-    await user.click(screen.getByRole("button", { name: "Errors only" }));
+    await user.click(screen.getByRole("radio", { name: "Errors only" }));
     expect(rowNames()).toEqual([
       "b7ad6b7169203331",
       "5f2a90c1d4e8b001",
       "a1pay00000000001",
       "00f067aa0ba902b7",
     ]);
-    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("radio", { name: "All" }));
     await user.type(screen.getByRole("searchbox", { name: "Find in spans" }), "redis");
     expect(rowNames()).toEqual([
       "b7ad6b7169203331",

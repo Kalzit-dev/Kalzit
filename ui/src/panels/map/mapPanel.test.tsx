@@ -216,7 +216,7 @@ describe("map panel", () => {
   it("offers the same places as a table, with the reasons", async () => {
     const user = userEvent.setup();
     await renderMap({ frames: [CITIES] });
-    await user.click(screen.getByRole("button", { name: "Table" }));
+    await user.click(screen.getByRole("radio", { name: "Table" }));
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(5);
     expect(within(table).getByText("no coordinates")).toBeTruthy();

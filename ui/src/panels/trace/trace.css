@@ -46,6 +46,17 @@
     white-space: nowrap;
   }
 
+  /* The search beside the views: its own width, narrower where the panel has no room. */
+  .trace__find {
+    display: flex;
+    flex: 0 1 14rem;
+    min-width: 0;
+  }
+
+  .trace__show {
+    min-width: 0;
+  }
+
   .trace__spacer {
     flex: 1 1 0;
   }
@@ -69,40 +80,6 @@
   .trace-error {
     color: var(--danger-text);
     font-weight: var(--font-weight-medium);
-  }
-
-  /* A choice of a few views: the pressed one has the neutral tint. */
-  .trace-seg {
-    display: inline-flex;
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-
-  .trace-seg__option {
-    padding: var(--space-half) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .trace-seg__option:hover {
-    color: var(--text);
-  }
-
-  .trace-seg__option[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .trace-seg__option:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* ---- facts under a title ---- */
@@ -558,42 +535,6 @@
     gap: var(--space-2);
     min-width: 0;
     min-height: 0;
-  }
-
-  .trace-search {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    padding: 0 var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    overflow: hidden;
-  }
-
-  .trace-search:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .trace-search__input {
-    width: 11rem;
-    min-width: 0;
-    height: calc(var(--control-height) - 2 * var(--border-width));
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-  }
-
-  /* The field around it shows the focus, icon and count included; the input draws no ring. */
-  .trace-search__input:focus-visible {
-    --focus-outline: none;
-
-    outline: var(--focus-outline);
   }
 
   /* The whole trace in a few pixels; the tinted part is what the waterfall shows. */

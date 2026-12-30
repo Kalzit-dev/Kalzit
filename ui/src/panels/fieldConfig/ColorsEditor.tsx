@@ -20,7 +20,7 @@ import { Swatch } from "./Legend";
 import { RAMP_CLASSES, RAMPS } from "./seriesColor";
 import { toneLabel } from "./toneLabel";
 import "../viz.css";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldHint, FieldLabel, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 
@@ -151,8 +151,8 @@ export function ColorsEditor({
       ) : (
         <div className="colors-editor__series">
           <p className="colors-editor__head">
-            <span className="field__label">{t("panels.colors.series")}</span>
-            <span className="field__hint">{t("panels.colors.seriesColumns")}</span>
+            <FieldLabel as="span">{t("panels.colors.series")}</FieldLabel>
+            <FieldHint as="span">{t("panels.colors.seriesColumns")}</FieldHint>
           </p>
           <ul className="colors-editor__list">
             {rows.map((name) => (

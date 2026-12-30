@@ -174,7 +174,6 @@
     "button": 1
   },
   "panels/fieldConfig/LegendValuesField.tsx": {
-    "button": 2,
     "role=listbox": 1
   },
   "panels/graph/canvas/QuickActions.tsx": {
@@ -213,18 +212,11 @@
   "panels/graph/timebar/TimeBar.tsx": {
     "button": 3
   },
-  "panels/interplay/InterplayChip.tsx": {
-    "button": 1
-  },
-  "panels/map/MapPanel.tsx": {
-    "button": 2
-  },
   "panels/picker/PanelPicker.tsx": {
     "input": 1
   },
   "panels/trace/Waterfall.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 1
   },
   "shell/AppShell.tsx": {
     "button": 1

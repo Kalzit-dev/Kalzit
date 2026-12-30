@@ -3,6 +3,8 @@ import { Button } from "../../components/Button";
 import { Field, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
+import { Tag } from "../../components/Tag";
+import { ValueButton } from "../../components/ValueButton";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import {
@@ -141,29 +143,24 @@ export function LegendValuesField({
                 dragged.current = null;
               }}
             >
-              <button
-                type="button"
-                className="legend-values__name"
-                title={explain(percentileOf(calc) === null ? calc : "percentile")}
-                aria-describedby={`${id}-move`}
-                onKeyDown={(event) => {
-                  if (!event.altKey) return;
-                  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                    event.preventDefault();
-                    move(index, index + (event.key === "ArrowLeft" ? -1 : 1));
-                  }
-                }}
+              <Tag
+                removeLabel={t("panels.legend.removeValue", { value: name(calc) })}
+                onRemove={() => onChange(values.filter((v) => v !== calc))}
               >
-                {name(calc)}
-              </button>
-              <button
-                type="button"
-                className="legend-values__remove"
-                aria-label={t("panels.legend.removeValue", { value: name(calc) })}
-                onClick={() => onChange(values.filter((v) => v !== calc))}
-              >
-                <Icon name="close" />
-              </button>
+                <ValueButton
+                  title={explain(percentileOf(calc) === null ? calc : "percentile")}
+                  aria-describedby={`${id}-move`}
+                  onKeyDown={(event) => {
+                    if (!event.altKey) return;
+                    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                      event.preventDefault();
+                      move(index, index + (event.key === "ArrowLeft" ? -1 : 1));
+                    }
+                  }}
+                >
+                  {name(calc)}
+                </ValueButton>
+              </Tag>
             </li>
           ))}
           <li>
@@ -253,27 +250,25 @@ export function LegendValuesField({
             )}
             {askPercentile ? (
               <div className="legend-values__percentile">
-                <label className="field__label" htmlFor={`${id}-p`}>
-                  {t("panels.legend.percentileNumber")}
-                </label>
-                <Input
-                  id={`${id}-p`}
-                  type="number"
-                  inputMode="numeric"
-                  min={PERCENTILE.min}
-                  max={PERCENTILE.max}
-                  step={1}
-                  value={percent}
-                  aria-invalid={percentInvalid}
-                  onChange={(event) => setPercent(event.currentTarget.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !isComposingKey(event)) {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      addPercentile();
-                    }
-                  }}
-                />
+                <Field label={t("panels.legend.percentileNumber")} id={`${id}-p`}>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={PERCENTILE.min}
+                    max={PERCENTILE.max}
+                    step={1}
+                    value={percent}
+                    aria-invalid={percentInvalid}
+                    onChange={(event) => setPercent(event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !isComposingKey(event)) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        addPercentile();
+                      }
+                    }}
+                  />
+                </Field>
                 <Button size="small" disabled={percentInvalid || full} onClick={addPercentile}>
                   {t("panels.legend.addPercentile")}
                 </Button>
