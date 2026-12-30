@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
@@ -209,6 +210,44 @@ describe("the tools fold", () => {
     );
     return more;
   }
+  /** The tools with a refresh that can be switched, also from More while it is folded there. */
+  function Switched({ start, busy = false }: { start: number; busy?: boolean }) {
+    const [seconds, setSeconds] = useState(start);
+    return (
+      <EditTools
+        time={(short) => <button type="button">{short ? "6 hours" : "Last 6 hours"}</button>}
+        refresh={(short) => (
+          <RefreshControl
+            onRefresh={nothing}
+            seconds={seconds}
+            onSeconds={setSeconds}
+            busy={busy}
+            compact
+            joined={short}
+          />
+        )}
+        refreshRuns={seconds > 0}
+        onSettings={nothing}
+        onLeave={nothing}
+        onSave={nothing}
+        savable
+        more={(folded) =>
+          folded.refresh ? [{ key: "auto", label: "Start", onSelect: () => setSeconds(30) }] : []
+        }
+      />
+    );
+  }
+  /** Opens the menu of the focused button and chooses an entry, all with the keyboard. */
+  async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
+    await user.keyboard("{Enter}");
+    const items = screen.getByRole("menu").querySelectorAll<HTMLElement>('[role^="menuitem"]');
+    const item = [...items].find((one) => one.textContent === name);
+    act(() => item?.focus());
+    expect(document.activeElement?.textContent).toBe(name);
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("menu")).toBeNull();
+  }
+  const focused = () => document.activeElement?.getAttribute("aria-label");
   const narrow = (width: number) =>
     act(() => {
       room = width;
@@ -248,5 +287,41 @@ describe("the tools fold", () => {
     const menu = screen.getByRole("menu");
     expect(within(menu).getAllByRole("menuitem")[0]?.textContent).toBe("Refresh");
     expect(within(menu).getAllByRole("menuitemradio").length).toBeGreaterThan(1);
+  });
+
+  it("and turn the icon of that one button while the queries run", () => {
+    render(<Switched start={30} busy />);
+    narrow(450);
+    const one = screen.getByRole("button", { name: /^Refresh automatically: / });
+    expect(one.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("keep the focus on refresh when it is switched on and off at the first step", async () => {
+    const user = userEvent.setup();
+    render(<Switched start={0} />);
+    narrow(660);
+    expect(shown()).toContain("6 hours");
+    const menu = screen.getByRole("button", { name: "Refresh automatically" });
+    act(() => menu.focus());
+    await choose(user, "Every 30 seconds");
+    expect(focused()).toMatch(/^Refresh automatically: /);
+    expect(document.activeElement).toBe(menu);
+    await choose(user, "Auto refresh off");
+    expect(focused()).toBe("Refresh automatically");
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it("take the focus to More when refresh folds away, and leave it there after", async () => {
+    const user = userEvent.setup();
+    render(<Switched start={30} />);
+    narrow(410);
+    expect(shown()).toContain("Finish");
+    act(() => screen.getByRole("button", { name: /^Refresh automatically: / }).focus());
+    await choose(user, "Auto refresh off");
+    expect(screen.queryByRole("button", { name: /^Refresh/ })).toBeNull();
+    expect(focused()).toBe("More");
+    await choose(user, "Start");
+    expect(screen.getByRole("button", { name: /^Refresh automatically: / })).toBeTruthy();
+    expect(focused()).toBe("More");
   });
 });

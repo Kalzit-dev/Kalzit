@@ -108,22 +108,8 @@ export function RefreshControl({
       );
     }
   }
-  if (joined && running !== null) {
-    return (
-      <ToolbarMenu
-        framed
-        icon="refresh"
-        label={running.label}
-        text={running.text}
-        entries={[
-          { key: "now", label: t("dashboards.refresh"), icon: "refresh", onSelect: onRefresh },
-          { kind: "separator", key: "now-sep" },
-          ...entries,
-        ]}
-      />
-    );
-  }
   const alone = entries.length === 0;
+  const one = joined && running !== null;
   const word = compact ? undefined : (
     <span className="dash-toolbar__text">{t("dashboards.refresh")}</span>
   );
@@ -148,18 +134,38 @@ export function RefreshControl({
     />
   );
   // One button is no split control: it has its own frame and corners.
-  return alone ? (
-    button
-  ) : (
-    // biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields
-    <div className="split-control" role="group" aria-label={t("dashboards.refresh")}>
-      {button}
+  if (alone) {
+    return button;
+  }
+  return (
+    // One menu in both forms: its button stays the same element, so the focus that comes back to
+    // it stays there when a choice in the menu starts or stops something.
+    <div
+      className={one ? "dash-toolbar__part" : "split-control"}
+      {...(one ? {} : { role: "group", "aria-label": t("dashboards.refresh") })}
+    >
+      {one ? null : button}
       <ToolbarMenu
-        icon="chevronDown"
+        icon={one ? "refresh" : "chevronDown"}
+        framed={one}
+        busy={one && busy}
         label={running?.label ?? t("dashboards.refresh.auto")}
         text={running?.text}
-        className="split-control__menu"
-        entries={entries}
+        className={one ? undefined : "split-control__menu"}
+        entries={
+          one
+            ? [
+                {
+                  key: "now",
+                  label: t("dashboards.refresh"),
+                  icon: "refresh",
+                  onSelect: onRefresh,
+                },
+                { kind: "separator", key: "now-sep" },
+                ...entries,
+              ]
+            : entries
+        }
       />
     </div>
   );

@@ -13,6 +13,29 @@ const SHORT = 1;
 const SHORTEST = 2;
 
 /**
+ * On the refresh: switched off in its own menu it folds into "More" where the row is narrow, and
+ * the focus goes there with it.
+ */
+function followIntoMore(part: HTMLElement | null): (() => void) | undefined {
+  if (part === null) {
+    return undefined;
+  }
+  // Runs before the browser takes the part out.
+  return () => {
+    const tools = part.closest(".dash-toolbar__tools");
+    if (tools === null || !part.contains(document.activeElement)) {
+      return;
+    }
+    // Once the row stands as it stays: it may fold a step further in the same moment.
+    queueMicrotask(() => {
+      if (!part.isConnected) {
+        tools.querySelector<HTMLElement>("[data-more] button")?.focus();
+      }
+    });
+  };
+}
+
+/**
  * The tools of the dashboard's toolbar while editing, from tablet width up (board
  * DashboardTopbar, frame 5): one row at the right that folds in two steps and never wraps. Save is
  * always there and blocked until something changed, so nothing moves with the first change.
@@ -61,7 +84,11 @@ export function EditTools({
             fold={refreshRuns ? undefined : SHORTEST}
             shortFrom={refreshRuns ? SHORT : undefined}
           >
-            {refresh}
+            {(short) => (
+              <span ref={followIntoMore} className="dash-toolbar__part">
+                {refresh(short)}
+              </span>
+            )}
           </ToolbarItem>
           {add === undefined ? null : (
             <ToolbarItem key="add" shortFrom={SHORTEST}>
@@ -107,11 +134,13 @@ export function EditTools({
             )}
           </ToolbarItem>
           <ToolbarItem key="more">
-            <ToolbarMenu
-              label={t("toolbar.more")}
-              icon="more"
-              entries={more({ refresh: shortest && !refreshRuns, settings: shortest })}
-            />
+            <span className="dash-toolbar__part" data-more="">
+              <ToolbarMenu
+                label={t("toolbar.more")}
+                icon="more"
+                entries={more({ refresh: shortest && !refreshRuns, settings: shortest })}
+              />
+            </span>
           </ToolbarItem>
         </ToolbarGroup>
       </Toolbar>

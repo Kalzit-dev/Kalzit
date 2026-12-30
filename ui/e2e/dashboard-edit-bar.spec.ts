@@ -1,3 +1,4 @@
+import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
 import { expect, signInOwner, test } from "./support/test";
@@ -71,3 +72,64 @@ for (const variant of [
     }
   });
 }
+
+test("a half-typed filter stays as it is when the sidebar moves it below the tools", async ({
+  page,
+}) => {
+  const owner = await Api.owner();
+  let dashboardId = "";
+  try {
+    dashboardId = await owner.createDashboard({
+      schemaVersion: 2,
+      title: unique("Typed filters"),
+      timeRange: { from: "now-6h", to: "now" },
+      variables: ["Customer", "Region", "Product"].map((label) => ({
+        name: label.toLowerCase(),
+        label,
+        type: "textbox",
+        current: { value: "" },
+      })),
+      panels: [],
+    });
+  } finally {
+    await owner.dispose();
+  }
+  await signInOwner(page);
+  await page.goto(`/dashboards/${dashboardId}`);
+  const field = page.getByRole("textbox", { name: "Region" });
+  const bar = page.locator(".dash-toolbar");
+  /** Whether the filters stand below the tools, in the document and on the screen. */
+  const below = () =>
+    bar.evaluate((row) => {
+      const start = row.querySelector(".dash-toolbar__start") as HTMLElement;
+      const tools = row.querySelector(".dash-toolbar__tools") as HTMLElement;
+      const after = (tools.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      const under = start.getBoundingClientRect().top >= tools.getBoundingClientRect().bottom - 1;
+      return after === under ? (after ? "below" : "beside") : "moving";
+    });
+  // The widest window at which the open sidebar leaves the filters no room beside the tools.
+  await page.setViewportSize({ width: 2000, height: 900 });
+  await expect(field).toBeVisible();
+  let width = 2000;
+  while (width > 800) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(below).not.toBe("moving");
+    if ((await below()) === "below") break;
+    width -= 40;
+  }
+  expect(await below()).toBe("below");
+
+  await field.click();
+  await page.keyboard.type("No");
+  const address = page.url();
+  for (const place of ["beside", "below"]) {
+    await page.keyboard.press("Control+b");
+    await expect.poll(below).toBe(place);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("No");
+    // Not taken over yet: leaving the field would do that, and put it into the address.
+    expect(page.url()).toBe(address);
+  }
+  await page.keyboard.type("rd");
+  await expect(field).toHaveValue("Nord");
+});
