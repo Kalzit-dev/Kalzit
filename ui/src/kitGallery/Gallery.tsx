@@ -62,6 +62,7 @@ import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { Popovers } from "./GalleryPopovers";
 import { Rows } from "./GalleryRows";
 import { TagInputs } from "./GalleryTagInputs";
 import { TextInputs } from "./GalleryTextInputs";
@@ -951,6 +952,7 @@ export function Gallery() {
       <ChoiceCards />
       <Rows />
       <Calendars />
+      <Popovers />
     </main>
   );
 }

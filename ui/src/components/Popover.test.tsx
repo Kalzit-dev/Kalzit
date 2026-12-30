@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { openLayerCount } from "../lib/layers";
 import { MultiSelect } from "./MultiSelect";
 import { Popover } from "./Popover";
 import { Select } from "./Select";
@@ -94,6 +95,68 @@ function Placed({ align }: { align: "start" | "end" }) {
       >
         <p>Text</p>
       </Popover>
+    </>
+  );
+}
+
+/** Drawn at the end of the page, with a control that takes the focus. */
+function Detached({ onClose }: { onClose?: (returnFocus: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  return (
+    <div data-testid="place">
+      <button ref={buttonRef} type="button" onClick={() => setOpen(true)}>
+        Zeitraum
+      </button>
+      <Popover
+        open={open}
+        onClose={(returnFocus) => {
+          onClose?.(returnFocus);
+          setOpen(false);
+        }}
+        anchorRef={buttonRef}
+        title="Zeitraum"
+        size="large"
+        detached
+        initialFocus={searchRef}
+      >
+        <input ref={searchRef} aria-label="Suche" />
+        <button type="button">Anwenden</button>
+      </Popover>
+      <button type="button">Danach</button>
+    </div>
+  );
+}
+
+/** Opened by the pointer until its button is pressed, which moves the focus in. */
+function ByHover({ onClose }: { onClose?: (returnFocus: boolean) => void }) {
+  const [open, setOpen] = useState(true);
+  const [pinned, setPinned] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <input aria-label="Woanders" />
+      <button ref={buttonRef} type="button" onClick={() => setPinned(true)}>
+        Problem
+      </button>
+      <Popover
+        open={open}
+        onClose={(returnFocus) => {
+          onClose?.(returnFocus);
+          setOpen(false);
+        }}
+        anchorRef={buttonRef}
+        title="Was nicht ging"
+        detached
+        closesOnMove
+        takesFocus={pinned}
+      >
+        <button type="button">Kopieren</button>
+      </Popover>
+      <button type="button" onClick={() => setOpen(false)}>
+        Zu
+      </button>
     </>
   );
 }
@@ -232,5 +295,101 @@ describe("Popover", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Hosts: h1" })).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Region" }).textContent).toContain("r2");
+  });
+});
+
+describe("Popover, detached", () => {
+  it("stands at the end of the page, with the focus on the control it is given", async () => {
+    const user = userEvent.setup();
+    render(<Detached />);
+    await user.click(screen.getByRole("button", { name: "Zeitraum" }));
+    const popover = screen.getByRole("dialog", { name: "Zeitraum" });
+    expect(popover.className).toBe("popover popover--large popover--detached");
+    expect(screen.getByTestId("place").contains(popover)).toBe(false);
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Suche" }));
+  });
+
+  it("closes on Tab past either end and goes back to its button", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Detached onClose={onClose} />);
+    const button = screen.getByRole("button", { name: "Zeitraum" });
+    await user.click(button);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Anwenden" }));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.tab();
+    expect(onClose).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button);
+    await user.click(button);
+    await user.tab({ shift: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("stays open when only the window's height changes, and closes when its width does", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Detached onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Zeitraum" }));
+    fireEvent(window, new Event("resize"));
+    fireEvent.scroll(document);
+    expect(onClose).not.toHaveBeenCalled();
+    const width = vi.spyOn(window, "innerWidth", "get").mockReturnValue(window.innerWidth + 100);
+    fireEvent(window, new Event("resize"));
+    expect(onClose).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    width.mockRestore();
+  });
+});
+
+describe("Popover, opened by hover", () => {
+  it("leaves the focus where it is, also when it moves on elsewhere and when it closes", async () => {
+    const user = userEvent.setup();
+    render(<ByHover />);
+    expect(document.activeElement).toBe(document.body);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Woanders" }));
+    expect(screen.getByRole("dialog", { name: "Was nicht ging" })).toBeTruthy();
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.click(screen.getByRole("button", { name: "Zu" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("closes with Escape without taking the focus, and holds no shortcut back", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<ByHover onClose={onClose} />);
+    const elsewhere = screen.getByRole("textbox", { name: "Woanders" });
+    elsewhere.focus();
+    expect(openLayerCount()).toBe(0);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenLastCalledWith(false);
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it("takes the focus once its button is pressed, and gives it back with Escape", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<ByHover onClose={onClose} />);
+    const button = screen.getByRole("button", { name: "Problem" });
+    await user.click(button);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Was nicht ging" }));
+    expect(openLayerCount()).toBe(1);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenLastCalledWith(true);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("closes when the page scrolls, not when its own content does", () => {
+    const onClose = vi.fn();
+    render(<ByHover onClose={onClose} />);
+    fireEvent.scroll(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.scroll(document);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

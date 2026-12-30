@@ -312,5 +312,11 @@
   "kitGallery.recommended": "empfohlen",
   "kitGallery.rowsAsButtons": "Zeilen und Marken als Schaltflächen",
   "kitGallery.firing": "Feuert",
-  "kitGallery.calendar": "Kalender"
+  "kitGallery.calendar": "Kalender",
+  "kitGallery.popovers": "Popovers am Ende der Seite",
+  "kitGallery.openLargePopover": "Großes Popover öffnen",
+  "kitGallery.largePopover": "Großes Popover",
+  "kitGallery.restHere": "Zeiger hier ruhen lassen",
+  "kitGallery.openedByHover": "Vom Zeiger geöffnet",
+  "kitGallery.theFocusStays": "Der Fokus bleibt, wo er ist, bis du die Schaltfläche drückst."
 }

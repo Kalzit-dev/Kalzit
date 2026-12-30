@@ -47,6 +47,7 @@ export const GROUPS = [
   "choice-cards",
   "rows",
   "calendar",
+  "popovers",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -375,6 +376,28 @@ export const STEPS: readonly Step[] = [
       await toTop(page, "tag-inputs");
       await inGroup(page, "tag-inputs").getByRole("button", { name: "eu", exact: true }).click();
       await page.getByRole("dialog", { name: "Change the filter" }).waitFor();
+    },
+  },
+  {
+    group: "popovers",
+    name: "large open",
+    run: async (page) => {
+      await toTop(page, "popovers");
+      await inGroup(page, "popovers")
+        .getByRole("button", { name: "Open the large popover" })
+        .click();
+      await page.getByRole("dialog", { name: "Large popover" }).waitFor();
+    },
+  },
+  {
+    group: "popovers",
+    name: "opened by hover",
+    run: async (page) => {
+      await toTop(page, "popovers");
+      await inGroup(page, "popovers")
+        .getByRole("button", { name: "Rest the pointer here" })
+        .hover();
+      await page.getByRole("dialog", { name: "Opened by the pointer" }).waitFor();
     },
   },
 ];

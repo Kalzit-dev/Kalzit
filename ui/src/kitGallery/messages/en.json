@@ -312,5 +312,11 @@
   "kitGallery.recommended": "recommended",
   "kitGallery.rowsAsButtons": "Rows and badges as buttons",
   "kitGallery.firing": "Firing",
-  "kitGallery.calendar": "Calendar"
+  "kitGallery.calendar": "Calendar",
+  "kitGallery.popovers": "Popovers at the end of the page",
+  "kitGallery.openLargePopover": "Open the large popover",
+  "kitGallery.largePopover": "Large popover",
+  "kitGallery.restHere": "Rest the pointer here",
+  "kitGallery.openedByHover": "Opened by the pointer",
+  "kitGallery.theFocusStays": "The focus stays where it is until you press the button."
 }

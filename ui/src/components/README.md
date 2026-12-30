@@ -133,16 +133,17 @@ only, nothing that takes focus or a click of its own.
 
 ### Layers
 
-| Need                                                  | Use                                                                                         | Not                                          |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                         | a `Dialog` with its own buttons              |
-| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
-| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
-| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
-| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it)  | a local popup                                |
-| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
-| A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
-| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                               | a banner of its own                          |
+| Need                                                  | Use                                                                                                                             | Not                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                                                             | a `Dialog` with its own buttons              |
+| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`)                                     | a `Dialog` with a hand-built form and footer |
+| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                                                         | `role="dialog"` on a `div`                   |
+| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                                                         | a fixed panel of its own                     |
+| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it; `detached` where the place clips it) | a local popup                                |
+| Facts that open while the pointer rests on a button   | `Popover` with `takesFocus={false}` until the button is pressed, `detached`, `closesOnMove`                                     | a box that takes the focus away on hover     |
+| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                                                       | `title` alone                                |
+| A text of a few lines about something (a description) | `Toggletip`                                                                                                                     | an own `role="tooltip"`                      |
+| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                                                                   | a banner of its own                          |
 
 `FloatingTooltip` is the placement engine for tooltips and chart readouts; screens do not use it
 directly except for chart overlays (the time series tooltip).
@@ -155,7 +156,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
 - **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to
-  the button, a click outside or Tab out closes it.
+  the button, a click outside or Tab out closes it. `detached`: Tab past either end closes it and
+  goes back to the button. `takesFocus={false}`: the focus stays, and Escape closes it all the same.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over

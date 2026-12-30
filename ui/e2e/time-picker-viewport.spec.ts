@@ -106,7 +106,7 @@ function measure(page: Page) {
     await new Promise<void>((done) =>
       requestAnimationFrame(() => requestAnimationFrame(() => done())),
     );
-    const rect = document.querySelector(".time-picker")?.getBoundingClientRect();
+    const rect = document.querySelector(".popover:has(.time-picker)")?.getBoundingClientRect();
     const anchor = document.querySelector(".time-picker__button")?.getBoundingClientRect();
     return {
       top: rect?.top ?? Number.NaN,

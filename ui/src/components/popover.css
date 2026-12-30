@@ -25,6 +25,24 @@
     width: min(var(--size-popover-wide), calc(100vw - var(--space-4)));
   }
 
+  /* Two columns; the width is the window's without the scroll bar. */
+  .popover--large {
+    width: min(var(--size-popover-large), 100% - 2 * var(--space-4));
+    padding: var(--space-3);
+    /* What gets the focus is scrolled clear of a row of actions held at the lower edge. */
+    scroll-padding-block-end: calc(var(--control-height) + 2 * var(--space-2));
+  }
+
+  /*
+   * Placed by popoverPlacement.ts through these: under its button or above it, as high as the
+   * room there, with a --space-4 gutter to the window's edges.
+   */
+  .popover--detached {
+    inset: var(--popover-top, 0) auto var(--popover-bottom, auto) var(--popover-left, 0);
+    max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
+    overscroll-behavior: contain;
+  }
+
   .popover__title {
     font-size: var(--font-size-md);
   }
