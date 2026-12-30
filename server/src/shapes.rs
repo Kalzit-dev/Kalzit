@@ -51,15 +51,33 @@ impl QueryResult {
         }
     }
 
+    /// Whether it was cut at the response size limit (`frame.size_limit`, `documents.size_limit`,
+    /// `graph.size_limit`, `trace.size_limit`), which depends on what else its request held.
+    pub fn cut_at_size_limit(&self) -> bool {
+        let (truncated, notices) = match self {
+            QueryResult::Frame { frame } => (None, frame.meta.as_ref().map_or(&[][..], |m| &m.notices[..])),
+            QueryResult::Documents { documents } => (documents.truncated.as_ref(), &documents.notices[..]),
+            QueryResult::Graph { graph } => (graph.truncated.as_ref(), graph.notices.as_deref().unwrap_or_default()),
+            QueryResult::Trace { trace } => (trace.truncated.as_ref(), &trace.notices[..]),
+        };
+        let reason = truncated.and_then(|t| t.reason.as_deref());
+        reason.into_iter().chain(notices.iter().map(|n| n.code.as_str())).any(|code| code.ends_with(".size_limit"))
+    }
+
     /// Removes what shows how a result was made rather than what it is, for people without an
     /// account (`sharing`): the executed statement, a document set's paging cursor and the
-    /// notices, whose texts may come from the source. Truncation flags stay.
+    /// notices, whose texts may come from the source. Truncation flags stay, and of a frame's
+    /// notices those of `VALUE_NOTICES`, by their code alone.
     pub fn strip_for_sharing(&mut self) {
         match self {
             QueryResult::Frame { frame } => {
                 if let Some(meta) = &mut frame.meta {
                     meta.executed_query = None;
-                    meta.notices.clear();
+                    meta.notices.retain(|n| VALUE_NOTICES.contains(&n.code.as_str()));
+                    for notice in &mut meta.notices {
+                        notice.params = None;
+                        notice.text.clear();
+                    }
                 }
             }
             QueryResult::Documents { documents } => {
@@ -75,6 +93,12 @@ impl QueryResult {
         }
     }
 }
+
+/// Notices that the values of a frame are not the source's raw, exact ones. Whoever reads the
+/// panel must know, so the UI says them on it and public pages keep them; their texts name no
+/// source.
+pub const VALUE_NOTICES: &[&str] =
+    &["values.hourly_avg", "values.hourly_min", "values.hourly_max", "values.approximate"];
 
 /// Columnar table: every field holds one value per row.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -1468,11 +1492,103 @@ pub fn typed(kind: &str, value: impl Into<String>) -> Value {
     serde_json::json!({ "$type": kind, "value": value.into() })
 }
 
+/// The longest type name a marker of [`unread_cell`] carries, in characters.
+const MAX_UNREAD_TYPE_CHARS: usize = 64;
+
+/// The cell of a binary value that is not shown: `(binary, 12 B)`, so it is not taken for a missing
+/// one. `bytes` is the value's own length.
+pub fn binary_cell(bytes: u64) -> Value {
+    Value::String(format!("(binary, {bytes} B)"))
+}
+
+/// The cell of a value of a type that is not read: `(not read: GEOMETRY)`.
+pub fn unread_cell(type_name: &str) -> Value {
+    let name: String = type_name.chars().filter(|c| !c.is_control()).take(MAX_UNREAD_TYPE_CHARS).collect();
+    Value::String(format!("(not read: {name})"))
+}
+
+/// What the text of [`binary_cell`] or [`unread_cell`] says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unread<'a> {
+    Binary(&'a str),
+    Type(&'a str),
+}
+
+impl<'a> Unread<'a> {
+    pub fn parse(text: &'a str) -> Option<Self> {
+        let inner = text.strip_prefix('(')?.strip_suffix(')')?;
+        if let Some(bytes) = inner.strip_prefix("binary, ").and_then(|t| t.strip_suffix(" B")) {
+            return (!bytes.is_empty() && bytes.bytes().all(|b| b.is_ascii_digit())).then_some(Self::Binary(bytes));
+        }
+        let name = inner.strip_prefix("not read: ")?;
+        (!name.is_empty() && name.chars().count() <= MAX_UNREAD_TYPE_CHARS).then_some(Self::Type(name))
+    }
+
+    pub fn of(value: &'a Value) -> Option<Self> {
+        value.as_str().and_then(Self::parse)
+    }
+
+    /// The marker for a reader of German or English.
+    pub fn text(self, german: bool) -> String {
+        match (self, german) {
+            (Self::Binary(bytes), true) => format!("(binär, {bytes} B)"),
+            (Self::Binary(bytes), false) => format!("(binary, {bytes} B)"),
+            (Self::Type(name), true) => format!("(nicht gelesen: {name})"),
+            (Self::Type(name), false) => format!("(not read: {name})"),
+        }
+    }
+}
+
+/// A JSON cell as text, for files and other places that show it: compact JSON with typed `int64`
+/// values as the numbers they are.
+pub fn json_cell_text(value: &Value) -> String {
+    match value {
+        Value::Array(items) => format!("[{}]", items.iter().map(json_cell_text).collect::<Vec<_>>().join(",")),
+        Value::Object(map) => int64_digits(map).map_or_else(
+            || {
+                let entry = |(k, v): (&String, &Value)| format!("{}:{}", Value::from(k.as_str()), json_cell_text(v));
+                format!("{{{}}}", map.iter().map(entry).collect::<Vec<_>>().join(","))
+            },
+            str::to_string,
+        ),
+        other => other.to_string(),
+    }
+}
+
+/// The digits of a typed `int64` value.
+fn int64_digits(map: &serde_json::Map<String, Value>) -> Option<&str> {
+    let digits = map.get("value")?.as_str()?;
+    let plain = digits.strip_prefix('-').unwrap_or(digits);
+    let whole = !plain.is_empty() && plain.bytes().all(|b| b.is_ascii_digit());
+    (whole && map.len() == 2 && map.get("$type")? == "int64").then_some(digits)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
     use ts_rs::TS;
+
+    #[test]
+    fn a_value_that_was_not_read_is_told_from_text() {
+        assert_eq!(binary_cell(12), "(binary, 12 B)");
+        assert_eq!(unread_cell("GEOMETRY"), "(not read: GEOMETRY)");
+        assert_eq!(Unread::of(&binary_cell(12)).unwrap().text(true), "(binär, 12 B)");
+        assert_eq!(Unread::of(&unread_cell("point")).unwrap().text(true), "(nicht gelesen: point)");
+        assert_eq!(Unread::of(&unread_cell(&"x".repeat(500))), Some(Unread::Type(&"x".repeat(64))));
+        for text in ["", "()", "(binary)", "(binary,  B)", "(binary, x B)", "(not read: )", "(not read)"] {
+            assert_eq!(Unread::parse(text), None, "{text}");
+        }
+        assert_eq!(Unread::of(&Value::Null), None);
+    }
+
+    #[test]
+    fn a_json_cell_shows_int64_values_as_numbers() {
+        let cell = serde_json::json!({ "id": typed("int64", "-9007199254740993"), "n": [1, "a\"b", null] });
+        assert_eq!(json_cell_text(&cell), r#"{"id":-9007199254740993,"n":[1,"a\"b",null]}"#);
+        let other = serde_json::json!({ "at": typed("date", "5"), "x": typed("int64", "1]") });
+        assert_eq!(json_cell_text(&other), other.to_string(), "only whole numbers");
+    }
 
     #[test]
     fn query_results_are_tagged_by_shape() {

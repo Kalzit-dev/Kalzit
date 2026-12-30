@@ -24,19 +24,21 @@ import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { initialsOf } from "../../components/initials";
-import { LazyPiece, pieceSource } from "../../components/LazyPiece";
+import { LazyPiece, pieceSource, usePieceSettled } from "../../components/LazyPiece";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { openLayerCount } from "../../lib/layers";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useTeamContext } from "../../org/teamContext";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { relativeTime } from "../../shell/startData";
 import { matchesShortcut } from "../../shortcuts/registry";
 import { type Folder, foldersQuery } from "../dashboards/api";
@@ -67,6 +69,7 @@ import "../dashboards/ui/shared.css";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { withBase } from "../../lib/basePath";
+import { Held } from "../../shell/Held";
 
 const listRoute = getRouteApi("/_app/explore/saved");
 
@@ -89,9 +92,12 @@ export function AnalysesPage() {
   useDocumentTitle("analyses.list.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   let body = null;
   if (org !== undefined && permissions.has("analyses:read")) {
     body = <AnalysisBrowser orgId={org.id} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (permissions.loaded) {
     body = (
       <EmptyState icon="lock" title={t("analyses.forbidden.title")}>
@@ -208,6 +214,17 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
     search.explorations === true;
   // The owner filter: everyone, the caller, or one of the caller's teams.
   const myTeams = teams.context.teams.filter((team) => team.member);
+  // The folders and the filters stand above the list (beside it on a wide screen): they show
+  // together, once each has its size; the list loads meanwhile. A search template's mark is a line
+  // of its row, so the list waits for it too, or the rows below would move down.
+  const filterSettled = usePieceSettled(KIND_FILTER);
+  const markSettled = usePieceSettled(TEMPLATE_MARK);
+  const placed =
+    teams.settled &&
+    filterSettled &&
+    markSettled &&
+    !awaitsFirstAnswer(folders) &&
+    !awaitsFirstAnswer(sources);
 
   return (
     <div className="analyses-layout">
@@ -226,144 +243,147 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
           </Link>
         ) : null}
       </PageActions>
-      <div className="browser analyses-browser">
-        <aside className="browser__side">
-          {folders.isError ? (
-            <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
-          ) : (
-            <FolderTree
-              folders={allFolders}
-              selected={search.folder}
-              onSelect={select}
-              storageKey={`kalzit.analysisTree.${me.id}`}
-              activeTeam={teams.scope}
-              allLabel={t("analyses.list.all")}
-              counts={
-                counts.data === undefined
-                  ? undefined
-                  : { all: counts.data.total, folders: counts.data.folders }
-              }
-            />
-          )}
-        </aside>
-        <section className="browser__main" aria-labelledby={`${searchId}-title`}>
-          <div className="browser__header">
-            <h2 className="section-title" id={`${searchId}-title`}>
-              {where}
-            </h2>
-          </div>
-          <ListToolbar>
-            <ListSearch
-              id={searchId}
-              label={t("analyses.list.search")}
-              placeholder={t("analyses.list.searchShort")}
-              value={query}
-              onChange={setQuery}
-            />
-            <LabelledSelect
-              id={`${searchId}-source`}
-              label={t("analyses.list.source")}
-              value={search.source ?? ""}
-              onChange={(value) => {
-                void navigate({
-                  search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
-                  replace: true,
-                });
-              }}
-            >
-              <option value="">{t("analyses.list.any")}</option>
-              {(sources.data ?? []).map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.name}
-                </option>
-              ))}
-            </LabelledSelect>
-            <LabelledSelect
-              id={`${searchId}-owner`}
-              label={t("analyses.list.owner")}
-              value={
-                search.mine === true
-                  ? "me"
-                  : search.ownerTeam === undefined
-                    ? ""
-                    : `team:${search.ownerTeam}`
-              }
-              onChange={(value) => {
-                const mine = value === "me" ? true : undefined;
-                const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
-                void navigate({
-                  search: (prev) => ({ ...prev, mine, ownerTeam }),
-                  replace: true,
-                });
-              }}
-            >
-              <option value="">{t("analyses.list.any")}</option>
-              <option value="me">{t("analyses.list.me")}</option>
-              {myTeams.map((team) => (
-                <option key={team.id} value={`team:${team.id}`}>
-                  {t("analyses.list.teamOption", { team: team.name })}
-                </option>
-              ))}
-            </LabelledSelect>
-            <LazyPiece
-              source={KIND_FILTER}
-              props={{
-                kind:
-                  search.templates === true
-                    ? "templates"
-                    : search.explorations === true
-                      ? "explorations"
-                      : "",
-                onChange: (kind: SavedKind) =>
+      {placed ? null : <p className="loading">{t("common.loading")}</p>}
+      <Held until={placed}>
+        <div className="browser analyses-browser">
+          <aside className="browser__side">
+            {folders.isError ? (
+              <FormAlert>{errorMessage(t, folders.error)}</FormAlert>
+            ) : (
+              <FolderTree
+                folders={allFolders}
+                selected={search.folder}
+                onSelect={select}
+                storageKey={`kalzit.analysisTree.${me.id}`}
+                activeTeam={teams.scope}
+                allLabel={t("analyses.list.all")}
+                counts={
+                  counts.data === undefined
+                    ? undefined
+                    : { all: counts.data.total, folders: counts.data.folders }
+                }
+              />
+            )}
+          </aside>
+          <section className="browser__main" aria-labelledby={`${searchId}-title`}>
+            <div className="browser__header">
+              <h2 className="section-title" id={`${searchId}-title`}>
+                {where}
+              </h2>
+            </div>
+            <ListToolbar>
+              <ListSearch
+                id={searchId}
+                label={t("analyses.list.search")}
+                placeholder={t("analyses.list.searchShort")}
+                value={query}
+                onChange={setQuery}
+              />
+              <LabelledSelect
+                id={`${searchId}-source`}
+                label={t("analyses.list.source")}
+                value={search.source ?? ""}
+                onChange={(value) => {
                   void navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      templates: kind === "templates" ? true : undefined,
-                      explorations: kind === "explorations" ? true : undefined,
-                    }),
+                    search: (prev) => ({ ...prev, source: value === "" ? undefined : value }),
                     replace: true,
-                  }),
+                  });
+                }}
+              >
+                <option value="">{t("analyses.list.any")}</option>
+                {(sources.data ?? []).map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.name}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect
+                id={`${searchId}-owner`}
+                label={t("analyses.list.owner")}
+                value={
+                  search.mine === true
+                    ? "me"
+                    : search.ownerTeam === undefined
+                      ? ""
+                      : `team:${search.ownerTeam}`
+                }
+                onChange={(value) => {
+                  const mine = value === "me" ? true : undefined;
+                  const ownerTeam = value.startsWith("team:") ? value.slice(5) : undefined;
+                  void navigate({
+                    search: (prev) => ({ ...prev, mine, ownerTeam }),
+                    replace: true,
+                  });
+                }}
+              >
+                <option value="">{t("analyses.list.any")}</option>
+                <option value="me">{t("analyses.list.me")}</option>
+                {myTeams.map((team) => (
+                  <option key={team.id} value={`team:${team.id}`}>
+                    {t("analyses.list.teamOption", { team: team.name })}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LazyPiece
+                source={KIND_FILTER}
+                props={{
+                  kind:
+                    search.templates === true
+                      ? "templates"
+                      : search.explorations === true
+                        ? "explorations"
+                        : "",
+                  onChange: (kind: SavedKind) =>
+                    void navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        templates: kind === "templates" ? true : undefined,
+                        explorations: kind === "explorations" ? true : undefined,
+                      }),
+                      replace: true,
+                    }),
+                }}
+              />
+              <LabelledSelect
+                id={`${searchId}-sort`}
+                label={t("analyses.list.sort")}
+                value={search.sort ?? "updated"}
+                onChange={(next) => {
+                  const sort = next === "title" || next === "opened" ? next : undefined;
+                  void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
+                }}
+              >
+                <option value="updated">{t("analyses.list.sortUpdated")}</option>
+                <option value="title">{t("analyses.list.sortTitle")}</option>
+                <option value="opened">{t("analyses.list.sortOpened")}</option>
+              </LabelledSelect>
+            </ListToolbar>
+            <AnalysisList
+              orgId={orgId}
+              meId={me.id}
+              meName={me.name}
+              folders={allFolders}
+              folderId={search.folder}
+              where={where}
+              q={search.q}
+              source={search.source}
+              mine={search.mine === true}
+              ownerTeam={search.ownerTeam}
+              templates={search.templates === true}
+              explorations={search.explorations === true}
+              sort={search.sort ?? "updated"}
+              team={teams.scope}
+              enabled={teams.settled}
+              filtered={filtered}
+              onSearchEverywhere={() => void select(undefined)}
+              onReset={() => {
+                setQuery("");
+                void navigate({ search: { folder: search.folder }, replace: true });
               }}
             />
-            <LabelledSelect
-              id={`${searchId}-sort`}
-              label={t("analyses.list.sort")}
-              value={search.sort ?? "updated"}
-              onChange={(next) => {
-                const sort = next === "title" || next === "opened" ? next : undefined;
-                void navigate({ search: (prev) => ({ ...prev, sort }), replace: true });
-              }}
-            >
-              <option value="updated">{t("analyses.list.sortUpdated")}</option>
-              <option value="title">{t("analyses.list.sortTitle")}</option>
-              <option value="opened">{t("analyses.list.sortOpened")}</option>
-            </LabelledSelect>
-          </ListToolbar>
-          <AnalysisList
-            orgId={orgId}
-            meId={me.id}
-            meName={me.name}
-            folders={allFolders}
-            folderId={search.folder}
-            where={where}
-            q={search.q}
-            source={search.source}
-            mine={search.mine === true}
-            ownerTeam={search.ownerTeam}
-            templates={search.templates === true}
-            explorations={search.explorations === true}
-            sort={search.sort ?? "updated"}
-            team={teams.scope}
-            enabled={teams.settled}
-            filtered={filtered}
-            onSearchEverywhere={() => void select(undefined)}
-            onReset={() => {
-              setQuery("");
-              void navigate({ search: { folder: search.folder }, replace: true });
-            }}
-          />
-        </section>
-      </div>
+          </section>
+        </div>
+      </Held>
     </div>
   );
 }
@@ -830,10 +850,17 @@ export function AnalysisList({
             const datasource = sourceOf(item);
             const counts = explorationCounts(item);
             const updatedBy = nameOf(item.updatedBy, item.updatedByName);
+            // Without the query right: the analysis to look at and run, not to edit. The name says
+            // it too, since a narrow list leaves "Open" out.
+            const readOnly = item.mayQuery
+              ? undefined
+              : t("analyses.row.openReadOnly", {
+                  source: datasource?.name ?? t("analyses.list.sourceHidden"),
+                });
             return (
               <tr key={item.id} {...STACK_ROLES.row} {...rowMenu.row(item.id)}>
                 <td {...STACK_ROLES.cell}>
-                  <div className="analysis-row__title">
+                  <div className="analysis-row__title analysis-table__name">
                     {item.mayQuery ? (
                       <Link
                         to="/explore"
@@ -847,6 +874,7 @@ export function AnalysisList({
                         to="/explore/saved/$analysisId"
                         params={{ analysisId: item.id }}
                         className="analysis-row__name"
+                        title={readOnly}
                       >
                         {item.title}
                       </Link>
@@ -865,9 +893,15 @@ export function AnalysisList({
                     )}
                   </div>
                 </td>
-                <td {...STACK_ROLES.cell} data-label={t("analyses.column.kind")}>
+                <td
+                  {...STACK_ROLES.cell}
+                  className="analysis-table__kind"
+                  data-label={t("analyses.column.kind")}
+                >
                   <span className="analysis-row__title">
-                    <span>{t(`analyses.kind.${analysisKind(item)}`)}</span>
+                    <span className="analysis-row__nowrap">
+                      {t(`analyses.kind.${analysisKind(item)}`)}
+                    </span>
                     {counts === null ? null : (
                       <span className="analysis-row__detail">
                         {t("analyses.list.explorationContent", {
@@ -886,7 +920,9 @@ export function AnalysisList({
                     </span>
                   ) : (
                     <span className="analysis-row__source">
-                      <KindMark kind={datasource.kind} small />
+                      <span className="analysis-row__mark">
+                        <KindMark kind={datasource.kind} small />
+                      </span>
                       <span className="analysis-row__title">
                         <span>{datasource.name}</span>
                         <span className="analysis-row__detail">
@@ -954,29 +990,28 @@ export function AnalysisList({
                 </td>
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   <span className="analysis-row__actions">
-                    {item.mayQuery ? (
-                      <Link
-                        to="/explore"
-                        search={{ analysis: item.id }}
-                        className={buttonClass({ variant: "secondary", size: "small" })}
-                        aria-label={t("analyses.row.openNamed", { title: item.title })}
-                      >
-                        {t("analyses.row.openShort")}
-                      </Link>
-                    ) : (
-                      // Without the query right: the analysis to look at and run, not to edit.
-                      <Link
-                        to="/explore/saved/$analysisId"
-                        params={{ analysisId: item.id }}
-                        className={buttonClass({ variant: "secondary", size: "small" })}
-                        aria-label={t("analyses.row.openShortNamed", { title: item.title })}
-                        title={t("analyses.row.openReadOnly", {
-                          source: datasource?.name ?? t("analyses.list.sourceHidden"),
-                        })}
-                      >
-                        {t("analyses.row.openShort")}
-                      </Link>
-                    )}
+                    <span className="analysis-table__open">
+                      {item.mayQuery ? (
+                        <Link
+                          to="/explore"
+                          search={{ analysis: item.id }}
+                          className={buttonClass({ variant: "secondary", size: "small" })}
+                          aria-label={t("analyses.row.openNamed", { title: item.title })}
+                        >
+                          {t("analyses.row.openShort")}
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/explore/saved/$analysisId"
+                          params={{ analysisId: item.id }}
+                          className={buttonClass({ variant: "secondary", size: "small" })}
+                          aria-label={t("analyses.row.openShortNamed", { title: item.title })}
+                          title={readOnly}
+                        >
+                          {t("analyses.row.openShort")}
+                        </Link>
+                      )}
+                    </span>
                     <ToolbarMenu
                       label={t("analyses.row.actions", { title: item.title })}
                       icon="more"

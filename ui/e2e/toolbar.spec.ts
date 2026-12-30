@@ -196,21 +196,19 @@ test("1440x900: the former rail's options are reachable from the toolbar, viewin
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
-  test("the header takes two rows and the overflow menu holds the other actions", async ({
+  test("the header is one row and the overflow menu holds the other actions", async ({
     page,
     world,
   }) => {
     await signInOwner(page);
     await page.goto(`/dashboards/${world.dashboardId}`);
     await expect(page.getByRole("group", { name: "Sales" })).toBeVisible();
-    // Two rows of buttons, never a third; the filters below them are choices, not buttons.
-    const rows = await page
-      .locator(".dash-toolbar button:not(.dash-filters button)")
-      .evaluateAll((buttons) => {
-        const tops = buttons.map((b) => b.getBoundingClientRect().top).sort((a, b) => a - b);
-        return tops.filter((top, i) => i === 0 || top - (tops[i - 1] ?? top) > 12).length;
-      });
-    expect(rows).toBeLessThanOrEqual(2);
+    // Time range, Filter, refresh and "…" on one line (phone-toolbar.spec.ts looks closer).
+    const rows = await page.locator(".dash-toolbar button").evaluateAll((buttons) => {
+      const tops = buttons.map((b) => b.getBoundingClientRect().top).sort((a, b) => a - b);
+      return tops.filter((top, i) => i === 0 || top - (tops[i - 1] ?? top) > 12).length;
+    });
+    expect(rows).toBe(1);
     await expect(page.getByRole("button", { name: t("dashboards.edit"), exact: true })).toHaveCount(
       0,
     );
@@ -218,6 +216,8 @@ test.describe("on a phone", () => {
     const menu = page.getByRole("menu", { name: t("toolbar.more") });
     for (const key of [
       "dashboards.edit",
+      "toolbar.shareButton",
+      "toolbar.time.back",
       "dashboards.versions",
       "dashboardTools.view.tv",
       "toolbar.view.fullscreen",

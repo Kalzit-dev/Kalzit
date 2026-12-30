@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value};
 
+use crate::shapes::Unread;
+
 pub type Rgb = (u8, u8, u8);
 
 /// `--chart-1` to `--chart-8`.
@@ -187,7 +189,11 @@ impl Options {
                     let hit = numeric.is_some_and(|v| from.is_none_or(|f| v >= f) && to.is_none_or(|t| v <= t));
                     (hit, tone)
                 }
-                Mapping::Regex(re, tone) => (re.as_ref().is_some_and(|re| re.is_match(tested(&as_text))), tone),
+                // A pattern says something about the value, which nobody knows for one not read.
+                Mapping::Regex(re, tone) => {
+                    let known = Unread::parse(&as_text).is_none();
+                    (known && re.as_ref().is_some_and(|re| re.is_match(tested(&as_text))), tone)
+                }
             };
             hit.then_some(*tone)
         });
@@ -374,6 +380,12 @@ mod tests {
         assert_eq!(at(json!(60)), Some((0x12, 0x34, 0x56)));
         assert_eq!(at(json!(90)), Some(CRITICAL));
         assert_eq!(at(json!("xy")), Some(NEUTRAL));
+        // A pattern says nothing about a value that was not read; its exact text does.
+        let any = FieldConfig::parse(&json!({ "defaults": { "mappings": [
+            { "type": "value", "value": "(binary, 2 B)", "tone": "warn" }, { "type": "regex", "pattern": ".", "tone": "ok" }
+        ] } }));
+        let mapped = |v: &str| any.options_for("v", None, None).value_color(&json!(v), (0.0, 1.0));
+        assert_eq!((mapped("a"), mapped("(binary, 9 B)"), mapped("(binary, 2 B)")), (Some(OK), None, Some(WARN)));
         assert_eq!(at(Value::Null), None);
         let percent = FieldConfig::parse(&json!({ "defaults": { "max": 200,
             "thresholds": { "mode": "percentage", "steps": [{ "value": null, "tone": "ok" }, { "value": 50, "tone": "warn" }] } } }));

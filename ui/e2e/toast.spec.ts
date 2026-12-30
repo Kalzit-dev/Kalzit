@@ -33,7 +33,15 @@ async function settled(locator: Locator): Promise<void> {
 test("toasts stack over the content, time out, undo and close with Escape", async ({
   page,
   consoleGuard,
+  glitches,
 }) => {
+  // The failed save is this test's own answer, and the same choice made again is its next step.
+  glitches.allow("error-toast", /\/account/, "the test answers one save with 500");
+  glitches.allow(
+    "duplicate-request",
+    /PATCH \/api\/me\/preferences/,
+    "the test answers the first save with 500 and makes the same choice again",
+  );
   // The failed save below is answered with 500 on purpose: the browser logs it.
   consoleGuard.allow(
     /^error: Failed to load resource: the server responded with a status of 500 .*\/api\/me\/preferences/,

@@ -143,6 +143,31 @@ test("ends with the browser on a shared or borrowed computer", async ({ page }) 
   expect(cookies.find((c) => c.name === "kalzit_device")).toBeUndefined();
 });
 
+test("names both dates of a passkey in a narrow card", async ({ page }) => {
+  const owner = await Api.owner();
+  const person = await owner.createMember(unique("Dates"), "viewer");
+  await owner.dispose();
+  await addAuthenticator(page);
+  await withoutSuggestions(page);
+  await enrollPasskey(page, person.email, person.password);
+  await page.goto(local("/login"));
+  await page.getByRole("button", { name: t("access.passkey.button") }).click();
+  await expect(page.getByRole("navigation", { name: t("nav.label") })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(local("/account/security"));
+  const table = page.getByRole("table").filter({ hasText: "Virtual" });
+  // The header row is out of sight here, but a screen reader still reads it.
+  await expect(table.getByRole("columnheader")).toHaveCount(4);
+  const names = [t("security.account.colAdded"), t("security.account.colUsed")];
+  for (const [i, name] of names.entries()) {
+    const cell = table.getByRole("cell").nth(i + 1);
+    await expect(cell).toHaveText(/\d/);
+    const label = await cell.evaluate((el) => getComputedStyle(el, "::before").content);
+    expect(label).toContain(`"${name}"`);
+  }
+});
+
 test("lets the address field suggest saved passkeys", async ({ page }) => {
   await addAuthenticator(page);
   await page.goto(local("/login"));

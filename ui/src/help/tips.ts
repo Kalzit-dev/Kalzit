@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { preferencesQuery, usePreferenceChange } from "../preferences/preferences";
 import { defineRegistry } from "./registry";
 
@@ -53,6 +53,8 @@ const appRoute = getRouteApi("/_app");
 
 export interface TipState {
   visible: boolean;
+  /** The tip was in view: it counts as seen, and never shows again. */
+  seen: () => void;
   dismiss: () => void;
   /** Turns every tip off (the "Show tips" preference). */
   turnOff: () => void;
@@ -60,7 +62,7 @@ export interface TipState {
 
 /**
  * A tip that shows once `when` holds, if the person wants tips and has not seen it yet. It counts
- * as seen as soon as it shows; it stays until closed or until the screen is left.
+ * as seen once it was in view (`Tip` tells); it stays until closed or until the screen is left.
  */
 export function useTip(id: TipId, when: boolean): TipState {
   const { me } = appRoute.useRouteContext();
@@ -94,8 +96,7 @@ export function useTipFor(userId: string | undefined, id: TipId, when: boolean):
     }
     activeStore.set(id);
     setPhase("shown");
-    mutate({ seenTips: [id] });
-  }, [mayShow, id, mutate]);
+  }, [mayShow, id]);
   // Leaving the screen frees the place for the next tip.
   useEffect(
     () => () => {
@@ -104,12 +105,20 @@ export function useTipFor(userId: string | undefined, id: TipId, when: boolean):
     [id],
   );
 
+  const told = useRef(false);
+  const markSeen = () => {
+    if (told.current) return;
+    told.current = true;
+    mutate({ seenTips: [id] });
+  };
   const close = () => {
+    markSeen();
     setPhase("closed");
     if (activeStore.get() === id) activeStore.set(null);
   };
   return {
     visible: phase === "shown" && enabled,
+    seen: markSeen,
     dismiss: close,
     turnOff: () => {
       close();

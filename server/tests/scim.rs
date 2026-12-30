@@ -55,7 +55,7 @@ impl TestApp {
         let dir = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().to_path_buf();
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+        let pool = common::one_connection(&config.database_url()).await;
         let clock = Arc::new(ManualClock::new(1_800_000_000_000));
         let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
         let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -103,6 +103,7 @@ impl TestApp {
             None => req.body(Body::empty()),
         }
         .unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();

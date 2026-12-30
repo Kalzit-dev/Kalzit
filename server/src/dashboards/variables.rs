@@ -27,9 +27,9 @@ pub fn is_all(value: &Value) -> bool {
 }
 
 /// The value a variable was saved with (`current`, or its `value`), as stored queries run with it
-/// when nobody picked one: share links without values, reports, AI tools. A saved "All" becomes
-/// what the browser would send: the custom value for "All", else a custom variable's options. A
-/// query variable's "All" without a custom value stays the marker: the run fills it in from the
+/// when nobody picked one: share links without values, and first of all where a run opens as the
+/// dashboard does (`opening_value`). A saved "All" becomes what the browser would send: the custom
+/// value for "All", else a custom variable's options. A query variable's "All" without a custom value stays the marker: the run fills it in from the
 /// variable's options query, with the rights of whoever the run belongs to
 /// (`routes::query::expand_all`). A variable without a saved value is left out, as is a saved
 /// "All" of a variable that no longer offers it.
@@ -49,6 +49,61 @@ pub fn saved_value(v: &Variable) -> Option<Value> {
         None if v.kind == VariableType::Query => Some(Value::String(ALL.into())),
         None => None,
     }
+}
+
+/// The value `v` opens with on its dashboard while nobody picked one, as the browser sends it
+/// (`ui/src/features/dashboards/Variables.tsx`, `initialVariables`): the saved one, else "All"
+/// where it is offered, else the first fixed option (or every one, for a variable that starts with
+/// all picked), a switch's off value, a text box's empty text. `None` for a query variable, whose
+/// first option only its query knows (`routes::query::fill_open`), and where the dashboard has
+/// nothing to choose from either.
+pub fn opening_value(v: &Variable) -> Option<Value> {
+    let choice = matches!(v.kind, VariableType::Custom | VariableType::Query);
+    match saved_value(v) {
+        // One value where one is picked at a time: the dashboard opens with a list's first.
+        Some(Value::Array(items)) if choice && !v.multi => {
+            if let Some(first) = items.into_iter().next() {
+                return Some(first);
+            }
+        }
+        Some(Value::Array(items)) if choice && items.is_empty() => {}
+        Some(value) => return Some(value),
+        None => {}
+    }
+    match v.kind {
+        VariableType::Custom | VariableType::Query if v.include_all => all_without_query(v).or_else(|| {
+            // A query variable's own list: filled in where it runs, as a saved "All" is.
+            (v.kind == VariableType::Query).then(|| Value::String(ALL.into()))
+        }),
+        VariableType::Custom | VariableType::Interval => {
+            let mut options = fixed_options(v);
+            if v.multi && v.kind == VariableType::Custom {
+                options.truncate(if v.all_by_default { usize::MAX } else { 1 });
+                return (!options.is_empty()).then(|| Value::Array(options.into_iter().map(Value::String).collect()));
+            }
+            options.into_iter().next().map(Value::String)
+        }
+        VariableType::Switch => v.off_value.clone().map(Value::String),
+        VariableType::Textbox => Some(Value::String(String::new())),
+        _ => None,
+    }
+}
+
+/// A variable's fixed options as the texts the browser sends.
+fn fixed_options(v: &Variable) -> Vec<String> {
+    let text = |value: &Value| match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(_) | Value::Bool(_) => Some(value.to_string()),
+        _ => None,
+    };
+    let Some(Value::Array(options)) = v.options.as_ref() else { return Vec::new() };
+    options
+        .iter()
+        .filter_map(|o| match o {
+            Value::Object(m) => m.get("value").and_then(text),
+            other => text(other),
+        })
+        .collect()
 }
 
 /// What "All" of `v` stands for without running anything: its custom value for "All", else a
@@ -218,6 +273,37 @@ mod tests {
         let mut v = json!({ "name": "job", "type": "query", "datasourceId": "ds", "query": "x" });
         v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
         serde_json::from_value(v).unwrap()
+    }
+
+    /// The value a dashboard opens with, as the browser works it out (`initialVariables`).
+    #[test]
+    fn a_variable_opens_with_its_saved_value_all_or_its_first_option() {
+        let opens = |v: serde_json::Value| opening_value(&serde_json::from_value(v).unwrap());
+        let custom = |extra: serde_json::Value| {
+            let mut v =
+                json!({ "name": "region", "type": "custom", "options": ["nord", { "value": 7, "label": "Sieben" }] });
+            v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            opens(v)
+        };
+        assert_eq!(custom(json!({ "current": "nord" })), Some(json!("nord")));
+        assert_eq!(custom(json!({})), Some(json!("nord")));
+        assert_eq!(custom(json!({ "multi": true })), Some(json!(["nord"])));
+        assert_eq!(custom(json!({ "multi": true, "current": [] })), Some(json!(["nord"])));
+        assert_eq!(custom(json!({ "multi": true, "allByDefault": true })), Some(json!(["nord", "7"])));
+        assert_eq!(custom(json!({ "includeAll": true })), Some(json!(["nord", 7])));
+        assert_eq!(custom(json!({ "includeAll": true, "allValue": ".*" })), Some(json!(".*")));
+        assert_eq!(custom(json!({ "current": ["7", "nord"] })), Some(json!("7")), "one value where one is picked");
+        assert_eq!(custom(json!({ "options": [] })), None);
+
+        // A query variable's first option is its query's to say; "All" stays the marker.
+        assert_eq!(opening_value(&variable(json!({}))), None);
+        assert_eq!(opening_value(&variable(json!({ "multi": true, "allByDefault": true }))), None);
+        assert_eq!(opening_value(&variable(json!({ "includeAll": true }))), Some(json!(ALL)));
+        assert_eq!(opening_value(&variable(json!({ "current": "a" }))), Some(json!("a")));
+
+        assert_eq!(opens(json!({ "name": "b", "type": "interval", "options": ["1m", "5m"] })), Some(json!("1m")));
+        assert_eq!(opens(json!({ "name": "s", "type": "switch", "onValue": "1", "offValue": "0" })), Some(json!("0")));
+        assert_eq!(opens(json!({ "name": "t", "type": "textbox" })), Some(json!("")));
     }
 
     fn pairs(answer: &VariableOptionsResponse) -> Vec<(String, String)> {

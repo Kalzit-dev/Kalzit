@@ -297,11 +297,11 @@ impl DataSourcePlugin for ClickHouse {
             .and_then(|z| z.parse::<chrono_tz::Tz>().ok())
             .unwrap_or(chrono_tz::UTC);
         let mut reader = Reader::new(server_zone);
-        let mut response = response;
+        let mut body = crate::http::Body::new(response);
         let mut frame: Option<FrameBuilder> = None;
         let mut pending: Vec<u8> = Vec::new();
         let mut stopped = false;
-        'read: while let Some(chunk) = response.chunk().await.map_err(|e| c.failed(e.into()))? {
+        'read: while let Some(chunk) = body.chunk().await.map_err(|e| c.failed(e))? {
             pending.extend_from_slice(&chunk);
             while let Some(end) = pending.iter().position(|b| *b == b'\n') {
                 let line: Vec<u8> = pending.drain(..=end).collect();
@@ -325,9 +325,9 @@ impl DataSourcePlugin for ClickHouse {
         if !stopped && !pending.is_empty() {
             reader.line(&pending, &req, &mut frame)?;
         }
-        // Dropping the response closes the connection; ClickHouse stops the query when it can
+        // Dropping the body closes the connection; ClickHouse stops the query when it can
         // no longer write the rest.
-        drop(response);
+        drop(body);
         let mut frame = match frame {
             Some(f) => f,
             None => FrameBuilder::new(Vec::new(), req.limits.max_rows, req.limits.budget.clone()),
@@ -410,7 +410,8 @@ impl Decoder {
             },
             Self::Int64 => match parsed() {
                 Value::String(s) => Value::String(s),
-                Value::Number(n) => Value::String(n.to_string()),
+                // The digits as written: a 128 or 256-bit integer is beyond what the parser holds.
+                Value::Number(_) => Value::String(text.to_string()),
                 _ => Value::Null,
             },
             Self::Decimal(scale) => {
@@ -584,6 +585,16 @@ mod tests {
             column_types: None,
         };
         sql::prepare(sql_text, Engine::ClickHouse, &ctx)
+    }
+
+    /// ClickHouse writes large integers with or without quotes, depending on its version.
+    #[test]
+    fn wide_integers_keep_every_digit() {
+        let largest = "170141183460469231731687303715884105727";
+        for text in [largest.to_string(), format!("\"{largest}\"")] {
+            let raw = RawValue::from_string(text).unwrap();
+            assert_eq!(Decoder::for_type("Int128").decode(&raw, chrono_tz::UTC), json!(largest));
+        }
     }
 
     #[test]

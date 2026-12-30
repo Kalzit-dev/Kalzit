@@ -65,9 +65,38 @@ older systemd (Debian 12, for example) name each file instead:
 
 On Windows run `kalzit.exe backup restore <file> --yes` from an elevated prompt with the service
 stopped. The command replaces the database (SQLite) and the `acme/` and `plugins/` folders; the
-previous folders stay next to them as `<name>.before-restore-<time>`. The backup's `kalzit.toml`
-is written as `kalzit.toml.restored` in the data folder for you to compare; the configuration in
-force is never overwritten.
+previous database and folders stay next to them as `<name>.before-restore-<time>`. The kept database
+is one file with all its changes: to go back, restore it with the same command. That brings back
+only the database. For the folders, stop Kalzit, remove the new `acme/` and `plugins/` and rename
+`acme.before-restore-<time>` to `acme` and `plugins.before-restore-<time>` to `plugins`. A database
+SQLite cannot read is kept as two files, `kalzit.db.before-restore-<time>` and the same name with
+`-wal`, and the command refuses them. If SQLite cannot read some of the latest changes, they are kept
+beside the database as `kalzit.db.before-restore-<time>.unread-wal`, and the command names that
+file. Delete what you no longer need. The backup's `kalzit.toml` is written as `kalzit.toml.restored` in the data folder for
+you to compare; the configuration in force is never overwritten. When a restore is interrupted, by a
+power cut for example, run the same command again. Until the backup's database is in place, the next
+start keeps the old one with all its changes. `acme/` or `plugins/` can be missing then, also
+when the cut came while they were copied: the log says so at that start and names the folder set
+aside.
+
+Until that start, the latest changes of the old database are in files next to it, not in
+`kalzit.db` itself. If you copy the folder before, copy all of it: `kalzit.db` and every file whose
+name begins with `kalzit.db`. New file times do no harm, since Kalzit knows the database by its
+content. If `kalzit.db` was replaced or changed in between, or one of these files is missing while
+others are there, Kalzit does not guess: it does not start, changes nothing and says which files
+are involved and what you can do. If you copy only `kalzit.db`, Kalzit cannot notice that the
+latest changes are missing.
+
+If a restore with 0.9.0 or later was interrupted and you want to go back to 0.8.9 or earlier, start
+the newer version once before. The earlier one does not know of the unfinished restore and would open
+the database without the changes in those files.
+
+Before it changes anything, Kalzit checks the database in the backup and refuses one that is damaged
+or that a newer version wrote. When stored passwords and tokens in it need another secrets key than
+the loaded one, it says which; with `--allow-unreadable-secrets` it restores the backup anyway, and
+you enter them again. That needs some key: if the old one is lost, set a new one first
+([What to back up](#what-to-back-up)). The secrets of authenticator apps are among them: people whose
+only second factor is an app then sign in with a recovery code and set the app up again.
 
 ## What to back up
 
@@ -95,9 +124,12 @@ example in your password manager, and keep old keys as long as you keep backups 
   other hardware cannot read the key.
 - On Windows, `secrets.key.dpapi` can only be decrypted on the same computer. Copied to another
   computer, it makes Kalzit refuse to start. When you restore on other hardware, leave that file
-  out: Kalzit then makes a new key, every stored password, token and key has to be entered again,
-  and ACME orders a new certificate. To restore on other hardware without that, run Kalzit with
-  `KALZIT_SECRETS_KEY` from the start and keep that key.
+  out and set `KALZIT_SECRETS_KEY` to a new key (base64 of 32 random bytes): every stored password,
+  token and key has to be entered again, and ACME orders a new certificate. To restore on other
+  hardware without that, run Kalzit with `KALZIT_SECRETS_KEY` from the start and keep that key.
+- Kalzit makes a key of its own only while no secret is stored. When secrets are stored and the key
+  is missing, it does not start and says which secrets need the key. An open invitation does not
+  count: it can still be accepted, only its link cannot be shown again.
 
 ## SQLite
 
@@ -119,6 +151,8 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 elevated prompt the same way, with the database at `%ProgramData%\Kalzit\data\kalzit.db`, and copy
 `acme` and `plugins` next to it. **Back up now** on the Updates page makes the same kind of copy
 (`VACUUM INTO`) in `updates/backups` and offers it for download; the download is in the audit log.
+`kalzit backup restore <file> --yes` takes such a `.db` file too, with the same checks, and
+replaces only the database.
 
 ### With Kalzit stopped
 

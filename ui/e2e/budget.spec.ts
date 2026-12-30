@@ -316,7 +316,7 @@ async function openForEditing(page: Page, sourceId: string): Promise<void> {
   const id = await eightPanels(sourceId);
   await signInOwner(page);
   await page.goto(`/dashboards/${id}`);
-  // Drawn by uPlot (it loads after the first charts, which draw as SVG until then).
+  // Drawn by uPlot (small charts draw as SVG until it is loaded).
   await expect(page.locator(".ts__uplot canvas")).toHaveCount(8);
   await page.getByRole("button", { name: t("dashboards.edit") }).click();
   await expect(

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "../support/test";
+import { expectPicture } from "./compare";
 import {
   EXTRA_THEMES,
   GALLERY_PATH,
@@ -94,13 +95,13 @@ for (const group of GROUPS) {
 
 async function expectGroup(page: Page, group: Group, name: string[]) {
   const section = sectionOf(page, group);
-  await expect.soft(section).toHaveScreenshot(name);
+  await expectPicture(section, name);
   // The same picture with the style sheets in reverse order (board KitCss087, frame 11): equal
   // to the baseline pixel for pixel. Not while baselines are written.
   if (test.info().config.updateSnapshots === "none") {
     const sheets = await reverseSheets(page);
     await test.step(`reversed sheets: ${sheets.join(", ")}`, async () => {
-      await expect.soft(section).toHaveScreenshot(name);
+      await expectPicture(section, name);
     });
   }
 }
@@ -121,7 +122,7 @@ for (const step of STEPS) {
       // Not settle(): that moves the pointer away, and the state may be the pointer on a part.
       await loaded(tab);
       // The window as it is: the group at its top and what the state opened in it.
-      await expect.soft(tab).toHaveScreenshot(shotName(width, stepName(step), theme));
+      await expectPicture(tab, shotName(width, stepName(step), theme));
     }
     await consoleGuard.drain();
   });

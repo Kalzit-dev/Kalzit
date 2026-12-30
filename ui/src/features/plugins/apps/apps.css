@@ -10,6 +10,15 @@
     min-height: calc(100dvh - var(--space-16) - var(--space-10));
   }
 
+  /*
+   * The app's own frame is a canvas and keeps the width; Kalzit's parts around it (the bar with
+   * the app's pages, what the app may do, notices and the unavailable state) stop at the content
+   * width, as on every page (final UI run FR-1).
+   */
+  .app-host > :not(.app-frame) {
+    max-width: var(--content-max-width);
+  }
+
   .app-bar {
     display: flex;
     flex-wrap: wrap;

@@ -70,6 +70,12 @@ export function TraceList({
     services: rows.some((row) => row.services !== undefined),
     status: rows.some((row) => row.errors !== undefined),
   };
+  // The word after a count where a narrow list has no headers (trace.css): "1 Span", "12 Spans".
+  const plural = new Intl.PluralRules(language);
+  const spansWord = (count: number) =>
+    t(plural.select(count) === "one" ? "traces.count.span.one" : "traces.count.span.other");
+  const servicesWord = (count: number) =>
+    t(plural.select(count) === "one" ? "traces.count.service.one" : "traces.count.service.other");
   // `trace-list__extra`: a column a narrow list leaves out (trace.css).
   const sortHead = (key: SortKey, label: string, extra = false) => (
     <th
@@ -175,12 +181,22 @@ export function TraceList({
                     </td>
                   ) : null}
                   {has("spans") && known.spans ? (
-                    <td className="trace-list__num trace-list__extra" {...STACK_ROLES.cell}>
+                    <td
+                      className="trace-list__num trace-list__extra trace-list__count"
+                      data-label={row.spans === undefined ? undefined : spansWord(row.spans)}
+                      {...STACK_ROLES.cell}
+                    >
                       {row.spans ?? ""}
                     </td>
                   ) : null}
                   {has("services") && known.services ? (
-                    <td className="trace-list__num trace-list__extra" {...STACK_ROLES.cell}>
+                    <td
+                      className="trace-list__num trace-list__extra trace-list__count"
+                      data-label={
+                        row.services === undefined ? undefined : servicesWord(row.services)
+                      }
+                      {...STACK_ROLES.cell}
+                    >
                       {row.services ?? ""}
                     </td>
                   ) : null}

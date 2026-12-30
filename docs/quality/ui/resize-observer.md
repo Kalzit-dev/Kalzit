@@ -5,8 +5,9 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
 
 | Id | Severity | Status |
 |---|---|---|
-| RO-1 | major | not fixed, moves to 0.8.6 (UI polish) |
-| RO-2 | minor | not fixed, moves to 0.8.6 (UI polish) |
+| RO-1 | major | partly fixed in 0.9.0 (#918), the rest moves to 0.9.1 |
+| RO-2 | minor | fixed in 0.9.0 (#918) |
+| RO-3 | minor | not fixed, moves to 0.9.1 |
 
 ## RO-1 useElementSize still commits inside the observer callback
 
@@ -27,7 +28,14 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   before-paint behaviour only where a layout jump is visible), then remove the two workarounds.
   Add an e2e diagnostic that, when the loop error fires, records which observed boxes changed in
   that frame, so the next case names its cause instead of only the error.
-- **Status:** not fixed; target 0.8.6 (UI polish release, PLAN section 15).
+- **Status:** partly fixed in 0.9.0 (#918). The dashboard's toolbar observed all its controls anew
+  whenever one came or went; when a chart's commit in the callback changed one, all their reports
+  were due in the same frame. It now asks only for new controls, in the next frame. The cut-text
+  tooltip (`useEllipsisTitle`, in every select) observed its element anew with each new text; it
+  now keeps observing it.
+  `ui/e2e/size-reports.spec.ts` covers it. The commit inside the callback, the two workarounds and
+  a control that really changes its size in that commit stay for 0.9.1: sizes rendered in the next
+  frame draw a chart one frame after its panel, which has to be weighed first.
 
 ## RO-2 Missing unit tests for useElementSize
 
@@ -38,4 +46,13 @@ with 0.8.2). File references are on `origin/main` at `441cd7f4`.
   reported as 0 x 0 that comes back with a different size.
 - **Proposed fix:** unit tests for these three cases with a fake ResizeObserver, asserting how
   many renders each report causes and which size the hook returns.
-- **Status:** not fixed; target 0.8.6 (UI polish release, PLAN section 15).
+- **Status:** fixed in 0.9.0 (#918), `ui/src/panels/useElementSize.test.tsx`.
+
+## RO-3 SegmentedControl changes its layout inside its observer callback
+
+- **Where:** `ui/src/components/SegmentedControl.tsx`, the width check (`check`).
+- **Problem:** the callback stacks or unstacks the group at once and observes the group's parent,
+  whose height changes with it. A resize that crosses that width can report the loop error. Found
+  by reading the code; no test has failed on it.
+- **Proposed fix:** run the check in the next frame.
+- **Status:** not fixed, moves to 0.9.1.

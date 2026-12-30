@@ -34,58 +34,6 @@ export const UNCALIBRATED: readonly Category[] = ["long-frame", "blank-main"];
  * marks them as known, so a new finding stands out; an entry leaves the list with its fix.
  */
 export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
-  { id: "SEN-1", category: "layout-shift", key: "layout-shift / div.start > div.start__pair" },
-  { id: "SEN-1", category: "layout-shift", key: "layout-shift / div.start > section" },
-  {
-    id: "SEN-1",
-    category: "layout-shift",
-    key: "layout-shift / div.start > section.start__section",
-  },
-  {
-    id: "SEN-1",
-    category: "layout-shift",
-    key: "layout-shift / div.start__pair > section.start__section",
-  },
-  {
-    id: "SEN-1",
-    category: "layout-shift",
-    key: "layout-shift / span.stat-tile__text > span.stat-tile__value",
-  },
-  {
-    id: "SEN-2",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/audit div.admin-filters > div.field",
-  },
-  {
-    id: "SEN-2",
-    category: "layout-shift",
-    key: "layout-shift /admin/server/audit div.admin-audit > div.admin-pager",
-  },
-  {
-    id: "SEN-2",
-    category: "layout-shift",
-    key: "layout-shift /admin/server/audit div.admin-filters > div.field",
-  },
-  {
-    id: "SEN-3",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/usage div.usage > section.usage-card",
-  },
-  {
-    id: "SEN-3",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/usage section.admin-section > div.usage",
-  },
-  {
-    id: "SEN-4",
-    category: "layout-shift",
-    key: "layout-shift /admin/org/service-accounts section.admin-section > div.admin-sa-grid",
-  },
-  {
-    id: "SEN-5",
-    category: "layout-shift",
-    key: "layout-shift /explore div.explore__main > section.help-start",
-  },
   {
     id: "SEN-6",
     category: "layout-shift",
@@ -111,49 +59,7 @@ export const KNOWN_GLITCHES: readonly KnownGlitch[] = [
     category: "layout-shift",
     key: "layout-shift /admin/server/organizations/:id ol.breadcrumbs__list > li.breadcrumbs__item",
   },
-  {
-    id: "SEN-7",
-    category: "layout-shift",
-    key: "layout-shift /handbook/explore article.hb-article > footer.hb-footer",
-  },
   { id: "SEN-7", category: "layout-shift", key: "layout-shift /members section.admin-section > p" },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /alerting/silences div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id div.dialog-backdrop > div.dialog.dialog--large",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id span.managed > div.managed__popover",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id/snapshots/:id div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  {
-    id: "SEN-8",
-    category: "focus-lost",
-    key: "focus-lost /explore div.dialog-backdrop > div.dialog.dialog--small",
-  },
-  { id: "SEN-9", category: "focus-lost", key: "focus-lost / body > div.menu.toolbar-menu__list" },
-  { id: "SEN-9", category: "focus-lost", key: "focus-lost /dashboards/:id body > div.time-picker" },
-  {
-    id: "SEN-9",
-    category: "focus-lost",
-    key: "focus-lost /dashboards/:id main.shell__main > div.menu.toolbar-menu__list",
-  },
   {
     id: "SEN-10",
     category: "duplicate-request",

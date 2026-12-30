@@ -193,6 +193,33 @@ describe("the rebuilt rule list (board Redesign089, frames 10 and 17)", () => {
     expect(await screen.findByRole("link", { name: "Umsatz West über Ziel" })).toBeTruthy();
   });
 
+  it("keeps the states behind one button on a phone", async () => {
+    stubPhone();
+    const { user } = open("/alerting", "editor", (s) => {
+      s.areas.alerting.rules = [RULE as unknown as Record<string, unknown>];
+    });
+    const rule = { name: "Umsatz West über Ziel" };
+    await screen.findByRole("link", rule);
+    expect(screen.getByRole("searchbox", { name: t("alerting.rules.search") })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: t("alerting.rules.filterState") })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: t("common.filter.title") }));
+    const sheet = await screen.findByRole("dialog", { name: t("common.filter.title") });
+    await user.click(within(sheet).getByRole("button", { name: /^Paused/ }));
+    // It applies at once, and the button names the chosen state.
+    expect(await screen.findByText(t("alerting.rules.noMatch"))).toBeTruthy();
+    const named = t("common.filter.named", { name: t("alerting.state.paused") });
+    expect(screen.getByText(named)).toBeTruthy();
+    await user.click(within(sheet).getByRole("button", { name: t("common.filter.reset") }));
+    expect(await screen.findByRole("link", rule)).toBeTruthy();
+    expect(screen.queryByText(named)).toBeNull();
+    // The sheet is closed, and the focus is on the button that opened it.
+    expect(screen.queryByRole("dialog", { name: t("common.filter.title") })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: t("common.filter.title") }),
+    );
+  });
+
   it("says an error's reason in the row and a paused rule's author under since", async () => {
     open("/alerting", "editor", (s) => {
       s.areas.alerting.rules = [

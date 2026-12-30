@@ -25,6 +25,7 @@ import {
 import { guardSeedWorld, pointAtGuardServer } from "./guard-server";
 import { t } from "./i18n";
 import { reportResizeLoops } from "./resizeLoops";
+import { REPORTING } from "./sweep-mode";
 
 interface Observed {
   text: string;
@@ -217,6 +218,8 @@ export interface ConsoleGuard {
    * sees the message and the address it came from, as in "error: Failed to load ... <url>".
    */
   allow(pattern: RegExp): void;
+  /** Watches a context the test opens itself too (`pageAs` does this for its own). */
+  watch(context: BrowserContext): Promise<void>;
   /** What the test allowed so far; contexts the test opens itself share it. */
   readonly allowed: readonly RegExp[];
   /**
@@ -399,6 +402,10 @@ class Guard {
 const GLITCH_BINDING = "__kalzitGlitch";
 /** The attachment that carries a test's findings to the report (glitch-reporter.ts). */
 export const GLITCH_ATTACHMENT = "glitches";
+/** The attachment with what the page logged, in the UI sweep (support/sweep-mode.ts). */
+export const CONSOLE_ATTACHMENT = "console-output";
+/** The attachment naming the menus, dialogs and states a glitch walk did not open. */
+export const NOT_OPENED_ATTACHMENT = "not-opened";
 /**
  * `KALZIT_E2E_SENTINELS=off` turns the sentinels off, to measure what they cost; a project turns
  * them off with `use: { sentinels: false }` (the timing budgets, whose numbers the probe would
@@ -647,7 +654,11 @@ interface WorkerFixtures {
    */
   guardServer: boolean;
   world: World;
-  /** Contexts a test opens with `browser.newContext()` get the quiet authenticator too. */
+  /**
+   * Every context gets the quiet authenticator and lets its route handlers finish before it closes
+   * (`settleBeforeClose`): the test's own, which Playwright opens with `browser.newContext()` too,
+   * and those a test opens itself.
+   */
   quietBrowser: undefined;
 }
 
@@ -685,6 +696,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (...args: Parameters<typeof browser.newContext>) => {
         const context = await newContext(...args);
+        settleBeforeClose(context);
         await quietWebAuthn(context);
         return context;
       };
@@ -702,7 +714,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
       await quietPage(page);
     }
     await use(page);
-    await settleRoutes(page, () => page.isClosed());
+    await settleContext(page.context());
   },
   world: [
     // On the guard server the world is the seed's: one made per worker would add a dashboard
@@ -717,16 +729,25 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(guardEnv);
   },
   consoleGuard: [
-    async ({ context }, use) => {
+    async ({ context }, use, testInfo) => {
       const allowed: RegExp[] = [];
       const guard = new Guard(allowed);
       await guard.watch(context);
       await use({
         allow: (pattern) => allowed.push(pattern),
         allowed,
+        watch: (other) => guard.watch(other),
         drain: () => guard.drain(),
         styleNotices: () => guard.styleNotices(),
       });
+      // The UI sweep writes down what the page logged; everywhere else it fails the test.
+      if (REPORTING) {
+        await testInfo.attach(CONSOLE_ATTACHMENT, {
+          body: JSON.stringify(await guard.drain()),
+          contentType: "application/json",
+        });
+        return;
+      }
       await guard.finish();
     },
     { auto: true },
@@ -755,7 +776,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
           contentType: "application/json",
         });
       }
-      const failing = gatingFailures(open, GATING, KNOWN_GLITCHES);
+      // The UI sweep reports them too: WebKit counts a part as failed when the page is left while
+      // it still loads, which the walks do all the time.
+      const failing = REPORTING ? [] : gatingFailures(open, GATING, KNOWN_GLITCHES);
       if (failing.length > 0) {
         const lines = failing.map((one) => `${one.category}: ${one.detail} (${one.url})`);
         throw new Error(
@@ -767,12 +790,10 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   ],
   pageAs: async ({ browser, consoleGuard, glitches }, use) => {
     const contexts: BrowserContext[] = [];
-    const closed = new Set<BrowserContext>();
     const guard = new Guard(consoleGuard.allowed);
     await use(async (email, password, options = {}) => {
       const context = await browser.newContext({ baseURL: baseUrl(), locale: "en-US", ...options });
       contexts.push(context);
-      context.once("close", () => closed.add(context));
       await guard.watch(context);
       await glitches.watch(context);
       const page = await context.newPage();
@@ -782,10 +803,7 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     // Checked while the pages are open, so pending style checks can still look at them.
     try {
       for (const context of contexts) {
-        for (const page of context.pages()) {
-          await settleRoutes(page, () => page.isClosed() || closed.has(context));
-        }
-        await settleRoutes(context, () => closed.has(context));
+        await settleContext(context);
       }
       await guard.finish();
     } finally {
@@ -822,6 +840,37 @@ async function settleRoutes(
   }
 }
 
+/** The contexts that have closed, whoever closed them. */
+const closedContexts = new WeakSet<BrowserContext>();
+
+/**
+ * Lets every handler of a context and its pages finish. The context comes first: a page's handler
+ * may hand its request on to the context's (route.fallback), and Playwright answers a request
+ * itself once the routes of the page it came through are gone, so the context's handler would fail
+ * with "Route is already handled". Handed on after the context's routes are gone, it simply goes
+ * to the server.
+ */
+async function settleContext(context: BrowserContext): Promise<void> {
+  const closed = () => closedContexts.has(context);
+  await settleRoutes(context, closed);
+  for (const page of context.pages()) {
+    await settleRoutes(page, () => page.isClosed() || closed());
+  }
+}
+
+/**
+ * Makes a context settle whenever it closes, whoever closes it: closing throws away the answers a
+ * handler has fetched and not read yet, those of the guard clock (support/guard-clock.ts) too.
+ */
+function settleBeforeClose(context: BrowserContext): void {
+  context.once("close", () => closedContexts.add(context));
+  const close = context.close.bind(context);
+  context.close = async (options) => {
+    await settleContext(context);
+    await close(options);
+  };
+}
+
 /**
  * Signs in through the sign-in page and waits for the app: its account button, which shows in the
  * sidebar and, on a narrow screen, in the top bar (the navigation is in the closed drawer there).
@@ -837,6 +886,16 @@ export async function signIn(
   await page.getByLabel(t("access.login.password", {}, language), { exact: true }).fill(password);
   await page.getByRole("button", { name: t("access.login.submit", {}, language) }).click();
   await expect(page.getByRole("button", { name: t("userMenu.label", {}, language) })).toBeVisible();
+}
+
+/**
+ * Signs in without a page, for tests that go straight to an address. After `signIn` the start page
+ * is still loading, and leaving it cuts its requests off, which WebKit reports as errors of the
+ * page ("... due to access control checks").
+ */
+export async function signInByRequest(page: Page, email: string, password: string): Promise<void> {
+  const answer = await page.request.post("/api/auth/login", { data: { email, password } });
+  expect(answer.status(), "sign in").toBe(200);
 }
 
 /** Signs in as the owner, or as the owner's German twin for German runs. */

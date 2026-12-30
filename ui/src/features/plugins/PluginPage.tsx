@@ -51,6 +51,7 @@ import {
   permissionText,
   pluginReasonText,
   sameLine,
+  shapeText,
 } from "./status";
 import "../admin/admin.css";
 import "./plugins.css";
@@ -460,7 +461,7 @@ function GrantsCard({ plugin, full = false }: { plugin: PluginDetail; full?: boo
           {plugin.shapes.length === 0 ? null : (
             <>
               <dt>{t("plugins.details.shapes")}</dt>
-              <dd>{plugin.shapes.join(", ")}</dd>
+              <dd>{plugin.shapes.map((shape) => shapeText(t, shape)).join(", ")}</dd>
             </>
           )}
           {plugin.platforms.length === 0 ? null : (
