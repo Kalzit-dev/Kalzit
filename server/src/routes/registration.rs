@@ -628,7 +628,6 @@ fn notify_admins(state: &AppState) {
                 sqlx::query_as("SELECT id, email FROM users WHERE is_server_admin = 1 AND disabled = 0 ORDER BY id")
                     .fetch_all(&background.db)
                     .await?;
-            // The members page: the requests stand above the members there.
             // The list of the requests, beside the members (ui/src/features/admin/org/MembersPage.tsx).
             let link = format!("{public}/admin/org/members#requests");
             let brand = mail::brand(&background).await?;
