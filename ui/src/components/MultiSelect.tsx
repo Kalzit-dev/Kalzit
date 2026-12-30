@@ -198,7 +198,8 @@ export function MultiSelect({
 
   // A typed value that no entry has yet, offered as an entry of its own.
   const typed = query.trim();
-  const offerTyped = allowCustom && !full && typed !== "" && !entries.some((o) => o.value === typed);
+  const offerTyped =
+    allowCustom && !full && typed !== "" && !entries.some((o) => o.value === typed);
 
   /** Passes values on in the options' order, not the order of clicking. */
   function pass(next: readonly string[]) {

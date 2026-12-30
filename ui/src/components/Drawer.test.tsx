@@ -30,6 +30,30 @@ function Details({ onClose }: { onClose?: () => void }) {
   );
 }
 
+/** A drawer that can be pinned beside the page. */
+function History() {
+  const [open, setOpen] = useState(false);
+  const [docked, setDocked] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      <Drawer
+        title="History"
+        open={open}
+        docked={docked}
+        onDock={() => setDocked(!docked)}
+        dockLabel={docked ? "Unpin" : "Pin"}
+        headerEnd={<button type="button">New</button>}
+        onClose={() => setOpen(false)}
+      >
+        <button type="button">Chat 1</button>
+      </Drawer>
+    </>
+  );
+}
+
 describe("Drawer", () => {
   it("opens as a modal dialog with one Close, focus in its body", async () => {
     const user = userEvent.setup();
@@ -152,28 +176,6 @@ describe("Drawer", () => {
 
   it("docks and floats again with its pin, which keeps the focus", async () => {
     const user = userEvent.setup();
-    function History() {
-      const [open, setOpen] = useState(false);
-      const [docked, setDocked] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Open
-          </button>
-          <Drawer
-            title="History"
-            open={open}
-            docked={docked}
-            onDock={() => setDocked(!docked)}
-            dockLabel={docked ? "Unpin" : "Pin"}
-            headerEnd={<button type="button">New</button>}
-            onClose={() => setOpen(false)}
-          >
-            <button type="button">Chat 1</button>
-          </Drawer>
-        </>
-      );
-    }
     render(<History />);
     const opener = screen.getByRole("button", { name: "Open" });
     await user.click(opener);

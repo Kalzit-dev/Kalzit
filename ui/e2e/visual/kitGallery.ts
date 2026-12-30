@@ -205,7 +205,9 @@ export const STEPS: readonly Step[] = [
     name: "sources open",
     run: async (page) => {
       await toTop(page, "reading");
-      await inGroup(page, "reading").getByRole("button", { name: /^Sources: / }).click();
+      await inGroup(page, "reading")
+        .getByRole("button", { name: /^Sources: / })
+        .click();
       await page.getByRole("menu", { name: "Sources" }).waitFor();
     },
   },

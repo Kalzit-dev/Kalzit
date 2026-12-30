@@ -296,7 +296,7 @@ describe("MultiSelect", () => {
     expect(button().contains(screen.getByTestId("pg"))).toBe(true);
     await user.click(button());
     expect(item(/^Site metrics.*PostgreSQL$/).querySelector("i")).not.toBeNull();
-    const people = item("People Not open to AI");
+    const people = item(/^People ?Not open to AI/);
     expect(people.getAttribute("aria-disabled")).toBe("true");
     await user.click(people);
     expect(onChange).not.toHaveBeenCalled();
@@ -317,7 +317,9 @@ describe("MultiSelect", () => {
   it("stops at the largest number and says so; the chosen ones can still be taken away", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Regions initial={["north"]} max={2} maxHint="At most 2 regions." onChange={onChange} />);
+    render(
+      <Regions initial={["north"]} max={2} maxHint="At most 2 regions." onChange={onChange} />,
+    );
     await user.click(button());
     // All four are more than may be chosen.
     expect(screen.queryByRole("menuitem", { name: "Select all" })).toBeNull();

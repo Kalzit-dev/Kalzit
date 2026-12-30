@@ -74,7 +74,8 @@ export function Drawer({
   const lastKind = useRef<"closed" | "column" | "modal">("closed");
   const origin = useRef<FocusOrigin>({ element: null, around: [] });
   useLayoutEffect(() => {
-    const switched = kind !== "closed" && lastKind.current !== "closed" && lastKind.current !== kind;
+    const switched =
+      kind !== "closed" && lastKind.current !== "closed" && lastKind.current !== kind;
     lastKind.current = kind;
     const drawer = ref.current;
     if (kind === "closed" || drawer === null) {
