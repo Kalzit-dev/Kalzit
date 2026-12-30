@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import { Button } from "../../components/Button";
+import { Disclosure } from "../../components/Disclosure";
 import { useI18n } from "../../i18n/i18n";
 import { helpText, type Snippet } from "../registry";
 import "../help.css";
@@ -8,12 +9,13 @@ import "../help.css";
 export function ShowQuery({ code, label }: { code: string; label?: string }) {
   const { t } = useI18n();
   return (
-    <details className="help-query">
-      <summary>{label ?? t("help.showQuery")}</summary>
-      <pre className="help-code">
-        <code>{code}</code>
-      </pre>
-    </details>
+    <div className="help-query">
+      <Disclosure summary={label ?? t("help.showQuery")}>
+        <pre className="help-code">
+          <code>{code}</code>
+        </pre>
+      </Disclosure>
+    </div>
   );
 }
 
