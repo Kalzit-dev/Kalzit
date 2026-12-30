@@ -24,7 +24,6 @@
   "features/analyses/AnalysisPicker.tsx": 1,
   "features/analyses/SaveAnalysisDialog.tsx": 1,
   "features/dashboards/AdhocFilters.tsx": 1,
-  "features/dashboards/Calendar.tsx": 2,
   "features/dashboards/DashboardToolbar.tsx": 1,
   "features/dashboards/PanelEditor.tsx": 1,
   "features/dashboards/PanelExtras.tsx": 1,

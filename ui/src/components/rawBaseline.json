@@ -70,7 +70,7 @@
     "role=dialog": 1
   },
   "features/dashboards/Calendar.tsx": {
-    "button": 3
+    "button": 1
   },
   "features/dashboards/PanelEditor.tsx": {
     "button": 2
