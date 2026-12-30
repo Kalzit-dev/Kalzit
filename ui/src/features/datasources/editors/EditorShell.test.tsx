@@ -109,6 +109,16 @@ describe("the query editors in a frame", () => {
     expect(container.querySelector(".editor-frame__assist")?.textContent).toBe("Answer");
   });
 
+  it("has no empty strip where the page has nothing to show under the head", () => {
+    const { container } = show("postgres", { sql: "SELECT 1" }, (editor) => (
+      <QueryEditorFrame headEnd={<Button>Explain</Button>} assist={false}>
+        {editor}
+      </QueryEditorFrame>
+    ));
+    expect(container.querySelector(".editor-frame__head")).not.toBeNull();
+    expect(container.querySelector(".editor-frame__assist")).toBeNull();
+  });
+
   it("switches a graph source between pattern and text in the head, and keeps the focus", async () => {
     const user = userEvent.setup();
     show("neo4j", { cypher: "" }, inFrame);

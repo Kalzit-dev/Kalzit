@@ -150,12 +150,14 @@ export function GraphModes({
   }
 
   const patternTab = pattern !== undefined || staleShown;
-  // The frame is another one after the switch, so a switch used by the keyboard gets the focus back.
+  // The frame is another one after the switch, so a switch used by the keyboard gets the focus back;
+  // not where the person went on to another place while the text was being written.
   const switchRef = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the form changed
   useLayoutEffect(() => {
-    if (refocus.current && !switchRef.current?.contains(document.activeElement)) {
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (refocus.current && lost) {
       switchRef.current
         ?.querySelector<HTMLElement>(
           '[role="radio"][aria-checked="true"], select, [role="combobox"]',

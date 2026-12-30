@@ -59,24 +59,26 @@ interface FrameProps {
   children?: ReactNode;
 }
 
+/** Whether a part draws anything: `condition && part` is no part when the condition is false. */
+const draws = (part: ReactNode) => part != null && typeof part !== "boolean" && part !== "";
+
 /** The frame of a query editor: read-only always, as every query is. */
 export function FramedEditor({ head, foot, hint, hintId, macros, fields, children }: FrameProps) {
   const { t } = useI18n();
   const page = useContext(FrameContext);
   const around = useContext(AroundContext);
-  const assist = [page?.assist, around.note].filter((part) => part !== undefined && part !== null);
   const offers = macros !== undefined || Boolean(around.foot) || Boolean(foot);
   return (
     <EditorFrame
       head={head ?? around.head}
       headEnd={page?.headEnd}
       assist={
-        assist.length === 0 ? undefined : (
+        draws(page?.assist) || draws(around.note) ? (
           <div className="query-editor__assist">
             {page?.assist}
             {around.note}
           </div>
-        )
+        ) : undefined
       }
       fields={fields}
       foot={
@@ -128,12 +130,12 @@ export function TextEditorShell({
 }) {
   if (useInFrame()) {
     const fields =
-      before == null && options == null ? undefined : (
+      draws(before) || draws(options) ? (
         <div className="query-editor">
           {before}
           {options}
         </div>
-      );
+      ) : undefined;
     return (
       <FramedEditor
         head={head}
