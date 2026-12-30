@@ -61,15 +61,54 @@ const SIDE_BY_SIDE: ReadonlySet<string> = new Set([
   "security.two_factor_methods",
 ]);
 
+/** Decimal for the graph's sizes; the others have defaults in powers of two, as mail servers count. */
+const MB = { scale: 1_000_000, unit: "MB" };
+const MIB = { scale: 1024 * 1024, unit: "MB" };
+
 /**
- * Sizes entered in a larger unit than they are stored in: the field shows and takes megabytes,
- * the setting keeps bytes as before.
+ * Sizes entered in a larger unit than they are stored in: the field shows and takes megabytes (or
+ * kilobytes), the setting keeps bytes as before.
  */
 const UNITS: Readonly<Record<string, { scale: number; unit: string }>> = {
-  "graph.max_exploration_bytes": { scale: 1_000_000, unit: "MB" },
-  "graph.hold_max_result_bytes": { scale: 1_000_000, unit: "MB" },
-  "graph.hold_max_server_bytes": { scale: 1_000_000, unit: "MB" },
+  "graph.max_exploration_bytes": MB,
+  "graph.hold_max_result_bytes": MB,
+  "graph.hold_max_server_bytes": MB,
+  "sharing.snapshot_max_bytes": MIB,
+  "sharing.snapshot_bytes_per_org": MIB,
+  "reports.max_attachment_bytes": MIB,
+  "datasources.max_response_bytes": MIB,
+  "datasources.max_inflight_bytes": MIB,
+  "datasources.cache_max_bytes": MIB,
+  "datasources.algorithm_max_memory_bytes": MIB,
+  "alerting.webhook_max_bytes": { scale: 1024, unit: "KB" },
 };
+
+/** Times kept in seconds that only the file sets: read in a unit a person counts in. */
+const DURATIONS: ReadonlySet<string> = new Set([
+  "security.hsts_max_age_secs",
+  "security.login_window_secs",
+  "security.setup_window_secs",
+]);
+
+/**
+ * Seconds in the largest unit that divides them evenly, so no time is rounded: 900 are
+ * "15 minutes", 300 "5 minutes" and 100 stay "100 seconds".
+ */
+function durationText(language: string, seconds: number): string {
+  const [size, unit] =
+    (
+      [
+        [86_400, "day"],
+        [3600, "hour"],
+        [60, "minute"],
+      ] as const
+    ).find(([size]) => seconds >= size && seconds % size === 0) ?? ([1, "second"] as const);
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+  }).format(seconds / size);
+}
 
 /** A number as the language writes it (10,000 or 10.000). */
 export function numberText(language: string, value: number): string {
@@ -261,6 +300,9 @@ export function shownValue(
     return rangeLabel(t, extra.language as "de" | "en", value, extra.timeZone);
   }
   if (typeof value === "number") {
+    if (DURATIONS.has(key)) {
+      return durationText(extra.language, value);
+    }
     const unit = UNITS[key];
     return unit === undefined
       ? numberText(extra.language, value)

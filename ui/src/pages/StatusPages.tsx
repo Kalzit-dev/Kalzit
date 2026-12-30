@@ -26,7 +26,7 @@ export function NotFoundPage() {
         title={t("notFound.title")}
         text={t("notFound.text")}
         action={
-          <Link to="/" className={buttonClass({ block: true })}>
+          <Link to="/" className={buttonClass({ variant: "primary", block: true })}>
             {t("notFound.home")}
           </Link>
         }

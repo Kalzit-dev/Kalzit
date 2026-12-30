@@ -209,7 +209,7 @@
   "access.confirm.doneText": "Your account can now also be added to further organizations by this address.",
   "access.confirm.invalidTitle": "This link no longer works",
   "access.confirm.invalidText": "Confirmation links work for 24 hours and once. Request a new one under Profile.",
-  "access.confirm.toStart": "Go to Start",
+  "access.confirm.toStart": "Go to Home",
   "access.reset.endsSessions": "This ends every other session of your account.",
   "access.confirm.title": "Confirm address",
   "access.confirm.forAccount": "Confirm {email} for the account {name}.",

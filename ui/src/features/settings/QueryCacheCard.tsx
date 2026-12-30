@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../components/Button";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import { clearQueryCache, getQueryCache, QUERY_CACHE_KEY } from "./api";
@@ -27,8 +27,8 @@ export function QueryCacheCard() {
     text = data.enabled
       ? t("settings.queryCache.status", {
           entries: number.format(data.entries),
-          size: formatBytes(data.bytes, language),
-          limit: formatBytes(data.maxBytes, language),
+          size: formatLimitBytes(data.bytes, language),
+          limit: formatLimitBytes(data.maxBytes, language),
         })
       : t("settings.queryCache.off");
     if (asked > 0) {

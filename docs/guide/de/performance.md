@@ -55,8 +55,8 @@ Unter **Verwaltung > Server > Datenquellen und Ziele** finden Server-Admins:
 
 - **Abfrage-Cache**: an oder aus für den ganzen Server. Ausgeschaltet wird nichts behalten, und was
   behalten wurde, wird verworfen.
-- **Speicher des Abfrage-Caches (Bytes)**: wie viel Speicher alle behaltenen Antworten zusammen
-  belegen dürfen (standardmäßig 256 MiB). Ist er voll, gehen die am längsten nicht verwendeten
+- **Speicher des Abfrage-Caches (MB)**: wie viel Speicher alle behaltenen Antworten zusammen
+  belegen dürfen (standardmäßig 256 MB). Ist er voll, gehen die am längsten nicht verwendeten
   Antworten zuerst; eine einzelne Antwort, die größer als ein Viertel davon ist, wird nicht
   behalten.
 - **Abfrage-Cache jetzt**: wie viele Antworten behalten werden, wie viel Speicher sie belegen und

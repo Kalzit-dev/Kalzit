@@ -160,7 +160,7 @@ describe("apps in the navigation", () => {
     const trail = screen.getByRole("navigation", { name: "Breadcrumbs" });
     expect(within(trail).getByText("App not available").getAttribute("aria-current")).toBe("page");
     // And a way back.
-    expect(screen.getByRole("link", { name: "Back to Start" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/");
   });
 
   it("shows one entry per app with its initials where the sidebar has no room for names", async () => {

@@ -92,7 +92,7 @@ export function InvitePage() {
             : t(`errors.${isApiError(info.error) ? info.error.code : "internal"}`)
         }
         action={
-          <Link to="/login" className={buttonClass({ block: true })}>
+          <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
             {t("access.invite.toSignIn")}
           </Link>
         }
@@ -115,7 +115,7 @@ function InvalidLink() {
       title={t("access.invite.invalidTitle")}
       text={t("access.invite.invalidText")}
       action={
-        <Link to="/login" className={buttonClass({ block: true })}>
+        <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
           {t("access.invite.toSignIn")}
         </Link>
       }
@@ -141,7 +141,7 @@ function Invitation({ token, info }: { token: string; info: InvitationInfo }) {
             : t("access.invite.expiredText", { date: until, name: info.inviterName })
         }
         action={
-          <Link to="/login" className={buttonClass({ block: true })}>
+          <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
             {t("access.invite.toSignIn")}
           </Link>
         }
