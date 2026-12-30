@@ -97,13 +97,22 @@ for (const colorScheme of ["light", "dark"] as const) {
         const label = `${name} "${await all.nth(i).innerText()}"`;
         expect(await shareBehindText(all.nth(i), "Highlight"), label).toBeGreaterThan(0.5);
       }
-      // Its focus ring is a system color as well: these elements keep the colors they are given.
+    }
+    // The focus ring is a system color as well: these elements keep the colors they are given.
+    const ringed = { ...chosen, switch: page.locator(".settings-switch:enabled") };
+    for (const [name, all] of Object.entries(ringed)) {
+      const one = all.first();
+      await one.focus();
+      await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
-      await all.first().focus();
-      const ring = await all.first().evaluate((node) => getComputedStyle(node).outlineColor);
-      expect(ring, `${name}: focus ring`).toBe(
-        await systemColor(page, name === "part" ? "HighlightText" : "CanvasText"),
-      );
+      await expect(one, name).toBeFocused();
+      const ring = await one.evaluate((node) => {
+        const { outlineColor, outlineStyle } = getComputedStyle(node);
+        return `${outlineStyle} ${outlineColor}`;
+      });
+      // Inside a part the ring lies on the fill, around the others on the page.
+      const color = await systemColor(page, name === "part" ? "HighlightText" : "CanvasText");
+      expect(ring, `${name}: focus ring`).toBe(`solid ${color}`);
     }
     await context.close();
   });
