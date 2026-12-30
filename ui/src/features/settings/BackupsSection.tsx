@@ -18,6 +18,7 @@ import { HandbookLink } from "../../help/handbook";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { adminKeys } from "../admin/api";
 import { ConfirmDialog } from "../admin/components/Dialog";
 import { formatDateTime } from "../admin/components/format";
