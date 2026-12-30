@@ -149,7 +149,9 @@ export function Readout({ title, items, tooltip, className, onPick, children }: 
         : { x: shown.left, y: shown.top, gapX: 0, gapY: 0, within: shown };
     }
     const pointer = pointerRef.current;
-    return pointer === null ? null : { ...pointer, gapX: POINTER_GAP_PX, gapY: POINTER_GAP_PX };
+    return pointer === null
+      ? null
+      : { ...pointer, gapX: POINTER_GAP_PX, gapY: POINTER_GAP_PX, pointer: true };
   }
 
   return (

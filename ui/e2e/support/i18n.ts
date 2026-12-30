@@ -17,7 +17,11 @@ function load(language: Language): Record<string, string> {
   return merged;
 }
 
-const catalogs: Record<Language, Record<string, string>> = { de: load("de"), en: load("en") };
+/** Every message of the app by its key, per language (support/text-rules.ts judges pages by it). */
+export const catalogs: Readonly<Record<Language, Readonly<Record<string, string>>>> = {
+  de: load("de"),
+  en: load("en"),
+};
 
 /**
  * The UI text for a key, read from the same catalogs the app ships, so the tests find elements

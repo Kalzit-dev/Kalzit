@@ -33,6 +33,15 @@ describe("SaveBar", () => {
     expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
   });
 
+  it("stands without anything to save yet, its Save off", () => {
+    setLanguage("en");
+    render(<SaveBar changes={[]} always saved saveDisabled onSave={() => undefined} />);
+    expect(screen.getByRole("region", { name: "Save" }).textContent).toContain(
+      "No unsaved changes.",
+    );
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);
+  });
+
   it("stands from the start for a new item, with its own word for Save", () => {
     setLanguage("de");
     render(<SaveBar changes={[]} always saveLabel="Bericht anlegen" onSave={() => undefined} />);

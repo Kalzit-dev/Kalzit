@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::Agg;
 use super::stats;
 use super::steps::{int_of, num_value, number_at};
-use crate::shapes::{Field, FieldType};
+use crate::shapes::{Field, FieldType, Unread};
 
 /// The type of `op` over a field of type `t`, or `None` when `op` cannot read it: `count`
 /// any field (a number), `first`, `last`, `firstRow` and `lastRow` any field (its own type),
@@ -61,6 +61,10 @@ pub fn aggregate(field: &Field, op: Agg, rows: &[usize]) -> Value {
             let mut best: Option<&Value> = None;
             for v in cells() {
                 if field.field_type != FieldType::String && number_at(v).is_none() {
+                    continue;
+                }
+                // A value that was not read has no place in an order.
+                if Unread::of(v).is_some() {
                     continue;
                 }
                 best = Some(match best {

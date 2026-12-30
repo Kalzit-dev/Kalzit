@@ -21,6 +21,7 @@ import { Button } from "../../components/Button";
 import { Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
+import { useScrollStop } from "../../components/useScrollStop";
 import { OptionField } from "../optionFilter";
 import { DistributionPreview } from "../picker/previews";
 
@@ -112,6 +113,7 @@ function DistributionPanel({
 }: PanelProps<DistributionOptions>) {
   const { dateLocale, t, language, timeZone } = useI18n();
   const pathId = useId();
+  const { ref: scrollRef, stop } = useScrollStop();
   const [index, setIndex] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const position = Math.min(index, documents.length - 1);
@@ -185,8 +187,10 @@ function DistributionPanel({
         </div>
       </div>
       <section
+        ref={scrollRef}
         className="dist"
         aria-label={title}
+        {...stop}
         aria-busy={whole?.status === "loading" || (whole?.status === "done" && whole.refreshing)}
       >
         <p className="dist__scope" aria-live="polite">

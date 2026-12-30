@@ -26,201 +26,15 @@
 //! TigerGraph against a fake server in `src/datasources/tigergraph/tests.rs`.
 
 mod common;
+mod source_harness;
 
-use std::net::SocketAddr;
 use std::sync::Arc;
 
-use axum::Router;
-use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
-use axum::http::{Method, Request, StatusCode, header};
-use http_body_util::BodyExt;
-use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
-use kalzit::config::Config;
+use axum::http::{Method, StatusCode};
+use futures_util::TryStreamExt;
+use kalzit::datasources::sql::Engine;
 use serde_json::{Value, json};
-use tower::ServiceExt;
-
-const SETUP_CODE: &str = "test-setup-code-0123456789";
-
-struct T {
-    app: Router,
-    org: String,
-    cookie: String,
-    state: AppState,
-    dir: Arc<tempfile::TempDir>,
-}
-
-impl T {
-    /// Stops the app and deletes its data directory (`common::Finish`).
-    async fn finish(self) {
-        let finish = self.finisher();
-        drop(self);
-        finish.finish().await;
-    }
-
-    /// What `finish` does, for a test that hands the app on by value.
-    fn finisher(&self) -> common::Finish {
-        common::Finish::new(self.state.clone(), self.dir.clone())
-    }
-}
-
-fn env(name: &str) -> Option<String> {
-    match std::env::var(name) {
-        Ok(v) if !v.trim().is_empty() => Some(v),
-        _ if std::env::var("KALZIT_TEST_REQUIRE_DATABASES").is_ok_and(|v| v == "1") => {
-            panic!("{name} is not set, but KALZIT_TEST_REQUIRE_DATABASES=1 requires every database")
-        }
-        _ => {
-            eprintln!("{name} not set, test not run");
-            None
-        }
-    }
-}
-
-/// Host, port, user, password and database of a test URL.
-fn parts(url: &str) -> (String, u16, String, Option<String>, String) {
-    let u = reqwest::Url::parse(url).expect("a URL like scheme://user:password@host:port/database");
-    let decode = |s: &str| {
-        // Percent-decoding by hand keeps the dependency list short; test URLs are simple.
-        let mut out = Vec::new();
-        let b = s.as_bytes();
-        let mut i = 0;
-        while i < b.len() {
-            if b[i] == b'%' && i + 2 < b.len() {
-                out.push(u8::from_str_radix(&s[i + 1..i + 3], 16).unwrap());
-                i += 3;
-            } else {
-                out.push(b[i]);
-                i += 1;
-            }
-        }
-        String::from_utf8(out).unwrap()
-    };
-    (
-        u.host_str().unwrap().trim_matches(['[', ']']).to_string(),
-        u.port().expect("the URL names the port"),
-        decode(u.username()),
-        u.password().map(decode),
-        u.path().trim_start_matches('/').to_string(),
-    )
-}
-
-impl T {
-    async fn new(db_url: Option<String>) -> T {
-        let dir = common::private_tempdir();
-        let mut config = Config::default();
-        config.paths.data_dir = dir.path().to_path_buf();
-        config.database.url = db_url;
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
-        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
-        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
-        let mut t = T {
-            app: router(state.clone()).layer(MockConnectInfo(peer)),
-            org: String::new(),
-            cookie: String::new(),
-            state,
-            dir: Arc::new(dir),
-        };
-        let body = json!({ "token": SETUP_CODE, "orgName": "Test", "name": "Jörg", "email": "joerg@example.de",
-                           "password": "Grün und sicher 2026" });
-        let req = Request::builder()
-            .method(Method::POST)
-            .uri("/api/setup")
-            .header(header::HOST, "kalzit.test")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let res = t.app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let cookie =
-            res.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        let me: Value = serde_json::from_slice(&bytes).unwrap();
-        t.org = me["orgs"][0]["id"].as_str().unwrap().to_string();
-        t.cookie = cookie;
-        t
-    }
-
-    async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
-        // A data source PATCH names the version it changes, as the edit page does; these tests
-        // change the stored one unless they name a version themselves.
-        let body = match body {
-            Some(Value::Object(mut fields)) if method == Method::PATCH && !fields.contains_key("expectedUpdatedAt") => {
-                let id = rest.split_once("/datasources/").map(|(_, id)| id).filter(|id| !id.contains(['/', '?']));
-                if let Some(id) = id {
-                    let row: Option<(i64,)> = sqlx::query_as("SELECT updated_at FROM datasources WHERE id = $1")
-                        .bind(id)
-                        .fetch_optional(&self.state.db)
-                        .await
-                        .unwrap();
-                    if let Some((at,)) = row {
-                        fields.insert("expectedUpdatedAt".into(), json!(at));
-                    }
-                }
-                Some(Value::Object(fields))
-            }
-            other => other,
-        };
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("/api/orgs/{}{rest}", self.org))
-            .header(header::HOST, "kalzit.test")
-            .header(header::COOKIE, &self.cookie)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
-        let res = self.app.clone().oneshot(req).await.unwrap();
-        let status = res.status();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
-    }
-
-    async fn create(&self, kind: &str, settings: Value, secrets: Value) -> String {
-        self.create_named(kind, kind, settings, secrets).await
-    }
-
-    async fn create_named(&self, name: &str, kind: &str, settings: Value, secrets: Value) -> String {
-        let (status, body) = self
-            .send(
-                Method::POST,
-                "/datasources",
-                Some(json!({ "name": name, "kind": kind, "settings": settings, "secrets": secrets })),
-            )
-            .await;
-        assert_eq!(status, StatusCode::CREATED, "{body}");
-        body["id"].as_str().unwrap().to_string()
-    }
-
-    async fn query(&self, id: &str, query: Value) -> Value {
-        self.query_with(id, query, json!({ "land": "Österreich" })).await
-    }
-
-    async fn query_with(&self, id: &str, query: Value, variables: Value) -> Value {
-        let body = json!({
-            "queries": [{ "refId": "A", "datasourceId": id, "query": query }],
-            "timeRange": { "from": 1_700_000_000_000_i64, "to": 1_800_000_000_000_i64 },
-            "variables": variables
-        });
-        let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        body["results"]["A"].clone()
-    }
-
-    async fn health(&self, id: &str) -> Value {
-        self.send(Method::POST, &format!("/datasources/{id}/health"), Some(json!({}))).await.1
-    }
-}
-
-fn types(result: &Value) -> Vec<String> {
-    result["result"]["frame"]["fields"]
-        .as_array()
-        .unwrap_or(&Vec::new())
-        .iter()
-        .map(|f| f["type"].as_str().unwrap().to_string())
-        .collect()
-}
+use source_harness::{T, env, parts, types};
 
 fn secrets(password: Option<String>) -> Value {
     password.map_or(json!({}), |p| json!({ "password": p }))
@@ -230,7 +44,7 @@ fn secrets(password: Option<String>) -> Value {
 async fn postgres_reads_in_a_read_only_transaction() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -244,7 +58,7 @@ async fn postgres_reads_in_a_read_only_transaction() {
         .query(
             &id,
             json!({ "sql": "SELECT 9007199254740993::int8 AS gross, 1.5::numeric AS dezimal, $land::text AS land, \
-                    now() AS jetzt, true AS ja, '{\"a\": 1}'::jsonb AS doc, NULL::int4 AS leer, \
+                    now() AS jetzt, true AS ja, '{\"a\": 9007199254740993}'::jsonb AS doc, NULL::int4 AS leer, \
                     gen_random_uuid() AS id WHERE now() > $__timeFrom" }),
         )
         .await;
@@ -253,7 +67,8 @@ async fn postgres_reads_in_a_read_only_transaction() {
     assert_eq!(fields[0]["values"][0], "9007199254740993");
     assert_eq!(fields[1]["values"][0], "1.5");
     assert_eq!(fields[2]["values"][0], "Österreich");
-    assert_eq!(fields[5]["values"][0], json!({ "a": 1 }));
+    let big = json!({ "$type": "int64", "value": "9007199254740993" });
+    assert_eq!(fields[5]["values"][0], json!({ "a": big }));
     // Decimals keep every digit and their scale, MONEY is a decimal too, and a DATE is a day.
     let exact = t
         .query(
@@ -290,6 +105,51 @@ async fn postgres_reads_in_a_read_only_transaction() {
     t.finish().await;
 }
 
+/// Dates and times PostgreSQL has and the calendar has not are left empty and counted, whatever
+/// column they stand in; the values around them stay.
+#[tokio::test]
+async fn postgres_shows_special_dates_and_times() {
+    let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
+    let (host, port, user, password, database) = parts(&url);
+    let t = T::new().await;
+    let settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    let id = t.create("postgres", settings, secrets(password)).await;
+    let r = t
+        .query(
+            &id,
+            json!({ "sql": "SELECT d::date AS d, z::timestamp AS t, z::timestamptz AS z FROM (VALUES \
+                    ('2026-10-25', '2026-10-25 12:00:00'), ('infinity', 'infinity'), ('-infinity', '-infinity'), \
+                    ('5874897-12-31', '294276-12-31 23:59:59'), ('4713-01-01 BC', '4713-01-01 00:00:00 BC'), \
+                    (NULL, NULL)) AS v(d, z)" }),
+        )
+        .await;
+    assert_eq!(types(&r), ["date", "time", "time"], "{r}");
+    let frame = &r["result"]["frame"];
+    for (i, first) in [(0, 1_792_886_400_000_i64), (1, 1_792_929_600_000), (2, 1_792_929_600_000)] {
+        let values = &frame["fields"][i]["values"];
+        assert_eq!(values[0], first, "{r}");
+        assert_eq!([&values[1], &values[2], &values[3], &values[5]], [&Value::Null; 4], "{r}");
+        assert!(values[4].as_i64().is_some_and(|ms| ms < -200_000_000_000_000), "{r}");
+    }
+    let notices = frame["meta"]["notices"].as_array().unwrap();
+    let counted: Vec<_> =
+        notices.iter().filter(|n| n["code"] == "frame.time_out_of_range").map(|n| n["params"].clone()).collect();
+    let expected = ["d", "t", "z"].map(|c| json!({ "column": c, "count": "3" }));
+    assert_eq!(counted, expected, "{r}");
+    // An array says that it was not read, whatever it holds; the end of a day is a time of its own.
+    let r = t
+        .query(
+            &id,
+            json!({ "sql": "SELECT ARRAY['infinity'::date] AS a, '24:00:00'::time AS ende, '12:30:00'::time AS mittag, \
+                    '1 day 90 minutes'::interval AS dauer" }),
+        )
+        .await;
+    let fields = &r["result"]["frame"]["fields"];
+    let row: Vec<_> = (0..4).map(|i| fields[i]["values"][0].clone()).collect();
+    assert_eq!(row, ["(not read: DATE[])", "24:00:00", "12:30:00", "P0M1DT5400S"], "{r}");
+    t.finish().await;
+}
+
 /// A PostgreSQL source pointing at Kalzit's own database is refused after connecting, whatever
 /// host name it uses.
 #[tokio::test]
@@ -302,7 +162,7 @@ async fn postgres_refuses_kalzits_own_database() {
     let admin = sqlx::AnyPool::connect(&url).await.unwrap();
     sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}"))).execute(&admin).await.unwrap();
     let sep = if url.contains('?') { '&' } else { '?' };
-    let t = T::new(Some(format!("{url}{sep}options=-csearch_path%3D{schema}"))).await;
+    let t = T::on(Some(format!("{url}{sep}options=-csearch_path%3D{schema}"))).await;
     for alias in [host.as_str(), "127.0.0.1"] {
         let settings = json!({ "host": alias, "port": port, "database": database, "user": user });
         let (status, body) = t
@@ -331,7 +191,7 @@ async fn postgres_queries_go_on_after_the_connections_were_killed() {
     sqlx::any::install_default_drivers();
     let admin = sqlx::AnyPool::connect(&url).await.unwrap();
     sqlx::query(sqlx::AssertSqlSafe(format!("CREATE DATABASE {database}"))).execute(&admin).await.unwrap();
-    let t = T::new(None).await;
+    let t = T::new().await;
     let settings = json!({ "host": host, "port": port, "database": database, "user": user });
     let id = t.create("postgres", settings, secrets(password)).await;
     // The pool holds four connections; each query keeps one for a moment, so all four open.
@@ -372,7 +232,7 @@ async fn postgres_queries_go_on_after_the_connections_were_killed() {
 async fn postgres_panels_bind_mixed_variables() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -422,7 +282,7 @@ async fn postgres_panels_bind_mixed_variables() {
 async fn postgres_time_macros_and_interval_variables() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -514,7 +374,7 @@ async fn postgres_time_macros_and_interval_variables() {
 async fn postgres_stops_reading_at_the_row_limit() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -564,7 +424,7 @@ async fn postgres_errors_never_show_the_password() {
     let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
     let secret = password.expect("the CI database uses a password, so scrubbing is exercised");
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "postgres",
@@ -612,7 +472,7 @@ async fn mariadb_reads_read_only_and_never_sends_local_files() {
 async fn mysql_like(url: &str) {
     let url = url.to_string();
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "mysql",
@@ -651,6 +511,14 @@ async fn mysql_like(url: &str) {
         )
         .await;
     assert_eq!(types(&r), ["int64", "decimal", "string", "time"], "{r}");
+    // MariaDB has no JSON type of its own: there it is text.
+    let doc = t.query(&id, json!({ "sql": "SELECT JSON_OBJECT('a', 9007199254740993) AS doc" })).await;
+    let doc = &doc["result"]["frame"]["fields"][0];
+    if doc["type"] == "json" {
+        assert_eq!(doc["values"], json!([{ "a": { "$type": "int64", "value": "9007199254740993" } }]), "{doc}");
+    } else {
+        assert!(doc["values"][0].as_str().unwrap().contains("9007199254740993"), "{doc}");
+    }
     assert_eq!(r["result"]["frame"]["fields"][1]["values"][0], "1.50", "{r}");
     assert_eq!(r["result"]["frame"]["fields"][2]["values"][0], "Österreich");
     // Decimals keep every digit and their scale; a DATE is a day.
@@ -666,6 +534,18 @@ async fn mysql_like(url: &str) {
     assert_eq!(fields[0]["values"][0], "12345678901234567.8901", "{exact}");
     assert_eq!(fields[1]["values"][0], "-0.050", "{exact}");
     assert_eq!(fields[2]["values"][0], 1_792_886_400_000_i64, "{exact}");
+    // A TIME is also a duration, negative or longer than a day.
+    let times = t
+        .query(
+            &id,
+            json!({ "sql": "SELECT CAST('-01:30:00' AS TIME) AS a, CAST('100:00:05' AS TIME) AS b, \
+                    CAST('12:30:00' AS TIME) AS c FROM DUAL" }),
+        )
+        .await;
+    assert_eq!(types(&times), ["string"; 3], "{times}");
+    let fields = &times["result"]["frame"]["fields"];
+    let row: Vec<_> = (0..3).map(|i| fields[i]["values"][0].as_str().unwrap_or("(empty)")).collect();
+    assert_eq!(row, ["-01:30:00", "100:00:05", "12:30:00"], "{times}");
     // Every session runs with exactly the sql_mode the statement checker assumes.
     let mode = t.query(&id, json!({ "sql": "SELECT CAST(@@SESSION.sql_mode AS CHAR) AS m" })).await;
     assert_eq!(mode["result"]["frame"]["fields"][0]["values"][0], "NO_ENGINE_SUBSTITUTION", "{mode}");
@@ -731,11 +611,60 @@ async fn mysql_like(url: &str) {
     t.finish().await;
 }
 
+/// The bytes 00 FF 10, which are no text, beside a NULL and a value of a type that is not read: the
+/// same length from every server, and never empty like the NULL.
+async fn unread_cells(kind: &str, url: &str, sql: &str, unread: &str) {
+    let (host, port, user, password, database) = parts(url);
+    let t = T::new().await;
+    let mut settings = json!({ "host": host, "port": port, "database": database, "user": user });
+    if kind == "mssql" {
+        settings["trustServerCertificate"] = json!(true);
+    }
+    let id = t.create(kind, settings, secrets(password)).await;
+    let r = t.query(&id, json!({ "sql": sql })).await;
+    let fields = r["result"]["frame"]["fields"].as_array().unwrap_or_else(|| panic!("{r}"));
+    let cells: Vec<&Value> = fields.iter().map(|f| &f["values"][0]).collect();
+    assert_eq!(cells[..2], [&json!("(binary, 3 B)"), &Value::Null], "{r}");
+    if !unread.is_empty() {
+        assert_eq!(cells[2], unread, "{r}");
+    }
+    assert!(fields.iter().all(|f| f["type"] == "string"), "{r}");
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn postgres_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
+    let sql = r"SELECT '\x00ff10'::bytea AS b, NULL::bytea AS leer, point(1, 2) AS p";
+    unread_cells("postgres", &url, sql, "(not read: POINT)").await;
+}
+
+const MYSQL_UNREAD: &str = "SELECT CAST(X'00FF10' AS BINARY) AS b, CAST(NULL AS BINARY) AS leer, \
+                            ST_GeomFromText('POINT(1 2)') AS p FROM DUAL";
+
+#[tokio::test]
+async fn mysql_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_MYSQL_URL") else { return };
+    unread_cells("mysql", &url, MYSQL_UNREAD, "(not read: GEOMETRY)").await;
+}
+
+#[tokio::test]
+async fn mariadb_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_MARIADB_URL") else { return };
+    unread_cells("mysql", &url, MYSQL_UNREAD, "(not read: GEOMETRY)").await;
+}
+
+#[tokio::test]
+async fn mssql_marks_values_it_does_not_read() {
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    unread_cells("mssql", &url, "SELECT 0x00FF10 AS b, CAST(NULL AS VARBINARY(3)) AS leer", "").await;
+}
+
 #[tokio::test]
 async fn mssql_reads_and_rolls_back() {
     let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
     let (host, port, user, password, database) = parts(&url);
-    let t = T::new(None).await;
+    let t = T::new().await;
     let settings =
         json!({ "host": host, "port": port, "database": database, "user": user, "trustServerCertificate": true });
     let id = t.create("mssql", settings, secrets(password.clone())).await;
@@ -757,10 +686,12 @@ async fn mssql_reads_and_rolls_back() {
         .query(
             &id,
             json!({ "sql": "SELECT CAST('12345678901234567.8901' AS DECIMAL(30,4)) AS n, \
-                    CAST(-0.05 AS NUMERIC(5,3)) AS k, CAST('2026-10-25' AS DATE) AS d" }),
+                    CAST(-0.05 AS NUMERIC(5,3)) AS k, CAST('2026-10-25' AS DATE) AS d, \
+                    CAST('2026-10-25T12:00:00+02:00' AS DATETIMEOFFSET) AS o" }),
         )
         .await;
-    assert_eq!(types(&exact), ["decimal", "decimal", "date"], "{exact}");
+    assert_eq!(types(&exact), ["decimal", "decimal", "date", "time"], "{exact}");
+    assert_eq!(exact["result"]["frame"]["fields"][3]["values"][0], 1_792_922_400_000_i64, "{exact}");
     let fields = &exact["result"]["frame"]["fields"];
     assert_eq!(fields[0]["values"][0], "12345678901234567.8901", "{exact}");
     assert_eq!(fields[1]["values"][0], "-0.050", "{exact}");
@@ -826,10 +757,406 @@ async fn mssql_reads_and_rolls_back() {
     t.finish().await;
 }
 
+/// The words the statement check reserves are reserved in SQL Server too, so it refuses no query
+/// that would run. The server only parses here.
+#[tokio::test]
+async fn mssql_reserves_the_same_words() {
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    let mut client = mssql_client(&url).await;
+    client.simple_query("SET PARSEONLY ON").await.unwrap().into_results().await.unwrap();
+    let mut names = Vec::new();
+    for word in std::iter::once(&"ergebnis").chain(kalzit::datasources::sql::MSSQL_RESERVED) {
+        let parsed = match client.simple_query(format!("SELECT 1 AS {word}")).await {
+            Ok(stream) => stream.into_results().await.map(|_| ()),
+            Err(e) => Err(e),
+        };
+        if parsed.is_ok() {
+            names.push(*word);
+        }
+    }
+    assert_eq!(names, ["ergebnis"], "words SQL Server takes as a name");
+}
+
+type MssqlClient = tiberius::Client<tokio_util::compat::Compat<tokio::net::TcpStream>>;
+
+/// How many results `sql` gave, and the number and class of the error that ended it.
+async fn mssql_run(client: &mut MssqlClient, sql: &str) -> (usize, Option<(u32, u8)>) {
+    let error = |e: tiberius::error::Error| match e {
+        tiberius::error::Error::Server(e) => Some((e.code(), e.class())),
+        other => panic!("{sql}: {other}"),
+    };
+    let mut results = 0;
+    let mut stream = match client.simple_query(sql).await {
+        Ok(stream) => stream,
+        Err(e) => return (results, error(e)),
+    };
+    loop {
+        match stream.try_next().await {
+            Ok(Some(item)) => results += usize::from(item.as_metadata().is_some()),
+            Ok(None) => return (results, None),
+            Err(e) => return (results, error(e)),
+        }
+    }
+}
+
+/// How many statements SQL Server reads in `sql`, those without a result included; `None` when it
+/// cannot plan them. Needs `SET SHOWPLAN_ALL ON`, which plans and runs nothing.
+async fn mssql_statements(client: &mut MssqlClient, sql: &str) -> Option<usize> {
+    let rows = client.simple_query(sql).await.ok()?.into_results().await.ok()?;
+    // A statement is the root of its plan.
+    Some(rows.iter().flatten().filter(|row| row.get::<i32, _>("Parent") == Some(0)).count())
+}
+
+/// What the statement check accepts is one statement with one result, or a query SQL Server refuses
+/// before it runs anything. Every keyword goes into every gap of a few queries.
+#[tokio::test]
+async fn mssql_runs_what_the_check_accepts() {
+    use kalzit::datasources::sql::{MSSQL_RESERVED, check_statement};
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    let mut client = mssql_client(&url).await;
+    for sql in ["CREATE TABLE #t (a int, b int)", "INSERT INTO #t VALUES (1, 2)", "BEGIN TRANSACTION"] {
+        client.simple_query(sql).await.unwrap().into_results().await.unwrap();
+    }
+    let fixed = [
+        "SELECT a -- b\nFROM #t",
+        "SELECT a -- b\r\nFROM #t",
+        "SELECT a FROM #t -- b",
+        "SELECT a/* b /* c */ d */FROM #t",
+        "SELECT 'a'b FROM #t",
+        "SELECT N'a'b FROM #t",
+        "SELECT 0x1F b FROM #t",
+        "SELECT CASE WHEN a = 1 THEN 2 END conversation FROM #t",
+        "SELECT a FROM #t FOR JSON PATH, INCLUDE_NULL_VALUES",
+        "SELECT a FROM #t FOR XML PATH('row'), ROOT('rows')",
+    ];
+    for sql in fixed {
+        assert_eq!(check_statement(sql, Engine::MsSql).map_err(|e| e.message), Ok(()), "{sql}");
+        assert_eq!(mssql_run(&mut client, sql).await, (1, None), "{sql}");
+    }
+    // Words that start a statement of SQL Server and are not reserved.
+    let starts = ["throw", "send", "receive", "enable", "disable", "move", "get", "conversation"];
+    // Listed as reserved by Microsoft, taken as names by the server.
+    let names = ["disk", "dump", "load", "precision", "securityaudit"];
+    let words = sqlparser::keywords::ALL_KEYWORDS.iter().chain(MSSQL_RESERVED).chain(&starts).chain(&names);
+    let words: std::collections::BTreeSet<String> = words.map(|w| w.to_lowercase()).collect();
+    let mut accepted: Vec<String> = fixed.map(String::from).to_vec();
+    for query in ["SELECT a , b AS c FROM #t WHERE a = 1 ORDER BY a", "SELECT x.a FROM #t x JOIN #t y ON x.a = y.a"] {
+        let parts: Vec<&str> = query.split(' ').collect();
+        for gap in 1..=parts.len() {
+            let (before, after) = (parts[..gap].join(" "), parts[gap..].join(" "));
+            for word in &words {
+                for behind in ["", " b", " (SELECT 1)"] {
+                    let sql = format!("{before} {word}{behind} {after}");
+                    if check_statement(&sql, Engine::MsSql).is_ok() {
+                        accepted.push(sql);
+                    }
+                }
+            }
+        }
+    }
+    let mut ran = 0;
+    let mut refused = std::collections::BTreeMap::<u32, usize>::new();
+    for queries in accepted.chunks(50) {
+        for sql in queries {
+            match mssql_run(&mut client, sql).await {
+                (results, None) => {
+                    assert_eq!(results, 1, "{sql}");
+                    ran += 1;
+                }
+                // An unknown function or a missing column: refused as a whole, before any result.
+                // A value that cannot be converted (245) or two rows for one value (512) end the
+                // one result.
+                (results, Some((code, class))) => {
+                    assert!(results == 0 || (results == 1 && [245, 512].contains(&code)), "{code}: {sql}");
+                    assert!(class <= 16, "{code} of class {class}: {sql}");
+                    *refused.entry(code).or_default() += 1;
+                }
+            }
+        }
+        let open = client.simple_query("SELECT @@TRANCOUNT").await.unwrap().into_row().await.unwrap().unwrap();
+        assert_eq!(open.get::<i32, _>(0), Some(1), "{queries:#?}");
+    }
+    println!("{ran} of {} queries ran, refused by error number: {refused:?}", accepted.len());
+    assert!(ran > 1000, "{ran} of {} queries ran", accepted.len());
+    client.simple_query("SET SHOWPLAN_ALL ON").await.unwrap().into_results().await.unwrap();
+    assert_eq!(mssql_statements(&mut client, "SELECT a FROM #t; UPDATE #t SET a = a").await, Some(2));
+    let mut planned = 0;
+    for sql in &accepted {
+        if let Some(statements) = mssql_statements(&mut client, sql).await {
+            assert_eq!(statements, 1, "{sql}");
+            planned += 1;
+        }
+    }
+    assert!(planned >= ran, "{planned} planned, {ran} ran");
+}
+
+async fn mssql_client(url: &str) -> MssqlClient {
+    use tokio_util::compat::TokioAsyncWriteCompatExt;
+    let (host, port, user, password, database) = parts(url);
+    let mut config = tiberius::Config::new();
+    config.host(&host);
+    config.port(port);
+    config.database(&database);
+    config.authentication(tiberius::AuthMethod::sql_server(&user, password.unwrap_or_default()));
+    config.trust_cert();
+    kalzit::http::ensure_crypto_provider();
+    let tcp = tokio::net::TcpStream::connect((host.as_str(), port)).await.unwrap();
+    tiberius::Client::connect(config, tcp.compat_write()).await.unwrap()
+}
+
+/// The query as written and as sent have the same answer, errors with their place included.
+macro_rules! assert_same_answers {
+    ($pool:expr, $engine:expr, $number:ty, $hint:expr) => {
+        for query in common::commented_queries("").into_iter().chain([common::hinted_query($hint, "")]) {
+            let mut answers = Vec::new();
+            for sql in [query.clone(), common::sent($engine, &query)] {
+                let row = sqlx::query(sqlx::AssertSqlSafe(sql)).fetch_one($pool).await;
+                let numbers = row.map(|row| (row.get::<$number, _>(0), row.get::<$number, _>(1)));
+                answers.push(numbers.map_err(|e| format!("{e:?}")));
+            }
+            assert_eq!(answers[0], answers[1], "{query}");
+            assert_eq!(answers[0].is_err(), query.contains("kalzit_none"), "{answers:?}");
+        }
+    };
+}
+
+// Strings and quoted names in every form the statement check takes, asked on each server. One test
+// per server: each asks everything, fails once with the full list, and fails if its server cannot
+// be reached.
+
+/// Asks one query through a pool.
+macro_rules! ask_pool {
+    ($pool:expr) => {
+        async |sql: String| -> Result<common::Answer, String> {
+            use sqlx::{Column, Row};
+            let row = sqlx::query(sqlx::AssertSqlSafe(sql)).fetch_one($pool).await.map_err(|e| e.to_string())?;
+            let number = |at: usize| {
+                let short = || row.try_get::<i32, _>(at).map(i64::from);
+                row.try_get::<i64, _>(at).or_else(|_| short()).ok()
+            };
+            let names = row.columns().iter().map(|column| column.name().to_string()).collect();
+            Ok(common::Answer { names, numbers: vec![number(0), number(1)] })
+        }
+    };
+}
+
+#[tokio::test]
+async fn mssql_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_MSSQL_URL") else { return };
+    let mut client = mssql_client(&url).await;
+    let mut ask = async |sql: String| -> Result<common::Answer, String> {
+        let stream = client.simple_query(sql).await.map_err(|e| e.to_string())?;
+        let rows = stream.into_first_result().await.map_err(|e| e.to_string())?;
+        let row = rows.first().ok_or("no row")?;
+        let number = |at: usize| row.try_get::<i32, _>(at).ok().flatten().map(i64::from);
+        let names = row.columns().iter().map(|column| column.name().to_string()).collect();
+        Ok(common::Answer { names, numbers: vec![number(0), number(1)] })
+    };
+    // SQL Server has no such prefix: the word is a column and the string its name.
+    let word = ask("SELECT X'1F' FROM (SELECT 1 AS X) AS q".to_string()).await.map(|answer| answer.names);
+    let mut differences = common::reading_differences("SQL Server", Engine::MsSql, "LEN", "", ask).await;
+    if !word.as_ref().is_ok_and(|names| *names == ["1F"]) {
+        differences.push(format!("SQL Server: a word before a string: {word:?}"));
+    }
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn postgres_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_POSTGRES_URL") else { return };
+    // One connection, so its temporary types are there for every query.
+    let pool = sqlx::postgres::PgPoolOptions::new().max_connections(1).connect(&url).await.unwrap();
+    for sql in ["CREATE DOMAIN pg_temp._utf8mb4 AS text", "CREATE DOMAIN pg_temp.é AS text"] {
+        sqlx::query(sql).execute(&pool).await.unwrap();
+    }
+    let ask = ask_pool!(&pool);
+    let mut differences = common::reading_differences("PostgreSQL", Engine::Postgres, "length", "", ask).await;
+    // A string goes on in the next line with the escapes of its first part; `$` belongs to names.
+    for (sql, expected) in [("SELECT length(E'a'\n'\\'b')", 3), ("SELECT a$$ FROM (SELECT 4 AS a$$) AS q", 4)] {
+        let answer = sqlx::query_scalar::<_, i32>(sql).fetch_one(&pool).await.map_err(|e| e.to_string());
+        if answer != Ok(expected) {
+            differences.push(format!("PostgreSQL: {sql:?}: expected {expected}, answered {answer:?}"));
+        }
+    }
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn mysql_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_MYSQL_URL") else { return };
+    let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+    let ask = ask_pool!(&pool);
+    let differences = common::reading_differences("MySQL", Engine::MySql, "CHAR_LENGTH", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn mariadb_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_MARIADB_URL") else { return };
+    let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+    let ask = ask_pool!(&pool);
+    let differences = common::reading_differences("MariaDB", Engine::MySql, "CHAR_LENGTH", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn sqlite_reads_strings_and_names_like_the_check() {
+    let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+    let ask = ask_pool!(&pool);
+    let differences = common::reading_differences("SQLite", Engine::Sqlite, "length", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn clickhouse_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") else { return };
+    let (host, port, user, password, _) = parts(&url);
+    let base = format!("http://{host}:{port}/");
+    let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
+    let ask = async |sql: String| -> Result<common::Answer, String> {
+        let answer = try_request(Method::POST, &base, &auth, format!("{sql} FORMAT JSONCompact")).await?;
+        let answer: Value = serde_json::from_str(&answer).map_err(|e| format!("{e}: {answer}"))?;
+        let name = |at: usize| answer["meta"][at]["name"].as_str().unwrap_or_default().to_string();
+        let numbers = (0..2).map(|at| common::number(&answer["data"][0][at])).collect();
+        Ok(common::Answer { names: vec![name(0), name(1)], numbers })
+    };
+    let differences = common::reading_differences("ClickHouse", Engine::ClickHouse, "lengthUTF8", "", ask).await;
+    common::assert_no_differences(&differences);
+}
+
+#[tokio::test]
+async fn influxdb3_reads_strings_and_names_like_the_check() {
+    let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") else { return };
+    let (host, port, _, _, database) = parts(&url);
+    let base = format!("http://{host}:{port}/api/v3");
+    let line = "kalzit_lines n=1".to_string();
+    setup_request(Method::POST, &format!("{base}/write_lp?db={database}"), &[], line).await;
+    let query = format!("{base}/query_sql");
+    let headers = [("content-type", "application/json".to_string())];
+    let ask = async |sql: String| -> Result<common::Answer, String> {
+        let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+        let answer = try_request(Method::POST, &query, &headers, body).await?;
+        let rows: Vec<Value> = serde_json::from_str(&answer).map_err(|e| format!("{e}: {answer}"))?;
+        let row = rows.first().and_then(Value::as_object).ok_or("no row")?;
+        // The names are the keys of an object: every first name here sorts before `b`.
+        let mut names: Vec<String> = row.keys().cloned().collect();
+        names.sort();
+        let numbers = names.iter().map(|name| common::number(&row[name])).collect();
+        Ok(common::Answer { names, numbers })
+    };
+    // Bytes have no length in characters, so the shared queries leave them out.
+    let bytes = ask("SELECT X'1F' AS a, 2 AS b".to_string()).await;
+    let engine = Engine::DataFusion;
+    let mut differences = common::reading_differences("InfluxDB 3", engine, "character_length", "", ask).await;
+    if !bytes.as_ref().is_ok_and(|answer| answer.names == ["a", "b"] && answer.numbers[1] == Some(2)) {
+        differences.push(format!("InfluxDB 3: a column after bytes: {bytes:?}"));
+    }
+    common::assert_no_differences(&differences);
+}
+
+/// Where each server ends a `--` comment, compared with the statement check, and that a query
+/// without its comments has the same answer.
+#[tokio::test]
+async fn comments_end_where_the_check_ends_them() {
+    use sqlx::{AssertSqlSafe, Row};
+    let queries = common::line_end_queries("");
+    if let Some(url) = env("KALZIT_TEST_MSSQL_URL") {
+        let mut client = mssql_client(&url).await;
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            let mut stream = client.simple_query(sql).await.unwrap();
+            columns.push(stream.columns().await.unwrap().unwrap().len());
+            stream.into_results().await.unwrap();
+        }
+        common::comments_end_alike(Engine::MsSql, "", &columns);
+        for query in common::commented_queries("") {
+            let mut answers = Vec::new();
+            for sql in [query.clone(), common::sent(Engine::MsSql, &query)] {
+                let rows = match client.simple_query(sql).await {
+                    Ok(stream) => stream.into_first_result().await,
+                    Err(e) => Err(e),
+                };
+                let numbers = rows.map(|rows| (rows[0].get::<i32, _>(0), rows[0].get::<i32, _>(1)));
+                answers.push(numbers.map_err(|e| format!("{e:?}")));
+            }
+            assert_eq!(answers[0], answers[1], "{query}");
+            assert_eq!(answers[0].is_err(), query.contains("kalzit_none"), "{answers:?}");
+        }
+    }
+    if let Some(url) = env("KALZIT_TEST_POSTGRES_URL") {
+        let pool = sqlx::PgPool::connect(&url).await.unwrap();
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
+        }
+        common::comments_end_alike(Engine::Postgres, "", &columns);
+        assert_same_answers!(&pool, Engine::Postgres, i32, "/*+ Set(work_mem \"1GB\") */");
+    }
+    for name in ["KALZIT_TEST_MYSQL_URL", "KALZIT_TEST_MARIADB_URL"] {
+        let Some(url) = env(name) else { continue };
+        let pool = sqlx::MySqlPool::connect(&url).await.unwrap();
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
+        }
+        common::comments_end_alike(Engine::MySql, "", &columns);
+        assert_same_answers!(&pool, Engine::MySql, i64, "/*+ QB_NAME(qb) NO_ICP(t@qb) */");
+    }
+    let pool = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+    let mut columns = Vec::new();
+    for (_, sql) in &queries {
+        columns.push(sqlx::query(AssertSqlSafe(sql.clone())).fetch_one(&pool).await.unwrap().len());
+    }
+    common::comments_end_alike(Engine::Sqlite, "", &columns);
+    assert_same_answers!(&pool, Engine::Sqlite, i64, "");
+    if let Some(url) = env("KALZIT_TEST_CLICKHOUSE_URL") {
+        let (host, port, user, password, _) = parts(&url);
+        let auth = [("x-clickhouse-user", user), ("x-clickhouse-key", password.unwrap_or_default())];
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            let sql = format!("{sql} FORMAT JSONCompact");
+            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, sql).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            columns.push(answer["meta"].as_array().unwrap().len());
+        }
+        common::comments_end_alike(Engine::ClickHouse, "", &columns);
+        let [query, _] = common::commented_queries("");
+        for sql in [query.clone(), common::sent(Engine::ClickHouse, &query)] {
+            let sql = format!("{sql} FORMAT JSONCompact");
+            let answer = setup_request(Method::POST, &format!("http://{host}:{port}/"), &auth, sql).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            assert_eq!(answer["data"], json!([[1, 2]]), "{answer}");
+        }
+    }
+    if let Some(url) = env("KALZIT_TEST_INFLUXDB3_URL") {
+        let (host, port, _, _, database) = parts(&url);
+        let base = format!("http://{host}:{port}/api/v3");
+        // The database exists from its first line on.
+        let line = "kalzit_lines n=1".to_string();
+        setup_request(Method::POST, &format!("{base}/write_lp?db={database}"), &[], line).await;
+        let json = [("content-type", "application/json".to_string())];
+        let mut columns = Vec::new();
+        for (_, sql) in &queries {
+            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            columns.push(answer[0].as_object().unwrap().len());
+        }
+        common::comments_end_alike(Engine::DataFusion, "", &columns);
+        let [query, _] = common::commented_queries("");
+        for sql in [query.clone(), common::sent(Engine::DataFusion, &query)] {
+            let body = json!({ "db": database, "q": sql, "format": "json" }).to_string();
+            let answer = setup_request(Method::POST, &format!("{base}/query_sql"), &json, body).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            assert_eq!(answer, json!([{ "a": 1, "b": 2 }]));
+        }
+    }
+}
+
 #[tokio::test]
 async fn prometheus_range_and_instant_queries() {
     let Some(url) = env("KALZIT_TEST_PROMETHEUS_URL") else { return };
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("prometheus", json!({ "url": url }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -1226,7 +1553,7 @@ async fn graph_variables(t: &T, id: &str) {
 async fn neo4j_reads_graphs_in_read_transactions() {
     let Some(url) = env("KALZIT_TEST_NEO4J_URL") else { return };
     bolt_setup(&url, GRAPH_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings.clone(), secrets).await;
     let h = t.health(&id).await;
@@ -1260,7 +1587,7 @@ async fn neo4j_reads_graphs_in_read_transactions() {
 async fn memgraph_refuses_users_who_may_write_unless_allowed() {
     let Some(url) = env("KALZIT_TEST_MEMGRAPH_URL") else { return };
     bolt_setup(&url, GRAPH_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     // The CI container has no users, so anyone may write: refused by default.
     let (settings, secrets) = graph_settings(&url, json!({}));
     let strict = t.create("memgraph", settings, secrets).await;
@@ -1449,7 +1776,7 @@ async fn graph_steps(t: &T, id: &str) {
 async fn neo4j_runs_graph_steps_in_the_database() {
     let Some(url) = env("KALZIT_TEST_NEO4J_URL") else { return };
     bolt_setup(&url, STEPS_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings, secrets).await;
     graph_steps(&t, &id).await;
@@ -1460,7 +1787,7 @@ async fn neo4j_runs_graph_steps_in_the_database() {
 async fn memgraph_runs_graph_steps_in_the_database() {
     let Some(url) = env("KALZIT_TEST_MEMGRAPH_URL") else { return };
     bolt_setup(&url, STEPS_SETUP).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({ "allowWriteCapableUser": true }));
     let id = t.create("memgraph", settings, secrets).await;
     graph_steps(&t, &id).await;
@@ -1610,7 +1937,7 @@ async fn neo4j_runs_graph_algorithms() {
     let cases: Value = serde_json::from_str(include_str!("../src/analysis/conformance.json")).unwrap();
     let setup = algorithm_setup(&cases);
     bolt_setup(&url, &setup.iter().map(String::as_str).collect::<Vec<_>>()).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings, secrets).await;
     graph_algorithms(&t, &id, kalzit::analysis::algo::library::Library::Gds, MIN_IN_GDS).await;
@@ -1623,7 +1950,7 @@ async fn memgraph_runs_graph_algorithms() {
     let cases: Value = serde_json::from_str(include_str!("../src/analysis/conformance.json")).unwrap();
     let setup = algorithm_setup(&cases);
     bolt_setup(&url, &setup.iter().map(String::as_str).collect::<Vec<_>>()).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({ "allowWriteCapableUser": true }));
     let id = t.create("memgraph", settings, secrets).await;
     graph_algorithms(&t, &id, kalzit::analysis::algo::library::Library::Mage, MIN_IN_MAGE).await;
@@ -1660,7 +1987,7 @@ async fn bolt_explains(url: &str, query: &str) -> bool {
 #[tokio::test]
 async fn neo4j_reads_glued_numbers_as_number_and_word() {
     let Some(url) = env("KALZIT_TEST_NEO4J_URL") else { return };
-    let t = T::new(None).await;
+    let t = T::new().await;
     let (settings, secrets) = graph_settings(&url, json!({}));
     let id = t.create("neo4j", settings, secrets).await;
     for (glued, spaced) in [
@@ -1734,11 +2061,13 @@ async fn search_cluster(env_name: &str, engine: &str) {
     let index = format!("kalzit-test-{}", uuid::Uuid::now_v7().simple());
     let json = "application/json";
     let mapping = json!({ "mappings": { "properties": {
-        "@timestamp": { "type": "date" }, "land": { "type": "keyword" }, "betrag": { "type": "double" } } } });
+        "@timestamp": { "type": "date" }, "land": { "type": "keyword" }, "betrag": { "type": "double" },
+        "kunde": { "type": "long" } } } });
     cluster(&http, &auth, reqwest::Method::PUT, format!("{base}/{index}"), Some((json, mapping.to_string()))).await;
+    let big_id = 9_007_199_254_740_993_i64;
     let docs = [
-        json!({ "@timestamp": 1_750_000_000_000_i64, "land": "Österreich", "betrag": 12.5 }),
-        json!({ "@timestamp": 1_760_000_000_000_i64, "land": "Österreich", "betrag": 7.5 }),
+        json!({ "@timestamp": 1_750_000_000_000_i64, "land": "Österreich", "betrag": 12.5, "kunde": big_id }),
+        json!({ "@timestamp": 1_760_000_000_000_i64, "land": "Österreich", "betrag": 7.5, "kunde": 2 }),
         json!({ "@timestamp": 1_770_000_000_000_i64, "land": "Schweiz", "betrag": 3.0 }),
         // Outside the queried range.
         json!({ "@timestamp": 1_900_000_000_000_i64, "land": "Schweiz", "betrag": 99.0 }),
@@ -1754,7 +2083,7 @@ async fn search_cluster(env_name: &str, engine: &str) {
     .await;
     assert_eq!(r["errors"], false, "{r}");
 
-    let t = T::new(None).await;
+    let t = T::new().await;
     let mut settings = json!({ "url": base, "index": index });
     if !user.is_empty() {
         settings["basicAuthUser"] = json!(user);
@@ -1768,6 +2097,14 @@ async fn search_cluster(env_name: &str, engine: &str) {
     let found = &hits["result"]["documents"]["documents"];
     assert_eq!(found.as_array().map(Vec::len), Some(2), "{hits}");
     assert_eq!(found[0]["_index"], index.as_str());
+    // Whole numbers keep every digit, in hits and as the keys of groups.
+    let big = json!({ "$type": "int64", "value": "9007199254740993" });
+    let customers: Vec<&Value> = found.as_array().unwrap().iter().map(|d| &d["_source"]["kunde"]).collect();
+    assert!(customers.contains(&&big) && customers.contains(&&json!(2)), "{hits}");
+    let terms = json!({ "terms": { "field": "kunde", "order": { "_key": "asc" } } });
+    let groups = t.query(&id, json!({ "dsl": { "aggs": { "kunde": terms } } })).await;
+    let keys = &groups["result"]["frame"]["fields"][0];
+    assert_eq!((&keys["type"], &keys["values"]), (&json!("int64"), &json!(["2", "9007199254740993"])), "{groups}");
     let all = t.query(&id, json!({})).await;
     assert_eq!(all["result"]["documents"]["documents"].as_array().map(Vec::len), Some(3), "the time filter: {all}");
 
@@ -1842,6 +2179,16 @@ fn setup_client() -> kalzit::http::HttpClient {
 
 /// Sends a setup request (a write the source itself never sends) and answers the body as text.
 async fn setup_request(method: reqwest::Method, url: &str, headers: &[(&str, String)], body: String) -> String {
+    try_request(method, url, headers, body).await.unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// The text of a successful answer, or what went wrong.
+async fn try_request(
+    method: reqwest::Method,
+    url: &str,
+    headers: &[(&str, String)],
+    body: String,
+) -> Result<String, String> {
     let mut map = reqwest::header::HeaderMap::new();
     for (name, value) in headers {
         map.insert(reqwest::header::HeaderName::from_bytes(name.as_bytes()).unwrap(), value.parse().unwrap());
@@ -1849,11 +2196,10 @@ async fn setup_request(method: reqwest::Method, url: &str, headers: &[(&str, Str
     let res = setup_client()
         .send_with_body(method, reqwest::Url::parse(url).unwrap(), map, Some(body.into_bytes()))
         .await
-        .unwrap();
+        .map_err(|e| format!("{url}: {e:?}"))?;
     let status = res.status();
-    let text = res.text().await.unwrap();
-    assert!(status.is_success(), "{url}: {status}: {text}");
-    text
+    let text = res.text().await.map_err(|e| format!("{url}: {e:?}"))?;
+    if status.is_success() { Ok(text) } else { Err(format!("{url}: {status}: {text}")) }
 }
 
 fn now_ms() -> i64 {
@@ -1897,7 +2243,7 @@ async fn clickhouse_reads_with_parameters_and_refuses_writes() {
     ] {
         setup_request(Method::POST, &format!("{base}?database={database}"), &auth, statement).await;
     }
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create("clickhouse", json!({ "url": base, "database": database, "user": user }), secrets(password.clone()))
         .await;
@@ -1937,6 +2283,18 @@ async fn clickhouse_reads_with_parameters_and_refuses_writes() {
     }
     let r = t.query_recent(&id, json!({ "sql": "SELECT number FROM numbers(3)" }), json!({})).await;
     assert_eq!(r["result"]["frame"]["fields"][0]["values"], json!(["0", "1", "2"]), "{r}");
+    // Whole numbers keep every digit, wide ones and those in lists and maps too.
+    let sql = "SELECT toInt128('170141183460469231731687303715884105727') AS i, \
+               toUInt256('340282366920938463463374607431768211456') AS u, \
+               [toInt64(2), 9007199254740993] AS liste, map('id', toInt64(9007199254740993)) AS paare";
+    let r = t.query_recent(&id, json!({ "sql": sql }), json!({})).await;
+    assert_eq!(types(&r), ["int64", "int64", "json", "json"], "{r}");
+    let fields = &r["result"]["frame"]["fields"];
+    let big = json!({ "$type": "int64", "value": "9007199254740993" });
+    assert_eq!(fields[0]["values"], json!(["170141183460469231731687303715884105727"]), "{r}");
+    assert_eq!(fields[1]["values"], json!(["340282366920938463463374607431768211456"]), "{r}");
+    assert_eq!(fields[2]["values"], json!([[2, big]]), "{r}");
+    assert_eq!(fields[3]["values"], json!([{ "id": big }]), "{r}");
 
     let schema = t.send(Method::GET, &format!("/datasources/{id}/schema"), None).await.1;
     assert_eq!(schema["kind"], "tables", "{schema}");
@@ -1965,7 +2323,7 @@ async fn influxdb2_flux_and_influxql() {
         ),
     )
     .await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t
         .create(
             "influxdb",
@@ -2019,7 +2377,7 @@ async fn influxdb3_sql_and_influxql() {
         format!("cpu,host=a usage=1.5 {}\ncpu,host=b usage=7 {}", now - 120_000, now - 60_000),
     )
     .await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("influxdb", json!({ "url": base, "version": "v3", "database": database }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -2065,7 +2423,7 @@ async fn loki_logs_metrics_and_labels() {
         push.to_string(),
     )
     .await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("loki", json!({ "url": base }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -2266,7 +2624,7 @@ async fn tempo_traces_searches_and_projections() {
     let Some(otlp) = env("KALZIT_TEST_TEMPO_OTLP_URL") else { return };
     let (trace_id, prefix) = trace_run();
     send_spans(&otlp, &otlp_trace(&trace_id, &prefix, now_ms() - 60_000)).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("tempo", json!({ "url": url.trim_end_matches('/') }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
@@ -2332,7 +2690,7 @@ async fn jaeger_v2_traces_searches_and_lists() {
 async fn check_jaeger(url: &str, otlp: &str) {
     let (trace_id, prefix) = trace_run();
     send_spans(otlp, &otlp_trace(&trace_id, &prefix, now_ms() - 60_000)).await;
-    let t = T::new(None).await;
+    let t = T::new().await;
     let id = t.create("jaeger", json!({ "url": url.trim_end_matches('/') }), json!({})).await;
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");

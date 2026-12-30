@@ -472,10 +472,11 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Cards side by side share the row's height (final UI run FR-76). */
   .plugin-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(var(--size-plugin-column), 100%), 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: var(--space-4);
   }
 

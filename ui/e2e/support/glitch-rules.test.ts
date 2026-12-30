@@ -9,6 +9,7 @@ import {
   type MeasuredChrome,
   type MeasuredClipped,
   type MeasuredClose,
+  type MeasuredCutAction,
   type MeasuredEdges,
   type MeasuredOutside,
   type MeasuredOverlap,
@@ -332,6 +333,32 @@ describe("controls-wrap", () => {
   it("reports three buttons on two lines", () => {
     expect(judgeGlitch(wrap(2))[0]?.detail).toBe("3 buttons on 2 lines");
     expect(judgeGlitch(wrap(1))).toEqual([]);
+  });
+});
+
+describe("action-cut", () => {
+  // The sign-in providers at 1440 px (2026-12-22): the row's menu past the table's scroll box.
+  const action = (x: number): MeasuredCutAction => ({
+    kind: "cut-action",
+    element: "div.toolbar-menu > button.icon-button",
+    box: box(x, 40, 32, 32),
+    frame: "div.sso-table-wrap > section.table-scroll",
+    frameBox: box(0, 0, 878, 300),
+  });
+
+  it("reports an action the box cuts and one out of sight", () => {
+    expect(judgeGlitch(action(860))).toEqual([
+      expect.objectContaining({
+        rule: "action-cut",
+        detail:
+          "cut by div.sso-table-wrap > section.table-scroll by 14 px: the rest shows only after scrolling sideways",
+      }),
+    ]);
+    expect(judgeGlitch(action(900))[0]?.detail).toContain("out of sight in div.sso-table-wrap");
+  });
+
+  it("leaves an action inside the box alone", () => {
+    expect(judgeGlitch(action(846))).toEqual([]);
   });
 });
 

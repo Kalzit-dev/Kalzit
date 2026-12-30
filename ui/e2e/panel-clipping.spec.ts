@@ -142,6 +142,9 @@ const panelIds: string[] = [];
 
 test.beforeAll(async ({ world }) => {
   const owner = await Api.owner();
+  // This hook runs again in the same worker when the worker takes up this file a second time;
+  // the ids are those of the dashboard it makes now.
+  panelIds.length = 0;
   const panels = HEIGHTS.flatMap((h, row) =>
     CASES.map((c, i) => {
       const id = `p${h}-${i}`;

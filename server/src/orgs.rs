@@ -344,8 +344,8 @@ fn positive(v: Option<i64>) -> Option<i64> {
     v.filter(|n| *n > 0)
 }
 
-/// The server's defaults of every quota, read once for a check that needs no other state (a
-/// group mapping inside a sign-in).
+/// The server's defaults of every quota, read before the transaction that checks them: a request
+/// uses one database connection at a time.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Defaults {
     values: [Option<i64>; 5],
@@ -367,11 +367,10 @@ impl Defaults {
 }
 
 /// The quotas of `org_id`.
-pub async fn quotas(state: &AppState, conn: &mut sqlx::AnyConnection, org_id: &str) -> ApiResult<Vec<QuotaView>> {
-    let defaults = Defaults::load(state).await?;
+pub async fn quotas(defaults: &Defaults, conn: &mut sqlx::AnyConnection, org_id: &str) -> ApiResult<Vec<QuotaView>> {
     let mut out = Vec::new();
     for quota in Quota::ALL {
-        out.push(quota_view(&defaults, &mut *conn, org_id, quota).await?);
+        out.push(quota_view(defaults, &mut *conn, org_id, quota).await?);
     }
     Ok(out)
 }
@@ -410,31 +409,20 @@ pub fn limit_of(server_default: Option<i64>, server_max: Option<i64>, org_max: O
 /// The ceiling a server admin allows `org_id` for `quota` (what it set, else the server's
 /// default); `None`: no limit. The organization may lower its quota only below this.
 pub async fn ceiling(
-    state: &AppState,
+    defaults: &Defaults,
     conn: &mut sqlx::AnyConnection,
     org_id: &str,
     quota: Quota,
 ) -> ApiResult<Option<i64>> {
-    let defaults = Defaults::load(state).await?;
-    let view = quota_view(&defaults, conn, org_id, quota).await?;
+    let view = quota_view(defaults, conn, org_id, quota).await?;
     Ok(if view.server_max.is_some() { positive(view.server_max) } else { view.server_default })
 }
 
 /// Refuses adding `adding` more of `quota` to `org_id` when the limit in force would be passed:
 /// `409 conflict` `orgs.quota_full` with the kind, the limit and the use (board frame 16). Inside
-/// the transaction that adds, after the organization's lock where there is one.
+/// the transaction that adds, after the organization's lock where there is one: the count is
+/// taken there, only the server's defaults are read before.
 pub async fn ensure_room(
-    state: &AppState,
-    conn: &mut sqlx::AnyConnection,
-    org_id: &str,
-    quota: Quota,
-    adding: i64,
-) -> ApiResult<()> {
-    ensure_room_with(&Defaults::load(state).await?, conn, org_id, quota, adding).await
-}
-
-/// `ensure_room` with the server's defaults read before (where no state is at hand).
-pub async fn ensure_room_with(
     defaults: &Defaults,
     conn: &mut sqlx::AnyConnection,
     org_id: &str,

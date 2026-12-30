@@ -56,6 +56,18 @@ function Late({ shown }: { shown: boolean }) {
   );
 }
 
+/** One hook whose element is replaced by another, as a chart's box is when its layout changes. */
+function Swapped({ at }: { at: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { width, height } = useElementSize(ref);
+  return (
+    <>
+      <div key={at} ref={ref} data-probe={at} />
+      <output aria-label="swapped">{`${width}x${height}`}</output>
+    </>
+  );
+}
+
 /** Shows the root font size the hook handed out with the last measurement. */
 function Rem() {
   const ref = useRef<HTMLDivElement>(null);
@@ -154,6 +166,39 @@ describe("useElementSize", () => {
     expect(screen.getByRole("status", { name: "d" }).textContent).toBe("280x150");
   });
 
+  it("keeps the size of a hidden box, and takes the one it comes back with", () => {
+    const { container } = render(<Probe name="h" />);
+    const box = container.querySelector('[data-probe="h"]') as HTMLElement;
+    const text = () => screen.getByRole("status", { name: "h" }).textContent;
+    scope.IS_REACT_ACT_ENVIRONMENT = false;
+    deliver([{ target: box, contentRect: { width: 300, height: 150 } }]);
+    const before = flushes.count;
+    // Hidden (another tab, a folded row): 0 x 0 is no size to draw at.
+    deliver([{ target: box, contentRect: { width: 0, height: 0 } }]);
+    expect(flushes.count).toBe(before);
+    expect(text()).toBe("300x150");
+    deliver([{ target: box, contentRect: { width: 420, height: 180 } }]);
+    expect(flushes.count).toBe(before + 1);
+    expect(text()).toBe("420x180");
+  });
+
+  it("renders nothing for a new element's report of the size the old one had", () => {
+    const { container, rerender } = render(<Swapped at="first" />);
+    const box = (at: string) => container.querySelector(`[data-probe="${at}"]`) as HTMLElement;
+    act(() => deliver([{ target: box("first"), contentRect: { width: 300, height: 150 } }]));
+    const old = box("first");
+    rerender(<Swapped at="second" />);
+    expect(seen.unobserved).toContain(old);
+    expect(seen.observed).toContain(box("second"));
+    scope.IS_REACT_ACT_ENVIRONMENT = false;
+    const before = flushes.count;
+    deliver([{ target: box("second"), contentRect: { width: 300, height: 150 } }]);
+    // A late report of the element that is gone changes nothing either.
+    deliver([{ target: old, contentRect: { width: 90, height: 40 } }]);
+    expect(flushes.count).toBe(before);
+    expect(screen.getByRole("status", { name: "swapped" }).textContent).toBe("300x150");
+  });
+
   it("counts a box a layout unit short of a whole pixel as that pixel", () => {
     const { container } = render(<Probe name="c" />);
     const box = container.querySelector('[data-probe="c"]') as HTMLElement;
@@ -201,6 +246,14 @@ describe("useElementSize", () => {
     try {
       act(() => deliver([{ target: box, contentRect: { width: 300, height: 150 } }]));
       expect(screen.getByRole("status", { name: "rem" }).textContent).toBe("20");
+      // The font size alone, in a box of the same pixels: rendered once, and only once.
+      scope.IS_REACT_ACT_ENVIRONMENT = false;
+      root.style.fontSize = "18px";
+      const before = flushes.count;
+      deliver([{ target: box, contentRect: { width: 300, height: 150 } }]);
+      deliver([{ target: box, contentRect: { width: 300, height: 150 } }]);
+      expect(flushes.count).toBe(before + 1);
+      expect(screen.getByRole("status", { name: "rem" }).textContent).toBe("18");
     } finally {
       root.style.removeProperty("font-size");
     }

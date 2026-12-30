@@ -1,5 +1,6 @@
 import type { Field } from "../api/generated/shapes";
 import type { WeekStart } from "../lib/timeSettings";
+import { isUnread } from "../lib/unread";
 import { utcOf, wallOf } from "../lib/zonedTime";
 
 /**
@@ -725,6 +726,11 @@ export function isoTime(ms: number): string {
   )}:${pad(Math.floor((inDay % 60_000) / 1000), 2)}.${pad(inDay % 1000, 3)}Z`;
 }
 
+/** The day of `ms` as `2026-10-21`; a year may have more than four digits. */
+export function isoDate(ms: number): string {
+  return isoTime(ms).split("T", 1)[0] as string;
+}
+
 /**
  * The start of the unit `t` lies in, on the wall clock of `cal`. Minutes and hours step back on
  * the time line (the repeated hour at the end of summer time has two starts); days and longer go
@@ -1059,6 +1065,9 @@ function binary(
     ];
   }
   const compute = (a: unknown, b: unknown): unknown => {
+    // A value that was not read is neither equal to another nor before or after it, and text made
+    // with it was not read either.
+    if (isUnread(a) || isUnread(b)) return op === "+" ? (isUnread(a) ? a : b) : null;
     switch (op) {
       case "=":
         return compareValues(kind, a, b) === 0;
@@ -1248,7 +1257,7 @@ function call(
           let best: unknown = null;
           for (const f of fns) {
             const v = f(r);
-            if (v === null) continue;
+            if (v === null || isUnread(v)) continue;
             if (best === null) {
               best = v;
               continue;
@@ -1291,6 +1300,7 @@ function call(
           for (const [i, f] of fns.entries()) {
             const s = textOf(types[i] as Type, f(r));
             if (s === null) continue;
+            if (isUnread(s)) return s;
             if (out.length + s.length > MAX_TEXT_UNITS) {
               // Stops before building anything longer.
               tooLong = true;
@@ -1325,7 +1335,7 @@ function call(
       return [
         (r) => {
           const v = f0(r);
-          if (v === null) return null;
+          if (v === null || isUnread(v)) return v;
           return capped(
             name === "lower" ? (v as string).toLowerCase() : (v as string).toUpperCase(),
           );
@@ -1337,7 +1347,7 @@ function call(
       return [
         (r) => {
           const v = f0(r);
-          return v === null ? null : Array.from(v as string).length;
+          return v === null || isUnread(v) ? null : Array.from(v as string).length;
         },
         "number",
       ];
@@ -1348,7 +1358,8 @@ function call(
         (r) => {
           const a = f0(r);
           const b = f1(r);
-          return a === null || b === null ? null : (a as string).includes(b as string);
+          if (a === null || b === null || isUnread(a) || isUnread(b)) return null;
+          return (a as string).includes(b as string);
         },
         "bool",
       ];

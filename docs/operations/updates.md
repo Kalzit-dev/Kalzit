@@ -153,6 +153,18 @@ with Kalzit stopped. The command line returns only to versions installed through
 to from the page.
 On PostgreSQL, a return across a schema change needs your own `pg_restore` of a dump from that time.
 
+An earlier version does not know every choice of a newer one:
+
+- Zabbix, back to 0.8.9 or earlier: a query where you chose **Raw values** or **Hourly values
+  (trends)** under **Values**, or **Minimum** or **Maximum** under **Hourly value**, shows an error
+  there instead of data. An alert rule with it goes to **Error** there and, depending on its settings,
+  sends messages about that. The stored query stays as it is and works again after the next update.
+  If you edit and save the query in the earlier version, the choice is dropped, and the query reads
+  raw values. Queries left on **Automatic** and **Average** are not affected.
+- Alerting, back to 0.8.9 or earlier: a message that still waits and names a value Kalzit could not
+  read is given up there, with the other alerts of the same message. Before you go back, let waiting
+  messages go out; after an hour at the latest none is left.
+
 ### When a new version is not healthy
 
 The first start of a new version must report healthy within `updates.health_timeout_secs` (15 to

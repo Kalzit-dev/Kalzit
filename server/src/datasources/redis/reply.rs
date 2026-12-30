@@ -8,11 +8,12 @@ use serde_json::{Map, Value, json};
 
 use super::super::Detail;
 use super::super::frame::{Column, FrameBuilder, ResponseBudget};
+use super::super::json_api::safe_numbers;
 use super::super::json_documents::DocumentsBuilder;
 use super::super::{SourceError, SourceQuery};
 use super::command::{Command, Shape};
 use super::resp::Reply;
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Unread, binary_cell};
 
 /// Largest integer a JavaScript number holds exactly.
 const MAX_SAFE: i64 = (1 << 53) - 1;
@@ -25,7 +26,7 @@ fn unexpected(command: &Command) -> SourceError {
 /// What a cell holds before its column's type is known.
 #[derive(Default)]
 struct Cells {
-    /// Bulk strings that were not UTF-8 and are shown empty.
+    /// Bulk strings that were not UTF-8 and are shown as a marker.
     binary: bool,
 }
 
@@ -40,7 +41,7 @@ impl Cells {
                 Ok(t) => Value::String(t.to_string()),
                 Err(_) => {
                     self.binary = true;
-                    Value::Null
+                    binary_cell(b.len() as u64)
                 }
             },
             Reply::Array(items) => Value::Array(items.iter().map(|i| self.json(i)).collect()),
@@ -65,14 +66,26 @@ fn number(value: &Value) -> Option<f64> {
     }
 }
 
+/// An integer from text or an integer reply; `None` for anything else.
+fn integer(value: &Value) -> Option<i128> {
+    match value {
+        Value::Number(n) => n.as_i128(),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
 /// The column type its values agree on: numbers when every value is one (Redis keeps numbers
-/// as text), JSON when any is a list, else text.
+/// as text), `int64` when all are integers and one is beyond 2^53, JSON when any is a list, else
+/// text. A binary value has no say: beside numbers it is empty.
 fn infer(values: &[Value]) -> FieldType {
-    let present: Vec<&Value> = values.iter().filter(|v| !v.is_null()).collect();
+    let present: Vec<&Value> = values.iter().filter(|v| !v.is_null() && Unread::of(v).is_none()).collect();
     if present.iter().any(|v| v.is_array() || v.is_object()) {
         FieldType::Json
     } else if !present.is_empty() && present.iter().all(|v| number(v).is_some()) {
-        FieldType::Number
+        let integers: Option<Vec<i128>> = present.iter().map(|v| integer(v)).collect();
+        let wide = |i: &i128| i.unsigned_abs() > MAX_SAFE as u128;
+        if integers.is_some_and(|all| all.iter().any(wide)) { FieldType::Int64 } else { FieldType::Number }
     } else {
         FieldType::String
     }
@@ -81,6 +94,7 @@ fn infer(values: &[Value]) -> FieldType {
 fn convert(value: Value, field_type: FieldType) -> Value {
     match field_type {
         FieldType::Number => number(&value).and_then(serde_json::Number::from_f64).map_or(Value::Null, Value::Number),
+        FieldType::Int64 => integer(&value).map_or(Value::Null, |i| Value::String(i.to_string())),
         FieldType::String => match value {
             Value::Number(n) => Value::String(n.to_string()),
             other => other,
@@ -163,7 +177,7 @@ fn documents_result(mut docs: DocumentsBuilder, command: &Command, cells: &Cells
     if cells.binary {
         docs.notice(
             NoticeSeverity::Warning,
-            Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+            Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
         );
     }
     QueryResult::Documents { documents: docs.finish() }
@@ -180,10 +194,10 @@ fn json_values(text: &str, jsonpath: bool) -> Vec<Value> {
 }
 
 fn as_document(value: Value) -> Value {
-    match value {
+    safe_numbers(match value {
         Value::Object(_) => value,
         other => json!({ "value": other }),
-    }
+    })
 }
 
 /// Builds the result of `command` from its `reply`.
@@ -274,7 +288,9 @@ pub fn result(command: &Command, reply: Reply, req: &SourceQuery) -> Result<Quer
                     for (k, v) in object(&mut cells, &fields) {
                         // A JSON index answers the whole document under `$`.
                         match (k.as_str(), v.as_str().map(serde_json::from_str::<Value>)) {
-                            ("$", Some(Ok(Value::Object(m)))) => doc.extend(m),
+                            ("$", Some(Ok(Value::Object(m)))) => {
+                                doc.extend(m.into_iter().map(|(k, v)| (k, safe_numbers(v))));
+                            }
                             _ => {
                                 doc.insert(k, v);
                             }
@@ -517,7 +533,7 @@ pub fn result(command: &Command, reply: Reply, req: &SourceQuery) -> Result<Quer
     if cells.binary {
         builder.notice(
             NoticeSeverity::Warning,
-            Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+            Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
         );
     }
     for n in notices {
@@ -594,14 +610,40 @@ mod tests {
         assert_eq!(fields(&v)[0].2, json!(["x", "\u{0}\u{ff}"]));
         let v = run("GET bin", Reply::Bulk(vec![0xff, 0xfe]));
         assert_eq!(v["frame"]["meta"]["notices"][0]["code"], "frame.binary_hidden", "{v}");
+        assert_eq!(fields(&v)[0], ("value".into(), "string".into(), json!(["(binary, 2 B)"])));
+        // Beside numbers the column stays one of numbers.
+        let v = run("MGET a b", arr(vec![bulk("5"), Reply::Bulk(vec![0xff])]));
+        assert_eq!(fields(&v)[1], ("value".into(), "number".into(), json!([5.0, null])));
         let v = run("DBSIZE", Reply::Int(9_007_199_254_740_993));
-        assert_eq!(fields(&v)[0].2, json!([9_007_199_254_740_993.0_f64]));
+        assert_eq!(fields(&v)[0], ("value".into(), "int64".into(), json!(["9007199254740993"])));
         let v = run("SCAN 0 COUNT 2", arr(vec![bulk("17"), arr(vec![bulk("k1"), bulk("k2")])]));
         assert_eq!(fields(&v)[0], ("key".into(), "string".into(), json!(["k1", "k2"])));
         assert_eq!(v["frame"]["meta"]["notices"][0]["params"]["cursor"], "17");
         let v = run("INFO server", bulk("# Server\r\nredis_version:8.2.1\r\nuptime_in_seconds:5\r\n"));
         assert_eq!(fields(&v)[1].2, json!(["redis_version", "uptime_in_seconds"]));
         assert_eq!(fields(&v)[0].2, json!(["Server", "Server"]));
+    }
+
+    #[test]
+    fn whole_numbers_keep_every_digit() {
+        let column = |values: &[&str]| {
+            let v = run("LRANGE l 0 -1", arr(values.iter().map(|s| bulk(s)).collect()));
+            let (_, kind, values) = fields(&v).remove(0);
+            (kind, values)
+        };
+        assert_eq!(column(&["2", "-9007199254740993"]), ("int64".into(), json!(["2", "-9007199254740993"])));
+        assert_eq!(column(&["2", "9007199254740991"]), ("number".into(), json!([2.0, 9_007_199_254_740_991.0_f64])));
+        assert_eq!(column(&["2.5", "9007199254740993"]).0, "number", "with a fraction");
+        assert_eq!(column(&["a", "9007199254740993"]), ("string".into(), json!(["a", "9007199254740993"])));
+
+        let big = json!({ "$type": "int64", "value": "9007199254740993" });
+        let v = run("JSON.GET d $", bulk(r#"[{"id":9007199254740993,"n":2}]"#));
+        assert_eq!(v["documents"]["documents"], json!([{ "id": big, "n": 2 }]));
+        let v = run("JSON.GET d $.id", bulk("[9007199254740993]"));
+        assert_eq!(v["documents"]["documents"], json!([{ "value": big }]));
+        let hit = arr(vec![bulk("$"), bulk(r#"{"id":9007199254740993}"#)]);
+        let v = run("FT.SEARCH idx *", arr(vec![Reply::Int(1), bulk("doc:1"), hit]));
+        assert_eq!(v["documents"]["documents"], json!([{ "_id": "doc:1", "id": big }]));
     }
 
     #[test]

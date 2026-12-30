@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "../support/test";
 import { baselineDir } from "./baselines";
+import { expectPicture, expectTaken } from "./compare";
 import { KIT_WIDTHS, kitPictures } from "./kitGallery";
 import { SCREENS, type Screen } from "./screens";
 import { readSeed, type Seed } from "./seed";
@@ -28,6 +29,7 @@ import {
   slug,
   THEMES,
   takesScreen,
+  takesSetup,
   WIDTHS,
 } from "./variants";
 
@@ -83,9 +85,7 @@ async function shoot(screen: Screen, page: Page, seed: Seed) {
       await steadyText(tab, seed.dynamic),
     );
     // Soft: both themes are compared and reported, not only the first that differs.
-    await expect.soft(tab).toHaveScreenshot(shotName(width, screen.name, theme), {
-      mask: screen.masks?.(tab) ?? [],
-    });
+    await expectPicture(tab, shotName(width, screen.name, theme), screen.masks?.(tab));
     // The same picture with the style sheets in reverse order (board KitCss087, frame 11): the
     // look must not depend on the order the bundle or the routes load its sheets in. Compared
     // with the same baseline, so the two pictures are equal pixel for pixel. Not while baselines
@@ -94,9 +94,7 @@ async function shoot(screen: Screen, page: Page, seed: Seed) {
       const sheets = await reverseSheets(tab);
       const failed = test.info().errors.length;
       await test.step(`reversed sheets: ${sheets.join(", ")}`, async () => {
-        await expect.soft(tab).toHaveScreenshot(shotName(width, screen.name, theme), {
-          mask: screen.masks?.(tab) ?? [],
-        });
+        await expectPicture(tab, shotName(width, screen.name, theme), screen.masks?.(tab));
       });
       if (test.info().errors.length > failed) {
         // What changed with the order, for the report and the log of the run.
@@ -135,7 +133,7 @@ test.describe("signed out", () => {
  * The setup steps, taken by the setup project on the fresh server (setup.visual.ts) and compared
  * here, so a difference fails this test while the setup still seeds the server for every screen.
  */
-test("the setup steps", () => {
+test("the setup steps", async () => {
   const width = WIDTHS.find((candidate) => candidate.name === test.info().project.name);
   if (width === undefined) {
     throw new Error(`no width for the project ${test.info().project.name}`);
@@ -144,9 +142,7 @@ test("the setup steps", () => {
   for (const step of steps) {
     for (const theme of THEMES) {
       // Soft: every step is compared and reported, not only the first that differs.
-      expect
-        .soft(readFileSync(setupShot(width, step, theme)))
-        .toMatchSnapshot(shotName(width, step, theme));
+      await expectTaken(readFileSync(setupShot(width, step, theme)), shotName(width, step, theme));
     }
   }
 });
@@ -173,8 +169,8 @@ test("every baseline of this width belongs to a screen", () => {
     ...SCREENS.map((screen) => screen.name).filter(
       (name) => (width.scale === 1 || HIDPI_SCREENS.includes(name)) && takesScreen(width, name),
     ),
-    ...SETUP_STEPS,
-    ...(width.scale === 1 ? [SETUP_DONE] : []),
+    ...(takesSetup(width) ? SETUP_STEPS : []),
+    ...(takesSetup(width) && width.scale === 1 ? [SETUP_DONE] : []),
   ];
   // The kit gallery's pictures (kitGallery.visual.ts) share the folders of its widths.
   const gallery = KIT_WIDTHS.some((candidate) => candidate.name === width.name)

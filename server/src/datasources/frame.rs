@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use serde_json::Value;
 
 use super::detail::Detail;
+use super::json_api::safe_numbers;
 use super::sql::{Fill, FillMode};
 use crate::shapes::{Field, FieldType, Frame, FrameMeta, Notice, NoticeSeverity};
 
@@ -16,7 +17,11 @@ use crate::shapes::{Field, FieldType, Frame, FrameMeta, Notice, NoticeSeverity};
 /// created `within` a server-wide pool, every byte is also drawn from that pool, and what the
 /// request drew goes back to it when the request's last budget handle is dropped.
 #[derive(Clone, Debug)]
-pub struct ResponseBudget(Arc<Budget>);
+pub struct ResponseBudget(Arc<Budget>, Arc<Watch>);
+
+/// Whether one query met the limits of its request's memory (`ResponseBudget::watched`).
+#[derive(Debug, Default)]
+struct Watch(std::sync::atomic::AtomicBool);
 
 #[derive(Debug)]
 struct Budget {
@@ -29,6 +34,10 @@ struct Budget {
     loan: Option<Arc<Loan>>,
     /// Bytes drawn from `loan`.
     lent: AtomicUsize,
+    /// The bytes the request may hold.
+    max: usize,
+    /// How often the server's pool had no room for a `take`.
+    refusals: AtomicUsize,
 }
 
 impl Drop for Budget {
@@ -120,17 +129,39 @@ impl ResponseBudget {
     }
 
     fn with(max_bytes: usize, server: Option<Arc<AtomicUsize>>, loan: Option<Arc<Loan>>) -> Self {
-        Self(Arc::new(Budget {
+        let budget = Budget {
             left: AtomicUsize::new(max_bytes),
             server,
             drawn: AtomicUsize::new(0),
             loan,
             lent: AtomicUsize::new(0),
-        }))
+            max: max_bytes,
+            refusals: AtomicUsize::new(0),
+        };
+        Self(Arc::new(budget), Arc::default())
+    }
+
+    /// The same budget for one of the request's queries, with its own `was_short`.
+    pub fn watched(&self) -> Self {
+        Self(self.0.clone(), Arc::default())
+    }
+
+    /// Whether the query was refused bytes, or was told that less is left than the request may
+    /// hold in all: a failure on size may then come from what else the request or the server held.
+    pub fn was_short(&self) -> bool {
+        self.1.0.load(Ordering::SeqCst)
     }
 
     /// Reserves `bytes`; false (and nothing reserved) when not enough is left.
     pub fn take(&self, bytes: usize) -> bool {
+        let taken = self.try_take(bytes);
+        if !taken {
+            self.1.0.store(true, Ordering::SeqCst);
+        }
+        taken
+    }
+
+    fn try_take(&self, bytes: usize) -> bool {
         if !reserve(&self.0.left, bytes) {
             return false;
         }
@@ -150,7 +181,19 @@ impl ResponseBudget {
             server.fetch_add(pooled, Ordering::SeqCst);
         }
         self.0.left.fetch_add(bytes, Ordering::SeqCst);
+        self.0.refusals.fetch_add(1, Ordering::SeqCst);
         false
+    }
+
+    /// The bytes the request may hold in all.
+    pub fn max(&self) -> usize {
+        self.0.max
+    }
+
+    /// How often the server had no room so far, though the request had: an answer read while this
+    /// grew may be cut, or refused, only because of what else ran.
+    pub fn server_refusals(&self) -> usize {
+        self.0.refusals.load(Ordering::SeqCst)
     }
 
     /// Returns bytes taken earlier, once they are no longer held: what was lent first.
@@ -170,7 +213,11 @@ impl ResponseBudget {
     }
 
     pub fn remaining(&self) -> usize {
-        self.0.left.load(Ordering::SeqCst)
+        let left = self.0.left.load(Ordering::SeqCst);
+        if left < self.0.max {
+            self.1.0.store(true, Ordering::SeqCst);
+        }
+        left
     }
 
     /// A reservation that grows as data arrives and is given back when dropped.
@@ -322,9 +369,10 @@ impl FrameBuilder {
         self.truncated
     }
 
-    /// Appends one row (one value per column). Returns false when a limit was reached; the row
+    /// Appends one row (one value per column); integers inside a JSON cell that JavaScript cannot
+    /// hold exactly become typed `int64` values. Returns false when a limit was reached; the row
     /// is then not added and the caller stops reading.
-    pub fn push_row(&mut self, row: Vec<Value>) -> bool {
+    pub fn push_row(&mut self, mut row: Vec<Value>) -> bool {
         debug_assert_eq!(row.len(), self.columns.len());
         if self.truncated {
             return false;
@@ -333,6 +381,11 @@ impl FrameBuilder {
             let message = format!("only the first {} rows are shown (row limit)", self.max_rows);
             self.truncate(Detail::new("frame.row_limit", message).with("rows", self.max_rows));
             return false;
+        }
+        for (column, value) in self.columns.iter().zip(&mut row) {
+            if column.field_type == Some(FieldType::Json) {
+                *value = safe_numbers(value.take());
+            }
         }
         let size: usize = row.iter().map(value_size).sum();
         if !self.budget.take(size) {
@@ -561,6 +614,17 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn whole_numbers_in_json_cells_keep_every_digit() {
+        let columns = vec![Column::new("doc", Some(FieldType::Json)), Column::new("n", Some(FieldType::Number))];
+        let mut b = FrameBuilder::new(columns, 10, ResponseBudget::new(1 << 20));
+        assert!(b.push_row(vec![json!({ "id": 9_007_199_254_740_993_i64, "n": [2, 2.5] }), json!(3)]));
+        let frame = b.finish();
+        let id = json!({ "$type": "int64", "value": "9007199254740993" });
+        assert_eq!(frame.fields()[0].values, [json!({ "id": id, "n": [2, 2.5] })]);
+        assert_eq!(frame.fields()[1].values, [json!(3)]);
+    }
+
+    #[test]
     fn charges_are_given_back_and_requests_return_their_bytes_to_the_server() {
         let server = Arc::new(AtomicUsize::new(150));
         let a = ResponseBudget::within(100, server.clone());
@@ -583,6 +647,21 @@ mod tests {
         assert_eq!(server.load(Ordering::SeqCst), 140, "only the last handle returns the bytes");
         drop(held);
         assert_eq!(server.load(Ordering::SeqCst), 150);
+    }
+
+    #[test]
+    fn a_query_knows_whether_it_met_the_memory_of_its_request() {
+        let request = ResponseBudget::new(100);
+        let (one, two) = (request.watched(), request.watched());
+        assert_eq!(one.remaining(), 100);
+        assert!(one.take(40) && !one.was_short(), "it had all of it");
+        assert_eq!(two.clone().remaining(), 60);
+        assert!(two.was_short(), "the other query holds a part");
+        assert!(!one.was_short());
+        assert!(!one.take(70) && one.was_short());
+
+        let full = ResponseBudget::within(100, Arc::new(AtomicUsize::new(10))).watched();
+        assert!(!full.take(20) && full.was_short(), "the server has no room");
     }
 
     #[test]

@@ -123,6 +123,19 @@ describe("audit log", () => {
     await user.click(
       within(filters).getByRole("button", { name: "Pick the start date on a calendar" }),
     );
+    // In the kit's popover, which keeps it inside the window; its button closes and opens it.
+    const popover = within(filters).getByRole("dialog", {
+      name: "Pick the start date on a calendar",
+    });
+    const pick = within(filters).getByRole("button", { name: "Pick the start date on a calendar" });
+    expect(pick.getAttribute("aria-controls")).toBe(popover.id);
+    await user.click(pick);
+    expect(within(filters).queryByRole("table")).toBeNull();
+    await user.click(pick);
+    await user.keyboard("{Escape}");
+    expect(within(filters).queryByRole("table")).toBeNull();
+    expect(document.activeElement).toBe(pick);
+    await user.click(pick);
     const grid = within(filters).getByRole("table", { name: /^Pick the start date on a calendar/ });
     await user.click(within(grid).getByRole("button", { name: / 15,/ }));
     expect((from as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-15$/);

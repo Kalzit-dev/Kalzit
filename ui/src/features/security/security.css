@@ -265,14 +265,14 @@
   }
 
   .security-passkeys__table th {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-3);
     color: var(--text-muted);
     font-weight: var(--font-weight-medium);
     text-align: start;
   }
 
   .security-passkeys__table td {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: var(--border-width) solid var(--border);
     vertical-align: middle;
   }
@@ -331,9 +331,9 @@
     margin: 0;
   }
 
+  /* The kit's scroll box in it scrolls sideways where the table does not fit. */
   .security-policy-frame {
-    position: relative;
-    overflow-x: auto;
+    overflow: hidden;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
   }
@@ -345,14 +345,14 @@
   }
 
   .security-policy th {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     color: var(--text-muted);
     font-weight: var(--font-weight-medium);
     text-align: start;
   }
 
   .security-policy td {
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: var(--border-width) solid var(--border);
   }
 
@@ -461,20 +461,43 @@
 
   /* Narrow by the room the component has, not by the window (the sidebar and panes vary it). */
   @container (width < 36rem) {
+    /* Out of sight only: each date names its column itself, a screen reader reads the header. */
     .security-passkeys__table thead {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     .security-passkeys__table tr {
       display: grid;
       gap: var(--space-1);
-      padding: var(--space-2) 0;
+      padding: var(--space-2) var(--space-3);
       border-top: var(--border-width) solid var(--border);
     }
 
     .security-passkeys__table td {
       padding: 0;
       border-top: 0;
+    }
+
+    /* The column's name beside the date, as in the lists that stack (components/table.css). */
+    .security-passkeys__table td[data-label] {
+      padding-inline-start: var(--space-stack-label);
+      white-space: normal;
+    }
+
+    .security-passkeys__table td[data-label]::before {
+      content: attr(data-label) / "";
+      float: inline-start;
+      min-width: var(--size-label);
+      max-width: 50%;
+      margin-inline: calc(-1 * var(--space-stack-label)) var(--space-2);
+      color: var(--text-muted);
+      font-size: var(--font-size-xs);
+      line-height: calc(var(--font-size-sm) * var(--line-height));
     }
 
     .security-passkeys__actions {

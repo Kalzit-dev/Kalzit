@@ -14,6 +14,7 @@ export interface Day {
   day: number;
 }
 
+const WEEKS = 6;
 const MIDNIGHT = { hour: 0, minute: 0, second: 0, millisecond: 0 };
 
 function normal(day: Day): Day {
@@ -78,10 +79,12 @@ export function Calendar({ start, end, today, firstDay, onPick, label }: Calenda
     ...Array.from({ length: lead }, () => null),
     ...Array.from({ length: days }, (_, i) => ({ ...first, day: i + 1 })),
   ];
-  while (cells.length % 7 !== 0) {
+  // Always six weeks, as many as the longest month takes: the calendar keeps its height, so its
+  // buttons stay under the pointer from month to month.
+  while (cells.length < WEEKS * 7) {
     cells.push(null);
   }
-  const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+  const weeks = Array.from({ length: WEEKS }, (_, i) => cells.slice(i * 7, i * 7 + 7));
   const utc = (day: Day) => new Date(Date.UTC(day.year, day.month - 1, day.day, 12));
   const weekdayNames = Array.from({ length: 7 }, (_, i) => {
     // 2023-01-01 was a Sunday.
@@ -178,12 +181,13 @@ export function Calendar({ start, end, today, firstDay, onPick, label }: Calenda
           </tr>
         </thead>
         <tbody>
-          {weeks.map((week) => (
-            <tr key={week.find((d) => d !== null)?.day ?? 0}>
+          {weeks.map((week, row) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the weeks keep their order
+            <tr key={row} aria-hidden={week.every((day) => day === null) || undefined}>
               {week.map((day, index) => {
                 if (day === null) {
                   // biome-ignore lint/suspicious/noArrayIndexKey: empty cells have only a place
-                  return <td key={`empty-${index}`} />;
+                  return <td key={`empty-${index}`} className="calendar__empty" />;
                 }
                 const chosen = sameDay(day, start) || sameDay(day, end);
                 const between =

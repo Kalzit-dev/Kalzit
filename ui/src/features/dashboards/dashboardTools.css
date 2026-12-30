@@ -158,26 +158,13 @@
     list-style: none;
   }
 
-  .tool-menu__list {
-    inset-inline-end: 0;
+  /* Room for the notice's icon and text side by side; its list is as narrow as its titles. */
+  .dash-links__failed {
+    width: min(var(--size-menu-max), 100vw - 2 * var(--space-4) - 2 * var(--space-3));
   }
 
-  /*
-   * On a phone a tag's list opens from the start of the links line, not under its own link, so
-   * with its width capped at the screen minus the gutters it never runs past the right edge.
-   */
-  @media (width < 48rem) {
-    .dash-links {
-      position: relative;
-    }
-
-    .dash-links__menu {
-      position: static;
-    }
-
-    .dash-links__dashboards {
-      inset-inline-start: 0;
-    }
+  .tool-menu__list {
+    inset-inline-end: 0;
   }
 
   .tool-menu__list .button {
@@ -198,6 +185,16 @@
     background: var(--bg);
   }
 
+  /*
+   * The app under it is out of sight, so it is out of the tab order and of a screen reader's way
+   * too. Hidden, not removed: it keeps its place and its state for the way back. Named one by one:
+   * the dashboard's own menus and popovers are drawn at the end of the main landmark as well.
+   */
+  .shell:has(.dashboard--kiosk) > :is(.skip-link, .shell__edge, .shell__sidebar),
+  .shell:has(.dashboard--kiosk) > .shell__main > :is(.top-bar, .server-admin-band) {
+    visibility: hidden;
+  }
+
   /* Kiosk mode keeps a strip at the top for its way out, so it never covers a panel's header. */
   .dashboard--kiosk:not(.dashboard--tv) {
     padding-block-start: var(--space-kiosk-top);
@@ -208,7 +205,8 @@
   }
 
   .dashboard--idle .dashboard__bar:not(:focus-within),
-  .dashboard--idle .variables:not(:focus-within) {
+  .dashboard--idle .variables:not(:focus-within),
+  .dashboard--idle .dash-toolbar__filter:not(:focus-within) {
     visibility: hidden;
   }
 
@@ -459,6 +457,11 @@
    * Dashboard settings as a page, after the settings page: the sections in a column on the left
    * that stays below the top bar, the section as a card on the right; a select on phones.
    */
+  /* The page column holds the section list and the content width beside it. */
+  .page.dash-settings {
+    max-width: calc(var(--size-settings-nav) + var(--space-6) + var(--content-max-width));
+  }
+
   .dash-settings__layout {
     display: grid;
     grid-template-columns: var(--size-settings-nav) minmax(0, var(--content-max-width));
