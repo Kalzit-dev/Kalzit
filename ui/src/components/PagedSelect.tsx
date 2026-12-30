@@ -115,10 +115,11 @@ export function PagedSelect({
   const missing =
     options !== undefined &&
     (value === "" ? anyLabel === undefined : options.every((option) => option.id !== value));
+  // A first page without an entry is not the whole list while there is more to load.
   const missingLabel =
     value !== ""
       ? (valueLabel ?? t(hasMore ? "common.pagedSelect.later" : "common.pagedSelect.unknown"))
-      : t(count === 0 ? "common.pagedSelect.empty" : "common.pagedSelect.choose");
+      : t(count === 0 && !hasMore ? "common.pagedSelect.empty" : "common.pagedSelect.choose");
   return (
     <div
       ref={root}
