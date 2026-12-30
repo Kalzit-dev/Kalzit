@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { CutText } from "./CutText";
+import { Icon } from "./Icon";
 
 const FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
 
@@ -115,6 +116,12 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
    * From a tablet's width on it is a row like any other.
    */
   entry?: boolean;
+  /**
+   * What a record holds that is read only now and then (ids, raw values): the row itself opens it
+   * underneath, as the browser's own `<details>`, with a chevron at its end. Such a row has no
+   * other controls (`actions`, links in its title).
+   */
+  more?: ReactNode;
   /** Reached through a search or a link: a quiet tint for a moment, never a frame. */
   found?: boolean;
   className?: string | undefined;
@@ -134,14 +141,17 @@ export function Row({
   density = "compact",
   interactive = false,
   entry = false,
+  more,
   found = false,
   className,
   ref,
   children,
   ...rest
 }: RowProps) {
+  const unfolds = more !== undefined && more !== null;
   const classes = [
     "list__row",
+    unfolds ? "list__row--unfolds" : null,
     density === "comfortable" ? "list__row--comfortable" : null,
     interactive ? "list__row--interactive" : null,
     entry ? "list__row--entry" : null,
@@ -151,8 +161,8 @@ export function Row({
     .filter((part) => part !== null)
     .join(" ");
   const hasMain = title !== undefined || meta !== undefined;
-  return (
-    <li ref={ref} className={classes} {...rest}>
+  const content = (
+    <>
       {leading === undefined ? null : <span className="list__leading">{leading}</span>}
       {hasMain ? (
         <div className="list__main">
@@ -172,6 +182,21 @@ export function Row({
         <div className="list__actions" data-layout="row">
           {actions}
         </div>
+      )}
+    </>
+  );
+  return (
+    <li ref={ref} className={classes} {...rest}>
+      {unfolds ? (
+        <details className="list__fold">
+          <summary className="list__summary">
+            {content}
+            <Icon name="chevron" className="list__chevron" />
+          </summary>
+          <div className="list__more">{more}</div>
+        </details>
+      ) : (
+        content
       )}
     </li>
   );

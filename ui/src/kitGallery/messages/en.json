@@ -488,5 +488,7 @@
   "kitGallery.textWithError": "Text with an error",
   "kitGallery.draft": "Draft",
   "kitGallery.assistText": "What a button of the head opens stands here.",
-  "kitGallery.editorError": "This text cannot be read."
+  "kitGallery.editorError": "This text cannot be read.",
+  "kitGallery.timeRange": "Time range",
+  "kitGallery.lastSevenDays": "Last 7 days"
 }

@@ -443,6 +443,7 @@ function InstalledTab({ list, catalog }: { list: PluginList; catalog: CatalogVie
           </TableScroll>
         )}
       </div>
+      <p className="plugins-hint">{t("plugins.isolation")}</p>
       <p className="plugins-hint">{t("plugins.allOrgs")}</p>
       {list.platform === undefined ? null : (
         <p className="plugins-hint">{t("plugins.platform", { platform: list.platform })}</p>

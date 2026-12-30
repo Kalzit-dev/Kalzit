@@ -3,7 +3,7 @@
  * the first page.
  */
 @layer features {
-  /* A day typed or picked: the field and its calendar button; the calendar opens in a popover. */
+  /* A day typed or picked: the field and its calendar button. */
   .admin-date-field__row {
     display: flex;
     align-items: center;
@@ -15,7 +15,7 @@
     min-width: 0;
   }
 
-  /* In a dialog the calendar takes its place in the flow, as wide as the field. */
+  /* The calendar takes its place in the flow, as wide as the field. */
   .admin-date-field__calendar {
     margin-block-start: var(--space-2);
     padding: var(--space-3);

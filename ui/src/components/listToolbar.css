@@ -108,6 +108,26 @@
     background-color: transparent;
   }
 
+  /*
+   * Options as long as a sentence, or names with their address: three of these and a button share
+   * a row beside the settings' column at 1280 px. It starts narrow, grows to a column's width and
+   * cuts the rest, so it is also as wide with one choice as with another.
+   */
+  .labelled-select--long,
+  .list-toolbar .paged-select--labelled {
+    flex: 1 1 calc(var(--size-label) * 1.75);
+    max-width: var(--size-column);
+  }
+
+  .labelled-select--long .labelled-select__select {
+    flex: 1;
+  }
+
+  .filter-sheet .labelled-select--long,
+  .filter-sheet .paged-select--labelled {
+    max-width: none;
+  }
+
   /* The filters behind one button on a phone: its word stays whole, what is beside it gives way. */
   .filter-sheet-button {
     flex: none;

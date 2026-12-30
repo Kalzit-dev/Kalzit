@@ -50,6 +50,7 @@ export const KIT_MODULES = new Set([
   "components/Menu.tsx",
   "components/MenuAnchor.tsx",
   "components/ListToolbar.tsx",
+  "components/FilterPopover.tsx",
   "components/Notice.tsx",
   "components/SegmentedControl.tsx",
   "components/Switch.tsx",

@@ -35,6 +35,25 @@ async function misplaced(page: Page, calendar: Locator): Promise<{ page: number;
 
 const WHOLE = { page: 0, days: [] };
 
+/**
+ * The audit log's days of one's own: in the filters' sheet on a phone, in the time range's popover
+ * from a tablet's width on.
+ */
+async function openDays(page: Page): Promise<Locator> {
+  const phone = (page.viewportSize()?.width ?? 0) < 768;
+  await page
+    .getByRole("group", { name: t("admin.audit.filters") })
+    .getByRole("button", {
+      name: new RegExp(`^${t(phone ? "common.filter.title" : "admin.audit.period")}`),
+    })
+    .click();
+  const box = page.getByRole("dialog", {
+    name: t(phone ? "common.filter.title" : "admin.audit.period"),
+  });
+  await box.getByRole("radio", { name: t("admin.audit.ownPeriod") }).check();
+  return box;
+}
+
 for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
   test(`every day of the calendar can be reached at every width on ${path}`, {
     tag: path === "/admin/org/audit" ? "@smoke" : [],
@@ -42,15 +61,15 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
     await page.setViewportSize({ width: 320, height: 800 });
     await signInOwner(page);
     await page.goto(path);
-    const filters = page.getByRole("search", { name: t("admin.audit.filters") });
     for (const width of [320, 360, 768, 1024]) {
       await page.setViewportSize({ width, height: 800 });
+      const filters = await openDays(page);
       for (const [field, label] of [
         ["admin.audit.from", "serverAdmin.audit.pickFrom"],
         ["admin.audit.to", "serverAdmin.audit.pickTo"],
       ] as const) {
         const button = filters.getByRole("button", { name: t(label), exact: true });
-        // At the window's upper and lower edge, as far as the page scrolls.
+        // At the upper and lower edge of the box, as far as it scrolls.
         for (const block of ["start", "end"] as const) {
           await button.evaluate((element, at) => element.scrollIntoView({ block: at }), block);
           await button.click();
@@ -71,6 +90,8 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
           await expect(calendar).toBeHidden();
         }
       }
+      await page.keyboard.press("Escape");
+      await expect(filters).toBeHidden();
     }
   });
 }
@@ -81,11 +102,11 @@ test("the calendar keeps its size and its place from month to month", {
   await page.setViewportSize({ width: 360, height: 800 });
   await signInOwner(page);
   await page.goto("/admin/org/audit");
-  const filters = page.getByRole("search", { name: t("admin.audit.filters") });
+  const filters = await openDays(page);
   await filters.getByLabel(t("admin.audit.from"), { exact: true }).fill("2026-07-15");
   const label = t("serverAdmin.audit.pickFrom");
   await filters.getByRole("button", { name: label, exact: true }).click();
-  const popover = filters.getByRole("dialog", { name: label });
+  const popover = filters.locator(".admin-date-field__calendar");
   const next = popover.getByRole("button", { name: t("toolbar.calendar.nextMonth") });
   const place = async () => ({ box: await popover.boundingBox(), next: await next.boundingBox() });
   const first = await place();

@@ -488,5 +488,7 @@
   "kitGallery.textWithError": "Text mit Fehler",
   "kitGallery.draft": "Entwerfen",
   "kitGallery.assistText": "Was eine Schaltfläche im Kopf öffnet, steht hier.",
-  "kitGallery.editorError": "Dieser Text ist nicht lesbar."
+  "kitGallery.editorError": "Dieser Text ist nicht lesbar.",
+  "kitGallery.timeRange": "Zeitraum",
+  "kitGallery.lastSevenDays": "Letzte 7 Tage"
 }

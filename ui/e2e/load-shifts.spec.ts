@@ -282,13 +282,13 @@ const CASES: readonly Case[] = [
     name: "audit log",
     path: () => "/admin/org/audit",
     ready: (page) =>
-      expect(page.getByRole("button", { name: t("admin.audit.export.button") })).toBeVisible(),
+      expect(page.getByRole("button", { name: t("admin.audit.older") })).toBeVisible(),
   },
   {
     name: "server audit log",
     path: () => "/admin/server/audit",
     ready: (page) =>
-      expect(page.getByRole("button", { name: t("admin.audit.export.button") })).toBeVisible(),
+      expect(page.getByRole("button", { name: t("admin.audit.older") })).toBeVisible(),
   },
   { name: "usage", path: () => "/admin/org/usage", ready: heading("usage.unused.title") },
   {
@@ -384,7 +384,8 @@ const CASES: readonly Case[] = [
   {
     name: "members",
     path: () => "/admin/org/members",
-    ready: heading("admin.members.cardTitle"),
+    ready: (page) =>
+      expect(page.getByRole("table", { name: t("admin.members.cardTitle") })).toBeVisible(),
   },
   {
     name: "service accounts",
@@ -399,7 +400,8 @@ const CASES: readonly Case[] = [
   {
     name: "organization's members",
     path: () => `/admin/server/organizations/${owner.orgId}?tab=members`,
-    ready: heading("admin.members.cardTitle"),
+    ready: (page) =>
+      expect(page.getByRole("table", { name: t("admin.members.cardTitle") })).toBeVisible(),
   },
   {
     name: "organization's team",

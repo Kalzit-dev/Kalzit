@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
 import {
   approveRegistration,
   listPendingRegistrations,
@@ -7,9 +7,10 @@ import {
   registrationsKey,
   rejectRegistration,
 } from "../../../auth/registrationApi";
-import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { ConfirmDialog } from "../../../components/Dialog";
+import { EmptyState } from "../../../components/EmptyState";
+import { Hint } from "../../../components/Hint";
 import { Select } from "../../../components/Select";
 import { TableScroll } from "../../../components/Table";
 import { hasMessage, useI18n } from "../../../i18n/i18n";
@@ -18,6 +19,7 @@ import { adminKeys, listServerSettings } from "../api";
 import { formatDateTime } from "../components/format";
 import { JUST_ASKED_MS } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
+import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import "../admin.css";
 import "./invitations.css";
@@ -25,9 +27,9 @@ import "./invitations.css";
 const ROLES = ["viewer", "editor"] as const;
 
 /**
- * Requests from self-registration above the members (board Settings075.dc.html, frame 5): people
- * who confirmed their address and wait for a decision. A server admin approves each with a role
- * of at most editor, or declines it; an address that never confirmed its mail is not listed.
+ * Requests from self-registration, a list beside the members (board Settings075.dc.html, frame 5):
+ * people who confirmed their address and wait for a decision. A server admin approves each with a
+ * role of at most editor, or declines it; an address that never confirmed its mail is not listed.
  * A request belongs to no organization and has no role until it is decided: approving here adds
  * the person to this page's organization, with the default role of the registration settings
  * unless another one is picked.
@@ -36,7 +38,6 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
   const { dateLocale, t, timeZone } = useI18n();
   const queryClient = useQueryClient();
   const notice = useNotice();
-  const headingId = useId();
   // The members page asked already, to draw this with the members (MembersPage.tsx).
   const list = useQuery({
     queryKey: registrationsKey,
@@ -90,19 +91,24 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
   });
   const items = list.data ?? [];
   if (items.length === 0) {
-    return <Notice notice={notice.notice} onDismiss={notice.clear} />;
+    return (
+      <>
+        <Notice notice={notice.notice} onDismiss={notice.clear} />
+        {list.data === undefined ? (
+          <LoadState error={list.error} onRetry={() => void list.refetch()} />
+        ) : (
+          <EmptyState icon="check" title={t("serverAdmin.requests.none")}>
+            {t("serverAdmin.requests.noneText")}
+          </EmptyState>
+        )}
+      </>
+    );
   }
   return (
     <>
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <section className="admin-table-card invitations" aria-labelledby={headingId}>
-        <div className="invitations__head signups__head">
-          <h3 id={headingId} className="invitations__heading">
-            {t("serverAdmin.requests.title")}
-            <Badge>{items.length}</Badge>
-          </h3>
-          <p className="invitations__lead">{t("serverAdmin.requests.lead")}</p>
-        </div>
+      <Hint>{t("serverAdmin.requests.lead")}</Hint>
+      <div className="admin-table-card">
         <TableScroll title={t("serverAdmin.requests.title")}>
           <table className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
             <thead>
@@ -167,7 +173,7 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
             </tbody>
           </table>
         </TableScroll>
-      </section>
+      </div>
       <ConfirmDialog
         alert
         open={declining !== null}

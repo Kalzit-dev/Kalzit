@@ -285,7 +285,7 @@ test("header rule: catches the actions wrapped under the title (the bug of #511)
   expect(header(await violations(page))).toEqual([
     expect.objectContaining({
       rule: "header-actions-wrapped",
-      element: "div.admin-section__top > div.admin-section__header",
+      element: "div.page-header__with-back > div.page__top",
     }),
   ]);
 });

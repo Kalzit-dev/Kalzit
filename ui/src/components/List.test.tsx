@@ -35,6 +35,24 @@ describe("List and Row", () => {
     expect(rows[0]?.querySelector(".list__actions button")?.textContent).toBe("Abmelden");
   });
 
+  it("opens what else a record holds with the row itself", async () => {
+    const user = userEvent.setup();
+    render(
+      <List label="Protokoll">
+        <Row title="Team angelegt" meta="Ada" detail="Heute" more="team t1" />
+        <Row title="Angemeldet" />
+      </List>,
+    );
+    const [first, second] = screen.getAllByRole("listitem");
+    const fold = first?.querySelector("details");
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector("summary")?.textContent).toBe("Team angelegtAdaHeute");
+    await user.click(screen.getByText("Ada"));
+    expect(fold?.open).toBe(true);
+    expect(fold?.querySelector(".list__more")?.textContent).toBe("team t1");
+    expect(second?.querySelector("details")).toBeNull();
+  });
+
   it("puts one row in the tab order and moves with the arrow keys, Home and End", async () => {
     const user = userEvent.setup();
     render(<Sessions names={["A", "B", "C"]} />);

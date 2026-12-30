@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { CutText } from "./CutText";
 import { Drawer } from "./Drawer";
 import { Icon } from "./Icon";
-import { Select } from "./Select";
+import { Select, type SelectProps } from "./Select";
 import "./listToolbar.css";
 
 export interface ListFilters {
@@ -23,7 +23,8 @@ export interface ListFilters {
  * The row above a list that searches, filters and sorts it (listToolbar.css), after the data
  * source list: the search field first (`ListSearch`), then the filters, then how many entries
  * there are and what acts on the whole list at the end. Several lists of one page are `tabs`
- * with counts above the row, never a select. The row wraps as a whole on narrow screens; on a
+ * with counts above the row, never a select; without anything for the row there are only the
+ * tabs. The row wraps as a whole on narrow screens; on a
  * phone the filters stand behind one button next to the search (`FilterSheet`).
  *
  * `children` may also hold the filters (`LabelledSelect`) and a `ListToolbarEnd` themselves;
@@ -84,6 +85,11 @@ export function ListToolbar({
       )}
     </>
   );
+  // Nothing for the row: only the tabs, without a gap where it would stand.
+  const parts = [children, actions, filters, result === null ? "" : result];
+  if (parts.every((part) => part === undefined || part === null)) {
+    return tabs;
+  }
   const row =
     label === undefined ? (
       <div className={classes}>{content}</div>
@@ -164,26 +170,42 @@ export function LabelledSelect({
   value,
   onChange,
   id,
+  long = false,
   className,
   children,
+  ...rest
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   id?: string | undefined;
+  /**
+   * Some options are long (names with addresses, sentences): the control gives way in the row and
+   * cuts what it shows, instead of taking the width of its longest option.
+   */
+  long?: boolean;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
   /** `<option>` elements, as for the kit's `Select`. */
   children: ReactNode;
-}) {
+} & Pick<SelectProps, "ref" | "disabled" | "emptyText" | "aria-busy">) {
   const generated = useId();
   const selectId = id ?? generated;
+  const classes = ["labelled-select", long ? "labelled-select--long" : null, className ?? null]
+    .filter((name) => name !== null)
+    .join(" ");
   return (
-    <div className={className === undefined ? "labelled-select" : `labelled-select ${className}`}>
+    <div className={classes}>
       <label className="labelled-select__label" htmlFor={selectId}>
         {label}
       </label>
-      <Select id={selectId} className="labelled-select__select" value={value} onChange={onChange}>
+      <Select
+        {...rest}
+        id={selectId}
+        className="labelled-select__select"
+        value={value}
+        onChange={onChange}
+      >
         {children}
       </Select>
     </div>

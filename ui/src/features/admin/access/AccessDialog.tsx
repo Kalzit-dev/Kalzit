@@ -312,7 +312,7 @@ function AddGrantForm({
   return (
     <form className="admin-access__add" noValidate onSubmit={submit}>
       <h3>{t("admin.access.addTitle")}</h3>
-      <div className="admin-filters">
+      <div className="admin-access__fields">
         <Field id={ids.type} label={t("admin.access.subjectType")}>
           <Select
             id={ids.type}
