@@ -22,11 +22,7 @@
   }
 
   .radio-field > legend {
-    padding: 0;
-  }
-
-  .radio-field--row > legend {
-    padding-block-end: var(--space-1);
+    padding: 0 0 var(--space-1);
   }
 
   /* The whole line is the pointer target, 24 px high at least (base.css). */
@@ -41,6 +37,11 @@
   /* With a second line, the radio stands at the first. */
   .radio-field__option:has(.radio-field__description) {
     align-items: flex-start;
+  }
+
+  /* In the middle of that line, as a check box beside its label. */
+  .radio-field__option:has(.radio-field__description) > .radio-field__input {
+    margin-block: var(--space-checkbox-offset) 0;
   }
 
   .radio-field__option:has(.radio-field__input:disabled) {
