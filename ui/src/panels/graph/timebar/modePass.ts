@@ -1,4 +1,4 @@
-import type { TimeBarSettings, TimeMode } from "./model";
+import { activeSource, sourceKey, type TimeBarSettings, type TimeMode } from "./model";
 
 /** A range of the bar: open where an end is absent. */
 export interface BarRange {
@@ -9,6 +9,8 @@ export interface BarRange {
 /** What a change of the bar's mode reads and sets. */
 export interface ModeState {
   mode: TimeMode;
+  /** The source of time the range is on (`sourceKey`); none without one. */
+  source?: string | undefined;
   /** The two dates of the difference. */
   a?: number | undefined;
   b?: number | undefined;
@@ -27,6 +29,7 @@ export interface ModePass {
 
 const same = (a: ModeState, b: ModeState) =>
   a.mode === b.mode &&
+  a.source === b.source &&
   a.a === b.a &&
   a.b === b.b &&
   a.range.from === b.range.from &&
@@ -34,13 +37,21 @@ const same = (a: ModeState, b: ModeState) =>
 
 /** The bar's state as a mode change sees it. */
 export function modeStateOf(bar: TimeBarSettings, range: BarRange): ModeState {
-  return { mode: bar.mode, a: bar.a, b: bar.b, range };
+  const source = activeSource(bar);
+  return {
+    mode: bar.mode,
+    source: source === undefined ? undefined : sourceKey(source),
+    a: bar.a,
+    b: bar.b,
+    range,
+  };
 }
 
 /**
- * The pass after `now` changes to `mode`. A range or a date set by hand since the last change
- * starts a new pass; else the range from before it counts, not the one day that "Date" made of it.
- * `data` is the result's earliest to latest time, `dateRange` the range that stands for a date.
+ * The pass after `now` changes to `mode`. A range, a date or another source set since the last
+ * change starts a new pass; else the range from before it counts, not the one day that "Date" made
+ * of it. `data` is the result's earliest to latest time, `dateRange` the range that stands for a
+ * date.
  */
 export function passTo(
   last: ModePass | null,
@@ -55,6 +66,7 @@ export function passTo(
   if (mode === "difference" && from.mode !== "difference") {
     // The difference compares two dates; the range steps aside (one filter less).
     made = {
+      ...from,
       mode,
       a: from.a ?? from.range.from ?? data?.from ?? Date.now(),
       b: from.b ?? from.range.to ?? data?.to ?? Date.now(),

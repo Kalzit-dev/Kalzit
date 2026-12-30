@@ -216,6 +216,28 @@ describe("the time bar", () => {
     expect(pass.made).toMatchObject({ mode: "difference", a: 0, b: 50, range: {} });
   });
 
+  it("does not carry the range of one source over to another", () => {
+    const data = { from: 0, to: 100 };
+    const upTo = (to: number) => ({ to });
+    const target = { kind: "edge" as const, type: "KAUFT" };
+    const on = (property: string) => ({ target, property });
+    const bar = { ...EMPTY_TIME_BAR, sources: [on("am"), on("bezahlt")] };
+    const start = modeStateOf(bar, { from: 10, to: 20 });
+    const { pass } = passTo(null, start, "difference", data, upTo);
+    const compared = { ...bar, mode: "difference" as const, a: 10, b: 20 };
+    // The same source: back at the range from before.
+    const same = passTo(pass, modeStateOf(compared, {}), "range", data, upTo);
+    expect(same.pass.made.range).toEqual({ from: 10, to: 20 });
+    // Another one picked, or the first one removed: its range went, and it stays gone.
+    const picked = { ...compared, source: 1 };
+    const removed = { ...compared, sources: [on("bezahlt")] };
+    for (const next of [picked, removed]) {
+      const back = passTo(pass, modeStateOf(next, {}), "range", data, upTo);
+      expect(back.goesOn).toBe(false);
+      expect(back.pass.made.range).toEqual({});
+    }
+  });
+
   it("offers a saved exploration's snapshot as A in place of a date", async () => {
     const onPick = vi.fn();
     const onEnd = vi.fn();
