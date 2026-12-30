@@ -24,10 +24,6 @@
     .policy-page {
       grid-template-columns: minmax(0, 1fr);
     }
-
-    .policy-page__check {
-      order: -1;
-    }
   }
 
   /* One set of columns for the heads and every row, so each head stands over its column. */
