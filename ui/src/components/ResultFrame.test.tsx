@@ -60,6 +60,7 @@ describe("ResultFrame", () => {
   it("says why there is no result, an error at once, and shows neither head nor content then", () => {
     const frame = (state: ResultState, message?: string) => (
       <ResultFrame
+        key={state}
         label="Result: table, 5 rows"
         views={VIEWS}
         view="table"
@@ -123,6 +124,30 @@ describe("ResultFrame", () => {
     rerender(frame("withheld"));
     expect(screen.queryByRole("button", { name: "More rows" })).toBeNull();
   });
+
+  it.each(["empty", "error"] as const)(
+    "keeps the view choice and its focus when the result turns out %s, until it is withheld",
+    (state) => {
+      const frame = (now: ResultState) => (
+        <ResultFrame
+          label="Result: table, 5 rows"
+          views={VIEWS}
+          view="table"
+          onEnlarge={() => undefined}
+          state={now}
+        />
+      );
+      const { rerender } = render(frame("loading"));
+      const chosen = screen.getByRole("radio", { name: "Table" });
+      chosen.focus();
+      rerender(frame(state));
+      expect(document.activeElement).toBe(chosen);
+      const enlarge = screen.getByRole("button", { name: "View large" });
+      expect(enlarge.getAttribute("aria-disabled")).toBe("true");
+      rerender(frame("withheld"));
+      expect(screen.queryByRole("radiogroup")).toBeNull();
+    },
+  );
 
   it("lets Tab reach a pane while its result is higher than it, and never a frame in the text", () => {
     let report: () => void = () => undefined;

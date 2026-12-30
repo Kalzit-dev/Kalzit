@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import { Icon, type IconName } from "./Icon";
 import { IconButton } from "./IconButton";
@@ -24,8 +24,12 @@ export interface ResultFrameProps<V extends string = string> {
   /** The ways to look at it, as a small choice in the head ("Zeitreihe", "Tabelle"). */
   views?: readonly { id: V; label: string }[] | undefined;
   view?: V | undefined;
+  /**
+   * Another view was chosen. It may be called while the result loads: the choice then applies to
+   * the result that is coming.
+   */
   onView?: ((view: V) => void) | undefined;
-  /** Shows the button that opens the result large; while the result loads it says so instead. */
+  /** Shows the button that opens the result large; without a result it says why it does nothing. */
   onEnlarge?: (() => void) | undefined;
   /**
    * A line under the result: what was cut, how to get more rows. It stays while more loads, and
@@ -48,7 +52,8 @@ export interface ResultFrameProps<V extends string = string> {
  * head for its legend and views, and a note below. No title: the words around it say what it is.
  * With the height of a chart or a canvas it keeps that height in every state, so nothing below it
  * jumps; `auto` is as high as what stands in it. The head and the note stay while it loads: the
- * button that asked for another view or more rows keeps the focus.
+ * button that asked for another view or more rows keeps the focus. A head that showed stays when
+ * nothing came or it failed, so the way back to the other view is still there.
  */
 export function ResultFrame<V extends string = string>({
   label,
@@ -69,16 +74,22 @@ export function ResultFrame<V extends string = string>({
   const { ref, stop } = useScrollStop({ text: true, name: { label } });
   const choice = views !== undefined && views.length > 1 && view !== undefined;
   const loading = state === "loading";
-  // Nothing to look at another way or to enlarge while there is no result and none on its way.
-  const head =
-    (state === "ready" || loading) && (legend !== undefined || choice || onEnlarge !== undefined);
+  const parts = legend !== undefined || choice || onEnlarge !== undefined;
+  const coming = state === "ready" || loading;
+  // Without a result there is no head, unless it showed already and may hold the focus.
+  const [had, setHad] = useState(false);
+  const has = parts && (coming || (had && state !== "withheld"));
+  if (has !== had) {
+    setHad(has);
+  }
+  const idle = state === "ready" ? undefined : loading ? "loading" : state;
   return (
     <figure
       className={`result-frame result-frame--${variant} result-frame--${height}`}
       aria-label={label}
       aria-busy={loading || undefined}
     >
-      {head ? (
+      {has ? (
         <div className="result-frame__head">
           <div className="result-frame__legend">{legend}</div>
           <div className="result-frame__controls">
@@ -97,7 +108,7 @@ export function ResultFrame<V extends string = string>({
               <IconButton
                 icon="expand"
                 label={t("common.result.enlarge")}
-                disabledReason={loading ? t("common.result.loading") : undefined}
+                disabledReason={idle === undefined ? undefined : t(`common.result.${idle}`)}
                 onClick={onEnlarge}
               />
             )}
