@@ -25,6 +25,7 @@ export const GROUPS = [
   "buttons",
   "icon-buttons",
   "fields",
+  "composer",
   "choices",
   "menus",
   "navigation",
@@ -119,6 +120,17 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "fields");
       await focusByKey(page, inGroup(page, "fields").getByLabel("Name", { exact: true }));
+    },
+  },
+  {
+    group: "composer",
+    name: "focus",
+    run: async (page) => {
+      await toTop(page, "composer");
+      await focusByKey(
+        page,
+        inGroup(page, "composer").getByRole("textbox", { name: "Question, empty", exact: true }),
+      );
     },
   },
   {

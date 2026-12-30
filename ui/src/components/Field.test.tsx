@@ -90,6 +90,26 @@ describe("Field", () => {
     expect(select.className).toBe("select");
   });
 
+  it("grows a text area between two numbers of lines, bare inside another box", () => {
+    render(
+      <>
+        <Textarea aria-label="Fest" rows={4} />
+        <Textarea aria-label="Wächst" autoGrow minRows={2} maxRows={6} />
+        <Textarea aria-label="Ohne Rahmen" autoGrow bare />
+      </>,
+    );
+    const area = (name: string) => screen.getByRole<HTMLTextAreaElement>("textbox", { name });
+    expect(area("Fest").className).toBe("input");
+    expect(area("Fest").rows).toBe(4);
+    expect(area("Fest").getAttribute("style")).toBeNull();
+    // The least height also counts as rows, for a browser that cannot size it by its content.
+    expect(area("Wächst").rows).toBe(2);
+    expect(area("Wächst").style.getPropertyValue("--input-rows-min")).toBe("2");
+    expect(area("Wächst").style.getPropertyValue("--input-rows-max")).toBe("6");
+    expect(area("Ohne Rahmen").className).toBe("input input--grow input--bare");
+    expect(area("Ohne Rahmen").rows).toBe(1);
+  });
+
   it("hands its wiring to any control through useFieldControl", () => {
     render(
       <Field label="Quelle" hint="Wähle eine Datenquelle.">

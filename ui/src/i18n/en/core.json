@@ -2,6 +2,8 @@
   "app.name": "Kalzit",
   "common.cell.binary": "(binary, {bytes} B)",
   "common.cell.unread": "(not read: {type})",
+  "common.composer.empty": "Write something first.",
+  "common.composer.busy": "Wait until this is done.",
   "common.orgUnavailable.title": "The organization is not answering right now",
   "common.orgUnavailable.text": "Kalzit could not load your permissions in {org}. Try again in a moment.",
   "common.pagination.label": "Pages",

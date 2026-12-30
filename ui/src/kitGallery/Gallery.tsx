@@ -54,6 +54,7 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
+import { Writings } from "./GalleryComposer";
 import { Forms } from "./GalleryForms";
 import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
@@ -919,6 +920,7 @@ export function Gallery() {
       <Buttons />
       <IconButtons />
       <Fields />
+      <Writings />
       <Choices />
       <Menus />
       <Navigation />

@@ -52,7 +52,8 @@ page says when to use which.
 
 | Need                                                              | Use                                                                                            | Not                                                  |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| A labelled field with help and error                              | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
+| A labelled field with help and error | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case; `Textarea` with `autoGrow` grows with its text | a raw `<input>` with a local label |
+| Writing a message to send | `Composer` (a growing field, `controls`, `note`, Send that turns into Stop while `busy`, `disabledReason`) | a `Textarea` with a button beside it |
 | A field of several controls (label rows, a list of choices)       | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
 | A hint or error line for a control a field cannot wrap            | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
 | Fields under each other                                           | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
@@ -121,6 +122,10 @@ directly except for chart overlays (the time series tooltip).
 
 Each component brings its keyboard handling; a screen adds none of its own.
 
+- **Composer**: Enter sends, Shift+Enter starts a new line, a word an input method is composing
+  gets both keys; Escape in the field stops a running answer (an open layer takes Escape first).
+  Send and Stop are one button, so the focus stays on it; blocked, it says why.
+- **IconButton** with `disabledReason`: stays in the tab order, reads the reason, does nothing.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
