@@ -1,0 +1,82 @@
+---
+import { MobileNav } from "../islands/MobileNav";
+import { Search } from "../islands/Search";
+import { ThemeMenu } from "../islands/ThemeMenu";
+import { LINKS } from "../data/links";
+import { navFor } from "../data/nav";
+import { t } from "../i18n";
+import { type Locale, type PageId, otherLocale, pathFor } from "../i18n/routes";
+import LogoMark from "./LogoMark.astro";
+
+interface Props {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page } = Astro.props;
+const text = t(locale);
+const other = otherLocale(locale);
+const items = navFor(locale, page);
+const themeText = {
+  label: text.nav.theme,
+  names: {
+    system: text.theme.system,
+    light: text.theme.light,
+    dark: text.theme.dark,
+    contrast: text.theme.contrast,
+  },
+};
+const otherPath = pathFor(page, other);
+---
+
+{/*
+  The header, as on kalzit.dev: a plain bar that stays at the top edge. The current section is in
+  the text's color with more weight, never on a colored line. Where the links have no room they move
+  into "Menu". The search, the theme menu and the navigation drawer are the kit's components and
+  need JavaScript; without it the theme follows the device and the footer lists the sections.
+*/}
+<header class="s-header">
+  <div class="s-header__inner s-container">
+    <a class="s-brand" href={pathFor("home", locale)}>
+      <LogoMark class="s-brand__mark" />
+      <span>{text.meta.siteName}</span>
+    </a>
+    <nav class="s-header__nav" aria-label={text.nav.label}>
+      <ul class="s-header__list" role="list">
+        {
+          items.map((item) => (
+            <li>
+              <a class="s-nav-link" href={item.href} aria-current={item.current ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="s-header__tools">
+      <Search client:only="react" locale={locale} text={text.search} overview={pathFor("components", locale)} variant="header" />
+      <a class="s-nav-link s-header__wide s-external" href={LINKS.repository} rel="noopener">
+        {text.nav.github}<span class="s-sr-only"> {text.nav.external}</span>
+      </a>
+      <a class="s-nav-link s-header__wide" href={otherPath} hreflang={other}>
+        <span class="s-sr-only">{text.nav.language}: </span><span lang={other}>{text.nav.languageName}</span>
+      </a>
+      <ThemeMenu client:only="react" text={themeText} />
+      <span class="s-header__narrow">
+        <MobileNav
+          client:only="react"
+          title={text.meta.siteName}
+          menuLabel={text.nav.menu}
+          external={text.nav.external}
+          items={items}
+          language={{ label: text.nav.languageName, href: otherPath, lang: other }}
+          links={[
+            { label: text.nav.github, href: LINKS.repository },
+            { label: text.nav.website, href: LINKS.website },
+          ]}
+        />
+      </span>
+    </div>
+  </div>
+</header>

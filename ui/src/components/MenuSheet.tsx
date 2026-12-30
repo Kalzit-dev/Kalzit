@@ -21,7 +21,9 @@ export function MenuSheet({
 }: {
   /** The button's accessible name, and the sheet's title. */
   label: string;
+  /** The icon of the button. */
   icon: IconName;
+  /** The menu's entries, best in groups. */
   entries: readonly MenuEntry[];
 }) {
   const [open, setOpen] = useState(false);
