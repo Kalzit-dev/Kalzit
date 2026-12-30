@@ -15,7 +15,7 @@ import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { usePhone } from "../../styles/breakpoints";
 import { useElementSize } from "../useElementSize";
-import { detailPlace } from "./detailPlace";
+import { type DetailPlace, detailPlace, readShares, revealAbove, writeShare } from "./detailPlace";
 import {
   axisTicks,
   criticalPath,
@@ -124,6 +124,10 @@ export function Waterfall({
   const bodyRef = useRef<HTMLDivElement>(null);
   const bodySize = useElementSize(bodyRef);
   const phone = usePhone();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  // The detail's part of the trace; here, since the detail itself is another one per span.
+  const [shares, setShares] = useState(() => readShares(splitFor));
+  const [byKeys, setByKeys] = useState(false);
 
   const needle = query.trim().toLocaleLowerCase();
   const visible = useMemo(() => {
@@ -195,7 +199,8 @@ export function Waterfall({
       else next.add(id);
       return next;
     });
-  function pick(row: SpanRow) {
+  function pick(row: SpanRow, withKeys = false) {
+    setByKeys(withKeys);
     setSelected(row.span.spanId);
     setActive(row.span.spanId);
     setDetail(true);
@@ -251,7 +256,7 @@ export function Waterfall({
         if (parent !== undefined) focusRow(parent.span.spanId);
       }
     } else if (event.key === "Enter" || event.key === " ") {
-      pick(row);
+      pick(row, true);
     } else if (event.key === "Escape" && detail) {
       setDetail(false);
     } else {
@@ -263,13 +268,21 @@ export function Waterfall({
   const open = detail && selectedSpan !== undefined;
   const place =
     splitFor === undefined || !open ? null : detailPlace(bodySize.width, bodySize.rem, phone);
-  // The detail below takes a part of the height: the chosen row scrolls into what is left.
-  const onPlaced = useEffectEvent(() => {
-    if (place === "below" && selected !== null) {
-      scrollToRow(selected, gridRef.current?.clientHeight ?? 0);
+  // The detail below, or the sheet of a phone, takes a part of the height: the chosen row scrolls
+  // into what is left, in the waterfall first and then with it.
+  const onPlaced = useEffectEvent((now: DetailPlace | null) => {
+    const grid = gridRef.current;
+    if (grid === null || selected === null || (now !== "below" && now !== "sheet")) {
+      return;
+    }
+    scrollToRow(selected, grid.clientHeight);
+    const row = grid.querySelector<HTMLElement>('[role="row"][aria-selected="true"]');
+    const sheet = sheetRef.current?.closest('[role="dialog"]');
+    if (now === "sheet" && row !== null && sheet != null) {
+      revealAbove(row, grid, sheet.getBoundingClientRect().top);
     }
   });
-  useLayoutEffect(() => onPlaced(), [place]);
+  useLayoutEffect(() => onPlaced(place), [place]);
   const closeDetail = () => {
     setDetail(false);
     if (selected !== null) focusRow(selected);
@@ -367,9 +380,17 @@ export function Waterfall({
           </Button>
         </div>
       </div>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Escape from the line between both parts */}
       <div
         ref={bodyRef}
         className={place === null ? "trace-body" : `trace-body trace-body--${place}`}
+        onKeyDown={(event) => {
+          const inTrace = place === "beside" || place === "below";
+          if (inTrace && event.key === "Escape" && !event.defaultPrevented) {
+            event.stopPropagation();
+            closeDetail();
+          }
+        }}
       >
         <div className="trace-main">
           <Overview trace={trace} rows={rows} zoom={zoom} onZoom={setZoom} />
@@ -514,8 +535,7 @@ export function Waterfall({
             </div>
           </div>
         </div>
-        {!detail || selectedSpan === undefined ? null : place === null ||
-          splitFor === undefined ? (
+        {!detail || selectedSpan === undefined ? null : place === null ? (
           <SpanDetail
             key={selectedSpan.spanId}
             span={selectedSpan}
@@ -529,8 +549,14 @@ export function Waterfall({
             key={selectedSpan.spanId}
             place={place}
             bodyRef={bodyRef}
+            sheetRef={sheetRef}
             size={bodySize}
-            userId={splitFor}
+            shares={shares}
+            onShare={(where, share) => {
+              setShares((all) => ({ ...all, [where]: share }));
+              if (splitFor !== undefined) writeShare(where, splitFor, share);
+            }}
+            takesFocus={byKeys}
             span={selectedSpan}
             trace={trace}
             actions={actions}

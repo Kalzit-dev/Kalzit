@@ -37,6 +37,25 @@
     inset: calc(50% - var(--border-width)) 30%;
   }
 
+  /* The hairline between two panes without a frame of their own, under the handle. */
+  .splitter--line::before {
+    position: absolute;
+    background: var(--border);
+    content: "";
+  }
+
+  .splitter--line.splitter--vertical::before {
+    inset-block: 0;
+    inset-inline-start: 50%;
+    width: var(--border-width);
+  }
+
+  .splitter--line.splitter--horizontal::before {
+    inset-block-start: 50%;
+    inset-inline: 0;
+    height: var(--border-width);
+  }
+
   .splitter:hover::after,
   .splitter:focus-visible::after {
     background: var(--border-strong);

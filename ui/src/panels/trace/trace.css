@@ -1028,30 +1028,14 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
+  /* Never so low that the two parts run into each other (also in explore.css). */
   .trace-body--below {
     grid-template-columns: minmax(0, 1fr);
+    min-height: calc(var(--size-trace-body-least) + var(--size-splitter) + 10rem);
     grid-template-rows:
-      minmax(0, var(--waterfall, 60fr))
+      minmax(var(--size-trace-body-least), var(--waterfall, 60fr))
       auto
       minmax(10rem, var(--detail, 40fr));
-  }
-
-  .trace-body > .splitter::before {
-    position: absolute;
-    background: var(--border);
-    content: "";
-  }
-
-  .trace-body--beside > .splitter::before {
-    inset-block: 0;
-    inset-inline-start: 50%;
-    width: var(--border-width);
-  }
-
-  .trace-body--below > .splitter::before {
-    inset-block-start: 50%;
-    inset-inline: 0;
-    height: var(--border-width);
   }
 
   .span-detail--split {
@@ -1063,15 +1047,12 @@
     background: transparent;
   }
 
-  /* A phone: the sheet leaves the upper part of the window to the bars. */
+  /* What the sheet of a phone holds (SpanSplit.tsx). */
   .span-sheet {
-    max-height: 60dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
     font-size: var(--font-size-sm);
-  }
-
-  /* Room below the last rows, so that they too can scroll to above the sheet. */
-  .trace-body--sheet {
-    margin-block-end: 60dvh;
   }
 
   .span-detail__head {

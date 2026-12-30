@@ -1,10 +1,10 @@
-import { type RefObject, useId, useLayoutEffect, useState } from "react";
+import { type RefObject, useId, useLayoutEffect } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { Drawer } from "../../components/Drawer";
 import { Splitter } from "../../components/Splitter";
 import { useI18n } from "../../i18n/i18n";
 import type { ElementSize } from "../useElementSize";
-import { type DetailPlace, detailBounds, readShare, revealAbove, writeShare } from "./detailPlace";
+import { type DetailPlace, type DetailShares, detailBounds } from "./detailPlace";
 import type { TraceView } from "./model";
 import { type SpanActions, SpanDetail, SpanFacts } from "./SpanDetail";
 
@@ -16,72 +16,69 @@ import { type SpanActions, SpanDetail, SpanFacts } from "./SpanDetail";
 export function SpanSplit({
   place,
   bodyRef,
+  sheetRef,
   size,
-  userId,
+  shares,
+  onShare,
   span,
   trace,
   actions,
+  takesFocus,
   onClose,
 }: {
   place: DetailPlace;
   /** The box that holds the waterfall and this detail, and its size. */
   bodyRef: RefObject<HTMLDivElement | null>;
+  /** What the sheet holds, for its place in the window. */
+  sheetRef: RefObject<HTMLDivElement | null>;
   size: ElementSize;
-  /** The person whose sizes are remembered. */
-  userId: string;
+  /** The detail's part, in percent, for each place. */
+  shares: DetailShares;
+  onShare: (place: "beside" | "below", share: number) => void;
   span: Span;
   trace: TraceView;
   actions: SpanActions;
+  /** Opened with the keyboard: the focus goes to its heading. */
+  takesFocus: boolean;
   onClose: () => void;
 }) {
   const { t } = useI18n();
   const id = useId();
-  const [shares, setShares] = useState(() => ({
-    beside: readShare("beside", userId),
-    below: readShare("below", userId),
-  }));
   const inside = place === "sheet" ? null : place;
-  const share = inside === null ? 0 : shares[inside];
-  // The box draws the sizes itself (trace.css), also while the line is dragged.
-  const show = (part: number) => {
-    bodyRef.current?.style.setProperty("--detail", `${part}fr`);
-    bodyRef.current?.style.setProperty("--waterfall", `${100 - part}fr`);
+  const { min, max, value, room } = detailBounds(
+    inside ?? "beside",
+    inside === null ? 0 : shares[inside],
+    inside === "below" ? size.height : size.width,
+    size.rem,
+  );
+  // The box draws the sizes itself (trace.css), also while the line is dragged: what the line
+  // says (`aria-valuenow`), not a part beyond its bounds.
+  const show = (px: number) => {
+    bodyRef.current?.style.setProperty("--detail", `${(px / room) * 100}fr`);
+    bodyRef.current?.style.setProperty("--waterfall", `${100 - (px / room) * 100}fr`);
   };
   useLayoutEffect(() => {
     if (inside !== null) {
-      show(share);
+      show(value);
     }
   });
-  // The sheet takes the lower part of the window: the chosen row scrolls into what is left.
-  useLayoutEffect(() => {
-    if (place !== "sheet") {
-      return;
-    }
-    const row = bodyRef.current?.querySelector<HTMLElement>('[role="row"][aria-selected="true"]');
-    const sheet = document.querySelector(".span-sheet");
-    if (row != null && sheet !== null) {
-      revealAbove(row, sheet.getBoundingClientRect().top);
-    }
-  }, [place, bodyRef]);
 
   if (inside === null) {
     return (
-      <Drawer
-        edge="bottom"
-        className="span-sheet"
-        title={`${span.service}: ${span.operation}`}
-        onClose={onClose}
-      >
-        {span.status === "error" ? <span className="trace-error">{t("traces.error")}</span> : null}
-        <SpanFacts span={span} trace={trace} actions={actions} />
+      <Drawer edge="bottom" low title={`${span.service}: ${span.operation}`} onClose={onClose}>
+        <div className="span-sheet" ref={sheetRef}>
+          {span.status === "error" ? (
+            <span className="trace-error">{t("traces.error")}</span>
+          ) : null}
+          <SpanFacts span={span} trace={trace} actions={actions} />
+        </div>
       </Drawer>
     );
   }
-  const whole = inside === "beside" ? size.width : size.height;
-  const { min, max, value } = detailBounds(inside, share, whole, size.rem);
   return (
     <>
       <Splitter
+        line
         orientation={inside === "beside" ? "vertical" : "horizontal"}
         label={t(inside === "beside" ? "traces.resizeWidth" : "traces.resizeHeight")}
         controls={id}
@@ -89,14 +86,18 @@ export function SpanSplit({
         min={min}
         max={max}
         direction={-1}
-        onPreview={(px) => show((px / whole) * 100)}
-        onChange={(px) => {
-          const next = (px / whole) * 100;
-          setShares((all) => ({ ...all, [inside]: next }));
-          writeShare(inside, userId, next);
-        }}
+        onPreview={show}
+        onChange={(px) => onShare(inside, (px / room) * 100)}
       />
-      <SpanDetail id={id} span={span} trace={trace} split actions={actions} onClose={onClose} />
+      <SpanDetail
+        id={id}
+        span={span}
+        trace={trace}
+        split
+        takesFocus={takesFocus}
+        actions={actions}
+        onClose={onClose}
+      />
     </>
   );
 }

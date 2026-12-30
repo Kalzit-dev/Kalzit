@@ -8,6 +8,7 @@ import { setLanguage } from "../../i18n/i18n";
 import { type PanelHost, PanelHostContext } from "../host";
 import { getPanel, isTraceList, suggestPanel } from "../registry";
 import type { AnyPanelPlugin } from "../types";
+import { detailBounds, detailPlace } from "./detailPlace";
 import {
   axisTicks,
   criticalPath,
@@ -17,7 +18,6 @@ import {
   tracesOf,
   treeDepth,
 } from "./model";
-import { detailBounds, detailPlace, revealAbove } from "./detailPlace";
 import { parseTraceOptions } from "./options";
 import { coversWaterfall } from "./sheet";
 import { checkoutSpans, checkoutTrace, searchFrame, TRACE_ID } from "./test/fixture";
@@ -721,9 +721,11 @@ describe("trace panel: the detail as a part of the trace", () => {
     expect(detailPlace(704, 16, false)).toBe("beside");
     expect(detailPlace(703, 16, false)).toBe("below");
     expect(detailPlace(1200, 16, true)).toBe("sheet");
-    expect(detailBounds("beside", 40, 1000, 16)).toEqual({ min: 320, max: 600, value: 400 });
-    // Too low for its least height and the most it may take: the least height wins.
-    expect(detailBounds("below", 40, 200, 16)).toEqual({ min: 160, max: 160, value: 160 });
+    // The line takes 12 px; the two parts share the rest.
+    expect(detailBounds("beside", 40, 1012, 16)).toMatchObject({ min: 320, max: 600, value: 400 });
+    // Below, the waterfall keeps its 9rem; too low for both, the detail keeps its 10rem.
+    expect(detailBounds("below", 60, 352, 16)).toMatchObject({ min: 160, max: 196, value: 196 });
+    expect(detailBounds("below", 40, 200, 16)).toMatchObject({ min: 160, max: 160, value: 160 });
   });
 
   it("is moved with the keyboard, and remembers its size", async () => {
@@ -736,11 +738,33 @@ describe("trace panel: the detail as a part of the trace", () => {
     expect(first.container.querySelector(".trace-main")?.hasAttribute("inert")).toBe(false);
     const line = screen.getByRole("separator", { name: "Height of the span" });
     expect(line.getAttribute("aria-controls")).toBe(detail.id);
+    // What is drawn is what the line says, not the 40 % that the least height forbids.
+    const body = first.container.querySelector(".trace-body--below") as HTMLElement;
+    const drawn = () => Number.parseFloat(body.style.getPropertyValue("--detail"));
+    expect(line.getAttribute("aria-valuenow")).toBe("160");
+    expect(drawn()).toBeCloseTo((160 / 208) * 100);
     line.focus();
     await user.keyboard("{End}");
     expect(line.getAttribute("aria-valuenow")).toBe(line.getAttribute("aria-valuemax"));
     expect(window.localStorage.getItem("kalzit.traces.detail.below.me")).not.toBeNull();
+    // Escape on the line closes the detail too.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary", { name: "Span" })).toBeNull();
     window.localStorage.clear();
+  });
+
+  it("takes the focus to its heading when opened with the keyboard, not with a click", async () => {
+    const user = userEvent.setup();
+    const { container } = await renderTrace({ trace: checkoutTrace() }, {}, host);
+    await user.click(rowOf(container));
+    const heading = () => screen.getByRole("heading", { name: "payment: psp.authorize" });
+    expect(document.activeElement).not.toBe(heading());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(heading());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(rowOf(container)));
   });
 
   it("gives the focus back to the row as it closes", async () => {
@@ -776,27 +800,66 @@ describe("trace panel: the detail as a part of the trace", () => {
     }
   });
 
-  it("scrolls the row out from under the sheet, in every box that scrolls", () => {
-    const outer = document.createElement("div");
-    const inner = document.createElement("div");
-    const row = document.createElement("div");
-    outer.style.overflowY = "auto";
-    inner.style.overflowY = "auto";
-    outer.append(inner);
-    inner.append(row);
-    document.body.append(outer);
-    // The inner box has 50 px left to scroll, the outer one more than enough.
-    let within50 = 0;
-    Object.defineProperty(inner, "scrollTop", {
-      get: () => within50,
-      set: (to: number) => {
-        within50 = Math.min(to, 50);
-      },
+  it("scrolls the row above the sheet and keeps it in the waterfall, in a long trace", async () => {
+    const user = userEvent.setup();
+    const ROW = 28;
+    const SHEET = 325;
+    const HEIGHT = 600;
+    // The waterfall is 600 px high and starts 100 px down the page; the sheet begins at 325.
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const page = document.createElement("div");
+    page.style.overflowY = "auto";
+    document.body.append(page);
+    const grid = () => page.querySelector('[role="treegrid"]') as HTMLElement;
+    const rects = vi.spyOn(Element.prototype, "getBoundingClientRect");
+    rects.mockImplementation(function (this: Element) {
+      const top = 100 - page.scrollTop;
+      if (this.matches('[role="dialog"]')) return new DOMRect(0, SHEET, 375, 487);
+      if (this.matches('[role="treegrid"]')) return new DOMRect(0, top, 375, HEIGHT);
+      if (this.matches("[data-span]")) {
+        // Below the header row, which takes one row's height.
+        const index = Number(this.getAttribute("aria-rowindex")) - 1;
+        return new DOMRect(0, top + index * ROW - grid().scrollTop, 375, ROW);
+      }
+      return new DOMRect(0, 0, 375, 0);
     });
-    row.getBoundingClientRect = () => new DOMRect(0, 580 - within50 - outer.scrollTop, 100, 20);
-    revealAbove(row, 400);
-    expect([within50, outer.scrollTop]).toEqual([50, 150]);
-    outer.remove();
+    const clientHeight = vi.spyOn(Element.prototype, "clientHeight", "get");
+    clientHeight.mockReturnValue(HEIGHT);
+    try {
+      const base = checkoutTrace();
+      const first = base.spans[0] as Span;
+      const spans = Array.from({ length: 300 }, (_, index) => ({
+        ...first,
+        spanId: `s${index}`,
+        ...(index === 0 ? {} : { parentSpanId: "s0" }),
+      }));
+      const { container } = await renderTrace({ trace: { ...base, spans } }, {}, host);
+      page.append(container);
+      // The first row, one low in the first part, and two further down, ten rows into the view.
+      for (const at of [0, 12, 150, 299]) {
+        const id = `s${at}`;
+        page.scrollTop = 0;
+        grid().scrollTop = at < 20 ? 0 : (at - 10) * ROW;
+        fireEvent.scroll(grid());
+        const row = () => container.querySelector(`[data-span="${id}"]`) as HTMLElement;
+        await user.click(row());
+        const box = row().getBoundingClientRect();
+        const frame = grid().getBoundingClientRect();
+        expect(box.bottom, id).toBeLessThanOrEqual(SHEET);
+        expect(box.top, id).toBeGreaterThanOrEqual(frame.top + ROW);
+        expect(box.bottom, id).toBeLessThanOrEqual(frame.bottom);
+        await user.keyboard("{Escape}");
+      }
+    } finally {
+      page.remove();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("stays an overlay on a dashboard", async () => {

@@ -119,4 +119,19 @@ describe("Drawer", () => {
     expect(drawer.className).toBe("drawer drawer--bottom result");
     expect(within(drawer).getAllByRole("button", { name: "Close" })).toHaveLength(1);
   });
+
+  it("leaves the upper part of the window free when low, only from the bottom", () => {
+    const view = render(
+      <Drawer title="Span" edge="bottom" low onClose={() => {}}>
+        <p>600 ms</p>
+      </Drawer>,
+    );
+    expect(screen.getByRole("dialog").className).toBe("drawer drawer--bottom drawer--low");
+    view.rerender(
+      <Drawer title="Span" low onClose={() => {}}>
+        <p>600 ms</p>
+      </Drawer>,
+    );
+    expect(screen.getByRole("dialog").className).toBe("drawer");
+  });
 });
