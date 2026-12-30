@@ -191,7 +191,9 @@
     --z-kiosk: 60;
     --z-menu: 100;
     --z-dialog: 200;
-    /* A select's list, open over a dialog. */
+    /* A small box next to its button (Popover.tsx), also over a dialog. */
+    --z-popover-box: 225;
+    /* A select's list, open over a dialog or a small box it stands in. */
     --z-popover: 250;
     /* Hover tooltips: above panels, sticky parts, bars, menus, dialogs and open lists. */
     --z-tooltip: 275;

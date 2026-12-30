@@ -614,6 +614,18 @@ describe("touch sizes (phone audit D6, D10)", () => {
     expect(value(tokens, "--size-target-min", true)).toEqual(["var(--size-touch-target)"]);
   });
 
+  it("opens the list of a select above the small box it stands in, and that above a dialog", () => {
+    const [dialog, box, list, tooltip] = [
+      "--z-dialog",
+      "--z-popover-box",
+      "--z-popover",
+      "--z-tooltip",
+    ].map((layer) => Number(value(tokens, layer, false)[0]));
+    expect(box).toBeGreaterThan(dialog as number);
+    expect(list).toBeGreaterThan(box as number);
+    expect(tooltip).toBeGreaterThan(list as number);
+  });
+
   it("sets 16 px field text on touch, so iOS does not zoom the page in", () => {
     expect(value(tokens, "--font-size-field", false)).toEqual(["max(1rem, 16px)"]);
     const fields = inFile("styles/utilities.css").filter(
