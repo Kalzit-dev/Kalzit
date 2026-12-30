@@ -62,7 +62,8 @@
     content: "";
   }
 
-  .step-item:is(.step-item--waiting, .step-item--stopped) :is(.step-item__text, .disclosure-line__summary) {
+  .step-item:is(.step-item--waiting, .step-item--stopped)
+    :is(.step-item__text, .disclosure-line__summary) {
     color: var(--text-muted);
   }
 }
