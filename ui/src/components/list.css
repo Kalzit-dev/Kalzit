@@ -159,8 +159,7 @@
 
     /* What the row holds besides (a link in the facts, a control beside them) lies over that. */
     .list__row--entry .list__main :is(a, button, label, summary),
-    .list__row--entry
-      > :not(.list__main):has(a, button, input, select, textarea, label, summary) {
+    .list__row--entry > :not(.list__main):has(a, button, input, select, textarea, label, summary) {
       position: relative;
       z-index: var(--z-sticky);
     }
