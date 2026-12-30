@@ -29,6 +29,28 @@ describe("server users", () => {
     expect(within(list).queryByRole("checkbox")).toBeNull();
   });
 
+  it("names the second factor among the facts, beside the name only when it needs a look", async () => {
+    await openAdmin("/admin/server/users", {
+      isServerAdmin: true,
+      setup: (state) => {
+        const factor = (methods: string[], required: boolean) => ({
+          secondFactor: { methods, required, lockedUntil: null },
+        });
+        Object.assign(state.users[0] ?? {}, factor(["totp"], true));
+        Object.assign(state.users[1] ?? {}, factor([], false));
+        Object.assign(state.users[2] ?? {}, factor([], true));
+      },
+    });
+    const rows = within(await usersList()).getAllByRole("listitem");
+    const facts = (row: HTMLElement | undefined) =>
+      row?.querySelector(".list__meta")?.textContent ?? "";
+    expect(facts(rows[0])).toMatch(/ · Second factor: App$/);
+    expect(facts(rows[1])).toMatch(/ · No second factor$/);
+    // Required and not set up: a warning beside the name, not one fact of many.
+    expect(facts(rows[2])).not.toContain("second factor");
+    expect(rows[2]?.querySelector(".list__title")?.textContent).toContain("Missing");
+  });
+
   it("makes someone a server admin after confirming, with undo", async () => {
     const { user, admin, server } = await openAdmin("/admin/server/users", {
       isServerAdmin: true,
