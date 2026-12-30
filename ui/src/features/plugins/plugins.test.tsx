@@ -292,7 +292,7 @@ describe("Plugins, installed", () => {
     expect(screen.queryByRole("region", { name: "Plugins at a glance" })).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
     // The way to the first one stands in the page's header.
-    const header = screen.getByRole("heading", { level: 1, name: "Plugins" }).closest("header");
+    const header = screen.getByRole("heading", { level: 1, name: "Plugins" }).closest(".page__top");
     expect(
       within(header as HTMLElement).getByRole("button", { name: "Install from file…" }),
     ).toBeTruthy();
