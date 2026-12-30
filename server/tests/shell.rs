@@ -323,6 +323,7 @@ on_both_databases! {
     search_names_only_what_the_caller_may_open;
     search_ranks_fuzzy_matches_and_pages;
     stars_are_personal_and_follow_access;
+    at_most_a_thousand_stars;
     stars_page_through_titles_that_differ_in_punctuation;
     recents_keep_the_newest_and_follow_access;
     preferences_are_personal_validated_and_reset;
@@ -540,6 +541,42 @@ async fn stars_are_personal_and_follow_access(t: TestApp) {
 
 /// The cursor compares titles by the same sort key the list is ordered by (`collation`), so
 /// punctuation can neither repeat nor skip a star across pages.
+async fn at_most_a_thousand_stars(t: TestApp) {
+    let vera = t.member("Vera", "viewer").await;
+    let vera_id = t.user_id("Vera").await;
+    for i in 0..999 {
+        sqlx::query(
+            "INSERT INTO dashboards (id, org_id, title, search_title, version, created_at, updated_at) \
+             VALUES ($1, $2, 'Viel', 'viel', 1, 0, 0)",
+        )
+        .bind(format!("viel-{i}"))
+        .bind(&t.org)
+        .execute(&t.state.db)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO dashboard_stars (user_id, org_id, dashboard_id, created_at) VALUES ($1, $2, $3, 0)")
+            .bind(&vera_id)
+            .bind(&t.org)
+            .bind(format!("viel-{i}"))
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+    }
+    let (one, two) = (t.dashboard("Eins", None).await, t.dashboard("Zwei", None).await);
+    let star =
+        async |id: &str| t.send(Method::PUT, &t.path(&format!("~/dashboards/{id}/star")), None, Some(&vera)).await;
+    // Two at once: one of them is the last that fits.
+    let (a, b) = tokio::join!(star(&one), star(&two));
+    let mut got = [a.status, b.status];
+    got.sort();
+    assert_eq!(got, [StatusCode::NO_CONTENT, StatusCode::UNPROCESSABLE_ENTITY], "{} {}", a.body, b.body);
+    // Starring it again is no new star.
+    let kept = if a.status == StatusCode::NO_CONTENT { &one } else { &two };
+    assert_eq!(star(kept).await.status, StatusCode::NO_CONTENT);
+    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM dashboard_stars").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(count, 1000);
+}
+
 async fn stars_page_through_titles_that_differ_in_punctuation(t: TestApp) {
     let titles = ["Lager-A", "Lager A", "Lager_A", "LagerA", "lager a2", "Lager.A", "Lager/A"];
     for title in titles {
