@@ -8,16 +8,17 @@ import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
 import { useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
+import { loadFailure } from "../../lib/loadFailure";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { usePhone } from "../../styles/breakpoints";
 import { errorReason } from "../datasources/reasons";
 import {
   type PanelOutcome,
+  previewAddress,
   previewWithOutcome,
   REPORTS_KEY,
   type Report,
@@ -27,10 +28,22 @@ import {
   statusOffers,
 } from "./api";
 import { storedInput } from "./model";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { codeText, reportErrorText } from "./reasons";
 import { keptDraft, ReportPageFrame, useKeptDraftGuard } from "./reportPage";
 import { ReportsFrame, useReports, useReportTime } from "./shared";
 import "./reportPreview.css";
+
+/**
+ * Whether the browser refused to show the PDF (one the page made itself, when the server's address
+ * is gone), read after the frame's `load`: Safari then leaves
+ * the frame empty, without a word and with `pdfViewerEnabled` still true, and gives no document
+ * for it, where a PDF it shows has one. Only WebKit can be asked this way: Firefox gives no
+ * document for any PDF, one it shows included.
+ */
+function leftEmpty(frame: HTMLIFrameElement): boolean {
+  return navigator.vendor.startsWith("Apple") && frame.contentDocument === null;
+}
 
 /**
  * The preview of a report as a page (board Redesign089, frame 6, D4): the PDF on the page in the
@@ -46,17 +59,12 @@ export function ReportPreviewPage() {
   const { orgId } = useReports();
   const report = useQuery({ ...reportQuery(orgId, reportId), enabled: orgId !== "" });
   const leave = useKeptDraftGuard(reportId);
-  if (report.isPending) {
-    return <Skeleton lines={4} />;
+  const failure = loadFailure(report);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
   }
-  if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+  if (report.data === undefined) {
+    return <Skeleton lines={4} />;
   }
   const kept = keptDraft(reportId);
   return (
@@ -155,12 +163,33 @@ function PreviewBody({
   const file = preview.data?.file;
   const mailBytes = preview.data?.mailBytes ?? 0;
   const outcome = preview.data?.outcome ?? null;
-  // The address of the file for the viewer and "Öffnen"; given back when the page goes.
+  const fileId = preview.data?.fileId ?? null;
+  // The frame takes the file from the server: Safari shows no PDF there that the page made itself.
+  // Asked once per visit, so the frame never loads a second time; later the page's own copy stands
+  // in, as the server keeps the file for a few minutes only.
+  const address = useQuery({
+    queryKey: [REPORTS_KEY, orgId, "previewAddress", fileId],
+    queryFn: ({ signal }) => previewAddress(orgId, fileId ?? "", signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: false,
+    enabled: fileId !== null,
+  });
+  // The page's own copy, for "Öffnen" and that case; given back when the page goes.
   const [url, setUrl] = useState<string | null>(null);
   // A phone embeds no PDF: there the files with "Öffnen" stand alone (D4, frame 9).
   const phone = usePhone();
+  const [emptyUrl, setEmptyUrl] = useState<string | null>(null);
+  // The box keeps its height until there is something to show in it.
+  const waiting =
+    preview.isPending ||
+    (fileId !== null && address.isPending) ||
+    (file !== undefined && url === null);
+  const frameUrl = waiting ? null : (address.data ?? url);
   // A browser without a PDF viewer of its own may show an empty frame: a line above it says so.
-  const viewer = typeof navigator === "undefined" || navigator.pdfViewerEnabled !== false;
+  const viewer =
+    typeof navigator === "undefined" ||
+    (navigator.pdfViewerEnabled !== false && (frameUrl === null || emptyUrl !== frameUrl));
   useEffect(() => {
     if (file === undefined) return;
     // Typed as a PDF, so the browser shows it instead of saving it.
@@ -168,6 +197,7 @@ function PreviewBody({
     setUrl(created);
     return () => URL.revokeObjectURL(created);
   }, [file]);
+  const ready = file === undefined || url === null ? null : { file, url };
   const maxBytes = status?.limits.maxAttachmentBytes;
   const tooLarge = file !== undefined && maxBytes !== undefined && mailBytes > maxBytes;
   const withCsv = input.formats.includes("csv");
@@ -182,19 +212,23 @@ function PreviewBody({
   return (
     <div className="report-preview-page">
       {changed ? <Notice>{t("reports.previewPage.changed")}</Notice> : null}
-      {preview.isSuccess ? (
-        <p className="report-preview-page__status">
+      {/* While the server renders, the line keeps its room, so the page below stays in place. */}
+      {preview.isError ? null : (
+        <p
+          className={`report-preview-page__status${preview.isPending ? " report-preview-page__status--pending" : ""}`}
+          aria-hidden={preview.isPending || undefined}
+        >
           <span>{t("reports.previewPage.drawn", { time: time.clock(preview.dataUpdatedAt) })}</span>
           <Button size="small" onClick={redraw}>
             {t("reports.previewPage.redraw")}
           </Button>
         </p>
-      ) : null}
+      )}
       {tooLarge && maxBytes !== undefined && file !== undefined ? (
         <Notice tone="warning">
           {t("reports.previewPage.tooLarge", {
-            size: formatBytes(mailBytes, language),
-            max: formatBytes(maxBytes, language),
+            size: formatLimitBytes(mailBytes, language),
+            max: formatLimitBytes(maxBytes, language),
           })}
         </Notice>
       ) : null}
@@ -213,13 +247,13 @@ function PreviewBody({
       ) : null}
       <div className="report-preview-page__layout">
         {phone ? null : (
-          <div className="report-preview-page__document" aria-busy={preview.isPending || undefined}>
-            {preview.isPending ? (
+          <div className="report-preview-page__document" aria-busy={waiting || undefined}>
+            {waiting ? (
               <div className="report-preview-page__pending" role="status">
                 <p className="report-preview-page__pending-title">{t("reports.preview.loading")}</p>
                 <p>{t("reports.previewPage.pendingHint")}</p>
               </div>
-            ) : url === null ? null : (
+            ) : frameUrl === null ? null : (
               <>
                 {viewer ? null : (
                   // Without a PDF viewer of its own the frame stays empty in some browsers: the
@@ -231,35 +265,48 @@ function PreviewBody({
                     {t("reports.previewPage.noViewerHint")}
                   </p>
                 )}
-                <iframe className="report-preview-page__frame" src={url} title={name} />
+                <iframe
+                  className="report-preview-page__frame"
+                  src={frameUrl}
+                  title={name}
+                  onLoad={(event) => {
+                    if (leftEmpty(event.currentTarget)) setEmptyUrl(frameUrl);
+                  }}
+                />
               </>
             )}
           </div>
         )}
         <aside className="report-preview-page__side" aria-label={t("reports.previewPage.files")}>
           <Card title={t("reports.previewPage.files")} titleAs="h2" padded>
-            {file === undefined || url === null ? (
-              <p className="report-preview-page__muted">
-                {preview.isPending ? t("common.loading") : "–"}
-              </p>
+            {/* After a failed "Neu rendern" the last file stays, as it does in the frame. */}
+            {preview.isError && file === undefined ? (
+              <p className="report-preview-page__muted">–</p>
             ) : (
+              // Laid out from the start, the name and the size empty: what stands below, the test
+              // mail included, can be used while the server renders and stays in place.
               <>
-                <ul className="report-preview-page__files">
+                <ul className="report-preview-page__files" aria-busy={ready === null || undefined}>
                   <li>
                     <span className="report-file__mark" aria-hidden="true">
                       PDF
                     </span>
                     <span className="report-preview-page__file">
-                      <span className="report-preview-page__name" title={file.filename}>
-                        {file.filename}
+                      <span
+                        className="report-preview-page__name"
+                        title={ready === null ? undefined : ready.file.filename}
+                      >
+                        {ready === null ? t("common.loading") : ready.file.filename}
                       </span>
                       <span className="report-preview-page__muted">
-                        {maxBytes === undefined
-                          ? formatBytes(mailBytes, language)
-                          : t("reports.preview.size", {
-                              size: formatBytes(mailBytes, language),
-                              max: formatBytes(maxBytes, language),
-                            })}
+                        {ready === null
+                          ? "–"
+                          : maxBytes === undefined
+                            ? formatLimitBytes(mailBytes, language)
+                            : t("reports.preview.size", {
+                                size: formatLimitBytes(mailBytes, language),
+                                max: formatLimitBytes(maxBytes, language),
+                              })}
                       </span>
                     </span>
                   </li>
@@ -267,16 +314,32 @@ function PreviewBody({
                 {withCsv ? (
                   <p className="report-preview-page__muted">{t("reports.previewPage.csvAtRun")}</p>
                 ) : null}
-                <div className="report-preview-page__actions">
-                  <a className={buttonClass({})} href={url} target="_blank" rel="noreferrer">
-                    {t("reports.preview.open")}
-                  </a>
-                  <Button onClick={() => saveFile(file)}>{t("reports.preview.download")}</Button>
-                </div>
+                {ready === null ? (
+                  <div
+                    className="report-preview-page__actions report-preview-page__actions--pending"
+                    aria-hidden="true"
+                  >
+                    <span className={buttonClass({})}>{t("reports.preview.open")}</span>
+                    <span className={buttonClass({})}>{t("reports.preview.download")}</span>
+                  </div>
+                ) : (
+                  <div className="report-preview-page__actions">
+                    <a
+                      className={buttonClass({})}
+                      href={ready.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("reports.preview.open")}
+                    </a>
+                    <Button onClick={() => saveFile(ready.file)}>
+                      {t("reports.preview.download")}
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </Card>
-          {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
           {offersTest ? (
             <div className="report-preview-page__test">
               <Button
@@ -298,6 +361,8 @@ function PreviewBody({
             </div>
           ) : null}
           <p className="report-preview-page__muted">{t("reports.previewPage.note")}</p>
+          {/* Last: how tall it gets is known only once the server has rendered. */}
+          {outcome === null ? null : <PanelOutcomes panels={outcome.panels} />}
         </aside>
       </div>
     </div>

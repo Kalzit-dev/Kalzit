@@ -7,7 +7,7 @@ use axum::Router;
 use axum::extract::{FromRequestParts, Path, Request, State};
 use axum::handler::Handler;
 use axum::http::request::Parts;
-use axum::http::{Method, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{MethodFilter, MethodRouter, on};
@@ -15,7 +15,7 @@ use axum::routing::{MethodFilter, MethodRouter, on};
 use crate::app::AppState;
 use crate::auth::{CurrentUser, SessionUser, api_token, server_admin};
 use crate::authz::{Access, AccessVia, OrgCtx, Permission, effective_permissions};
-use crate::error::ApiError;
+use crate::error::{ApiError, ApiResult};
 use crate::net::RequestInfo;
 
 pub struct RouteDef {
@@ -30,8 +30,10 @@ pub struct RouteDef {
     /// generation, `datasources::cache::Stamp`).
     pub changes_rights: bool,
     /// The route changes who holds which rights in an organization (members, roles, teams,
-    /// invitations, grants, service accounts): API tokens need `rights:automate` for it, and
-    /// server-admin reach a confirmation of the second factor within `server_admin::FRESH_MS`.
+    /// invitations, grants, service accounts, the owner of content): API tokens need
+    /// `rights:automate` for it, and server-admin reach a confirmation of the second factor within
+    /// `server_admin::FRESH_MS`. Routes that change rights only with some bodies call
+    /// `ensure_may_change_rights` themselves.
     pub rights: bool,
     /// Only people may call the route; API tokens are refused (`api_token::refuse_tokens`).
     pub people_only: bool,
@@ -203,11 +205,8 @@ async fn authorize(state: &AppState, access: Access, flags: Flags, req: Request)
         }
         // Provisioning is the documented way to manage rights from files; a token changes them
         // only when its service account was given `rights:automate` on purpose.
-        if flags.rights && !ctx.permissions.contains(&Permission::RightsAutomate) {
-            return Err(ApiError::forbidden(
-                "API tokens change members, roles, teams, invitations and grants only with rights:automate",
-            )
-            .because("token.rights_automate"));
+        if flags.rights {
+            ensure_automates_rights(&ctx)?;
         }
         // Only a use that passed every check counts as the token's last use.
         api_token::record_use(state, &caller, &info);
@@ -250,6 +249,72 @@ async fn authorize(state: &AppState, access: Access, flags: Flags, req: Request)
     }
     parts.extensions.insert(user);
     Ok(Request::from_parts(parts, body))
+}
+
+fn ensure_automates_rights(ctx: &OrgCtx) -> ApiResult<()> {
+    if ctx.permissions.contains(&Permission::RightsAutomate) {
+        return Ok(());
+    }
+    Err(ApiError::forbidden(
+        "API tokens change members, roles, teams, invitations, grants, the owner of content and who \
+         sees it (restricting, moving, restoring) only with rights:automate",
+    )
+    .because("token.rights_automate"))
+}
+
+/// What `RouteDef::rights` asks for, for a route that changes rights only with some bodies (a
+/// folder made restricted or open): called once the body says so, before the transaction.
+pub async fn ensure_may_change_rights(
+    state: &AppState,
+    ctx: &OrgCtx,
+    caller: Option<&api_token::TokenCaller>,
+    headers: &HeaderMap,
+    info: &RequestInfo,
+) -> ApiResult<()> {
+    if caller.is_some() {
+        return ensure_automates_rights(ctx);
+    }
+    if ctx.via_server_admin() {
+        server_admin::require_fresh_for(state, &ctx.user.id, headers, info).await?;
+    }
+    Ok(())
+}
+
+/// For a change that decides who sees content without being a change of rights for people, such as
+/// a move into a restricted folder: API tokens need `rights:automate`, people only the permissions
+/// the route checks.
+pub fn ensure_token_may_change_readers(ctx: &OrgCtx, caller: Option<&api_token::TokenCaller>) -> ApiResult<()> {
+    if caller.is_some() { ensure_automates_rights(ctx) } else { Ok(()) }
+}
+
+/// For a move of a dashboard, saved analysis or library panel from the folder `from` to `to`
+/// (`None`: the top level).
+pub async fn ensure_token_may_move(
+    db: &sqlx::AnyPool,
+    ctx: &OrgCtx,
+    caller: Option<&api_token::TokenCaller>,
+    tree: &crate::folders::Tree,
+    (from, to): (Option<&str>, Option<&str>),
+) -> ApiResult<()> {
+    if caller.is_some() && tree.move_changes_readers(&mut *db.acquire().await?, &ctx.org_id, from, to).await? {
+        ensure_automates_rights(ctx)?;
+    }
+    Ok(())
+}
+
+/// For a restore from the trash: `folder` (the content's folder, `None` at the top level) or one
+/// above it was changed since `trashed_at`, so other people may see the content than before.
+pub fn ensure_token_may_restore(
+    ctx: &OrgCtx,
+    caller: Option<&api_token::TokenCaller>,
+    tree: &crate::folders::Tree,
+    folder: Option<&str>,
+    trashed_at: Option<i64>,
+) -> ApiResult<()> {
+    if folder.zip(trashed_at).is_some_and(|(folder, at)| tree.changed_since(folder, at)) {
+        ensure_token_may_change_readers(ctx, caller)?;
+    }
+    Ok(())
 }
 
 /// The `{orgId}` of the path. Organization ids are canonical UUIDs (lowercase, hyphenated);

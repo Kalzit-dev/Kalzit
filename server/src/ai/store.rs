@@ -265,6 +265,21 @@ pub async fn datasource_access<'e, E: sqlx::Executor<'e, Database = sqlx::Any>>(
     })
 }
 
+/// Whether any data source of the organization has fields excluded from AI.
+pub async fn org_excludes_fields<'e, E: sqlx::Executor<'e, Database = sqlx::Any>>(
+    db: E,
+    org_id: &str,
+) -> Result<bool, sqlx::Error> {
+    let found: Option<(i64,)> = sqlx::query_as(
+        "SELECT 1 FROM ai_datasource_access a JOIN datasources d ON d.id = a.datasource_id \
+         WHERE d.org_id = $1 AND a.excluded_fields <> '[]' LIMIT 1",
+    )
+    .bind(org_id)
+    .fetch_optional(db)
+    .await?;
+    Ok(found.is_some())
+}
+
 /// Whether AI may read this data source (its schema and results).
 pub async fn datasource_readable<'e, E: sqlx::Executor<'e, Database = sqlx::Any>>(
     db: E,

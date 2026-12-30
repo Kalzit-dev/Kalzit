@@ -159,15 +159,16 @@ pub enum Outcome {
 
 /// Runs the server until Ctrl+C or SIGTERM, or until an update hands over to another binary.
 /// `trial` is the first start of a new version (`updates::boot`): it confirms once the server
-/// is healthy, and hands back for a return when it is not.
-pub async fn run(config: Config, trial: Option<Trial>) -> Result<Outcome> {
+/// is healthy, and hands back for a return when it is not. `lock` is the database lock when the
+/// update guard took it already.
+pub async fn run(config: Config, trial: Option<Trial>, lock: Option<db::InstanceLock>) -> Result<Outcome> {
     // A mistyped or invalid KALZIT_SETTING_* variable stops the start instead of being ignored.
     // Names and values that are not UTF-8 cannot be settings; `Config::load` refuses such
     // KALZIT_* variables already.
     let vars = std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)));
     crate::settings::check_environment(vars).map_err(anyhow::Error::msg)?;
     let setup_code = std::env::var("KALZIT_SETUP_TOKEN").ok().filter(|s| !s.trim().is_empty());
-    let running = match start(config, setup_code).await {
+    let running = match start_holding(config, setup_code, lock).await {
         Ok(running) => running,
         Err(e) => {
             // A new version that cannot start (a failed migration) returns to the previous one.
@@ -282,8 +283,27 @@ async fn check_health(state: &AppState, addrs: &[SocketAddr]) -> Result<(), Stri
 
 /// Opens the database, runs migrations and binds the listeners.
 pub async fn start(config: Config, setup_code: Option<String>) -> Result<Running> {
+    start_holding(config, setup_code, None).await
+}
+
+/// `start` with the database lock this process may hold already (`updates::boot::guard`).
+pub async fn start_holding(
+    config: Config,
+    setup_code: Option<String>,
+    held: Option<db::InstanceLock>,
+) -> Result<Running> {
     for warning in &config.warnings {
         tracing::warn!("{warning}");
+    }
+    // Before anything makes the folders again.
+    for (folder, kept) in crate::backups::restore::left_aside(&config) {
+        let old = kept.map(|kept| format!(", or rename {} back to have the old one", kept.display()));
+        tracing::warn!(
+            "{} is missing: a restore was probably interrupted before the folder was in its place. Stop Kalzit and \
+             run the same `kalzit backup restore` again{}",
+            folder.display(),
+            old.unwrap_or_default()
+        );
     }
     crate::data_dir::prepare(&config.paths.data_dir)?;
     match crate::data_dir::prepare_plugins_dir(&config)? {
@@ -304,7 +324,10 @@ pub async fn start(config: Config, setup_code: Option<String>) -> Result<Running
         tracing::warn!("{warning}");
     }
     // Before the database opens: a second server on the same SQLite file stops here.
-    let instance_lock = db::InstanceLock::acquire(&config.database_url(), &config.paths.data_dir)?;
+    let instance_lock = match held {
+        Some(lock) if lock.is_for(&config.database_url(), &config.paths.data_dir) => Some(lock),
+        _ => db::InstanceLock::acquire(&config.database_url(), &config.paths.data_dir)?,
+    };
     let pool = db::connect_configured(&config.database_url(), &config.database).await?;
     tracing::info!(
         "data directory {}, database {} ready",
@@ -340,6 +363,12 @@ pub async fn start(config: Config, setup_code: Option<String>) -> Result<Running
         ),
         Ok(_) => {}
         Err(e) => tracing::warn!("the Grafana units of imported dashboards were not corrected: {e}"),
+    }
+    // Jira data sources of earlier versions, whose form stored the cache as off.
+    match crate::datasources::stored_cache::run(&state.db, state.clock.now_ms()).await {
+        Ok(0) => {}
+        Ok(sources) => tracing::info!(sources, "switched the cache on for the Jira data sources that had it off"),
+        Err(e) => tracing::warn!("the cache of the Jira data sources stays off until the next start: {e}"),
     }
     db::spawn_session_cleanup(state.clone());
     crate::routes::audit::spawn_retention(state.clone());

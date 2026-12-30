@@ -23,6 +23,13 @@ pub fn is_line_separator(c: char) -> bool {
     matches!(c, '\u{2028}' | '\u{2029}')
 }
 
+/// `text` without NUL characters: PostgreSQL stores none in a text, SQLite does. For texts Kalzit
+/// saves without refusing control characters: messages of data sources and other systems, and what
+/// a search looks in. Names and ids are checked instead, never changed.
+pub fn without_nul(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.contains('\0') { text.replace('\0', "").into() } else { text.into() }
+}
+
 /// The strings the tests of every text check use: each hides a character `is_invisible_format`
 /// refuses.
 #[cfg(test)]

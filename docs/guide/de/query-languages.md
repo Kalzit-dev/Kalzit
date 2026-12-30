@@ -222,7 +222,8 @@ Bestellungen je Tag innerhalb des gewählten Zeitraums.
 **Zeitraum und Variablen:** `$__timeFilter(column)`, `$__timeFrom`, `$__timeTo`, `$__interval`
 und `$__interval_ms`, wie bei den anderen SQL-Quellen. Variablen sind `$name`, Listen gehören in
 `IN ($name)`. Abfragehinweise (`OPTION (...)`) und Tabellenhinweise außer `NOLOCK` werden
-abgewiesen.
+abgewiesen. Ein Tabellenname hat bis zu drei Teile (`datenbank.schema.tabelle`); lege einen anderen
+Server als eigene Datenquelle an.
 
 ## ClickHouse
 
@@ -884,6 +885,12 @@ Bestellungen je Stunde innerhalb des gewählten Zeitraums.
 kommen als UTC-Zeitstempel an, `$__interval` als Intervall in Sekunden. Datenbank-Links
 (`table@link`), Texte in `q'...'` und Pakete, die das Netzwerk oder Dateien erreichen, werden
 abgewiesen.
+
+**Typen zum Umwandeln:** Kalzit kann `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID` und
+`UROWID` nicht lesen und lehnt eine Abfrage mit einer solchen Spalte ab, auch über `SELECT *`.
+Schreibe `CAST(column AS NUMBER)` für die ersten beiden, `TO_CHAR(column)` für ein `INTERVAL` und
+`ROWIDTOCHAR(column)` für die anderen. `NUMBER` kennt weder unendliche Werte noch NaN; nimm
+`TO_CHAR(column)`, wenn eine Spalte sie enthält.
 
 ## Graphite
 

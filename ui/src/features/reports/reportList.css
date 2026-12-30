@@ -2,9 +2,11 @@
   /*
    * The list of reports of board Redesign089 (frame 3, ReportList.tsx): the kit's toolbar and
    * table; this places the lines of a row. The state is a word, the problem a sentence in the
-   * muted text color; nothing is told by a color alone, no row turns pale. Tokens only.
+   * muted text color; nothing is told by a color alone, no row turns pale. Tokens only. The
+   * list measures its own width, whatever the sidebar takes of the window.
    */
   .report-list {
+    container: report-list / inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -59,6 +61,51 @@
 
   .report-list__last .report-list__sub {
     display: inline;
+  }
+
+  /*
+   * A heading's words stay whole: the table hyphenates a heading to make its column narrower
+   * ("Emp-fänger"), here the report's own column has the room to give.
+   */
+  .report-list__table th {
+    hyphens: manual;
+  }
+
+  /*
+   * Every column but the report's keeps the width of its one line, so a row is as tall as its
+   * name and content. Narrower than the columns need this way, the cells wrap.
+   */
+  @container report-list (width >= 44rem) {
+    .report-list__table :is(th, td):not(:first-child) {
+      white-space: nowrap;
+    }
+  }
+
+  /*
+   * A laptop with the sidebar open: closer cells, and the report takes all the room they leave.
+   * What it sends ends in an ellipsis instead of a second line (whole in the title, CutText). A
+   * schedule of many days goes on a second line rather than squeeze the report's name.
+   */
+  @container report-list (44rem <= width < 58rem) {
+    .report-list__table :is(th, td) {
+      padding-inline: var(--space-2);
+    }
+
+    .report-list__table td:first-child {
+      width: 100%;
+      max-width: 0;
+    }
+
+    .report-list__table td:nth-child(2) {
+      min-width: var(--size-report-schedule-min);
+      white-space: normal;
+    }
+
+    .report-list__table td:first-child > .report-list__sub {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   /*

@@ -1,3 +1,4 @@
+import { CutText } from "../../components/CutText";
 import { useI18n } from "../../i18n/i18n";
 import { relativeTime } from "../../shell/startData";
 import type { LatencyPoint, TeamShare } from "./api";
@@ -162,7 +163,10 @@ export function ChangedCell({
     <span className="ds-cell">
       <span>{date(updatedAt)}</span>
       {updatedBy === undefined ? null : (
-        <span className="ds-cell__muted">{t("datasources.changed.by", { name: updatedBy })}</span>
+        <CutText
+          className="ds-cell__muted ds-table__cut"
+          text={t("datasources.changed.by", { name: updatedBy })}
+        />
       )}
     </span>
   );

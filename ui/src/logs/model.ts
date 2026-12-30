@@ -91,6 +91,10 @@ function lookup(value: unknown, parts: readonly string[]): unknown {
  */
 export function timeMs(value: unknown): number | null {
   if (isTyped(value)) {
+    // Nanoseconds are beyond 2^53, so a source sends them as int64.
+    if (value.$type === "int64" && value.value !== null) {
+      return epochMs(Number(value.value));
+    }
     return value.$type === "date" ? dateMs(value) : null;
   }
   if (typeof value === "number" && Number.isFinite(value)) {

@@ -18,7 +18,7 @@ import {
 import type { PanelNotice, TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
-import { Input } from "../../components/Field";
+import { Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -385,11 +385,14 @@ export function Address({
         {label}
       </label>
       <div className="share-address__line">
-        <Input
+        {/* As high as the link is long: the time range and the variables stand at its end. */}
+        <Textarea
           id={id}
-          mono
           className="share-address__url"
+          mono
+          whole
           readOnly
+          rows={2}
           value={url}
           onFocus={(event) => event.currentTarget.select()}
         />

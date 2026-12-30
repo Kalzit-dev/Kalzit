@@ -1,9 +1,10 @@
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HANDBOOK_PAGES, type HandbookSlug } from "../catalog";
 import { dockerContext } from "./dockerContext";
-import { buildHandbook, checkAnchors } from "./plugin";
+import { buildHandbook, checkAnchors, moduleSource, pictureSize } from "./plugin";
 
 /**
  * The handbook as the build makes it from docs/ (decision 9): every page and picture there, both
@@ -48,9 +49,70 @@ describe("the handbook's content", () => {
     }
   });
 
+  it("starts no line of a paragraph like a list", () => {
+    // Markdown reads a line that starts with "31. " as a list: a date or a number that ends a
+    // sentence, wrapped to the start of a line, tears the paragraph in two.
+    const torn: string[] = [];
+    for (const page of HANDBOOK_PAGES) {
+      for (const file of [page.en, page.de]) {
+        if (file === undefined) continue;
+        let fenced = false;
+        let before = "";
+        for (const [index, line] of readFileSync(join(DOCS, file), "utf8").split("\n").entries()) {
+          if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+          const inText = /^\S/.test(before) && !/^(#|\||>|<|```|~~~|[-+*] |\d+[.)] )/.test(before);
+          if (!fenced && inText && /^\d+[.)] /.test(line)) torn.push(`docs/${file}:${index + 1}`);
+          before = line;
+        }
+      }
+    }
+    expect(torn).toEqual([]);
+  });
+
   it("ships only the pictures the pages show", () => {
     expect(built.images.length).toBeGreaterThan(20);
     expect(built.images.every((path) => path.startsWith("docs/screenshots/"))).toBe(true);
+  });
+
+  it("names every picture's size, so its place is kept while it loads", () => {
+    const cache = mkdtempSync(join(tmpdir(), "kalzit-handbook-"));
+    try {
+      const source = moduleSource(built, resolve(DOCS, ".."), cache);
+      for (const path of built.images) {
+        const { width, height } = pictureSize(resolve(DOCS, "..", path));
+        expect(width, path).toBeGreaterThan(0);
+        expect(source.split("\n").find((line) => line.startsWith(`["${path}"`))).toContain(
+          `width: ${width}, height: ${height}`,
+        );
+      }
+    } finally {
+      rmSync(cache, { recursive: true });
+    }
+  });
+
+  it("reads a picture's size from its header: PNG and the three forms of WebP", () => {
+    const folder = mkdtempSync(join(tmpdir(), "kalzit-pictures-"));
+    const sizeOf = (bytes: Buffer) => {
+      const path = join(folder, "picture");
+      writeFileSync(path, bytes);
+      return pictureSize(path);
+    };
+    const webp = (form: string, rest: readonly number[]) =>
+      Buffer.concat([Buffer.from(`RIFF\0\0\0\0WEBP${form}\0\0\0\0`, "latin1"), Buffer.from(rest)]);
+    const size = { width: 640, height: 400 };
+    try {
+      const png = Buffer.alloc(33);
+      png.write("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", "latin1");
+      png.writeUInt32BE(640, 16);
+      png.writeUInt32BE(400, 20);
+      expect(sizeOf(png)).toEqual(size);
+      expect(sizeOf(webp("VP8X", [0, 0, 0, 0, 0x7f, 2, 0, 0x8f, 1, 0]))).toEqual(size);
+      expect(sizeOf(webp("VP8L", [0x2f, 0x7f, 0xc2, 0x63, 0, 0, 0, 0, 0, 0]))).toEqual(size);
+      expect(sizeOf(webp("VP8 ", [0, 0, 0, 0x9d, 1, 0x2a, 0x80, 2, 0x90, 1]))).toEqual(size);
+      expect(() => pictureSize(join(DOCS, "PLAN.md"))).toThrow(/neither PNG nor WebP/);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("indexes both languages", () => {

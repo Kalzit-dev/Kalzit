@@ -345,9 +345,10 @@ async fn create(
     let name = clean_account_name(&req.name)?;
     let description =
         clean_text(&req.description, "description", MAX_DESCRIPTION_CHARS).map_err(|e| e.with_field("description"))?;
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     lock_org(&mut tx, &ctx.org_id).await?;
-    crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::ServiceAccounts, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::ServiceAccounts, 1).await?;
     let role = assignable_role(&mut tx, &ctx, &req.role).await?;
     let (taken,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM service_accounts WHERE org_id = $1 AND name = $2")
         .bind(&ctx.org_id)
@@ -579,11 +580,12 @@ async fn create_token(
     let now = state.clock.now_ms();
     let expires_at = api_token::expiry(now, req.expires_in_days, req.expires_at)?;
     let allowed_ips = api_token::allow_list(&req.allowed_ips)?;
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     lock_org(&mut tx, &ctx.org_id).await?;
     // A token acts with the account's role, so making one is handing that role out.
     current_role_checked(&mut tx, &ctx, &account_id).await?;
-    crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Tokens, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Tokens, 1).await?;
     let spec = TokenSpec {
         kind: Kind::ServiceAccount,
         account_id: Some(&account_id),

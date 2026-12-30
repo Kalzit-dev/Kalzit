@@ -103,7 +103,7 @@
   "graphSteps.algo.varies": "The result may differ slightly between runs. The number of groups and the values stay close; single nodes at the edge may switch.",
   "graphSteps.algo.computeOnServer": "Compute on the server",
   "graphSteps.algo.filterBefore": "Insert a filter before",
-  "graphSteps.algo.limitAdmin": "A server admin sets the limit: Settings › Data sources › Graph steps.",
+  "graphSteps.algo.limitAdmin": "A server admin sets the limit: Administration › Server › Data sources and targets.",
   "graphSteps.algo.useSize": "Show as size",
   "graphSteps.algo.useColor": "Show as color",
   "graphSteps.algo.useGroups": "Color per community",

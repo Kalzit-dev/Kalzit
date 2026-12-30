@@ -214,7 +214,11 @@ export function HandbookSearch({
       setOpen(true);
       if (options.length > 0) {
         const step = event.key === "ArrowDown" ? 1 : -1;
-        setActive((shown + step + options.length) % options.length);
+        const next = (shown + step + options.length) % options.length;
+        setActive(next);
+        // The focus stays in the field, so the list follows the chosen entry itself.
+        const entry = document.getElementById(`${id}-${options[next]?.key}`);
+        entry?.scrollIntoView?.({ block: "nearest" });
       }
     } else if (event.key === "Enter") {
       if (open && activeOption !== undefined) {

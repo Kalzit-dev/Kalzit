@@ -21,8 +21,22 @@ import { LABEL_MARGIN, LABEL_PAD } from "./labelCollisions";
  * to the per-frame label check (labelRoom.ts).
  */
 
-/** Space kept around the drawing in the panel, in px (the renderer's `stagePadding`). */
+/** The least space kept around the drawing in the panel, in px. */
 export const STAGE_PADDING = 12;
+/** The most space, in px: beyond it a very large panel only draws smaller. */
+const MAX_STAGE_PADDING = 48;
+/** The space as a share of the panel's shorter side, between the two. */
+const STAGE_PADDING_SHARE = 0.05;
+
+/**
+ * Space kept around the drawing in a panel of this size, in px (the renderer's `stagePadding`).
+ * It grows with the panel: 12 px are plenty in a short one, while on a wide screen they put the
+ * outermost nodes into the corners, against the legend.
+ */
+export function stagePaddingFor(width: number, height: number): number {
+  const share = Math.round(Math.min(width, height) * STAGE_PADDING_SHARE);
+  return Math.min(MAX_STAGE_PADDING, Math.max(STAGE_PADDING, share));
+}
 /** Space kept between two boxes, in px. */
 const GAP = 4;
 /** Share of the panel's area that nodes and labels may take; the rest is room between them. */
@@ -180,8 +194,9 @@ function frameOf(
   width: number,
   height: number,
 ): { bbox: BBox; scale: number } {
+  const padding = stagePaddingFor(width, height);
   let bbox = extentOf(positions);
-  let scale = pixelsPerUnit(bbox, width, height, STAGE_PADDING);
+  let scale = pixelsPerUnit(bbox, width, height, padding);
   for (let pass = 0; pass < FIT_PASSES; pass++) {
     let x0 = Number.POSITIVE_INFINITY;
     let x1 = Number.NEGATIVE_INFINITY;
@@ -199,7 +214,7 @@ function frameOf(
     });
     if (!Number.isFinite(x0)) break;
     bbox = { x: [x0, x1], y: [y0, y1] };
-    const next = pixelsPerUnit(bbox, width, height, STAGE_PADDING);
+    const next = pixelsPerUnit(bbox, width, height, padding);
     const settled = Math.abs(next - scale) < scale * 1e-3;
     scale = next;
     if (settled) break;
@@ -261,7 +276,8 @@ function stretch(positions: Float32Array, width: number, height: number): void {
  * panel less the padding, which the renderer takes in proportion on the longer side.
  */
 export function drawingArea(width: number, height: number): { width: number; height: number } {
-  const keep = Math.max(0, 1 - (2 * STAGE_PADDING) / Math.max(1, Math.min(width, height)));
+  const padding = stagePaddingFor(width, height);
+  const keep = Math.max(0, 1 - (2 * padding) / Math.max(1, Math.min(width, height)));
   return { width: width * keep, height: height * keep };
 }
 

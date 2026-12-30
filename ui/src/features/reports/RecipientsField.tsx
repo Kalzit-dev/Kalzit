@@ -104,7 +104,7 @@ export function RecipientsField({
             const name = recipient.name ?? recipient.email;
             return (
               <li
-                key={recipient.userId ?? recipient.email}
+                key={recipient.userId ?? recipient.key ?? recipient.email}
                 className={
                   index === errorIndex ? "report-chip report-chip--refused" : "report-chip"
                 }
@@ -112,7 +112,7 @@ export function RecipientsField({
                 <span className="report-chip__mark" aria-hidden="true">
                   {recipient.userId === undefined ? "@" : initials(name)}
                 </span>
-                <span className="report-chip__name" title={recipient.email}>
+                <span className="report-chip__name" title={recipient.email || undefined}>
                   {name}
                 </span>
                 {index === errorIndex ? (

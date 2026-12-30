@@ -184,7 +184,8 @@ export function ManagedBadge({
               <Button
                 size="small"
                 onClick={() => {
-                  setOpen(false);
+                  // The badge takes the focus first, so the dialog gives it back there.
+                  close();
                   setUnlocking(true);
                 }}
               >

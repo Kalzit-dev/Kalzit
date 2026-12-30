@@ -220,6 +220,12 @@ export async function proof(argv: string[]): Promise<number> {
           args: ["test", "--locked", "--test", "api", "every_declared_route_enforces_its_access"],
           cwd: target,
         },
+        {
+          name: "every route answers as its row in the access matrix says",
+          cmd: "cargo",
+          args: ["test", "--locked", "--test", "access_matrix"],
+          cwd: target,
+        },
       );
     }
     if (values["skip-ui"] !== true) {

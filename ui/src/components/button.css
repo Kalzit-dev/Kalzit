@@ -126,9 +126,12 @@
     background: var(--bg-hover);
   }
 
-  /* A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). */
+  /*
+   * A button that reads as a link, inside running text or a notice ("Warum?", "Rückgängig"). No
+   * room at its sides: it starts where the text starts, also on a line of its own.
+   */
   .link-button {
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) 0;
     border: 0;
     border-radius: var(--radius-sm);
     background: transparent;
