@@ -24,7 +24,7 @@ export function Reading() {
   const options = [
     {
       value: "site",
-      label: g("kitGallery.siteMetrics"),
+      label: g("kitGallery.firstSource"),
       detail: "PostgreSQL",
       leading: <Icon name="table" />,
     },
