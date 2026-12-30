@@ -184,9 +184,13 @@ describe("Popover", () => {
 
   it("lines up with its button's start or end, is wide on request, and may hide its heading", () => {
     let anchorAt = new DOMRect(100, 40, 80, 24);
+    // Where a fixed box at 0, 0 is drawn: in the window's corner, or in a size container's.
+    let corner = new DOMRect(0, 0, 200, 100);
     const rect = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(() => anchorAt);
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains("popover") ? corner : anchorAt;
+      });
     const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
     const { unmount } = render(<Placed align="start" />);
     const popover = screen.getByRole("dialog", { name: "Filter: Status" });
@@ -202,9 +206,15 @@ describe("Popover", () => {
     expect(screen.getByRole("dialog").style.left).toBe("100px");
     end.unmount();
     anchorAt = new DOMRect(400, 40, 80, 24);
-    render(<Placed align="end" />);
+    const roomy = render(<Placed align="end" />);
     // With room on the left, the end on the button's end: 480 - 200.
     expect(screen.getByRole("dialog").style.left).toBe("280px");
+    expect(screen.getByRole("dialog").style.top).toBe("68px");
+    roomy.unmount();
+    corner = new DOMRect(30, 50, 200, 100);
+    render(<Placed align="end" />);
+    expect(screen.getByRole("dialog").style.left).toBe("250px");
+    expect(screen.getByRole("dialog").style.top).toBe("18px");
     rect.mockRestore();
     width.mockRestore();
   });

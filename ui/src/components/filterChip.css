@@ -1,0 +1,109 @@
+/* The filters that apply now (FilterChip.tsx): chips whose parts open a popup, with a remove button. */
+@layer kit.parts {
+  .applied-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .applied-filters:empty {
+    display: none;
+  }
+
+  /* A quiet neutral pill, no color. */
+  .applied-filter {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-width: 0;
+    max-width: min(100%, var(--size-applied-filter));
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    font-size: var(--font-size-sm);
+  }
+
+  .applied-filter__part,
+  .applied-filter__remove {
+    display: inline-flex;
+    align-items: center;
+    min-width: max(var(--size-target-min), var(--size-tap));
+    min-height: max(var(--size-target-min), var(--size-tap));
+    padding: var(--space-half) var(--space-1);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .applied-filter__part {
+    flex: 0 1 auto;
+    gap: var(--space-2);
+  }
+
+  /* The first part's text keeps its distance to the pill's round end. */
+  .applied-filter__part:first-child {
+    padding-inline-start: var(--space-3);
+  }
+
+  .applied-filter__part--sign {
+    flex: none;
+    justify-content: center;
+    color: var(--text-muted);
+  }
+
+  .applied-filter__part--value {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .applied-filter__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .applied-filter__count {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .applied-filter__remove {
+    flex: none;
+    justify-content: center;
+    color: var(--text-muted);
+  }
+
+  .applied-filter__part:hover,
+  .applied-filter__part[aria-expanded="true"],
+  .applied-filter__remove:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  /* The ring lies inside the pill, so it does not run over the part beside it. */
+  .applied-filter__part:focus-visible,
+  .applied-filter__remove:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  .applied-filter[data-resting] .applied-filter__text {
+    color: var(--text-muted);
+  }
+
+  @media (forced-colors: active) {
+    .applied-filter__part[aria-expanded="true"] {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

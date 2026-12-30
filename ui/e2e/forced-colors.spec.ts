@@ -5,6 +5,7 @@ import { systemColor } from "./support/colors";
 import { t } from "./support/i18n";
 import { boltTarget, GRAPH_FIXTURE, serviceAddress } from "./support/services";
 import { expect, signInOwner, test } from "./support/test";
+import { GALLERY_PATH, sectionOf } from "./visual/kitGallery";
 
 /**
  * Forced colors (Windows high contrast): the browser swaps every color of the page for a system
@@ -52,6 +53,30 @@ function drawnPixels(canvas: Locator, color: string): Promise<number> {
 }
 
 test.use({ colorScheme: "light" });
+
+test("the marked entry of a search's list is in the highlight colors, its muted line too", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto(GALLERY_PATH);
+  const group = sectionOf(page, "combobox");
+  const marked = group
+    .getByRole("listbox", { name: "Regions", exact: true })
+    .locator('[aria-selected="true"]');
+  await expect(marked).toContainText("2 servers");
+  const highlight = await systemColor(page, "Highlight");
+  const text = await systemColor(page, "HighlightText");
+  const looks = await marked.evaluate((entry) =>
+    [entry, ...entry.querySelectorAll("*")].map((element) => {
+      const style = getComputedStyle(element);
+      return { background: style.backgroundColor, color: style.color };
+    }),
+  );
+  expect(looks.length).toBeGreaterThan(2);
+  for (const look of looks) {
+    expect(look).toEqual({ background: highlight, color: text });
+  }
+});
 
 test("time series canvases draw their series in system colors and redraw when it changes", async ({
   page,
