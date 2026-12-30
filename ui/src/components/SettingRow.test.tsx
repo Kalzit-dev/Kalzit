@@ -16,6 +16,19 @@ function descriptionOf(control: HTMLElement): string[] {
     .map((id) => document.getElementById(id)?.textContent ?? `missing ${id}`);
 }
 
+/** A row whose reset works: the line with the button goes with it. */
+function ResettableRow() {
+  const [on, setOn] = useState(true);
+  return (
+    <SettingRow
+      label="HSTS"
+      state={on ? { kind: "changed", defaultText: "Off", onReset: () => setOn(false) } : undefined}
+    >
+      <Switch checked={on} onChange={() => undefined} />
+    </SettingRow>
+  );
+}
+
 describe("SettingRow", () => {
   it("names a switch by its label, describes it by the help and toggles from both", async () => {
     const onChange = vi.fn();
@@ -46,20 +59,7 @@ describe("SettingRow", () => {
   });
 
   it("hands the focus to the control when the reset has done its work and goes", async () => {
-    function Row() {
-      const [on, setOn] = useState(true);
-      return (
-        <SettingRow
-          label="HSTS"
-          state={
-            on ? { kind: "changed", defaultText: "Off", onReset: () => setOn(false) } : undefined
-          }
-        >
-          <Switch checked={on} onChange={() => undefined} />
-        </SettingRow>
-      );
-    }
-    render(<Row />);
+    render(<ResettableRow />);
     await userEvent.click(screen.getByRole("button", { name: "Reset HSTS" }));
     expect(screen.queryByRole("button")).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole("switch", { name: "HSTS" }));
