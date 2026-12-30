@@ -146,6 +146,7 @@
   @media (forced-colors: active) {
     .button.button--pressed,
     .button.button--pressed:hover {
+      --focus-ring: CanvasText;
       forced-color-adjust: none;
       border-color: Highlight;
       background: Highlight;
