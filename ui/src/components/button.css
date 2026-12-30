@@ -210,6 +210,27 @@
   }
 
   /*
+   * A side path that stays behind the main action ("Use a recovery code"): small muted text; the
+   * pointer brings the text color and the line.
+   */
+  .link-button--muted {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+    text-decoration-line: none;
+  }
+
+  .link-button--muted:hover {
+    color: var(--text);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--link-underline);
+  }
+
+  /*
    * The fill of a chosen entry is gone with forced colors: a frame says so instead, taken out of
    * the padding, so the entry keeps its size.
    */

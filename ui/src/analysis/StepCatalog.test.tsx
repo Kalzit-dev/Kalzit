@@ -81,7 +81,7 @@ describe("the step catalog dialog", () => {
     expect(
       within(dialog)
         .getAllByRole("group")
-        .map((g) => g.querySelector(".step-catalog__heading")?.textContent),
+        .map((g) => g.querySelector(".combobox-list__heading")?.textContent),
     ).toEqual(["Fields · 4", "Rows · 3", "Combine · 2", "Reshape · 2", "Calculate · 7"]);
     expect(
       within(dialog).getByText("The result before this step is a table: 3 rows, 2 fields"),
@@ -97,7 +97,7 @@ describe("the step catalog dialog", () => {
   it("finds steps by generic keywords and says why", async () => {
     const { user } = setup();
     const dialog = await openCatalog(user);
-    await user.type(within(dialog).getByRole("searchbox", { name: "Find a step" }), "merge");
+    await user.type(within(dialog).getByRole("combobox", { name: "Find a step" }), "merge");
     expect(catalogNames(dialog)).toEqual(["Stack tables"]);
     expect(within(dialog).getByText("Keyword: merge")).toBeTruthy();
     // A step that needs a second query is listed, says why, and is not added.
@@ -108,7 +108,7 @@ describe("the step catalog dialog", () => {
   it("walks the hits with the arrow keys and adds with Enter", async () => {
     const { user, seen } = setup(true);
     const dialog = await openCatalog(user);
-    const search = within(dialog).getByRole("searchbox", { name: "Find a step" });
+    const search = within(dialog).getByRole("combobox", { name: "Find a step" });
     await user.type(search, "field");
     const first = catalogNames(dialog)[0];
     expect(first).toBe("Arrange and rename fields");

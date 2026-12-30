@@ -284,9 +284,8 @@ export function FactorForm({
       )}
       <div className="factor__links">
         {mode === "main" && hasRecovery ? (
-          <button
-            type="button"
-            className="access__quiet-link factor__link"
+          <Button
+            variant="link-muted"
             onClick={() => {
               setMode("recovery");
               setWrong(false);
@@ -294,12 +293,11 @@ export function FactorForm({
             }}
           >
             {t("security.factor.useRecovery")}
-          </button>
+          </Button>
         ) : null}
         {mode === "recovery" && (hasPasskey || hasApp) ? (
-          <button
-            type="button"
-            className="access__quiet-link factor__link"
+          <Button
+            variant="link-muted"
             onClick={() => {
               setMode("main");
               setWrong(false);
@@ -307,7 +305,7 @@ export function FactorForm({
             }}
           >
             {backLabel}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

@@ -74,6 +74,11 @@ const KIT_SHEETS = [
   "components/rangeSlider.css",
   "components/nextStep.css",
   "components/dialogSearchHead.css",
+  "components/inputWithButton.css",
+  "components/skipLink.css",
+  "components/combobox.css",
+  "components/tagInput.css",
+  "components/filterChip.css",
 ];
 
 function classesOf(selector: string): string[] {

@@ -346,26 +346,6 @@
 }
 
 @layer shell {
-  /* Skip link: hidden until it receives keyboard focus. */
-
-  .skip-link {
-    position: fixed;
-    inset-block-start: var(--space-2);
-    inset-inline-start: var(--space-2);
-    z-index: var(--z-skip-link);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text);
-    box-shadow: var(--shadow-menu);
-    transform: translateY(-200%);
-  }
-
-  .skip-link:focus-visible {
-    transform: none;
-  }
-
   /* The sign-in and setup pages live in auth/auth.css. */
 
   /* A labelled select in a row; shrinks with its select, so a long option cannot widen the row. */

@@ -17,7 +17,7 @@ import { useI18n } from "../i18n/i18n";
 import { isComposingKey } from "../lib/ime";
 import { useEscapeLayer } from "../lib/layers";
 import { usePhone } from "../styles/breakpoints";
-import { controlId, useFieldControl } from "./Field";
+import { controlId, Input, useFieldControl } from "./Field";
 import { Icon } from "./Icon";
 import { useEllipsisTitle } from "./useEllipsisTitle";
 import "./select.css";
@@ -564,11 +564,13 @@ export function Select({
               data-sheet={sheet ? "" : undefined}
             >
               {withSearch ? (
-                <input
+                <Input
                   ref={searchRef}
+                  // The field around the select names and describes the select, not its search.
+                  standalone
                   type="text"
                   role="combobox"
-                  className="input select-popup__search"
+                  className="select-popup__search"
                   aria-label={t("common.select.search")}
                   aria-expanded="true"
                   aria-controls={listId}

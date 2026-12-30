@@ -2,13 +2,6 @@
   {
     "page": "AI administration",
     "width": 360,
-    "rule": "tap-target",
-    "element": "button.skip-link",
-    "reason": "seed 2026-12-18 (M-19); 123 px x 39 px (\"Skip to content\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "AI administration",
-    "width": 360,
     "rule": "tap-target-tiny",
     "element": "a.breadcrumbs__link.truncate",
     "reason": "seed 2026-12-18 (M-20); 36 px x 15 px (\"Server\"), under 24 x 24 px (light)"
@@ -114,13 +107,6 @@
   {
     "page": "explore",
     "width": 360,
-    "rule": "tap-target",
-    "element": "input.step-catalog__input",
-    "reason": "seed 2026-12-18 (M-19); 244 px x 23 px (\"Find a step\"), under 44 x 44 px (light, opened \"Add step\")"
-  },
-  {
-    "page": "explore",
-    "width": 360,
     "rule": "tap-target-tiny",
     "element": "div.help-start__footer > a",
     "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 24 x 24 px (light)"
@@ -159,20 +145,6 @@
     "rule": "tap-target-tiny",
     "element": "a.help__full",
     "reason": "seed 2026-12-18 (M-20); 182 px x 20 px (\"The whole guide on GitHub\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "help: getting started",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "button.access__skip",
-    "reason": "seed 2026-12-18 (M-20); 2 px x 2 px (\"Skip to content\"), under 24 x 24 px (light)"
-  },
-  {
-    "page": "local sign in",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.password__toggle",
-    "reason": "seed 2026-12-18 (M-19); 28 px x 40 px (\"Show password\"), under 44 x 44 px (light)"
   },
   {
     "page": "network settings",

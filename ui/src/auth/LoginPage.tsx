@@ -25,7 +25,7 @@ import { type ErrorCode, isApiError } from "../api/client";
 import type { LoginSearch } from "../app/baseRoutes";
 import { useBrandingSync } from "../appearance/api";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
-import { Button, LinkButton } from "../components/Button";
+import { Button, buttonClass, LinkButton } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
@@ -722,7 +722,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
               error={fieldError("password")}
               aside={
                 // A link by mail, or, without mail on the server, who can help (ResetPasswordPage).
-                <Link to="/reset-password" className="access__quiet-link">
+                <Link to="/reset-password" className={buttonClass({ variant: "link-muted" })}>
                   {t("access.login.forgot")}
                 </Link>
               }
