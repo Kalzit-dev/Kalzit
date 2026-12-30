@@ -25,8 +25,10 @@
       flex-direction: column;
     }
 
-    /* The top bar keeps its height when the page is taller than the window. */
-    .shell__main:has(> .shell__content > .page > .explore) > :not(.shell__content) {
+    /* The bars above the page keep their height when it is taller than the window: here and on
+       the other pages whose main area is a flex box (Ask, the panel editor). Elsewhere it does
+       nothing. No `:has()`: with a bare subject it restyles whole pages (layoutGuards.test.ts). */
+    .shell__main > :not(.shell__content) {
       flex: none;
     }
 
@@ -44,6 +46,15 @@
 
   .explore__body {
     flex: 1 0 auto;
+  }
+
+  /*
+   * Explore is a canvas and keeps the whole width (`Page width="full"`), but its reading parts
+   * stop at the content width: the guide for a new query and the projection notice of a
+   * documents result (final UI run FR-1).
+   */
+  .explore :is(.help-start, .pipeline__projection) {
+    max-width: var(--content-max-width);
   }
 
   /*
@@ -139,6 +150,11 @@
 
     .explore__main {
       align-self: stretch;
+    }
+
+    /* Beside the start help nothing pushes the schema and the steps: they never wait for it. */
+    .explore__rail-parts[hidden] {
+      display: contents;
     }
   }
 
@@ -369,7 +385,7 @@
     .explore__panel
       > .panel-content[data-sizing="content"]:has(.span-detail)
       > .panel-content__viz
-      > * {
+      > .trace {
       flex-grow: 1;
     }
   }
@@ -445,7 +461,9 @@
     background: var(--bg-hover);
   }
 
+  /* Positioned: its hidden words stay inside it and scroll with the list. */
   .explore-history__load {
+    position: relative;
     display: grid;
     gap: var(--space-1);
     min-width: 0;
@@ -519,11 +537,22 @@
   .explore-schema__list {
     display: grid;
     gap: var(--space-2);
-    max-height: var(--size-result);
-    margin: 0;
-    padding: 0;
+    max-height: calc(var(--size-result) + 2 * var(--space-ring-room));
+    /* Taken back by the margin: the room the focus rings of its entries need inside the box. */
+    margin: var(--space-ring-pull);
+    padding: var(--space-ring-room);
     overflow: auto;
+    scroll-padding-block: var(--space-ring-room);
     list-style: none;
+  }
+
+  .explore-schema__list[hidden] {
+    display: none;
+  }
+
+  /* As high as the list grows, which most sources fill: the steps below stay where they are. */
+  .explore-schema__waiting {
+    height: var(--size-result);
   }
 
   .explore-schema__item {

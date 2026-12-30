@@ -22,10 +22,9 @@
 
   /*
    * The box of a table wider than its place (TableScroll): it scrolls sideways on its own, and
-   * Tab reaches it while it does; the focus ring is the neutral one of every element, drawn
-   * inside, since the frames around the box clip at its edge. Its width comes from its place,
-   * never from the table, so no frame or column around it grows wider. Positioned, so hidden
-   * labels in the cells stay inside it and scroll with the table.
+   * Tab reaches it while it does (useScrollStop; its focus ring is drawn inside, base.css). Its
+   * width comes from its place, never from the table, so no frame or column around it grows
+   * wider. Positioned, so hidden labels in the cells stay inside it and scroll with the table.
    */
   .table-scroll {
     position: relative;
@@ -33,8 +32,57 @@
     contain: inline-size;
   }
 
-  .table-scroll:focus-visible {
+  /* A row that takes the focus is as wide as the box: its ring is drawn inside, or it is cut. */
+  .table-scroll tbody > tr:focus-visible {
     outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  /*
+   * Row actions are never scrolled away: while a table is wider than its box, its last column
+   * stays at the box's end when it holds a control, over the columns that pass under it, with a
+   * hairline between them. A data grid has no actions; on a phone the rows stack instead.
+   */
+  @media (width >= 48rem) {
+    .table-scroll[data-overflows]
+      > table:not([data-grid]):has(tbody td:last-child :is(button, a))
+      > :is(thead, tbody)
+      > tr
+      > :is(th, td):last-child {
+      position: sticky;
+      inset-inline-end: 0;
+      box-shadow: inset var(--border-width) 0 var(--border);
+    }
+
+    /* That cell lies over the row's focus ring: it leaves the ring's lines free. */
+    .table-scroll[data-overflows]
+      > table:not([data-grid]):has(tbody td:last-child :is(button, a))
+      > tbody
+      > tr:focus-visible
+      > :is(th, td):last-child {
+      clip-path: inset(var(--focus-ring-width) var(--focus-ring-width) var(--focus-ring-width) 0);
+    }
+
+    /*
+     * It covers what passes under it with the surface of its row: the row has one at rest, and
+     * without a weight of their own these rules leave every tint (hover, selected, an open menu)
+     * and the header's surface to the table.
+     */
+    :where(.table-scroll[data-overflows] > table:not([data-grid]) > tbody > tr) {
+      background: var(--bg-raised);
+    }
+
+    :where(.table-scroll[data-overflows] > table:not([data-grid]) > thead > tr) {
+      background: var(--bg-surface);
+    }
+
+    :where(.table-scroll[data-overflows] tr > :is(th, td):last-child) {
+      background: inherit;
+    }
+
+    /* The card around the table has round corners: so has its last cell. */
+    .table-scroll[data-overflows] > table:not([data-grid]) > tbody > tr:last-child > td:last-child {
+      border-end-end-radius: var(--radius-lg-inner);
+    }
   }
 
   .table th,

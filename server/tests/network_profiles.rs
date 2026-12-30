@@ -62,7 +62,7 @@ async fn test_app_with(db_url: Option<String>, adjust: impl FnOnce(&mut Config))
     config.server.http_addr = "127.0.0.1:3999".into();
     config.database.url = db_url;
     adjust(&mut config);
-    let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+    let pool = common::one_connection(&config.database_url()).await;
     let clock = Arc::new(ManualClock::new(NOW_MS));
     let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
     let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -102,6 +102,7 @@ impl TestApp {
             .header(header::CONTENT_TYPE, "application/json")
             .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
             .unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let bytes = res.into_body().collect().await.unwrap().to_bytes();

@@ -1,4 +1,5 @@
 import type { Field, FieldType, Frame } from "../api/generated/shapes";
+import { type Language, translate } from "../i18n/i18n";
 import {
   currentDateLocale,
   type DateLocale,
@@ -6,6 +7,7 @@ import {
   dateTimeFormat as regionalFormat,
 } from "../lib/regionalFormat";
 import { getTimeZone, zoneOption } from "../lib/timeSettings";
+import { UNREAD } from "../lib/unread";
 import { fromWall, wallOf } from "../lib/zonedTime";
 
 /**
@@ -260,6 +262,43 @@ function formatInt64(value: unknown, locale: DateLocale): string {
 }
 
 /**
+ * A JSON cell as text: compact JSON with typed int64 values (`{"$type": "int64", "value": "..."}`)
+ * as the numbers they are. The server writes files and reports the same way. Sorting and filtering
+ * call this for every cell, so only a cell that holds such a value takes the longer way.
+ */
+export function jsonCellText(value: unknown): string {
+  const text = JSON.stringify(value) ?? "null";
+  return text.includes('"$type":"int64"') ? exactJsonText(value) : text;
+}
+
+function exactJsonText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(exactJsonText).join(",")}]`;
+  if (typeof value !== "object" || value === null) return JSON.stringify(value) ?? "null";
+  const typed = value as { $type?: unknown; value?: unknown };
+  const entries = Object.entries(value);
+  if (
+    entries.length === 2 &&
+    typed.$type === "int64" &&
+    typeof typed.value === "string" &&
+    /^-?\d+$/.test(typed.value)
+  ) {
+    return typed.value;
+  }
+  return `{${entries.map(([key, v]) => `${JSON.stringify(key)}:${exactJsonText(v)}`).join(",")}}`;
+}
+
+/**
+ * The text of a cell whose value the server did not read (`(binary, 12 B)`, `(not read: GEOMETRY)`)
+ * in the reader's language; undefined for any other text.
+ */
+function unreadText(value: string, language: Language): string | undefined {
+  if (!value.startsWith("(")) return undefined;
+  const [, bytes, type] = UNREAD.exec(value) ?? [];
+  if (bytes !== undefined) return translate(language, "common.cell.binary", { bytes });
+  return type === undefined ? undefined : translate(language, "common.cell.unread", { type });
+}
+
+/**
  * A value as text: null is empty, int64 keeps every digit, numbers follow the language and dates
  * the regional format (`language` is `dateLocale` from `useI18n()`, or a plain language in the
  * format in effect).
@@ -272,6 +311,10 @@ export function formatValue(
 ): string {
   if (value === null || value === undefined) {
     return "";
+  }
+  if (typeof value === "string") {
+    const unread = unreadText(value, languageOf(language).startsWith("de") ? "de" : "en");
+    if (unread !== undefined) return unread;
   }
   switch (type) {
     case "int64":
@@ -290,7 +333,7 @@ export function formatValue(
         ? dateTimeFormat(language, zone).format(value)
         : String(value);
     case "json":
-      return JSON.stringify(value);
+      return jsonCellText(value);
     default:
       return String(value);
   }
@@ -324,7 +367,7 @@ export function compareValues(type: FieldType, a: unknown, b: unknown): number {
     const y = toNumber(b);
     if (x !== null && y !== null) return x - y;
   }
-  return String(type === "json" ? JSON.stringify(a) : a).localeCompare(
-    String(type === "json" ? JSON.stringify(b) : b),
+  return String(type === "json" ? jsonCellText(a) : a).localeCompare(
+    String(type === "json" ? jsonCellText(b) : b),
   );
 }

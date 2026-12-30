@@ -475,7 +475,8 @@ pub(crate) fn split_host_port(authority: &str) -> Option<(String, Option<u16>)> 
 
 // Inline scripts and styles are not allowed; React sets styles through the CSSOM, which CSP permits.
 // Frames may show the page's own files and blobs it made itself: the PDF of a report's preview
-// opens in the browser's own viewer from a blob (board Redesign089, D4).
+// opens in the browser's own viewer (board Redesign089, D4), from an address of its own that alone
+// allows it (`routes::reports::preview_file`), or from a blob when that address is gone.
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; \
 font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; \
 base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
@@ -484,8 +485,9 @@ pub async fn security_headers(State(state): State<AppState>, req: Request, next:
     let https = req.extensions().get::<RequestInfo>().is_some_and(|i| i.https);
     let mut res = next.run(req).await;
     let h = res.headers_mut();
-    // A response with a stricter policy of its own keeps it: the frame of a panel plugin
-    // (`plugins::panels`) is sandboxed and may run only its bundle.
+    // A response with a policy of its own keeps it: the frame of a panel plugin
+    // (`plugins::panels`) is sandboxed and may run only its bundle, and the PDF of a report's
+    // preview may stand in a frame of Kalzit's own pages and load nothing.
     for (name, value) in [
         ("content-security-policy", CSP),
         ("referrer-policy", "strict-origin-when-cross-origin"),

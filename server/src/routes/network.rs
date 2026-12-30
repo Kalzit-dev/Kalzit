@@ -818,6 +818,21 @@ async fn update(
         verify_on_save(&state, &c, Some(&id)).await?;
     }
     let now = state.clock.now_ms().max(before.updated_at + 1);
+    // "Standard" keeps the settings of the proxy of earlier versions.
+    let mut settings = Vec::new();
+    if standard {
+        let values = [
+            (outbound::URL_KEY, json!(if c.mode == Mode::Manual { c.proxy_url.clone() } else { String::new() })),
+            (outbound::NO_PROXY_KEY, json!(c.no_proxy)),
+            (outbound::USERNAME_KEY, json!(c.username)),
+        ];
+        for (key, value) in values {
+            let current = crate::settings::effective(&state, key).await?;
+            if current.value != value {
+                settings.push((key, value, current.version));
+            }
+        }
+    }
     let mut tx = crate::db::begin(&state.db).await?;
     sqlx::query(
         "UPDATE network_profiles SET name = $1, description = $2, mode = $3, proxy_url = $4, resolve_by_proxy = $5, \
@@ -838,22 +853,10 @@ async fn update(
     .bind(&id)
     .execute(&mut *tx)
     .await?;
-    if standard {
-        // "Standard" keeps the settings of the proxy of earlier versions.
-        let values = [
-            (outbound::URL_KEY, json!(if c.mode == Mode::Manual { c.proxy_url.clone() } else { String::new() })),
-            (outbound::NO_PROXY_KEY, json!(c.no_proxy)),
-            (outbound::USERNAME_KEY, json!(c.username)),
-        ];
-        for (key, value) in values {
-            let current = crate::settings::effective(&state, key).await?;
-            if current.value == value {
-                continue;
-            }
-            crate::settings::store(&mut tx, None, key, &value, current.version, &user.id, now)
-                .await?
-                .ok_or_else(|| ApiError::new(StatusCode::CONFLICT, "conflict", "the profile changed meanwhile"))?;
-        }
+    for (key, value, version) in &settings {
+        crate::settings::store(&mut tx, None, key, value, *version, &user.id, now)
+            .await?
+            .ok_or_else(|| ApiError::new(StatusCode::CONFLICT, "conflict", "the profile changed meanwhile"))?;
     }
     match (&c.password, c.clear_password) {
         (Some(p), _) => {

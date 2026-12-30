@@ -43,12 +43,14 @@ import {
   withProjection,
 } from "../../documents/projection";
 import { schemaOf } from "../../documents/schema";
-import { Tip } from "../../help/components/Tip";
+import { Tip, TipJump } from "../../help/components/Tip";
 import { useHelpPanelShortcut } from "../../help/shortcut";
 import { type Hint, hintFor, problemOf } from "../../help/sources/errors";
 import { useTip } from "../../help/tips";
 import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { readPreference, writePreference } from "../../lib/storage";
 import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
@@ -60,14 +62,17 @@ import { useLiveSubscription } from "../../live/useLive";
 import { LogsView } from "../../logs/LogsView";
 import { logSourceOf, logsOfferFor, resolveFields } from "../../logs/model";
 import { readFieldChoice } from "../../logs/prefs";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { type ExplorationSource, PanelHostContext } from "../../panels/host";
 import { PANELS, panelsForShapes, suggestPanel } from "../../panels/registry";
 import { useCrumbTitle, usePublishCrumbTitle } from "../../shell/crumbTitle";
+import { Held } from "../../shell/Held";
 import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
 import { AiGate } from "../ai/AiGate";
+import { aiStatusQuery } from "../ai/api";
 import { ExploreAiTools, useExploreAiSummary } from "../ai/ExploreAi";
 import {
   ANALYSES_KEY,
@@ -122,7 +127,7 @@ import {
   sourceAccess,
 } from "../datasources/api";
 import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
-import { QueryEditor } from "../datasources/editors/QueryEditor";
+import { QueryEditor, useQueryEditorSettled } from "../datasources/editors/QueryEditor";
 import {
   heldOwnerOf,
   readGraphs,
@@ -261,17 +266,32 @@ export function ExplorePage() {
   useDocumentTitle("explore.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   const orgWide = permissions.has("datasources:query");
   // Without the org-wide permission, a `query` grant on one source is enough for Explore.
   const sources = useQuery({
     ...datasourcesQuery(org?.id ?? ""),
     enabled: org !== undefined && permissions.loaded && !orgWide,
   });
+  const sourcesFailure = loadFailure(sources);
   const granted = sources.data?.some((source) => source.access?.query === true) ?? false;
   let body = null;
   const { analysis, source: startSource, share } = exploreRoute.useSearch();
   if (org !== undefined && (orgWide || granted)) {
     body = <Explore orgId={org.id} analysisId={analysis} startSource={startSource} share={share} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
+  } else if (sourcesFailure !== null && !isMissing(sourcesFailure.error)) {
+    // Whether one source is open to the person is not known: not the same as "no access".
+    body = (
+      <EmptyState
+        icon="alert"
+        title={t("explore.sourcesFailed")}
+        action={{ label: t("common.retry"), onClick: sourcesFailure.retry }}
+      >
+        {t(sourcesFailure.error === null ? "common.loading" : "errors.internal")}
+      </EmptyState>
+    );
   } else if (permissions.loaded && (org === undefined || !sources.isPending)) {
     body = (
       <EmptyState icon="lock" title={t("explore.forbidden.title")}>
@@ -280,7 +300,7 @@ export function ExplorePage() {
     );
   }
   return (
-    <Page title={t("explore.title")}>
+    <Page title={t("explore.title")} width="full">
       <ExploreCrumbs />
       {body}
     </Page>
@@ -754,6 +774,10 @@ function Explore({
   );
 
   const guide = useExploreGuide(orgId, datasource ?? { id: "", kind: "" });
+  // The start help stands below the editor and the AI row: it comes once both have their height.
+  const editorSettled = useQueryEditorSettled(datasource?.kind);
+  const aiStatus = useQuery(aiStatusQuery(orgId));
+  const startSettled = editorSettled && !awaitsFirstAnswer(aiStatus);
   const succeeded = result.data?.some((outcome) => "result" in outcome) === true;
   const firstResultTip = useTip("explore.first-result", succeeded);
   const runShortcutTip = useTip("explore.run-shortcut", succeeded && ranWithMouse);
@@ -1794,17 +1818,7 @@ function Explore({
               }
             />
           ) : null}
-          <Tip tip={firstResultTip}>
-            <KeysInText
-              text={t(guide.guide?.tip ?? "help.source.plugin.tip", { keys: KEYS_SLOT })}
-              id="explore.helpPanel"
-            />
-          </Tip>
-          <Tip tip={runShortcutTip} keyboardOnly>
-            <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
-          </Tip>
-          <Tip tip={stepsTip}>{t("explore.tip.steps")}</Tip>
-          {blank ? (
+          {blank && startSettled ? (
             <ExploreStart
               state={guide}
               source={datasource}
@@ -1813,6 +1827,9 @@ function Explore({
               onCheatSheet={() => openCheatSheet()}
             />
           ) : null}
+          <TipJump tip={firstResultTip} target={`${tabsId}-tip`} />
+          <TipJump tip={runShortcutTip} target={`${tabsId}-tip`} keyboardOnly />
+          <TipJump tip={stepsTip} target={`${tabsId}-tip`} />
           {submitted === null ? (
             blank ? null : (
               <p className="explore__hint">
@@ -1825,6 +1842,7 @@ function Explore({
             )
           ) : (
             <section
+              id={`${tabsId}-view`}
               className="explore__result"
               aria-label={t("explore.result")}
               aria-busy={result.isFetching}
@@ -2195,6 +2213,19 @@ function Explore({
               )}
             </section>
           )}
+          {/* Below the result they come with: above it they would push it down as it is read. */}
+          <Tip tip={firstResultTip} id={`${tabsId}-tip`} after={`${tabsId}-view`}>
+            <KeysInText
+              text={t(guide.guide?.tip ?? "help.source.plugin.tip", { keys: KEYS_SLOT })}
+              id="explore.helpPanel"
+            />
+          </Tip>
+          <Tip tip={runShortcutTip} id={`${tabsId}-tip`} after={`${tabsId}-view`} keyboardOnly>
+            <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
+          </Tip>
+          <Tip tip={stepsTip} id={`${tabsId}-tip`} after={`${tabsId}-view`}>
+            {t("explore.tip.steps")}
+          </Tip>
         </div>
         {/* The steps and what to do with the result, beside it as on the blueprint. */}
         <div className="explore__rail">
@@ -2220,60 +2251,68 @@ function Explore({
               }}
             />
           ) : null}
-          {/* A graph source shows its schema per label in the Schema tab and the builder instead
-              of the flat list (board Graph083, notes). */}
-          {familyOf(datasource.kind) === "cypher" || familyOf(datasource.kind) === "gsql" ? null : (
-            <SchemaList
-              state={guide}
-              onUse={(value) => applyGuideQuery(value, "run")}
-              searchRef={schemaSearch}
-            />
-          )}
-          <aside className="explore__aside" aria-label={t("explore.aside")} ref={asideRef}>
-            <StepsEditor
-              compact
-              steps={steps}
-              onChange={setSteps}
-              refIds={[REF_ID]}
-              inputs={namedInputs(outcomes)}
-              run={stepsRun}
-              kindOf={() =>
-                submitted === null
-                  ? undefined
-                  : list.find((source) => source.id === submitted.datasourceId)?.kind
-              }
-            />
-            <StepsQuery
-              kind={datasource.kind}
-              steps={steps}
-              query={submitted?.query ?? query}
-              onTakeOver={(value, stepId) => {
-                const kept = steps;
-                setSteps((all) => all.filter((step) => step.id !== stepId));
-                applyGuideQuery(value, "run", false, () => setSteps(kept));
-              }}
-            />
-            <div className="explore__aside-actions">
-              {permissions.has("data:export") ? (
-                <Button
-                  onClick={() => setExporting(true)}
-                  disabled={result.data === undefined || blocked}
-                  aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
-                >
-                  {t("analysis.export.button")}
-                </Button>
-              ) : null}
-              {permissions.has("dashboards:write") ? (
-                <Button
-                  onClick={() => setAdding(true)}
-                  disabled={result.data === undefined || blocked}
-                  aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
-                >
-                  {t("explore.addToDashboard")}
-                </Button>
-              ) : null}
-            </div>
-          </aside>
+          {/* On a narrow page this stands below the start help and comes once that has its height;
+              beside it, on a wide one, nothing pushes it, so it never waits (explore.css). */}
+          <Held
+            until={!blank || (startSettled && !guide.schemaWaiting)}
+            className="explore__rail-parts"
+          >
+            {/* A graph source shows its schema per label in the Schema tab and the builder instead
+                of the flat list (board Graph083, notes). */}
+            {familyOf(datasource.kind) === "cypher" ||
+            familyOf(datasource.kind) === "gsql" ? null : (
+              <SchemaList
+                state={guide}
+                onUse={(value) => applyGuideQuery(value, "run")}
+                searchRef={schemaSearch}
+              />
+            )}
+            <aside className="explore__aside" aria-label={t("explore.aside")} ref={asideRef}>
+              <StepsEditor
+                compact
+                steps={steps}
+                onChange={setSteps}
+                refIds={[REF_ID]}
+                inputs={namedInputs(outcomes)}
+                run={stepsRun}
+                kindOf={() =>
+                  submitted === null
+                    ? undefined
+                    : list.find((source) => source.id === submitted.datasourceId)?.kind
+                }
+              />
+              <StepsQuery
+                kind={datasource.kind}
+                steps={steps}
+                query={submitted?.query ?? query}
+                onTakeOver={(value, stepId) => {
+                  const kept = steps;
+                  setSteps((all) => all.filter((step) => step.id !== stepId));
+                  applyGuideQuery(value, "run", false, () => setSteps(kept));
+                }}
+              />
+              <div className="explore__aside-actions">
+                {permissions.has("data:export") ? (
+                  <Button
+                    onClick={() => setExporting(true)}
+                    disabled={result.data === undefined || blocked}
+                    aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
+                  >
+                    {t("analysis.export.button")}
+                  </Button>
+                ) : null}
+                {permissions.has("dashboards:write") ? (
+                  <Button
+                    onClick={() => setAdding(true)}
+                    disabled={result.data === undefined || blocked}
+                    aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
+                  >
+                    {t("explore.addToDashboard")}
+                  </Button>
+                ) : null}
+              </div>
+            </aside>
+          </Held>
         </div>
       </div>
       {exporting && submitted !== null ? (

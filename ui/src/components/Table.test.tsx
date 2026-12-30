@@ -250,4 +250,25 @@ describe("TableScroll", () => {
     measure(box, 600, 600);
     expect(box.getAttribute("tabindex")).toBeNull();
   });
+
+  it("is marked while the table is wider, which keeps the row actions in view (table.css)", () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    render(
+      <TableScroll title="Applies">
+        <People />
+      </TableScroll>,
+    );
+    const box = screen.getByRole("region", { name: "Applies, table" });
+    expect(box.hasAttribute("data-overflows")).toBe(false);
+    measure(box, 900, 600);
+    expect(box.hasAttribute("data-overflows")).toBe(true);
+    const sticky = parseCss(readFileSync(resolve(import.meta.dirname, "table.css"), "utf8")).filter(
+      (rule) => rule.selector.includes(".table-scroll[data-overflows]"),
+    );
+    expect(sticky.flatMap((rule) => rule.declarations.map((one) => one.property))).toEqual(
+      expect.arrayContaining(["position", "inset-inline-end", "background"]),
+    );
+    measure(box, 600, 600);
+    expect(box.hasAttribute("data-overflows")).toBe(false);
+  });
 });

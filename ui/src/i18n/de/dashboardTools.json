@@ -100,6 +100,7 @@
   "dashboardTools.links.untitled": "Link ohne Beschriftung",
   "dashboardTools.links.tagTitle": "Schlagwort „{tag}“",
   "dashboardTools.links.noTagged": "Kein anderes Dashboard hat dieses Schlagwort.",
+  "dashboardTools.links.loadFailed": "Die Dashboards ließen sich nicht laden.",
   "dashboardTools.dataLinks.title": "Datenlinks",
   "dashboardTools.dataLinks.hint": "Datenlinks erscheinen im Kopf des Panels. Variablen wie ${name} werden mit den aktuellen Werten gefüllt.",
   "dashboardTools.dataLinks.add": "Datenlink hinzufügen",

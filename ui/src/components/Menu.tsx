@@ -272,6 +272,8 @@ export type MenuEntry =
       note?: string | undefined;
       /** An accessible name other than the label, naming what it acts on. */
       name?: string | undefined;
+      /** The menu stays open for the next press: a step taken several times in a row. */
+      staysOpen?: boolean | undefined;
     }
   | {
       kind: "radio" | "checkbox";
@@ -384,7 +386,7 @@ function Entry({
           note={entry.note}
           name={entry.name}
           onSelect={() => {
-            onChosen(true);
+            if (entry.staysOpen !== true) onChosen(true);
             entry.onSelect();
           }}
         />

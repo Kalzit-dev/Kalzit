@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TooltipAnchor } from "../lib/tooltipPlace";
 
 /**
@@ -69,13 +69,11 @@ function reportSize(target: Element, width: number, height: number) {
   }
 }
 
-let FloatingTooltip: typeof import("./FloatingTooltip").FloatingTooltip;
-
-beforeAll(async () => {
-  // Before the module loads: it takes the observer it finds.
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  ({ FloatingTooltip } = await import("./FloatingTooltip"));
-});
+// Before the module loads: it takes the observer it finds.
+vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+const { FloatingTooltip } = await import("./FloatingTooltip");
 
 beforeEach(() => {
   // Per test: stubbed globals are restored after each one.
@@ -238,6 +236,68 @@ describe("placing floating tooltips", () => {
     expect(moved).not.toHaveBeenCalled();
   });
 
+  it("goes when the page scrolls under the pointer, and comes back with its next move", async () => {
+    countMeasures();
+    const handle = { current: null as { place: () => void } | null };
+    const { rerender } = render(<div />);
+    const drawn = () => (
+      <FloatingTooltip
+        ref={handle}
+        className="t"
+        anchor={() => ({ x: 100, y: 100, gapX: 10, gapY: 10, pointer: true })}
+      >
+        Value
+      </FloatingTooltip>
+    );
+    rerender(drawn());
+    await settle();
+    const tip = document.querySelector<HTMLElement>(".floating-tooltip") as HTMLElement;
+    const shown = () => tip.hasAttribute("data-placed");
+    expect(shown()).toBe(true);
+    document.dispatchEvent(new Event("scroll"));
+    await settle();
+    expect(shown()).toBe(false);
+    // A refresh draws the chart again meanwhile: the pointer still has not moved.
+    rerender(drawn());
+    await settle();
+    expect(shown()).toBe(false);
+    handle.current?.place();
+    await settle();
+    expect(shown()).toBe(true);
+  });
+
+  it("stays while a box scrolls that the pointer is not in", async () => {
+    countMeasures();
+    const { container } = render(
+      <>
+        <div data-testid="list" />
+        <FloatingTooltip
+          className="t"
+          anchor={() => ({ x: 100, y: 100, gapX: 10, gapY: 10, pointer: true })}
+        >
+          Value
+        </FloatingTooltip>
+      </>,
+    );
+    await settle();
+    // jsdom lays nothing out, so what lies under the pointer is given.
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => container,
+    });
+    try {
+      const tip = document.querySelector<HTMLElement>(".floating-tooltip") as HTMLElement;
+      container.querySelector("[data-testid=list]")?.dispatchEvent(new Event("scroll"));
+      await settle();
+      expect(tip.hasAttribute("data-placed")).toBe(true);
+      container.dispatchEvent(new Event("scroll"));
+      await settle();
+      expect(tip.hasAttribute("data-placed")).toBe(false);
+    } finally {
+      Reflect.deleteProperty(document, "elementFromPoint");
+    }
+  });
+
   it("starts observing a tooltip in the next frame, not inside another observer's callback", async () => {
     countMeasures();
     observedDuringReport.length = 0;
@@ -262,6 +322,36 @@ describe("placing floating tooltips", () => {
     await settle();
     expect(tip.style.left).toBe(`${900 - 10 - 300}px`);
     expect(observedDuringReport).toEqual([]);
+  });
+
+  it("stops observing a tooltip rendered again inside another observer's callback until the next frame", async () => {
+    const measures = countMeasures();
+    observedDuringReport.length = 0;
+    const view = (text: string) => (
+      <FloatingTooltip className="t" anchor={() => at(900, 100)}>
+        {text}
+      </FloatingTooltip>
+    );
+    const { rerender } = render(view("8:43:22 PM"));
+    await settle();
+    const tip = document.querySelector<HTMLElement>(".floating-tooltip") as HTMLElement;
+    const observed = () => observers.some(({ targets }) => targets.has(tip));
+    expect(observed()).toBe(true);
+    // The chart under a resting pointer becomes narrower: its tooltip shows another, wider time.
+    duringReport(() => {
+      act(() => {
+        rerender(view("10:48:26 PM"));
+      });
+    });
+    expect(observed()).toBe(false);
+    expect(observedDuringReport).toEqual([]);
+    await settle();
+    expect(observed()).toBe(true);
+    // Its new size arrives as a report then, without measuring.
+    reportSize(tip, 300, 40);
+    await settle();
+    expect(tip.style.left).toBe(`${900 - 10 - 300}px`);
+    expect(measures).toHaveBeenCalledTimes(1);
   });
 
   it("holds a tooltip to the width of the chart it has to stay in, then measures it again", async () => {

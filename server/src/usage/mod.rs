@@ -607,12 +607,12 @@ pub fn spawn_flusher_every(state: AppState, every: Duration) {
                 () = stopping.cancelled() => true,
                 _ = tick.tick() => false,
             };
-            match flush(&state.usage, state.background.db()).await {
-                Ok(_) => {}
-                Err(e) if crate::error::is_contention(&e) => {
+            match crate::panic_log::caught("usage counts", flush(&state.usage, state.background.db())).await {
+                None | Some(Ok(_)) => {}
+                Some(Err(e)) if crate::error::is_contention(&e) => {
                     tracing::debug!("writing usage counts: the database is busy, next try in {every:?}: {e}");
                 }
-                Err(e) => tracing::warn!("writing usage counts failed, next try in {every:?}: {e}"),
+                Some(Err(e)) => tracing::warn!("writing usage counts failed, next try in {every:?}: {e}"),
             }
             if last {
                 return;

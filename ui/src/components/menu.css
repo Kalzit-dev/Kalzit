@@ -28,6 +28,11 @@
     font-size: var(--font-size-sm);
   }
 
+  /* A menu opened from a drawer or a sheet (drawn after it, at the end of the page) lies above it. */
+  .drawer ~ .menu {
+    z-index: var(--z-popover);
+  }
+
   @media (width < 48rem) {
     .menu-anchor {
       order: 2;
@@ -58,6 +63,8 @@
 
   .menu__group {
     display: grid;
+    /* As wide as the menu: a long name is cut in its item instead of widening the group. */
+    grid-template-columns: minmax(0, 1fr);
     padding-block: var(--space-1);
   }
 

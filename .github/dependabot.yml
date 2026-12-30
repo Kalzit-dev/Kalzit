@@ -14,8 +14,11 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+  # The workflows, and the action with the Rust setup.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/rust
     schedule:
       interval: weekly
   # Base image digests in the Dockerfile and the Compose examples.

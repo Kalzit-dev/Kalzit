@@ -24,6 +24,8 @@ database.
 - **Live stays live.** Live updates (change streams and polling of live dashboards), exports,
   annotations and field distributions always ask the source.
 - **Only answers.** Errors and timeouts are never kept: the next load tries again.
+- **Equal queries run once.** Two panels or two tabs of yours that ask for exactly the same at the
+  same time share one run, also for sources that keep no answers. **Refresh** always starts its own.
 
 ### Per data source
 
@@ -31,9 +33,12 @@ Every data source has a **Cache** section in its settings:
 
 - **Cache answers on the server**: on by default for SQL databases (PostgreSQL, MySQL and MariaDB,
   SQL Server, Oracle, SQLite), the data warehouses (BigQuery, Snowflake, Databricks),
-  Elasticsearch and OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB, Gremlin sources and
-  Couchbase; off by default for all others, such as Prometheus, MongoDB, files, HTTP APIs, trace
-  sources and plugins, whose values are often live.
+  Elasticsearch and OpenSearch, Neo4j, Memgraph, TigerGraph, ArangoDB, Gremlin sources,
+  Couchbase and Jira; off by default for all others, such as Prometheus, MongoDB, files, other
+  HTTP APIs, trace sources and plugins, whose values are often live. The update to
+  version 0.9.0 switches it on, for 60 seconds, for Jira data sources that had it off, also where
+  somebody had switched it off on purpose: switch it off here again. Jira data sources managed
+  from files follow their file; one that says nothing about the cache has it on.
 - **Keep answers for (seconds)**: 60 by default, up to a day. Use a few seconds for data that
   changes often, minutes for expensive reports over data that changes slowly. Turn caching off
   for values that must always be current.
@@ -68,5 +73,8 @@ kept. API clients read the `X-Kalzit-Cache` header (`hit`, `miss`, `refresh` or 
 
 - Each query has a time limit (30 s by default) and a row limit (100,000), per source within the
   server's maximum ([Data sources](data-sources.md#limits-on-every-source)).
-- At most 8 queries per person and 64 on the whole server run at the same time; more wait.
+- At most 8 queries per person and 64 on the whole server run at the same time; more wait. Waiting
+  does not use up a query's own time limit, but ends after 30 s by default (the server's time limit
+  for queries). The panel then says that the query waited and never started, and whether your own
+  queries or the whole server were in the way; "ran longer than" means the data source was too slow.
 - The answers of one request may take 128 MiB of memory, those of all running requests 1 GiB.

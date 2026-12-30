@@ -157,10 +157,10 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     group: ORG_OPERATIONS,
     label: "usage.title",
     width: "list",
-    // Server administrators find the same page under Server, where it covers every organization.
-    visible: inOrg((p) => p.has("audit:read") && !p.isServerAdmin),
-    open: ({ permissions, orgId }) =>
-      permissions.isServerAdmin || (orgId !== undefined && permissions.has("audit:read")),
+    // Listed for server administrators too (final UI run FR-64), so the page opened from the
+    // organization has its entry. For them it is the same page as Server > Usage, with the
+    // organization picker for every organization; it starts at the current organization.
+    visible: inOrg((p) => p.has("audit:read") || p.isServerAdmin),
   },
   {
     // An organization's own export and import, for its admins without the server's: server

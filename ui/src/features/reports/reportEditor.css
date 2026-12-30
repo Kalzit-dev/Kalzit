@@ -29,7 +29,7 @@
 
   .report-editor__side {
     position: sticky;
-    inset-block-start: var(--space-4);
+    inset-block-start: calc(var(--top-bar-height, 0px) + var(--space-4));
     min-width: 0;
   }
 
@@ -42,6 +42,11 @@
   .report-editor__sentence {
     margin: 0;
     line-height: var(--line-height-relaxed);
+  }
+
+  /* A sentence that names the dashboard, until its name is known: it only takes its room. */
+  .report-editor__room {
+    visibility: hidden;
   }
 
   .report-editor__subtitle {

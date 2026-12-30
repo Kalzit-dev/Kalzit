@@ -1,5 +1,6 @@
 import { isRecord } from "../../api/client";
 import type { Frame } from "../../api/generated/shapes";
+import { isUnread } from "../../lib/unread";
 import { MAX_SELECTION_VALUES, NO_INTERPLAY, type PanelInterplay, parseInterplay } from "./parse";
 
 export {
@@ -15,9 +16,11 @@ export {
 
 /**
  * A value as the text keys compare: texts, numbers and yes/no as written, a typed value
- * (`{$type, value}`) by its value; null for what has no plain text (as `variableText`).
+ * (`{$type, value}`) by its value; null for what has no plain text or was not read (as
+ * `variableText`).
  */
 export function keyText(value: unknown): string | null {
+  if (isUnread(value)) return null;
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
     return String(value);

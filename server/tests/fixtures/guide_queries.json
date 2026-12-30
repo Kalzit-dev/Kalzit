@@ -1830,7 +1830,7 @@
     "kind": "mssql",
     "id": "cheat.distinct for orders",
     "query": {
-      "sql": "SELECT TOP 100 DISTINCT status\nFROM orders"
+      "sql": "SELECT DISTINCT TOP 100 status\nFROM orders"
     }
   },
   {
@@ -1914,7 +1914,7 @@
     "kind": "mssql",
     "id": "cheat.distinct for customers",
     "query": {
-      "sql": "SELECT TOP 100 DISTINCT name\nFROM customers"
+      "sql": "SELECT DISTINCT TOP 100 name\nFROM customers"
     }
   },
   {
@@ -2019,7 +2019,7 @@
     "kind": "mssql",
     "id": "cheat.distinct for Order Items",
     "query": {
-      "sql": "SELECT TOP 100 DISTINCT [a\"b]\nFROM [Sales Data].[Order Items]"
+      "sql": "SELECT DISTINCT TOP 100 [a\"b]\nFROM [Sales Data].[Order Items]"
     }
   },
   {
@@ -2096,7 +2096,7 @@
     "kind": "mssql",
     "id": "cheat.distinct for User",
     "query": {
-      "sql": "SELECT TOP 100 DISTINCT [select]\nFROM [User]"
+      "sql": "SELECT DISTINCT TOP 100 [select]\nFROM [User]"
     }
   },
   {
@@ -2180,7 +2180,7 @@
     "kind": "mssql",
     "id": "cheat.distinct for x; DROP TABLE y",
     "query": {
-      "sql": "SELECT TOP 100 DISTINCT id\nFROM [x; DROP TABLE y]"
+      "sql": "SELECT DISTINCT TOP 100 id\nFROM [x; DROP TABLE y]"
     }
   },
   {
@@ -2264,7 +2264,7 @@
     "kind": "mssql",
     "id": "cheat.distinct for x\\",
     "query": {
-      "sql": "SELECT TOP 100 DISTINCT [a\"b]\nFROM [x\\]"
+      "sql": "SELECT DISTINCT TOP 100 [a\"b]\nFROM [x\\]"
     }
   },
   {

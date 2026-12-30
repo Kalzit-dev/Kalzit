@@ -50,6 +50,25 @@
     line-height: var(--line-height-relaxed);
   }
 
+  /*
+   * The sentence takes the height of its longer stand-in, which is never shown: its second half
+   * comes later than the parts below, and they stay where they are.
+   */
+  .rule-overview__sentence[data-room] {
+    display: grid;
+  }
+
+  .rule-overview__sentence[data-room] > span,
+  .rule-overview__sentence[data-room]::after {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .rule-overview__sentence[data-room]::after {
+    content: attr(data-room);
+    visibility: hidden;
+  }
+
   .rule-overview__muted,
   .rule-overview__time {
     color: var(--text-muted);
@@ -129,7 +148,7 @@
 
   .rule-overview__side {
     position: sticky;
-    inset-block-start: var(--space-4);
+    inset-block-start: calc(var(--top-bar-height, 0px) + var(--space-4));
     min-width: 0;
   }
 
@@ -170,6 +189,12 @@
   @media (width < 48rem) {
     .rule-overview__link {
       min-block-size: var(--size-touch-target);
+    }
+  }
+
+  @media (width > 64rem) {
+    .rule-overview__beside[hidden] {
+      display: contents;
     }
   }
 

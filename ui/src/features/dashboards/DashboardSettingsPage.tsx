@@ -484,7 +484,12 @@ export function DashboardSettingsPage({
               </button>
             ))}
           </div>
-          <div role="tabpanel" id={`${ids}-panel`} aria-labelledby={`${ids}-tab-${variablesTab}`}>
+          <div
+            role="tabpanel"
+            id={`${ids}-panel`}
+            className="settings__variables-panel"
+            aria-labelledby={`${ids}-tab-${variablesTab}`}
+          >
             {variablesTab === "dependencies" ? (
               <LazyPiece
                 source={DEPENDENCIES}

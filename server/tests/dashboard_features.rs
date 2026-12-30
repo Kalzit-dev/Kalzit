@@ -1355,7 +1355,7 @@ async fn annotation_queries_run_as_stored_queries(t: TestApp) {
     let mut changed = m;
     changed["annotations"][0]["query"] = json!({ "sql": "SELECT 2" });
     let save = t.put(&format!("~/dashboards/{id}"), json!({ "model": changed, "version": 1 }), &walter).await;
-    assert_eq!((save.status, save.code()), (StatusCode::FORBIDDEN, "forbidden"), "{}", save.body);
+    assert_eq!((save.code(), save.field()), ("validation", "model"), "{}", save.body);
     // Renaming it alone is not a new query.
     let mut renamed = m_saved;
     renamed["title"] = json!("Releases neu");

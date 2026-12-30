@@ -361,12 +361,13 @@ struct AppSettingsView {
 }
 
 async fn settings_view(state: &AppState, org_id: &str, id: &str, app: &ActiveApp) -> ApiResult<AppSettingsView> {
+    let min_role = min_role(state, org_id, id).await?;
     let mut conn = state.db.acquire().await?;
     Ok(AppSettingsView {
         id: id.to_string(),
         name: app.manifest.name.clone(),
         blocked: state.datasources.is_blocked(org_id, id),
-        min_role: min_role(state, org_id, id).await?,
+        min_role,
         capabilities: app.app().capabilities.clone(),
         used_bytes: used_bytes(&mut conn, org_id, id).await?,
     })
