@@ -79,7 +79,7 @@ export interface SettingRowProps {
 }
 
 const CONTROL = ["input", "select", "textarea", "button"]
-  .map((name) => `.setting-row__control ${name}:not(:disabled)`)
+  .map((name) => `.setting-row__control ${name}:not(:disabled, [tabindex="-1"])`)
   .join(", ");
 
 const given = (part: ReactNode) => part !== undefined && part !== null && part !== false;
