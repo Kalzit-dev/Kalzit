@@ -201,6 +201,7 @@ function DashboardBrowser({
   // A view (favorites, recently opened) stands instead of a folder.
   const view = search.view;
   const folder = view === undefined ? allFolders.find((f) => f.id === search.folder) : undefined;
+  const all = view === undefined && search.folder === undefined;
   const folderId = view === undefined ? search.folder : undefined;
   const sort = search.sort ?? defaultSort(view);
   // Creating a dashboard in the selected folder follows that folder's `access.write` (a grant on
@@ -539,9 +540,7 @@ function DashboardBrowser({
                   arrives. */}
               <h2
                 className={
-                  folder === undefined && (phone || (view === undefined && search.folder === undefined))
-                    ? "visually-hidden"
-                    : "section-title"
+                  folder === undefined && (phone || all) ? "visually-hidden" : "section-title"
                 }
                 id={`${searchId}-title`}
               >
