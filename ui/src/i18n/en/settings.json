@@ -454,6 +454,8 @@
   "settings.frame.adminNav": "Administration sections",
   "settings.frame.accountNav": "Account sections",
   "settings.frame.account": "Account",
+  "settings.frame.back": "Back to {name}",
+  "settings.frame.actions": "Actions of this page",
   "settings.frame.level.label": "Level",
   "settings.frame.level.org": "Organization",
   "settings.frame.level.server": "Server",

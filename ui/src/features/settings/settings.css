@@ -1048,4 +1048,69 @@
       display: grid;
     }
   }
+
+  /*
+   * On a phone the list and the section are two pages (board frame 13). The list: the switch and
+   * the search across the width, then a card per group whose rows lead on. The section: a bar
+   * that leads back to the list, right under the shell's top bar, which names the section.
+   */
+  @media (width < 48rem) {
+    .settings-nav--page .settings-nav__top {
+      display: grid;
+    }
+
+    .settings-nav--page .settings-nav__levels .segmented-control {
+      width: 100%;
+    }
+
+    .settings-nav--page .settings-nav__list {
+      display: flex;
+      gap: var(--space-2);
+      overflow: visible;
+    }
+
+    .settings-nav--page .settings-nav__list ul {
+      gap: 0;
+      overflow: hidden;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+    }
+
+    .settings-nav--page .settings-nav__list ul > li + li {
+      border-block-start: var(--border-width) solid var(--border);
+    }
+
+    .settings-nav--page .settings-nav__link {
+      justify-content: space-between;
+      gap: var(--space-2);
+      min-height: var(--size-touch-target);
+      border-radius: 0;
+      color: var(--text);
+    }
+
+    .settings-nav--page .settings-nav__link > svg {
+      flex: none;
+      color: var(--text-muted);
+    }
+  }
+
+  .settings-back {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--size-touch-target);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+  }
+
+  .settings-back:hover {
+    color: var(--text);
+  }
+
+  /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */
+  .settings-actions-place {
+    display: contents;
+  }
 }

@@ -17,12 +17,13 @@ export { isOrgGateCode, type OrgGateCode };
 
 /**
  * Pages that stay open while the current organization refuses the session: the account, its
- * second factor and the shortcuts, which belong to the person, not to the organization.
+ * second factor and the shortcuts, which belong to the person, not to the organization. The
+ * account's own address is the list of its sections on a phone.
  */
 const OPEN_PATHS = ["/account/profile", "/account/security", "/account/shortcuts"];
 
 export function isOpenWhileGated(pathname: string): boolean {
-  return OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return pathname === "/account" || OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
 /** The rule of the current organization that refuses this session, if any. */

@@ -121,6 +121,8 @@ export function SaveBar({
  * without its text; the actions share the width and are as tall as a finger needs. A page shows
  * it only on a phone (`styles/breakpoints`), in place of the same actions in its header. It
  * stands at the window's lower edge also on a page shorter than the window.
+ * A `ToolbarMenu` with the rest stands last, beside the wide main action. Without any action (a
+ * page's content brings its own, or none) neither the bar nor its room shows.
  */
 export function ActionBar({
   label,
@@ -145,7 +147,9 @@ export function ActionBar({
       {/* The bar's room at the page's end, which the fixed bar would cover otherwise. */}
       <div className="save-bar__room" aria-hidden="true" />
       <section className="save-bar save-bar--actions" aria-label={label}>
-        <div className="save-bar__actions">{children}</div>
+        <div className="save-bar__actions" data-layout="row" data-layout-part="actions">
+          {children}
+        </div>
       </section>
     </>
   );
