@@ -30,7 +30,8 @@ related:
     note: "a panel from the side, for longer work"
   - file: Popover
     note: "a small box next to its button"
-  - label: "Patterns: dialogs"
+  - pattern: dialogs
+    note: "pattern"
 ---
 
 ## DialogText

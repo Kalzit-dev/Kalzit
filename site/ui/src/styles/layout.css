@@ -61,6 +61,13 @@
     margin-inline-start: auto;
   }
 
+  /* The theme icon, last in a wide header, ends at the page's edge. */
+  @media (min-width: 56rem) {
+    .s-header__tools {
+      margin-inline-end: calc(-1 * var(--s-space-3));
+    }
+  }
+
   /* Two classes: these links are also .s-nav-link, whose display comes later in this file. */
   .s-header .s-header__wide {
     display: none;
@@ -172,6 +179,13 @@
     padding: 3px;
   }
 
+  /* The text of both side columns lines up with the page's edges and with their titles. */
+  @media (min-width: 56rem) {
+    .s-page__nav {
+      margin-inline-start: calc(-0.625rem - 3px);
+    }
+  }
+
   .s-sidenav .s-nav-link {
     display: flex;
     min-height: 2rem;
@@ -204,8 +218,8 @@
 
   /* "On this page" */
   .s-toc__title {
-    margin-block-end: var(--s-space-2);
-    padding-inline: 0.625rem;
+    margin-block-end: var(--s-space-1);
+    padding: calc(0.3125rem + 3px) calc(0.625rem + 3px) 0.3125rem;
     font-weight: var(--s-weight-semibold);
   }
 

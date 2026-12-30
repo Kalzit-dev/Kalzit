@@ -150,23 +150,22 @@
   .s-palette__fields {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--s-tile-min), 1fr));
-    gap: var(--s-space-2);
+    gap: var(--s-space-4) var(--s-space-3);
   }
 
   .s-color {
     display: grid;
     gap: var(--s-space-1);
     inline-size: 100%;
-    padding: var(--s-space-2);
-    border: var(--s-line-width) solid var(--s-line);
-    border-radius: var(--s-radius-md);
-    background: var(--s-raised);
+    align-content: start;
+    border: 0;
+    background: none;
     color: var(--s-text);
     text-align: start;
   }
 
-  .s-color:hover {
-    background: var(--s-hover);
+  .s-color:hover .s-color__name {
+    text-decoration: underline;
   }
 
   .s-color__swatch {

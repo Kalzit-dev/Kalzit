@@ -33,7 +33,10 @@ related:
     note: "an action as an icon"
   - file: ToolbarMenu
     note: "several actions behind one button"
-  - label: "Patterns: forms, dialogs"
+  - pattern: forms
+    note: "pattern"
+  - pattern: dialogs
+    note: "pattern"
 ---
 
 ## LinkButton

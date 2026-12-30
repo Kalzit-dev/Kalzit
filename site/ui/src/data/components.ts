@@ -1,5 +1,5 @@
 import { marked } from "marked";
-import type { Locale } from "../i18n/routes";
+import type { Locale, PatternId } from "../i18n/routes";
 import { GROUPS, slugOf } from "./groups";
 import { partsOf } from "./parts";
 
@@ -15,7 +15,7 @@ import { partsOf } from "./parts";
  *   variantNotes   variants shown apart, such as one not released yet: name, since, text
  *   accessibility  rows: term and text (Markdown in a line)
  *   do / dont      pairs: text, and a live example's name or a line of code
- *   related        component files or other words, each with a short note
+ *   related        component files, patterns (by id) or other words, each with a short note
  */
 export interface PageText {
   lead: string;
@@ -24,7 +24,7 @@ export interface PageText {
   variantNotes?: readonly { name: string; since?: string; text: string }[];
   accessibility?: readonly { term: string; text: string }[];
   rules?: readonly { do: Rule; dont: Rule }[];
-  related?: readonly { file?: string; label?: string; note?: string }[];
+  related?: readonly { file?: string; pattern?: PatternId; label?: string; note?: string }[];
   /** The text over each further component's props, by its name. */
   parts: Readonly<Record<string, string>>;
 }
