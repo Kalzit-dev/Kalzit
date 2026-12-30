@@ -13,7 +13,7 @@ import { isListType, readList, typedSample } from "./pattern";
 import { patternSentence, TYPE_TEXT } from "./sentence";
 import "./patterns.css";
 import { Button } from "../../components/Button";
-import { Input, Textarea } from "../../components/Field";
+import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 
 /*
@@ -295,9 +295,13 @@ function FixedValue({
           onChange={(event) => onChange(read(event.currentTarget.value))}
         />
       )}
-      <p className={wrong ? "field__error" : "field__hint"} id={`${id}-hint`}>
-        {hint}
-      </p>
+      {wrong ? (
+        <FieldError id={`${id}-hint`} announce={false}>
+          {hint}
+        </FieldError>
+      ) : (
+        <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
+      )}
     </>
   );
 }
@@ -388,9 +392,23 @@ export function TemplateRunInputs({
               ? t("graphPatterns.template.missing", { name: name(p) })
               : undefined;
           const raw = values[p.name];
-          return (
-            <div key={p.name} className="field pattern-template__field">
-              {p.type === "boolean" ? (
+          const note =
+            error === undefined ? (
+              <Hint id={`${fieldId}-hint`}>
+                {isListType(p.type)
+                  ? t("graphPatterns.template.listHint", {
+                      count: readList(typeof raw === "string" ? raw : "", p.type).values.length,
+                    })
+                  : t(TYPE_TEXT[p.type])}
+              </Hint>
+            ) : (
+              <FieldError id={`${fieldId}-hint`} announce={false}>
+                {error}
+              </FieldError>
+            );
+          if (p.type === "boolean") {
+            return (
+              <div key={p.name} className="field pattern-template__field">
                 <Checkbox
                   label={name(p)}
                   checked={raw === true}
@@ -398,66 +416,49 @@ export function TemplateRunInputs({
                     onValues({ ...values, [p.name]: event.currentTarget.checked })
                   }
                 />
-              ) : (
+                {note}
+              </div>
+            );
+          }
+          return (
+            <Field key={p.name} id={fieldId} label={name(p)} className="pattern-template__field">
+              {isListType(p.type) ? (
                 <>
-                  <label className="field__label" htmlFor={fieldId}>
-                    {name(p)}
-                  </label>
-                  {isListType(p.type) ? (
-                    <>
-                      <Textarea
-                        id={fieldId}
-                        mono
-                        rows={3}
-                        value={typeof raw === "string" ? raw : ""}
-                        aria-invalid={error === undefined ? undefined : true}
-                        aria-describedby={`${fieldId}-hint`}
-                        onChange={(event) =>
-                          onValues({ ...values, [p.name]: event.currentTarget.value })
-                        }
-                      />
-                      <Button variant="ghost" size="small" onClick={() => setPaste(p)}>
-                        {t("graphPatterns.condition.paste")}
-                      </Button>
-                    </>
-                  ) : p.choices !== undefined ? (
-                    <ChoiceField
-                      id={fieldId}
-                      orgId={orgId}
-                      analysisId={analysisId}
-                      parameter={p.name}
-                      value={typeof raw === "string" ? raw : ""}
-                      invalid={error !== undefined}
-                      onChange={(text) => onValues({ ...values, [p.name]: text })}
-                    />
-                  ) : (
-                    <Input
-                      id={fieldId}
-                      inputMode={p.type === "integer" || p.type === "float" ? "decimal" : undefined}
-                      value={typeof raw === "string" || typeof raw === "number" ? String(raw) : ""}
-                      aria-invalid={error === undefined ? undefined : true}
-                      aria-describedby={`${fieldId}-hint`}
-                      onChange={(event) =>
-                        onValues({ ...values, [p.name]: event.currentTarget.value })
-                      }
-                    />
-                  )}
+                  <Textarea
+                    mono
+                    rows={3}
+                    value={typeof raw === "string" ? raw : ""}
+                    aria-invalid={error === undefined ? undefined : true}
+                    aria-describedby={`${fieldId}-hint`}
+                    onChange={(event) =>
+                      onValues({ ...values, [p.name]: event.currentTarget.value })
+                    }
+                  />
+                  <Button variant="ghost" size="small" onClick={() => setPaste(p)}>
+                    {t("graphPatterns.condition.paste")}
+                  </Button>
                 </>
-              )}
-              {error === undefined ? (
-                <Hint id={`${fieldId}-hint`}>
-                  {isListType(p.type)
-                    ? t("graphPatterns.template.listHint", {
-                        count: readList(typeof raw === "string" ? raw : "", p.type).values.length,
-                      })
-                    : t(TYPE_TEXT[p.type])}
-                </Hint>
+              ) : p.choices !== undefined ? (
+                <ChoiceField
+                  id={fieldId}
+                  orgId={orgId}
+                  analysisId={analysisId}
+                  parameter={p.name}
+                  value={typeof raw === "string" ? raw : ""}
+                  invalid={error !== undefined}
+                  onChange={(text) => onValues({ ...values, [p.name]: text })}
+                />
               ) : (
-                <p className="field__error" id={`${fieldId}-hint`}>
-                  {error}
-                </p>
+                <Input
+                  inputMode={p.type === "integer" || p.type === "float" ? "decimal" : undefined}
+                  value={typeof raw === "string" || typeof raw === "number" ? String(raw) : ""}
+                  aria-invalid={error === undefined ? undefined : true}
+                  aria-describedby={`${fieldId}-hint`}
+                  onChange={(event) => onValues({ ...values, [p.name]: event.currentTarget.value })}
+                />
               )}
-            </div>
+              {note}
+            </Field>
           );
         })}
         <Button type="submit" variant="primary" className="pattern-template__run" disabled={busy}>

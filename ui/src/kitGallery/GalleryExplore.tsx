@@ -33,12 +33,12 @@ export function Toggles() {
           variant="ghost"
           icon="rows"
           pressed={steps}
-          count={2}
+          detail="2"
           onClick={() => setSteps(!steps)}
         >
           {g("kitGallery.steps")}
         </Button>
-        <Button variant="ghost" count={2}>
+        <Button variant="ghost" detail="2">
           {g("kitGallery.rules")}
         </Button>
         <Button pressed={live} onClick={() => setLive(!live)}>
@@ -48,7 +48,7 @@ export function Toggles() {
           variant="ghost"
           size="small"
           pressed={steps}
-          count={12}
+          detail="12"
           onClick={() => setSteps(!steps)}
         >
           {g("kitGallery.filters")}

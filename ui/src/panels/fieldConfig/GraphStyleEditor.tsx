@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Input } from "../../components/Field";
+import { Field, FieldError, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { useI18n } from "../../i18n/i18n";
 import { OptionField } from "../optionFilter";
@@ -72,29 +72,26 @@ function DurationField({
     parsed === null || parsed === value ? text : value === undefined ? "" : formatDuration(value);
   const invalid = parsed === null && shown === text;
   return (
-    <OptionField label={label} value={value} className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <Hint id={`${id}-hint`}>{hint}</Hint>
-      <Input
-        id={id}
-        mono
-        value={shown}
-        aria-describedby={invalid ? `${id}-hint ${id}-error` : `${id}-hint`}
-        aria-invalid={invalid}
-        onChange={(event) => {
-          const next = event.currentTarget.value;
-          setText(next);
-          const ms = next.trim() === "" ? undefined : parseDuration(next);
-          if (ms !== null) onChange(ms);
-        }}
-      />
-      {invalid ? (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          {t("panels.graph.durationInvalid")}
-        </p>
-      ) : null}
+    <OptionField label={label} value={value}>
+      <Field label={label} id={id}>
+        <Hint id={`${id}-hint`}>{hint}</Hint>
+        <Input
+          id={id}
+          mono
+          value={shown}
+          aria-describedby={invalid ? `${id}-hint ${id}-error` : `${id}-hint`}
+          aria-invalid={invalid}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setText(next);
+            const ms = next.trim() === "" ? undefined : parseDuration(next);
+            if (ms !== null) onChange(ms);
+          }}
+        />
+        {invalid ? (
+          <FieldError id={`${id}-error`}>{t("panels.graph.durationInvalid")}</FieldError>
+        ) : null}
+      </Field>
     </OptionField>
   );
 }

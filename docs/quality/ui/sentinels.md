@@ -55,7 +55,7 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 | SEN-3 | layout shift | Usage (`/admin/usage`): cards, shift up to 0.612 | medium | fixed (#805) |
 | SEN-4 | layout shift | Service accounts (`/admin/service-accounts`): card grid | low | fixed (#878): the cards below the list come with it, the SCIM card once its state is known |
 | SEN-5 | layout shift | Explore (`/explore`): help start section | medium | fixed (#805, #878): the start help waits for the editor and the AI row, and for the query form a source loads on first use, which pushed it off a phone (0.473); left: beside the start help on a wide page, the steps move up once when a source has only a few tables (0.02, below the limit) |
-| SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile): cards | medium | not fixed |
+| SEN-6 | layout shift | Settings sections (organization, data sources, plugins, profile, email): cards | medium | email fixed (#974): the settings card comes once the mail server's card is there; the others not fixed, 0.9.2 (docs/quality/scope-09.md) |
 | SEN-7 | layout shift | Members lead text, organization breadcrumbs, handbook footer | low | handbook fixed (#897): the footer comes with the text, pictures keep their place; members lead and organization breadcrumb not fixed, moves to 0.9.1 |
 | SEN-8 | focus lost | Dialogs and the managed popover: focus falls to `<body>` after confirm or close | medium | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
 | SEN-9 | focus lost | Time picker and toolbar menus closed by a resize or outside action | low | fixed for 0.9.0 (`ui/src/components/focusReturn.ts`) |
@@ -109,7 +109,10 @@ an action); low = rare, small or only in tests; none of them breaks a task.
 ### SEN-6: settings cards appear late
 
 - Where: `/settings/organization`, `/settings/datasources`, `/settings/plugins`,
-  `/settings/profile`; `section.settings-section > .card` and similar.
+  `/settings/profile`; `section.settings-section > .card` and similar. Also `/admin/server/email`
+  (0.131, whole Chromium run of 30 December): the settings card stood first, and the mail server's
+  card came in above it. Fixed: `SectionPage.tsx` holds the lower card until the mail server's
+  settings have answered.
 - Problem: the cards arrive after their data and push the page (0.12 to 0.29).
 - Proposed fix: one shared settings loading frame of the card's size (the kit's Card with a
   loading state).

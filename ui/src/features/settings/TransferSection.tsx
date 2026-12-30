@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { FieldError } from "../../components/Field";
 import { useI18n } from "../../i18n/i18n";
 import { useCurrentOrg } from "../../org/useOrg";
 import { settingName } from "../admin/catalog";
@@ -188,11 +189,7 @@ export function TransferSection() {
             <p className="settings-row__description" id={`${id}-hint`}>
               {t("settings.transfer.importHint")}
             </p>
-            {error === undefined ? null : (
-              <p className="field__error" role="alert">
-                {error}
-              </p>
-            )}
+            {error === undefined ? null : <FieldError>{error}</FieldError>}
           </div>
           <div className="settings-row__control">
             <input

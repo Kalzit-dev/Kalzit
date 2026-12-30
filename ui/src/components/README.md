@@ -43,35 +43,42 @@ page says when to use which.
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | An action in words                                     | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs) | a styled `<button>` or `<a>`            |
 | A link that looks like a button                        | `LinkButton`                                                                                                                                             | `buttonClass()` on an `<a>` in a screen |
-| Something that is on or off, applies at once, in a bar | `Button` or `IconButton` with `pressed` (the words stay the same; `count` for a number after them)                                                       | `aria-pressed` and a look by hand       |
+| Something that is on or off, applies at once, in a bar | `Button` or `IconButton` with `pressed` (the words stay the same; `detail` for a number after them)                                                      | `aria-pressed` and a look by hand       |
 | An action as an icon                                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys)                                                                        | an icon in a raw button                 |
 | An icon button with a look or state                    | `IconButton` with `variant`, `shape="round"` for a box's main action, `size`, `pressed` for on and off, `disabledReason`                                 | an own round or lit button              |
 | A few actions behind one button                        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                           | an own `role="menu"` list               |
 | Actions on a right click or long press                 | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                | an own `onContextMenu`                  |
 | A menu's entries                                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                   | hand-built `menu__item` rows            |
 
+`Button variant="entry"` is one entry of a list in a popover (a property to filter by, a time
+source): the name at the start, cut with an ellipsis where it is too long, a quieter fact at the end
+(`detail`), `aria-pressed` for the chosen one. A `MenuItem` with children draws content of its own
+instead of a label with its icon slot (`current` marks a step of a history): text, icons and spans
+only, nothing that takes focus or a click of its own.
+
 ### Choices and input
 
-| Need                                                              | Use                                                                                            | Not                                                  |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| A labelled field with help and error                              | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
-| A field of several controls (label rows, a list of choices)       | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
-| A hint or error line for a control a field cannot wrap            | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
-| Fields under each other                                           | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
-| A second control in one field                                     | `FieldPart` in the `Field` (its own id and name)                                               | an `aria-label` and an id by hand                    |
-| One of a few choices in words, in a form                          | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                 |
-| A choice from a list                                              | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
-| On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
-| On or off in a form, or several of a list                         | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
-| One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
-| Several values out of a list                                      | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
-| A choice from a list the server hands out in pages                | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
-| One color out of a few                                            | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
-| Any color                                                         | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
-| A file, from a button in a row or form                            | `FileButton`                                                                                   | a hidden file input and a button                     |
-| A file, dropped or chosen                                         | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
-| A value that can be chosen among several (a filter, a suggestion) | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
-| A value that can be taken away (a label, a filter)                | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
+| Need                                                                                | Use                                                                                            | Not                                                  |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| A labelled field with help and error                                                | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
+| A field of several controls (label rows, a list of choices)                         | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
+| A hint or error line for a control a field cannot wrap                              | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
+| The name of a group with a layout of its own (rows of a list, wrapping check boxes) | `FieldLabel` (a `legend`, or a `span` for `aria-labelledby`)                                   | `<legend className="field__label">`                  |
+| Fields under each other                                                             | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
+| A second control in one field                                                       | `FieldPart` in the `Field` (its own id and name)                                               | an `aria-label` and an id by hand                    |
+| One of a few choices in words, in a form                                            | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                 |
+| A choice from a list                                                                | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
+| On or off, applies at once                                                          | `Switch`                                                                                       | a checkbox styled as a switch                        |
+| On or off in a form, or several of a list                                           | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
+| One of two to five values, applies at once                                          | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
+| Several values out of a list                                                        | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
+| A choice from a list the server hands out in pages                                  | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
+| One color out of a few                                                              | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
+| Any color                                                                           | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
+| A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                     |
+| A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
+| A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
+| A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
 ### Showing state and facts
 

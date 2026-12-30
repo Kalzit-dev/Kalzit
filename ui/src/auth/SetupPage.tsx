@@ -18,6 +18,8 @@ import {
   setupStatusQuery,
 } from "../api/auth";
 import { type ErrorCode, isApiError } from "../api/client";
+import { Button, buttonClass } from "../components/Button";
+import { Field, FieldHint } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { TextField } from "../components/TextField";
@@ -420,7 +422,7 @@ export function SetupPage() {
           title={t("access.setup.already.title")}
           text={t("access.setup.already.text")}
           action={
-            <Link to="/login" className="button button--primary button--block">
+            <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
               {t("access.toLogin")}
             </Link>
           }
@@ -473,7 +475,7 @@ export function SetupPage() {
             <span>{t("access.setup.code.ok")}</span>
           </p>
         ) : null}
-        <p className="field__hint">{t("access.setup.code.restartNote")}</p>
+        <FieldHint>{t("access.setup.code.restartNote")}</FieldHint>
         {/* Next where the later steps have it: at the end of the row, in its own width. */}
         <div className="access__foot access__foot--end">
           <SubmitButton busy={check.isPending} waiting={waiting} left={left}>
@@ -530,16 +532,16 @@ export function SetupPage() {
           onValueChange={edit("password")}
           error={fieldError("password")}
         />
-        <p className="field__hint">{t("access.setup.account.ownerNote")}</p>
+        <FieldHint>{t("access.setup.account.ownerNote")}</FieldHint>
         <div className="access__foot access__foot--steps">
-          <button type="button" className="button button--ghost access__back" onClick={back}>
+          <Button variant="ghost" className="access__back" onClick={back}>
             <Icon name="back" />
             {t("access.back")}
-          </button>
-          <button type="submit" className="button button--primary access__next">
+          </Button>
+          <Button type="submit" variant="primary" className="access__next">
             {t("access.next")}
             <Icon name="arrowRight" />
-          </button>
+          </Button>
         </div>
       </form>
     );
@@ -554,7 +556,10 @@ export function SetupPage() {
           title={t("access.setup.org.taken")}
           detail={t("access.setup.org.takenDetail")}
         />
-        <Link to="/login" className="button button--primary button--block access__submit">
+        <Link
+          to="/login"
+          className={buttonClass({ variant: "primary", block: true, className: "access__submit" })}
+        >
           {t("access.toLogin")}
         </Link>
       </div>
@@ -619,21 +624,22 @@ function SubmitButton({
   const { t } = useI18n();
   if (waiting) {
     return (
-      <button
+      <Button
         type="submit"
-        className="button access__next access__submit--waiting"
+        variant="ghost"
+        className="access__next access__submit--waiting"
         aria-disabled="true"
       >
         <span className="access__wait">{t("access.retryIn", { time: formatWait(left) })}</span>
-      </button>
+      </Button>
     );
   }
   return (
-    <button type="submit" className="button button--primary access__next" aria-disabled={busy}>
+    <Button type="submit" variant="primary" className="access__next" aria-disabled={busy}>
       {busy ? <Icon name="refresh" className="icon--busy" /> : null}
       {children}
       {busy ? null : <Icon name="arrowRight" />}
-    </button>
+    </Button>
   );
 }
 
@@ -729,7 +735,7 @@ function OrgForm({
       <div className="setup-defaults">
         <div>
           <h2 className="access__subhead">{t("access.setup.org.defaults")}</h2>
-          <p className="field__hint">{t("access.setup.org.defaultsHint")}</p>
+          <FieldHint>{t("access.setup.org.defaultsHint")}</FieldHint>
         </div>
         <div className="setup-choice">
           <span className="field__label" id={`${id}-language`}>
@@ -775,15 +781,14 @@ function OrgForm({
             ))}
           </div>
         </fieldset>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-zone`}>
-            {t("access.setup.org.timeZone")}
-          </label>
+        <Field
+          id={`${id}-zone`}
+          label={t("access.setup.org.timeZone")}
+          hint={t("access.setup.org.timeZoneHint")}
+        >
           <Select
-            id={`${id}-zone`}
             className="setup-choice__select"
             value={choices.timeZone}
-            aria-describedby={`${id}-zone-hint`}
             onChange={(next) => onChoices({ ...choices, timeZone: next })}
           >
             {zones.map((zone) => (
@@ -792,16 +797,13 @@ function OrgForm({
               </option>
             ))}
           </Select>
-          <p className="field__hint" id={`${id}-zone-hint`}>
-            {t("access.setup.org.timeZoneHint")}
-          </p>
-        </div>
+        </Field>
       </div>
       <div className="access__foot access__foot--steps">
-        <button type="button" className="button button--ghost access__back" onClick={onBack}>
+        <Button variant="ghost" className="access__back" onClick={onBack}>
           <Icon name="back" />
           {t("access.back")}
-        </button>
+        </Button>
         <SubmitButton busy={busy} waiting={waiting} left={left}>
           {busy
             ? t("access.setup.org.submitting")
