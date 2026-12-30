@@ -31,7 +31,6 @@ import {
   LabelledSelect,
   ListSearch,
   ListToolbar,
-  ListToolbarEnd,
 } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -41,6 +40,7 @@ import { isComposingKey } from "../../lib/ime";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { usePhone } from "../../styles/breakpoints";
 import { useAiReadableSources } from "../ai/source/useAiReadable";
 import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
@@ -450,6 +450,7 @@ function SourceOverview({
   // Sources open to AI carry a badge, only while AI is usable.
   const aiReadable = useAiReadableSources(orgId);
   const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
+  const phone = usePhone();
   const [selected, setSelected] = useState<string | null>(null);
   // The tab the side panel opens on: "Share" in a row's menu opens it on access.
   const [drawerTab, setDrawerTab] = useState<DrawerTab>("overview");
@@ -598,70 +599,112 @@ function SourceOverview({
     groupCounts.set(group, (groupCounts.get(group) ?? 0) + 1);
   }
 
+  // The filters that are set, by name, for the button on a phone; the order is not a filter.
+  const setFilters = [
+    filter.team === "all" ? undefined : teams.find((team) => team.id === filter.team)?.name,
+    filter.status === "all" ? undefined : t(`datasources.status.${filter.status}`),
+    filter.group === "all" ? undefined : t(`datasources.group.${filter.group}`),
+  ].filter((name) => name !== undefined);
+
+  const kinds = (
+    // Its own cell: the control measures this cell to know when to stack.
+    <div className="ds-groups">
+      <SegmentedControl<"all" | KindGroup>
+        label={t("datasources.column.kind")}
+        value={filter.group}
+        options={(["all", ...KIND_GROUPS] as const)
+          .filter((group) => group === "all" || (groupCounts.get(group) ?? 0) > 0)
+          .map((group) => ({
+            value: group,
+            label: (
+              <>
+                {t(`datasources.group.${group}`)}{" "}
+                <span className="ds-groups__count">
+                  {group === "all" ? items.length : groupCounts.get(group)}
+                </span>
+              </>
+            ),
+          }))}
+        onChange={(group) => setFilter((prev) => ({ ...prev, group }))}
+      />
+    </div>
+  );
+
   return (
     <>
-      <StatusTiles
-        items={items}
-        statusById={statusById}
-        entries={entries}
-        partial={partial}
-        status={filter.status}
-        onStatus={(status) =>
-          setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
-        }
-      />
+      {/* Figures only once there is a measurement; before that they would all say nothing. */}
+      {items.every((source) => statusById(source.id) === "untested") ? null : (
+        <StatusTiles
+          items={items}
+          statusById={statusById}
+          entries={entries}
+          partial={partial}
+          status={filter.status}
+          onStatus={(status) =>
+            setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
+          }
+        />
+      )}
       <div className="ds-filters">
-        <ListToolbar className="ds-toolbar" label={t("datasources.filter.label")}>
-          <ListSearch
-            label={t("datasources.search")}
-            value={filter.search}
-            onChange={(search) => setFilter((prev) => ({ ...prev, search }))}
-          />
-          {teams.length > 0 ? (
-            <LabelledSelect
-              label={t("datasources.filter.team")}
-              value={filter.team}
-              onChange={(team) => setFilter((prev) => ({ ...prev, team }))}
-            >
-              <option value="all">{t("datasources.filter.allTeams")}</option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </LabelledSelect>
-          ) : null}
-          <LabelledSelect
-            label={t("datasources.filter.status")}
-            value={filter.status}
-            onChange={(value) => {
-              const status = STATUS_FILTERS.find((candidate) => candidate === value) ?? "all";
-              setFilter((prev) => ({ ...prev, status }));
-            }}
-          >
-            <option value="all">{t("datasources.filter.all")}</option>
-            {STATUS_FILTERS.map((status) => (
-              <option key={status} value={status}>
-                {t(`datasources.status.${status}`)}
-              </option>
-            ))}
-          </LabelledSelect>
-          <LabelledSelect
-            label={t("datasources.sort.label")}
-            value={filter.sort}
-            onChange={(value) => {
-              const sort = SORTS.find((candidate) => candidate === value) ?? "name";
-              setFilter((prev) => ({ ...prev, sort }));
-            }}
-          >
-            {SORTS.map((sort) => (
-              <option key={sort} value={sort}>
-                {t(`datasources.sort.${sort}`)}
-              </option>
-            ))}
-          </LabelledSelect>
-          {testable.length > 0 ? (
-            <ListToolbarEnd>
+        <ListToolbar
+          className="ds-toolbar"
+          label={t("datasources.filter.label")}
+          filters={{
+            count: setFilters.length,
+            chosen: setFilters[0],
+            onReset: () =>
+              setFilter((prev) => ({ ...prev, team: "all", status: "all", group: "all" })),
+            controls: (
+              <>
+                {phone ? kinds : null}
+                {teams.length > 0 ? (
+                  <LabelledSelect
+                    label={t("datasources.filter.team")}
+                    value={filter.team}
+                    onChange={(team) => setFilter((prev) => ({ ...prev, team }))}
+                  >
+                    <option value="all">{t("datasources.filter.allTeams")}</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </LabelledSelect>
+                ) : null}
+                <LabelledSelect
+                  label={t("datasources.filter.status")}
+                  value={filter.status}
+                  onChange={(value) => {
+                    const status = STATUS_FILTERS.find((candidate) => candidate === value) ?? "all";
+                    setFilter((prev) => ({ ...prev, status }));
+                  }}
+                >
+                  <option value="all">{t("datasources.filter.all")}</option>
+                  {STATUS_FILTERS.map((status) => (
+                    <option key={status} value={status}>
+                      {t(`datasources.status.${status}`)}
+                    </option>
+                  ))}
+                </LabelledSelect>
+                <LabelledSelect
+                  label={t("datasources.sort.label")}
+                  value={filter.sort}
+                  onChange={(value) => {
+                    const sort = SORTS.find((candidate) => candidate === value) ?? "name";
+                    setFilter((prev) => ({ ...prev, sort }));
+                  }}
+                >
+                  {SORTS.map((sort) => (
+                    <option key={sort} value={sort}>
+                      {t(`datasources.sort.${sort}`)}
+                    </option>
+                  ))}
+                </LabelledSelect>
+              </>
+            ),
+          }}
+          actions={
+            testable.length > 0 ? (
               <Button
                 onClick={() => void testAll()}
                 aria-busy={testingAll || undefined}
@@ -670,31 +713,17 @@ function SourceOverview({
                 <Icon name="refresh" />
                 {testingAll ? t("datasources.health.testing") : t("datasources.testAll.label")}
               </Button>
-            </ListToolbarEnd>
-          ) : null}
+            ) : null
+          }
+        >
+          <ListSearch
+            label={t("datasources.search")}
+            value={filter.search}
+            onChange={(search) => setFilter((prev) => ({ ...prev, search }))}
+          />
         </ListToolbar>
         <div className="ds-filters__row">
-          {/* Its own cell: the control measures this cell to know when to stack. */}
-          <div className="ds-groups">
-            <SegmentedControl<"all" | KindGroup>
-              label={t("datasources.column.kind")}
-              value={filter.group}
-              options={(["all", ...KIND_GROUPS] as const)
-                .filter((group) => group === "all" || (groupCounts.get(group) ?? 0) > 0)
-                .map((group) => ({
-                  value: group,
-                  label: (
-                    <>
-                      {t(`datasources.group.${group}`)}{" "}
-                      <span className="ds-groups__count">
-                        {group === "all" ? items.length : groupCounts.get(group)}
-                      </span>
-                    </>
-                  ),
-                }))}
-              onChange={(group) => setFilter((prev) => ({ ...prev, group }))}
-            />
-          </div>
+          {phone ? null : kinds}
           <p className="ds-filters__count">
             <span>
               {t("datasources.filter.shown", {
@@ -749,7 +778,7 @@ function SourceOverview({
                   <col className="ds-table__col-check" />
                   <col />
                   <col className="ds-table__col-kind" />
-                  <col className="ds-table__col-team" />
+                  {teams.length > 0 ? <col className="ds-table__col-team" /> : null}
                   <col className="ds-table__col-status" />
                   <col className="ds-table__col-used" />
                   <col className="ds-table__col-changed" />
@@ -777,9 +806,11 @@ function SourceOverview({
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.kind")}
                     </th>
-                    <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
-                      {t("datasources.column.team")}
-                    </th>
+                    {teams.length > 0 ? (
+                      <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
+                        {t("datasources.column.team")}
+                      </th>
+                    ) : null}
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.status24")}
                     </th>
@@ -882,13 +913,15 @@ function SourceOverview({
                             </span>
                           </span>
                         </td>
-                        <td
-                          {...STACK_ROLES.cell}
-                          className="ds-table__team"
-                          data-label={t("datasources.column.team")}
-                        >
-                          <TeamCell teams={details?.teams} />
-                        </td>
+                        {teams.length > 0 ? (
+                          <td
+                            {...STACK_ROLES.cell}
+                            className="ds-table__team"
+                            data-label={t("datasources.column.team")}
+                          >
+                            <TeamCell teams={details?.teams} />
+                          </td>
+                        ) : null}
                         <td {...STACK_ROLES.cell} data-label={t("datasources.column.status24")}>
                           {access.query || details?.lastTest !== undefined ? (
                             <StatusCell

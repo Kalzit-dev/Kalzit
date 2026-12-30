@@ -1,7 +1,6 @@
 {
   "ties": [
     "features | analysis/analysis.css .step-catalog__table { font-size } | features/dashboards/ui/shared.css .data-table { font-size }",
-    "features | analysis/analysis.css .steps__add > .select { flex } | features/datasources/datasources.css @media (width < 48rem) .ds-toolbar .labelled-select__select { flex }",
     "features | analysis/analysis.css .steps__add > .select { min-width } | features/admin/org/invitations.css .signups .select { min-width }",
     "features | analysis/analysis.css .steps__add > .select { min-width } | features/admin/org/members.css @container admin-members (max-width: 40rem) .admin-members__role .select { min-width }",
     "features | analysis/analysis.css .steps__add > .select { min-width } | panels/viz.css .colors-editor__select.select { min-width }",
