@@ -153,7 +153,7 @@
   .input--bare.input--grow {
     --input-frame: 0rem;
 
-    min-height: calc(var(--input-rows-min) * 1lh);
+    min-height: calc(var(--input-rows-min) * 1lh + var(--input-frame));
   }
 
   .input--bare:focus-visible {

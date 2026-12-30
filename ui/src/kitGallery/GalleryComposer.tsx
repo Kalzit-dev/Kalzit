@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Button } from "../components/Button";
 import { Composer } from "../components/Composer";
 import { Field, Textarea } from "../components/Field";
+import { MultiSelect } from "../components/MultiSelect";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -62,6 +63,7 @@ export function Writings() {
   const g = useGalleryText();
   const question = g("kitGallery.whichRackIsWarmest");
   const long = Array.from({ length: 12 }, (_, line) => `${line + 1}. ${question}`).join("\n");
+  const [sources, setSources] = useState<string[]>(["site"]);
   const controls = (
     <Button variant="ghost" size="small" icon="link">
       {g("kitGallery.context")}
@@ -85,8 +87,27 @@ export function Writings() {
       <Case name="Composer: empty, with a footer">
         <Writing label={g("kitGallery.composerEmpty")} start="" controls={controls} footer />
       </Case>
-      <Case name="Composer: text">
-        <Writing label={g("kitGallery.composerText")} start={question} controls={controls} footer />
+      <Case name="Composer: text, with a choice of sources">
+        <Writing
+          label={g("kitGallery.composerText")}
+          start={question}
+          controls={
+            <>
+              {controls}
+              <MultiSelect
+                appearance="inline"
+                label={g("kitGallery.composerSources")}
+                value={sources}
+                onChange={setSources}
+                options={[
+                  { value: "site", label: g("kitGallery.composerSource") },
+                  { value: "shop", label: g("kitGallery.composerOtherSource") },
+                ]}
+              />
+            </>
+          }
+          footer
+        />
       </Case>
       <Case name="Composer: more lines than it grows to">
         <Writing label={g("kitGallery.composerLong")} start={long} controls={controls} />
