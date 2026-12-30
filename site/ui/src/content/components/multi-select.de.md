@@ -4,10 +4,10 @@ since: "0.9.2"
 example: multi-select
 accessibility:
   - term: "Tastatur"
-    text: "Die Pfeiltasten bewegen, Leertaste oder Eingabe schaltet um und das Menü bleibt offen, Escape oder Tab schließt es. Eine lange Liste hat eine Suche."
+    text: "Die Pfeiltasten bewegen, Leertaste oder Eingabe schaltet um und das Menü bleibt offen, Esc oder Tab schließt es. Eine lange Liste hat eine Suche."
   - term: "Grenzen"
     text: "Ein Eintrag mit `disabledReason` bleibt erreichbar, und sein Grund wird vorgelesen. Das Erreichen von `max` wird angesagt."
-  - term: "Handy"
+  - term: "Telefon"
     text: "Eine lange Liste öffnet sich als Fläche von unten."
 rules:
   - do:

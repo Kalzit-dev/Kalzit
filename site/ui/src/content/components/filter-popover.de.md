@@ -6,8 +6,8 @@ accessibility:
   - term: "Name"
     text: "Der Button heißt nach `label` und, sobald etwas gesetzt ist, auch nach `value`."
   - term: "Tastatur"
-    text: "Der Fokus geht in die Box; Escape schließt sie und kehrt zum Button zurück."
-  - term: "Handy"
+    text: "Der Fokus geht in die Box; Esc schließt sie und kehrt zum Button zurück."
+  - term: "Telefon"
     text: "In der Fläche einer `ListToolbar` stehen seine Bedienelemente so da, wie sie sind."
 rules:
   - do:

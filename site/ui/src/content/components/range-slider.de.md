@@ -4,7 +4,7 @@ since: "0.9.2"
 example: range-slider
 accessibility:
   - term: "Tastatur"
-    text: "Zwei Tabstopps, jeder mit den Tasten eines `Slider`. Ein Griff hält am anderen an."
+    text: "Zwei Tab-Halte, jeder mit den Tasten eines `Slider`. Ein Griff hält am anderen an."
   - term: "Name"
     text: "Jedes Ende hat ein eigenes `label` („Von“, „Bis“) und, wo die Zahl wenig sagt, einen `valueText`."
   - term: "Werte"

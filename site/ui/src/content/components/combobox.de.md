@@ -4,7 +4,7 @@ since: "0.9.2"
 example: combobox
 accessibility:
   - term: "Tastatur"
-    text: "Ein Tabstopp, das Feld. Die Pfeiltasten bewegen durch die Liste, Eingabe wählt, Escape tut, was `onEscape` sagt."
+    text: "Ein Tab-Halt, das Feld. Die Pfeiltasten bewegen durch die Liste, Eingabe wählt, Esc tut, was `onEscape` sagt."
   - term: "Ansage"
     text: "`status` liest vor, wie viele Einträge gefunden wurden. Der aktive Eintrag wird beim Bewegen vorgelesen."
   - term: "Zustand"

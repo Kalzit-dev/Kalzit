@@ -8,7 +8,7 @@ accessibility:
   - term: "Grenzen"
     text: "`text` ist Markdown und nie HTML. Markup darin steht als Zeichen da, und kein Bild wird geladen."
   - term: "Tastatur"
-    text: "Code und Tabellen sind Tabstopps, solange sie breiter als der Text sind."
+    text: "Code und Tabellen sind Tab-Halte, solange sie breiter als der Text sind."
 rules:
   - do:
       code: '<Prose text={answer} streaming={running} />'

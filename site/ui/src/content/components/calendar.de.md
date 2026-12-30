@@ -4,7 +4,7 @@ since: "0.9.2"
 example: calendar
 accessibility:
   - term: "Tastatur"
-    text: "Ein Tabstopp. Die Pfeiltasten bewegen um einen Tag oder eine Woche, Bild auf und Bild ab um einen Monat, mit Umschalt um ein Jahr, Pos1 und Ende an die Enden der Woche. Eingabe oder Leertaste wählt."
+    text: "Ein Tab-Halt. Die Pfeiltasten bewegen um einen Tag oder eine Woche, Bild auf und Bild ab um einen Monat, mit Umschalt um ein Jahr, Pos1 und Ende an die Enden der Woche. Eingabe oder Leertaste wählt."
   - term: "Vorlesen"
     text: "Jeder Tag wird mit Wochentag und ganzem Datum vorgelesen; heute und die gewählten Tage werden so genannt."
   - term: "Grenzen"

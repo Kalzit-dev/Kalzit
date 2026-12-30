@@ -5,7 +5,7 @@ example: fact-list
 accessibility:
   - term: "Aufbau"
     text: "Eine echte `dl`. Ein Screenreader liest also jeden Wert mit seinem Begriff vor."
-  - term: "Handy"
+  - term: "Telefon"
     text: "Die Werte rücken unter ihre Begriffe."
 rules:
   - do:

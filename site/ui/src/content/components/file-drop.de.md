@@ -6,7 +6,7 @@ accessibility:
   - term: "Rolle und Name"
     text: "Die ganze Fläche ist das Label einer Dateieingabe. Label und Hinweis sind ihr Name."
   - term: "Tastatur"
-    text: "Ein Tabstopp; Eingabe und Leertaste öffnen die Auswahl des Browsers."
+    text: "Ein Tab-Halt; Eingabe und Leertaste öffnen die Auswahl des Browsers."
   - term: "Fehler"
     text: "`error` steht unter der Fläche und wird mit ihr vorgelesen."
   - term: "Grenzen"

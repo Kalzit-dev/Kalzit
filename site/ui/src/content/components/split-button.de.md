@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "Zwei Namen: die Worte des Buttons und `menuLabel` für die Menühälfte, etwa „Weitere Wege zu speichern“."
   - term: "Tastatur"
-    text: "Zwei Tabstopps. Der zweite öffnet das Menü; darin bewegen die Pfeiltasten, Escape schließt es und der Fokus kehrt zurück."
+    text: "Zwei Tab-Halte. Der zweite öffnet das Menü; darin bewegen die Pfeiltasten, Esc schließt es und der Fokus kehrt zurück."
   - term: "Zustand"
     text: "Das Menü funktioniert weiter, wenn der Button deaktiviert ist. So bleibt ein anderer Weg offen."
 rules:

@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "Jedes Farbfeld hat einen Namen, der vorgelesen wird und als Tooltip erscheint. Eine Farbe allein sagt vielen Menschen nichts."
   - term: "Tastatur"
-    text: "Radiobuttons: ein Tabstopp, die Pfeiltasten bewegen und wählen."
+    text: "Radiobuttons: ein Tab-Halt, die Pfeiltasten bewegen und wählen."
   - term: "Aussehen"
     text: "Das gewählte Farbfeld hat einen Haken auf neutralem Grund, nie einen farbigen Ring."
 rules:

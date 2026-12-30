@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "`removeLabel` nennt den Filter: „region = eu entfernen“."
   - term: "Tastatur"
-    text: "Jeder Teil und jeder Button zum Entfernen ist ein Tabstopp."
+    text: "Jeder Teil und jeder Button zum Entfernen ist ein Tab-Halt."
   - term: "Fokus"
     text: "Nach dem Entfernen geht er zum nächsten Chip, zuletzt zu `afterLast`, meist „Filter hinzufügen“."
   - term: "Zustand"

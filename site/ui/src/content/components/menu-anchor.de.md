@@ -4,7 +4,7 @@ since: "0.9.2"
 example: menu-anchor
 accessibility:
   - term: "Tastatur"
-    text: "Ein Klick öffnet und schließt. Pfeil nach unten öffnet beim ersten Eintrag, Pfeil nach oben beim letzten. Escape schließt, und der Fokus kehrt zum Button zurück."
+    text: "Ein Klick öffnet und schließt. Pfeil nach unten öffnet beim ersten Eintrag, Pfeil nach oben beim letzten. Esc schließt, und der Fokus kehrt zum Button zurück."
   - term: "Zustand"
     text: "Der Button sagt, ob sein Menü offen ist (`aria-expanded`) und dass er eines öffnet (`aria-haspopup`)."
   - term: "Zeiger"

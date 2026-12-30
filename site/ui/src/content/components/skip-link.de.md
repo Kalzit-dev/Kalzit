@@ -4,7 +4,7 @@ since: "0.9.2"
 example: skip-link
 accessibility:
   - term: "Tastatur"
-    text: "Der erste Tabstopp. Eingabe setzt den Fokus auf `target`, das `main` der Seite mit `tabIndex={-1}`."
+    text: "Der erste Tab-Halt. Eingabe setzt den Fokus auf `target`, das `main` der Seite mit `tabIndex={-1}`."
   - term: "Rolle und Name"
     text: "Ein Button, kein Link auf „#content“, damit der Verlauf des Browsers keinen zusätzlichen Eintrag bekommt."
 rules:

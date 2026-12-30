@@ -4,7 +4,7 @@ since: "0.9.2"
 example: composer
 accessibility:
   - term: "Tastatur"
-    text: "Eingabe sendet, Umschalt+Eingabe beginnt eine neue Zeile. Escape im Feld stoppt eine laufende Antwort."
+    text: "Eingabe sendet, Umschalt+Eingabe beginnt eine neue Zeile. Esc im Feld stoppt eine laufende Antwort."
   - term: "Fokus"
     text: "Senden und Stopp sind ein Button. So bleibt der Fokus auf ihm, wenn eine Antwort beginnt und endet."
   - term: "Zustand"

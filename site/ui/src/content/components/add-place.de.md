@@ -6,7 +6,7 @@ accessibility:
   - term: "Rolle und Name"
     text: "Ein Button, benannt nach dem, was er hinzufügt: „Dashboard anheften“, nicht nur „Hinzufügen“."
   - term: "Tastatur"
-    text: "Ein Tabstopp nach dem letzten Eintrag, also in der Reihenfolge der Liste erreichbar."
+    text: "Ein Tab-Halt nach dem letzten Eintrag, also in der Reihenfolge der Liste erreichbar."
 rules:
   - do:
       code: '<AddPlace onClick={pin}>Dashboard anheften</AddPlace>'

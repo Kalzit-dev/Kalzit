@@ -8,7 +8,7 @@ accessibility:
   - term: "Zustand"
     text: "`pressed` kennzeichnet die gewählte Zeile mit einer leisen Fläche und `aria-pressed`."
   - term: "Tastatur"
-    text: "Jede Zeile ist ein Tabstopp; Eingabe und Leertaste drücken sie."
+    text: "Jede Zeile ist ein Tab-Halt; Eingabe und Leertaste drücken sie."
 rules:
   - do:
       code: '<RowButton pressed={chosen} onClick={load}>Anfragen pro Minute</RowButton>'

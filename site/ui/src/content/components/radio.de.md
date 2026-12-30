@@ -4,7 +4,7 @@ since: "0.9.2"
 example: radio
 accessibility:
   - term: "Tastatur"
-    text: "Die Gruppe ist ein Tabstopp. Die Pfeiltasten bewegen und wählen."
+    text: "Die Gruppe ist ein Tab-Halt. Die Pfeiltasten bewegen und wählen."
   - term: "Name"
     text: "`label` benennt die Gruppe. Jeder Radiobutton heißt nach seinen Worten, seine `description` wird danach vorgelesen."
   - term: "Fehler"

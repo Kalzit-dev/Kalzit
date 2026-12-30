@@ -6,7 +6,7 @@ accessibility:
   - term: "Rolle und Name"
     text: "Ein Radiobutton seiner Gruppe. `label` ist sein Name, `description` wird danach vorgelesen."
   - term: "Tastatur"
-    text: "Ein Tabstopp für die Gruppe; die Pfeiltasten bewegen und wählen."
+    text: "Ein Tab-Halt für die Gruppe; die Pfeiltasten bewegen und wählen."
   - term: "Zeiger"
     text: "Die ganze Karte ist das Ziel. Mit `onConfirm` wählt ein Doppelklick und geht weiter; der Button des Dialogs tut dasselbe für die Tastatur."
   - term: "Aussehen"

@@ -9,7 +9,7 @@ accessibility:
     text: "„Speichert…“ und „Gespeichert“ werden ruhig angesagt. Gib vorher `state={null}`, damit der Platz für den Text schon da ist."
   - term: "Fehler"
     text: "`error` kennzeichnet das Bedienelement als ungültig. Mit `inEffect` sagt die Zeile, welcher Wert noch gilt."
-  - term: "Handy"
+  - term: "Telefon"
     text: "Ein Bedienelement mit `width` rückt unter den Text; ein Schalter bleibt daneben."
 rules:
   - do:

@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "`caption` benennt den Block. Ohne sie zeigt `labelledBy` auf ein Label außerhalb."
   - term: "Tastatur"
-    text: "Ein Tabstopp nur, solange er scrollt, damit die Pfeiltasten ihn bewegen können. Kopieren und der Button für den Rest sind eigene Buttons."
+    text: "Ein Tab-Halt nur, solange er scrollt, damit die Pfeiltasten ihn bewegen können. Kopieren und der Button für den Rest sind eigene Buttons."
   - term: "Vorlesen"
     text: "Der Code wird nie übersetzt und nie von selbst vorgelesen."
 rules:

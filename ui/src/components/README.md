@@ -196,16 +196,13 @@ Each component brings its keyboard handling; a screen adds none of its own.
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
 - **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to
-  the button, a click outside or Tab out closes it.
+  the button, a click outside or Tab out closes it. `detached`: Tab past either end closes it and
+  goes back to the button. `takesFocus={false}`: the focus stays, and Escape closes it all the same.
 - **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
   keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
   (`open`), and then modal. `onClose` says which one was closed: `column` clears `docked`, `modal`
   only `open`, so closing it on a phone does not unpin it.
 - **FloatingAction**: when it leaves with a keyboard's focus on it, the focus goes to `focusAfter`.
-- **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
-  click outside or Tab out closes it.
-  the button, a click outside or Tab out closes it. `detached`: Tab past either end closes it and
-  goes back to the button. `takesFocus={false}`: the focus stays, and Escape closes it all the same.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
 - **MenuTrigger**: a click opens and closes; Arrow down and Arrow up open on the first and the last
@@ -234,6 +231,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
   entry is read out with its reason. `start` says where the mark stands first, `waiting` holds Enter
   back while the entries belong to the search before, and the field's `status` reads out the count.
   With `multiple` the chosen entries are announced as selected and choosing one again takes it out.
+  A command palette is `ComboboxField look="line" type="text"` over
+  `ComboboxList layout="commands"`; with `holds: "place"` a mark whose entry is gone stays on its
+  position, and typing calls `rest()`.
 - **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
   same, `aria-pressed` says whether it is on.
 - **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
@@ -252,17 +252,6 @@ Each component brings its keyboard handling; a screen adds none of its own.
   with the arrow keys.
 - **DisclosureButton**: a button with `aria-expanded`, for a part laid out elsewhere (a grid, rows
   of a table).
-- A command palette: `ComboboxField look="line" type="text"` over `ComboboxList layout="commands"`;
-  `holds: "place"`: a mark whose entry is gone stays on its position; `rest()` on typing.
-- **Combobox**: one tab stop, the field; the arrow keys move through the list and around its ends,
-  Enter chooses, Escape does what `onEscape` says. Where the list shows what is chosen
-  (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled
-  entry is read out with its reason. `start` says where the mark stands first, `waiting` holds Enter
-  back while the entries belong to the search before, and the field's `status` reads out the count.
-- **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
-  same, `aria-pressed` says whether it is on.
-- **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
-  its `target`.
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
 - **Calendar**: a `grid` of buttons with one tab stop. The arrow keys move by a day or a week, Page Up

@@ -4,7 +4,7 @@ since: "0.9.2"
 example: input-with-button
 accessibility:
   - term: "Tastatur"
-    text: "Zwei Tabstopps: die Eingabe, dann der Button. Nach einem Druck bleibt der Fokus auf dem Button."
+    text: "Zwei Tab-Halte: die Eingabe, dann der Button. Nach einem Druck bleibt der Fokus auf dem Button."
   - term: "Name"
     text: "`buttonLabel` bleibt in beiden Zuständen gleich; `pressed` sagt, ob er an ist."
   - term: "Lange Texte"

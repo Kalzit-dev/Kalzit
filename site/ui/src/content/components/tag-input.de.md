@@ -4,7 +4,7 @@ since: "0.9.2"
 example: tag-input
 accessibility:
   - term: "Tastatur"
-    text: "Eingabe fügt das Getippte hinzu. Rücktaste im leeren Feld nimmt den letzten Tag weg. Jeder Button zum Entfernen ist ein Tabstopp."
+    text: "Eingabe fügt das Getippte hinzu. Rücktaste im leeren Feld nimmt den letzten Tag weg. Jeder Button zum Entfernen ist ein Tab-Halt."
   - term: "Fokus"
     text: "Nach dem Entfernen geht er zum nächsten Tag, zuletzt zum Feld."
   - term: "Fehler"

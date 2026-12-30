@@ -7,7 +7,7 @@ accessibility:
     text: "`title` ist die Überschrift und benennt das Formular."
   - term: "Ansage"
     text: "`result` sagt, was der letzte Test oder das letzte Speichern ergab. Es wird ruhig angesagt, der Text braucht also keine eigene `role`."
-  - term: "Handy"
+  - term: "Telefon"
     text: "Eine `FieldRow` stellt ihre zwei Felder untereinander, wo kein Platz ist."
 rules:
   - do:

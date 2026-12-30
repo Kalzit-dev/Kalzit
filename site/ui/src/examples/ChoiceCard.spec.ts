@@ -18,7 +18,7 @@ export const CHOICE_CARD_TEXT = {
     passkeyText: "Dein Gerät bestätigt mit Fingerabdruck, Gesicht oder seiner PIN.",
     recommended: "empfohlen",
     app: "Authenticator-App",
-    appText: "Du tippst einen Code aus einer App auf deinem Handy ein.",
+    appText: "Du tippst einen Code aus einer App auf deinem Telefon ein.",
     theme: "Design",
     themes: ["Hell", "Dunkel", "Papier"],
   },

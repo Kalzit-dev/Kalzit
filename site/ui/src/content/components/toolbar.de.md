@@ -4,7 +4,7 @@ since: "0.9.2"
 example: toolbar
 accessibility:
   - term: "Aufbau"
-    text: "Eine benannte Gruppe. Jedes Bedienelement behält seinen eigenen Tabstopp und seine eigenen Tasten."
+    text: "Eine benannte Gruppe. Jedes Bedienelement behält seinen eigenen Tab-Halt und seine eigenen Tasten."
   - term: "Fokus"
     text: "Rückt das fokussierte Element ein, geht der Fokus zu „Mehr“, und wieder zurück, wenn es zurückkommt."
 rules:

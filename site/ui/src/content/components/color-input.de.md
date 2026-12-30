@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "`pickerLabel` benennt die Farbauswahl, `hexLabel` das Feld. Mit `labelled` sind beide zu sehen."
   - term: "Tastatur"
-    text: "Zwei Tabstopps: die Farbauswahl, dann das Hex-Feld."
+    text: "Zwei Tab-Halte: die Farbauswahl, dann das Hex-Feld."
   - term: "Fehler"
     text: "Ein falscher Text wird unter den Feldern benannt und ruhig angesagt. Die Farbe bleibt, wie sie war, bis der Text vollständig ist."
 rules:

@@ -6,7 +6,7 @@ accessibility:
   - term: "Rolle und Name"
     text: "Ein Button, benannt durch `label`. Das Icon ist Schmuck."
   - term: "Tastatur"
-    text: "Jede Kachel ist ein Tabstopp; Eingabe und Leertaste lösen sie aus."
+    text: "Jede Kachel ist ein Tab-Halt; Eingabe und Leertaste lösen sie aus."
   - term: "Lange Texte"
     text: "Ein langer Name wird in einer schmalen Kachel gekürzt und steht ganz in ihrem Tooltip."
 rules:
