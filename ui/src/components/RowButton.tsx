@@ -47,13 +47,7 @@ export function RowButton({
     .filter((part) => part !== null)
     .join(" ");
   return (
-    <button
-      ref={ref}
-      type="button"
-      className={classes}
-      aria-pressed={pressed}
-      {...rest}
-    >
+    <button ref={ref} type="button" className={classes} aria-pressed={pressed} {...rest}>
       {children}
     </button>
   );
