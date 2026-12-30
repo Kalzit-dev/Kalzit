@@ -140,6 +140,9 @@ describe("audit log", () => {
     expect(screen.queryByLabelText("Action")).toBeNull();
     const sheet = await openFilter(user, "Filter");
     expect(within(sheet).getByLabelText("Done by")).toBeTruthy();
+    // A time range of one's own counts as a filter once a day is set.
+    await user.click(within(sheet).getByRole("radio", { name: "Own time range" }));
+    expect(within(sheet).queryByRole("button", { name: "Clear filters" })).toBeNull();
     await user.click(within(sheet).getByRole("radio", { name: "Today" }));
     await waitFor(() =>
       expect(auditCalls(server, "/api/orgs/o1/audit").at(-1)).toMatch(/\?from=\d+$/),
