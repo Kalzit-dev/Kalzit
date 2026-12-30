@@ -420,13 +420,7 @@ function ValueChips({ variables }: { variables: readonly SharedVariable[] }) {
   );
 }
 
-function OrgLinkTab({
-  dashboard,
-  textRange,
-  range,
-  variables,
-  panels,
-}: ShareDialogProps) {
+function OrgLinkTab({ dashboard, textRange, range, variables, panels }: ShareDialogProps) {
   const { dateLocale, t, timeZone } = useI18n();
   const ids = useId();
   const [withRange, setWithRange] = useState(true);
