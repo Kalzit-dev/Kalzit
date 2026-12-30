@@ -3,8 +3,8 @@
    * The notification policy tree of board Redesign089 (frame 16, PolicyTree.tsx behind the
    * alerting switch): an indented list, each level one indent deeper with an elbow in the color
    * of the lines (no bar), and "Weg prüfen" beside it. The policies on the checked way take the
-   * kit's neutral tint for "current", never a frame. Below 64rem the check moves above the tree.
-   * Tokens only.
+   * kit's neutral tint for "current", never a frame. Below 64rem it stands under the tree, in one
+   * column. Tokens only.
    */
   .policy-page {
     display: grid;
@@ -23,10 +23,6 @@
   @media (max-width: 64rem) {
     .policy-page {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .policy-page__check {
-      order: -1;
     }
   }
 

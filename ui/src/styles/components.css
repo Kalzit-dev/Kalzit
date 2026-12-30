@@ -853,12 +853,17 @@
     border-style: solid;
     border-width: 0 var(--border-width-strong) var(--border-width-strong) 0;
     color: var(--text-muted);
+    /* The two strokes stand off the box's middle: moved back so the arrow turns on its spot. */
+    translate: calc(var(--size-chevron) / -6) 0;
     transform: rotate(-45deg);
-    transition: transform var(--duration-fast) var(--easing);
+    transition:
+      transform var(--duration-fast) var(--easing),
+      translate var(--duration-fast) var(--easing);
   }
 
   details[open] > summary:not([class])::before,
   details[open] > :where(summary.disclosure)::before {
+    translate: 0 calc(var(--size-chevron) / -6);
     transform: rotate(45deg);
   }
 
