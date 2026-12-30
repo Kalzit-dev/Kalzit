@@ -881,7 +881,7 @@
     color: var(--text-muted);
   }
 
-  /* The Links menu and the filter editor: drawn in the window under their button. */
+  /* The Links menu: drawn in the window under its button. */
 
   .variables__menu.menu {
     position: fixed;
@@ -1378,106 +1378,21 @@
     flex-wrap: wrap;
     height: auto;
     min-height: var(--control-height);
-    padding-block: var(--space-1);
+    padding-block: var(--space-half);
   }
 
-  .filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .filter-chip {
-    display: inline-flex;
+  .variables__add-filter {
     flex: none;
-    align-items: center;
-    max-width: var(--size-column);
-    border-radius: var(--radius-sm);
-    background: var(--bg-hover);
-    font-size: var(--font-size-sm);
-  }
-
-  .filter-chip__part,
-  .filter-chip__remove,
-  .filter-chips__add {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    min-height: var(--size-target-min);
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .filter-chip__part {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Short parts (an operator, the remove cross) still get a whole target to hit. */
-  .filter-chip__operator {
-    flex: none;
-    justify-content: center;
-    min-width: var(--size-target-min);
-    color: var(--text-muted);
-  }
-
-  .filter-chip__value {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .filter-chip__remove {
-    flex: none;
-    justify-content: center;
-    min-width: var(--size-target-min);
-    color: var(--text-muted);
-  }
-
-  .filter-chips__add {
-    flex: none;
-    color: var(--text-muted);
-    margin-inline-end: var(--space-2);
-  }
-
-  .filter-chip__part:hover,
-  .filter-chip__remove:hover,
-  .filter-chips__add:hover {
-    background: var(--bg-active);
-    color: var(--text);
-  }
-
-  .filter-chips__add[aria-disabled="true"] {
-    cursor: not-allowed;
-  }
-
-  .filter-chip__part:focus-visible,
-  .filter-chip__remove:focus-visible,
-  .filter-chips__add:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
+    justify-self: start;
+    margin-inline-end: var(--space-1);
   }
 
   /* The editor of one filter: field, comparison and value side by side, then the buttons. */
-
-  .filter-editor.menu {
-    gap: var(--space-3);
-    padding: var(--space-3);
-  }
 
   .filter-editor__fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--space-2);
-    width: min(var(--size-form), 100vw - 4 * var(--space-4));
   }
 
   .filter-editor__actions {
@@ -1489,8 +1404,6 @@
   @media (width < 48rem) {
     .filter-editor__fields {
       grid-template-columns: minmax(0, 1fr);
-      /* Never wider than its popover, which would scroll sideways and cut the fields. */
-      max-width: 100%;
     }
   }
 
@@ -1628,13 +1541,8 @@
     flex: 1;
   }
 
-  .dash-filter-sheet .filter-chip {
-    max-width: 100%;
-  }
-
   /* Pulled back by its padding, so its sign starts on the edge of the label above it. */
-  .dash-filter-sheet .filter-chips__add {
-    justify-self: start;
-    margin-inline: calc(var(--space-1) * -1) 0;
+  .dash-filter-sheet .variables__item > .variables__add-filter {
+    margin-inline: calc(var(--space-2) * -1) 0;
   }
 }

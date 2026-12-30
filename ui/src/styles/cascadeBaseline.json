@@ -623,8 +623,6 @@
     "features/dashboards/toolbar.css .dash-toolbar :where(.time-controls, .split-control) > .button:where(:last-child) { border-radius }",
     "features/dashboards/toolbar.css .dash-toolbar :where(.time-controls, .split-control) > :where(:first-child) .button { border-radius }",
     "features/dashboards/toolbar.css .dash-toolbar :where(.time-controls, .split-control) > :where(:last-child) .button { border-radius }",
-    "features/dashboards/toolbar.css .filter-editor.menu { gap }",
-    "features/dashboards/toolbar.css .filter-editor.menu { padding }",
     "features/dashboards/toolbar.css .inspector__open { justify-content }",
     "features/dashboards/toolbar.css .inspector__textarea { min-height }",
     "features/dashboards/toolbar.css .inspector__textarea { resize }",

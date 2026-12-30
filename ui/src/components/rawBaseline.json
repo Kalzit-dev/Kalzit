@@ -67,10 +67,6 @@
     "button": 3,
     "role=dialog": 1
   },
-  "features/dashboards/AdhocFilters.tsx": {
-    "button": 5,
-    "role=dialog": 1
-  },
   "features/dashboards/Calendar.tsx": {
     "button": 3
   },

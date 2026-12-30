@@ -165,7 +165,9 @@ for (const viewport of PHONES) {
         await sheet
           .getByRole("button", { name: t("dashboards.filters.add", {}, language) })
           .click();
-        const editor = page.locator(".filter-editor");
+        const editor = page.getByRole("dialog", {
+          name: t("dashboards.filters.addTitle", { label: "Freie Filter" }, language),
+        });
         await expect(editor).toBeVisible();
         expect(await editor.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
         await page.keyboard.press("Escape");
