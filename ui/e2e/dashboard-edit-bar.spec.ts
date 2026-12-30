@@ -33,8 +33,8 @@ for (const variant of [
                 const below =
                   start.getBoundingClientRect().width > 0 &&
                   start.getBoundingClientRect().top >= tools.getBoundingClientRect().bottom - 1;
-                const after = tools.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING;
-                return below === (after !== 0);
+                const order = tools.compareDocumentPosition(start);
+                return below === ((order & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
               })(),
             };
           });
