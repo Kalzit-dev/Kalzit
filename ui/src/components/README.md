@@ -62,7 +62,8 @@ page says when to use which.
 | On or off, applies at once                                        | `Switch`                                                                                       | a checkbox styled as a switch                        |
 | On or off in a form, or several of a list                         | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
 | One of two to five values, applies at once                        | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
-| Several values out of a list | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame; per entry `leading`, `detail`, `disabledReason`; `max` with `maxHint`; `soleAsText`) | a hand-built menu of checkboxes |
+| Several values out of a list                                      | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
+| Several values with marks or a limit                              | `MultiSelect`: `leading`, `detail`, `disabledReason` per entry; `max`, `maxHint`, `soleAsText` | an own list of checkboxes                            |
 | A choice from a list the server hands out in pages                | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
 | One color out of a few                                            | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
 | Any color                                                         | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
@@ -93,7 +94,7 @@ page says when to use which.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
 | A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
-| A page of running text | `Page` with `width="reading"` (`footer` stays at the lower edge, `aside` beside it) | a centred column by hand |
+| A page of running text        | `Page` with `width="reading"` (`footer` stays at the lower edge, `aside` beside it)                           | a centred column by hand                            |
 | A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
@@ -109,8 +110,9 @@ page says when to use which.
 | A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                         | a `Dialog` with its own buttons              |
 | A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
 | A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
-| Details beside the page (a sheet) | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone; `docked` with `onDock`: a column beside the page) | a fixed panel of its own |
-| One action over the text it belongs to | `FloatingAction` in the footer of a reading `Page` | a fixed button of its own |
+| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
+| Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                 | a column of its own                          |
+| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page`                                          | a fixed button of its own                    |
 | Facts or a few controls next to a button              | `Popover` (`align`, `size="wide"`, `hideTitle` where the button already names it)           | a local popup                                |
 | A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
 | A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
