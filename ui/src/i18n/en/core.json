@@ -4,6 +4,7 @@
   "common.cell.unread": "(not read: {type})",
   "common.orgUnavailable.title": "The organization is not answering right now",
   "common.orgUnavailable.text": "Kalzit could not load your permissions in {org}. Try again in a moment.",
+  "common.pageHeader.more": "More actions",
   "common.pagination.label": "Pages",
   "common.pagination.previous": "Previous page",
   "common.pagination.next": "Next page",

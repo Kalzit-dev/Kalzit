@@ -176,7 +176,7 @@
     "provisioning",
     "shell"
   ],
-  "features/dashboards/LibraryPanelsPage.tsx": ["dashboards", "libraryPanels"],
+  "features/dashboards/LibraryPanelsPage.tsx": ["core", "dashboards", "libraryPanels"],
   "features/dashboards/PanelSaveDialogs.tsx": ["dashboards", "panelSave", "toolbar"],
   "features/dashboards/PlaylistPlayer.tsx": [
     "admin",
@@ -205,7 +205,7 @@
   "features/dashboards/RangePopover.tsx": ["core", "dashboards", "toolbar"],
   "features/dashboards/TrashPage.tsx": ["core", "dashboards"],
   "features/dashboards/VariableDependencies.tsx": ["dashboards", "dependencies"],
-  "features/dashboards/VersionsPage.tsx": ["dashboards", "toolbar"],
+  "features/dashboards/VersionsPage.tsx": ["core", "dashboards", "toolbar"],
   "features/datasources/DataSourceEdit.tsx": [
     "admin",
     "ai",

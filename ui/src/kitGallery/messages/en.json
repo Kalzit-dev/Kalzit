@@ -258,5 +258,11 @@
   "kitGallery.language": "Language",
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
-  "kitGallery.typesHint": "A node with any of the types is found."
+  "kitGallery.typesHint": "A node with any of the types is found.",
+  "kitGallery.settings": "Settings",
+  "kitGallery.members": "Members",
+  "kitGallery.membersLead": "Who works in this organization, and with which role.",
+  "kitGallery.inTheHandbook": "In the handbook: Roles",
+  "kitGallery.export": "Export",
+  "kitGallery.invite": "Invite…"
 }

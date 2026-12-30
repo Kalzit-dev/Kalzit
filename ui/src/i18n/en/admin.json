@@ -14,7 +14,7 @@
   "admin.updates.lead": "Update Kalzit online or install a signed package offline. A backup is made before every update.",
   "admin.serviceAccounts.lead": "Accounts for scripts and other systems, each with a role in this organization. Tokens expire after a year at the latest; there are no personal tokens.",
   "admin.shares.lead": "Every public link and snapshot of this organization. Links in the organization are plain addresses behind sign-in and are not listed.",
-  "admin.provisioning.lead": "What comes from files in this organization, when a set was applied last and where the server differs from the files. Sets are applied with kalzit provision apply, never here.",
+  "admin.provisioning.lead": "What comes from files in this organization, and where the server differs from them.",
   "admin.title": "Administration",
   "admin.overview.emptyTitle": "Nothing here for you yet",
   "admin.overview.emptyText": "Your role lets you make changes in the administration but not open any of its sections. Ask an owner for read access.",

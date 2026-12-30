@@ -258,5 +258,11 @@
   "kitGallery.language": "Sprache",
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
-  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen."
+  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
+  "kitGallery.settings": "Einstellungen",
+  "kitGallery.members": "Mitglieder",
+  "kitGallery.membersLead": "Wer in dieser Organisation arbeitet und mit welcher Rolle.",
+  "kitGallery.inTheHandbook": "Im Handbuch: Rollen",
+  "kitGallery.export": "Exportieren",
+  "kitGallery.invite": "Einladen…"
 }
