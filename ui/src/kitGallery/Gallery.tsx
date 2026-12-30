@@ -54,7 +54,7 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
-import { Choices } from "./GalleryChoices";
+import { ChoiceCards } from "./GalleryChoices";
 import { Forms } from "./GalleryForms";
 import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
@@ -938,7 +938,7 @@ export function Gallery() {
       <Forms />
       <Values />
       <Legends />
-      <Choices />
+      <ChoiceCards />
     </main>
   );
 }

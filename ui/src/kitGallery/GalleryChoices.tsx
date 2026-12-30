@@ -14,7 +14,7 @@ import "./kitGallery.css";
 
 const none = () => undefined;
 
-export function Choices() {
+export function ChoiceCards() {
   const g = useGalleryText();
   const [way, setWay] = useState<"alpha" | "beta">("alpha");
   const [start, setStart] = useState<"alpha" | "beta" | "off">("beta");
