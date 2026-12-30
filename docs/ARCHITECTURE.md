@@ -2270,7 +2270,8 @@ through `settings::get`; new registry entries are requested from the orchestrato
   until `main`'s caches are dropped. The exception is the npm cache of `actions/setup-node`,
   which cannot be told not to save: it saves only when no cache matches the lock file.
   The Rust caches are shared by `shared-key`: `server`, one debug cache per system that every job
-  building the server's tests reads (the nightlies too), and `e2e-profile`, one per system for
+  building the server's tests reads (the nightlies too), and `e2e-profile-2`, one per system for
   the e2e, `msi`, `packages` (x64), visual, sweep and gallery builds. `rust-caches.yml` builds
   them on `main` when the Rust version or a dependency changes, so a gate does not compile the
-  dependencies again.
+  dependencies again. The key does not see the profiles in the root `Cargo.toml`: a change of the
+  profile `e2e` counts the number in `e2e-profile-2` up everywhere.
