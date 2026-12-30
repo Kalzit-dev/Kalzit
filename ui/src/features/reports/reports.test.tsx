@@ -622,7 +622,7 @@ describe("Reports pages", () => {
       },
     });
     const csv = await screen.findByRole("radio", { name: "CSV" });
-    expect(csv.getAttribute("aria-disabled")).toBe("true");
+    expect((csv as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(t("reports.reason.csv_needs_export"))).toBeTruthy();
   });
 
