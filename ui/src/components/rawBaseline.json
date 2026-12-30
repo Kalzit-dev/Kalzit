@@ -127,12 +127,6 @@
   "features/explore/ExplorePage.tsx": {
     "button": 1
   },
-  "features/graphPatterns/ElementPanel.tsx": {
-    "input": 4
-  },
-  "features/graphPatterns/GraphSchemaView.tsx": {
-    "button": 1
-  },
   "features/plugins/CatalogTab.tsx": {
     "button": 1,
     "input": 1

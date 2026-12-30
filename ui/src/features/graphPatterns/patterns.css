@@ -286,13 +286,11 @@
     gap: var(--space-2);
   }
 
-  .pattern-panel__choices,
   .pattern-panel__conditions {
     display: grid;
+    justify-self: stretch;
     gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    border: 0;
+    min-width: 0;
   }
 
   .pattern-panel__list,
@@ -323,6 +321,11 @@
     gap: var(--space-1);
     padding-block-end: var(--space-2);
     border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .pattern-panel__optional {
+    display: grid;
+    gap: var(--space-1);
   }
 
   .pattern-panel__hops {
@@ -469,32 +472,20 @@
     list-style: none;
   }
 
+  /* An edge type: a line as high as the entries above it, which open something. */
   .pattern-schema__entry {
     display: flex;
-    justify-content: space-between;
     gap: var(--space-2);
-    width: 100%;
     min-height: var(--size-target-min);
     padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
+  }
+
+  .pattern-schema__name {
     font-weight: var(--font-weight-medium);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .pattern-schema__entry:hover {
-    background: var(--bg-hover);
-  }
-
-  .pattern-schema__entry--static {
-    cursor: default;
   }
 
   .pattern-schema__count {
+    margin-inline-start: auto;
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
