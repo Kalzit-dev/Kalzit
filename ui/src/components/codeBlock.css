@@ -1,0 +1,62 @@
+/* Code to read and copy (CodeBlock.tsx): a head with its name, the code, a button for the rest. */
+@layer kit.composed {
+  .code-block {
+    min-width: 0;
+    margin: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .code-block__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    padding-inline: var(--space-3) var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .code-block__name {
+    flex: 1;
+    min-width: 0;
+    padding-block: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
+  .code-block__code {
+    margin: 0;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    overflow: auto;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    font-variant-ligatures: none;
+    line-height: var(--line-height-relaxed);
+    white-space: pre;
+  }
+
+  .code-block__head + .code-block__code {
+    padding-block-start: var(--space-1);
+  }
+
+  .code-block__code--wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .code-block__code--limited {
+    max-block-size: calc(var(--code-lines) * 1lh + var(--space-2) + var(--space-3));
+  }
+
+  /* The rest is behind the button, not below the edge of a box to scroll. */
+  .code-block__code--cut {
+    padding-block-end: 0;
+    overflow-y: hidden;
+  }
+
+  .code-block__foot {
+    padding: var(--space-1);
+  }
+}

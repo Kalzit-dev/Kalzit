@@ -1,0 +1,118 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Prose } from "./Prose";
+
+const status = () => screen.getByRole("status").textContent;
+
+describe("Prose", () => {
+  it("shows Markdown as elements and markup as the characters it is, never as HTML", () => {
+    const { container } = render(
+      <Prose
+        text={[
+          "**Hall B** is the warmest, see `B2-06`.",
+          "",
+          "- first",
+          "- second",
+          "",
+          '<img src="https://evil.example/x.png" onerror="alert(1)"><script>alert(2)</script>',
+          "",
+          '<a href="https://evil.example/">here</a> <iframe src="//evil.example"></iframe>',
+        ].join("\n")}
+      />,
+    );
+    expect(screen.getByText("Hall B").tagName).toBe("STRONG");
+    expect(screen.getByText("B2-06").tagName).toBe("CODE");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(container.querySelector("img, script, iframe, a, [onerror]")).toBeNull();
+    expect(screen.getByText(/<img src="https:\/\/evil\.example/)).toBeTruthy();
+    expect(screen.getByText(/<iframe src=/)).toBeTruthy();
+  });
+
+  it("loads no picture and nothing else from an address in the text", () => {
+    const { container } = render(
+      <Prose
+        text={
+          "![chart](https://evil.example/p.png?d=secret) ![own](/api/x.png)\n\n[ref]: https://evil.example/r"
+        }
+      />,
+    );
+    expect(container.querySelector("img, picture, video, audio, object, embed, link")).toBeNull();
+    expect(container.querySelector("[src], [srcset], [style]")).toBeNull();
+    expect(container.textContent).toContain("chart (evil.example)");
+  });
+
+  it("keeps a link only inside this server; one that leaves it is text with its host", () => {
+    render(
+      <Prose
+        text={[
+          "[Report](https://evil.example/x?d=1)",
+          "[Mail](mailto:a@evil.example)",
+          "[Script](javascript:alert(1))",
+          "[Data](data:text/html,x)",
+          "[Slashes](//evil.example/y)",
+          "[Backslash](/\\evil.example/z)",
+          "[Start](/dashboards)",
+        ].join(" and ")}
+      />,
+    );
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/dashboards"]);
+    expect(links[0]?.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByText("(evil.example)")).toBeTruthy();
+    expect(screen.getByText("(a@evil.example)")).toBeTruthy();
+  });
+
+  it("shows bars before the first word, then the text, and a word where motion is unwanted", () => {
+    const { container, rerender } = render(<Prose text="" streaming />);
+    expect(container.querySelector(".skeleton-group")).not.toBeNull();
+    expect(container.querySelector(".prose__text")).toBeNull();
+    rerender(<Prose text="Hall" streaming />);
+    expect(container.querySelector(".skeleton-group")).toBeNull();
+    expect(container.querySelector(".prose--streaming")).not.toBeNull();
+    // The word is only for the eye (prose.css shows it); the text itself is announced.
+    expect(screen.getByText("writing …").getAttribute("aria-hidden")).toBe("true");
+    rerender(<Prose text="Hall B." />);
+    expect(container.querySelector(".prose--streaming")).toBeNull();
+    expect(screen.queryByText("writing …")).toBeNull();
+    rerender(<Prose text="" />);
+    expect(container.querySelector(".prose")?.childElementCount).toBe(0);
+  });
+
+  it("announces a text that arrives by sentence, never by token, and leaves code out", () => {
+    const at = (text: string, streaming = true) => (
+      <Prose text={text} streaming={streaming} announce="sentences" />
+    );
+    const { rerender } = render(at(""));
+    expect(status()).toBe("");
+    rerender(at("**Hall"));
+    rerender(at("**Hall B** is"));
+    expect(status()).toBe("");
+    rerender(at("**Hall B** is warm. The"));
+    expect(status()).toBe("Hall B is warm.");
+    rerender(at("**Hall B** is warm. The query"));
+    expect(status()).toBe("Hall B is warm.");
+    const code = "**Hall B** is warm. The query: ```sql\nSELECT 1. FROM a\n```";
+    rerender(at(code));
+    expect(status()).toBe("The query:");
+    rerender(at(`${code} It ran`, false));
+    expect(status()).toBe("It ran");
+  });
+
+  it("does not read out a text that was there from the start, and nothing without being asked", () => {
+    const { unmount } = render(<Prose text="Hall B is warm. Done." announce="sentences" />);
+    expect(status()).toBe("");
+    unmount();
+    render(<Prose text="Hall B is warm. Done." streaming />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("takes our own elements, and a quieter tone", () => {
+    const { container } = render(
+      <Prose muted>
+        <p>Own words</p>
+      </Prose>,
+    );
+    expect(screen.getByText("Own words").tagName).toBe("P");
+    expect(container.querySelector(".prose")?.className).toBe("prose prose--muted");
+  });
+});

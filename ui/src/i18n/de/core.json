@@ -72,5 +72,10 @@
   "common.saveBar.discard": "Verwerfen",
   "common.saveBar.save": "Speichern",
   "common.leave.lostOne": "Deine Änderung ist noch nicht gespeichert und geht verloren.",
+  "common.code.copied": "Kopiert.",
+  "common.code.copyFailed": "Kopieren hat nicht geklappt. Markiere stattdessen den Text.",
+  "common.code.more": "Ganz zeigen",
+  "common.code.less": "Weniger zeigen",
+  "common.prose.writing": "schreibt …",
   "common.leave.lostMany": "Deine {count} Änderungen sind noch nicht gespeichert und gehen verloren."
 }
