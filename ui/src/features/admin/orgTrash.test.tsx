@@ -52,7 +52,12 @@ describe("organizations on the server", () => {
       },
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    await user.click(within(list).getByRole("button", { name: "Delete organization Werk Nord…" }));
+    // One menu per row, the deletion last in it (design pass DP2-06).
+    expect(within(list).queryByRole("button", { name: /Delete organization/ })).toBeNull();
+    await user.click(within(list).getByRole("button", { name: "More for Werk Nord" }));
+    const entries = screen.getAllByRole("menuitem").map((entry) => entry.textContent);
+    expect(entries.at(-1)).toBe("Delete organization…");
+    await user.click(screen.getByRole("menuitem", { name: "Delete organization…" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete Werk Nord?" });
     expect(
       await within(dialog).findByText(/This is deleted: 3 dashboards, 1 data sources/),
@@ -78,7 +83,8 @@ describe("organizations on the server", () => {
       isServerAdmin: true,
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    await user.click(within(list).getByRole("button", { name: "Quotas of Analytical Engines…" }));
+    await user.click(within(list).getByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Quotas…" }));
     const dialog = await screen.findByRole("dialog", { name: "Quotas of Analytical Engines" });
     const members = await within(dialog).findByRole("textbox", { name: "Members" });
     await user.type(members, "50{Enter}");

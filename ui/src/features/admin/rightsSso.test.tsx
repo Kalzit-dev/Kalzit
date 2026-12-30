@@ -213,9 +213,8 @@ describe("team sync (RG-26, D7)", () => {
 
   it("lets a server admin choose the providers an organization may link", async () => {
     const { user, admin } = await openAdmin("/admin/server/organizations", { isServerAdmin: true });
-    await user.click(
-      await screen.findByRole("button", { name: "Team groups of Analytical Engines" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Team groups…" }));
     const dialog = screen.getByRole("dialog", { name: "Team groups in Analytical Engines" });
     const entra = await within(dialog).findByRole("checkbox", { name: "Entra ID" });
     expect((entra as HTMLInputElement).checked).toBe(true);

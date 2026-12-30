@@ -140,6 +140,15 @@ export function UsersPage() {
     queryFn: fetchSignInOverview,
     enabled: access.isServerAdmin,
   });
+  // The filters that are set, by name: a phone's button shows the one or their number.
+  const chosen = [
+    filter === "" ? undefined : t(`admin.users.filter.${filter}`),
+    source === ""
+      ? undefined
+      : source === "local"
+        ? t("admin.users.sourceLocal")
+        : providers.data?.providers.find((provider) => provider.id === source)?.name,
+  ].filter((name) => name !== undefined);
   const notice = useNotice();
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState<AdminUser | null>(null);
@@ -299,40 +308,53 @@ export function UsersPage() {
     >
       <Notice notice={notice.notice} onDismiss={notice.clear} />
       <ContextMenu {...rowMenu.props} />
-      <ListToolbar className="admin-users-toolbar">
+      <ListToolbar
+        filters={{
+          count: chosen.length,
+          chosen: chosen[0],
+          onReset: () => {
+            setFilter("");
+            setSource("");
+          },
+          controls: (
+            <>
+              <LabelledSelect
+                label={t("admin.users.filter")}
+                value={filter}
+                onChange={(next) => setFilter(USER_FILTERS.find((option) => option === next) ?? "")}
+              >
+                <option value="">{t("admin.users.filterAll")}</option>
+                {USER_FILTERS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.users.filter.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect label={t("admin.users.source")} value={source} onChange={setSource}>
+                <option value="">{t("admin.users.sourceAll")}</option>
+                <option value="local">{t("admin.users.sourceLocal")}</option>
+                {(providers.data?.providers ?? []).map((provider) => (
+                  <option key={provider.id} value={provider.id}>
+                    {provider.name}
+                  </option>
+                ))}
+              </LabelledSelect>
+              <LabelledSelect
+                label={t("admin.users.sort")}
+                value={sort}
+                onChange={(next) => setSort(USER_SORTS.find((option) => option === next) ?? "created")}
+              >
+                {USER_SORTS.map((option) => (
+                  <option key={option} value={option}>
+                    {t(`admin.users.sort.${option}`)}
+                  </option>
+                ))}
+              </LabelledSelect>
+            </>
+          ),
+        }}
+      >
         <ListSearch label={t("admin.users.search")} value={search} onChange={setSearch} />
-        <LabelledSelect
-          label={t("admin.users.filter")}
-          value={filter}
-          onChange={(next) => setFilter(USER_FILTERS.find((option) => option === next) ?? "")}
-        >
-          <option value="">{t("admin.users.filterAll")}</option>
-          {USER_FILTERS.map((option) => (
-            <option key={option} value={option}>
-              {t(`admin.users.filter.${option}`)}
-            </option>
-          ))}
-        </LabelledSelect>
-        <LabelledSelect label={t("admin.users.source")} value={source} onChange={setSource}>
-          <option value="">{t("admin.users.sourceAll")}</option>
-          <option value="local">{t("admin.users.sourceLocal")}</option>
-          {(providers.data?.providers ?? []).map((provider) => (
-            <option key={provider.id} value={provider.id}>
-              {provider.name}
-            </option>
-          ))}
-        </LabelledSelect>
-        <LabelledSelect
-          label={t("admin.users.sort")}
-          value={sort}
-          onChange={(next) => setSort(USER_SORTS.find((option) => option === next) ?? "created")}
-        >
-          {USER_SORTS.map((option) => (
-            <option key={option} value={option}>
-              {t(`admin.users.sort.${option}`)}
-            </option>
-          ))}
-        </LabelledSelect>
       </ListToolbar>
       {list.items !== undefined &&
       users.length === 0 &&
@@ -344,57 +366,51 @@ export function UsersPage() {
       ) : (
         <List label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {users.map((user, index) => (
-            <Row key={user.id} {...keys.rowProps(index)} {...rowMenu.row(user.id)}>
-              <div className="admin-row__main">
-                <span className="admin-row__title">
-                  <Link
-                    className="admin-title-link"
-                    to="/admin/server/users/$userId"
-                    params={{ userId: user.id }}
-                  >
+            <Row
+              key={user.id}
+              entry
+              {...keys.rowProps(index)}
+              {...rowMenu.row(user.id)}
+              title={
+                <>
+                  <Link to="/admin/server/users/$userId" params={{ userId: user.id }}>
                     {user.name}
                   </Link>
-                  {user.id === me.id ? (
-                    <span className="admin-row__meta"> {t("admin.users.you")}</span>
-                  ) : null}
+                  {user.id === me.id ? <span>{t("admin.users.you")}</span> : null}
                   {user.isServerAdmin ? <Badge>{t("admin.users.serverAdmin")}</Badge> : null}
                   {user.disabled ? <Badge>{t("admin.users.lockedLabel")}</Badge> : null}
                   {user.technical === true ? (
                     <Badge>{t("admin.users.technicalLabel")}</Badge>
                   ) : null}
-                </span>
-                <span className="admin-row__meta">{user.email}</span>
-                <span className="admin-row__meta">
-                  {(user.orgs ?? []).length === 0
-                    ? t("admin.users.noOrg")
-                    : (user.orgs ?? [])
-                        .map((org) =>
-                          t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
-                        )
-                        .join(", ")}
-                </span>
-                <span className="admin-row__meta">
-                  {[
-                    user.lastActiveAt == null
-                      ? t("admin.users.neverActive")
-                      : t("admin.users.lastActive", {
-                          date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
-                        }),
-                    user.signInProvider == null
-                      ? t("admin.users.viaPassword")
-                      : t("admin.users.viaProvider", { provider: user.signInProvider }),
-                  ].join(" · ")}
-                </span>
-                <SecondFactorBadge summary={user.secondFactor} />
-              </div>
-              <div className="admin-row__actions">
+                  <SecondFactorBadge summary={user.secondFactor} />
+                </>
+              }
+              meta={[
+                user.email,
+                (user.orgs ?? []).length === 0
+                  ? t("admin.users.noOrg")
+                  : (user.orgs ?? [])
+                      .map((org) =>
+                        t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
+                      )
+                      .join(", "),
+                user.lastActiveAt == null
+                  ? t("admin.users.neverActive")
+                  : t("admin.users.lastActive", {
+                      date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
+                    }),
+                user.signInProvider == null
+                  ? t("admin.users.viaPassword")
+                  : t("admin.users.viaProvider", { provider: user.signInProvider }),
+              ].join(" · ")}
+              actions={
                 <ToolbarMenu
                   label={t("admin.users.moreFor", { name: user.name })}
                   icon="more"
                   entries={rowEntries(user)}
                 />
-              </div>
-            </Row>
+              }
+            />
           ))}
         </List>
       )}

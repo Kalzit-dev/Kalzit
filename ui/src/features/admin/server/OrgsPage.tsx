@@ -10,6 +10,7 @@ import { List, Row } from "../../../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
+import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
 import {
@@ -93,6 +94,30 @@ export function OrgsPage() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.server });
 
+  /** What a row's "…" holds; the organization's own page has the rest. */
+  function rowEntries(org: AdminOrg): ToolbarMenuEntry[] {
+    return [
+      { key: "rename", label: t("admin.common.rename"), onSelect: () => setRenaming(org) },
+      { key: "quotas", label: t("admin.orgs.quotas"), onSelect: () => setQuotas(org) },
+      { key: "groups", label: t("admin.orgs.teamGroups"), onSelect: () => setTeamGroups(org) },
+      {
+        key: "rules",
+        label: t("admin.orgs.resetRules"),
+        onSelect: () => {
+          resetRules.reset();
+          setResetting(org);
+        },
+      },
+      { kind: "separator", key: "end" },
+      {
+        key: "delete",
+        label: t("admin.orgs.delete"),
+        danger: true,
+        onSelect: () => setDeleting(org),
+      },
+    ];
+  }
+
   return (
     <Section
       title="admin.orgs.title"
@@ -167,6 +192,7 @@ export function OrgsPage() {
           {orgs.map((org, index) => (
             <Row
               key={org.id}
+              entry
               {...keys.rowProps(index)}
               title={
                 <Link to="/admin/server/organizations/$orgId" params={{ orgId: org.id }}>
@@ -209,42 +235,11 @@ export function OrgsPage() {
                     {t("admin.orgs.restore")}
                   </Button>
                 ) : (
-                  <>
-                    <Button
-                      aria-label={t("admin.orgs.renameNamed", { name: org.name })}
-                      onClick={() => setRenaming(org)}
-                    >
-                      {t("admin.common.rename")}
-                    </Button>
-                    <Button
-                      aria-label={t("admin.orgs.resetRulesNamed", { name: org.name })}
-                      onClick={() => {
-                        resetRules.reset();
-                        setResetting(org);
-                      }}
-                    >
-                      {t("admin.orgs.resetRules")}
-                    </Button>
-                    <Button
-                      aria-label={t("admin.orgs.teamGroupsNamed", { name: org.name })}
-                      onClick={() => setTeamGroups(org)}
-                    >
-                      {t("admin.orgs.teamGroups")}
-                    </Button>
-                    <Button
-                      aria-label={t("admin.orgs.quotasNamed", { name: org.name })}
-                      onClick={() => setQuotas(org)}
-                    >
-                      {t("admin.orgs.quotas")}
-                    </Button>
-                    <Button
-                      variant="danger"
-                      aria-label={t("admin.orgs.deleteNamed", { name: org.name })}
-                      onClick={() => setDeleting(org)}
-                    >
-                      {t("admin.orgs.delete")}
-                    </Button>
-                  </>
+                  <ToolbarMenu
+                    label={t("admin.users.moreFor", { name: org.name })}
+                    icon="more"
+                    entries={rowEntries(org)}
+                  />
                 )
               }
             />
