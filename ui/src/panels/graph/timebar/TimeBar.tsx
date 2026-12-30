@@ -13,6 +13,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Input, NativeSelect } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { matchesShortcut } from "../../../shortcuts/registry";
 import { filterName, propertyName, targetName } from "../filters/describe";
@@ -648,19 +649,17 @@ export function TimeBar(props: TimeBarProps) {
               <span className="graph-timebar__source-name">{sourceText}</span>
               <Icon name="chevronDown" size="small" />
             </Button>
-            {/* biome-ignore lint/a11y/useSemanticElements: three toggle buttons, not a field set */}
-            <div className="graph__segmented" role="group" aria-label={t("graphCanvas.time.mode")}>
-              {(["range", "date", "difference"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="graph__segment"
-                  aria-pressed={bar.mode === mode}
-                  onClick={() => setMode(mode)}
-                >
-                  {t(`graphCanvas.time.mode.${mode}`)}
-                </button>
-              ))}
+            <div className="graph__choice">
+              <SegmentedControl
+                size="small"
+                label={t("graphCanvas.time.mode")}
+                value={bar.mode}
+                options={(["range", "date", "difference"] as const).map((mode) => ({
+                  value: mode,
+                  label: t(`graphCanvas.time.mode.${mode}`),
+                }))}
+                onChange={setMode}
+              />
             </div>
             <Button
               variant="ghost"
@@ -1350,19 +1349,17 @@ function DiffSummary({
     });
   return (
     <div className="graph-timebar__diff">
-      {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set */}
-      <div className="graph__segmented" role="group" aria-label={t("graphCanvas.time.diff.show")}>
-        {([false, true] as const).map((only) => (
-          <button
-            key={String(only)}
-            type="button"
-            className="graph__segment"
-            aria-pressed={onlyChanges === only}
-            onClick={() => onOnlyChanges(only)}
-          >
-            {t(only ? "graphCanvas.time.diff.onlyChanges" : "graphCanvas.time.diff.all")}
-          </button>
-        ))}
+      <div className="graph__choice">
+        <SegmentedControl
+          size="small"
+          label={t("graphCanvas.time.diff.show")}
+          value={onlyChanges ? "changes" : "all"}
+          options={[
+            { value: "all", label: t("graphCanvas.time.diff.all") },
+            { value: "changes", label: t("graphCanvas.time.diff.onlyChanges") },
+          ]}
+          onChange={(shown) => onOnlyChanges(shown === "changes")}
+        />
       </div>
       <ul className="graph-timebar__diff-list">
         <li>
@@ -1676,19 +1673,17 @@ function PlayMenu({
   ) => (
     <div className="graph-timebar__play-row">
       <span className="graph-timebar__play-label">{label}</span>
-      {/* biome-ignore lint/a11y/useSemanticElements: toggle buttons, not a field set */}
-      <div className="graph__segmented" role="group" aria-label={label}>
-        {values.map((value) => (
-          <button
-            key={String(value)}
-            type="button"
-            className="graph__segment"
-            aria-pressed={play[key] === value}
-            onClick={() => onPlay({ ...play, [key]: value })}
-          >
-            {word(value)}
-          </button>
-        ))}
+      <div className="graph__choice">
+        <SegmentedControl
+          size="small"
+          label={label}
+          value={String(play[key])}
+          options={values.map((value) => ({ value: String(value), label: word(value) }))}
+          onChange={(next) => {
+            const value = values.find((one) => String(one) === next);
+            if (value !== undefined) onPlay({ ...play, [key]: value });
+          }}
+        />
       </div>
     </div>
   );

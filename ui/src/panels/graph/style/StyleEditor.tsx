@@ -15,6 +15,7 @@ import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { RowButton } from "../../../components/RowButton";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { Select } from "../../../components/Select";
 import { Slider } from "../../../components/Slider";
 import { SwatchGroup } from "../../../components/SwatchGroup";
@@ -242,25 +243,27 @@ export function StyleEditor({
         </dl>
       )}
       <div className="graph-style-editor__head">
-        {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set */}
-        <div className="graph__segmented" role="group" aria-label={t("graphStyle.kind.label")}>
-          {(["nodes", "edges"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              className="graph__segment"
-              aria-pressed={kind === k}
-              onClick={() => {
-                setKind(k);
-                setOpen(null);
-              }}
-            >
-              {t(`graphStyle.kind.${k}`)}{" "}
-              <span className="graph-legend__count">
-                {number.format((k === "nodes" ? style.nodes : style.edges).length)}
-              </span>
-            </button>
-          ))}
+        <div className="graph__choice">
+          <SegmentedControl
+            size="small"
+            label={t("graphStyle.kind.label")}
+            value={kind}
+            options={(["nodes", "edges"] as const).map((k) => ({
+              value: k,
+              label: (
+                <>
+                  {t(`graphStyle.kind.${k}`)}{" "}
+                  <span className="graph-legend__count">
+                    {number.format((k === "nodes" ? style.nodes : style.edges).length)}
+                  </span>
+                </>
+              ),
+            }))}
+            onChange={(k) => {
+              setKind(k);
+              setOpen(null);
+            }}
+          />
         </div>
         <Button
           size="small"
@@ -586,21 +589,14 @@ function RuleForm({
       </Field>
       <fieldset className="graph-style-form__group">
         <FieldLabel>{t("graphStyle.form.when")}</FieldLabel>
-        {/* biome-ignore lint/a11y/useSemanticElements: toggle buttons inside the field set */}
-        <div className="graph__segmented" role="group" aria-label={t("graphStyle.form.when")}>
-          {WHEN_KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className="graph__segment"
-              aria-pressed={when.kind === k}
-              onClick={() => {
-                if (when.kind !== k) setWhen(startWhen(k));
-              }}
-            >
-              {t(`graphStyle.when.kind.${k}`)}
-            </button>
-          ))}
+        <div className="graph__choice">
+          <SegmentedControl
+            size="small"
+            label={t("graphStyle.form.when")}
+            value={when.kind}
+            options={WHEN_KINDS.map((k) => ({ value: k, label: t(`graphStyle.when.kind.${k}`) }))}
+            onChange={(k) => setWhen(startWhen(k))}
+          />
         </div>
         {when.kind === "always" ? null : (
           <>
@@ -1220,20 +1216,22 @@ function ChoiceRow({
   return (
     <fieldset className="graph-style-choices">
       <FieldLabel>{label}</FieldLabel>
-      {/* biome-ignore lint/a11y/useSemanticElements: toggle buttons inside the field set */}
-      <div className="graph__segmented" role="group" aria-label={label}>
-        {choices.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            className="graph__segment"
-            aria-pressed={value === choice}
-            onClick={() => onChange(choice)}
-          >
-            {swatch?.(choice)}
-            {text(choice)}
-          </button>
-        ))}
+      <div className="graph__choice">
+        <SegmentedControl
+          size="small"
+          label={label}
+          value={value}
+          options={choices.map((choice) => ({
+            value: choice,
+            label: (
+              <>
+                {swatch?.(choice)}
+                {text(choice)}
+              </>
+            ),
+          }))}
+          onChange={onChange}
+        />
       </div>
     </fieldset>
   );

@@ -129,12 +129,12 @@ describe("filter bar", () => {
     );
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Hide" }));
+    await user.click(screen.getByRole("radio", { name: "Hide" }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ mode: "hide" }),
       "Filters hide",
     );
-    expect(screen.getByRole("button", { name: "Hide" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Hide" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("chooses values with 'or' between them", async () => {

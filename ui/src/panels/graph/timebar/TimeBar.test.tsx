@@ -161,12 +161,12 @@ describe("the time bar", () => {
   it("switches to a date and to the difference of two dates", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
-    await userEvent.click(screen.getByRole("button", { name: "Date" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Date" }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ bar: expect.objectContaining({ mode: "date" }) }),
       "Date",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Difference" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Difference" }));
     const [change] = onChange.mock.lastCall as [TimeChange];
     expect(change.range).toBeNull();
     expect(change.bar?.mode).toBe("difference");
@@ -182,7 +182,7 @@ describe("the time bar", () => {
     const { rerender } = render(<Harness snapshot={{ title: null, onPick, onEnd }} />);
     // Only the difference compares: no choice in the range.
     expect(screen.queryByRole("button", { name: "Snapshot as A…" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Difference" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Difference" }));
     await userEvent.click(screen.getByRole("button", { name: "Snapshot as A…" }));
     expect(onPick).toHaveBeenCalledTimes(1);
     // While one is compared it stands for A, and the dates come back on request.

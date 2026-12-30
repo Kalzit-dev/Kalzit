@@ -146,14 +146,14 @@ test.describe("graph filter bar", () => {
     });
 
     await test.step("the table lists what matches", async () => {
-      const view = panel.getByRole("group", { name: t("graph.view.label"), exact: true });
-      await view.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+      const view = panel.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+      await view.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
       await expect(panel.getByRole("button", { name: "Desk lamp", exact: true })).toBeVisible();
       await expect(panel.getByRole("button", { name: "Standing desk", exact: true })).toHaveCount(
         0,
       );
       await expect(panel.getByRole("button", { name: "Ben", exact: true })).toHaveCount(0);
-      await view.getByRole("button", { name: t("graph.view.graph"), exact: true }).click();
+      await view.getByRole("radio", { name: t("graph.view.graph"), exact: true }).click();
     });
 
     await test.step("hide instead of dim, kept for the viewer", async () => {
@@ -165,7 +165,7 @@ test.describe("graph filter bar", () => {
         { timeout: STEP_MS },
       );
       await filters
-        .getByRole("button", { name: t("graphCanvas.filter.hide"), exact: true })
+        .getByRole("radio", { name: t("graphCanvas.filter.hide"), exact: true })
         .click();
       await expect(filters).toContainText(
         t("graphCanvas.filter.countHidden", { nodes: 11, totalNodes: NODES, hidden: 6 }),
@@ -180,8 +180,8 @@ test.describe("graph filter bar", () => {
       await expect(again).toContainText("Product · price: up to 100");
       await expect(again).toContainText("Customer · city: Hamburg");
       await expect(
-        again.getByRole("button", { name: t("graphCanvas.filter.hide"), exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
+        again.getByRole("radio", { name: t("graphCanvas.filter.hide"), exact: true }),
+      ).toHaveAttribute("aria-checked", "true");
     });
 
     await test.step("Delete removes a focused chip; Remove all empties the bar", async () => {
@@ -230,8 +230,8 @@ test.describe("graph filter bar", () => {
       await expect(saved).toBeVisible({ timeout: STEP_MS });
       await expect(saved).toContainText("Order · total: from 200");
       await expect(
-        saved.getByRole("button", { name: t("graphCanvas.filter.dim"), exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
+        saved.getByRole("radio", { name: t("graphCanvas.filter.dim"), exact: true }),
+      ).toHaveAttribute("aria-checked", "true");
     } finally {
       await other.close();
     }

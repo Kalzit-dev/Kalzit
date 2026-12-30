@@ -421,7 +421,7 @@
       white-space: nowrap;
     }
 
-    .graph-timebar__tools > .graph__segmented {
+    .graph-timebar__tools > .graph__choice {
       grid-area: mode;
       justify-self: start;
     }
@@ -444,7 +444,6 @@
   /* A phone: every target at least the touch size. */
   @media (width < 48rem) {
     .graph-timebar .button,
-    .graph-timebar .graph__segment,
     .graph-timebar__popup .button {
       min-block-size: var(--size-graph-filter-touch);
     }

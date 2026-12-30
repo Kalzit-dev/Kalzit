@@ -362,7 +362,6 @@
     .graph-filterbar__chip-remove,
     .graph-filterbar__add,
     .graph-filterbar__value label,
-    .graph-filterbar .graph__segment,
     .graph-filterbar .button,
     .graph-filterbar__popup .button {
       min-block-size: var(--size-graph-filter-touch);

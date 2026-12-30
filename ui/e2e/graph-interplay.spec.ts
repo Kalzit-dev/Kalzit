@@ -129,8 +129,8 @@ async function nodeTable(scope: Locator, title: string): Promise<Locator> {
   await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
   if (await drawing.isVisible()) {
     await scope
-      .getByRole("group", { name: t("graph.view.label"), exact: true })
-      .getByRole("button", { name: t("graph.view.table"), exact: true })
+      .getByRole("radiogroup", { name: t("graph.view.label"), exact: true })
+      .getByRole("radio", { name: t("graph.view.table"), exact: true })
       .click({ timeout: STEP_MS });
   }
   const table = scope.getByRole("table", {

@@ -16,6 +16,7 @@ import { Input } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { placeMenu } from "../../../components/menuPlacement";
 import { RangeSlider } from "../../../components/RangeSlider";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { isInsideSelectPopup } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
@@ -335,27 +336,20 @@ export function FilterBar({
                     totalEdges: number.format(counts.totalEdges),
                   })}
             </span>
-            {/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set */}
-            <div
-              className="graph__segmented"
-              role="group"
-              aria-label={t("graphCanvas.filter.mode")}
-            >
-              {(["dim", "hide"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className="graph__segment"
-                  aria-pressed={set.mode === mode}
-                  onClick={() => {
-                    if (set.mode === mode) return;
-                    onChange({ ...set, mode }, t(`graphCanvas.filter.step.${mode}`));
-                    announce(t(`graphCanvas.filter.announceMode.${mode}`));
-                  }}
-                >
-                  {t(`graphCanvas.filter.${mode}`)}
-                </button>
-              ))}
+            <div className="graph__choice">
+              <SegmentedControl
+                size="small"
+                label={t("graphCanvas.filter.mode")}
+                value={set.mode}
+                options={(["dim", "hide"] as const).map((mode) => ({
+                  value: mode,
+                  label: t(`graphCanvas.filter.${mode}`),
+                }))}
+                onChange={(mode) => {
+                  onChange({ ...set, mode }, t(`graphCanvas.filter.step.${mode}`));
+                  announce(t(`graphCanvas.filter.announceMode.${mode}`));
+                }}
+              />
             </div>
             <Button
               variant="ghost"

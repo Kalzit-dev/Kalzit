@@ -204,11 +204,8 @@
     "input": 1
   },
   "panels/graph/filters/FilterBar.tsx": {
-    "button": 2,
+    "button": 1,
     "role=dialog": 1
-  },
-  "panels/graph/GraphToolbar.tsx": {
-    "button": 2
   },
   "panels/graph/layouts/LayoutMenu.tsx": {
     "role=menu": 1
@@ -218,12 +215,6 @@
   },
   "panels/graph/style/IconPicker.tsx": {
     "button": 1
-  },
-  "panels/graph/style/StyleEditor.tsx": {
-    "button": 3
-  },
-  "panels/graph/timebar/TimeBar.tsx": {
-    "button": 3
   },
   "panels/interplay/InterplayChip.tsx": {
     "button": 1

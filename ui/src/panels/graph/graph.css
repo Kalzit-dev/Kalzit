@@ -92,38 +92,14 @@
     display: none;
   }
 
-  /* Graph and Table as one segmented choice; the pressed one is a quiet neutral tint. */
-  .graph__segmented {
-    display: inline-flex;
-    flex: none;
-    overflow: hidden;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-sm);
-  }
-
-  .graph__segment {
-    padding: var(--space-half) var(--space-3);
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .graph__segment:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph__segment[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .graph__segment:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-offset));
+  /*
+   * The cell of a segmented choice (Graph and Table, nodes and edges), its own, so the choice sees
+   * the room it has.
+   */
+  .graph__choice {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
   }
 
   .graph__summary-hint {

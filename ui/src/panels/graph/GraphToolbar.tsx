@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
 import { shortcutProps } from "../../shortcuts/registry";
@@ -108,24 +109,17 @@ export function GraphToolbar({
         </span>
       ) : null}
       {drawable ? (
-        // biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a field set
-        <div className="graph__segmented" role="group" aria-label={t("graph.view.label")}>
-          <button
-            type="button"
-            className="graph__segment"
-            aria-pressed={display === "graph"}
-            onClick={() => onDisplay("graph")}
-          >
-            {t("graph.view.graph")}
-          </button>
-          <button
-            type="button"
-            className="graph__segment"
-            aria-pressed={display === "table"}
-            onClick={() => onDisplay("table")}
-          >
-            {t("graph.view.table")}
-          </button>
+        <div className="graph__choice">
+          <SegmentedControl
+            size="small"
+            label={t("graph.view.label")}
+            value={display}
+            options={[
+              { value: "graph", label: t("graph.view.graph") },
+              { value: "table", label: t("graph.view.table") },
+            ]}
+            onChange={onDisplay}
+          />
         </div>
       ) : null}
       {styleRules === undefined ? null : (
