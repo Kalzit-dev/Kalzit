@@ -5,9 +5,11 @@
 
 - **0.9.0** data source tests, bugs and performance, and first of all the phone layout of the
   dashboard list and the dashboard view (M-7 to M-13, approved for 0.8.9 and not built).
-- **0.9.1** the whole UI on the own UI kit.
-- **0.9.2** the four features: chart picker, more freedom for the sign-in page, all queries of a
-  report in one CSV (#677), customisable Start page.
+- **0.9.1** the whole UI on the own UI kit; the customisable Start page (moved from 0.9.2), the
+  redesign of Ask (the AI chat, board first) and a design pass over every screen, whose findings are
+  shown to the owner and then built with the kit move (all three: owner decision 2026-12-30).
+- **0.9.2** the other three features: chart picker, more freedom for the sign-in page, all queries of
+  a report in one CSV (#677).
 
 AI for graphs (#616) and the VictoriaLogs and VictoriaTraces sources move to 0.10.
 
@@ -22,7 +24,7 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 
 | Group | Rows | 0.9.0 | 0.9.1 | 0.9.2 | High | Medium | Low |
 |---|---|---|---|---|---|---|---|
-| Features | 4 | 0 | 0 | 4 | - | - | - |
+| Features | 4 | 0 | 1 | 3 | - | - | - |
 | UI kit | 15 | 0 | 15 | 0 | - | - | - |
 | Performance | 14 | 14 | 0 | 0 | 4 | 5 | 5 |
 | Reliability | 6 | 6 | 0 | 0 | 0 | 3 | 3 |
@@ -31,9 +33,9 @@ Release "0.9.1 (kit)": a fix that needs the kit move of the same part and may wa
 | Tests and CI | 76 | 75 | 1 | 0 | 8 | 38 | 30 |
 | Dependencies | 11 | 11 | 0 | 0 | 0 | 2 | 9 |
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
-| Total | 221 | 193 | 23 | 4 | 17 | 76 | 109 |
+| Total | 221 | 193 | 24 | 3 | 17 | 76 | 109 |
 
-The counts are from the day of the list. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
+The counts are from the day of the list, except that the Start page has moved to 0.9.1. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
 TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
 FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither. With the release of 0.9.0, the 114
 rows it did not get to moved to 0.9.1 and say so in their row; the reviews of its last pull requests
@@ -50,7 +52,88 @@ Suggested order per release: at the end of this file.
 | Chart picker with live previews, variants, new panel types | `ChartPicker09.dc.html` | draft, needs approval | L | 0.9.2 |
 | More freedom for the sign-in page | `SignIn09.dc.html` | draft, needs approval | L | 0.9.2 |
 | All queries of a report in one CSV (#677) | none; `Reports.dc.html` and `Redesign089.dc.html` do not draw it | no board | S | 0.9.2 |
-| Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25); no `start_blocks` switch or code on main yet | L | 0.9.2 |
+| Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; no `start_blocks` switch or code on main yet; plan below | L | 0.9.1 |
+
+## Start page: build plan (0.9.1)
+
+Board `Start089.dc.html`, approved 2026-12-15, changed 2026-12-29: Start behaves like the dashboards
+(whole width at every window size, the same 24-column grid, one column on phones). Moved from 0.9.2
+to 0.9.1 by the owner on 2026-12-30. The numbers are the board's (frame 20); steps that would be too
+large or that can start earlier are split into a, b, c.
+
+Rules for every PR:
+
+- Built only from the kit; a missing part goes into the kit first, with its test and gallery entry.
+  Neither baseline may go up.
+- Everything people see stays behind the code switch `start_blocks` until step 15. The switch is
+  the small file of Redesign089 brought back (`ui/src/lib/switches.ts` and
+  `ui/e2e/support/switches.ts`, removed with #739). Server routes are not behind it.
+- New Start code lives in `ui/src/features/start/` and loads lazily. Today's `HomePage` is part of
+  the first page load; the new one must not be, and panels and graphs load only with their block.
+- A block's height is known before its data (`e2e/load-shifts.spec.ts` covers Start).
+- Every new route: `docs/api/start.md`, a row in `server/src/routes/access_matrix.rs`, a thing in
+  `server/tests/route_world`, SQLite and PostgreSQL. No new permission.
+- Catalog limits are raised by the rule in `ui/bundle-budget.json` (measured plus 5 %).
+
+Effort as above: S up to half a day, M one or two days, L more. Lines are estimates, tests included.
+
+| PR | Scope | Files | Tests | Needs | Effort |
+|---|---|---|---|---|---|
+| 1 | Server: own views, the document check, Kalzit's default, filtering by rights | migration `start_views` (next free number), new `server/src/start/`, `server/src/routes/start.rs`, `db_copy.rs` (`TABLES`), `stored_forms.rs`, `docs/api/start.md`, generated shapes | new `server/tests/start.rs`: limits (8 views, 24 blocks, 6 panels, 64 KB), minimum size and settings per type, stale version, another person's view is 404, service account 403, rows go with the person, team and organization; access matrix; `db_copy` | - | L, 1,500 |
+| 2a | Grid engine with a minimum size per item, moved out of the dashboards | `features/dashboards/gridEngine.ts` and `gridSnap.ts` to `ui/src/lib/grid/`, the old files re-export, so no dashboard file changes | the engine's tests move along; new ones for minimum sizes; dashboards unchanged | - | S, 300 |
+| 2b | Kit parts `StartBlock` (header, menu, five states), `FitList` (as many rows as fit, "3 more", two or three columns from 40rem and 72rem), `StatusDot` | `ui/src/components/`, `kitGallery/`, README of the kit | unit tests per part; gallery pictures; no size committed inside a ResizeObserver callback (RO-1) | - | M, 700 |
+| 2c | Kit part `BlockGrid`: drag, resize, giving way, keys, announcements, one column on phones; the dashboards use it | `ui/src/components/BlockGrid.tsx`; `DashboardGrid.tsx`, `PanelCard.tsx`, `dashboards.css` | all dashboard grid tests and `grid-reflow`, `dashboard-edit-glitches`, `edit-mode`, `phone-dashboards` pass unchanged; pictures without a difference | 2a, #796 merged | L, 1,200 |
+| 3 | Start behind the switch, view only: head, grid, Favorites, Recently used, Quick actions | `features/start/` (page, api, block registry), `app/router.tsx`, i18n area `start`, switch files | unit tests per block; e2e `start-blocks.spec.ts` as editor, viewer and without rights at 360, 800, 1280 and 3440 px | 1, 2b, 2c | L, 1,000 |
+| 4 | Customise mode: move, resize, remove, undo and redo, Done, Discard, leaving, version conflict; `SaveBar` on top with room for tools | `features/start/edit/`, `components/SaveBar.tsx`, `shortcuts/builtins.ts` | reducer tests (50 steps); e2e by pointer and by keyboard; conflict of two devices | 3 | L, 1,000 |
+| 5 | Catalog, block menu and settings; blocks Note and Folder; `Drawer` without the dimmed page | `features/start/catalog/`, `features/start/blocks/`, `components/Drawer.tsx` | first free place, only allowed blocks, undo of settings; a note never becomes HTML; focus back after Escape | 4; #781 for "which kinds" | L, 1,100 |
+| 6a | Server: `GET /start/attention` | `server/src/start/attention.rs`, `docs/api/start.md` | one kind per right; people without rights on a rule's source see only state and count; bounded number of queries | 1 | M, 700 |
+| 6b | Blocks Needs attention, Alert rules, Reports | `features/start/blocks/` | unit tests; e2e with a firing rule and a failed report | 5, 6a | M, 700 |
+| 7a | `PanelPicker` (dashboard and panel) taken out of the report editor | `features/reports/ReportEditorPage.tsx`, a shared part in `features/dashboards/` | the report editor's tests unchanged | - | S, 300 |
+| 7b | Panel block, its range, variables and refresh, the limit of six, "Pin to Home" | `features/start/blocks/Panel.tsx`, `PanelCard.tsx` (`PanelBody`), `PanelMenu.tsx` | same drawing path as the dashboard (one unit test and one picture side by side); paused when hidden; a viewer without `datasources:query`; lost rights name nothing | 5, 7a | L, 900 |
+| 8a | Server and lists: stars for analyses | migration `analysis_stars`, `routes/analyses.rs`, `db_copy.rs`, `docs/api/analyses.md`, star button in the analyses list | limit of 1,000, 404 without read right, star gone with the purge; access matrix | #772 for the star button | M, 500 |
+| 8b | Blocks Analyses and Graph view; analyses in Favorites and Recently used | `features/start/blocks/`, a quiet mode of the graph surface | up to 2,000 nodes drawn, groups above; no graph code before the block is on screen | 5, 8a | M, 700 |
+| 9a | Server: `GET /start/activity` | `server/src/start/activity.rs`, `docs/api/start.md` | every entry only with its read right; restricted folders; foreign team 404; at most 14 days and 20 entries; never the audit log | 1 | M, 700 |
+| 9b | Blocks Activity, From you, Your data | `features/start/blocks/` | unit tests; e2e as viewer and editor | 5, 9a | M, 600 |
+| 10 | Several views: tabs, menu, new view, delete and reset with undo, `view=`; `Tabs` with a menu per tab, room for "+" and reordering | `features/start/views/`, `components/Tabs.tsx`, `shell/CommandPalette.tsx` | eight views, last view cannot go, Back and Forward, view remembered per device | 4, #792 merged | L, 900 |
+| 11 | Default of the organization: routes, Administration > Start, "View as", number of followers, audit | `server/src/routes/start.rs`, `features/admin/routes.tsx` and `nav.ts`, `features/start/admin/` | `org:write` on every route, GET included; standard roles; audit without content; followers as numbers only; e2e for following and for an own copy | 5 | L, 1,300 |
+| 12 | Default of a team | team routes in `server/src/routes/start.rs`, a section in `features/admin/org/TeamPage.tsx` | `teams:write` or Team-Admin, 403 and 404 like the other team routes; order person, team, organization, Kalzit | 11, #785, #790 and #781 merged | M, 600 |
+| 13 | Blocks Learn and First steps, the empty states; the card in the sidebar goes (behind the switch) | `features/start/blocks/`, kit part `StepList`, `shell/SetupChecklist.tsx`, `setupSteps.ts` | new installation, member without rights, emptied view; tips switched off | 5 | M, 600 |
+| 14 | Phone: customise as a list, its own order; pictures per theme and width | `features/start/phone/`, `e2e/visual/screens.ts` | `e2e/glitch-rules.spec.ts` with `e2e/phone-rules.known.json`, `phone-touch`, 44 px targets, nothing scrolls sideways; pictures at 360, 800, 1280, 1920 and 3440 px | 5, 10 | M, 700 |
+| 15 | Switch on: switch and old Start removed, handbook page, shortcuts help, README pictures, release note | delete `pages/HomePage.tsx`, `shell/StartCards.tsx`, the `.start*` rules of `shellUx.css` and unused texts and queries of `startData.ts`; handbook; `docs/glossary.md` | complete suite; page guards over every Start state; first page load smaller than before | all | M, mostly removals |
+
+Routes, all under `/api/orgs/{orgId}` (details in frames 18 and 19 of the board):
+
+| PR | Route | Who |
+|---|---|---|
+| 1 | `GET /start`; `POST /start/views`; `PUT /start/order` | member; service accounts get 403 |
+| 1 | `GET, PUT, DELETE /start/views/{viewId}`; `POST /start/views/{viewId}/reset` | the view's owner, else 404 |
+| 6a | `GET /start/attention` | member; each kind with `alerts:read`, `reports:read`, `dashboards:share`, `datasources:read` or server admin |
+| 8a | `PUT, DELETE /analyses/{analysisId}/star`; `GET /analyses?starred=true` | read right on the analysis; the list `analyses:read` |
+| 9a | `GET /start/activity` | member; each entry with its read right |
+| 11 | `GET, PUT, DELETE /start/default`; `GET /start/default/followers` | `org:write` |
+| 12 | `GET, PUT, DELETE /teams/{teamId}/start/default` | `teams:write` or Team-Admin of the team |
+
+Order:
+
+- **At once, side by side:** 1, 2a, 2b, 7a and the server part of 8a. None touches a file of an open
+  kit PR except the kit's README, gallery, guards and baselines.
+- **After 1:** 6a and 9a, next to the UI steps. **After #796 and 2a:** 2c. **After
+  #772:** the star button of 8a.
+- **One after the other:** 2c, 3, 4, 5. This is the longest chain; nothing shortens it.
+- **After 5, side by side:** 6b, 7b, 8b, 9b, 11, 13. 10 may start after 4. They share only the block
+  registry and the catalog of texts; each adds its own file per block.
+- **Then:** 12 after 11, 14 after 10, and 15 last.
+
+What happens with the kit move:
+
+- **#791** (Start, handbook, help, usage, status pages) merges as it is. Its Start part is five
+  replaced buttons and links in `HomePage.tsx`; today's Start stays in use until step 15 and is then
+  deleted. Nothing more of today's Start is moved to the kit: what is left there (chips, tiles, cards
+  and the setup card) goes with step 13 and 15.
+- **#796** (dashboard view) merges before 2c, because both change `DashboardGrid.tsx` and `PanelCard.tsx`;
+  **#772** before the star button of 8a (`AnalysesPage.tsx`), **#792** before 10
+  (`Tabs.tsx`) and **#785**, **#790** and **#781** before 12 (all three change `TeamPage.tsx`). **#781** is wanted before 5.
+- **K-15** (both baselines at zero) needs step 15.
 
 ## Data source tests
 
@@ -90,7 +173,9 @@ Disclosure, Pagination, Progress, Avatar, Kbd) is built. Candidates still withou
 to confirm per area PR: file upload (7 files use `type="file"`), colour field (`ColorField`,
 KIT-10), date field and calendar (`DateField`, `RangePopover`), paged or searchable and multi
 select (`PagedSelect`, `VariableMultiSelect`), the admin `Dialog` wrapper (to be dissolved). The
-boards ChartPicker09, SignIn09 and Start089 may need further ones (tiles, block grid).
+boards ChartPicker09 and SignIn09 may need further ones (tiles). Start089 needs `BlockGrid`,
+`StartBlock`, `FitList`, `StatusDot` and `StepList`, and variants of `SaveBar`, `Drawer` and `Tabs`
+(build plan above).
 
 The ids KIT-02 to KIT-09 of `ui-kit/adoption-087.md` (chips, own dialogs and menus, tabs,
 segmented controls, badges, one tooltip) are covered by the area rows.
@@ -416,9 +501,15 @@ Then the kit and the rest:
 10. The other rows marked "0.9.1 (not done for 0.9.0)", the open part of PERF-T1,
     L-2 and L-3: tests, CI and process, dependencies, and what is only to be checked.
 
+Next to these:
+
+- The new Start by its build plan above; its first steps need no kit PR and start at once. It is
+  finished before step 9.
+- Ask: board first, then built only from the kit. It replaces the rest of K-11 on the Ask page.
+- The design pass: its findings are built with the kit PR of their area.
+
 ### 0.9.2
 
-1. Customisable Start page (board approved), after K-4.
-2. One CSV per report (#677), after K-3.
-3. Chart picker, after K-1; sign-in freedom, after K-2. Both boards are drafts: ask for approval
+1. One CSV per report (#677), after K-3.
+2. Chart picker, after K-1; sign-in freedom, after K-2. Both boards are drafts: ask for approval
    during 0.9.0 or 0.9.1.
