@@ -16,7 +16,7 @@
   <a href="https://kalzit.dev/">Website</a> ·
   <a href="https://github.com/Kalzit-dev/Kalzit/releases/latest">Download</a> ·
   <a href="docs/guide/README.md">User guide</a> ·
-  <a href="docs/releases/v0.9.0.md">Release notes</a>
+  <a href="docs/releases/v0.9.1.md">Release notes</a>
 </p>
 
 ## Quick start
@@ -24,16 +24,16 @@
 Debian or Ubuntu (x64), three commands from download to the first chart:
 
 ```sh
-curl -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.9.0/kalzit-0.9.0-linux-x64.deb
-sudo apt install ./kalzit-0.9.0-linux-x64.deb   # installs and starts the kalzit service
+curl -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.9.1/kalzit-0.9.1-linux-x64.deb
+sudo apt install ./kalzit-0.9.1-linux-x64.deb   # installs and starts the kalzit service
 sudo kalzit setup-code                          # prints the one-time setup code
 ```
 
 Windows (PowerShell, as administrator):
 
 ```powershell
-curl.exe -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.9.0/kalzit-0.9.0-windows-x64.msi
-Start-Process msiexec -Wait -ArgumentList "/i kalzit-0.9.0-windows-x64.msi"   # wizard: Next, Install, Finish
+curl.exe -LO https://github.com/Kalzit-dev/Kalzit/releases/download/v0.9.1/kalzit-0.9.1-windows-x64.msi
+Start-Process msiexec -Wait -ArgumentList "/i kalzit-0.9.1-windows-x64.msi"   # wizard: Next, Install, Finish
 & "C:\Program Files\Kalzit\kalzit.exe" setup-code                            # prints the one-time setup code
 ```
 
@@ -55,7 +55,7 @@ Kalzit is for teams that run their own servers and want to look at all of their 
 place: operations and monitoring, but just as well business figures, document stores and graph
 models. It is free software under the AGPL-3.0, self-hosted only; there is no cloud offering.
 
-> **Status: early development.** The current version is 0.9.0;
+> **Status: early development.** The current version is 0.9.1;
 > features, the API and the configuration may still change. See the [roadmap](#roadmap).
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/gallery/dashboard-overview-light.webp"><img src="docs/screenshots/gallery/dashboard-overview-dark.webp" alt="A Kalzit dashboard named Site Basalt overview: four key figures with small charts, line charts of IT power per hall and inlet temperature per row over 24 hours, average power per row as bars, PUE per hall and a table of the racks with the highest power draw"></picture>
@@ -484,7 +484,7 @@ cosign-signed checksum file and loads it with `docker load` or `podman load`, as
 Either way the image is then called `ghcr.io/kalzit-dev/kalzit:<version>`:
 
 ```sh
-v=0.9.0   # the release you use
+v=0.9.1   # the release you use
 docker run -d --name kalzit -p 3000:3000 -v kalzit-data:/var/lib/kalzit "ghcr.io/kalzit-dev/kalzit:$v"
 docker exec kalzit kalzit setup-code     # the one-time setup code for the first start
 ```
