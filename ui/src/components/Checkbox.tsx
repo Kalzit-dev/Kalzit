@@ -15,6 +15,11 @@ export interface CheckboxProps
    * only the box is marked: say it elsewhere and point `aria-describedby` at it.
    */
   error?: ReactNode;
+  /**
+   * Says the error at once (`alert`), for one that comes after the fact, as a `Field` does. Off
+   * where the form says it already, such as a refused save with its own `FormAlert`.
+   */
+  announceError?: boolean;
   /** Some but not all of what it stands for are chosen (a "choose all" box over a list). */
   indeterminate?: boolean | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
@@ -35,6 +40,7 @@ export function Checkbox({
   label,
   description,
   error,
+  announceError = false,
   indeterminate = false,
   className,
   id,
@@ -102,7 +108,9 @@ export function Checkbox({
       )}
       {errorId === undefined ? null : (
         <div className="checkbox__error">
-          <FieldError id={errorId}>{error}</FieldError>
+          <FieldError id={errorId} announce={announceError}>
+            {error}
+          </FieldError>
         </div>
       )}
     </div>

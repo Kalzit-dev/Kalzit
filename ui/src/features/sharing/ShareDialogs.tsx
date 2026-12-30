@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { Button } from "../../components/Button";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { Field, FieldError, Input } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { Hint } from "../../components/Hint";
 import { useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
@@ -148,12 +149,9 @@ export function ExpiryDialog({
         </>
       }
     >
-      <form
+      <Form
         id={`${fieldId}-form`}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           setChecked(true);
           if (chosen !== undefined && chosen > now && (latest === undefined || chosen <= latest)) {
             save.mutate(chosen);
@@ -184,7 +182,7 @@ export function ExpiryDialog({
                 })}
           </Hint>
         </Field>
-      </form>
+      </Form>
     </Dialog>
   );
 }

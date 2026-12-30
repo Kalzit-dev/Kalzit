@@ -76,13 +76,11 @@
     min-width: 0;
   }
 
-  /* On a phone the filters in a report's form are as large as a finger needs (phone audit D6). */
-  @media (width < 48rem) {
-    .report-form .alert-filter {
-      justify-content: center;
-      min-block-size: var(--size-touch-target);
-      min-inline-size: var(--size-touch-target);
-    }
+  /* The days of a weekly report, side by side. */
+  .report-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
   }
 
   /* The preview: the file with its size, then the note on what differs. */

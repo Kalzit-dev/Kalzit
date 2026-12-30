@@ -19,6 +19,9 @@
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
     box-shadow: var(--shadow-menu);
+    /* Its own text, whatever it stands in: a table's cell keeps its lines whole. */
+    color: var(--text);
+    white-space: normal;
   }
 
   .popover--wide {

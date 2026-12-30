@@ -20,7 +20,7 @@ import {
 import { type ErrorCode, isApiError } from "../api/client";
 import { Button, buttonClass } from "../components/Button";
 import { PictureTile } from "../components/ChoiceCard";
-import { Field, FieldHint } from "../components/Field";
+import { Field, FieldHint, FieldLabel } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { RadioGroup } from "../components/Radio";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -740,9 +740,9 @@ function OrgForm({
           <FieldHint>{t("access.setup.org.defaultsHint")}</FieldHint>
         </div>
         <div className="setup-choice">
-          <span className="field__label" id={`${id}-language`}>
+          <FieldLabel as="span" id={`${id}-language`}>
             {t("access.setup.org.language")}
-          </span>
+          </FieldLabel>
           <div className="setup-choice__segmented">
             <SegmentedControl
               labelledBy={`${id}-language`}

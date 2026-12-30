@@ -241,6 +241,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
           label={t("settings.acme.enabled.label")}
           description={t("settings.acme.enabled.description")}
           error={errorFor("enabled")}
+          announceError
           checked={draft.enabled}
           onChange={(event) => change({ enabled: event.currentTarget.checked })}
         />
@@ -340,6 +341,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
           label={t("settings.acme.terms.label")}
           description={t("settings.acme.terms.description")}
           error={errorFor("acceptTerms")}
+          announceError
           checked={draft.acceptTerms}
           onChange={(event) => change({ acceptTerms: event.currentTarget.checked })}
         />

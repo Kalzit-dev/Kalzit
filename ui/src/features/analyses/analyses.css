@@ -467,13 +467,6 @@
     overflow: auto;
   }
 
-  .analysis-picker__choice {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    font-size: var(--font-size-sm);
-  }
-
   .analysis-picker__foot {
     display: flex;
     flex-wrap: wrap;

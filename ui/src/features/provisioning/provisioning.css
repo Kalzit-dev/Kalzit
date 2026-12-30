@@ -14,28 +14,10 @@
     max-width: 100%;
   }
 
-  .managed__popover {
-    position: fixed;
-    inset: var(--menu-top, 0) auto auto var(--menu-left, 0);
-    z-index: var(--z-popover);
+  .managed__body {
     display: grid;
-    width: min(var(--size-drawer), calc(100vw - var(--space-4)));
-    max-height: calc(100dvh - var(--space-4));
-    overflow-y: auto;
     gap: var(--space-3);
-    padding: var(--space-4);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
-    color: var(--text);
     font-size: var(--font-size-sm);
-    white-space: normal;
-  }
-
-  .managed__title {
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
   }
 
   .managed__text,

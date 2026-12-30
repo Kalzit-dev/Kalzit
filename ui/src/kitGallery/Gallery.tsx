@@ -427,6 +427,7 @@ function Navigation() {
   const g = useGalleryText();
   const [tab, setTab] = useState<TabKey>("query");
   const [grouped, setGrouped] = useState<GroupedTabKey>("rules");
+  const [framed, setFramed] = useState<"north" | "alpha">("north");
   const [page, setPage] = useState(2);
   return (
     <Group id="kit-navigation" title={g("kitGallery.navigation")}>
@@ -454,6 +455,24 @@ function Navigation() {
             onChange={setGrouped}
           />
           <TabPanel idBase="kit-grouped-tabs" value={grouped}>
+            <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
+          </TabPanel>
+        </div>
+      </Case>
+      <Case name="Tabs: in a frame, with icons and short labels for a phone">
+        <div className="kit-gallery__fill">
+          <Tabs
+            label={g("kitGallery.panel")}
+            idBase="kit-framed-tabs"
+            appearance="frame"
+            tabs={[
+              { key: "north", label: g("kitGallery.north"), icon: "file" },
+              { key: "alpha", label: g("kitGallery.production"), icon: "code", short: "P" },
+            ]}
+            value={framed}
+            onChange={setFramed}
+          />
+          <TabPanel idBase="kit-framed-tabs" value={framed}>
             <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
           </TabPanel>
         </div>

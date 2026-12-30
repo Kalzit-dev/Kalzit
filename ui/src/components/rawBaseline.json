@@ -1,13 +1,4 @@
 {
-  "analysis/ExportDialog.tsx": {
-    "input": 2
-  },
-  "analysis/StepsEditor.tsx": {
-    "button": 1
-  },
-  "auth/SetupCode.tsx": {
-    "button": 1
-  },
   "features/admin/sso/LdapDialog.tsx": {
     "button": 1
   },
@@ -32,17 +23,8 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/analyses/AnalysisPicker.tsx": {
-    "input": 2
-  },
   "features/dashboards/AddPopover.tsx": {
     "role=dialog": 1
-  },
-  "features/datasources/DataSourceForm.tsx": {
-    "button": 1
-  },
-  "features/datasources/DataSourcesPage.tsx": {
-    "button": 1
   },
   "features/datasources/editors/GraphModes.tsx": {
     "button": 2
@@ -76,23 +58,12 @@
     "button": 1,
     "input": 3
   },
-  "features/provisioning/ManagedBadge.tsx": {
-    "role=dialog": 1
-  },
-  "features/reports/ReportEditorPage.tsx": {
-    "button": 1,
-    "input": 6
-  },
   "features/settings/AppearanceSection.tsx": {
     "input": 1
   },
   "features/settings/rows.tsx": {
     "button": 1,
     "input": 1
-  },
-  "features/sharing/PublicPages.tsx": {
-    "button": 1,
-    "role=dialog": 1
   },
   "logs/LogsView.tsx": {
     "button": 1

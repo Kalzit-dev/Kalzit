@@ -77,13 +77,6 @@
     "reason": "seed 2026-12-18 (M-20); 107 px x 20 px (\"Glitch rules graph\"), under 24 x 24 px (light)"
   },
   {
-    "page": "data source",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.ds-section__toggle",
-    "reason": "seed 2026-12-18 (M-19); 326 px x 42 px (\"Connection\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "data source kinds",
     "width": 360,
     "rule": "tap-target",

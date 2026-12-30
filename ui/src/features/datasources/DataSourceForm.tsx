@@ -6,8 +6,9 @@ import type { CertificateOffer } from "../../api/generated/shapes";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
+import { DisclosureSection } from "../../components/Disclosure";
 import { EmptyState } from "../../components/EmptyState";
-import { Field, FieldError, FieldHint, Input, Textarea } from "../../components/Field";
+import { Field, FieldError, FieldHint, FieldLabel, Input, Textarea } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
@@ -596,12 +597,7 @@ export function HealthResult({
     content = <Notice tone="danger">{errorMessage(t, error)}</Notice>;
   } else if (health !== null) {
     content = (
-      <div className={health.ok ? "notice" : "notice notice--danger"}>
-        <Icon
-          name={health.ok ? "check" : "alert"}
-          className={health.ok ? "icon--success" : ""}
-          play={play}
-        />
+      <Notice tone={health.ok ? "success" : "danger"} playIcon={play}>
         <div className="ds-health">
           <strong>
             {health.ok
@@ -610,7 +606,7 @@ export function HealthResult({
           </strong>
           {healthText(t, health)}
         </div>
-      </div>
+      </Notice>
     );
     if (warnings) {
       content = (
@@ -762,7 +758,6 @@ export function SettingsForm({
   const [isDefault, setIsDefault] = useState(initial?.isDefault === true);
   // Sent only once changed here, so a save never undoes a default set elsewhere meanwhile.
   const [defaultTouched, setDefaultTouched] = useState(false);
-  const defaultId = useId();
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(plain.map((spec) => [spec.name, initialValue(spec, seed)])),
   );
@@ -1017,7 +1012,7 @@ export function SettingsForm({
   return (
     <form
       ref={formRef}
-      className="form ds-form ds-card"
+      className="ds-form ds-card"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -1062,20 +1057,16 @@ export function SettingsForm({
           disabled={readOnly}
         />
         {offerDefault && !readOnly ? (
-          <div className="field">
-            <Checkbox
-              id={defaultId}
-              checked={isDefault}
-              aria-describedby={`${defaultId}-hint`}
-              onChange={(event) => {
-                setIsDefault(event.currentTarget.checked);
-                setDefaultTouched(true);
-                setDirty(true);
-              }}
-              label={t("datasources.default.field")}
-            />
-            <FieldHint id={`${defaultId}-hint`}>{t("datasources.default.hint")}</FieldHint>
-          </div>
+          <Checkbox
+            label={t("datasources.default.field")}
+            description={t("datasources.default.hint")}
+            checked={isDefault}
+            onChange={(event) => {
+              setIsDefault(event.currentTarget.checked);
+              setDefaultTouched(true);
+              setDirty(true);
+            }}
+          />
         ) : null}
       </div>
       {/* Per section, each in the kind's own order, so a password follows its user name. */}
@@ -1270,7 +1261,6 @@ function FormSection({
   children: ReactNode;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
   const shown = summary.slice(0, 3);
   const label = (name: string) => {
     const spec = specs.find((candidate) => candidate.name === name);
@@ -1281,75 +1271,62 @@ function FormSection({
     return key === undefined ? undefined : t(key);
   };
   return (
-    <section className="ds-section" aria-labelledby={`${id}-title`}>
-      <h3 className="ds-section__heading">
-        <button
-          type="button"
-          className="ds-section__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={onToggle}
-        >
-          <span className="ds-section__chevron" aria-hidden="true">
-            <Icon name="chevron" />
+    <DisclosureSection
+      title={t(`datasources.section.${section}`)}
+      open={open}
+      onToggle={onToggle}
+      summary={
+        shown.length === 0 ? undefined : (
+          <>
+            {shown.map((part, index) => {
+              const short = part.type === "on" ? chipText(part.name) : undefined;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the parts follow the fields' fixed order
+                <Fragment key={index}>
+                  {index > 0 ? " " : null}
+                  {part.type === "on" && short !== undefined ? (
+                    // The short text is what shows; the button's name and the tooltip keep the
+                    // option's full label.
+                    <span className="ds-chip" title={label(part.name)}>
+                      <span aria-hidden="true">{short}</span>
+                      <span className="visually-hidden">{label(part.name)}</span>
+                    </span>
+                  ) : (
+                    <span
+                      className={
+                        part.type === "value" && part.mono ? "ds-chip ds-chip--mono" : "ds-chip"
+                      }
+                    >
+                      {part.type === "value"
+                        ? part.text
+                        : part.type === "secret"
+                          ? t("datasources.section.secretSet", { name: label(part.name) })
+                          : label(part.name)}
+                    </span>
+                  )}
+                </Fragment>
+              );
+            })}
+            {summary.length > shown.length ? " " : null}
+            {summary.length > shown.length ? (
+              <span className="ds-chip">
+                {t("datasources.section.more", { count: summary.length - shown.length })}
+              </span>
+            ) : null}
+          </>
+        )
+      }
+      titleEnd={
+        locked ? (
+          <span className="ds-chip ds-chip--locked">
+            <Icon name="lock" />
+            {t("datasources.section.locked")}
           </span>
-          <span id={`${id}-title`} className="ds-section__title">
-            {t(`datasources.section.${section}`)}
-          </span>
-          {/* Spaces between the parts keep the button's name readable; flex layout drops them. */}
-          {open || shown.length === 0 ? null : " "}
-          {open || shown.length === 0 ? null : (
-            <span className="ds-section__summary">
-              {shown.map((part, index) => {
-                const short = part.type === "on" ? chipText(part.name) : undefined;
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the parts follow the fields' fixed order
-                  <Fragment key={index}>
-                    {index > 0 ? " " : null}
-                    {part.type === "on" && short !== undefined ? (
-                      // The short text is what shows; the button's name and the tooltip keep the
-                      // option's full label.
-                      <span className="ds-chip" title={label(part.name)}>
-                        <span aria-hidden="true">{short}</span>
-                        <span className="visually-hidden">{label(part.name)}</span>
-                      </span>
-                    ) : (
-                      <span
-                        className={
-                          part.type === "value" && part.mono ? "ds-chip ds-chip--mono" : "ds-chip"
-                        }
-                      >
-                        {part.type === "value"
-                          ? part.text
-                          : part.type === "secret"
-                            ? t("datasources.section.secretSet", { name: label(part.name) })
-                            : label(part.name)}
-                      </span>
-                    )}
-                  </Fragment>
-                );
-              })}
-              {summary.length > shown.length ? " " : null}
-              {summary.length > shown.length ? (
-                <span className="ds-chip">
-                  {t("datasources.section.more", { count: summary.length - shown.length })}
-                </span>
-              ) : null}
-            </span>
-          )}
-          {locked ? " " : null}
-          {locked ? (
-            <span className="ds-chip ds-chip--locked">
-              <Icon name="lock" />
-              {t("datasources.section.locked")}
-            </span>
-          ) : null}
-        </button>
-      </h3>
-      <div id={`${id}-body`} className="ds-section__body" hidden={!open}>
-        {children}
-      </div>
-    </section>
+        ) : undefined
+      }
+    >
+      {children}
+    </DisclosureSection>
   );
 }
 
@@ -1460,9 +1437,9 @@ function ConnectionStringPreview({
   const id = useId();
   return (
     <div className="ds-connstring__preview">
-      <span className="field__label" id={`${id}-label`}>
+      <FieldLabel as="span" id={`${id}-label`}>
         {t("datasources.connString.asString")}
-      </span>
+      </FieldLabel>
       {hasHost(kind.kind, values) ? (
         <output className="ds-connstring__value" aria-labelledby={`${id}-label`}>
           {toConnectionString(kind.kind, values, kind.settings, passwordSet ? MASK : undefined)}
@@ -1515,16 +1492,14 @@ function SettingField({
 
   if (spec.type === "bool") {
     return (
-      <div className="field">
-        <Checkbox
-          id={id}
-          checked={value === true}
-          disabled={disabled}
-          onChange={(event) => onChange(event.currentTarget.checked)}
-          label={label}
-        />
-        {errorText}
-      </div>
+      <Checkbox
+        id={id}
+        label={label}
+        error={error}
+        checked={value === true}
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
     );
   }
   if (spec.type === "select") {

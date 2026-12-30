@@ -34,9 +34,10 @@ describe("ACME certificates", () => {
     await user.click(within(card).getByRole("button", { name: "Save" }));
     const terms = within(card).getByRole("checkbox", { name: "Accept the terms of service" });
     await waitFor(() => expect(terms.getAttribute("aria-invalid")).toBe("true"));
-    expect(
-      within(card).getByText("Accept the terms of service of the certificate authority."),
-    ).toBeTruthy();
+    // The refusal is announced: nothing else in the form says it.
+    expect(within(card).getByRole("alert").textContent).toContain(
+      "Accept the terms of service of the certificate authority.",
+    );
 
     await user.click(terms);
     await user.click(within(card).getByRole("button", { name: "Save" }));
@@ -57,6 +58,24 @@ describe("ACME certificates", () => {
       acceptTerms: true,
     });
     expect(await screen.findByText("Waiting for the order")).toBeTruthy();
+  });
+
+  it("announces a refusal of the check box that turns the certificates on", async () => {
+    const { user, server } = await openAdmin("/admin/server/network", { isServerAdmin: true });
+    const card = await form();
+    const enabled = within(card).getByRole("checkbox", {
+      name: "Order certificates automatically",
+    });
+    await user.click(enabled);
+    server.areas.acme.saveAnswer = {
+      status: 422,
+      code: "validation",
+      field: "enabled",
+      reason: "acme.terms_not_accepted",
+    };
+    await user.click(within(card).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(enabled.getAttribute("aria-invalid")).toBe("true"));
+    expect(within(card).getAllByRole("alert")).toHaveLength(1);
   });
 
   it("tests the connection, links the terms and names the warnings", async () => {

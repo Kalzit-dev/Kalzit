@@ -507,63 +507,6 @@
     margin: 0;
   }
 
-  .ds-section {
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .ds-section__heading {
-    margin: 0;
-    font-size: var(--font-size-md);
-  }
-
-  .ds-section__toggle {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    width: 100%;
-    padding: var(--space-3) var(--space-4);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
-  }
-
-  .ds-section__toggle:hover {
-    background: var(--bg-hover);
-  }
-
-  .ds-section__toggle:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-offset));
-  }
-
-  .ds-section__chevron {
-    display: inline-grid;
-    color: var(--text-muted);
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .ds-section__toggle[aria-expanded="true"] .ds-section__chevron {
-    rotate: 90deg;
-  }
-
-  .ds-section__title {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .ds-section__summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-1);
-    min-width: 0;
-    margin-inline-start: auto;
-  }
-
   .ds-chip {
     overflow: hidden;
     max-width: var(--size-field);
@@ -580,16 +523,6 @@
   .ds-chip--mono {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
-  }
-
-  .ds-section__body {
-    display: grid;
-    gap: var(--space-3);
-    padding: 0 var(--space-4) var(--space-4);
-  }
-
-  .ds-section__body[hidden] {
-    display: none;
   }
 
   .ds-connstring {
@@ -712,73 +645,12 @@
 
   /* The list: status tiles, filters, the table and the side panel of the selected source. */
 
-  .ds-tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-cards);
-  }
-
-  /* Four in a row once they fit, two by two before: never three and a lonely fourth. */
-  @media (min-width: 56rem) {
-    .ds-tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  .ds-tile {
-    display: grid;
-    align-content: start;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-3) var(--space-4);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-  }
-
-  .ds-tile--button {
-    cursor: pointer;
-    transition: background-color var(--duration-fast) var(--easing);
-  }
-
-  .ds-tile--button:hover {
-    background: var(--bg-hover);
-  }
-
-  /* A tile that filters the list: a quiet tint, as other pressed buttons. */
-  .ds-tile--button[aria-pressed="true"] {
-    background: var(--bg-active);
-  }
-
-  .ds-tile--button:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .ds-tile__label,
+  /* The names in a tile's note on one line, whole in the title. */
   .ds-tile__note {
+    display: block;
     overflow: hidden;
-    color: var(--text-muted);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .ds-tile__label {
-    font-size: var(--font-size-sm);
-  }
-
-  .ds-tile__note {
-    font-size: var(--font-size-xs);
-  }
-
-  .ds-tile__value {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-medium);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--line-height-tight);
   }
 
   /* A status: the word carries it, the dot repeats it in the status color. */

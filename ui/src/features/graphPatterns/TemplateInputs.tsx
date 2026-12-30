@@ -414,6 +414,7 @@ export function TemplateRunInputs({
                 label={name(p)}
                 description={error === undefined ? t(TYPE_TEXT[p.type]) : undefined}
                 error={error}
+                announceError
                 checked={raw === true}
                 onChange={(event) => onValues({ ...values, [p.name]: event.currentTarget.checked })}
               />
