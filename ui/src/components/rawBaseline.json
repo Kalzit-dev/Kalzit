@@ -48,9 +48,6 @@
   "features/dashboards/AddPopover.tsx": {
     "role=dialog": 1
   },
-  "features/dashboards/Calendar.tsx": {
-    "button": 3
-  },
   "features/dashboards/DashboardsPage.tsx": {
     "button": 4
   },

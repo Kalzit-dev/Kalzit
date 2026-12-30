@@ -46,6 +46,7 @@ export const GROUPS = [
   "legends",
   "choice-cards",
   "rows",
+  "calendar",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 

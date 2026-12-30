@@ -12,6 +12,8 @@
   "common.select.search": "Optionen durchsuchen",
   "common.select.noMatches": "Keine passenden Optionen",
   "common.colorInput.invalid": "Das ist keine Farbe: # und sechs Stellen, zum Beispiel #6aa3d8.",
+  "common.calendar.previousMonth": "Voriger Monat",
+  "common.calendar.nextMonth": "Nächster Monat",
   "common.fileDrop.one": "Bitte nur eine Datei auf einmal.",
   "common.multiSelect.all": "Alle",
   "common.multiSelect.none": "Kein Wert",

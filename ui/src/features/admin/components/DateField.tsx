@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { Calendar, type Day, dayText } from "../../../components/Calendar";
 import { Field, Input } from "../../../components/Field";
 import { IconButton } from "../../../components/IconButton";
 import { Popover } from "../../../components/Popover";
@@ -6,7 +7,6 @@ import { useI18n } from "../../../i18n/i18n";
 import { useEscapeLayer } from "../../../lib/layers";
 import { useTimeSettings } from "../../../lib/timeSettings";
 import { wallOf } from "../../../lib/zonedTime";
-import { Calendar, type Day, dayText } from "../../dashboards/Calendar";
 import "./dateField.css";
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -72,7 +72,6 @@ export function DateField({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const chosen = parseDay(value.trim());
   const today = wallOf(Date.now(), settings.timeZone);
-  const firstDay = settings.weekStart === "sunday" ? 0 : settings.weekStart === "saturday" ? 6 : 1;
 
   // The popover closes itself; these are for the calendar in the flow.
   useEscapeLayer(open && inline, () => {
@@ -100,7 +99,6 @@ export function DateField({
       start={chosen}
       end={chosen}
       today={{ year: today.year, month: today.month, day: today.day }}
-      firstDay={firstDay}
       label={pickLabel}
       onPick={(day) => {
         onChange(dayText(day));

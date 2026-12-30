@@ -59,33 +59,34 @@ only, nothing that takes focus or a click of its own.
 
 ### Choices and input
 
-| Need                                                                                | Use                                                                                            | Not                                                  |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| A labelled field with help and error                                                | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                   |
-| A link at the end of a field's label ("Forgot password?")                           | `labelEnd` of the `Field`                                                                      | a label row in a local class                         |
-| An input with one small action inside it (show the password, clear)                 | `InputWithButton` (`pressed` for on and off)                                                   | a button placed over an `Input` by hand              |
-| An input that is part of another control in a field (the search of a list)          | `Input` with `standalone` and its own `aria-label`                                             | a raw `<input>` to keep out of the field's id        |
-| A field of several controls (label rows, a list of choices)                         | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand |
-| A hint or error line for a control a field cannot wrap                              | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand               |
-| The name of a group with a layout of its own (rows of a list, wrapping check boxes) | `FieldLabel` (a `legend`, or a `span` for `aria-labelledby`)                                   | `<legend className="field__label">`                  |
-| Fields under each other                                                             | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                            |
-| A second control in one field                                                       | `FieldPart` in the `Field` (its own id and name)                                               | an `aria-label` and an id by hand                    |
-| One of a few choices in words, in a form                                            | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                 |
-| A choice from a list                                                                | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                           |
-| On or off, applies at once                                                          | `Switch`                                                                                       | a checkbox styled as a switch                        |
-| On or off in a form, or several of a list                                           | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                       |
-| One of two to five values, applies at once                                          | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group         |
-| Several values out of a list                                                        | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                      |
-| A choice from a list the server hands out in pages                                  | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                  |
-| One color out of a few                                                              | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                      |
-| Any color                                                                           | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
-| A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                     |
-| A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
-| A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)     | an input with an own `role="listbox"`                |
-| A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
-| Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `separators`, `busy`, `readOnly`)                      | chips and an input in a local frame                  |
-| The filters that apply, each changed in a popup                                     | `FilterChips`, `FilterChip`, `FilterChipPart`; the popup is a `Popover` (`initialFocus`)       | a local chip with buttons in it                      |
-| A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
+| Need                                                                                | Use                                                                                            | Not                                                   |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| A labelled field with help and error                                                | `Field` around `Input`, `Textarea`, `NativeSelect` or `Select`; `TextField` for the plain case | a raw `<input>` with a local label                    |
+| A link at the end of a field's label ("Forgot password?")                           | `labelEnd` of the `Field`                                                                      | a label row in a local class                          |
+| An input with one small action inside it (show the password, clear)                 | `InputWithButton` (`pressed` for on and off)                                                   | a button placed over an `Input` by hand               |
+| An input that is part of another control in a field (the search of a list)          | `Input` with `standalone` and its own `aria-label`                                             | a raw `<input>` to keep out of the field's id         |
+| A field of several controls (label rows, a list of choices)                         | `FieldGroup` (legend, hint and error for the group)                                            | a local fieldset with `field__label` written by hand  |
+| A hint or error line for a control a field cannot wrap                              | `FieldHint`, `FieldError`                                                                      | `<p className="field__error">` by hand                |
+| The name of a group with a layout of its own (rows of a list, wrapping check boxes) | `FieldLabel` (a `legend`, or a `span` for `aria-labelledby`)                                   | `<legend className="field__label">`                   |
+| Fields under each other                                                             | `Form` (`onSubmit` sends on Enter; without it a plain box), `FormActions` for its buttons      | `<form className="form">`                             |
+| A second control in one field                                                       | `FieldPart` in the `Field` (its own id and name)                                               | an `aria-label` and an id by hand                     |
+| One of a few choices in words, in a form                                            | `RadioGroup` with `Radio`s (`description`, `detail`; `layout="row"`)                           | raw radio inputs in a local fieldset                  |
+| A choice from a list                                                                | `Select` (searchable, kit popup) or `NativeSelect` (long, plain lists)                         | `<select>`                                            |
+| On or off, applies at once                                                          | `Switch`                                                                                       | a checkbox styled as a switch                         |
+| On or off in a form, or several of a list                                           | `Checkbox` (`description`, `error`)                                                            | a raw checkbox                                        |
+| One of two to five values, applies at once                                          | `SegmentedControl` (`size="small"` in toolbars; `name` on a part that is only an icon)         | buttons with `aria-pressed` in a local group          |
+| Several values out of a list                                                        | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame) | a hand-built menu of checkboxes                       |
+| A choice from a list the server hands out in pages                                  | `PagedSelect` (loading, error with Retry, "Show more")                                         | a `Select` with a button next to it                   |
+| One color out of a few                                                              | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)           | radio inputs and labels by hand                       |
+| Any color                                                                           | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                                |
+| A day picked from a month                                                           | `Calendar` (`min`, `max`; one day or a range) in a `Popover`, or in the flow of a dialog       | `<input type="date">`, whose look differs per browser |
+| A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                      |
+| A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                     |
+| A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)     | an input with an own `role="listbox"`                 |
+| A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                    |
+| Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `separators`, `busy`, `readOnly`)                      | chips and an input in a local frame                   |
+| The filters that apply, each changed in a popup                                     | `FilterChips`, `FilterChip`, `FilterChipPart`; the popup is a `Popover` (`initialFocus`)       | a local chip with buttons in it                       |
+| A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                      |
 
 ### Showing state and facts
 
@@ -191,6 +192,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
   of a table).
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
+- **Calendar**: a `grid` of buttons with one tab stop. The arrow keys move by a day or a week, Page Up
+  and Page Down by a month and with Shift by a year, Home and End to the ends of the week; Enter or
+  Space picks. Each day is read out with its weekday and whole date, today and the chosen days as
+  such; nothing moves past `min` and `max`.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
   browser's picker, then the hex field; its line is announced politely.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.

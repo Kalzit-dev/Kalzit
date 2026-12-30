@@ -54,6 +54,7 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
+import { Calendars } from "./GalleryCalendar";
 import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Forms } from "./GalleryForms";
@@ -949,6 +950,7 @@ export function Gallery() {
       <Legends />
       <ChoiceCards />
       <Rows />
+      <Calendars />
     </main>
   );
 }

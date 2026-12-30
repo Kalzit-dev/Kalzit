@@ -21,7 +21,6 @@
   "features/analyses/AnalysisPicker.tsx": 1,
   "features/analyses/SaveAnalysisDialog.tsx": 1,
   "features/dashboards/AnnotationDialog.tsx": 2,
-  "features/dashboards/Calendar.tsx": 2,
   "features/dashboards/DashboardsPage.tsx": 2,
   "features/dashboards/DashboardToolbar.tsx": 1,
   "features/dashboards/ImportDialog.tsx": 1,
