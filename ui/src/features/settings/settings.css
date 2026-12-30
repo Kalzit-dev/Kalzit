@@ -872,6 +872,11 @@
       overflow: visible;
     }
 
+    /* A group's name stands at the edge of its card. */
+    .settings-nav--page .settings-nav__heading {
+      padding-inline: 0;
+    }
+
     .settings-nav--page .settings-nav__list ul {
       gap: 0;
       overflow: hidden;

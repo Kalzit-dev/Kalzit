@@ -21,6 +21,8 @@ export function systemColor(page: Page, keyword: string): Promise<string> {
 export async function shareBehindText(element: Locator, keyword: string): Promise<number> {
   const page = element.page();
   const color = await systemColor(page, keyword);
+  // A phone's selection color lets the page through: it is compared as it looks on the page.
+  const ground = await systemColor(page, "Canvas");
   await element.scrollIntoViewIfNeeded();
   const clip = await element.evaluate((node) => {
     const words = document.createRange();
@@ -30,7 +32,7 @@ export async function shareBehindText(element: Locator, keyword: string): Promis
   });
   const picture = (await page.screenshot({ clip })).toString("base64");
   return page.evaluate(
-    async ({ picture, color }) => {
+    async ({ picture, color, ground }) => {
       const bytes = Uint8Array.from(atob(picture), (char) => char.charCodeAt(0));
       const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
       const canvas = document.createElement("canvas");
@@ -40,8 +42,10 @@ export async function shareBehindText(element: Locator, keyword: string): Promis
       if (context === null) {
         return 0;
       }
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
+      for (const layer of [ground, color]) {
+        context.fillStyle = layer;
+        context.fillRect(0, 0, 1, 1);
+      }
       const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
       context.drawImage(image, 0, 0);
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
@@ -55,6 +59,6 @@ export async function shareBehindText(element: Locator, keyword: string): Promis
       }
       return hits / (data.length / 4);
     },
-    { picture, color },
+    { picture, color, ground },
   );
 }

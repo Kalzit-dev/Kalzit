@@ -89,7 +89,7 @@ export function PageHeader({
         <h1 id={titleId} className="visually-hidden">
           {title}
         </h1>
-        {text}
+        {text === null ? null : <div className="page__header">{text}</div>}
         {placed}
       </>
     );

@@ -359,6 +359,11 @@
     justify-self: start;
   }
 
+  /* The column scrolls and clips: the ring is drawn inside the button, as at the links above. */
+  .dashboards-side__action:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
   /*
    * Search, tag, sort and the display in one row on a desktop in both languages (UIP-15): the
    * search gives way first, but never below the width of its short placeholder, before the row

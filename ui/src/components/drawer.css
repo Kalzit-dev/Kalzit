@@ -80,7 +80,9 @@
     border-block-start: var(--border-width) solid var(--border);
   }
 
+  /* Positioned: what is only read out in it (a group's legend) scrolls with it, not beside it. */
   .drawer__body {
+    position: relative;
     display: grid;
     flex: 1;
     grid-template-columns: minmax(0, 1fr);

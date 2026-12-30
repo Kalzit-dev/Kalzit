@@ -539,12 +539,7 @@
     }
 
     .panel-editor__back-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+      display: none;
     }
 
     /* The time range stays beside the heading, the actions take a row of their own. */

@@ -26,6 +26,7 @@ export function Forms() {
   const [length, setLength] = useState<"one" | "range">("range");
   const [language, setLanguage] = useState<"alpha" | "beta">("alpha");
   const [section, setSection] = useState<"alpha" | "beta" | null>("beta");
+  const [pane, setPane] = useState<"production" | "checkout" | null>("checkout");
   return (
     <Group id="kit-forms" title={g("kitGallery.forms")}>
       <Case name="Form, FormActions">
@@ -155,7 +156,7 @@ export function Forms() {
       </Case>
       <Case name="DisclosureSection: small, in a narrow pane">
         <div className="kit-gallery__fill">
-          {(["alpha", "beta"] as const).map((part) => (
+          {(["production", "checkout"] as const).map((part) => (
             <DisclosureSection
               key={part}
               size="small"
@@ -165,8 +166,8 @@ export function Forms() {
                   {g("kitGallery.host01")}
                 </span>
               }
-              open={section === part}
-              onToggle={(open) => setSection(open ? part : null)}
+              open={pane === part}
+              onToggle={(open) => setPane(open ? part : null)}
             >
               <Field label={g("kitGallery.name")}>
                 <Input defaultValue={g("kitGallery.production")} />

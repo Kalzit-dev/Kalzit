@@ -37,8 +37,10 @@
     max-width: 100%;
   }
 
+  /* As high as its remove button with the frame around it, so the target stays inside the pill. */
   .tag-input__tags .tag {
     min-width: 0;
+    min-height: calc(var(--icon-size) + 2 * (var(--space-target-pad) + var(--border-width)));
     font-size: var(--font-size-sm);
   }
 
@@ -98,11 +100,11 @@
     .tag-input__tags .tag__remove::before {
       position: absolute;
       inset-block-start: 50%;
-      inset-inline-end: calc(-1 * var(--space-2));
+      inset-inline-start: 50%;
       inline-size: var(--size-touch-target);
       block-size: var(--size-touch-target);
       content: "";
-      translate: 0 -50%;
+      translate: -50% -50%;
     }
   }
 

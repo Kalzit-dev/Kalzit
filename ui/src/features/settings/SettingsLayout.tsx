@@ -600,7 +600,9 @@ function useFocusAfterOpening(phone: boolean): OnOpened {
         return;
       }
       cancelAnimationFrame(frame);
-      const from = fromLocation === undefined ? undefined : frameSectionAt(fromLocation.pathname);
+      // Back before the section had drawn: the router then names the list as the page left.
+      const left = next?.path ?? fromLocation?.pathname;
+      const from = left === undefined ? undefined : frameSectionAt(left);
       if (next?.path === toLocation.pathname) {
         moveTo(next.find, FOCUS_WAIT_FRAMES);
       } else if (phone && from !== undefined && atStart(toLocation.pathname)) {

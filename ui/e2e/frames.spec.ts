@@ -72,11 +72,12 @@ for (const one of GUARD_PAGES) {
     test.setTimeout(3 * 60_000);
     // Opened once and then resized, as a window is: some pages are states a second visit would
     // not reach the same way (an open dialog, an editor with a draft).
-    const { opened, close } = await openSweepPage(page, browser, one, FRAME_WIDTHS[0]);
+    const { opened, close, again } = await openSweepPage(page, browser, one, FRAME_WIDTHS[0]);
     const seen: Seen[] = [];
     try {
       for (const width of FRAME_WIDTHS) {
         await opened.setViewportSize({ width, height: 900 });
+        if (one.perWidth === true) await again();
         for (const violation of judgeAll(await settledFrames(opened))) {
           seen.push({ page: one.name, width, where: "light", violation });
         }

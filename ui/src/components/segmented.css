@@ -65,6 +65,22 @@
     white-space: normal;
   }
 
+  /*
+   * A part's words keep the room of the heavier weight they have when chosen, so the row does not
+   * change its width with the choice. The copy that keeps it is neither seen nor read.
+   */
+  .segmented-control__text {
+    display: inline-grid;
+  }
+
+  .segmented-control__text::after {
+    height: 0;
+    overflow: hidden;
+    content: attr(data-text) / "";
+    font-weight: var(--font-weight-medium);
+    visibility: hidden;
+  }
+
   .segmented-control__option:hover {
     background: var(--bg-hover);
     color: var(--text);

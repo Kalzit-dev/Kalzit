@@ -196,6 +196,7 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
     await openMainPage(page, main, world, SWEEP_MODE.language);
     for (const width of widths) {
       await page.setViewportSize({ width, height: heightAt(width) });
+      if (main.perWidth === true) await openMainPage(page, main, world, SWEEP_MODE.language);
       await page.emulateMedia({ colorScheme: "light" });
       note(width, "light", await violations(page));
       for (const kind of MUST_MEASURE[main.name]?.(width) ?? []) {

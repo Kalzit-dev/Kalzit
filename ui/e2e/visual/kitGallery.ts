@@ -205,7 +205,7 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "overlays");
       await inGroup(page, "overlays").getByRole("button", { name: "Open popover" }).click();
-      await page.getByRole("heading", { name: "Popover" }).waitFor();
+      await page.getByRole("heading", { name: "Popover", exact: true }).waitFor();
     },
   },
   {
@@ -437,7 +437,10 @@ export const STEPS: readonly Step[] = [
     name: "arrow keys",
     run: async (page) => {
       await toTop(page, "combobox");
-      const field = inGroup(page, "combobox").getByRole("combobox", { name: "Find a region" });
+      // The first one: the body of a command palette further down has the same name.
+      const field = inGroup(page, "combobox")
+        .getByRole("combobox", { name: "Find a region" })
+        .first();
       await focusByKey(page, field);
       await field.press("ArrowDown");
       await field.press("ArrowDown");
@@ -450,7 +453,7 @@ export const STEPS: readonly Step[] = [
       const field = inGroup(page, "combobox").getByRole("combobox", { name: "Search the regions" });
       await field.scrollIntoViewIfNeeded();
       await field.fill("t");
-      await page.getByRole("listbox", { name: "Found regions" }).waitFor();
+      await page.getByRole("listbox", { name: "Found regions" }).first().waitFor();
     },
   },
   {

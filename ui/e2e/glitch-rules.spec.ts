@@ -796,7 +796,17 @@ for (const device of DEVICES) {
         const sweep = new Sweep(one.name);
         try {
           const scope = one.name === "home" ? "body" : "main";
-          await sweepState(opened, sweep, device.widths, scope, { again });
+          const reopen = async () => {
+            await again();
+            return true;
+          };
+          await sweepState(
+            opened,
+            sweep,
+            device.widths,
+            scope,
+            one.perWidth === true ? { again, reopen } : { again },
+          );
         } finally {
           await close();
         }

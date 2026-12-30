@@ -1197,6 +1197,10 @@ export function PanelEditor({
       <div className="panel-editor__bar">
         <Button
           className="panel-editor__back"
+          // On a phone the arrow stands alone.
+          aria-label={
+            fromView === undefined ? t("dashboards.editor.back") : fromView.dashboardTitle
+          }
           onClick={back}
           title={
             fromView === undefined

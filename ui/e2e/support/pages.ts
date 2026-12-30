@@ -16,6 +16,11 @@ export interface MainPage {
   prepare?: (page: Page) => Promise<void>;
   /** Brings the page into the state to check and waits until it shows its content. */
   ready: (page: Page, world: World, language: Language) => Promise<void>;
+  /**
+   * The state stands on another page on a phone than on a desktop, so it does not outlive a
+   * window drawn wider: a check of several widths opens it anew at each.
+   */
+  perWidth?: boolean;
 }
 
 /** Opens a main page and brings it into the state to check. */
@@ -452,8 +457,14 @@ export const MAIN_PAGES: readonly MainPage[] = [
   {
     name: "settings search",
     path: () => "/admin/server/datasources",
+    perWidth: true,
     ready: async (page, _world, language) => {
       await settingsRows(page);
+      // On a phone the search stands on the list's page, a step back from the section.
+      const back = page.locator(".settings-back");
+      if (await back.isVisible()) {
+        await back.click();
+      }
       await page
         .getByRole("combobox", { name: t("settings.search.label", {}, language) })
         .fill("sqlite");

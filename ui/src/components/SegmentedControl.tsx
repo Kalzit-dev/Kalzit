@@ -145,7 +145,13 @@ export function SegmentedControl<V extends string>({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
-            {option.label}
+            {typeof option.label === "string" ? (
+              <span className="segmented-control__text" data-text={option.label}>
+                {option.label}
+              </span>
+            ) : (
+              option.label
+            )}
           </button>
         );
         return option.name === undefined ? (
