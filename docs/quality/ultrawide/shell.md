@@ -5,7 +5,7 @@ Audit of 2026-11-24 on the comparison instance (`cae59d2e`), every finding check
 
 | Id | Severity | Status |
 |---|---|---|
-| UW-S1 | minor | open |
+| UW-S1 | minor | open; goes with the new Start in 0.9.1 |
 | UW-S2 | minor | open |
 | UW-S3 | minor | open |
 
@@ -24,6 +24,10 @@ Checked without findings:
   resolution, and canvases use the device pixel ratio.
 
 ## UW-S1 Start page: tiles, empty states and lists stretch to 3 500-4 800 px
+
+Owner decision 2026-12-29: no cap. The new Start (board `Start089.dc.html`, frame 14) uses the whole
+width like the dashboards, and wide blocks set their lists in two or three columns. The fix proposed
+below no longer applies.
 
 - **Where:** `ui/src/shell/shellUx.css:1358-1381` (`.start__stats`: four `1fr` columns, no
   maximum), the sections of `ui/src/pages/HomePage.tsx` (each a full-width card), the stat tile

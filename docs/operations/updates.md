@@ -164,9 +164,9 @@ An earlier version does not know every choice of a newer one:
 - Alerting, back to 0.8.9 or earlier: a message that still waits and names a value Kalzit could not
   read is given up there, with the other alerts of the same message. Before you go back, let waiting
   messages go out; after an hour at the latest none is left.
-- Ask, back to 0.9.0: chats open as before, but without the suggested questions and the results of
-  queries you changed; an answer shows the first result only. Both are kept and are back after the
-  next update.
+- Ask, back to 0.9.1 or earlier: chats open as before, but without the suggested questions and
+  the results of queries you changed; an answer shows the first result only. Both are kept and are
+  back after the next update.
 
 ### When a new version is not healthy
 
