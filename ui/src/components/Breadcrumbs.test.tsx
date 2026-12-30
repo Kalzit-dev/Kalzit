@@ -19,8 +19,8 @@ async function trail(crumbs: readonly Crumb[]): Promise<HTMLElement> {
 }
 
 const PLACE: readonly Crumb[] = [
-  { label: "Explore", link: { to: "/" } },
-  { label: "Operations", link: { to: "/" } },
+  { label: "Explore", link: { href: "/explore" } },
+  { label: "Operations", link: { href: "/explore/operations" } },
 ];
 
 describe("Breadcrumbs", () => {
