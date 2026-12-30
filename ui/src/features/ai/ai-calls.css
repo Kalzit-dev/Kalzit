@@ -177,4 +177,47 @@
     color: var(--text-muted);
     font-size: var(--font-size-xs);
   }
+
+  /*
+   * In the frame of the editor (board Explore091, frame 4b): parts of that frame, no box in the
+   * box. A hairline parts the request from the answer.
+   */
+  .ai-tools__ask--framed {
+    align-items: center;
+    padding: 0;
+    background: none;
+  }
+
+  .ai-tools__ask--framed .ai-tools__ask-actions {
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ai-answer--framed {
+    gap: var(--space-2);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .ai-tools__ask--framed + .ai-answer--framed {
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .ai-answer--framed > :is(.ai-answer__head, .ai-answer__body, .ai-answer__actions) {
+    padding: 0;
+    border: 0;
+  }
+
+  /* At most 16 lines; the last ones fade where there is more. */
+  .ai-answer__clamp {
+    max-height: 16lh;
+    overflow: clip;
+  }
+
+  .ai-answer__clamp--cut {
+    mask-image: linear-gradient(var(--text) calc(100% - 2lh), transparent);
+  }
 }

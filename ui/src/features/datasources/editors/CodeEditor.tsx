@@ -14,6 +14,7 @@ import { isComposingKey } from "../../../lib/ime";
 import { useEscapeLayer } from "../../../lib/layers";
 import { matchesShortcut } from "../../../shortcuts/registry";
 import type { CompletionResult } from "./completion";
+import { useTextPlaceholder } from "./EditorShell";
 import {
   type Token,
   tokenizeAql,
@@ -60,6 +61,8 @@ export interface CodeEditorProps {
   /** Ctrl+Enter (Cmd+Enter on macOS). */
   onRun?: () => void;
   rows?: number;
+  /** What stands in the empty text. */
+  placeholder?: string | undefined;
 }
 
 const TOKENIZERS: Record<CodeLanguage, (text: string) => Token[]> = {
@@ -90,6 +93,7 @@ function TextareaCodeEditor({
   complete,
   onRun,
   rows = 6,
+  placeholder,
 }: CodeEditorProps): ReactNode {
   const { t } = useI18n();
   const listId = useId();
@@ -191,6 +195,7 @@ function TextareaCodeEditor({
         className="code-editor__input"
         value={value}
         rows={rows}
+        placeholder={placeholder}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
@@ -304,7 +309,9 @@ const LazyCodeMirrorEditor = lazy(() => {
  * The query text editor: CodeMirror 6 in browsers, the plain text area while it loads and where
  * there is no layout. Both take the same props.
  */
-export function CodeEditor(props: CodeEditorProps): ReactNode {
+export function CodeEditor(given: CodeEditorProps): ReactNode {
+  const placeholder = useTextPlaceholder();
+  const props = { ...given, placeholder: given.placeholder ?? placeholder };
   if (!HAS_LAYOUT) {
     return <TextareaCodeEditor {...props} />;
   }

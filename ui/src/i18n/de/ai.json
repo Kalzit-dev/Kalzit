@@ -202,6 +202,8 @@
   "ai.call.copied": "Kopiert.",
   "ai.call.copyFailed": "Kopieren fehlgeschlagen.",
   "ai.call.close": "Schließen",
+  "ai.call.more": "Mehr zeigen",
+  "ai.call.less": "Weniger zeigen",
   "ai.call.retry": "Erneut versuchen",
   "ai.call.toSource": "Zur Datenquelle",
   "ai.call.toAdmin": "Zu Einstellungen > KI",

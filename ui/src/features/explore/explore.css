@@ -62,6 +62,13 @@
     max-width: var(--content-max-width);
   }
 
+  /* In the new frame it stands where the result will be (board Explore091, frame 5). */
+  .explore--framed .help-start {
+    max-width: none;
+    border-style: dashed;
+    background: none;
+  }
+
   /*
    * The source on the left; time range and Run on the right, as on the blueprint. The source
    * asks for the width of a field and takes what the tools leave, up to its own width, so a long

@@ -74,7 +74,7 @@ import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
 import { shortcutAria } from "../../shortcuts/registry";
 import { AiGate } from "../ai/AiGate";
 import { aiStatusQuery } from "../ai/api";
-import { ExploreAiTools, useExploreAiSummary } from "../ai/ExploreAi";
+import { ExploreAiFrame, ExploreAiTools, useExploreAiSummary } from "../ai/ExploreAi";
 import {
   ANALYSES_KEY,
   ANALYSIS_SCHEMA_VERSION,
@@ -1602,11 +1602,70 @@ function Explore({
     },
   };
   const runDisabled = !hasQuery(query, datasource.kind) || queryBlocked;
+  const applyDraft = (draft: unknown) =>
+    setQueries((current) => ({
+      ...current,
+      [datasource.id]:
+        // A search draft is a Lucene query: the index and fields of the query stay.
+        familyOf(datasource.kind) === "search" && typeof query === "object"
+          ? {
+              ...Object.fromEntries(Object.entries(query ?? {}).filter(([k]) => k !== "dsl")),
+              ...(draft as object),
+            }
+          : draft,
+    }));
+  const aiTools = {
+    orgId,
+    source: { id: datasource.id, kind: datasource.kind, name: datasource.name },
+    query,
+    hasQuery: hasQuery(query, datasource.kind),
+    onApply: applyDraft,
+  };
+  const queryEditor = (
+    <QueryEditor
+      key={`${datasource.id}:${loads}`}
+      orgId={orgId}
+      datasource={datasource}
+      query={query}
+      onChange={(next) => {
+        setQueries((current) => ({ ...current, [datasource.id]: next }));
+        const drawn = patternOf(next)?.parameters;
+        if (drawn !== undefined) {
+          setDeclared((current) => ({ ...current, [datasource.id]: drawn }));
+        }
+      }}
+      samples={samples[datasource.id] ?? {}}
+      onSamples={(next) => setSamples((current) => ({ ...current, [datasource.id]: next }))}
+      onSaveTemplate={
+        mayCreate
+          ? () => {
+              persist.reset();
+              setSaveDialog(saved === null ? "save" : "saveAs");
+            }
+          : undefined
+      }
+      onRun={() => run()}
+      onPendingText={(pending) =>
+        setPendingText((current) =>
+          current[datasource.id] === pending ? current : { ...current, [datasource.id]: pending },
+        )
+      }
+      previewRun={() => {
+        // Previews run over the range Explore shows, resolved when asked; Explore has no variables.
+        const resolved = resolveRange(range, Date.now());
+        const now = Date.now();
+        return {
+          range: resolved.ok ? resolved.range : { from: now - 3_600_000, to: now },
+          variables: {},
+        };
+      }}
+    />
+  );
   // Until the asked for analysis is in the editor, the page has no name of its own.
   const analysisPending = requested.isLoading || (arrived !== undefined && loadError === null);
 
   return (
-    <div className="explore">
+    <div className={redesigned ? "explore explore--framed" : "explore"}>
       {redesigned ? (
         <ExplorePlace
           analysis={saved?.analysis ?? (analysisPending ? undefined : null)}
@@ -1797,70 +1856,18 @@ function Explore({
           )}
           {rangeError === null ? null : <FormAlert>{rangeError}</FormAlert>}
           {filterError === null ? null : <FormAlert>{filterError}</FormAlert>}
-          <AiGate feature="explain">
-            <ExploreAiTools
-              key={datasource.id}
-              orgId={orgId}
-              source={{ id: datasource.id, kind: datasource.kind, name: datasource.name }}
-              query={query}
-              hasQuery={hasQuery(query, datasource.kind)}
-              onApply={(draft) =>
-                setQueries((current) => ({
-                  ...current,
-                  [datasource.id]:
-                    // A search draft is a Lucene query: the index and fields of the query stay.
-                    familyOf(datasource.kind) === "search" && typeof query === "object"
-                      ? {
-                          ...Object.fromEntries(
-                            Object.entries(query ?? {}).filter(([k]) => k !== "dsl"),
-                          ),
-                          ...(draft as object),
-                        }
-                      : draft,
-                }))
-              }
-            />
-          </AiGate>
-          <QueryEditor
-            key={`${datasource.id}:${loads}`}
-            orgId={orgId}
-            datasource={datasource}
-            query={query}
-            onChange={(next) => {
-              setQueries((current) => ({ ...current, [datasource.id]: next }));
-              const drawn = patternOf(next)?.parameters;
-              if (drawn !== undefined) {
-                setDeclared((current) => ({ ...current, [datasource.id]: drawn }));
-              }
-            }}
-            samples={samples[datasource.id] ?? {}}
-            onSamples={(next) => setSamples((current) => ({ ...current, [datasource.id]: next }))}
-            onSaveTemplate={
-              mayCreate
-                ? () => {
-                    persist.reset();
-                    setSaveDialog(saved === null ? "save" : "saveAs");
-                  }
-                : undefined
-            }
-            onRun={() => run()}
-            onPendingText={(pending) =>
-              setPendingText((current) =>
-                current[datasource.id] === pending
-                  ? current
-                  : { ...current, [datasource.id]: pending },
-              )
-            }
-            previewRun={() => {
-              // Previews run over the range Explore shows, resolved when asked; Explore has no variables.
-              const resolved = resolveRange(range, Date.now());
-              const now = Date.now();
-              return {
-                range: resolved.ok ? resolved.range : { from: now - 3_600_000, to: now },
-                variables: {},
-              };
-            }}
-          />
+          {redesigned ? (
+            <ExploreAiFrame key={datasource.id} {...aiTools}>
+              {queryEditor}
+            </ExploreAiFrame>
+          ) : (
+            <>
+              <AiGate feature="explain">
+                <ExploreAiTools key={datasource.id} {...aiTools} />
+              </AiGate>
+              {queryEditor}
+            </>
+          )}
           {takesDocuments ? (
             <ProjectionEditor
               projection={projection}
@@ -1884,7 +1891,17 @@ function Explore({
           <TipJump tip={runShortcutTip} target={`${tabsId}-tip`} keyboardOnly />
           <TipJump tip={stepsTip} target={`${tabsId}-tip`} />
           {submitted === null ? (
-            blank ? null : (
+            blank ? null : redesigned ? (
+              <EmptyState icon="explore" title={t("explore.notRun.title")}>
+                <span className="keyboard-only">
+                  <KeysInText
+                    text={t("explore.notRun.text", { keys: KEYS_SLOT })}
+                    id="explore.run"
+                  />
+                </span>
+                <span className="touch-only">{t("explore.notRun.textTouch")}</span>
+              </EmptyState>
+            ) : (
               <p className="explore__hint">
                 {/* With a keyboard the sentence names the keys; on a touch screen it does not. */}
                 <span className="keyboard-only">

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
+import { aiEvents } from "../ai/test/fakeAiAdmin";
 import { addAnalysis } from "../analyses/test/fakeAnalyses";
 import { addFolder } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -133,6 +134,155 @@ describe("Explore with the switch on", () => {
     for (const name of ["History", "Cheat sheet"]) {
       await user.click(tools.getByRole("button", { name }));
       expect(tools.getByRole("button", { name, pressed: true })).toBeTruthy();
+    }
+  });
+});
+
+const AI = {
+  enabled: true,
+  usable: true,
+  orgProvidersAllowed: true,
+  noticeAcknowledged: true,
+  provider: {
+    id: "p1",
+    name: "Local",
+    kind: "openai",
+    model: "model-1",
+    host: "llm.example",
+    scope: "server",
+    endpoint: "llm.example:11434",
+    leavesNetwork: false,
+    leavesNetworkEstimated: true,
+    usable: true,
+    noticeAcknowledged: true,
+  },
+  usage: {
+    requests: 3,
+    tokens: 500,
+    requestsLimit: 200,
+    tokensLimit: 0,
+    orgTokensMonth: 0,
+    orgTokensMonthLimit: 0,
+  },
+  maxRowsToModel: 200,
+};
+
+describe("the editor in its frame", () => {
+  beforeEach(() => overrideSwitch("explore_091", true));
+  afterEach(() => vi.restoreAllMocks());
+
+  const frame = () => document.querySelector(".editor-frame") as HTMLElement;
+  const editor = () => screen.findByRole("textbox", { name: "Query" });
+  const write = async (sql: string) => fireEvent.change(await editor(), { target: { value: sql } });
+
+  it("has a foot with macros and help, and no head without AI", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    await editor();
+    expect(frame().querySelector(".editor-frame__head")).toBeNull();
+    expect(within(frame()).getByText("Read-only")).toBeTruthy();
+    expect(document.querySelector(".query-editor > .field__hint")).toBeNull();
+    expect((await editor()).getAttribute("placeholder")).toBe("Write a query…");
+    await user.click(within(frame()).getByRole("button", { name: "Macros" }));
+    expect(screen.getByRole("dialog", { name: "Macros" }).textContent).toMatch(/or of Explore/);
+  });
+
+  it("says before the first run where the result will be", async () => {
+    setup();
+    renderApp("/explore");
+    await write("SELECT 1");
+    expect(await screen.findByRole("region", { name: "No result yet" })).toBeTruthy();
+    expect(document.querySelector(".explore__hint")).toBeNull();
+  });
+
+  it("keeps its height while a press that takes the focus lasts", async () => {
+    setup();
+    renderApp("/explore");
+    const text = await editor();
+    const writing = () => frame().querySelector(".query-editor__text--writing") !== null;
+    const run = screen.getByRole("button", { name: "History" });
+    act(() => text.focus());
+    await waitFor(() => expect(writing()).toBe(true));
+    fireEvent.pointerDown(run);
+    act(() => run.focus());
+    expect(writing()).toBe(true);
+    fireEvent.pointerUp(run);
+    await waitFor(() => expect(writing()).toBe(false));
+    // By keyboard at once, and not at all inside the frame.
+    act(() => text.focus());
+    await waitFor(() => expect(writing()).toBe(true));
+    act(() => within(frame()).getByRole("button", { name: "Macros" }).focus());
+    expect(writing()).toBe(true);
+    act(() => run.focus());
+    await waitFor(() => expect(writing()).toBe(false));
+  });
+
+  it("explains and drafts inside the frame, and gives the focus back", async () => {
+    const server = setup();
+    server.areas.aiAdmin.status = AI;
+    const { user } = renderApp("/explore");
+    await write("SELECT 1");
+    const box = within(frame());
+    server.areas.aiAdmin.callAnswer = { events: aiEvents("It returns one row.") };
+    await user.click(await box.findByRole("button", { name: "Explain" }));
+    const explanation = await box.findByRole("region", { name: "Explanation" });
+    await user.click(await within(explanation).findByRole("button", { name: "Close" }));
+    expect(box.queryByRole("region", { name: "Explanation" })).toBeNull();
+    expect(document.activeElement).toBe(box.getByRole("button", { name: "Explain" }));
+
+    server.areas.aiAdmin.callAnswer = {
+      events: aiEvents(
+        "SELECT 2",
+        { schema: false },
+        { draft: { sql: "SELECT 2" }, draftText: "SELECT 2" },
+      ),
+    };
+    await user.click(box.getByRole("button", { name: "Draft" }));
+    expect(box.getByRole("button", { name: "Draft", pressed: true })).toBeTruthy();
+    const request = box.getByRole("textbox", { name: "What should the query return?" });
+    await user.type(request, "Two");
+    await user.click(box.getByRole("button", { name: "Write draft" }));
+    const draft = await box.findByRole("region", { name: "Draft" });
+    const apply = await within(draft).findByRole("button", { name: "Apply" });
+    expect(apply.className).toContain("button--secondary");
+    await user.click(apply);
+    const text = (await editor()) as HTMLTextAreaElement;
+    await waitFor(() => expect(text.value).toBe("SELECT 2"));
+    expect(box.queryByRole("textbox", { name: "What should the query return?" })).toBeNull();
+    expect(document.activeElement).toBe(box.getByRole("button", { name: "Draft" }));
+  });
+
+  it("folds a long answer behind Show more", async () => {
+    const server = setup();
+    server.areas.aiAdmin.status = AI;
+    server.areas.aiAdmin.callAnswer = { events: aiEvents("It returns one row.") };
+    // Without layout every box is 0 px high; this makes each hold more than it shows.
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(500);
+    const { user } = renderApp("/explore");
+    await write("SELECT 1");
+    await user.click(await within(frame()).findByRole("button", { name: "Explain" }));
+    const more = await within(frame()).findByRole("button", { name: "Show more" });
+    const answer = document.getElementById(more.getAttribute("aria-controls") ?? "");
+    expect(answer?.className).toContain("ai-answer__clamp");
+    await user.click(more);
+    const less = within(frame()).getByRole("button", { name: "Show less", expanded: true });
+    expect(answer?.className).toBe("");
+    await user.click(less);
+    expect(answer?.className).toContain("ai-answer__clamp");
+  });
+
+  it("says in the frame why both are blocked at the limit", async () => {
+    const server = setup();
+    server.areas.aiAdmin.status = { ...AI, usage: { ...AI.usage, requests: 200 } };
+    renderApp("/explore");
+    await write("SELECT 1");
+    const box = within(frame());
+    for (const name of ["Explain", "Draft"]) {
+      const button = await box.findByRole("button", { name });
+      expect(button).toHaveProperty("disabled", true);
+      const reason = document.getElementById(button.getAttribute("aria-describedby") ?? "");
+      expect(reason?.closest(".editor-frame__assist")).toBeTruthy();
+      expect(reason?.textContent).toMatch(/You used your 200 AI calls for today/);
     }
   });
 });

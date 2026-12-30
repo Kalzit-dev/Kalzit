@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { EditorFrame } from "../../../components/EditorFrame";
 import { FieldHint } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
@@ -100,6 +100,81 @@ export function FramedEditor({ head, foot, hint, hintId, macros, fields, childre
   );
 }
 
+const PlaceholderContext = createContext<string | undefined>(undefined);
+
+/** What an empty query text says, for the text editor; only in a frame. */
+export function useTextPlaceholder(): string | undefined {
+  return useContext(PlaceholderContext);
+}
+
+/**
+ * The text in the frame: as high as its lines up to a limit, and to a higher one while someone
+ * writes in it (editors.css). It gets smaller again when the focus leaves the frame, and not
+ * before a press is over: the button under the pointer would move away between press and release,
+ * and the click would be lost.
+ */
+function EditorText({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    const text = ref.current;
+    const start = () => setWriting(true);
+    text?.addEventListener("focusin", start);
+    return () => text?.removeEventListener("focusin", start);
+  }, []);
+  useEffect(() => {
+    const frame = ref.current?.closest(".editor-frame");
+    if (!writing || frame == null) {
+      return;
+    }
+    let pressed = false;
+    let timer: number | undefined;
+    const settle = () => {
+      if (!frame.contains(document.activeElement)) {
+        setWriting(false);
+      }
+    };
+    const down = () => {
+      pressed = true;
+    };
+    const up = () => {
+      pressed = false;
+      // After the click, which follows the release at once.
+      timer = window.setTimeout(settle, 0);
+    };
+    const out = (event: Event) => {
+      const to = event instanceof FocusEvent ? event.relatedTarget : null;
+      if (!pressed && !(to instanceof Node && frame.contains(to))) {
+        setWriting(false);
+      }
+    };
+    frame.addEventListener("focusout", out);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", up, true);
+    return () => {
+      window.clearTimeout(timer);
+      frame.removeEventListener("focusout", out);
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", up, true);
+    };
+  }, [writing]);
+  return (
+    <PlaceholderContext value={t("datasources.editor.placeholder")}>
+      <div
+        ref={ref}
+        className={
+          writing ? "query-editor__text query-editor__text--writing" : "query-editor__text"
+        }
+      >
+        {children}
+      </div>
+    </PlaceholderContext>
+  );
+}
+
 /** An editor that is mostly one text: the text, with its options before and after it. */
 export function TextEditorShell({
   className,
@@ -145,7 +220,7 @@ export function TextEditorShell({
         macros={macros}
         fields={fields}
       >
-        {children == null ? undefined : <div className="query-editor__text">{children}</div>}
+        {children == null ? undefined : <EditorText>{children}</EditorText>}
       </FramedEditor>
     );
   }

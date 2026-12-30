@@ -6,7 +6,9 @@ import { Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { Keys } from "../../shortcuts/Keys";
 import { matchesShortcut, shortcutText } from "../../shortcuts/registry";
+import { QueryEditorFrame } from "../datasources/editors/EditorShell";
 import { AiAnswer } from "./AiAnswer";
 import { useAiNotice } from "./AiNotice";
 import { type AiCallMeta, aiLimitReason } from "./calls";
@@ -44,18 +46,7 @@ function schemaNote(
   return meta.schema === true ? t("ai.call.sentSchema") : t("ai.call.sentQueryOnly");
 }
 
-/**
- * "Explain" and "Draft" in the query header of Explore (board frame 8). Renders nothing unless
- * AI is usable (the caller wraps it in `AiGate`). A draft is only offered: "Apply" puts it into
- * the editor, where Run sends it through the same read-only checks as any query.
- */
-export function ExploreAiTools({
-  orgId,
-  source,
-  query,
-  hasQuery,
-  onApply,
-}: {
+export interface ExploreAiToolsProps {
   orgId: string;
   source: AiSource;
   query: unknown;
@@ -63,7 +54,25 @@ export function ExploreAiTools({
   hasQuery: boolean;
   /** Replaces the query in the editor with the draft. */
   onApply: (query: unknown) => void;
-}) {
+}
+
+/**
+ * "Explain" and "Draft" and what they open, each on its own, for the places a page has for them:
+ * the header above the editor, or (`framed`, board Explore091, frame 4b) the head of the editor's
+ * frame and the part under it. A draft is only offered: "Apply" puts it into the editor, where Run
+ * sends it through the same read-only checks as any query.
+ */
+export function useExploreAiTools(
+  { orgId, source, query, hasQuery, onApply }: ExploreAiToolsProps,
+  framed: boolean,
+): {
+  buttons: ReactNode;
+  /** Why both are blocked; the buttons point at it. */
+  limit: ReactNode;
+  /** The request and the answer; null while there is neither. */
+  panel: ReactNode;
+  dialog: ReactNode;
+} {
   const { t } = useI18n();
   const explain = useAiCall(orgId);
   const draft = useAiCall(orgId);
@@ -74,6 +83,8 @@ export function ExploreAiTools({
   const [asking, setAsking] = useState(false);
   const [request, setRequest] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const explainRef = useRef<HTMLButtonElement>(null);
+  const draftRef = useRef<HTMLButtonElement>(null);
   const blocked = limitText !== undefined;
 
   function runExplain() {
@@ -96,89 +107,117 @@ export function ExploreAiTools({
     });
   }
 
+  function closeExplanation() {
+    explain.reset();
+    if (framed) {
+      explainRef.current?.focus();
+    }
+  }
+
+  function closeDraft() {
+    draft.reset();
+    if (framed) {
+      draftRef.current?.focus();
+    }
+  }
+
   const drafted = draft.state.done?.draft;
   const draftText = draft.state.done?.draftText ?? draft.state.text;
 
-  return (
-    <div className="ai-tools">
-      <div className="ai-tools__bar">
-        <Button
-          variant="ghost"
-          size="small"
-          onClick={runExplain}
-          disabled={blocked || !hasQuery}
-          aria-describedby={blocked ? limitId : undefined}
-          title={limitText}
-        >
-          <Icon name="sparkle" />
-          {t("ai.call.explain")}
-        </Button>
-        <Button
-          variant="ghost"
-          size="small"
-          aria-expanded={asking}
-          aria-controls={asking ? requestId : undefined}
-          onClick={() => {
-            setAsking(!asking);
-            if (!asking) {
-              window.setTimeout(() => inputRef.current?.focus(), 0);
-            }
-          }}
-          disabled={blocked}
-          aria-describedby={blocked ? limitId : undefined}
-          title={limitText}
-        >
-          <Icon name="sparkle" />
-          {t("ai.call.draft")}
-        </Button>
-        {blocked ? (
-          <span className="ai-tools__limit" id={limitId}>
-            {limitText}
-          </span>
-        ) : null}
+  const buttons = (
+    <>
+      <Button
+        ref={explainRef}
+        variant="ghost"
+        size="small"
+        onClick={runExplain}
+        disabled={blocked || !hasQuery}
+        aria-describedby={blocked ? limitId : undefined}
+        title={limitText}
+      >
+        <Icon name="sparkle" />
+        {t("ai.call.explain")}
+      </Button>
+      <Button
+        ref={draftRef}
+        variant="ghost"
+        size="small"
+        // In the frame it looks held down while its field is open, as the board draws it.
+        {...(framed ? { pressed: asking } : { "aria-expanded": asking })}
+        aria-controls={asking ? requestId : undefined}
+        onClick={() => {
+          setAsking(!asking);
+          if (!asking) {
+            window.setTimeout(() => inputRef.current?.focus(), 0);
+          }
+        }}
+        disabled={blocked}
+        aria-describedby={blocked ? limitId : undefined}
+        title={limitText}
+      >
+        <Icon name="sparkle" />
+        {t("ai.call.draft")}
+      </Button>
+    </>
+  );
+  const limit = blocked ? (
+    <span className="ai-tools__limit" id={limitId}>
+      {limitText}
+    </span>
+  ) : null;
+  const form = asking ? (
+    <form
+      className={framed ? "ai-tools__ask ai-tools__ask--framed" : "ai-tools__ask"}
+      id={requestId}
+      onSubmit={runDraft}
+    >
+      <label className="visually-hidden" htmlFor={`${requestId}-text`}>
+        {t("ai.call.draftLabel")}
+      </label>
+      <Textarea
+        ref={inputRef}
+        id={`${requestId}-text`}
+        className="ai-tools__request"
+        rows={2}
+        maxLength={MAX_DRAFT_REQUEST}
+        placeholder={t("ai.call.draftPlaceholder")}
+        value={request}
+        onChange={(event) => setRequest(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (matchesShortcut("explore.aiDraft", event) && !isComposingKey(event)) {
+            runDraft(event);
+          }
+        }}
+      />
+      <div className="ai-tools__ask-actions">
+        {draft.state.phase === "waiting" || draft.state.phase === "streaming" ? (
+          <Button size="small" onClick={draft.stop}>
+            {t("ai.call.stop")}
+          </Button>
+        ) : (
+          <>
+            {framed ? <Keys id="explore.aiDraft" /> : null}
+            <Button size="small" type="submit" disabled={blocked || request.trim() === ""}>
+              {t("ai.call.draftSend")}
+            </Button>
+          </>
+        )}
       </div>
-      {asking ? (
-        <form className="ai-tools__ask" id={requestId} onSubmit={runDraft}>
-          <label className="visually-hidden" htmlFor={`${requestId}-text`}>
-            {t("ai.call.draftLabel")}
-          </label>
-          <Textarea
-            ref={inputRef}
-            id={`${requestId}-text`}
-            className="ai-tools__request"
-            rows={2}
-            maxLength={MAX_DRAFT_REQUEST}
-            placeholder={t("ai.call.draftPlaceholder")}
-            value={request}
-            onChange={(event) => setRequest(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (matchesShortcut("explore.aiDraft", event) && !isComposingKey(event)) {
-                runDraft(event);
-              }
-            }}
-          />
-          <div className="ai-tools__ask-actions">
-            {draft.state.phase === "waiting" || draft.state.phase === "streaming" ? (
-              <Button size="small" onClick={draft.stop}>
-                {t("ai.call.stop")}
-              </Button>
-            ) : (
-              <Button size="small" type="submit" disabled={blocked || request.trim() === ""}>
-                {t("ai.call.draftSend")}
-              </Button>
-            )}
-          </div>
-        </form>
-      ) : null}
+    </form>
+  ) : null;
+  const answers = (
+    <>
       <AiAnswer
         title={t("ai.call.explanationTitle")}
         call={explain}
+        framed={framed}
         footnote={schemaNote(t, explain.state.meta)}
-        onClose={explain.reset}
+        onClose={closeExplanation}
       />
       <AiAnswer
         title={t("ai.call.draftTitle")}
         call={draft}
+        framed={framed}
         code
         body={
           <>
@@ -198,27 +237,88 @@ export function ExploreAiTools({
         actions={
           <>
             <Button
-              variant="primary"
+              // The page's one filled button is Run query.
+              variant={framed ? "secondary" : "primary"}
               size="small"
               disabled={drafted === undefined || drafted === null}
               onClick={() => {
                 if (drafted !== undefined && drafted !== null) {
                   onApply(drafted);
-                  draft.reset();
+                  closeDraft();
                   setAsking(false);
                 }
               }}
             >
               {t("ai.call.apply")}
             </Button>
-            <Button variant="ghost" size="small" onClick={draft.reset}>
+            <Button variant="ghost" size="small" onClick={closeDraft}>
               {t("ai.call.discard")}
             </Button>
           </>
         }
       />
-      {notice.dialog}
+    </>
+  );
+  const answered = explain.state.phase !== "idle" || draft.state.phase !== "idle";
+  return {
+    buttons,
+    limit,
+    panel:
+      asking || answered ? (
+        <>
+          {form}
+          {answers}
+        </>
+      ) : null,
+    dialog: notice.dialog,
+  };
+}
+
+/**
+ * "Explain" and "Draft" in the query header of Explore (board frame 8). Renders nothing unless
+ * AI is usable (the caller wraps it in `AiGate`).
+ */
+export function ExploreAiTools(props: ExploreAiToolsProps) {
+  const { buttons, limit, panel, dialog } = useExploreAiTools(props, false);
+  return (
+    <div className="ai-tools">
+      <div className="ai-tools__bar">
+        {buttons}
+        {limit}
+      </div>
+      {panel}
+      {dialog}
     </div>
+  );
+}
+
+/**
+ * The query editor of Explore in one frame, "Explain" and "Draft" in its head and what they open
+ * under it (board Explore091, frames 4 and 4b). Without usable AI the frame has neither.
+ */
+export function ExploreAiFrame({
+  children,
+  ...props
+}: ExploreAiToolsProps & { children: ReactNode }) {
+  const usable = featureUsable(useAiStatusFor(props.orgId).status, "explain");
+  const { buttons, limit, panel, dialog } = useExploreAiTools(props, true);
+  return (
+    <>
+      <QueryEditorFrame
+        headEnd={usable ? buttons : undefined}
+        assist={
+          usable && (limit !== null || panel !== null) ? (
+            <>
+              {limit}
+              {panel}
+            </>
+          ) : undefined
+        }
+      >
+        {children}
+      </QueryEditorFrame>
+      {dialog}
+    </>
   );
 }
 

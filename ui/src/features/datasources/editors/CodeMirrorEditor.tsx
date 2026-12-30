@@ -13,6 +13,7 @@ import {
   type DecorationSet,
   EditorView,
   keymap,
+  placeholder as placeholderText,
   ViewPlugin,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -123,6 +124,7 @@ export function CodeMirrorEditor({
   describedBy,
   complete,
   onRun,
+  placeholder,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -207,6 +209,7 @@ export function CodeMirrorEditor({
               keymap.of([...completionKeymap, ...defaultKeymap, ...historyKeymap]),
               autocompletion({ override: [source], icons: false }),
               highlighter(language),
+              placeholder === undefined ? [] : placeholderText(placeholder),
               EditorView.lineWrapping,
               // Typing over a selection never leaves an inline style the CSP refuses.
               replaceSelectionInput,

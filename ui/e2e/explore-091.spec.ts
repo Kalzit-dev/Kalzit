@@ -76,5 +76,48 @@ for (const variant of [
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(gap).toBeLessThanOrEqual(40);
     });
+
+    test("the editor is as high as its text, up to a limit", async ({ page, world }) => {
+      await enableSwitches(page, "explore_091");
+      await signInOwner(page, variant.language);
+      await page.goto(`/explore?source=${world.sourceId}`);
+      const text = page.getByRole("textbox", {
+        name: t("datasources.editor.label", {}, variant.language),
+        exact: true,
+      });
+      const scroller = page.locator(".editor-frame .cm-scroller");
+      const lines = () =>
+        scroller.evaluate((box) => {
+          const line = box.querySelector(".cm-line")?.getBoundingClientRect().height ?? Number.NaN;
+          const content = box.querySelector(".cm-content") as HTMLElement;
+          const { paddingTop, paddingBottom } = getComputedStyle(content);
+          const inset = Number.parseFloat(paddingTop) + Number.parseFloat(paddingBottom);
+          return Math.round((box.clientHeight - inset) / line);
+        });
+      await expect(scroller).toBeVisible();
+      expect(await lines()).toBe(2);
+      const query = (count: number) => Array.from({ length: count }, () => "SELECT 1").join("\n");
+      await text.fill(query(5));
+      await expect.poll(lines).toBe(5);
+      await text.fill(query(20));
+      await expect.poll(lines).toBe(12);
+      // A press below: the editor gets smaller only after it, so the click arrives.
+      const macros = page
+        .locator(".editor-frame")
+        .getByRole("button", { name: t("datasources.editor.macros", {}, variant.language) });
+      await macros.click();
+      await expect(macros).toHaveAttribute("aria-expanded", "true");
+      expect(await lines()).toBe(12);
+      await page.keyboard.press("Escape");
+      const history = bar(page, variant.language).getByRole("button", {
+        name: t("explore.history.button", {}, variant.language),
+        exact: true,
+      });
+      await text.focus();
+      await history.click();
+      await expect(history).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(lines).toBe(8);
+      expect((await findOverflow(page)).offenders).toEqual([]);
+    });
   });
 }
