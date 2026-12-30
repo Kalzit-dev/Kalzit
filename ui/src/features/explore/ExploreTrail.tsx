@@ -8,8 +8,8 @@ import { savedAgoText } from "../analyses/ExploreSaved";
 import type { Folder } from "../dashboards/api";
 
 /*
- * The frame of the new Explore page (board Explore091, frames 2 and 11; switch explore_091): the
- * trail in the top bar names what is open, so the page has no visible heading of its own.
+ * The frame of the Explore page (board Explore091, frames 2 and 11): the trail in the top bar
+ * names what is open, so the page has no visible heading of its own.
  */
 
 /** What Explore has open, for the trail and the page's name. */

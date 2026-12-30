@@ -196,10 +196,10 @@ describe("Explore history", () => {
     expect(within(panel).getByText(/including any values in it/)).toBeTruthy();
   });
 
-  it("focuses its heading when it opens and the next entry after a delete", async () => {
+  it("keeps the focus on its button when it opens, and moves it to the next entry after a delete", async () => {
     const { user } = open([entry(1), entry(2), entry(3)]);
     const panel = await openPanel(user);
-    expect(document.activeElement).toBe(within(panel).getByRole("heading", { name: "History" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "History" }));
     await within(panel).findAllByRole("listitem");
     await user.click(
       within(panel).getByRole("button", { name: "Delete from history: SELECT 1 FROM orders" }),

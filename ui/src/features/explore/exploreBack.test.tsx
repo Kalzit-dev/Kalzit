@@ -3,8 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, createApp } from "../../app/app";
 import { sampleSchema } from "../../documents/schema";
-import { overrideSwitch } from "../../lib/switches";
-import { browserHistoryAmong } from "../../test/browserHistory";
+import { browserHistoryAmong, historyMoves } from "../../test/browserHistory";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import "../../test/renderApp";
 import { addAnalysis } from "../analyses/test/fakeAnalyses";
@@ -15,11 +14,9 @@ import { PG_ID } from "../datasources/test/fakeDatasources";
  * memory history of `renderApp` asks no guard about Back.
  */
 let cleanup = () => {};
-beforeEach(() => overrideSwitch("explore_091", true));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  window.localStorage.clear();
 });
 
 function setup() {
@@ -40,12 +37,9 @@ async function open(path = "/explore") {
   return { app, user: userEvent.setup() };
 }
 
-const back = () => act(() => window.history.back());
-/** A press that was held has put the browser back on the page. */
-const held = async () => {
-  await waitFor(() => expect(window.location.pathname).toBe("/explore"));
-  await act(() => new Promise((done) => setTimeout(done, 50)));
-};
+const back = () => window.history.back();
+/** Presses Back where something holds it, until the browser is back on the page. */
+const heldBack = () => act(() => historyMoves(2, back));
 
 function asPhone() {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -96,22 +90,20 @@ describe("Back in Explore on a phone", () => {
     setup();
     const { app, user } = await open();
     await openHistoryCard(user);
-    back();
+    await heldBack();
     await historyClosed();
-    await held();
     expect(app.router.state.location.pathname).toBe("/explore");
-    back();
+    act(back);
     await waitFor(() => expect(app.router.state.location.pathname).toBe("/explore/saved"));
   });
 
   it("closes the card before it asks about unsaved changes", async () => {
     const { app, user } = await openChanged();
     await openHistoryCard(user);
-    back();
+    await heldBack();
     await historyClosed();
-    await held();
     expect(screen.queryByRole("dialog")).toBeNull();
-    back();
+    act(back);
     expect(await screen.findByRole("dialog", { name: "Discard the changes?" })).toBeTruthy();
     expect(app.router.state.location.pathname).toBe("/explore");
   });
@@ -121,13 +113,11 @@ describe("Back in Explore on a phone", () => {
     const { app, user } = await open();
     await addStep(user);
     await screen.findByRole("dialog", { name: "Add step" });
-    back();
+    await heldBack();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add step" })).toBeNull());
-    await held();
     expect(stepsCard()).not.toBeNull();
-    back();
+    await heldBack();
     await waitFor(() => expect(stepsCard()).toBeNull());
-    await held();
     expect(app.router.state.location.pathname).toBe("/explore");
   });
 
@@ -146,13 +136,7 @@ describe("Back in Explore on a phone", () => {
     });
     await user.click(screen.getByRole("button", { name: "Run query" }));
     await screen.findByRole("tree", { name: "Result" });
-    for (const close of [
-      () => user.click(stepsCard() as HTMLElement),
-      async () => {
-        back();
-        await held();
-      },
-    ]) {
+    for (const close of [() => user.click(stepsCard() as HTMLElement), heldBack]) {
       await addStep(user);
       expect(stepsCard()).not.toBeNull();
       expect(screen.queryByRole("dialog", { name: "Add step" })).toBeNull();
@@ -169,23 +153,23 @@ describe("Back in Explore", () => {
     const { app, user } = await open();
     await user.click(await screen.findByRole("button", { name: "Add step" }));
     await screen.findByRole("dialog", { name: "Add step" });
-    back();
+    await heldBack();
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add step" })).toBeNull());
-    await held();
     expect(app.router.state.location.pathname).toBe("/explore");
   });
 
   it("asks once about unsaved changes when pressed twice, and Stay keeps page and query", async () => {
     const { app, user } = await openChanged();
-    back();
+    // The question holds both presses: the browser returns with the answer, over both pages.
+    await act(() => historyMoves(1, back));
     await screen.findByRole("dialog", { name: "Discard the changes?" });
-    back();
-    await waitFor(() => expect(window.location.pathname).toBe("/dashboards"));
-    await act(() => new Promise((done) => setTimeout(done, 50)));
+    await act(() => historyMoves(1, back));
+    expect(window.location.pathname).toBe("/dashboards");
     const ask = screen.getByRole("dialog", { name: "Discard the changes?" });
-    await user.click(within(ask).getByRole("button", { name: "Stay" }));
-    await held();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    const stay = within(ask).getByRole("button", { name: "Stay" });
+    await historyMoves(1, () => user.click(stay));
+    expect(window.location.pathname).toBe("/explore");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(app.router.state.location.pathname).toBe("/explore");
     expect(screen.getByRole("textbox", { name: "Query" })).toHaveProperty(
       "value",

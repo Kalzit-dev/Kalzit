@@ -42,8 +42,9 @@ describe("Explore with an Elasticsearch source", () => {
     });
     expect(screen.getByText("Result: the hits as documents.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByRole("region", { name: "Result" });
-    expect(lastQuery(server)).toEqual({ lucene: "status:500", index: "logs-2026.03", size: 1 });
+    await waitFor(() =>
+      expect(lastQuery(server)).toEqual({ lucene: "status:500", index: "logs-2026.03", size: 1 }),
+    );
   });
 
   it("runs an empty search: it matches every document in the time range", async () => {
@@ -169,12 +170,13 @@ describe("Explore with an HTTP JSON source", () => {
     });
     expect(screen.getByText("GET https://api.internal/v1/orders/open?limit=10")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Run query" }));
-    await screen.findByRole("region", { name: "Result" });
-    expect(lastQuery(server)).toEqual({
-      path: "orders/open",
-      params: { limit: 10 },
-      documentsPath: "items",
-    });
+    await waitFor(() =>
+      expect(lastQuery(server)).toEqual({
+        path: "orders/open",
+        params: { limit: 10 },
+        documentsPath: "items",
+      }),
+    );
   });
 
   it("does not run while the path is refused, and shows a missing variable's reason", async () => {

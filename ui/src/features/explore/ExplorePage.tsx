@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import {
   type ComponentProps,
-  type KeyboardEvent,
   type SetStateAction,
   useCallback,
   useDeferredValue,
@@ -27,13 +26,10 @@ import { isRecord } from "../../api/client";
 import type { DocumentSet, PatternParameter, QueryResult, Shape } from "../../api/generated/shapes";
 import { dropOlderResults, RESULT_GC_MS } from "../../api/resultCache";
 import { BUSY_RETRY } from "../../api/retry";
-import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
-import { WithTooltip } from "../../components/IconButton";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
-import { Page } from "../../components/Page";
 import { Skeleton } from "../../components/Skeleton";
 import { Toggletip } from "../../components/Toggletip";
 import { ProjectionEditor } from "../../documents/ProjectionEditor";
@@ -55,8 +51,6 @@ import { writeClipboard } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { readPreference, writePreference } from "../../lib/storage";
-import { switchOn } from "../../lib/switches";
-import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useBackGuard } from "../../lib/useBackGuard";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -71,15 +65,12 @@ import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { type ExplorationSource, PanelHostContext } from "../../panels/host";
 import { PANELS, panelsForShapes, suggestPanel } from "../../panels/registry";
-import { useCrumbTitle, usePublishCrumbTitle } from "../../shell/crumbTitle";
 import { Held } from "../../shell/Held";
 import { useLeaveGuard } from "../../shell/useLeaveGuard";
 import { KEYS_SLOT, KeysInText } from "../../shortcuts/Keys";
-import { shortcutAria } from "../../shortcuts/registry";
 import { usePhone } from "../../styles/breakpoints";
-import { AiGate } from "../ai/AiGate";
 import { aiStatusQuery } from "../ai/api";
-import { ExploreAiFrame, ExploreAiTools, useExploreAiSummary } from "../ai/ExploreAi";
+import { ExploreAiFrame, useExploreAiSummary } from "../ai/ExploreAi";
 import {
   ANALYSES_KEY,
   ANALYSIS_SCHEMA_VERSION,
@@ -93,7 +84,7 @@ import {
   saveAnalysis,
 } from "../analyses/api";
 import { ConflictDialog, ConflictNotice, type NewerVersion } from "../analyses/Conflict";
-import { SaveControls, SavedAgo, SavedHeading, SaveShortcuts } from "../analyses/ExploreSaved";
+import { SaveShortcuts } from "../analyses/ExploreSaved";
 import { draftCounts, draftOf, type ExplorationDraft } from "../analyses/explorationDraft";
 import { copyNotes } from "../analyses/explorationNotes";
 import { explorationCounts } from "../analyses/kind";
@@ -190,7 +181,6 @@ import "./explore.css";
 import { Button, buttonClass } from "../../components/Button";
 import { FieldError } from "../../components/Field";
 import { Notice } from "../../components/Notice";
-import { Select } from "../../components/Select";
 
 // Explore always shows a query editor; its editor starts loading with the page.
 preloadCodeEditor();
@@ -321,36 +311,7 @@ export function ExplorePage() {
       </EmptyState>
     );
   }
-  if (switchOn("explore_091")) {
-    return <ExploreFrame>{body}</ExploreFrame>;
-  }
-  return (
-    <Page title={t("explore.title")} width="full">
-      <ExploreCrumbs />
-      {body}
-    </Page>
-  );
-}
-
-/** Names the open saved analysis in the page's trail; a part of its own, so it holds a hook. */
-function SavedCrumb({ title }: { title: string | undefined }) {
-  usePublishCrumbTitle(title);
-  return null;
-}
-
-/** Explore, and behind it the saved analysis that is open (it publishes its title). */
-function ExploreCrumbs() {
-  const { t } = useI18n();
-  const saved = useCrumbTitle();
-  return (
-    <Breadcrumbs
-      crumbs={
-        saved === undefined
-          ? [{ label: t("explore.title") }]
-          : [{ label: t("explore.title"), link: { to: "/explore", search: {} } }, { label: saved }]
-      }
-    />
-  );
+  return <ExploreFrame>{body}</ExploreFrame>;
 }
 
 function Explore({
@@ -367,13 +328,10 @@ function Explore({
   share?: string | undefined;
 }) {
   const { dateLocale, t, language, timeZone } = useI18n();
-  // The new page frame and work bar (board Explore091, frames 2 and 3).
-  const redesigned = switchOn("explore_091");
   const navigate = useNavigate();
   const meId = appRoute.useRouteContext().me.id;
   const calendar = useAnalysisCalendar();
   const permissions = useOrgPermissions();
-  const datasourceId = useId();
   const datasources = useQuery(datasourcesQuery(orgId));
   const client = useQueryClient();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -392,7 +350,7 @@ function Explore({
   /** How far the row above the result is folded. */
   const [resultLevel, setResultLevel] = useState(0);
   // On a phone a card stands in the result's place, one at a time (frame 14).
-  const phone = usePhone() && redesigned;
+  const phone = usePhone();
   const [phoneCard, setCardOnPhone] = useState<SideCardName | null>(null);
   /** Another card, or none: no step waits to be added in a card that is gone. */
   const setPhoneCard = (next: SetStateAction<SideCardName | null>) => {
@@ -420,7 +378,6 @@ function Explore({
   const [ranWithMouse, setRanWithMouse] = useState(false);
   const [startedNoCode, setStartedNoCode] = useState(false);
   const schemaSearch = useRef<HTMLInputElement>(null);
-  const asideRef = useRef<HTMLElement>(null);
   // Bumped when a history entry is loaded, so the editor starts over with its query.
   const [loads, setLoads] = useState(0);
   const kinds = useQuery(kindsQuery(orgId));
@@ -1044,13 +1001,7 @@ function Explore({
         setPhoneCard("steps");
       }
       // The steps are where the result is shaped without code: the way to add one gets focus.
-      requestAnimationFrame(() =>
-        (
-          stepsButton.current ??
-          asideRef.current?.querySelector<HTMLElement>(".steps__add-button") ??
-          asideRef.current?.querySelector<HTMLElement>("button.select")
-        )?.focus(),
-      );
+      requestAnimationFrame(() => stepsButton.current?.focus());
     }
   }
   /** Puts a trace query into the editor and runs it, without the undo toast of a guide query. */
@@ -1788,24 +1739,23 @@ function Explore({
   const stepsShown = stepsOpen ?? steps.length > 0;
   const railOpen = helpShown || historyOpen || schemaShown || stepsShown;
   /** Closes a card: beside the result as `close` says, on a phone back to the result. */
-  const hideCard = (name: SideCardName, id = cardId(name), close: () => void) =>
-    closeCard(id, () => (phone ? setPhoneCard(null) : close()));
-  const cheatSheet = (card?: string) => (
+  const hideCard = (name: SideCardName, close: () => void) =>
+    closeCard(cardId(name), () => (phone ? setPhoneCard(null) : close()));
+  const cheatSheet = () => (
     <ExploreCheatSheet
-      id={card}
+      id={cardId("help")}
       state={guide}
       focus={helpFocus}
       onInsert={(value) => applyGuideQuery(value, "insert")}
-      onClose={() => hideCard("help", card, () => setHelpOpen(false))}
+      onClose={() => hideCard("help", () => setHelpOpen(false))}
     />
   );
-  const historyPanel = (card?: string) => (
+  const historyPanel = () => (
     <HistoryPanel
-      id={card}
-      takesFocus={card === undefined}
+      id={cardId("history")}
       orgId={orgId}
       sources={list}
-      onClose={() => hideCard("history", card, () => setHistoryOpen(false))}
+      onClose={() => hideCard("history", () => setHistoryOpen(false))}
       onLoad={(entry) => {
         loadEntry(entry);
         setPhoneCard(null);
@@ -1871,7 +1821,7 @@ function Explore({
   const barLive = liveText === null ? null : `${liveText.label}: ${liveText.detail}`;
   /** Each panel is named by its tab, or by itself while the tabs are a select. */
   const panelName = (name: ResultTab) =>
-    phone || (redesigned && resultLevel >= TABS_SELECT_FROM)
+    phone || resultLevel >= TABS_SELECT_FROM
       ? { "aria-label": viewName(name) }
       : { "aria-labelledby": `${tabsId}-${name}-tab` };
   const cannotGoOn =
@@ -2009,10 +1959,8 @@ function Explore({
       state={guide}
       onUse={(value) => applyGuideQuery(value, "run")}
       searchRef={schemaSearch}
-      card={{
-        id: cardId("schema"),
-        onClose: () => hideCard("schema", undefined, () => showSchema(false)),
-      }}
+      id={cardId("schema")}
+      onClose={() => hideCard("schema", () => showSchema(false))}
     />
   );
   const stepsCard = (
@@ -2026,7 +1974,7 @@ function Explore({
         </Toggletip>
       }
       closeLabel={t("explore.steps.close")}
-      onClose={() => hideCard("steps", undefined, () => showSteps(false))}
+      onClose={() => hideCard("steps", () => showSteps(false))}
     >
       <StepsEditor
         {...stepsProps}
@@ -2053,8 +2001,8 @@ function Explore({
         // Back closes the list of steps to add before the card it belongs to.
         onClose={() => (addingStep ? setAddingStep(false) : setPhoneCard(null))}
       >
-        {shownCard === "help" ? cheatSheet(cardId("help")) : null}
-        {shownCard === "history" ? historyPanel(cardId("history")) : null}
+        {shownCard === "help" ? cheatSheet() : null}
+        {shownCard === "history" ? historyPanel() : null}
         {shownCard === "schema" ? schemaCard : null}
         {shownCard === "steps" ? stepsCard : null}
       </PhoneCard>
@@ -2095,17 +2043,13 @@ function Explore({
   const analysisPending = requested.isLoading || (arrived !== undefined && loadError === null);
 
   return (
-    <div className={redesigned ? "explore explore--framed" : "explore"}>
-      {redesigned ? (
-        <ExplorePlace
-          analysis={saved?.analysis ?? (analysisPending ? undefined : null)}
-          folders={allFolders}
-          dirty={dirty}
-          meId={meId}
-        />
-      ) : (
-        <SavedCrumb title={saved?.analysis.title} />
-      )}
+    <div className="explore">
+      <ExplorePlace
+        analysis={saved?.analysis ?? (analysisPending ? undefined : null)}
+        folders={allFolders}
+        dirty={dirty}
+        meId={meId}
+      />
       <SaveShortcuts
         onSave={() => saveCurrent()}
         onSaveAs={() => {
@@ -2123,20 +2067,15 @@ function Explore({
         onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
       />
       <LeaveGuard dirty={dirty} title={saved?.analysis.title ?? ""} />
-      {redesigned ? (
-        <SpokenSize
-          run={submitted?.run}
-          text={
-            result.isFetching || sizeLabel === null || tookMs === undefined
-              ? null
-              : t("explore.size.spoken", { size: sizeLabel, ms: tookMs })
-          }
-        />
-      ) : null}
-      {redesigned ? <SpokenLive text={barLive} /> : null}
-      {saved === null || redesigned ? null : (
-        <SavedHeading analysis={saved.analysis} folders={allFolders} dirty={dirty} />
-      )}
+      <SpokenSize
+        run={submitted?.run}
+        text={
+          result.isFetching || sizeLabel === null || tookMs === undefined
+            ? null
+            : t("explore.size.spoken", { size: sizeLabel, ms: tookMs })
+        }
+      />
+      <SpokenLive text={barLive} />
       {loadError === null ? null : <FormAlert>{loadError}</FormAlert>}
       {fromLink ? <Notice role="status">{t("explore.share.review")}</Notice> : null}
       {requested.isError ? <FormAlert>{errorMessage(t, requested.error)}</FormAlert> : null}
@@ -2153,184 +2092,68 @@ function Explore({
           onLoad={() => (dirty ? setConfirmLoad(newer) : load(newer))}
         />
       ) : null}
-      {redesigned ? (
-        <WorkBar
-          sources={list}
-          source={datasource}
-          onSource={chooseSource}
-          saved={saved?.analysis ?? null}
-          meId={meId}
-          onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
-          history={{
-            on: phone ? shownCard === "history" : historyOpen,
-            toggle: () => (phone ? switchPhoneCard("history") : setHistoryOpen((open) => !open)),
-            controls: historyOpen ? cardId("history") : undefined,
-          }}
-          onCopyLink={shareCurrent}
-          help={
-            guide.guide === undefined
-              ? undefined
-              : {
-                  on: phone ? shownCard === "help" : helpOpen,
-                  toggle: toggleHelp,
-                  controls: helpShown ? cardId("help") : undefined,
-                }
+      <WorkBar
+        sources={list}
+        source={datasource}
+        onSource={chooseSource}
+        saved={saved?.analysis ?? null}
+        meId={meId}
+        onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
+        history={{
+          on: phone ? shownCard === "history" : historyOpen,
+          toggle: () => (phone ? switchPhoneCard("history") : setHistoryOpen((open) => !open)),
+          controls: historyOpen ? cardId("history") : undefined,
+        }}
+        onCopyLink={shareCurrent}
+        help={
+          guide.guide === undefined
+            ? undefined
+            : {
+                on: phone ? shownCard === "help" : helpOpen,
+                toggle: toggleHelp,
+                controls: helpShown ? cardId("help") : undefined,
+              }
+        }
+        schema={
+          schemaListed
+            ? {
+                on: schemaOpen,
+                toggle: () => showSchema(!schemaOpen),
+                controls: schemaShown ? cardId("schema") : undefined,
+              }
+            : undefined
+        }
+        range={range}
+        onRange={chooseRange}
+        live={{ on: liveOn, toggle: toggleLive }}
+        save={
+          mayCreate || mayWrite
+            ? {
+                dirty,
+                mayWrite,
+                busy: persist.isPending,
+                copyBlocked,
+                actions: saveActions,
+              }
+            : undefined
+        }
+        running={result.isFetching}
+        runDisabled={runDisabled}
+        onRun={(withMouse) => {
+          if (withMouse) {
+            setRanWithMouse(true);
           }
-          schema={
-            schemaListed
-              ? {
-                  on: schemaOpen,
-                  toggle: () => showSchema(!schemaOpen),
-                  controls: schemaShown ? cardId("schema") : undefined,
-                }
-              : undefined
-          }
-          range={range}
-          onRange={chooseRange}
-          live={{ on: liveOn, toggle: toggleLive }}
-          save={
-            mayCreate || mayWrite
-              ? {
-                  dirty,
-                  mayWrite,
-                  busy: persist.isPending,
-                  copyBlocked,
-                  actions: saveActions,
-                }
-              : undefined
-          }
-          running={result.isFetching}
-          runDisabled={runDisabled}
-          onRun={(withMouse) => {
-            if (withMouse) {
-              setRanWithMouse(true);
-            }
-            run();
-          }}
-        />
-      ) : (
-        <div className="explore__toolbar">
-          {saved === null ? (
-            <span className="explore-saved__untitled">{t("analyses.explore.untitled")}</span>
-          ) : null}
-          <div className="preference">
-            <label htmlFor={datasourceId}>{t("explore.datasource")}</label>
-            <Select
-              id={datasourceId}
-              value={datasource.id}
-              onChange={chooseSource}
-            >
-              {list.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="explore__run">
-            {saved === null ? null : <SavedAgo analysis={saved.analysis} meId={meId} />}
-            {/*
-              Open, History, Share and Cheat sheet keep their words where the row has room for
-              them; narrower, they are icon buttons, so the row stays one row. Their names stay
-              as labels and tooltips.
-            */}
-            {permissions.has("analyses:read") ? (
-              <WithTooltip label={t("analyses.explore.open")} shortcut="explore.open">
-                <Button
-                  className="explore__tool"
-                  aria-label={t("analyses.explore.open")}
-                  onClick={() => setOpening(true)}
-                  aria-keyshortcuts={shortcutAria("explore.open")}
-                >
-                  <Icon name="folder" />
-                  <span className="explore__tool-text">{t("analyses.explore.open")}</span>
-                </Button>
-              </WithTooltip>
-            ) : null}
-            <WithTooltip label={t("explore.history.button")}>
-              <Button
-                className="explore__tool"
-                aria-label={t("explore.history.button")}
-                aria-pressed={historyOpen}
-                onClick={() => setHistoryOpen((open) => !open)}
-              >
-                <Icon name="history" />
-                <span className="explore__tool-text">{t("explore.history.button")}</span>
-              </Button>
-            </WithTooltip>
-            <WithTooltip label={t("explore.share.hint")}>
-              <Button
-                className="explore__tool"
-                aria-label={t("explore.share.button")}
-                aria-describedby={`${tabsId}-share-hint`}
-                onClick={shareCurrent}
-              >
-                <Icon name="link" />
-                <span className="explore__tool-text">{t("explore.share.button")}</span>
-              </Button>
-            </WithTooltip>
-            <span className="visually-hidden" id={`${tabsId}-share-hint`}>
-              {t("explore.share.hint")}
-            </span>
-            {guide.guide === undefined ? null : (
-              <WithTooltip label={t("explore.guide.cheatSheet")} shortcut="explore.helpPanel">
-                <Button
-                  className="explore__tool"
-                  aria-label={t("explore.guide.cheatSheet")}
-                  aria-pressed={helpOpen}
-                  aria-keyshortcuts={shortcutAria("explore.helpPanel")}
-                  onClick={toggleHelp}
-                >
-                  <Icon name="help" />
-                  <span className="explore__tool-text">{t("explore.guide.cheatSheet")}</span>
-                </Button>
-              </WithTooltip>
-            )}
-            <TimeRangePicker value={range} onChange={chooseRange} />
-            {mayCreate || mayWrite ? (
-              <SaveControls
-                saved={saved?.analysis ?? null}
-                dirty={dirty}
-                mayWrite={mayWrite}
-                busy={persist.isPending}
-                copyBlocked={copyBlocked}
-                actions={saveActions}
-              />
-            ) : null}
-            <Button
-              aria-pressed={liveOn}
-              aria-describedby={`${tabsId}-live-hint`}
-              onClick={toggleLive}
-            >
-              {t("live.explore.toggle")}
-            </Button>
-            <span className="visually-hidden" id={`${tabsId}-live-hint`}>
-              {t("live.explore.hint")}
-            </span>
-            <Button
-              variant="primary"
-              onClick={(event) => {
-                // A click, not Enter or Space on the focused button: the shortcut is worth a tip.
-                if (event.detail > 0) {
-                  setRanWithMouse(true);
-                }
-                run();
-              }}
-              disabled={runDisabled}
-            >
-              {result.isFetching ? t("explore.running") : t("explore.run")}
-            </Button>
-          </div>
-        </div>
-      )}
+          run();
+        }}
+      />
       <div
-        className={redesigned && !railOpen ? "explore__body explore__body--whole" : "explore__body"}
+        className={railOpen ? "explore__body" : "explore__body explore__body--whole"}
       >
         <div className="explore__main">
           {saved?.analysis.model.description === undefined ? null : (
             <p className="explore-saved__description">{saved.analysis.model.description}</p>
           )}
-          {redesigned && saved !== null ? (
+          {saved !== null ? (
             <OtherQueries
               first={REF_ID}
               source={datasource}
@@ -2340,25 +2163,16 @@ function Explore({
           ) : null}
           {rangeError === null ? null : <FormAlert>{rangeError}</FormAlert>}
           {filterError === null ? null : <FormAlert>{filterError}</FormAlert>}
-          {redesigned ? (
-            <ExploreAiFrame
-              key={datasource.id}
-              {...aiTools}
-              // On a phone the time range belongs to the query, not to the row above it (D8).
-              footStart={
-                phone ? <TimeRangePicker value={range} onChange={chooseRange} /> : undefined
-              }
-            >
-              {queryEditor}
-            </ExploreAiFrame>
-          ) : (
-            <>
-              <AiGate feature="explain">
-                <ExploreAiTools key={datasource.id} {...aiTools} />
-              </AiGate>
-              {queryEditor}
-            </>
-          )}
+          <ExploreAiFrame
+            key={datasource.id}
+            {...aiTools}
+            // On a phone the time range belongs to the query, not to the row above it (D8).
+            footStart={
+              phone ? <TimeRangePicker value={range} onChange={chooseRange} /> : undefined
+            }
+          >
+            {queryEditor}
+          </ExploreAiFrame>
           {takesDocuments ? (
             <ProjectionEditor
               projection={projection}
@@ -2369,44 +2183,34 @@ function Explore({
               }
             />
           ) : null}
-          {blank && startSettled && (submitted !== null || !redesigned) ? start : null}
+          {blank && startSettled && submitted !== null ? start : null}
           <TipJump tip={firstResultTip} target={`${tabsId}-tip`} />
           <TipJump tip={runShortcutTip} target={`${tabsId}-tip`} keyboardOnly />
           <TipJump tip={stepsTip} target={`${tabsId}-tip`} />
           {submitted === null ? (
             // The row stands there before the first run too, over what says how to begin.
-            redesigned ? (
-              blank && !startSettled ? null : (
-                <section
-                  id={`${tabsId}-view`}
-                  className="explore__result"
-                  aria-label={t("explore.result")}
-                >
-                  {resultBar}
-                  {cardOnPhone ??
-                    (blank ? (
-                      start
-                    ) : (
-                      <EmptyState icon="explore" title={t("explore.notRun.title")}>
-                        <span className="keyboard-only">
-                          <KeysInText
-                            text={t("explore.notRun.text", { keys: KEYS_SLOT })}
-                            id="explore.run"
-                          />
-                        </span>
-                        <span className="touch-only">{t("explore.notRun.textTouch")}</span>
-                      </EmptyState>
-                    ))}
-                </section>
-              )
-            ) : blank ? null : (
-              <p className="explore__hint">
-                {/* With a keyboard the sentence names the keys; on a touch screen it does not. */}
-                <span className="keyboard-only">
-                  <KeysInText text={t("explore.hint", { keys: KEYS_SLOT })} id="explore.run" />
-                </span>
-                <span className="touch-only">{t("explore.hintTouch")}</span>
-              </p>
+            blank && !startSettled ? null : (
+              <section
+                id={`${tabsId}-view`}
+                className="explore__result"
+                aria-label={t("explore.result")}
+              >
+                {resultBar}
+                {cardOnPhone ??
+                  (blank ? (
+                    start
+                  ) : (
+                    <EmptyState icon="explore" title={t("explore.notRun.title")}>
+                      <span className="keyboard-only">
+                        <KeysInText
+                          text={t("explore.notRun.text", { keys: KEYS_SLOT })}
+                          id="explore.run"
+                        />
+                      </span>
+                      <span className="touch-only">{t("explore.notRun.textTouch")}</span>
+                    </EmptyState>
+                  ))}
+              </section>
             )
           ) : (
             <section
@@ -2416,58 +2220,14 @@ function Explore({
               aria-busy={result.isFetching}
               data-card={shownCard ?? undefined}
             >
-              {redesigned ? (
-                resultBar
-              ) : (
-                <div className="explore__result-bar">
-                  <Tabs
-                    idPrefix={tabsId}
-                    tabs={tabNames}
-                    tab={view}
-                    label={viewName}
-                    onTab={chooseView}
-                  />
-                  {sizeLabel === null ? null : (
-                    <span className="explore__size">
-                      {countOnly || tookMs === undefined
-                        ? sizeLabel
-                        : t("explore.size.timed", { size: sizeLabel, ms: tookMs })}
-                    </span>
-                  )}
-                  <div className="preference">
-                    <label htmlFor={`${datasourceId}-panel`}>{t("explore.visualization")}</label>
-                    <Select
-                      id={`${datasourceId}-panel`}
-                      value={type}
-                      onChange={(next) => setPanelType(next)}
-                    >
-                      {choices.map(({ panel: choice }) => (
-                        <option key={choice.type} value={choice.type}>
-                          {t(choice.name)}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  {summary.button}
-                  {liveText === null ? null : (
-                    <p className="explore__live" role="status">
-                      {liveText.label}: {liveText.detail}
-                    </p>
-                  )}
-                  {blocked ? (
-                    <p className="field__error" id={`${tabsId}-blocked`}>
-                      {t("documents.projection.blockedExplore")}
-                    </p>
-                  ) : null}
-                </div>
-              )}
+              {resultBar}
               {cardOnPhone}
-              {redesigned && blocked ? (
+              {blocked ? (
                 <FieldError announce={false}>
                   {t("documents.projection.blockedExplore")}
                 </FieldError>
               ) : null}
-              {redesigned ? summary.tool?.dialog : null}
+              {summary.tool?.dialog}
               {summary.card}
               {/*
                 The tab panels in a box of their own: the bar, the summary, "load more" and the
@@ -2610,7 +2370,7 @@ function Explore({
                             ...(countOnly ? { countBeside: { ms: tookMs } } : {}),
                             ...(traceHost === undefined
                               ? {}
-                              : { traces: { ...traceHost, splitDetail: redesigned } }),
+                              : { traces: { ...traceHost, splitDetail: true } }),
                             ...(EXPLORABLE.has(datasource.kind)
                               ? {
                                   exploration: {
@@ -2750,7 +2510,7 @@ function Explore({
                   ) : null}
                 </div>
               </div>
-              {phone || (redesigned && resultLevel >= FOOT_FROM) ? (
+              {phone || resultLevel >= FOOT_FROM ? (
                 <ResultFoot size={footSize} live={barLive} />
               ) : null}
               {nextCursor === undefined ? null : (
@@ -2776,7 +2536,7 @@ function Explore({
                       if (schemaListed) {
                         flushSync(() => setPhoneCard("schema"));
                       }
-                    } else if (redesigned && !schemaOpen) {
+                    } else if (!schemaOpen) {
                       flushSync(() => showSchema(true));
                     }
                     schemaSearch.current?.focus();
@@ -2796,57 +2556,14 @@ function Explore({
             <KeysInText text={t("explore.tip.runShortcut", { keys: KEYS_SLOT })} id="explore.run" />
           </Tip>
           <Tip tip={stepsTip} id={`${tabsId}-tip`} after={`${tabsId}-view`}>
-            {t(redesigned ? "explore.tip.stepsAtResult" : "explore.tip.steps")}
+            {t("explore.tip.stepsAtResult")}
           </Tip>
         </div>
         {/* The steps and what to do with the result, beside it as on the blueprint. */}
-        {!redesigned ? (
+        {railOpen && !phone ? (
           <div className="explore__rail">
-            {helpOpen ? cheatSheet() : null}
+            {helpShown ? cheatSheet() : null}
             {historyOpen ? historyPanel() : null}
-            {/* On a narrow page this stands below the start help and comes once that has its height;
-                beside it, on a wide one, nothing pushes it, so it never waits (explore.css). */}
-            <Held
-              until={!blank || (startSettled && !guide.schemaWaiting)}
-              className="explore__rail-parts"
-            >
-              {flatSchema ? (
-                <SchemaList
-                  state={guide}
-                  onUse={(value) => applyGuideQuery(value, "run")}
-                  searchRef={schemaSearch}
-                />
-              ) : null}
-              <aside className="explore__aside" aria-label={t("explore.aside")} ref={asideRef}>
-                <StepsEditor {...stepsProps} onChange={setSteps} />
-                {stepsQuery}
-                <div className="explore__aside-actions">
-                  {permissions.has("data:export") ? (
-                    <Button
-                      onClick={() => setExporting(true)}
-                      disabled={result.data === undefined || blocked}
-                      aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
-                    >
-                      {t("analysis.export.button")}
-                    </Button>
-                  ) : null}
-                  {permissions.has("dashboards:write") ? (
-                    <Button
-                      onClick={() => setAdding(true)}
-                      disabled={result.data === undefined || blocked}
-                      aria-describedby={blocked ? `${tabsId}-blocked` : undefined}
-                    >
-                      {t("explore.addToDashboard")}
-                    </Button>
-                  ) : null}
-                </div>
-              </aside>
-            </Held>
-          </div>
-        ) : railOpen && !phone ? (
-          <div className="explore__rail">
-            {helpShown ? cheatSheet(cardId("help")) : null}
-            {historyOpen ? historyPanel(cardId("history")) : null}
             <Held
               until={!blank || stepsShown || (startSettled && !guide.schemaWaiting)}
               className="explore__rail-parts"
@@ -3128,56 +2845,4 @@ function resultSize(
     return t(spans === 1 ? "explore.size.spansOne" : "explore.size.spansMany", { count: n(spans) });
   }
   return t(rows === 1 ? "explore.size.rowsOne" : "explore.size.rowsMany", { count: n(rows) });
-}
-
-/** The result's tabs; Left and Right switch, as in the WAI-ARIA tabs pattern. */
-function Tabs({
-  idPrefix,
-  tabs,
-  tab,
-  label,
-  onTab,
-}: {
-  idPrefix: string;
-  tabs: readonly ResultTab[];
-  tab: ResultTab;
-  label: (tab: ResultTab) => string;
-  onTab: (tab: ResultTab) => void;
-}) {
-  const { t } = useI18n();
-  const listRef = useRef<HTMLDivElement>(null);
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const next = tabForKey(tabs, tab, event.key);
-    if (next === undefined) {
-      return;
-    }
-    event.preventDefault();
-    onTab(next);
-    document.getElementById(`${idPrefix}-${next}-tab`)?.focus();
-  }
-  return (
-    <div
-      className="tabs"
-      role="tablist"
-      aria-label={t("explore.result")}
-      ref={listRef}
-      onKeyDown={onKeyDown}
-    >
-      {tabs.map((name) => (
-        <button
-          key={name}
-          type="button"
-          role="tab"
-          id={`${idPrefix}-${name}-tab`}
-          className="tabs__tab"
-          aria-selected={tab === name}
-          aria-controls={`${idPrefix}-${name}`}
-          tabIndex={tab === name ? 0 : -1}
-          onClick={() => onTab(name)}
-        >
-          {label(name)}
-        </button>
-      ))}
-    </div>
-  );
 }

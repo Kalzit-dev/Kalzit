@@ -239,16 +239,16 @@ export function SchemaList({
   state,
   onUse,
   searchRef,
-  card,
+  id,
+  onClose,
 }: {
   state: ExploreGuideState;
   onUse: (value: unknown) => void;
   searchRef?: Ref<HTMLInputElement>;
-  /** As a card that can be closed. */
-  card?: { id: string; onClose: () => void } | undefined;
+  id: string;
+  onClose: () => void;
 }) {
   const { t } = useI18n();
-  const headingId = useId();
   const searchId = useId();
   const [search, setSearch] = useState("");
   const { guide, objects, context } = state;
@@ -340,31 +340,17 @@ export function SchemaList({
       ) : null}
     </>
   );
-  if (card !== undefined) {
-    return (
-      <SideCard
-        id={card.id}
-        title={t("explore.schema.title")}
-        closeLabel={t("explore.schema.close")}
-        onClose={card.onClose}
-      >
-        <div className="explore-schema__body" aria-busy={waiting || undefined}>
-          {list}
-        </div>
-      </SideCard>
-    );
-  }
   return (
-    <section
-      className="explore-schema"
-      aria-labelledby={headingId}
-      aria-busy={waiting || undefined}
+    <SideCard
+      id={id}
+      title={t("explore.schema.title")}
+      closeLabel={t("explore.schema.close")}
+      onClose={onClose}
     >
-      <h2 className="explore-schema__title" id={headingId}>
-        {t("explore.schema.title")}
-      </h2>
-      {list}
-    </section>
+      <div className="explore-schema__body" aria-busy={waiting || undefined}>
+        {list}
+      </div>
+    </SideCard>
   );
 }
 

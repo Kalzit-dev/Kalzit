@@ -618,8 +618,8 @@ test.describe("a result sized by its content", () => {
     test(`a short trace with a span open keeps the room kept for a trace, so the span's details are not cut off, at ${viewport.width}x${viewport.height}`, async ({
       page,
     }) => {
-      // At 1280 the details lie over the waterfall of 12 spans, which alone is shorter; at 2560
-      // they sit beside it.
+      // The waterfall of 12 spans alone is shorter than its details, which stand beside it or, in
+      // a narrow result, below it.
       await page.setViewportSize(viewport);
       await signInOwner(page);
       const owner = await Api.owner();

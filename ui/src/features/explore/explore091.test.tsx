@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { aiEvents } from "../ai/test/fakeAiAdmin";
@@ -25,7 +24,7 @@ vi.mock("../../components/Breadcrumbs", async (original) => {
   };
 });
 
-/** The new frame of Explore (board Explore091, frames 2, 3, 11 and 12), behind its switch. */
+/** The new frame of Explore (board Explore091, frames 2, 3, 11 and 12). */
 
 function setup() {
   return installFakeServer({
@@ -43,21 +42,7 @@ const levels = () =>
 
 afterEach(() => window.localStorage.clear());
 
-describe("Explore with the switch off", () => {
-  it("is the page as it was", async () => {
-    setup();
-    renderApp("/explore");
-    const heading = await screen.findByRole("heading", { level: 1, name: "Explore" });
-    expect(heading.className).toBe("");
-    expect(await screen.findByRole("button", { name: "Share" })).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Query" })).toBeNull();
-    expect(document.querySelector(".explore__toolbar")).not.toBeNull();
-  });
-});
-
-describe("Explore with the switch on", () => {
-  beforeEach(() => overrideSwitch("explore_091", true));
-
+describe("the frame of Explore", () => {
   it("names the page in the trail, with its heading for screen readers only", async () => {
     setup();
     renderApp("/explore");
@@ -67,7 +52,6 @@ describe("Explore with the switch on", () => {
     expect(headings.map((one) => [one.textContent, one.className])).toEqual([
       ["Explore", "visually-hidden"],
     ]);
-    expect(document.querySelector(".explore__toolbar")).toBeNull();
   });
 
   it("shows where a saved analysis lies, and Changed once it differs", async () => {
@@ -168,7 +152,6 @@ const AI = {
 };
 
 describe("the editor in its frame", () => {
-  beforeEach(() => overrideSwitch("explore_091", true));
   afterEach(() => vi.restoreAllMocks());
 
   const frame = () => document.querySelector(".editor-frame") as HTMLElement;
@@ -192,7 +175,6 @@ describe("the editor in its frame", () => {
     renderApp("/explore");
     await write("SELECT 1");
     expect(await screen.findByRole("region", { name: "No result yet" })).toBeTruthy();
-    expect(document.querySelector(".explore__hint")).toBeNull();
   });
 
   it("keeps its height while a press that takes the focus lasts", async () => {
@@ -339,8 +321,6 @@ describe("the editor in its frame", () => {
 });
 
 describe("an analysis with more than one query", () => {
-  beforeEach(() => overrideSwitch("explore_091", true));
-
   function stored(others: { refId: string; datasourceId: string }[], server = setup()) {
     const analysis = addAnalysis(server.areas.analyses, {
       title: "Racks per hall",
@@ -498,7 +478,6 @@ describe("an analysis with more than one query", () => {
 
 describe("Explore on a phone", () => {
   beforeEach(() => {
-    overrideSwitch("explore_091", true);
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(width < 48rem)",
       media: query,
@@ -606,8 +585,6 @@ describe("Explore on a phone", () => {
 });
 
 describe("the result and the cards beside it", () => {
-  beforeEach(() => overrideSwitch("explore_091", true));
-
   const result = () => screen.findByRole("region", { name: "Result" });
   const named = (name: string) => screen.getByRole("button", { name });
   async function runQuery() {
@@ -631,10 +608,8 @@ describe("the result and the cards beside it", () => {
     expect(ran.getByRole("combobox", { name: "Visualization" })).toBeTruthy();
     expect(ran.getByText(/^\d+ rows? · \d+ ms$/)).toBeTruthy();
     expect(named("Add to dashboard…").hasAttribute("aria-disabled")).toBe(false);
-    // The panel is named by its tab, and the old places of the buttons are gone.
+    // The panel is named by its tab.
     expect(ran.getByRole("tabpanel").getAttribute("aria-labelledby")).toMatch(/-tab$/);
-    expect(document.querySelector(".explore__aside-actions")).toBeNull();
-    expect(document.querySelector(".explore__result-bar")).toBeNull();
   });
 
   it("opens the steps with the list to add from, and closes them to their button", async () => {

@@ -4,7 +4,6 @@ import type { Page } from "@playwright/test";
 import { checkoutTrace, searchFrame, TRACE_ID } from "../src/panels/trace/test/fixture";
 import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
-import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
 // The screens of 0.7.5 against the real server: Verwaltung > CORS, Registrierung and Sicherungen
@@ -100,7 +99,6 @@ test("searches traces without a query language and opens one as a waterfall", as
 
 test("a span opens beside or below the waterfall, never over its bars", async ({ page }) => {
   const sourceId = await tempoSource(page);
-  await enableSwitches(page, "explore_091");
   await signInOwner(page, "en");
   await page.goto(`/explore?source=${sourceId}`);
   await page.getByRole("combobox", { name: t("traces.query.service") }).fill("frontend");

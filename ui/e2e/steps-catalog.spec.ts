@@ -20,8 +20,9 @@ test("the step catalog finds two new table steps by keyword and adds them", asyn
   const result = page.getByRole("region", { name: t("explore.result") });
   await expect(result.getByLabel(t("explore.visualization"))).toBeVisible({ timeout: STEP_MS });
 
-  const steps = page.getByRole("complementary", { name: t("explore.aside") });
-  const addStep = steps.getByRole("button", { name: t("analysis.steps.add"), exact: true });
+  // The card of the steps opens with the first one; until then the result's row adds it.
+  const steps = page.getByRole("region", { name: new RegExp(`^${t("analysis.steps.title")}`) });
+  const addStep = page.getByRole("button", { name: t("analysis.steps.add"), exact: true });
   const catalog = page.getByRole("dialog", { name: t("analysis.steps.add") });
   const search = catalog.getByRole("searchbox", { name: t("analysis.catalog.search") });
 

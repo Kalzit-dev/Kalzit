@@ -390,7 +390,7 @@ const HOSTS = ".instances__server .updates-strong, .updates-strip__value .update
  * How long a query took: Explore's result bar and its documents' status line, the panel editor's
  * query stats.
  */
-const DURATIONS = ".explore__size, .doc-panel__summary, .target__stats";
+const DURATIONS = ".result-bar__size, .doc-panel__summary, .target__stats";
 /** Free space in the data folder and the size of the database: the update checks. */
 const DISK = ".updates-checks__item .updates-muted";
 /**

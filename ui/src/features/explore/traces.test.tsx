@@ -73,8 +73,8 @@ describe("Explore with a Tempo source", () => {
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Run query" }));
     const result = await screen.findByRole("region", { name: "Result" });
-    // The answer is a table of traces, drawn as the trace list. The result region shows as soon
-    // as the query is sent, so the request is checked once its answer is drawn.
+    // The answer is a table of traces, drawn as the trace list. The result region is there
+    // before any run, so the request is checked once its answer is drawn.
     const list = await within(result).findByRole("table", { name: "Result" });
     expect(lastQuery(server)).toEqual({
       service: "frontend",
@@ -175,7 +175,8 @@ describe("Explore with a Tempo source", () => {
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Service" })).toHaveProperty("value", ""),
     );
-    expect(screen.queryByRole("region", { name: "Result" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "No traces found" })).toBeNull();
+    expect(await screen.findByText("Not run yet", { selector: "p" })).toBeTruthy();
   });
 
   it("says in plain words that a trace id is unknown", async () => {

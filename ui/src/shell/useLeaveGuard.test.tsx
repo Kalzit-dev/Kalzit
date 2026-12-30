@@ -9,7 +9,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Dialog } from "../components/Dialog";
-import { browserHistoryAt } from "../test/browserHistory";
+import { browserHistoryAt, historyMoves } from "../test/browserHistory";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 let cleanup = () => {};
@@ -48,12 +48,11 @@ describe("the leave guard", () => {
     render(<RouterProvider router={router} />);
     await screen.findByRole("dialog", { name: "Pick one" });
 
-    act(() => window.history.back());
+    // Away, and back to the page once the dialog has answered.
+    await act(() => historyMoves(2, () => window.history.back()));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pick one" })).toBeNull());
     expect(screen.queryByRole("dialog", { name: "Leave?" })).toBeNull();
-    // The held press puts the browser back on the page (asynchronously); then press again.
-    await waitFor(() => expect(window.location.pathname).toBe("/page"));
-    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(window.location.pathname).toBe("/page");
 
     act(() => window.history.back());
     expect(await screen.findByRole("dialog", { name: "Leave?" })).toBeTruthy();

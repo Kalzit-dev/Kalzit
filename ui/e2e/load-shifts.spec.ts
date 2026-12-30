@@ -490,7 +490,7 @@ for (const size of WIDTHS) {
   });
 }
 
-test("Explore's steps wait for a slow schema only where they stand below it", async ({
+test("Explore's slow schema waits out of sight only where it stands below the start help", async ({
   pageAs,
   world,
 }) => {
@@ -505,19 +505,19 @@ test("Explore's steps wait for a slow schema only where they stand below it", as
   });
   await page.goto(`/explore?source=${world.sourceId}`);
   await expect(page.locator(".help-start")).toBeVisible();
-  const steps = page.getByRole("complementary", { name: t("explore.aside") });
   const list = page.getByRole("region", { name: t("explore.schema.title") });
-  await expect(steps).toBeVisible();
-  await expect(list).toHaveAttribute("aria-busy", "true");
-  const before = await steps.boundingBox();
-  // On a phone the steps stand below the start help, which still grows.
-  await page.setViewportSize(WIDTHS[0]);
-  await expect(steps).toBeHidden();
+  // Beside the help it stands at once, and says that its names are on their way.
+  await expect(list).toBeVisible();
+  await expect(list.locator('[aria-busy="true"]')).toHaveCount(1);
+  const before = await list.boundingBox();
+  // In a narrow window it stands below the start help, which still grows.
+  await page.setViewportSize({ width: 800, height: 800 });
+  await expect(list).toBeHidden();
   answer();
-  await expect(steps).toBeVisible();
+  await expect(list).toBeVisible();
   await expect(list.getByText("table_1", { exact: true })).toBeVisible();
   await page.setViewportSize(WIDTHS[1]);
-  await expect.poll(async () => (await steps.boundingBox())?.y).toBe(before?.y);
+  await expect.poll(async () => (await list.boundingBox())?.y).toBe(before?.y);
 });
 
 for (const size of WIDTHS) {
@@ -548,7 +548,7 @@ for (const size of WIDTHS) {
     const loaded = await movedOn(page);
     await start.click();
     await expect(page.locator(".help-start")).toBeHidden();
-    await expect(page.locator(".explore__size")).toBeVisible();
+    await expect(page.locator(".result-bar__size")).toBeVisible();
     await expect(page.getByRole("note")).toBeVisible();
     const all = await movedOn(page);
     const moved = all.total - loaded.total;

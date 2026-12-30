@@ -150,9 +150,6 @@
   "features/datasources/editors/TraceQueryEditor.tsx": {
     "button": 2
   },
-  "features/explore/ExplorePage.tsx": {
-    "button": 1
-  },
   "features/graphPatterns/ElementPanel.tsx": {
     "input": 4
   },

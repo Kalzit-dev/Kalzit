@@ -515,12 +515,13 @@ describe("Explore after the delta review", () => {
       target: { value: "total" },
     });
     const exportButton = screen.getByRole("button", { name: "Export…" });
-    expect(exportButton).toHaveProperty("disabled", true);
-    expect(screen.getByText(/before exporting or adding to a dashboard/)).toBeTruthy();
+    expect(exportButton.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(exportButton.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toMatch(/before exporting or adding to a dashboard/);
 
     // A column still without a path is fine, and left out of what is sent.
     fireEvent.change(screen.getByLabelText("Field path of column 2"), { target: { value: "" } });
-    expect(exportButton).toHaveProperty("disabled", false);
+    expect(exportButton.hasAttribute("aria-disabled")).toBe(false);
     await user.click(exportButton);
     const dialog = screen.getByRole("dialog", { name: "Export data" });
     await user.click(within(dialog).getByRole("button", { name: "Export" }));

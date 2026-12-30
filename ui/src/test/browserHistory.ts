@@ -13,11 +13,28 @@ export function browserHistoryAt(before: string, path: string) {
 /** The same with pages on both sides: as after going back to the page `at` of `paths`. */
 export async function browserHistoryAmong(paths: readonly string[], at: number) {
   enter(paths);
-  await new Promise<void>((done) => {
-    window.addEventListener("popstate", () => done(), { once: true });
-    window.history.go(at - (paths.length - 1));
-  });
+  await historyMoves(1, () => window.history.go(at - (paths.length - 1)));
   return started();
+}
+
+/**
+ * Runs `start` and waits until the browser has moved `count` times through its history. A Back
+ * that a guard holds moves twice: away, and back to the page once the guard has answered.
+ */
+export async function historyMoves(count: number, start: () => unknown): Promise<void> {
+  let left = count;
+  const moved = new Promise<void>((done) => {
+    const onPop = () => {
+      left -= 1;
+      if (left === 0) {
+        window.removeEventListener("popstate", onPop);
+        done();
+      }
+    };
+    window.addEventListener("popstate", onPop);
+  });
+  await start();
+  await moved;
 }
 
 function enter(paths: readonly string[]) {

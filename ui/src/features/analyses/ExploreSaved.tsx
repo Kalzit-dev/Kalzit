@@ -1,58 +1,9 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useEffectEvent } from "react";
-import { folderTrail } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
 import type { MenuEntry } from "../../components/Menu";
-import { ToolbarMenu } from "../../components/ToolbarMenu";
-import { type Language, type Translate, useI18n } from "../../i18n/i18n";
+import type { Language, Translate } from "../../i18n/i18n";
 import { relativeTime } from "../../shell/startData";
-import { matchesShortcut, shortcutAria, shortcutText } from "../../shortcuts/registry";
-import type { Folder } from "../dashboards/api";
+import { matchesShortcut } from "../../shortcuts/registry";
 import type { Analysis } from "./api";
-import "./analyses.css";
-
-/**
- * The saved analysis's place and name above Explore's toolbar: the folders as links into the
- * list, the title, and a quiet "Changed" while the editor differs from the saved version.
- */
-export function SavedHeading({
-  analysis,
-  folders,
-  dirty,
-}: {
-  analysis: Analysis;
-  folders: readonly Folder[];
-  dirty: boolean;
-}) {
-  const { t } = useI18n();
-  const trail = folderTrail(folders, analysis.folderId);
-  return (
-    <div className="explore-saved">
-      <nav className="explore-saved__trail" aria-label={t("analyses.explore.place")}>
-        <Link to="/explore/saved" search={{}}>
-          {t("analyses.nav")}
-        </Link>
-        {trail.map((folder) => (
-          <span key={folder.id} className="explore-saved__step">
-            <span aria-hidden="true">/</span>
-            <Link to="/explore/saved" search={{ folder: folder.id }}>
-              {folder.name}
-            </Link>
-          </span>
-        ))}
-        <span aria-hidden="true">/</span>
-      </nav>
-      <h2 className="explore-saved__title">{analysis.title}</h2>
-      {dirty ? (
-        <span className="analysis-changed" title={t("analyses.explore.changedHint")}>
-          <span className="analysis-changed__dot" aria-hidden="true" />
-          {t("analyses.explore.changed")}
-        </span>
-      ) : null}
-    </div>
-  );
-}
 
 /** "Saved 6 min ago by you". */
 export function savedAgoText(
@@ -66,12 +17,6 @@ export function savedAgoText(
   return analysis.updatedBy === meId
     ? t("analyses.explore.savedByYou", { when })
     : t("analyses.explore.saved", { when });
-}
-
-/** When the open analysis was saved, next to the save button. */
-export function SavedAgo({ analysis, meId }: { analysis: Analysis; meId: string }) {
-  const { t, language } = useI18n();
-  return <span className="explore-saved__ago">{savedAgoText(t, language, analysis, meId)}</span>;
 }
 
 export interface SaveActions {
@@ -145,49 +90,6 @@ export function saveEntries(
       onSelect: actions.discard,
     },
   ];
-}
-
-/**
- * Save, and once the analysis is saved its menu beside it: save as, rename, move, versions and
- * discarding the changes. Saving over the stored version needs the right to write it; without
- * it Save becomes "Save as".
- */
-export function SaveControls({
-  saved,
-  dirty,
-  mayWrite,
-  busy,
-  copyBlocked,
-  actions,
-}: SaveState & { saved: Analysis | null }) {
-  const { t } = useI18n();
-  const button = (
-    <Button
-      // Alone, without its menu beside it, the button keeps its four corners.
-      joinedEnd={saved !== null}
-      onClick={saved !== null && !mayWrite ? actions.saveAs : actions.save}
-      disabled={busy}
-      aria-keyshortcuts={shortcutAria("explore.save")}
-      title={shortcutText("explore.save")}
-    >
-      <Icon name="save" />
-      {saved !== null && !mayWrite ? t("analyses.menu.saveAs") : t("analyses.explore.save")}
-    </Button>
-  );
-  if (saved === null) {
-    return button;
-  }
-  return (
-    <div className="explore-save">
-      {button}
-      <ToolbarMenu
-        label={t("analyses.explore.more")}
-        icon="chevronDown"
-        className="explore-save__more"
-        entries={saveEntries(t, { dirty, mayWrite, busy, copyBlocked, actions })}
-      />
-    </div>
-  );
 }
 
 /**

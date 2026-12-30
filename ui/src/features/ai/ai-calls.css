@@ -1,22 +1,9 @@
 @layer features {
   /*
    * The AI calls after the board docs/design/blueprint/AI.dc.html (frames 7 to 9): the tools in
-   * Explore's query header, the answer card with its states, the first-use notice. Tokens only;
+   * the frame of Explore's editor, the answer card with its states, the first-use notice. Tokens only;
    * the sparkle mark is neutral, and nothing is framed in an accent or status color.
    */
-  .ai-tools {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .ai-tools__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
   .ai-tools__limit {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
@@ -25,11 +12,8 @@
   .ai-tools__ask {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
   }
 
   .ai-tools__request {
@@ -40,7 +24,8 @@
 
   .ai-tools__ask-actions {
     display: flex;
-    gap: var(--space-1);
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .ai-answer {
@@ -182,17 +167,6 @@
    * In the frame of the editor (board Explore091, frame 4b): parts of that frame, no box in the
    * box. A hairline parts the request from the answer.
    */
-  .ai-tools__ask--framed {
-    align-items: center;
-    padding: 0;
-    background: none;
-  }
-
-  .ai-tools__ask--framed .ai-tools__ask-actions {
-    align-items: center;
-    gap: var(--space-2);
-  }
-
   .ai-answer--framed {
     gap: var(--space-2);
     border: 0;
@@ -201,7 +175,7 @@
     overflow: visible;
   }
 
-  .ai-tools__ask--framed + .ai-answer--framed {
+  .ai-tools__ask + .ai-answer--framed {
     padding-block-start: var(--space-3);
     border-block-start: var(--border-width) solid var(--border);
   }

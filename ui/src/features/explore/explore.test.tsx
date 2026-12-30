@@ -28,25 +28,22 @@ describe("Explore", () => {
   it("says where it is in the top bar, as every other page does", async () => {
     open();
     const trail = await screen.findByRole("navigation", { name: "Breadcrumbs" });
-    expect(within(trail).getByText("Explore").getAttribute("aria-current")).toBe("page");
+    expect(within(trail).getByText("Explore")).toBeTruthy();
+    expect(within(trail).getByText("Untitled query").getAttribute("aria-current")).toBe("page");
   });
 
   it("hints how to run a typed query: with its keys on a keyboard, without them on touch", async () => {
     open();
     const editor = await screen.findByRole("textbox", { name: "Query" });
     fireEvent.change(editor, { target: { value: "SELECT 1" } });
-    const hint = await waitFor(() => {
-      const found = document.querySelector(".explore__hint");
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
+    const hint = await screen.findByRole("region", { name: "No result yet" });
     // The sentence with the keys, shown only with a keyboard (utilities.css, D10).
     const keyboard = hint.querySelector(".keyboard-only");
-    expect(keyboard?.textContent).toMatch(/^Write a query and run it with .+\. The result appears/);
+    expect(keyboard?.textContent).toMatch(/^Run the query with .+\. The result appears/);
     expect(keyboard?.querySelector("kbd")).not.toBeNull();
     // The same sentence without keys for touch screens, and nothing said twice.
     expect(hint.querySelector(".touch-only")?.textContent).toBe(
-      "Write a query and run it. The result appears here in a matching visualization.",
+      "Run the query. The result appears here in a matching visualization.",
     );
     expect(hint.textContent?.match(/The result appears here/g)).toHaveLength(2);
     expect(hint.textContent).not.toContain("runs the query straight from the editor");
@@ -193,7 +190,7 @@ describe("Explore", () => {
     await runSql(user, "SELECT * FROM customers");
     await screen.findByText("Grace");
     expect(screen.getByText(/^\d+ rows? · \d+ ms$/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Share" }));
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
     expect(await screen.findByText(/^Link copied\./)).toBeTruthy();
     const link = new URL(await navigator.clipboard.readText());
     expect(link.pathname).toBe("/explore");

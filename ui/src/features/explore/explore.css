@@ -43,7 +43,7 @@
       grid-template-rows: auto 1fr;
     }
 
-    /* Without a visible heading (switch explore_091) the page is Explore's row alone. */
+    /* Without a visible heading the page is Explore's row alone. */
     .shell__content > .page:has(> .page__top--bare + .explore) {
       grid-template-rows: 1fr;
     }
@@ -54,34 +54,17 @@
   }
 
   /*
-   * Explore is a canvas and keeps the whole width (`Page width="full"`), but its reading parts
-   * stop at the content width: the guide for a new query and the projection notice of a
-   * documents result (final UI run FR-1).
+   * Explore is a canvas and keeps the whole width (`Page width="full"`), but the projection
+   * notice of a documents result, which is read, stops at the content width (final UI run FR-1).
    */
-  .explore :is(.help-start, .pipeline__projection) {
+  .explore .pipeline__projection {
     max-width: var(--content-max-width);
   }
 
-  /* In the new frame it stands where the result will be (board Explore091, frame 5). */
-  .explore--framed .help-start {
-    max-width: none;
+  /* The start help stands where the result will be (board Explore091, frame 5). */
+  .explore .help-start {
     border-style: dashed;
     background: none;
-  }
-
-  /*
-   * The source on the left; time range and Run on the right, as on the blueprint. The source
-   * asks for the width of a field and takes what the tools leave, up to its own width, so a long
-   * data source name ends in an ellipsis before it pushes the tools to a second row.
-   */
-  .explore__toolbar > .preference {
-    flex: 1 1 var(--size-field);
-    max-width: max-content;
-  }
-
-  .explore__toolbar > .preference > label {
-    flex: none;
-    white-space: nowrap;
   }
 
   .explore__run {
@@ -90,29 +73,6 @@
     align-items: center;
     gap: var(--space-2);
     margin-inline-start: auto;
-  }
-
-  /*
-   * One row, as on the blueprint: where the page is narrower than the tools with their words
-   * (a laptop, German labels), Open, History, Share and Cheat sheet keep only their icons, at the
-   * width of a control. Their names stay as labels and tooltips.
-   */
-  @container explore (max-width: 84rem) {
-    .explore__tool-text {
-      display: none;
-    }
-
-    .explore__tool {
-      min-width: var(--control-height);
-      padding-inline: var(--space-2);
-    }
-  }
-
-  /* How the live result stays current: quiet text, no colored mark. */
-  .explore__live {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
   }
 
   /* The main column's row takes the body's height; the rail, when it moves below, its own. */
@@ -129,24 +89,6 @@
     flex-direction: column;
     gap: var(--space-4);
     min-width: 0;
-  }
-
-  /* The steps rail: a card with the steps and, at its foot, what to do with the result. */
-  .explore__aside {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-content: start;
-    gap: var(--space-4);
-    min-width: 0;
-    padding: var(--space-card);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-surface);
-  }
-
-  .explore__aside-actions {
-    display: grid;
-    gap: var(--space-2);
   }
 
   /*
@@ -175,8 +117,8 @@
     }
   }
 
-  .explore__toolbar,
-  .explore__result-bar {
+  /* The row above a saved analysis on its own page (AnalysisViewPage.tsx). */
+  .explore__toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -191,15 +133,6 @@
   .explore__more {
     display: flex;
     justify-content: center;
-  }
-
-  /* How much came back and how long it took, quiet at the end of the tab row (board frame 1). */
-  .explore__size {
-    margin-inline-start: auto;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
   /* The table view of documents before a projection: what it needs, and the way to add it. */
@@ -400,7 +333,7 @@
 
     /*
      * A trace with a span open is at least as tall as the room kept for a trace (and grows with
-     * its content beyond it): in a narrow body the span's details lie over the waterfall and
+     * its content beyond it): in a narrow body the span's details stand below the waterfall and
      * would otherwise end at the height of a short waterfall.
      */
     .explore__panel:has(> .panel-content[data-sizing="content"] .span-detail) {
@@ -423,7 +356,7 @@
     min-height: 0;
   }
 
-  /* History and steps stack in one rail beside the result. */
+  /* The open cards stack in one rail beside the result. */
   .explore__rail {
     display: grid;
     gap: var(--space-4);
@@ -540,26 +473,10 @@
   }
 
   /* The schema list in the rail: names, their fields folded away, and the actions on each. */
-  .explore-schema {
-    display: grid;
-    gap: var(--space-3);
-    min-width: 0;
-    padding: var(--space-card);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-surface);
-  }
-
   .explore-schema__body {
     display: grid;
     gap: var(--space-3);
     min-width: 0;
-  }
-
-  .explore-schema__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
   }
 
   .explore-schema__list {

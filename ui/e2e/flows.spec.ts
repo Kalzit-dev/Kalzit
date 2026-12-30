@@ -47,10 +47,7 @@ test("Explore adds a panel to an existing dashboard", { tag: "@smoke" }, async (
   await page.getByRole("button", { name: t("explore.run") }).click();
   const result = page.getByRole("region", { name: t("explore.result") });
   await expect(result.locator(".ts__plot")).toBeVisible();
-  await page
-    .getByRole("complementary", { name: t("explore.aside") })
-    .getByRole("button", { name: t("explore.addToDashboard") })
-    .click();
+  await result.getByRole("button", { name: t("explore.addToDashboard") }).click();
   const add = page.getByRole("dialog", { name: t("explore.add.title") });
   await add.getByLabel(t("explore.add.existing")).check();
   await selectOption(add.getByLabel(t("explore.add.dashboard"), { exact: true }), { label: title });

@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
-import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
 
-/** The new frame of Explore behind its switch (board Explore091, frames 2 and 3). */
+/** The frame of Explore (board Explore091, frames 2 and 3). */
 
 const bar = (page: Page, language: "de" | "en") =>
   page.getByRole("group", { name: t("explore.bar.label", {}, language), exact: true });
@@ -17,7 +16,6 @@ for (const variant of [
     test.use({ locale: variant.locale });
 
     test("stays one row and folds into More as the window gets narrow", async ({ page, world }) => {
-      await enableSwitches(page, "explore_091");
       await signInOwner(page, variant.language);
       await page.goto(`/explore?source=${world.sourceId}`);
       await expect(bar(page, variant.language)).toBeVisible();
@@ -60,7 +58,6 @@ for (const variant of [
       world,
     }) => {
       await page.setViewportSize({ width: 1280, height: 800 });
-      await enableSwitches(page, "explore_091");
       await signInOwner(page, variant.language);
       await page.goto(`/explore?source=${world.sourceId}`);
       await expect(bar(page, variant.language)).toBeVisible();
@@ -78,7 +75,6 @@ for (const variant of [
     });
 
     test("the editor is as high as its text, up to a limit", async ({ page, world }) => {
-      await enableSwitches(page, "explore_091");
       await signInOwner(page, variant.language);
       await page.goto(`/explore?source=${world.sourceId}`);
       const text = page.getByRole("textbox", {
@@ -125,7 +121,6 @@ for (const variant of [
       world,
     }) => {
       const say = (key: Parameters<typeof t>[0]) => t(key, {}, variant.language);
-      await enableSwitches(page, "explore_091");
       await signInOwner(page, variant.language);
       await page.goto(`/explore?source=${world.sourceId}`);
       const row = page.locator(".explore__result .toolbar-row:not([data-measure])").first();
@@ -153,7 +148,6 @@ for (const variant of [
 
     test("fits a phone: one row above the query, one above the result", async ({ page, world }) => {
       const say = (key: Parameters<typeof t>[0]) => t(key, {}, variant.language);
-      await enableSwitches(page, "explore_091");
       await signInOwner(page, variant.language);
       for (const width of [360, 390]) {
         await page.setViewportSize({ width, height: 780 });
