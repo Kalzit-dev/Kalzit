@@ -1698,7 +1698,10 @@ mod tests {
         let data = root.path().join("data");
         prepare_with(&data, None).unwrap();
         let me = acl::current_user().unwrap();
+        // Windows turns the owner entry off when the owner changes, so it is set again: the folder is
+        // then as its owner makes it without elevation, also when this test runs elevated.
         acl::set_owner(&data, &me).unwrap();
+        acl::restrict(&data, acl::DIR_SDDL).unwrap();
         let file = data.join("secrets.key.dpapi");
         std::fs::write(&file, "x").unwrap();
         std::fs::create_dir_all(data.join("plugins")).unwrap();
