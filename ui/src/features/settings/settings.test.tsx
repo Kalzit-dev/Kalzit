@@ -371,27 +371,21 @@ describe("server settings rows", () => {
   });
 
   it("shows a section that only the file sets as one card of text, without a control", async () => {
-    const base = {
-      scope: "server" as const,
-      editable: false,
-      version: 0,
-      description: "",
-      updatedAt: null,
-      updatedBy: null,
-    };
     await openAdmin("/admin/server/security#security.hsts", {
       isServerAdmin: true,
       setup: (admin) => {
-        admin.serverSettings.push(
-          {
-            ...base,
-            key: "sessions.lifetime_hours",
-            value: 720,
-            default: 720,
-            source: "default",
-          },
-          { ...base, key: "security.hsts", value: true, default: false, source: "env" },
-        );
+        admin.serverSettings.push({
+          key: "security.hsts",
+          scope: "server",
+          value: true,
+          default: false,
+          source: "env",
+          editable: false,
+          version: 0,
+          description: "",
+          updatedAt: null,
+          updatedBy: null,
+        });
       },
     });
     const region = await screen.findByRole("region", { name: "Set in the file" });
