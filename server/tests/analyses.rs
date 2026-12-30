@@ -814,6 +814,18 @@ async fn saving_rechecks_the_query_right(t: TestApp) {
     let r = t.save(&id, model("Umsatz", &lager, SQL), &vera).await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
     assert_eq!(t.create("Eigen", &shop, Some(&folder), &vera).await.status, StatusCode::CREATED);
+    // A copy with a further query from a source Vera may not query is refused as a new analysis,
+    // while the stored one, which already holds that query, still saves.
+    let mut two = model("Umsatz und Lager", &shop, SQL);
+    let further = json!({ "refId": "B", "datasourceId": lager, "query": { "sql": SQL } });
+    two["targets"].as_array_mut().unwrap().push(further);
+    let r = t.post("~/analyses", json!({ "folderId": folder, "model": two }), &t.owner).await;
+    let both = id_of(r);
+    let r = t.post("~/analyses", json!({ "folderId": folder, "model": two }), &vera).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    assert_eq!(r.body["error"]["message"], format!("data source {lager} does not exist"));
+    two["title"] = json!("Umsatz und Lager je Land");
+    assert_eq!(t.save(&both, two, &vera).await.status, StatusCode::OK);
     // Nothing was written by the refused saves.
     let stored = t.get(&format!("~/analyses/{id}"), &t.owner).await;
     assert_eq!(stored.body["model"]["targets"][0]["datasourceId"], shop.as_str());

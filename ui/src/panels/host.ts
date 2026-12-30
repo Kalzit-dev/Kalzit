@@ -190,6 +190,8 @@ export interface ExplorationHost {
   /** "Erkundung speichern" and "Speichern als…": absent where the page offers no saving. */
   save?: (() => void) | undefined;
   saveAs?: (() => void) | undefined;
+  /** Why it cannot be saved as another one. */
+  copyBlocked?: string | undefined;
 }
 
 export const PanelHostContext = createContext<PanelHost>({});

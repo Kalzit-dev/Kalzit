@@ -34,6 +34,7 @@
   "analyses.rename.submit": "Übernehmen",
   "analyses.move.submit": "Verschieben",
   "analyses.explore.untitled": "Unbenannte Abfrage",
+  "analyses.explore.copyBlocked": "Eine weitere Abfrage nutzt eine Datenquelle, die du nicht abfragen darfst.",
   "analyses.explore.open": "Öffnen",
   "analyses.explore.save": "Speichern",
   "analyses.explore.more": "Weitere Speicheroptionen",

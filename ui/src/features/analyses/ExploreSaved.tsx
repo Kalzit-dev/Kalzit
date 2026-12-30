@@ -88,13 +88,15 @@ export interface SaveState {
   dirty: boolean;
   mayWrite: boolean;
   busy: boolean;
+  /** Why the analysis cannot be saved as another one. */
+  copyBlocked?: string | undefined;
   actions: SaveActions;
 }
 
 /** The menu beside Save, once the analysis is saved. */
 export function saveEntries(
   t: Translate,
-  { dirty, mayWrite, busy, actions }: SaveState,
+  { dirty, mayWrite, busy, copyBlocked, actions }: SaveState,
 ): readonly MenuEntry[] {
   return [
     {
@@ -110,6 +112,7 @@ export function saveEntries(
       label: t("analyses.menu.saveAs"),
       icon: "copy",
       shortcut: "explore.saveAs",
+      reason: copyBlocked,
       onSelect: actions.saveAs,
     },
     {
@@ -153,6 +156,7 @@ export function SaveControls({
   dirty,
   mayWrite,
   busy,
+  copyBlocked,
   actions,
 }: SaveState & { saved: Analysis | null }) {
   const { t } = useI18n();
@@ -179,7 +183,7 @@ export function SaveControls({
         label={t("analyses.explore.more")}
         icon="chevronDown"
         className="explore-save__more"
-        entries={saveEntries(t, { dirty, mayWrite, busy, actions })}
+        entries={saveEntries(t, { dirty, mayWrite, busy, copyBlocked, actions })}
       />
     </div>
   );

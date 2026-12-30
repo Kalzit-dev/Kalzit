@@ -123,6 +123,8 @@ interface ConflictDialogProps {
   onOverwrite: () => void;
   onLoad: () => void;
   onSaveCopy: () => void;
+  /** Why the changes cannot be saved as a copy: said in place of the button. */
+  copyBlocked?: string | undefined;
   onClose: () => void;
 }
 
@@ -142,6 +144,7 @@ export function ConflictDialog({
   onOverwrite,
   onLoad,
   onSaveCopy,
+  copyBlocked,
   onClose,
 }: ConflictDialogProps) {
   const { t } = useI18n();
@@ -172,9 +175,11 @@ export function ConflictDialog({
             </Button>
           )}
           <Button onClick={onLoad}>{t("analyses.conflict.load", { version })}</Button>
-          <Button variant="primary" onClick={onSaveCopy} data-autofocus>
-            {t("analyses.conflict.saveCopy")}
-          </Button>
+          {copyBlocked === undefined ? (
+            <Button variant="primary" onClick={onSaveCopy} data-autofocus>
+              {t("analyses.conflict.saveCopy")}
+            </Button>
+          ) : null}
         </>
       }
     >

@@ -1377,6 +1377,27 @@ function Explore({
   const mayCreate =
     permissions.has("analyses:write") || allFolders.some((folder) => folder.access?.write === true);
 
+  // A copy is a new analysis: the server takes no query into it from a source the person may not
+  // query. Said before the click. With the right on every source, a missing one is in the trash.
+  const copyBlocked =
+    datasources.data !== undefined &&
+    !permissions.has("datasources:query") &&
+    saved?.analysis.model.targets.slice(1).some(
+      (target) => !list.some((source) => source.id === target.datasourceId),
+    ) === true
+      ? t("analyses.explore.copyBlocked")
+      : undefined;
+  /** Opens "Save as", or says why there is none (the shortcut, and Save where it means a copy). */
+  function openSaveAs(prepare?: () => void) {
+    persist.reset();
+    if (copyBlocked !== undefined) {
+      showErrorToast(copyBlocked);
+      return;
+    }
+    prepare?.();
+    setSaveDialog("saveAs");
+  }
+
   /** A saved or created analysis becomes the open one; `baseline` is what it matched. */
   function adopt(analysis: Analysis, baseline: string | null) {
     const full = withModel(analysis);
@@ -1457,17 +1478,15 @@ function Explore({
       return;
     }
     if (!mayWrite) {
-      persist.reset();
-      startDraft(asExploration || saved.analysis.model.exploration !== undefined);
-      setSaveDialog("saveAs");
+      openSaveAs(() =>
+        startDraft(asExploration || saved.analysis.model.exploration !== undefined),
+      );
       return;
     }
     // A plain analysis saved as an exploration (frame 11): the dialog asks how its nodes are
     // found again, and it is kept as an exploration of its own next to the analysis.
     if (asExploration && saved.analysis.model.exploration === undefined) {
-      persist.reset();
-      startDraft(true);
-      setSaveDialog("saveAs");
+      openSaveAs(() => startDraft(true));
       return;
     }
     const model = withExploration(
@@ -1559,6 +1578,9 @@ function Explore({
             },
           });
         },
+        // Refused although it was offered: the rights on a source may have changed meanwhile.
+        onError: () =>
+          void client.invalidateQueries({ queryKey: datasourcesQuery(orgId).queryKey }),
       });
       return;
     }
@@ -1656,10 +1678,7 @@ function Explore({
   }
   const saveActions = {
     save: () => saveCurrent(),
-    saveAs: () => {
-      persist.reset();
-      setSaveDialog("saveAs");
-    },
+    saveAs: () => openSaveAs(),
     rename: () => {
       persist.reset();
       setSaveDialog("rename");
@@ -2050,10 +2069,15 @@ function Explore({
       <SaveShortcuts
         onSave={() => saveCurrent()}
         onSaveAs={() => {
-          if (mayCreate) {
+          if (!mayCreate) {
+            return;
+          }
+          if (saved === null) {
             persist.reset();
-            startDraft(saved?.analysis.model.exploration !== undefined);
-            setSaveDialog(saved === null ? "save" : "saveAs");
+            startDraft(false);
+            setSaveDialog("save");
+          } else {
+            openSaveAs(() => startDraft(saved.analysis.model.exploration !== undefined));
           }
         }}
         onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
@@ -2127,7 +2151,13 @@ function Explore({
           live={{ on: liveOn, toggle: toggleLive }}
           save={
             mayCreate || mayWrite
-              ? { dirty, mayWrite, busy: persist.isPending, actions: saveActions }
+              ? {
+                  dirty,
+                  mayWrite,
+                  busy: persist.isPending,
+                  copyBlocked,
+                  actions: saveActions,
+                }
               : undefined
           }
           running={result.isFetching}
@@ -2224,6 +2254,7 @@ function Explore({
                 dirty={dirty}
                 mayWrite={mayWrite}
                 busy={persist.isPending}
+                copyBlocked={copyBlocked}
                 actions={saveActions}
               />
             ) : null}
@@ -2561,11 +2592,8 @@ function Explore({
                                     ...(mayCreate || mayWrite
                                       ? {
                                           save: () => saveCurrent(undefined, true),
-                                          saveAs: () => {
-                                            persist.reset();
-                                            startDraft(true);
-                                            setSaveDialog("saveAs");
-                                          },
+                                          saveAs: () => openSaveAs(() => startDraft(true)),
+                                          copyBlocked,
                                         }
                                       : {}),
                                   },
@@ -2882,7 +2910,13 @@ function Explore({
           }}
           rangeLabel={rangeLabel(t, dateLocale, range, timeZone)}
           busy={persist.isPending}
-          error={persist.isError ? errorMessage(t, persist.error) : undefined}
+          error={
+            persist.isError
+              ? saveDialog === "saveAs" && copyBlocked !== undefined
+                ? copyBlocked
+                : errorMessage(t, persist.error)
+              : undefined
+          }
           query={savingHandoff && saveDialog === "save" ? query : undefined}
           template={
             saveDialog === "save" || saveDialog === "saveAs"
@@ -2925,9 +2959,9 @@ function Explore({
           }}
           onSaveCopy={() => {
             setConflict(null);
-            persist.reset();
-            setSaveDialog("saveAs");
+            openSaveAs();
           }}
+          copyBlocked={copyBlocked}
           onClose={() => setConflict(null)}
         />
       )}

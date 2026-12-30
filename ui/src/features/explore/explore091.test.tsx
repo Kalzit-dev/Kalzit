@@ -341,8 +341,7 @@ describe("the editor in its frame", () => {
 describe("an analysis with more than one query", () => {
   beforeEach(() => overrideSwitch("explore_091", true));
 
-  function stored(others: { refId: string; datasourceId: string }[]) {
-    const server = setup();
+  function stored(others: { refId: string; datasourceId: string }[], server = setup()) {
     const analysis = addAnalysis(server.areas.analyses, {
       title: "Racks per hall",
       datasourceId: PG_ID,
@@ -385,8 +384,58 @@ describe("an analysis with more than one query", () => {
     expect(targetsOf(analysis)?.slice(1)).toEqual(kept);
   });
 
+  /** Someone who may write analyses, but query only the sources granted to them. */
+  function granted(sources: string[]) {
+    const server = installFakeServer({
+      signedIn: true,
+      user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role: "own" }] },
+      rolePermissions: {
+        own: ["dashboards:read", "folders:read", "analyses:read", "analyses:write"],
+      },
+    });
+    for (const id of sources) {
+      server.areas.datasources.grants[id] = "query";
+    }
+    return server;
+  }
+  const BLOCKED = "Another query uses a data source you may not query.";
+
+  it("offers no copy with a query from a source the person may not query, and says why", async () => {
+    const { server, analysis } = stored(OTHERS, granted([PG_ID, PROM_ID]));
+    const user = await openChanged(analysis.id);
+    await user.click(screen.getByRole("button", { name: "More save options" }));
+    const saveAs = screen.getByRole("menuitem", { name: /^Save as/ });
+    expect(saveAs.getAttribute("aria-disabled")).toBe("true");
+    await user.click(saveAs);
+    expect(screen.queryByRole("dialog", { name: "Save as" })).toBeNull();
+    await user.keyboard("{Escape}");
+    // The shortcut says it too, without the source.
+    fireEvent.keyDown(document.body, { key: "S", code: "KeyS", ctrlKey: true, shiftKey: true });
+    expect(await screen.findByText(BLOCKED)).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Save as" })).toBeNull();
+    expect(server.areas.analyses.saves).toEqual([]);
+  });
+
+  it("says the same when the server refuses the copy", async () => {
+    const others = [{ refId: "B", datasourceId: PROM_ID }];
+    const { server, analysis } = stored(others, granted([PG_ID, PROM_ID]));
+    const user = await openChanged(analysis.id);
+    await user.click(screen.getByRole("button", { name: "More save options" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Save as/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Save as" });
+    // The right goes while the dialog is open.
+    delete server.areas.datasources.grants[PROM_ID];
+    server.areas.analyses.refuseCreate = true;
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText(BLOCKED)).toBeTruthy();
+  });
+
   it("takes the others unchanged into a copy", async () => {
-    const { server, analysis } = stored(OTHERS);
+    const others = [
+      { refId: "B", datasourceId: PROM_ID },
+      { refId: "C", datasourceId: PG_ID },
+    ];
+    const { server, analysis } = stored(others);
     const user = await openChanged(analysis.id);
     await user.click(screen.getByRole("button", { name: "More save options" }));
     await user.click(screen.getByRole("menuitem", { name: /^Save as/ }));
@@ -400,7 +449,9 @@ describe("an analysis with more than one query", () => {
         (one) => (one.versions[0]?.model as { title: string }).title === "Racks, my copy",
       );
     await waitFor(() => expect(copy()).toBeDefined());
-    expect(targetsOf(copy())?.slice(1)).toEqual(kept);
+    expect(targetsOf(copy())?.slice(1)).toEqual(
+      others.map((one) => ({ ...one, query: { expr: "up" } })),
+    );
     expect(analysis.versions).toHaveLength(1);
   });
 

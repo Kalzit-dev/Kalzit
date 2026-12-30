@@ -315,6 +315,7 @@ export function WorkBar({
                 aria-keyshortcuts={shortcutAria("explore.save")}
                 // Not disabled while it saves: the focus stays on it.
                 loading={save.busy}
+                disabledReason={asCopy ? save.copyBlocked : undefined}
                 onClick={asCopy ? save.actions.saveAs : save.actions.save}
                 menuLabel={t("analyses.explore.more")}
                 entries={saved === null ? [] : saveEntries(t, save)}
