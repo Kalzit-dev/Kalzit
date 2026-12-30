@@ -46,6 +46,7 @@
     "Measured again for #818 (2026-12-29): with its texts and the two marks for values that were not read (#888) together in the area core, i18n-en-core is at 940 bytes and i18n-de-core at 1,080. Both fit their limits, 1,300 and 1,100.",
     "Raised with #838 (2026-12-28): language to 60,400 bytes and the catalog i18n-en-alerting to 18,500, by the rule above (measured 57,523 for German and 17,545). Main was at 57,058 and 17,466, just below the old limits. The notes on values that are not raw (hourly values of Zabbix, estimated counts of Jira Cloud) and the reasons why a series of Jira cannot be counted add 465 bytes to the German start catalog; panels, Explore and public pages show them, so they stay with the other reasons of the data sources. The alert rule's text for a cut Zabbix answer adds 79 to the English alerting catalog.",
     "Raised with #891 (2026-12-28): the catalogs i18n-de-ai to 9,700 and i18n-en-ai to 8,600 bytes, by the rule above (measured 9,165 and 8,158). The note at a Jira source on what excluding the project from AI leaves came on top of catalogs that stood at their limits; it loads with the area ai only.",
+    "Raised with #937 (2026-12-30): the catalog i18n-de-core to 1,600 bytes, by the rule above (measured 1,216, and at least 300 more; English fits its limit at 1,069). The states every block of the Start page shares and the line that names the rest of a list are texts of the kit, so they load with the area core.",
     "Raise a limit only in the pull request that needs it, and say why there."
   ],
   "start": 295000,
@@ -60,7 +61,7 @@
     "i18n-de-analysis": 7600,
     "i18n-de-annotations": 1200,
     "i18n-de-apps": 1100,
-    "i18n-de-core": 1100,
+    "i18n-de-core": 1600,
     "i18n-de-dashboardTools": 3100,
     "i18n-de-dashboards": 11500,
     "i18n-de-datasources": 14200,
