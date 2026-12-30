@@ -25,6 +25,19 @@ describe("FilterPopover", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("closes on a press on its label, as on its button, and stays closed", async () => {
+    render(
+      <FilterPopover label="Zeitraum" value="Gesamt">
+        Heute
+      </FilterPopover>,
+    );
+    const label = screen.getByText("Zeitraum", { selector: "label" });
+    await userEvent.click(label);
+    expect(screen.getByRole("dialog", { name: "Zeitraum" })).toBeTruthy();
+    await userEvent.click(label);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("is a plain button without a value", async () => {
     render(<FilterPopover label="Filter (1)">Organisation</FilterPopover>);
     await userEvent.click(screen.getByRole("button", { name: "Filter (1)" }));

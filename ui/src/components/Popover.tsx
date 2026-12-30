@@ -25,6 +25,12 @@ export interface PopoverProps {
   onClose: (returnFocus: boolean) => void;
   /** The button it belongs to: it opens below it, its end on the button's end. */
   anchorRef: RefObject<HTMLElement | null>;
+  /**
+   * What stands around the button and belongs to it (a frame with the button's label): a press
+   * there is no press outside, so a label that presses the button closes the box and does not
+   * open it again.
+   */
+  frameRef?: RefObject<HTMLElement | null> | undefined;
   /** The heading that names it; it takes focus when the popover opens. */
   title: ReactNode;
   /** The level of that heading in the page's outline; 3 by default (inside a section). */
@@ -57,6 +63,7 @@ export function Popover({
   open,
   onClose,
   anchorRef,
+  frameRef,
   title,
   headingLevel = 3,
   id,
@@ -149,6 +156,7 @@ export function Popover({
       target instanceof Node &&
       ref.current?.contains(target) !== true &&
       anchorRef.current?.contains(target) !== true &&
+      frameRef?.current?.contains(target) !== true &&
       !isInsideSelectPopup(target)
     ) {
       onClose(false);

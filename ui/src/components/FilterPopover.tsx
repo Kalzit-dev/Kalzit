@@ -28,6 +28,7 @@ export function FilterPopover({
   const phone = usePhone();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const id = useId();
   if (phone) {
     return value === undefined ? children : <FieldGroup label={label}>{children}</FieldGroup>;
@@ -45,7 +46,7 @@ export function FilterPopover({
           {label}
         </Button>
       ) : (
-        <div className="labelled-select">
+        <div ref={frame} className="labelled-select">
           <label className="labelled-select__label" id={`${id}-label`} htmlFor={`${id}-button`}>
             {label}
           </label>
@@ -67,6 +68,7 @@ export function FilterPopover({
         open={open}
         onClose={() => setOpen(false)}
         anchorRef={button}
+        frameRef={frame}
         title={label}
         align="start"
         hideTitle

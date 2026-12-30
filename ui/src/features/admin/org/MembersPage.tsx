@@ -189,9 +189,14 @@ export function MembersPage() {
   ];
   const shown = lists.find((name) => name === asked) ?? "members";
   const showList = (next: PeopleList) =>
-    router.history.replace(
-      `${location.pathname}${location.searchStr}${next === "members" ? "" : `#${next}`}`,
-    );
+    void navigate({
+      to: ".",
+      // The organization's detail keeps its tab there.
+      search: (previous) => previous,
+      hash: next === "members" ? "" : next,
+      replace: true,
+      resetScroll: false,
+    });
   const counts: Record<PeopleList, string> = {
     members: countText(list.items?.length ?? 0, list.hasMore),
     invitations: countText(invitations.items?.length ?? 0, invitations.hasMore),
@@ -389,11 +394,7 @@ export function MembersPage() {
                   <th scope="col" {...STACK_ROLES.columnheader}>
                     {t("admin.members.colTeam")}
                   </th>
-                  <th
-                    scope="col"
-                    {...STACK_ROLES.columnheader}
-                    className="admin-members__sign-in"
-                  >
+                  <th scope="col" {...STACK_ROLES.columnheader} className="admin-members__sign-in">
                     {t("admin.members.colSignIn")}
                   </th>
                   <th scope="col" {...STACK_ROLES.columnheader} className="admin-members__fold">
@@ -490,10 +491,7 @@ export function MembersPage() {
                           <SecondFactorBadge summary={member.secondFactor} />
                         </span>
                       </td>
-                      <td
-                        {...STACK_ROLES.cell}
-                        className="admin-members__fold admin-table__nowrap"
-                      >
+                      <td {...STACK_ROLES.cell} className="admin-members__fold admin-table__nowrap">
                         <SecondFactorBadge summary={member.secondFactor} />
                       </td>
                       <td
