@@ -55,8 +55,8 @@ test("Copy copies the code line as it stands", async ({ page, context }) => {
   await page.getByRole("button", { name: "Copy" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  // Windows keeps the line ends of a copied text as CRLF.
-  expect(copied.replaceAll("\r\n", "\n")).toBe(
+  // The clipboard of Windows keeps line ends as CRLF; elsewhere the text is compared as it is.
+  expect(process.platform === "win32" ? copied.replaceAll("\r\n", "\n") : copied).toBe(
     'import { Button } from "../components/Button";\n\n<Button variant="ghost">Edit</Button>',
   );
 });
