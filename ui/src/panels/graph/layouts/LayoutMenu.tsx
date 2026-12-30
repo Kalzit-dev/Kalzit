@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { Button } from "../../../components/Button";
 import { Icon } from "../../../components/Icon";
 import { MenuItem, MenuSeparator } from "../../../components/Menu";
+import { MenuAnchor } from "../../../components/MenuAnchor";
 import { placeMenu } from "../../../components/menuPlacement";
 import { isInsideSelectPopup, Select } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -218,7 +219,7 @@ export function LayoutMenu(props: LayoutMenuProps) {
 
   const name = t(`graphCanvas.layout.${settings.mode}`);
   return (
-    <span className="menu-anchor graph-layouts" ref={anchorRef}>
+    <MenuAnchor as="span" className="graph-layouts" ref={anchorRef}>
       <Button
         variant="ghost"
         size="small"
@@ -322,7 +323,7 @@ export function LayoutMenu(props: LayoutMenuProps) {
             host ?? document.body,
           )
         : null}
-    </span>
+    </MenuAnchor>
   );
 }
 

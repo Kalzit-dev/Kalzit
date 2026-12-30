@@ -6,6 +6,7 @@ import { buttonClass } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { type ShortcutKeys, WithTooltip } from "./IconButton";
 import { Menu, MenuEntries, type MenuEntry } from "./Menu";
+import { MenuAnchor } from "./MenuAnchor";
 import "./iconButton.css";
 
 /** One entry of a toolbar menu: the kit's menu entry, shared with the context menu. */
@@ -90,7 +91,7 @@ export function ToolbarMenu({
   );
 
   return (
-    <div className="menu-anchor toolbar-menu" ref={anchorRef}>
+    <MenuAnchor className="toolbar-menu" ref={anchorRef}>
       {appearance === "button" ? (
         button
       ) : (
@@ -112,6 +113,6 @@ export function ToolbarMenu({
             host ?? document.body,
           )
         : null}
-    </div>
+    </MenuAnchor>
   );
 }
