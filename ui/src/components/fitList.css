@@ -30,6 +30,19 @@
     border-block-start: 0;
   }
 
+  /* One line per row, however narrow the block: a second line would cost a row its place. */
+  .fit-list__rows .list__row {
+    flex-wrap: nowrap;
+  }
+
+  .fit-list__rows .list__main {
+    flex-basis: 0;
+  }
+
+  .fit-list__rows .list__actions {
+    flex: none;
+  }
+
   .fit-list__rows .list__row[data-unfit] {
     visibility: hidden;
   }

@@ -64,11 +64,21 @@ export function Start() {
         {g("kitGallery.start")}
       </h2>
       <Case name="StatusDot: danger, warning, success, muted, none">
-        <StatusDot tone="danger" /> {g("kitGallery.firing")}
-        <StatusDot tone="warning" /> {g("kitGallery.pending")}
-        <StatusDot tone="success" /> {g("kitGallery.fine")}
-        <StatusDot tone="muted" /> {g("kitGallery.noData")}
-        <StatusDot tone="none" /> {g("kitGallery.paused")}
+        <span>
+          <StatusDot tone="danger" /> {g("kitGallery.firing")}
+        </span>
+        <span>
+          <StatusDot tone="warning" /> {g("kitGallery.pending")}
+        </span>
+        <span>
+          <StatusDot tone="success" /> {g("kitGallery.fine")}
+        </span>
+        <span>
+          <StatusDot tone="muted" /> {g("kitGallery.noData")}
+        </span>
+        <span>
+          <StatusDot tone="none" /> {g("kitGallery.paused")}
+        </span>
       </Case>
       <Case name="StartBlock: loading, empty, error, missing">
         <div className="kit-gallery__block">
