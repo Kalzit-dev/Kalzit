@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "../../components/Button";
 import { useI18n } from "../../i18n/i18n";
 import { templateParameters } from "../analyses/api";
 import type { LinkedAnalysis, LinkedPanel } from "./api";
@@ -781,37 +782,37 @@ function RowHeader({
       </button>
       {edit === undefined ? null : (
         <div className="dash-row__actions">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="small"
+            className="dash-row__handle"
+            icon="grip"
             ref={handleRef}
-            className="button button--ghost button--small dash-row__handle"
             aria-label={t("dashboardTools.rows.move", { title })}
             title={t("dashboardTools.rows.moveHint")}
             aria-describedby={hintId}
             onKeyDown={onKey}
             onPointerDown={startDrag}
-          >
-            <Icon name="grip" />
-          </button>
+          />
           <span className="visually-hidden" id={hintId}>
             {t("dashboardTools.rows.moveHint")}
           </span>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => edit.onRowEdit(row.id)}
             aria-label={t("dashboardTools.rows.editNamed", { title })}
           >
             {t("dashboardTools.rows.edit")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             onClick={() => edit.onRowRemove(row.id)}
             aria-label={t("dashboardTools.rows.removeNamed", { title })}
           >
             {t("dashboardTools.rows.remove")}
-          </button>
+          </Button>
         </div>
       )}
     </div>
