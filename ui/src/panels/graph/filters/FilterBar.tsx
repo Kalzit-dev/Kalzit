@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Input } from "../../../components/Field";
+import { FilterChip, FilterChipPart, FilterChips } from "../../../components/FilterChip";
 import { Icon } from "../../../components/Icon";
 import { placeMenu } from "../../../components/menuPlacement";
 import { isInsideSelectPopup } from "../../../components/Select";
@@ -48,7 +49,6 @@ import {
   type GraphFilterSet,
   newFilterId,
 } from "./model";
-import "../../../components/iconButton.css";
 import "../graph.css";
 import "./filters.css";
 
@@ -231,68 +231,57 @@ export function FilterBar({
     // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
     <div className="graph-filterbar" role="group" aria-label={t("graphCanvas.filter.bar")}>
       <div className="graph-filterbar__row">
-        {set.filters.length > 0 ? (
-          <ul className="graph-filterbar__chips" aria-label={t("graphCanvas.filter.list")}>
-            {set.filters.map((filter) => {
-              const report = reportOf(filter.id);
-              const missing = report?.state === "missing";
-              const name = filterName(t, filter);
-              return (
-                <li key={filter.id} className="graph-filterbar__chip" data-state={report?.state}>
-                  <button
-                    ref={(element) => {
-                      if (element === null) chipRefs.current.delete(filter.id);
-                      else chipRefs.current.set(filter.id, element);
-                    }}
-                    type="button"
-                    className="graph-filterbar__chip-open"
-                    aria-haspopup="dialog"
-                    aria-expanded={open?.kind === "card" && open.id === filter.id}
-                    onClick={(event) => {
-                      if (open?.kind === "card" && open.id === filter.id) close(false);
-                      else {
-                        setOpen({ kind: "card", id: filter.id });
-                        setAnchor(event.currentTarget);
-                      }
-                    }}
-                    onKeyDown={(event) => onChipKey(event, filter.id)}
-                  >
-                    <span className="graph-filterbar__chip-text">
-                      {missing ? (
-                        <>
-                          <s>{name}</s>
-                          <span className="visually-hidden">
-                            {` ${t("graphCanvas.filter.missingShort")}`}
-                          </span>
-                        </>
-                      ) : (
-                        `${name}: ${conditionText(t, format, filter.condition)}`
-                      )}
-                    </span>
-                    {report === undefined || missing ? null : (
-                      <span className="graph-filterbar__chip-count">
-                        {t("graphCanvas.filter.ofCount", {
+        <FilterChips label={t("graphCanvas.filter.list")} afterLast={addRef}>
+          {set.filters.map((filter) => {
+            const report = reportOf(filter.id);
+            const missing = report?.state === "missing";
+            const name = filterName(t, filter);
+            const isOpen = open?.kind === "card" && open.id === filter.id;
+            return (
+              <FilterChip
+                key={filter.id}
+                removeLabel={t("graphCanvas.filter.removeOne", { name })}
+                onRemove={() => remove(filter.id)}
+                resting={missing || report?.state === "open"}
+              >
+                <FilterChipPart
+                  ref={(element) => {
+                    if (element === null) chipRefs.current.delete(filter.id);
+                    else chipRefs.current.set(filter.id, element);
+                  }}
+                  open={isOpen}
+                  count={
+                    report === undefined || missing
+                      ? undefined
+                      : t("graphCanvas.filter.ofCount", {
                           count: number.format(report.matched),
                           total: number.format(report.inScope),
-                        })}
+                        })
+                  }
+                  onClick={(event) => {
+                    if (isOpen) close(false);
+                    else {
+                      setOpen({ kind: "card", id: filter.id });
+                      setAnchor(event.currentTarget);
+                    }
+                  }}
+                  onKeyDown={(event) => onChipKey(event, filter.id)}
+                >
+                  {missing ? (
+                    <>
+                      <s>{name}</s>
+                      <span className="visually-hidden">
+                        {` ${t("graphCanvas.filter.missingShort")}`}
                       </span>
-                    )}
-                  </button>
-                  <Button
-                    variant="ghost"
-                    size="small"
-                    className="icon-button graph-filterbar__chip-remove"
-                    aria-label={t("graphCanvas.filter.removeOne", { name })}
-                    title={t("graphCanvas.filter.removeOne", { name })}
-                    onClick={() => remove(filter.id)}
-                  >
-                    <Icon name="close" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
+                    </>
+                  ) : (
+                    `${name}: ${conditionText(t, format, filter.condition)}`
+                  )}
+                </FilterChipPart>
+              </FilterChip>
+            );
+          })}
+        </FilterChips>
         <Button
           variant="ghost"
           size="small"
