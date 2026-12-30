@@ -845,7 +845,7 @@ const FOREIGN_ICONS =
  * that grid is an icon and belongs in Icon.tsx.
  */
 const OWN_DRAWINGS: Readonly<Record<string, string>> = {
-  "features/datasources/kindMarks.tsx": "the logos of data sources: brands, not icons",
+  "components/SourceMark.tsx": "the logos of data sources: brands, not icons",
   "panels/graph/style/Swatch.tsx": "the node icons of style rules, chosen by people (D19)",
   "panels/graph/style/IconPicker.tsx": "the picker of those node icons (D19)",
   "panels/graph/layouts/LayoutGlyph.tsx": "a small picture of each graph layout",

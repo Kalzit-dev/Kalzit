@@ -31,6 +31,7 @@ export const GROUPS = [
   "feedback",
   "data",
   "misc",
+  "results",
   "parts",
   "layout",
   "colors",

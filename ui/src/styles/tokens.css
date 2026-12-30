@@ -250,7 +250,7 @@
     /* The bar of the boot state under the mark (index.html). */
     --size-boot-bar: 6rem;
     /* A logo in a kind's tile; a family glyph there is a 24 px icon (16 px in the small tile),
-       about as full (kindMarks.tsx, Icon size="xl"). */
+       about as full (SourceMark.tsx, Icon size="xl"). */
     --size-kind-logo: 70%;
     /*
      * Data source logos are content: the marks keep their brand colors (from Simple Icons) on a
@@ -613,6 +613,10 @@
     /* A dashboard card's least width on a wide monitor. */
     --size-preview-wide: 22rem;
     --size-result: 24rem;
+    /* A chart and a graph's canvas in running text (ResultFrame); the canvas on a phone. */
+    --size-result-chart: 13.75rem;
+    --size-result-canvas: 18.75rem;
+    --size-result-canvas-phone: 17.5rem;
     /* The least height of a panel shown alone, which otherwise fills the window (board Panels, 7). */
     --size-panel-alone-min: 24rem;
     /* A trace's result outside dashboards: its waterfall and the span beside it (at most the window less 4rem). */

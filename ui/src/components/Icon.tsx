@@ -162,7 +162,7 @@ const PATHS = {
   // About this item: the dashboard's details (board Main), not help.
   info: "M14.25 3.75L18.75 8.25V14.25L14.25 18.75H8.25L3.75 14.25V8.25L8.25 3.75zM9.75 9.75H11.25V15.75M9 15.75H13.5M11.25 6.75V7",
   grip: "M9 4.9L10.1 6L9 7.1L7.9 6zM15 4.9L16.1 6L15 7.1L13.9 6zM9 10.9L10.1 12L9 13.1L7.9 12zM15 10.9L16.1 12L15 13.1L13.9 12zM9 16.9L10.1 18L9 19.1L7.9 18zM15 16.9L16.1 18L15 19.1L13.9 18z",
-  // Families of data sources without a logo (features/datasources/kindMarks.tsx). Braces: documents
+  // Families of data sources without a logo (SourceMark.tsx). Braces: documents
   // with nested fields.
   documents:
     "M9 5.25H7.5L6.75 6V10L4.5 12L6.75 14V18L7.5 18.75H9M15 5.25H16.5L17.25 6V10L19.5 12L17.25 14V18L16.5 18.75H15",

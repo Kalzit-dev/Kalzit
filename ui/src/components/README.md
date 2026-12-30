@@ -83,6 +83,8 @@ page says when to use which.
 | A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter)                                                  | a local tile                    |
 | Progress                                          | `Progress`                                                                                                      | a local bar                     |
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
+| A table, chart or graph in running text | `ResultFrame` (`label`, `views`, `onEnlarge`, `note`, `height`, `state`, `variant="pane"` beside it) | a `Card` with its own head |
+| The type of a data source | `SourceMark` (`label` where it stands alone) | a logo or letters by hand |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |
 | Keys                                              | `Kbd`                                                                                                           | `<kbd>` with a local class      |
 | A person                                          | `Avatar`                                                                                                        | initials in a circle of its own |
