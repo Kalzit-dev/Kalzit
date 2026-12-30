@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type ReactNode, useId } from "react";
+import { type HTMLAttributes, type ReactNode, useEffect, useId, useRef } from "react";
 import { useI18n } from "../i18n/i18n";
 import { Button } from "./Button";
 import { Card } from "./Card";
@@ -78,6 +78,10 @@ export interface SettingRowProps {
   children: ReactNode | ((control: SettingControlProps) => ReactNode);
 }
 
+const CONTROL = ["input", "select", "textarea", "button"]
+  .map((name) => `.setting-row__control ${name}:not(:disabled)`)
+  .join(", ");
+
 const given = (part: ReactNode) => part !== undefined && part !== null && part !== false;
 
 /** One setting that applies at once: name, sentence and state on the left, its control on the right. */
@@ -115,6 +119,24 @@ export function SettingRow({
   };
   const field: FieldControlProps = { id: `${base}-control`, labelId, ...shared };
   const own = typeof children === "function";
+  // Reset and Discard go once they have worked: the focus moves on to the row's control.
+  const row = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  const resettable = state?.kind === "changed" && state.onReset !== undefined;
+  const discardable = given(error) && inEffect !== undefined && onDiscard !== undefined;
+  useEffect(() => {
+    if (!pressed.current || resettable || discardable) {
+      return;
+    }
+    pressed.current = false;
+    if (document.activeElement === null || document.activeElement === document.body) {
+      row.current?.querySelector<HTMLElement>(CONTROL)?.focus();
+    }
+  }, [resettable, discardable]);
+  const once = (act: () => void) => () => {
+    pressed.current = true;
+    act();
+  };
   const classes = [
     "setting-row",
     layout === "stacked" ? "setting-row--stacked" : null,
@@ -124,7 +146,7 @@ export function SettingRow({
     .filter((name) => name !== null)
     .join(" ");
   return (
-    <div id={id} className={classes} tabIndex={id === undefined ? undefined : -1}>
+    <div ref={row} id={id} className={classes} tabIndex={id === undefined ? undefined : -1}>
       <div className="setting-row__text">
         <Heading className="setting-row__label" id={labelId}>
           {own ? label : <label htmlFor={field.id}>{label}</label>}
@@ -141,7 +163,7 @@ export function SettingRow({
         ) : null}
         {state === undefined ? null : <SavedLine state={state} id={`${base}-state`} />}
         {state === undefined || state === null ? null : (
-          <StateLine state={state} id={`${base}-state`} labelId={labelId} />
+          <StateLine state={state} id={`${base}-state`} labelId={labelId} once={once} />
         )}
         {given(error) ? (
           <div className="setting-row__error">
@@ -158,7 +180,7 @@ export function SettingRow({
                     variant="link"
                     id={`${base}-discard`}
                     aria-labelledby={`${base}-discard ${labelId}`}
-                    onClick={onDiscard}
+                    onClick={once(onDiscard)}
                   >
                     {t("common.setting.discard")}
                   </Button>
@@ -191,7 +213,17 @@ function SavedLine({ state, id }: { state: SettingState | null; id: string }) {
   );
 }
 
-function StateLine({ state, id, labelId }: { state: SettingState; id: string; labelId: string }) {
+function StateLine({
+  state,
+  id,
+  labelId,
+  once,
+}: {
+  state: SettingState;
+  id: string;
+  labelId: string;
+  once: (act: () => void) => () => void;
+}) {
   const { t } = useI18n();
   switch (state.kind) {
     case "saving":
@@ -206,7 +238,7 @@ function StateLine({ state, id, labelId }: { state: SettingState; id: string; la
               variant="link"
               id={`${id}-reset`}
               aria-labelledby={`${id}-reset ${labelId}`}
-              onClick={state.onReset}
+              onClick={once(state.onReset)}
             >
               {t("common.setting.reset")}
             </Button>

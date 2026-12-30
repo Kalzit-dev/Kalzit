@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { stubPhone } from "../test/matchMedia";
 import { Input, Textarea } from "./Field";
@@ -42,6 +43,26 @@ describe("SettingRow", () => {
     expect(descriptionOf(screen.getByRole("switch"))).toEqual(["Changed · default: Off"]);
     await userEvent.click(screen.getByRole("button", { name: "Reset HSTS" }));
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the focus to the control when the reset has done its work and goes", async () => {
+    function Row() {
+      const [on, setOn] = useState(true);
+      return (
+        <SettingRow
+          label="HSTS"
+          state={
+            on ? { kind: "changed", defaultText: "Off", onReset: () => setOn(false) } : undefined
+          }
+        >
+          <Switch checked={on} onChange={() => undefined} />
+        </SettingRow>
+      );
+    }
+    render(<Row />);
+    await userEvent.click(screen.getByRole("button", { name: "Reset HSTS" }));
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("switch", { name: "HSTS" }));
   });
 
   it.each([
