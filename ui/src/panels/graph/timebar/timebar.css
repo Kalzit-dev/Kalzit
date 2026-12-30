@@ -267,11 +267,6 @@
     max-block-size: calc(2 * var(--size-graph-filter-values));
   }
 
-  .graph-timebar__menu .graph-filterbar__entry[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
   .graph-timebar__setup {
     display: grid;
     gap: var(--space-half);

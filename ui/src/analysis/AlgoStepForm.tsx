@@ -2,6 +2,7 @@ import { type ReactNode, useId } from "react";
 import type { GraphSet, Node } from "../api/generated/shapes";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
+import { FieldLabel } from "../components/Field";
 import { Hint } from "../components/Hint";
 import { useI18n } from "../i18n/i18n";
 import {
@@ -102,9 +103,7 @@ function Aggregates({
     onChange(value.map((a, j) => (j === i ? next : a)));
   return (
     <fieldset className="step__checks step__wide algo-aggregates" aria-labelledby={`${id}-legend`}>
-      <legend className="field__label" id={`${id}-legend`}>
-        {legend}
-      </legend>
+      <FieldLabel id={`${id}-legend`}>{legend}</FieldLabel>
       {value.map((a, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: aggregates have no identity of their own
         <div className="algo-aggregates__row" key={i}>

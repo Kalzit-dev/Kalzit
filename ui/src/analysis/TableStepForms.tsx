@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import type { Field } from "../api/generated/shapes";
+import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
-import { Icon } from "../components/Icon";
+import { FieldError, FieldLabel, Input } from "../components/Field";
+import { Hint } from "../components/Hint";
 import { type MessageKey, type Translate, useI18n } from "../i18n/i18n";
 import { isNumeric } from "../panels/frame";
 import { AGGS, type Agg, percentileOf } from "./calculations";
@@ -104,7 +106,7 @@ export function TableStepForm({
 }) {
   const { t } = useI18n();
   const set = (patch: Partial<TableStep>) => onChange({ ...step, ...patch } as Step);
-  const help = <p className="field__hint step__wide">{t(`analysis.help.${step.type}`)}</p>;
+  const help = <Hint className="step__wide">{t(`analysis.help.${step.type}`)}</Hint>;
   if (step.type === "stack" || step.type === "seriesToRows") {
     const min = step.type === "stack" ? 2 : 1;
     return (
@@ -120,7 +122,7 @@ export function TableStepForm({
           }}
         />
         {step.type === "stack" && step.frames.length < 2 ? (
-          <p className="field__hint step__wide">{t("analysis.combine.needsTwo")}</p>
+          <Hint className="step__wide">{t("analysis.combine.needsTwo")}</Hint>
         ) : null}
       </div>
     );
@@ -134,7 +136,7 @@ export function TableStepForm({
           {help}
           {frameChoice}
           <OrganizeList step={step} fields={fields} onChange={(next) => onChange(next)} />
-          <p className="field__hint step__wide">{t("analysis.organize.hint")}</p>
+          <Hint className="step__wide">{t("analysis.organize.hint")}</Hint>
         </div>
       );
     case "filterFields": {
@@ -170,13 +172,13 @@ export function TableStepForm({
                 onChange((pattern === "" ? rest : { ...step, pattern }) as Step);
               }}
             />
-            {error === null ? null : <p className="field__error">{error}</p>}
-            <p className="field__hint">{t("analysis.filterFields.patternHelp")}</p>
+            {error === null ? null : <FieldError announce={false}>{error}</FieldError>}
+            <Hint>{t("analysis.filterFields.patternHelp")}</Hint>
           </div>
           {result === null ? null : (
-            <p className="field__hint step__wide">
+            <Hint className="step__wide">
               {t("analysis.filterFields.kept", { kept: result.fields, total: fields.length })}
-            </p>
+            </Hint>
           )}
         </div>
       );
@@ -201,7 +203,7 @@ export function TableStepForm({
             onChange={(match) => set({ match: match as MatchMode })}
           />
           <fieldset className="step__aggregations">
-            <legend className="field__label">{t("analysis.filterRows.conditions")}</legend>
+            <FieldLabel>{t("analysis.filterRows.conditions")}</FieldLabel>
             {step.conditions.map((c, i) => {
               const error = c.op === "matches" ? patternError(t, String(c.value ?? "")) : null;
               return (
@@ -241,26 +243,25 @@ export function TableStepForm({
                         onChange={(to) => setCondition(i, { ...c, to })}
                       />
                     ) : null}
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
+                    <Button
+                      variant="ghost"
+                      size="small"
                       aria-label={t("analysis.filterRows.remove", { n: i + 1 })}
                       disabled={step.conditions.length === 1}
                       onClick={() => set({ conditions: step.conditions.filter((_, j) => j !== i) })}
                     >
                       {t("analysis.steps.remove")}
-                    </button>
+                    </Button>
                   </div>
-                  {error === null ? null : <p className="field__error">{error}</p>}
+                  {error === null ? null : <FieldError announce={false}>{error}</FieldError>}
                 </Fragment>
               );
             })}
             {step.conditions.some((c) => c.op === "matches") ? (
-              <p className="field__hint">{t("analysis.filterRows.matchesHelp")}</p>
+              <Hint>{t("analysis.filterRows.matchesHelp")}</Hint>
             ) : null}
-            <button
-              type="button"
-              className="button button--secondary button--small"
+            <Button
+              size="small"
               onClick={() =>
                 set({
                   conditions: [
@@ -271,15 +272,15 @@ export function TableStepForm({
               }
             >
               {t("analysis.filterRows.add")}
-            </button>
+            </Button>
           </fieldset>
           {result === null ? null : (
-            <p className="field__hint step__wide">
+            <Hint className="step__wide">
               {t("analysis.filterRows.kept", {
                 kept: result.rows,
                 total: nf?.frame.fields[0]?.values.length ?? 0,
               })}
-            </p>
+            </Hint>
           )}
         </div>
       );
@@ -315,7 +316,7 @@ export function TableStepForm({
           {help}
           {frameChoice}
           <fieldset className="step__aggregations">
-            <legend className="field__label">{t("analysis.field.fields")}</legend>
+            <FieldLabel>{t("analysis.field.fields")}</FieldLabel>
             {step.conversions.map((c, i) => {
               const source = fields.find((f) => f.name === c.field);
               return (
@@ -352,21 +353,20 @@ export function TableStepForm({
                       }}
                     />
                   ) : null}
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     aria-label={t("analysis.convert.remove", { n: i + 1 })}
                     disabled={step.conversions.length === 1}
                     onClick={() => set({ conversions: step.conversions.filter((_, j) => j !== i) })}
                   >
                     {t("analysis.steps.remove")}
-                  </button>
+                  </Button>
                 </div>
               );
             })}
-            <button
-              type="button"
-              className="button button--secondary button--small"
+            <Button
+              size="small"
               onClick={() => {
                 const free = fields.find((f) => !step.conversions.some((c) => c.field === f.name));
                 set({
@@ -375,10 +375,10 @@ export function TableStepForm({
               }}
             >
               {t("analysis.convert.add")}
-            </button>
+            </Button>
           </fieldset>
           {step.conversions.some((c) => c.to === "time") ? (
-            <p className="field__hint step__wide">{t("analysis.convert.formatHelp")}</p>
+            <Hint className="step__wide">{t("analysis.convert.formatHelp")}</Hint>
           ) : null}
         </div>
       );
@@ -413,7 +413,7 @@ export function TableStepForm({
               onChange((selected.length === 0 ? rest : { ...step, fields: selected }) as Step);
             }}
           />
-          <p className="field__hint step__wide">{t("analysis.reduce.fieldsHint")}</p>
+          <Hint className="step__wide">{t("analysis.reduce.fieldsHint")}</Hint>
         </div>
       );
     }
@@ -465,7 +465,7 @@ function OrganizeList({
     if (!names.includes(n)) names.push(n);
   }
   if (names.length === 0) {
-    return <p className="field__hint step__wide">{t("analysis.organize.noFields")}</p>;
+    return <Hint className="step__wide">{t("analysis.organize.noFields")}</Hint>;
   }
   const hidden = new Set(step.hide ?? []);
   const rename = step.rename ?? {};
@@ -488,7 +488,7 @@ function OrganizeList({
   };
   return (
     <fieldset className="step__organize step__wide">
-      <legend className="field__label">{t("analysis.organize.fields")}</legend>
+      <FieldLabel>{t("analysis.organize.fields")}</FieldLabel>
       <ol className="step__organize-list">
         {names.map((n, i) => {
           const missing = !present.includes(n);
@@ -514,8 +514,7 @@ function OrganizeList({
                   })
                 }
               />
-              <input
-                className="input"
+              <Input
                 value={rename[n] ?? ""}
                 placeholder={n}
                 aria-label={t("analysis.organize.newName", { field: n })}
@@ -526,24 +525,22 @@ function OrganizeList({
                 }}
               />
               <span className="step__organize-moves">
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                <Button
+                  variant="ghost"
+                  size="small"
                   aria-label={t("analysis.organize.up", { field: n })}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
-                >
-                  <Icon name="arrowUp" />
-                </button>
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                  icon="arrowUp"
+                />
+                <Button
+                  variant="ghost"
+                  size="small"
                   aria-label={t("analysis.organize.down", { field: n })}
                   disabled={i === names.length - 1}
                   onClick={() => move(i, 1)}
-                >
-                  <Icon name="arrowDown" />
-                </button>
+                  icon="arrowDown"
+                />
               </span>
             </li>
           );
