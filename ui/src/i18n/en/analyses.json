@@ -34,7 +34,7 @@
   "analyses.rename.submit": "Apply",
   "analyses.move.submit": "Move",
   "analyses.explore.untitled": "Untitled query",
-  "analyses.explore.copyBlocked": "Another query uses a data source you may not query.",
+  "analyses.explore.copyBlocked": "One of the queries uses a data source you may not query.",
   "analyses.explore.open": "Open",
   "analyses.explore.save": "Save",
   "analyses.explore.more": "More save options",

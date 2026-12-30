@@ -1492,9 +1492,7 @@ function Explore({
       return;
     }
     if (!mayWrite) {
-      openSaveAs(() =>
-        startDraft(asExploration || saved.analysis.model.exploration !== undefined),
-      );
+      openSaveAs(() => startDraft(asExploration || saved.analysis.model.exploration !== undefined));
       return;
     }
     // A plain analysis saved as an exploration (frame 11): the dialog asks how its nodes are

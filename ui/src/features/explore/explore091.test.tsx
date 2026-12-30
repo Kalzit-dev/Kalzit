@@ -6,7 +6,7 @@ import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { aiEvents } from "../ai/test/fakeAiAdmin";
-import { addAnalysis } from "../analyses/test/fakeAnalyses";
+import { addAnalysis, saveElsewhere } from "../analyses/test/fakeAnalyses";
 import { addFolder } from "../dashboards/test/fakeDashboards";
 import { PG_ID, PROM_ID } from "../datasources/test/fakeDatasources";
 import { WorkBar, type WorkBarProps } from "./WorkBar";
@@ -398,7 +398,7 @@ describe("an analysis with more than one query", () => {
     }
     return server;
   }
-  const BLOCKED = "Another query uses a data source you may not query.";
+  const BLOCKED = "One of the queries uses a data source you may not query.";
 
   it("offers no copy with a query from a source the person may not query, and says why", async () => {
     const { server, analysis } = stored(OTHERS, granted([PG_ID, PROM_ID]));
@@ -415,6 +415,23 @@ describe("an analysis with more than one query", () => {
     expect(await screen.findByText(BLOCKED)).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Save as" })).toBeNull();
     expect(server.areas.analyses.saves).toEqual([]);
+  });
+
+  it("keeps the first focus on the blocked copy in the conflict, away from Overwrite", async () => {
+    const { server, analysis } = stored(OTHERS, granted([PG_ID, PROM_ID]));
+    const user = await openChanged(analysis.id);
+    saveElsewhere(analysis, (model) => ({ ...model, visualization: { type: "barchart" } }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("dialog", { name: "A newer version exists" });
+    const copy = within(dialog).getByRole("button", { name: "Save as a copy…" });
+    expect(document.activeElement).toBe(copy);
+    expect(copy.getAttribute("aria-disabled")).toBe("true");
+    const reason = document.getElementById(copy.getAttribute("aria-describedby") ?? "");
+    expect(reason?.textContent).toBe(BLOCKED);
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog", { name: "Save as" })).toBeNull();
+    expect(dialog.isConnected).toBe(true);
+    expect(server.areas.analyses.analyses).toHaveLength(1);
   });
 
   it("says the same when the server refuses the copy", async () => {

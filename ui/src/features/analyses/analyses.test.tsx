@@ -354,6 +354,23 @@ describe("the list of saved analyses", () => {
     expect(await screen.findByRole("link", { name: "Customers" })).toBeTruthy();
   });
 
+  it("says why an analysis with a source the person may not query is not duplicated", async () => {
+    const server = setup();
+    const locked = addAnalysis(server.areas.analyses, {
+      title: "Payments",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT 1" },
+    });
+    server.areas.analyses.noQuery.add(locked.id);
+    const { user } = renderApp("/explore/saved");
+    await user.click(await screen.findByRole("button", { name: "Actions for Payments" }));
+    const duplicate = screen.getByRole("menuitem", { name: /^Duplicate/ });
+    expect(duplicate.getAttribute("aria-disabled")).toBe("true");
+    expect(duplicate.textContent).toContain("uses a data source you may not query");
+    await user.click(duplicate);
+    expect(server.areas.analyses.saves).toEqual([]);
+  });
+
   it("moves an analysis to the trash from its menu, and refuses while dashboards link it", async () => {
     const server = setup();
     const free = addAnalysis(server.areas.analyses, {

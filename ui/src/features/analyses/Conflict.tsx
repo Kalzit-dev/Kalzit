@@ -123,7 +123,7 @@ interface ConflictDialogProps {
   onOverwrite: () => void;
   onLoad: () => void;
   onSaveCopy: () => void;
-  /** Why the changes cannot be saved as a copy: said in place of the button. */
+  /** Why the changes cannot be saved as a copy: the button stays and says so. */
   copyBlocked?: string | undefined;
   onClose: () => void;
 }
@@ -150,6 +150,7 @@ export function ConflictDialog({
   const { t } = useI18n();
   const time = useTimeFormat();
   const textId = useId();
+  const blockedId = useId();
   const version = newer.analysis.version;
   const params = {
     title: newer.analysis.title,
@@ -175,11 +176,16 @@ export function ConflictDialog({
             </Button>
           )}
           <Button onClick={onLoad}>{t("analyses.conflict.load", { version })}</Button>
-          {copyBlocked === undefined ? (
-            <Button variant="primary" onClick={onSaveCopy} data-autofocus>
-              {t("analyses.conflict.saveCopy")}
-            </Button>
-          ) : null}
+          {/* Blocked it stays, and keeps the first focus: the next button would overwrite. */}
+          <Button
+            variant="primary"
+            aria-disabled={copyBlocked === undefined ? undefined : true}
+            aria-describedby={copyBlocked === undefined ? undefined : blockedId}
+            onClick={copyBlocked === undefined ? onSaveCopy : undefined}
+            data-autofocus
+          >
+            {t("analyses.conflict.saveCopy")}
+          </Button>
         </>
       }
     >
@@ -202,7 +208,7 @@ export function ConflictDialog({
         />
       </div>
       <FieldHint>{t("analyses.conflict.kept", { version })}</FieldHint>
-      {copyBlocked === undefined ? null : <FieldHint>{copyBlocked}</FieldHint>}
+      {copyBlocked === undefined ? null : <FieldHint id={blockedId}>{copyBlocked}</FieldHint>}
     </Dialog>
   );
 }
