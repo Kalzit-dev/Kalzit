@@ -36,9 +36,10 @@ import "./acme.css";
  * certificate in use with its renewal, then the settings. They depend on each other (a directory
  * and its CA, names and a challenge the listeners can answer), so they apply with one explicit
  * Save after the server's check, which names the field of the first problem; "Test connection"
- * runs the same check without saving.
+ * runs the same check without saving. `after` follows the cards once they are there, or the reason
+ * they are not, so it never moves.
  */
-export function AcmeSection() {
+export function AcmeSection({ after }: { after?: ReactNode }) {
   const view = useQuery({
     queryKey: acmeKey,
     queryFn: getAcme,
@@ -46,9 +47,19 @@ export function AcmeSection() {
     refetchInterval: (query) => (query.state.data?.status.phase === "working" ? 2000 : false),
   });
   if (view.data === undefined) {
-    return <LoadState error={view.error} onRetry={() => void view.refetch()} />;
+    return (
+      <>
+        <LoadState error={view.error} onRetry={() => void view.refetch()} />
+        {view.error === null ? null : after}
+      </>
+    );
   }
-  return <AcmeCards view={view.data} />;
+  return (
+    <>
+      <AcmeCards view={view.data} />
+      {after}
+    </>
+  );
 }
 
 interface Draft {
