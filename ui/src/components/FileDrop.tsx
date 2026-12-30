@@ -129,7 +129,8 @@ export function FileDrop({
         }}
       >
         <span className="file-drop__icon">
-          <Icon name="upload" />
+          {/* Busy, it turns, as the icon of a loading button. */}
+          {busy ? <Icon name="refresh" className="icon--busy" /> : <Icon name="upload" />}
         </span>
         {file === undefined ? (
           <span className="file-drop__label">{label}</span>
