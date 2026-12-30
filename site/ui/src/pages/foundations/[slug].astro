@@ -1,0 +1,12 @@
+---
+import Foundation from "../../components/Foundation.astro";
+import { FOUNDATION_IDS, FOUNDATIONS } from "../../i18n/routes";
+
+export function getStaticPaths() {
+  return FOUNDATION_IDS.map((id) => ({ params: { slug: FOUNDATIONS[id].en }, props: { id } }));
+}
+
+const { id } = Astro.props;
+---
+
+<Foundation locale="en" id={id} />

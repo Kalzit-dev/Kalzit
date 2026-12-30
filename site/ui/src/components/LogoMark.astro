@@ -1,0 +1,23 @@
+---
+// The mark: a calcite rhombohedron, three visible faces, drawn with one line weight (as on kalzit.dev).
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg
+  class={className}
+  viewBox="0 0 24 24"
+  width="24"
+  height="24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.6"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d="M3.5 8.5 8 4.2l11.5-2 1.8 13.6-4 4.4L6 22.3Z"></path>
+  <path d="M3.5 8.5 15 6.6l2.3 13.6M15 6.6l4.5-4.4"></path>
+</svg>

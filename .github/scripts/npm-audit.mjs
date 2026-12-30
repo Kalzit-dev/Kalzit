@@ -22,9 +22,9 @@ export const IGNORES = [
   {
     // picomatch: ReDoS through single-branch repeated extglobs such as `+(*)` (CVE-2026-112366),
     // reviewed by GitHub on 2026-11-17. Every release is affected (<= 4.0.7) and none is fixed
-    // yet; upstream fixes are open pull requests. In all three lockfiles picomatch is only a
+    // yet; upstream fixes are open pull requests. In every lockfile picomatch is only a
     // development dependency of the build and test tools (vite, vitest, tinyglobby, fdir,
-    // @rolldown/plugin-babel), which match globs written in this repository's own configuration.
+    // @rolldown/plugin-babel, astro), which match globs written in this repository's own configuration.
     // It is not part of the UI bundle or the server binary, and no glob from outside reaches it.
     // Decided by the owner on 2026-11-18 (PR #327): ignore only this advisory, only while
     // picomatch is a development dependency, and only until a release newer than 4.0.7 exists.

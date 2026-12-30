@@ -1,0 +1,258 @@
+/*
+ * The stage of a live example page: only where the example sits in its frame. Everything the
+ * example shows is the kit with its own sheets and tokens; this layer is the last, so the stage
+ * never reaches into a component.
+ */
+@layer s-example {
+  /* The body fills the frame and centers the stage; the stage keeps the height of its content,
+     which it reports to the page around the frame. */
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+  }
+
+  body:has(.s-stage--start) {
+    justify-content: flex-start;
+  }
+
+  .s-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .s-stage--center {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s-stage--start {
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  /* One example as wide as the frame (a table, a list). */
+  .s-stage--stretch {
+    display: block;
+  }
+
+  body:has(.s-stage--stretch) {
+    justify-content: flex-start;
+  }
+
+  /* A setting's row: its words, then the control. */
+  .s-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  /* Parts of a pattern one under the other (a form, its alert, its buttons). */
+  .s-stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  /* A form's buttons at its end, as in a dialog's footer. */
+  .s-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  /* Facts as term and value side by side (a drawer's details). */
+  .s-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+
+  .s-facts > div {
+    display: contents;
+  }
+
+  .s-facts dt {
+    color: var(--text-muted);
+  }
+
+  .s-facts dd {
+    margin: 0;
+  }
+
+  /* An area like a chart, for a tooltip that follows the pointer. */
+  .s-pointer-area {
+    display: grid;
+    place-items: center;
+    min-block-size: calc(var(--space-16) * 2);
+    padding: var(--space-4);
+    border: var(--border-width) dashed var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+  }
+
+  /* A column that cuts its text (CutText): narrow as a menu, or as wide as the frame. */
+  .s-column {
+    /* A grid, so the text inside is a block that can be cut, as in a table cell. */
+    display: grid;
+    inline-size: var(--size-menu-min);
+    max-inline-size: 100%;
+  }
+
+  .s-column--wide {
+    inline-size: 100%;
+  }
+
+  /* Two panes with a separator between them (Splitter); the side pane's width is set by it. */
+  .s-split {
+    display: flex;
+    min-block-size: calc(var(--space-16) * 2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .s-split__pane {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-inline-size: 0;
+    color: var(--text-muted);
+  }
+
+  .s-split__pane--side {
+    flex: none;
+  }
+
+  /*
+   * A menu shown standing open. The kit draws a menu above its anchor, so the room puts an
+   * empty anchor at its foot and the menu stands over it, as in the kit gallery.
+   */
+  .s-menu-room {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    inline-size: var(--size-menu-min);
+    max-inline-size: 100%;
+    min-block-size: calc(var(--space-16) * 5);
+  }
+
+  .s-menu-anchor {
+    position: relative;
+  }
+
+  /*
+   * Up to the width where the kit opens a menu under its anchor (ui/src/components/menu.css),
+   * the anchor goes to the top. Media queries cannot read a token, so tests/breakpoints.test.ts
+   * keeps the two widths equal.
+   */
+  @media (width < 48rem) {
+    .s-menu-room {
+      justify-content: flex-start;
+    }
+  }
+
+  /*
+   * "Variants and states": the values of an option side by side, each named under it. Small parts
+   * stand in a row, fields in columns, and what is as wide as the frame one under the other.
+   */
+  .s-cases-group + .s-cases-group {
+    margin-block-start: var(--space-5);
+  }
+
+  .s-cases__title {
+    margin: 0 0 var(--space-2);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .s-cases {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-4) var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .s-cases--start {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+  }
+
+  .s-cases--stretch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .s-case {
+    display: grid;
+    min-inline-size: 0;
+    gap: var(--space-2);
+  }
+
+  .s-cases--center .s-case {
+    justify-items: start;
+  }
+
+  .s-case__show {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .s-case__name {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  /*
+   * The small screen on the start page: a list of data sources and the form that adds one, side
+   * by side where there is room.
+   */
+  .s-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding: var(--space-2);
+  }
+
+  .s-screen__list {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .s-screen__form {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .s-screen__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  @media (width >= 48rem) {
+    .s-screen__actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+
+  @media (width >= 56rem) {
+    .s-screen {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+      gap: var(--space-8);
+    }
+  }
+}
