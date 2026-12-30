@@ -266,11 +266,18 @@ function AnalysisBrowser({ orgId }: { orgId: string }) {
             )}
           </aside>
           <section className="browser__main" aria-labelledby={`${searchId}-title`}>
-            <div className="browser__header">
-              <h2 className="section-title" id={`${searchId}-title`}>
+            {/* All analyses: the page's title already says it, so only screen readers get it. */}
+            {folder === undefined ? (
+              <h2 className="visually-hidden" id={`${searchId}-title`}>
                 {where}
               </h2>
-            </div>
+            ) : (
+              <div className="browser__header">
+                <h2 className="section-title" id={`${searchId}-title`}>
+                  {where}
+                </h2>
+              </div>
+            )}
             <ListToolbar>
               <ListSearch
                 id={searchId}

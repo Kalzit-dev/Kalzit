@@ -532,10 +532,16 @@ function DashboardBrowser({
               </>
             ) : null}
             <div className="browser__header">
-              {/* On a phone the select names a view; a folder's name stands here in full, with its
-                  team and whether it is restricted. */}
+              {/* "All dashboards" says no more than the page's title and the marked entry beside
+                  it, so it is there for screen readers only. On a phone the select names a view;
+                  a folder's name stands here in full, with its team and whether it is
+                  restricted. */}
               <h2
-                className={phone && folder === undefined ? "visually-hidden" : "section-title"}
+                className={
+                  folder === undefined && (phone || view === undefined)
+                    ? "visually-hidden"
+                    : "section-title"
+                }
                 id={`${searchId}-title`}
               >
                 {where}

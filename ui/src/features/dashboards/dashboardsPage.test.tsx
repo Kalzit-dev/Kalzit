@@ -115,6 +115,17 @@ describe("the dashboards page", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Favorites" })).toBeTruthy();
   });
 
+  it("shows a second heading for a view or a folder, not for all dashboards", async () => {
+    setup();
+    const { user } = renderApp("/dashboards");
+    // Still there to jump to and to name the list, but not a third line that says the same.
+    const all = await screen.findByRole("heading", { level: 2, name: "All dashboards" });
+    expect(all.className).toBe("visually-hidden");
+    await user.click(await screen.findByRole("treeitem", { name: /^Operations( \d+)?$/ }));
+    const folder = await screen.findByRole("heading", { level: 2, name: /^Operations/ });
+    expect(folder.className).toBe("section-title");
+  });
+
   it("holds both imports in one Import menu next to New dashboard", async () => {
     setup();
     const { user, location } = renderApp("/dashboards?folder=f-ops");
