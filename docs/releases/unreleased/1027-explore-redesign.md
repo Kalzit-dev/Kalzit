@@ -7,7 +7,7 @@
   sheet are cards you open and close.
 - "Share" in Explore is called "Copy link" now.
 - On a phone, one list switches between the result's views, the schema and the steps, and the
-  buttons of the toolbar are in one menu.
+  other buttons of the toolbar are in one menu.
 
 ## Checklist for Windows (manual)
 

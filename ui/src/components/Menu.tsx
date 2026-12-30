@@ -279,6 +279,8 @@ export type MenuEntry =
       kind: "radio" | "checkbox";
       key: string;
       label: string;
+      /** A second, quieter line under the label: what the entry does. */
+      description?: string | undefined;
       checked: boolean;
       /** Shown while unchecked, so the item lines up with the action items around it. */
       icon?: IconName | undefined;
@@ -365,6 +367,7 @@ function Entry({
           checked={entry.checked}
           icon={entry.icon}
           label={entry.label}
+          description={entry.description}
           shortcut={entry.shortcut}
           reason={entry.reason}
           onSelect={() => {

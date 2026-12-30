@@ -62,7 +62,7 @@ export const ALLOWED_TEXTS: readonly AllowedText[] = [
   },
   {
     rule: "raw-code",
-    selector: ".explore-schema",
+    selector: ".explore-schema__body",
     reason: "the schema browser names tables and columns, and its tooltips the query it inserts",
   },
   {

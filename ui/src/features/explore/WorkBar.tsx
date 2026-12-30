@@ -150,6 +150,7 @@ export function WorkBar({
         kind: "checkbox",
         key: "live",
         label: t("live.explore.toggle"),
+        description: t("live.explore.hint"),
         checked: live.on,
         onSelect: live.toggle,
       },
