@@ -12,7 +12,7 @@ export const SEARCH_HEAD_TEXT = {
     title: "Panel hinzufügen",
     close: "Schließen",
     find: "Visualisierung suchen",
-    names: ["Zeitreihe", "Tabelle", "Balkendiagramm", "Anzeige", "Graph"],
+    names: ["Zeitreihe", "Tabelle", "Balkendiagramm", "Messuhr", "Graph"],
     found: (count: number) => `${count} gefunden`,
   },
 };
@@ -25,7 +25,8 @@ export const spec: ExampleSpec = {
     const text = SEARCH_HEAD_TEXT[locale];
     return [
       `<DialogSearchHead title="${text.title}" titleId={titleId} closeLabel="${text.close}" onClose={close}>`,
-      `  <DialogSearchField label="${text.find}" value={query} onValueChange={setQuery} count={count} />`,
+      `  <DialogSearchField label="${text.find}" value={query} onValueChange={setQuery} onKeyDown={moveThroughHits} count={count} />`,
+      '  <p role="status" className="visually-hidden">{count}</p>',
       "</DialogSearchHead>",
     ].join("\n");
   },

@@ -19,7 +19,7 @@ export const COMBOBOX_TEXT = {
     status: (count: number) =>
       count === 1 ? "1 Einstellung gefunden" : `${count} Einstellungen gefunden`,
     groups: [
-      { heading: "Teilen", names: ["Öffentliche Links", "Momentaufnahmen"] },
+      { heading: "Teilen", names: ["Öffentliche Links", "Snapshots"] },
       { heading: "Anmeldung", names: ["Passkeys", "Sitzungsdauer"] },
     ],
   },

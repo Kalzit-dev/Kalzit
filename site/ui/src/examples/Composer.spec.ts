@@ -4,7 +4,7 @@ import type { ExampleSpec } from "./types";
 export const COMPOSER_TEXT = {
   en: {
     label: "Ask your data",
-    placeholder: "Which services had errors today?",
+    placeholder: "Which orders are still open today?",
     send: "Send",
     stop: "Stop",
     source: "Orders",
@@ -13,8 +13,8 @@ export const COMPOSER_TEXT = {
     footer: "Runs with your rights, read-only.",
   },
   de: {
-    label: "Frag deine Daten",
-    placeholder: "Welche Dienste hatten heute Fehler?",
+    label: "Frage deine Daten",
+    placeholder: "Welche Bestellungen sind heute noch offen?",
     send: "Senden",
     stop: "Stopp",
     source: "Bestellungen",

@@ -8,11 +8,11 @@ accessibility:
   - term: "Keyboard"
     text: "Two tab stops: the picker, then the hex field."
   - term: "Error"
-    text: "A wrong text is named under the fields and announced politely. The color stays as it was until the text is a full one."
+    text: "A wrong text is named under the fields and announced politely. While the text is not a full color, `onChange` gets `null` and says whether it is empty or wrong."
 rules:
   - do:
-      code: 'status={({ color }) => ({ text: contrastText(color) })}'
-      text: "A line that says how well text can be read on the color."
+      code: 'status={({ color, invalid }) => invalid ? { text: "Six digits, like #6aa3d8.", problem: true } : { text: contrastText(color) }}'
+      text: "A line that names a wrong text first, else says how well text can be read on the color."
     dont:
       code: '<input type="color" />'
       text: "The browser’s picker alone, where no value can be typed or pasted."

@@ -22,5 +22,5 @@ related:
   - file: Popover
     note: "eine Box neben einem beliebigen Button"
   - file: FilterChip
-    note: "Filter, die man einzeln hinzufügt"
+    note: "Filter, einzeln hinzugefügt"
 ---

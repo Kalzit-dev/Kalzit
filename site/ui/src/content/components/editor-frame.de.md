@@ -4,7 +4,7 @@ since: "0.9.2"
 example: editor-frame
 accessibility:
   - term: "Beschreibung"
-    text: "Zeig mit dem `aria-describedby` des Felds auf `helpId` und `errorId`, damit Hilfe und Fehler mit ihm vorgelesen werden."
+    text: "Zeige mit dem `aria-describedby` des Felds auf `helpId` und `errorId`, damit Hilfe und Fehler mit ihm vorgelesen werden."
   - term: "Fokus"
     text: "Der Text hat keinen eigenen Rahmen; die Linie des Rahmens zeigt den Fokus."
   - term: "Tastatur"

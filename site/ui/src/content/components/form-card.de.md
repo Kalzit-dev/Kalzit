@@ -1,5 +1,5 @@
 ---
-lead: "Einstellungen, die voneinander abhängen und mit einem Speichern zusammen gesichert werden, etwa ein Mailserver."
+lead: "Einstellungen, die voneinander abhängen und gemeinsam gespeichert werden, etwa ein Mailserver."
 since: "0.9.2"
 example: form-card
 accessibility:

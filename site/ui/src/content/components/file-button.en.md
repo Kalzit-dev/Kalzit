@@ -8,7 +8,7 @@ accessibility:
   - term: "Keyboard"
     text: "Enter and Space open the picker; afterwards the focus is on the button again."
   - term: "Limits"
-    text: "`accept` only sorts the picker. A person can still choose any file, so check the file yourself."
+    text: "`accept` only filters what the picker shows. Any file can still be chosen, so check it yourself."
 rules:
   - do:
       code: '<FileButton accept=".png,.svg" onFile={check}>Replace logo</FileButton>'

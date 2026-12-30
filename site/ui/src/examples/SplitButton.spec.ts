@@ -11,7 +11,7 @@ export const SPLIT_TEXT = {
   },
   de: {
     save: "Speichern",
-    more: "Weitere Wege zu speichern",
+    more: "Weitere Speicheroptionen",
     saveAs: "Speichern unter…",
     saveClose: "Speichern und schließen",
     header: "Vor 6 min von dir gespeichert",

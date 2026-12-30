@@ -162,6 +162,13 @@
     margin-block-start: calc(var(--space-16) * 1.5);
   }
 
+  /* The hits under a search: a plain list of rows. */
+  .s-hits {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   /* A row of a tree: its chevron, then its name; deeper rows stand in. */
   .s-tree-row {
     display: flex;

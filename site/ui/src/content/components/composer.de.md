@@ -14,7 +14,7 @@ rules:
       code: 'disabledReason="Du hast heute keine Anfragen mehr."'
       text: "Es sagt, warum, und das Getippte bleibt."
     dont:
-      code: '<Textarea disabled={busy} /> <Button>Send</Button>'
+      code: '<Textarea disabled={busy} /> <Button>Senden</Button>'
       text: "Ein Feld, das ausgeht, solange eine Antwort läuft."
 related:
   - file: Field

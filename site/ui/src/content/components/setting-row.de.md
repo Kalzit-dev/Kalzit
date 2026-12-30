@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "Das Label der Zeile benennt das Bedienelement, Hilfe und Zustand beschreiben es."
   - term: "Ansage"
-    text: "„Speichert…“ und „Gespeichert“ werden ruhig angesagt. Gib vorher `state={null}`, damit der Platz für den Text schon da ist."
+    text: "„Wird gespeichert…“ und „Gespeichert“ werden ruhig angesagt. Gib vorher `state={null}`, damit der Platz für den Text schon da ist."
   - term: "Fehler"
     text: "`error` kennzeichnet das Bedienelement als ungültig. Mit `inEffect` sagt die Zeile, welcher Wert noch gilt."
   - term: "Telefon"

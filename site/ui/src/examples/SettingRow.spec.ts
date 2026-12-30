@@ -28,7 +28,7 @@ export const SETTING_STATES: Readonly<Record<string, string>> = {
   inherited: 'state={{ kind: "inherited", value: "30" }}',
   limited: 'state={{ kind: "limited", max: "90" }}',
   saving: 'state={{ kind: "saving" }}',
-  overridden: 'state={{ kind: "overridden", source: "KALZIT_SHARING_MAX_DAYS" }}',
+  overridden: 'state={{ kind: "overridden", source: "KALZIT_SETTING_SHARING_MAX_EXPIRY_DAYS" }}',
 };
 
 export const spec: ExampleSpec = {
@@ -42,7 +42,7 @@ export const spec: ExampleSpec = {
       ["changed", "Changed", "Geändert"],
       ["inherited", "Inherited", "Geerbt"],
       ["limited", "Limited", "Begrenzt"],
-      ["saving", "Saving", "Speichert"],
+      ["saving", "Saving", "Wird gespeichert"],
       ["overridden", "From the environment", "Aus der Umgebung"],
       ["error", "Refused", "Abgelehnt"],
     ),

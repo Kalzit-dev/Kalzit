@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "The words on it are its name; they may change while it shows (“New answer”)."
   - term: "Focus"
-    text: "When it leaves while the keyboard’s focus is on it, the focus goes to `focusAfter` and is not lost. After a click it stays where it was."
+    text: "When it leaves while the keyboard’s focus is on it, the focus goes to `focusAfter` and is not lost. After a click or a tap the focus is not moved."
   - term: "State"
     text: "With `visible={false}` it is not there: nothing to see, to reach or to read."
 rules:

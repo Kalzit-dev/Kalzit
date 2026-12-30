@@ -4,16 +4,14 @@ export const FILE_VALUES_TEXT = {
   en: {
     address: "Address",
     addressHelp: "Where the server listens.",
-    folder: "Data directory",
-    links: "Public links",
-    off: "off",
+    folder: "Data folder",
+    tls: "Lowest TLS version",
   },
   de: {
     address: "Adresse",
     addressHelp: "Wo der Server lauscht.",
-    folder: "Datenverzeichnis",
-    links: "Öffentliche Links",
-    off: "aus",
+    folder: "Datenordner",
+    tls: "Mindestversion von TLS",
   },
 };
 
@@ -27,8 +25,8 @@ export const spec: ExampleSpec = {
       "<FileValuesCard",
       "  values={[",
       `    { id: "address", label: "${text.address}", help: "${text.addressHelp}", value: "0.0.0.0:3000", mono: true, source: "server.http_addr", isDefault: true },`,
-      `    { id: "folder", label: "${text.folder}", value: "/srv/kalzit", mono: true, source: "server.data_dir" },`,
-      `    { id: "links", label: "${text.links}", value: "${text.off}", source: "KALZIT_SHARING_PUBLIC" },`,
+      `    { id: "folder", label: "${text.folder}", value: "/srv/kalzit", mono: true, source: "paths.data_dir" },`,
+      `    { id: "tls", label: "${text.tls}", value: "1.3", source: "KALZIT_TLS_MIN_VERSION" },`,
       "  ]}",
       "/>",
     ].join("\n");

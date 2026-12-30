@@ -19,7 +19,7 @@ export const CHOICE_CARD_TEXT = {
     recommended: "empfohlen",
     app: "Authenticator-App",
     appText: "Du tippst einen Code aus einer App auf deinem Telefon ein.",
-    theme: "Design",
+    theme: "Darstellung",
     themes: ["Hell", "Dunkel", "Papier"],
   },
 };

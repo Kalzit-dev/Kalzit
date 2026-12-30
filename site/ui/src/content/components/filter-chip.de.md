@@ -10,7 +10,7 @@ accessibility:
   - term: "Fokus"
     text: "Nach dem Entfernen geht er zum nächsten Chip, zuletzt zu `afterLast`, meist „Filter hinzufügen“."
   - term: "Zustand"
-    text: "Ein ruhender Filter (`resting`) ist blasser. Sag in seinem Text, warum er gerade nicht wirkt."
+    text: "Ein ruhender Filter (`resting`) ist blasser. Sage in seinem Text, warum er gerade nicht wirkt."
 rules:
   - do:
       code: '<FilterChipPart tone="value" open={open} onClick={edit}>eu</FilterChipPart>'

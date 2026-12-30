@@ -15,7 +15,7 @@ export const TAG_INPUT_TEXT = {
     hint: "Eingabe fügt ein Feld hinzu.",
     placeholder: "Feld hinzufügen",
     remove: (name: string) => `${name} entfernen`,
-    busy: "Speichert…",
+    busy: "Wird gespeichert…",
     empty: "Keine Felder.",
   },
 };
@@ -28,7 +28,7 @@ export const spec: ExampleSpec = {
       "state",
       { en: "State", de: "Zustand" },
       ["default", "Default", "Normal"],
-      ["busy", "Saving", "Speichert"],
+      ["busy", "Saving", "Wird gespeichert"],
       ["readOnly", "Read only", "Nur lesen"],
     ),
     onOff("mono", { en: "Mono", de: "Mono" }, true),

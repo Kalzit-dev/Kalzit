@@ -6,9 +6,9 @@ accessibility:
   - term: "Name"
     text: "`label` names the figure with its kind and size (“Result: table, 3 rows”). It is not shown, the text around it says it."
   - term: "State"
-    text: "Loading, empty, failed and withheld each have words of their own; `message` replaces them."
+    text: "Empty, failed and withheld each have words of their own; `message` replaces them. Loading shows a skeleton."
   - term: "Look"
-    text: "It keeps its height while it loads, so the text below does not jump."
+    text: "With `height=\"chart\"` or `\"canvas\"` it keeps its height in every state, so the text below does not jump."
 rules:
   - do:
       code: 'note="The first 100 of 1,200 rows."'

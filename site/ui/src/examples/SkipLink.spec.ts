@@ -9,7 +9,7 @@ export const SKIP_TEXT = {
   de: {
     skip: "Zum Inhalt springen",
     before: "Ein Link der Navigation",
-    main: "Klick in diesen Rahmen und drück Tab: Der Sprunglink erscheint. Mit Eingabe geht der Fokus hierher.",
+    main: "Klicke in diesen Rahmen und drücke Tab: Der Sprunglink erscheint. Mit Eingabe geht der Fokus hierher.",
   },
 };
 

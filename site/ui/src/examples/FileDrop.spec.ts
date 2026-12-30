@@ -10,9 +10,9 @@ export const FILE_DROP_TEXT = {
     error: "The file is larger than 10 MB.",
   },
   de: {
-    label: "Leg eine Datei hier ab oder wähl eine",
+    label: "Lege eine Datei hier ab oder wähle eine",
     hint: "JSON, höchstens 10 MB",
-    another: "Leg eine andere ab oder wähl eine",
+    another: "Lege eine andere ab oder wähle eine",
     size: "24 KB",
     error: "Die Datei ist größer als 10 MB.",
   },

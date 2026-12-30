@@ -14,7 +14,7 @@ const STATES: Readonly<Record<string, SettingState>> = {
   inherited: { kind: "inherited", value: "30" },
   limited: { kind: "limited", max: "90" },
   saving: { kind: "saving" },
-  overridden: { kind: "overridden", source: "KALZIT_SHARING_MAX_DAYS" },
+  overridden: { kind: "overridden", source: "KALZIT_SETTING_SHARING_MAX_EXPIRY_DAYS" },
 };
 
 /** The page SettingRow: two settings that apply at once, the second with what applies to it. */

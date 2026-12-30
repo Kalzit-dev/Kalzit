@@ -3,7 +3,7 @@ import type { ExampleSpec } from "./types";
 
 export const ACTION_TILE_TEXT = {
   en: { table: "Table", bars: "Bar chart", gauge: "Gauge" },
-  de: { table: "Tabelle", bars: "Balkendiagramm", gauge: "Anzeige" },
+  de: { table: "Tabelle", bars: "Balkendiagramm", gauge: "Messuhr" },
 };
 
 export const spec: ExampleSpec = {

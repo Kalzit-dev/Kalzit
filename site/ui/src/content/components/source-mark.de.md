@@ -6,10 +6,10 @@ accessibility:
   - term: "Name"
     text: "Neben dem Namen der Quelle ist es Schmuck. Wo es allein steht, wird `label` vorgelesen."
   - term: "Aussehen"
-    text: "Logos behalten ihre Markenfarbe auf einer hellen Kachel. Im Design mit hohem Kontrast nehmen sie die Textfarbe an."
+    text: "Logos behalten ihre Markenfarbe auf einer hellen Kachel. In der Darstellung Hoher Kontrast nehmen sie die Textfarbe an."
 rules:
   - do:
-      code: '<SourceMark type="postgres" size="small" /> Orders'
+      code: '<SourceMark type="postgres" size="small" /> Bestellungen'
       text: "Schmuck neben einem Namen."
     dont:
       code: '<SourceMark type="postgres" />'

@@ -4,7 +4,7 @@ since: "0.9.2"
 example: calendar
 accessibility:
   - term: "Keyboard"
-    text: "One tab stop. The arrow keys move by a day or a week, Page Up and Page Down by a month, with Shift by a year, Home and End to the ends of the week. Enter or Space picks."
+    text: "Three tab stops: the two month buttons, and the days as one. In the days, the arrow keys move by a day or a week, Page Up and Page Down by a month, with Shift by a year, Home and End to the ends of the week. Enter or Space picks."
   - term: "Reading"
     text: "Each day is read with its weekday and whole date; today and the chosen days are named as such."
   - term: "Limits"

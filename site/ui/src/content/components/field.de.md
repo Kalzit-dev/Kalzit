@@ -1,5 +1,5 @@
 ---
-lead: "Ein Label, sein Bedienelement, ein Hinweis und ein Fehler, miteinander verbunden. Setz ein Bedienelement hinein; das Feld benennt und beschreibt es."
+lead: "Ein Label, sein Bedienelement, ein Hinweis und ein Fehler, miteinander verbunden. Setze ein Bedienelement hinein; das Feld benennt und beschreibt es."
 example: field
 variantNotes:
   - name: FieldLabel

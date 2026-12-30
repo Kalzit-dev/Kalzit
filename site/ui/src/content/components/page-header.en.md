@@ -13,7 +13,7 @@ rules:
       text: "The one thing people come for."
     dont:
       code: 'action={<><Button>Export</Button><Button>Copy</Button><Button>Invite</Button></>}'
-      text: "Three actions side by side. Two belong into `menu`."
+      text: "Three actions side by side. Two belong in `menu`."
 related:
   - file: Page
     note: "the whole page, with this head"

@@ -10,7 +10,7 @@ accessibility:
 rules:
   - do:
       code: 'action={<Button variant="primary">Einladen</Button>}'
-      text: "Das eine, wofür man kommt."
+      text: "Das eine, wofür du kommst."
     dont:
       code: 'action={<><Button>Exportieren</Button><Button>Kopieren</Button><Button>Einladen</Button></>}'
       text: "Drei Aktionen nebeneinander. Zwei gehören in `menu`."

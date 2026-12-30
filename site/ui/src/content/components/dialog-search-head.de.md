@@ -6,9 +6,9 @@ accessibility:
   - term: "Name"
     text: "`titleId` geht an das `aria-labelledby` des Dialogs, damit der Titel ihn benennt."
   - term: "Ansage"
-    text: "`count` ist nur für das Auge. Sag die Zahl der Treffer in einer eigenen Statuszeile an."
+    text: "`count` ist nur für das Auge. Sage die Zahl der Treffer in einer eigenen Statuszeile an."
   - term: "Tastatur"
-    text: "`onKeyDown` am Feld führt mit den Pfeiltasten durch die Treffer."
+    text: "Behandle die Pfeiltasten in `onKeyDown` am Feld, um durch die Treffer zu gehen."
 rules:
   - do:
       code: '<DialogSearchField label="Visualisierung suchen" … />'

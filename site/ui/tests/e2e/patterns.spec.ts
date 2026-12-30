@@ -42,6 +42,9 @@ for (const entry of PAGES) {
   for (const run of RUNS) {
     const path = entry[run.locale];
     test(`${path} at ${run.width}, ${run.theme}: clean`, async ({ page }) => {
+      // One live example, a document of its own, for each keyboard row (about forty): loading and
+      // checking them all takes 17 s alone and twice that beside a second worker.
+      if (entry.en === "/accessibility/") test.slow();
       const seen = watch(page);
       await page.setViewportSize({ width: run.width, height: 900 });
       await chooseTheme(page, run.theme);
@@ -117,7 +120,9 @@ test("Accessibility: every keyboard row has its example, and no gaps are listed"
   await expect(page.locator("#gaps ~ p").first()).toHaveText(
     "No open gap is listed at the moment.",
   );
-  // A tab of the Tabs example moves with the arrow keys inside its frame.
+  // A tab of the Tabs example moves with the arrow keys inside its frame. The frame is far down
+  // the page and loads only when it is scrolled to.
+  await page.locator('iframe[data-example="tabs"]').scrollIntoViewIfNeeded();
   const tabs = page.frameLocator('iframe[data-example="tabs"]');
   await tabs.getByRole("tab").first().click();
   await page.keyboard.press("ArrowRight");

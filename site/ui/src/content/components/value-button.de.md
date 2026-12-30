@@ -6,7 +6,7 @@ accessibility:
   - term: "Rolle und Name"
     text: "Ein Button, benannt durch den Wert, den er zeigt."
   - term: "Zustand"
-    text: "`pressed` für einen von mehreren, die man auswählen kann (`aria-pressed`), `current` für den, der gerade gezeigt wird (`aria-current`)."
+    text: "`pressed` für einen von mehreren, die sich auswählen lassen (`aria-pressed`), `current` für den, der gerade gezeigt wird (`aria-current`)."
   - term: "Zeiger"
     text: "`target=\"line\"` macht ihn so hoch wie ein Zeigerziel; `target=\"pad\"` legt einen durchsichtigen Rand darum, der nichts verschiebt, für eine Tabellenzeile."
   - term: "Aussehen"

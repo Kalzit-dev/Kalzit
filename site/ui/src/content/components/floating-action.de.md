@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "Die Worte darauf sind ihr Name; sie dürfen wechseln, während sie sichtbar ist („Neue Antwort“)."
   - term: "Fokus"
-    text: "Verschwindet sie, während der Fokus der Tastatur auf ihr liegt, geht er zu `focusAfter` und ist nicht verloren. Nach einem Klick bleibt er, wo er war."
+    text: "Verschwindet sie, während der Fokus der Tastatur auf ihr liegt, geht er zu `focusAfter` und ist nicht verloren. Nach einem Klick oder Tippen wird der Fokus nicht verschoben."
   - term: "Zustand"
     text: "Mit `visible={false}` ist sie nicht da: nichts zu sehen, zu erreichen oder vorzulesen."
 rules:

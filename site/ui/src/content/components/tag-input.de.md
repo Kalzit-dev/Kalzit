@@ -24,5 +24,5 @@ related:
   - file: Tag
     note: "ein Wert außerhalb eines Felds"
   - file: FilterChip
-    note: "Filter, die man je in einem Popup ändert"
+    note: "Filter, jeder in einem Popup geändert"
 ---

@@ -42,4 +42,4 @@ Ein Eintrag einer `BadgeList`, in den Tönen eines `Badge`.
 
 ## BadgeButton
 
-Ein Badge, das öffnet, wofür es steht: die Alarme hinter „Feuert“, die Zeilen hinter „×12“. `target` sagt, wo es steht (`pad` in einer Tabellenzeile, `text` neben Text, `control` neben Bedienelementen); `bare` nimmt die Pille weg, für eine ruhige Notiz in einer Kopfzeile. Ein Wert, der filtert, ist ein `Tag`.
+Ein Badge, das öffnet, wofür es steht: die Alerts hinter „Feuert“, die Zeilen hinter „×12“. `target` sagt, wo es steht (`pad` in einer Titelzeile, `text` neben Text, `control` neben Bedienelementen); `bare` nimmt die Pille weg, für eine ruhige Notiz in einer Kopfzeile. Ein Wert, der filtert, ist ein `Tag`.

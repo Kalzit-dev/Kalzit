@@ -2,7 +2,7 @@ import type { ExampleSpec } from "./types";
 
 export const NAV_TOGGLE_TEXT = {
   en: { label: "Pages under Dashboards", pages: ["All dashboards", "Playlists"] },
-  de: { label: "Seiten unter Dashboards", pages: ["Alle Dashboards", "Wiedergabelisten"] },
+  de: { label: "Seiten unter Dashboards", pages: ["Alle Dashboards", "Playlists"] },
 };
 
 export const spec: ExampleSpec = {

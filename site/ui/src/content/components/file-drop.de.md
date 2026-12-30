@@ -1,5 +1,5 @@
 ---
-lead: "Eine Fläche, auf der man eine Datei ablegt oder die man drückt, um eine zu wählen."
+lead: "Eine Fläche, auf der du eine Datei ablegst oder die du drückst, um eine zu wählen."
 since: "0.9.2"
 example: file-drop
 accessibility:
@@ -10,7 +10,7 @@ accessibility:
   - term: "Fehler"
     text: "`error` steht unter der Fläche und wird mit ihr vorgelesen."
   - term: "Grenzen"
-    text: "Eine Datei auf einmal. Sie kann jeden Typ und jede Größe haben, prüf sie also selbst."
+    text: "Eine Datei auf einmal. Sie kann jeden Typ und jede Größe haben, prüfe sie also selbst."
 rules:
   - do:
       code: 'hint="JSON, höchstens 10 MB"'

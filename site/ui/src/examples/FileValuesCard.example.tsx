@@ -22,9 +22,9 @@ export default function FileValuesCardExample({ locale }: ExampleProps) {
           label: text.folder,
           value: "/srv/kalzit",
           mono: true,
-          source: "server.data_dir",
+          source: "paths.data_dir",
         },
-        { id: "links", label: text.links, value: text.off, source: "KALZIT_SHARING_PUBLIC" },
+        { id: "tls", label: text.tls, value: "1.3", source: "KALZIT_TLS_MIN_VERSION" },
       ]}
     />
   );

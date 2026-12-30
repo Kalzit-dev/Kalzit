@@ -41,9 +41,10 @@ export const spec: ExampleSpec = {
       `  status="${text.status}"`,
       `  help="${text.help}"`,
       `  helpLabel="${text.helpLabel}"`,
+      "  helpId={helpId}",
       ...(values.error === "on" ? [`  error="${text.error}"`, "  errorId={errorId}"] : []),
       ">",
-      `  <Textarea bare mono aria-label="${text.query}" … />`,
+      `  <Textarea bare mono aria-label="${text.query}" aria-describedby=${values.error === "on" ? `{\`\${errorId} \${helpId}\`}` : "{helpId}"} … />`,
       "</EditorFrame>",
     ].join("\n");
   },

@@ -1,5 +1,5 @@
 ---
-lead: "Eine Zahl aus einem kleinen Bereich, die man an ihrer Wirkung beurteilt, etwa die Größe eines Punkts. Der Wert steht daneben."
+lead: "Eine Zahl aus einem kleinen Bereich, an ihrer Wirkung beurteilt, etwa die Größe eines Punkts. Der Wert steht daneben."
 since: "0.9.2"
 example: slider
 accessibility:

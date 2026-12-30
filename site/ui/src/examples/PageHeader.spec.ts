@@ -39,7 +39,7 @@ export const spec: ExampleSpec = {
         : []),
       `  title="${text.title}"`,
       `  lead="${text.lead}"`,
-      '  help={<HandbookLink page="members" />}',
+      `  help={<HandbookLink target={{ page: "administration" }}>${text.help}</HandbookLink>}`,
       ...(values.menu === "on" ? ["  menu={entries}"] : []),
       `  action={<Button variant="primary">${text.invite}</Button>}`,
       "/>",

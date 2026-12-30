@@ -8,7 +8,7 @@ accessibility:
   - term: "Announced"
     text: "`count` is for the eye only. Announce the number of hits in a status of your own."
   - term: "Keyboard"
-    text: "`onKeyDown` on the field takes the arrow keys through the hits."
+    text: "Handle the arrow keys in the field’s `onKeyDown` to move through the hits."
 rules:
   - do:
       code: '<DialogSearchField label="Find a visualization" … />'

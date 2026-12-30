@@ -20,7 +20,7 @@ export const RADIO_TEXT = {
     png: "Bild",
     pngText: "Das Panel, wie es jetzt aussieht",
     hint: "Dein Browser speichert die Datei.",
-    error: "Wähl ein Format.",
+    error: "Wähle ein Format.",
   },
 };
 

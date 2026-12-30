@@ -8,7 +8,7 @@ accessibility:
   - term: "Tastatur"
     text: "Eingabe und Leertaste öffnen die Auswahl; danach ist der Fokus wieder auf dem Button."
   - term: "Grenzen"
-    text: "`accept` sortiert nur die Auswahl. Man kann trotzdem jede Datei wählen, prüf die Datei also selbst."
+    text: "`accept` filtert nur, was die Auswahl zeigt. Trotzdem lässt sich jede Datei wählen, prüfe sie also selbst."
 rules:
   - do:
       code: '<FileButton accept=".png,.svg" onFile={check}>Logo ersetzen</FileButton>'

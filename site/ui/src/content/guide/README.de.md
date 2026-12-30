@@ -65,8 +65,8 @@ Zustand; diese Seite sagt, wann du welche nimmst.
 | Aktionen per Rechtsklick oder langem Drücken                            | `ContextMenu` mit `useContextMenu` / `useRowContextMenu`                                                                                                                   | ein eigenes `onContextMenu`                               |
 | Die Einträge eines Menüs                                                | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) über `MenuEntries`                                                                                        | von Hand gebaute `menu__item`-Zeilen                      |
 
-`Button variant="entry"` ist ein Eintrag einer Liste in einem Popover (eine Eigenschaft, nach der man
-filtert, eine Zeitquelle): der Name am Anfang, mit Auslassungspunkten gekürzt, wo er zu lang ist, eine
+`Button variant="entry"` ist ein Eintrag einer Liste in einem Popover (eine Eigenschaft, nach der du
+filterst, eine Zeitquelle): der Name am Anfang, mit Auslassungspunkten gekürzt, wo er zu lang ist, eine
 leisere Angabe am Ende (`detail`), `aria-pressed` für den gewählten. Ein `MenuItem` mit Kindern
 zeichnet eigenen Inhalt statt einer Beschriftung mit ihrem Platz für ein Icon (`current` kennzeichnet
 einen Schritt eines Verlaufs): nur Text, Icons und Spans, nichts, das den Fokus oder einen eigenen
@@ -147,7 +147,7 @@ Klick nimmt.
 | Zeilen und Spalten                                                                        | `Table` und ihre Teile (sortierbar, kompakt, auf Telefonen gestapelt)                                                                                                                                                                                                                                                                    | `<table>` mit eigenen Klassen                                                              |
 | Der Kopf einer Spalte, die sortiert                                                       | `TableHeader` mit `sort`; `SortButton` nur in einer Tabelle, die nicht das Kit zeichnet (gemessene Zeilen, die Legende eines Diagramms)                                                                                                                                                                                                  | ein Button mit einem Pfeil von Hand                                                        |
 | Ein Eintrag einer Legende neben ihrem Diagramm                                            | `LegendKey` (`shown` blendet aus und ein, `onClick` allein wählt aus, ohne beides erklärt er)                                                                                                                                                                                                                                            | ein Button mit einem Farbfeld von Hand                                                     |
-| Eine Zahl, die man an ihrer Wirkung beurteilt (eine Größe, ein Zeitpunkt)                 | `Slider` (`valueText` für einen Wert in Worten)                                                                                                                                                                                                                                                                                          | `<input type="range">`                                                                     |
+| Eine Zahl, die du an ihrer Wirkung beurteilst (eine Größe, ein Zeitpunkt)                | `Slider` (`valueText` für einen Wert in Worten)                                                                                                                                                                                                                                                                                          | `<input type="range">`                                                                     |
 | Ein Teil eines Bereichs, beide Enden an den Daten darüber beurteilt                       | `RangeSlider`                                                                                                                                                                                                                                                                                                                            | zwei `<input type="range">` übereinander                                                   |
 | Eine ganze Zahl, getippt oder um eins bewegt                                              | `NumberStepper`; `NumberInput`, wo sie nur getippt wird                                                                                                                                                                                                                                                                                  | eine Eingabe zwischen zwei Buttons von Hand                                                |
 | Zwei bis vier Wege, je mit einem Satz                                                     | `ChoiceCard` in einer `RadioGroup` (`mark` für ein Icon, `onConfirm` für einen Doppelklick)                                                                                                                                                                                                                                              | Buttons mit `role="radio"`                                                                 |
@@ -260,7 +260,7 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **RangeSlider**: zwei Tab-Halte, jeder mit den Tasten eines `Slider`; jeder Griff hält am anderen
   an.
 - **NumberStepper**, **NumberInput**: Tippen und die Pfeiltasten ändern nur den Text; er gilt mit
-  Eingabe oder beim Verlassen des Felds. Eingabe sendet das Formular darum nicht. Die zwei Buttons
+  Eingabe oder beim Verlassen des Felds. Eingabe sendet das umgebende Formular nicht. Die zwei Buttons
   bewegen sofort um eins und behalten an einer Grenze den Fokus (`aria-disabled`).
 - **ValueButton**, **LegendKey**: Buttons; `pressed` und `shown` werden als gedrückt angesagt.
 - **ChoiceCard**, **PictureTile**: Radiobuttons ihrer `RadioGroup`; ein Doppelklick auf eine Karte
@@ -306,7 +306,7 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
    vorhandenen Komponente. Eine neue Variante ist besser als eine neue Komponente.
 2. Nimm das Aussehen vom neuesten freigegebenen Board in `docs/design/blueprint/`, das sie zeichnet.
    Ein neues Aussehen braucht zuerst ein Board.
-3. Schreib `Name.tsx` und `name.css` hier. Das Stylesheet legt seine Regeln in `@layer kit.parts`
+3. Schreibe `Name.tsx` und `name.css` hier. Das Stylesheet legt seine Regeln in `@layer kit.parts`
    (oder `kit.composed` für eine Komponente aus anderen), nutzt nur Tokens und hat einen Block für
    `forced-colors`, wenn eine Fläche Bedeutung trägt. Die Komponente importiert nur aus dem Kit, aus
    `i18n`, `lib` und `shortcuts` (D11).

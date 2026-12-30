@@ -8,7 +8,7 @@ accessibility:
   - term: "Name"
     text: "Jedes Ende hat ein eigenes `label` („Von“, „Bis“) und, wo die Zahl wenig sagt, einen `valueText`."
   - term: "Werte"
-    text: "Er zeigt keine Zahlen. Setz das Bild der Daten darüber und Felder für die genauen Enden daneben."
+    text: "Er zeigt keine Zahlen. Setze das Bild der Daten darüber und Felder für die genauen Enden daneben."
 rules:
   - do:
       code: '<Histogram … /> <RangeSlider min={0} max={500} … />'

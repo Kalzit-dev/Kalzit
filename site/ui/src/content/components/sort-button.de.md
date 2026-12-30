@@ -6,7 +6,7 @@ accessibility:
   - term: "Name"
     text: "Der Name der Spalte. Das Zeichen daneben wird nicht vorgelesen."
   - term: "Zustand"
-    text: "Die Kopfzelle darum sagt mit `aria-sort`, wie die Spalte sortiert ist."
+    text: "Die Kopfzelle um ihn herum sagt mit `aria-sort`, wie die Spalte sortiert ist."
   - term: "Lange Texte"
     text: "Mit `look=\"fill\"` wird ein langer Name gekürzt, sein Zeichen bleibt sichtbar und der ganze Name steht im Tooltip."
 rules:

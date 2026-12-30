@@ -4,14 +4,14 @@ since: "0.9.2"
 example: split-button
 accessibility:
   - term: "Name"
-    text: "Zwei Namen: die Worte des Buttons und `menuLabel` für die Menühälfte, etwa „Weitere Wege zu speichern“."
+    text: "Zwei Namen: die Worte des Buttons und `menuLabel` für die Menühälfte, etwa „Weitere Speicheroptionen“."
   - term: "Tastatur"
     text: "Zwei Tab-Halte. Der zweite öffnet das Menü; darin bewegen die Pfeiltasten, Esc schließt es und der Fokus kehrt zurück."
   - term: "Zustand"
     text: "Das Menü funktioniert weiter, wenn der Button deaktiviert ist. So bleibt ein anderer Weg offen."
 rules:
   - do:
-      code: '<SplitButton menuLabel="Weitere Wege zu speichern" entries={waysToSave} onClick={save}>Speichern</SplitButton>'
+      code: '<SplitButton menuLabel="Weitere Speicheroptionen" entries={waysToSave} onClick={save}>Speichern</SplitButton>'
       text: "Die übliche Aktion auf dem Button, ihre Varianten im Menü."
     dont:
       code: '<SplitButton menuLabel="Mehr" entries={[exportFile, remove]}>Speichern</SplitButton>'

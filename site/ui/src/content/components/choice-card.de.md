@@ -29,4 +29,4 @@ related:
 
 ## PictureTile
 
-Eine Möglichkeit, die man nach dem Aussehen wählt, etwa ein Design: ein Bild, darunter der Name und ein Haken, wenn sie gewählt ist. Die `columns` der Gruppe ordnen die Kacheln an.
+Eine Möglichkeit, bei der das Aussehen zählt, etwa eine Darstellung: ein Bild, darunter der Name und ein Haken, wenn sie gewählt ist. Die `columns` der Gruppe ordnen die Kacheln an.

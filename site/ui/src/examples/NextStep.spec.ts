@@ -12,7 +12,7 @@ export const NEXT_STEP_TEXT = {
     explore: "Sieh dir deine Daten an",
     exploreText: "Öffne die neue Quelle in Explore",
     invite: "Lade Leute ein",
-    inviteText: "Schick eine Einladung per Mail",
+    inviteText: "Schicke eine Einladung per Mail",
   },
 };
 

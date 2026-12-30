@@ -42,4 +42,4 @@ One entry of a `BadgeList`, in the tones of a `Badge`.
 
 ## BadgeButton
 
-A badge that opens what it stands for: the alerts behind “Firing”, the rows behind “×12”. `target` says where it stands (`pad` in a table’s row, `text` beside text, `control` beside controls); `bare` takes the pill away for a calm note in a header. A value that filters is a `Tag`.
+A badge that opens what it stands for: the alerts behind “Firing”, the rows behind “×12”. `target` says where it stands (`pad` in a title line, `text` beside text, `control` beside controls); `bare` takes the pill away for a calm note in a header. A value that filters is a `Tag`.
