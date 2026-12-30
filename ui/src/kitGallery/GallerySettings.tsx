@@ -1,5 +1,11 @@
+import { useState } from "react";
 import { Button } from "../components/Button";
+import { Input, Textarea } from "../components/Field";
 import { PageHeader } from "../components/PageHeader";
+import { SegmentedControl } from "../components/SegmentedControl";
+import { Select } from "../components/Select";
+import { SettingCard, SettingRow, SettingRows } from "../components/SettingRow";
+import { Switch } from "../components/Switch";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -13,6 +19,8 @@ const none = () => undefined;
 
 export function Settings() {
   const g = useGalleryText();
+  const [on, setOn] = useState(true);
+  const [size, setSize] = useState<"small" | "large">("small");
   return (
     <Group id="kit-settings" title={g("kitGallery.settings")}>
       <Case name="PageHeader: lead with a handbook link, menu, main action">
@@ -36,6 +44,97 @@ export function Settings() {
             title={g("kitGallery.ada")}
             lead={g("kitGallery.membersLead")}
           />
+        </div>
+      </Case>
+      <Case name="SettingCard, SettingRow: switch, select, number, own control, stacked, button">
+        <div className="kit-gallery__fill">
+          <SettingCard
+            title={g("kitGallery.general")}
+            lead={g("kitGallery.settingsApplyAtOnce")}
+            headerEnd={<Button size="small">{g("kitGallery.edit")}</Button>}
+            footnote={g("kitGallery.settingsFootnote")}
+          >
+            <SettingRow
+              label={g("kitGallery.publicLinks")}
+              help={g("kitGallery.publicLinksHelp")}
+              state={{
+                kind: "changed",
+                defaultText: g("kitGallery.off"),
+                onReset: () => setOn(false),
+              }}
+            >
+              <Switch checked={on} onChange={() => setOn(!on)} />
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.language")}
+              help={g("kitGallery.languageHelp")}
+              state={{ kind: "inherited", value: g("kitGallery.alpha") }}
+              width="field"
+            >
+              <Select value="alpha" onChange={none}>
+                <option value="alpha">{g("kitGallery.alpha")}</option>
+                <option value="beta">{g("kitGallery.beta")}</option>
+              </Select>
+            </SettingRow>
+            <SettingRow label={g("kitGallery.retention")} width="number" found>
+              <Input inputMode="numeric" defaultValue="30" />
+            </SettingRow>
+            <SettingRow label={g("kitGallery.fontSize")} help={g("kitGallery.languageHelp")}>
+              {(control) => (
+                <SegmentedControl
+                  labelledBy={control["aria-labelledby"]}
+                  value={size}
+                  onChange={setSize}
+                  options={[
+                    { value: "small", label: g("kitGallery.small") },
+                    { value: "large", label: g("kitGallery.large") },
+                  ]}
+                />
+              )}
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.notes")}
+              help={g("kitGallery.languageHelp")}
+              layout="stacked"
+            >
+              <Textarea rows={2} defaultValue={g("kitGallery.production")} />
+            </SettingRow>
+          </SettingCard>
+        </div>
+      </Case>
+      <Case name="SettingRows: saving, saved, restart, overridden, refused">
+        <div className="kit-gallery__fill">
+          <SettingRows>
+            <SettingRow label={g("kitGallery.name")} state={{ kind: "saving" }} width="field">
+              <Input defaultValue={g("kitGallery.production")} />
+            </SettingRow>
+            <SettingRow label={g("kitGallery.name")} state={{ kind: "saved" }} width="field">
+              <Input defaultValue={g("kitGallery.production")} />
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.port")}
+              state={{ kind: "restart", active: "3000" }}
+              width="number"
+            >
+              <Input inputMode="numeric" defaultValue="8080" />
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.port")}
+              state={{ kind: "overridden", source: "KALZIT_SERVER_PORT" }}
+              width="number"
+            >
+              <Input inputMode="numeric" defaultValue="3000" disabled />
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.port")}
+              error={g("kitGallery.enterANumberBetween")}
+              announceError={false}
+              inEffect="3000"
+              width="number"
+            >
+              <Input inputMode="numeric" defaultValue="99999" />
+            </SettingRow>
+          </SettingRows>
         </div>
       </Case>
     </Group>

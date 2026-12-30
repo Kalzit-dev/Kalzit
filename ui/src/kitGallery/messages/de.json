@@ -264,5 +264,15 @@
   "kitGallery.membersLead": "Wer in dieser Organisation arbeitet und mit welcher Rolle.",
   "kitGallery.inTheHandbook": "Im Handbuch: Rollen",
   "kitGallery.export": "Exportieren",
-  "kitGallery.invite": "Einladen…"
+  "kitGallery.invite": "Einladen…",
+  "kitGallery.general": "Allgemein",
+  "kitGallery.publicLinks": "Öffentliche Links",
+  "kitGallery.publicLinksHelp": "Menschen ohne Konto können sie öffnen.",
+  "kitGallery.languageHelp": "Gilt, bis eine Person selbst wählt.",
+  "kitGallery.retention": "Aufbewahrung in Tagen",
+  "kitGallery.fontSize": "Schriftgröße",
+  "kitGallery.small": "Klein",
+  "kitGallery.large": "Groß",
+  "kitGallery.settingsApplyAtOnce": "Änderungen gelten sofort.",
+  "kitGallery.settingsFootnote": "Jede Änderung steht im Audit-Log."
 }

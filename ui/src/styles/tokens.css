@@ -1418,6 +1418,8 @@
     --size-settings-main: 62.5rem;
     /* A setting's select and text field: one width, so the controls of a card share one edge. */
     --size-settings-control: 16rem;
+    /* A setting's number: room for ten digits with their separators. */
+    --size-settings-number: 10rem;
     /*
      * A rule's overview (board Redesign089, frame 11): the least width of an instance's strip of
      * the last 24 hours, so its hours stay apart when the columns beside it are long.

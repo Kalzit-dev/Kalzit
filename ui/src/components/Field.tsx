@@ -18,7 +18,8 @@ export interface FieldControlProps {
   "aria-required"?: true | undefined;
 }
 
-const FieldContext = createContext<FieldControlProps | null>(null);
+/** Set by `Field`, and by the kit's `SettingRow`, which labels a control in a layout of its own. */
+export const FieldContext = createContext<FieldControlProps | null>(null);
 
 /**
  * The props a control inside a `<Field>` needs: its id (the label's `htmlFor`), and the hint and

@@ -80,7 +80,7 @@ describe("organizations on the server", () => {
     const list = await screen.findByRole("list", { name: "Organizations" });
     await user.click(within(list).getByRole("button", { name: "Quotas of Analytical Engines…" }));
     const dialog = await screen.findByRole("dialog", { name: "Quotas of Analytical Engines" });
-    const members = await within(dialog).findByLabelText(/^Members ·/);
+    const members = await within(dialog).findByRole("textbox", { name: "Members" });
     await user.type(members, "50{Enter}");
     expect(await screen.findByText("The quota for Members is saved.")).toBeTruthy();
     expect(admin.quotas["o1:members"]?.serverMax).toBe(50);
@@ -96,7 +96,7 @@ describe("the organization's own quotas and deletion", () => {
         state.quotas["o1:dashboards"] = { serverMax: 10, orgMax: null };
       },
     });
-    const field = await screen.findByLabelText(/^Dashboards ·/);
+    const field = await screen.findByRole("textbox", { name: "Dashboards" });
     await user.type(field, "20{Enter}");
     expect(
       await screen.findByText(

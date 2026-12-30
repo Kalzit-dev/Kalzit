@@ -63,6 +63,7 @@ const KIT_SHEETS = [
   "components/radio.css",
   "components/disclosure.css",
   "components/pageHeader.css",
+  "components/settingRow.css",
 ];
 
 function classesOf(selector: string): string[] {
