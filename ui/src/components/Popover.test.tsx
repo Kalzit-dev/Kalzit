@@ -494,11 +494,19 @@ describe("Popover, with a second opener", () => {
 
   it("goes to its button once that control is gone", async () => {
     const user = userEvent.setup();
-    render(<TwoOpeners />);
-    await user.click(screen.getByRole("button", { name: "Unten" }));
-    await user.click(screen.getByRole("button", { name: "Weg damit" }));
-    await user.keyboard("{Escape}");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Oben" }));
+    const leave = [
+      () => user.keyboard("{Escape}"),
+      () => user.click(screen.getByRole("button", { name: "Zeile" })),
+    ];
+    for (const close of leave) {
+      const { unmount } = render(<TwoOpeners />);
+      await user.click(screen.getByRole("button", { name: "Unten" }));
+      await user.click(screen.getByRole("button", { name: "Weg damit" }));
+      await close();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Oben" }));
+      unmount();
+    }
   });
 });
 

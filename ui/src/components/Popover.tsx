@@ -198,10 +198,17 @@ export function Popover({
       const known = before instanceof HTMLElement && before !== document.body;
       openerRef.current = returnsToOpener && known ? before : null;
     }
-    const giveBack = returnWhenClosed(box, openerRef.current ?? anchor);
+    // Read now, so a button that is gone by then still leads to the heading it stood under.
+    const toAnchor = returnWhenClosed(box, anchor);
     return () => {
-      if (hadFocus.current) {
-        giveBack();
+      if (!hadFocus.current) {
+        return;
+      }
+      const opener = openerRef.current;
+      if (opener?.isConnected === true) {
+        returnWhenClosed(box, opener)();
+      } else {
+        toAnchor();
       }
     };
   }, [open, anchorRef, returnsToOpener]);

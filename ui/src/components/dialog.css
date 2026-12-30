@@ -62,6 +62,14 @@
     overscroll-behavior: contain;
   }
 
+  /*
+   * The live region for an error stays in the page while it is empty, so a screen reader hears what
+   * comes in, but out of the grid: as a row it would add a second gap at the end.
+   */
+  .dialog__body > .form-alert:empty {
+    position: absolute;
+  }
+
   /* A form around body and footer adds no box of its own. */
   .dialog__form {
     display: contents;
