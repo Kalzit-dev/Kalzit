@@ -300,6 +300,7 @@ export function MultiSelect({
               role="group"
               aria-label={label}
               className="menu multi-select__menu"
+              data-layout="popup"
               data-select-popup=""
               data-sheet={sheet ? "" : undefined}
               onKeyDown={onMenuKeyDown}
