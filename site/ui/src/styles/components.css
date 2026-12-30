@@ -58,6 +58,7 @@
 
   .s-links li {
     display: grid;
+    align-items: start;
     gap: 0 var(--s-space-5);
     padding-block: var(--s-space-2);
     border-block-end: var(--s-line-width) solid var(--s-line);
@@ -72,7 +73,7 @@
   }
 
   .s-links__text {
-    align-self: center;
+    padding-block: var(--s-space-1);
     color: var(--s-text-muted);
     font-size: var(--s-text-md);
     overflow-wrap: anywhere;

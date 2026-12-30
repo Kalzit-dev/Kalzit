@@ -132,7 +132,7 @@ test("at 360 the options are select fields and the width option is gone", async 
   await expect(page.getByText("Breite", { exact: true })).toHaveCount(0);
   await page.getByLabel("Kompakt").selectOption("on");
   await expect(frame.locator("table")).toHaveClass(/table--compact/);
-  await expect(page.locator("#code-table")).toContainText("<Table compact>");
+  await expect(page.locator("#code-table")).toContainText("<Table stack={false} compact>");
   // The props stand as cards; the rest opens with a button.
   await expect(page.locator(".s-props__table").first()).toBeHidden();
   await expect(page.getByText(/weitere Props anzeigen/).first()).toBeVisible();

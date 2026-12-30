@@ -158,14 +158,11 @@
     gap: var(--s-space-1);
     inline-size: 100%;
     align-content: start;
+    padding: 0;
     border: 0;
     background: none;
     color: var(--s-text);
     text-align: start;
-  }
-
-  .s-color:hover .s-color__name {
-    text-decoration: underline;
   }
 
   .s-color__swatch {
@@ -189,6 +186,10 @@
   .s-color__name {
     font-size: var(--s-text-xs);
     overflow-wrap: anywhere;
+  }
+
+  .s-color:hover .s-color__name {
+    text-decoration: underline;
   }
 
   .s-color__value,

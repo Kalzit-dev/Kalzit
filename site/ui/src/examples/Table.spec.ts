@@ -30,13 +30,16 @@ export const TABLE_TEXT = {
   },
 };
 
-/** Table with its parts; “Stack” shows at the width 360, where a phone stacks the rows. */
+/**
+ * Table with its parts. The frame is narrower than a desktop, where the table would stack its rows
+ * as on a phone, so the example starts with that off.
+ */
 export const spec: ExampleSpec = {
   height: 180,
   align: "stretch",
   options: [
     onOff("compact", { en: "Compact", de: "Kompakt" }),
-    onOff("stack", { en: "Stack on phones", de: "Auf Telefonen stapeln" }, true),
+    onOff("stack", { en: "Stack on phones", de: "Auf Telefonen stapeln" }),
   ],
   imports: {
     Button: ["Button"],
