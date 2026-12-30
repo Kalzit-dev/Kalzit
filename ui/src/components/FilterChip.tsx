@@ -95,7 +95,11 @@ export function FilterChipPart({
       {...rest}
       ref={ref}
       type="button"
-      className={tone === "plain" ? "applied-filter__part" : `applied-filter__part applied-filter__part--${tone}`}
+      className={
+        tone === "plain"
+          ? "applied-filter__part"
+          : `applied-filter__part applied-filter__part--${tone}`
+      }
       aria-expanded={open}
     >
       <span className="applied-filter__text">{children}</span>
