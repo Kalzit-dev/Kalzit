@@ -900,6 +900,7 @@
   "admin.orgs.teamGroupsSaved": "The providers for team groups are saved.",
   "admin.serviceAccounts.scimCreatorLostAdmin": "{name} is no longer an admin of this organization (since {date}). The token keeps working. Admins and owners got a mail about it, if the server can send mail.",
   "admin.orgs.search": "Search organizations",
+  "admin.orgs.searchShort": "Search",
   "admin.orgs.filter": "Show",
   "admin.orgs.filter.all": "All",
   "admin.orgs.filter.mine": "Mine",

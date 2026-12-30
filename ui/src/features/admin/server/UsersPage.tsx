@@ -23,7 +23,7 @@ import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
-import { type MessageKey, useI18n } from "../../../i18n/i18n";
+import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { resetUserSecondFactor } from "../../security/api";
 import { UserSignInsDialog } from "../../security/RecentSignIns";
 import { ResetSecondFactorDialog, SecondFactorBadge } from "../../security/ResetDialog";
@@ -115,6 +115,19 @@ function needsLook({ secondFactor }: AdminUser): boolean {
     (secondFactor.lockedUntil !== null ||
       (secondFactor.required && secondFactor.methods.length === 0))
   );
+}
+
+/** An ordinary second factor as one of the facts: the methods in use, or that there is none. */
+function secondFactorFact(t: Translate, user: AdminUser): string | undefined {
+  if (user.secondFactor === undefined || needsLook(user)) {
+    return undefined;
+  }
+  const { methods } = user.secondFactor;
+  return methods.length === 0
+    ? t("security.admin.none")
+    : `${t("security.admin.label")}: ${methods
+        .map((method) => t(method === "passkey" ? "security.admin.passkey" : "security.admin.app"))
+        .join(", ")}`;
 }
 
 /** Every account on the server: create, rename, lock, make server admin, set a password. */
@@ -396,34 +409,27 @@ export function UsersPage() {
                   {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} /> : null}
                 </>
               }
-              meta={
-                <>
-                  {[
-                    user.email,
-                    (user.orgs ?? []).length === 0
-                      ? t("admin.users.noOrg")
-                      : (user.orgs ?? [])
-                          .map((org) =>
-                            t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
-                          )
-                          .join(", "),
-                    user.lastActiveAt == null
-                      ? t("admin.users.neverActive")
-                      : t("admin.users.lastActive", {
-                          date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
-                        }),
-                    user.signInProvider == null
-                      ? t("admin.users.viaPassword")
-                      : t("admin.users.viaProvider", { provider: user.signInProvider }),
-                  ].join(" · ")}
-                  {user.secondFactor === undefined || needsLook(user) ? null : (
-                    <>
-                      {" · "}
-                      <SecondFactorBadge summary={user.secondFactor} />
-                    </>
-                  )}
-                </>
-              }
+              meta={[
+                user.email,
+                (user.orgs ?? []).length === 0
+                  ? t("admin.users.noOrg")
+                  : (user.orgs ?? [])
+                      .map((org) =>
+                        t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
+                      )
+                      .join(", "),
+                user.lastActiveAt == null
+                  ? t("admin.users.neverActive")
+                  : t("admin.users.lastActive", {
+                      date: formatDateTime(user.lastActiveAt, dateLocale, timeZone),
+                    }),
+                user.signInProvider == null
+                  ? t("admin.users.viaPassword")
+                  : t("admin.users.viaProvider", { provider: user.signInProvider }),
+                secondFactorFact(t, user),
+              ]
+                .filter((fact) => fact !== undefined)
+                .join(" · ")}
               actions={
                 <ToolbarMenu
                   label={t("admin.users.moreFor", { name: user.name })}
