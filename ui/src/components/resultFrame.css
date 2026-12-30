@@ -7,10 +7,6 @@
     margin: 0;
     overflow: hidden;
     background: var(--bg-raised);
-
-    /* One frame around a table, not two (table.css). */
-    --table-frame: 0;
-    --table-radius: 0;
   }
 
   .result-frame--inline {
@@ -59,6 +55,12 @@
   .result-frame__body {
     position: relative;
     min-width: 0;
+  }
+
+  /* One frame around a table, not two. */
+  .result-frame__body .table {
+    border: 0;
+    border-radius: 0;
   }
 
   .result-frame--pane > .result-frame__body {
