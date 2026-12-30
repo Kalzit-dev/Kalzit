@@ -134,21 +134,18 @@
    * the handle back.
    */
   .input--grow {
-    --input-rows-shown: var(--input-rows-min);
+    --input-rows-low: var(--input-rows-min);
     --input-frame: calc(2 * var(--space-1) + 2 * var(--border-width));
 
     field-sizing: content;
-    min-height: max(
-      var(--control-height),
-      calc(var(--input-rows-shown) * 1lh + var(--input-frame))
-    );
+    min-height: max(var(--control-height), calc(var(--input-rows-low) * 1lh + var(--input-frame)));
     max-height: calc(var(--input-rows-max) * 1lh + var(--input-frame));
     resize: none;
   }
 
   @supports not (field-sizing: content) {
     .input--grow {
-      --input-rows-shown: max(3, var(--input-rows-min));
+      --input-rows-low: max(3, var(--input-rows-min));
 
       resize: vertical;
     }
@@ -166,7 +163,7 @@
   .input--bare.input--grow {
     --input-frame: 0rem;
 
-    min-height: calc(var(--input-rows-shown) * 1lh + var(--input-frame));
+    min-height: calc(var(--input-rows-low) * 1lh + var(--input-frame));
   }
 
   .input--bare:focus-visible {
