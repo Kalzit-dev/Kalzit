@@ -150,6 +150,8 @@
     .list__row--entry .list__title > :is(a, button)::after {
       position: absolute;
       inset: 0;
+      /* Over a badge in the row, under the links and controls below. */
+      z-index: var(--z-sticky-column);
       content: "";
     }
 

@@ -12,6 +12,7 @@ import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { Switch } from "../../components/Switch";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { forgetMapInfo } from "../../panels/map/source";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
@@ -176,10 +177,13 @@ function MapCards({ view }: { view: MapAdminView }) {
     setTested(null);
   }
   const current = fromDraft(draft);
-  const stored = view.source === null ? null : fromDraft(toDraft(view.source));
+  const stored = fromDraft(toDraft(view.source));
   const key = draft.key === "" ? undefined : draft.key;
-  const dirty =
-    !on || key !== undefined || FIELDS.some((field) => current[field] !== stored?.[field]);
+  const changes =
+    FIELDS.filter((field) => current[field] !== stored[field]).length + (key === undefined ? 0 : 1);
+  const dirty = !on || changes > 0;
+  // A form that was only opened loses nothing.
+  const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const values = JSON.stringify({ ...current, key: draft.key });
 
   const apply = (saved: MapAdminView) => {
@@ -288,6 +292,7 @@ function MapCards({ view }: { view: MapAdminView }) {
 
   return (
     <>
+      {leave.dialog}
       {images}
       <FormCard
         title={t("map.admin.way.source")}
