@@ -416,41 +416,12 @@
     min-width: 0;
   }
 
-  .analysis-picker__options {
-    display: grid;
-    max-height: var(--size-list-max);
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-    list-style: none;
-  }
-
+  /* An analysis in the list: its source's mark before the name. */
   .analysis-picker__option {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-
-  .analysis-picker__option:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The chosen one: a neutral tint and weight, no frame. */
-  .analysis-picker__option[aria-selected="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .analysis-picker__option[aria-disabled="true"] {
-    color: var(--text-muted);
-    cursor: default;
-  }
-
-  .analysis-picker__options:focus-visible {
-    outline: var(--focus-outline);
+    min-width: 0;
   }
 
   .analysis-picker__count {

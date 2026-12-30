@@ -1,12 +1,12 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { Frame } from "../api/generated/shapes";
 import { Button } from "../components/Button";
+import { ComboboxField, ComboboxList } from "../components/Combobox";
 import { Dialog } from "../components/Dialog";
 import { Hint } from "../components/Hint";
-import { Icon } from "../components/Icon";
 import { SegmentedControl } from "../components/SegmentedControl";
+import { type ComboboxGroup, useCombobox } from "../components/useCombobox";
 import { useI18n } from "../i18n/i18n";
-import { isComposingKey } from "../lib/ime";
 import { readPreference, writePreference } from "../lib/storage";
 import { formatValue } from "../panels/frame";
 import { GRAPH_GROUPS, type GraphGroup } from "./algoSteps";
@@ -214,6 +214,14 @@ function EnterAdds() {
   );
 }
 
+/** An entry of the list: a step the search found. */
+interface Option {
+  key: string;
+  hit: Hit;
+  disabled: boolean;
+  dim: boolean;
+}
+
 function CatalogDialog({
   entries,
   shapes,
@@ -238,7 +246,6 @@ function CatalogDialog({
   // opened the catalog answers (tables are offered until it says the result is a graph).
   const [chosen, setShape] = useState<ShapeName | null>(null);
   const shape = chosen !== null && shapes.includes(chosen) ? chosen : (shapes[0] ?? "frame");
-  const [active, setActive] = useState(0);
   const [recent] = useState(recentSteps);
   const shapeName = (s: ShapeName) => t(`analysis.shape.${s}`);
   const ofShape = entries.filter((e) => e.from === shape);
@@ -247,41 +254,46 @@ function CatalogDialog({
   // Without a search the list follows the groups; with one, the best hits come first.
   const grouped = !searching && shape === "frame";
   const graphGrouped = !searching && shape === "graph" && hits.some((h) => h.entry.graphGroup);
-  const ordered: Hit[] = grouped
-    ? CATALOG_GROUPS.flatMap((g) => hits.filter((h) => h.entry.group === g))
-    : graphGrouped
-      ? [
-          ...GRAPH_GROUPS.flatMap((g) => hits.filter((h) => h.entry.graphGroup === g)),
-          ...hits.filter((h) => h.entry.graphGroup === undefined),
-        ]
-      : hits;
-  const current = ordered[Math.min(active, ordered.length - 1)]?.entry;
-  // The previews of all steps on the sample, so the ones that do not fit show dimmed.
   // The previews of all steps on the sample, worked out once when the catalog opens (the data
   // does not change under an open dialog), so the ones that do not fit show dimmed.
   const [previews] = useState(() => new Map(entries.map((e) => [e.key, previewOf(e.key)])));
-  const optionId = (key: string) => `${id}-${key.replace(/[^A-Za-z0-9_-]/g, "_")}`;
 
-  // A new search starts at its best hit.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the active entry resets when the list changes
-  useEffect(() => setActive(0), [query, shape]);
-
-  function add(entry: CatalogEntry | undefined) {
-    if (entry === undefined || entry.unavailable !== undefined) return;
-    onAdd(entry.key);
-  }
-
-  function onSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const n = ordered.length;
-      if (n === 0) return;
-      setActive((a) => (event.key === "ArrowDown" ? (a + 1) % n : (a - 1 + n) % n));
-    } else if (event.key === "Enter" && !isComposingKey(event)) {
-      event.preventDefault();
-      add(current);
-    }
-  }
+  const add = (entry: CatalogEntry) => onAdd(entry.key);
+  const optionOf = (hit: Hit): Option => ({
+    key: hit.entry.key,
+    hit,
+    disabled: hit.entry.unavailable !== undefined,
+    dim: hit.entry.unavailable !== undefined || previews.get(hit.entry.key)?.kind === "error",
+  });
+  const groupOf = (key: string, name: string | undefined, inGroup: readonly Hit[]) => ({
+    key,
+    heading:
+      name === undefined
+        ? undefined
+        : t("analysis.catalog.groupCount", { group: name, count: inGroup.length }),
+    options: inGroup.map(optionOf),
+  });
+  const groups: ComboboxGroup<Option>[] = grouped
+    ? CATALOG_GROUPS.map((g) =>
+        groupOf(
+          g,
+          t(`analysis.catalog.group.${g}`),
+          hits.filter((h) => h.entry.group === g),
+        ),
+      )
+    : graphGrouped
+      ? [...GRAPH_GROUPS, undefined].map((g) => {
+          const inGroup = hits.filter((h) => h.entry.graphGroup === g);
+          return groupOf(g ?? "other", inGroup[0]?.entry.groupLabel ?? "", inGroup);
+        })
+      : [groupOf("hits", undefined, hits)];
+  // A new search, and another shape, start at the first entry.
+  const combobox = useCombobox({
+    groups,
+    onChoose: (option) => add(option.hit.entry),
+    search: `${shape} ${query}`,
+  });
+  const current = combobox.active?.hit.entry;
 
   // Hits in the other shapes, for a search that finds nothing here.
   const elsewhere = searching
@@ -297,11 +309,8 @@ function CatalogDialog({
         .filter((x) => x.hits.length > 0)
     : [];
 
-  const option = (hit: Hit) => {
+  const renderOption = ({ hit }: Option) => {
     const { entry } = hit;
-    const index = ordered.indexOf(hit);
-    const preview = previews.get(entry.key);
-    const dim = entry.unavailable !== undefined || preview?.kind === "error";
     const reason =
       !searching || hit.reason === "name"
         ? null
@@ -309,36 +318,22 @@ function CatalogDialog({
           ? t("analysis.catalog.reason.about")
           : t("analysis.catalog.reason.keyword", { word: hit.reason.keyword });
     return (
-      // biome-ignore lint/a11y/useKeyWithClickEvents: the search field leads the list by keyboard (aria-activedescendant)
-      <div
-        key={entry.key}
-        id={optionId(entry.key)}
-        role="option"
-        tabIndex={-1}
-        aria-selected={index === active}
-        aria-disabled={entry.unavailable !== undefined ? true : undefined}
-        aria-describedby={`${optionId(entry.key)}-about`}
-        className="step-catalog__option"
-        data-dim={dim ? "true" : undefined}
-        onPointerEnter={() => setActive(index)}
-        onClick={() => add(entry)}
-      >
-        <span className="step-catalog__name">{entry.label}</span>
-        {entry.whereShort === undefined ? null : (
-          <span className="step-catalog__where">{entry.whereShort}</span>
-        )}
-        <span className="step-catalog__about" id={`${optionId(entry.key)}-about`}>
-          {entry.unavailable ?? entry.about}
+      <>
+        <span className="step-catalog__title">
+          <span className="step-catalog__name">{entry.label}</span>
+          {entry.whereShort === undefined ? null : (
+            <span className="step-catalog__where">{entry.whereShort}</span>
+          )}
         </span>
+        <span className="step-catalog__about">{entry.unavailable ?? entry.about}</span>
         {reason === null ? null : <span className="step-catalog__reason">{reason}</span>}
-      </div>
+      </>
     );
   };
 
-  let list: ReactNode = null;
   const empty =
-    ordered.length === 0 ? (
-      <div className="step-catalog__empty" role="status">
+    hits.length === 0 ? (
+      <div className="step-catalog__empty">
         <p>
           {t("analysis.catalog.noMatchShape", { shape: shapeName(shape), query: query.trim() })}
         </p>
@@ -359,46 +354,6 @@ function CatalogDialog({
         </Button>
       </div>
     ) : null;
-  if (ordered.length === 0) {
-    list = null;
-  } else if (graphGrouped) {
-    const groups: (GraphGroup | "other")[] = [...GRAPH_GROUPS, "other"];
-    list = groups.map((g) => {
-      const inGroup = ordered.filter((h) => (h.entry.graphGroup ?? "other") === g);
-      if (inGroup.length === 0) return null;
-      return (
-        // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox
-        <div key={g} role="group" aria-labelledby={`${id}-gg-${g}`} className="step-catalog__group">
-          <div className="step-catalog__heading" id={`${id}-gg-${g}`} role="presentation">
-            {t("analysis.catalog.groupCount", {
-              group: inGroup[0]?.entry.groupLabel ?? "",
-              count: inGroup.length,
-            })}
-          </div>
-          <div className="step-catalog__grid">{inGroup.map(option)}</div>
-        </div>
-      );
-    });
-  } else if (grouped) {
-    list = CATALOG_GROUPS.map((g) => {
-      const inGroup = ordered.filter((h) => h.entry.group === g);
-      if (inGroup.length === 0) return null;
-      return (
-        // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox
-        <div key={g} role="group" aria-labelledby={`${id}-g-${g}`} className="step-catalog__group">
-          <div className="step-catalog__heading" id={`${id}-g-${g}`} role="presentation">
-            {t("analysis.catalog.groupCount", {
-              group: t(`analysis.catalog.group.${g}`),
-              count: inGroup.length,
-            })}
-          </div>
-          <div className="step-catalog__grid">{inGroup.map(option)}</div>
-        </div>
-      );
-    });
-  } else {
-    list = <div className="step-catalog__grid">{ordered.map(option)}</div>;
-  }
 
   const recentHere = recent
     .map((key) => ofShape.find((e) => e.key === key))
@@ -417,7 +372,7 @@ function CatalogDialog({
           <Button
             variant="primary"
             disabled={current === undefined || current.unavailable !== undefined}
-            onClick={() => add(current)}
+            onClick={() => current !== undefined && add(current)}
           >
             {t("analysis.catalog.addSelected")}
           </Button>
@@ -425,21 +380,21 @@ function CatalogDialog({
       }
     >
       <div className="step-catalog__dialog">
-        <label className="step-catalog__search">
-          <Icon name="search" />
-          <input
-            type="search"
-            className="step-catalog__input"
-            value={query}
-            placeholder={t("analysis.catalog.searchHint")}
-            aria-label={t("analysis.catalog.search")}
-            aria-controls={`${id}-list`}
-            aria-activedescendant={current === undefined ? undefined : optionId(current.key)}
-            data-autofocus
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            onKeyDown={onSearchKeyDown}
-          />
-        </label>
+        <ComboboxField
+          combobox={combobox}
+          label={t("analysis.catalog.search")}
+          placeholder={t("analysis.catalog.searchHint")}
+          value={query}
+          onValueChange={setQuery}
+          status={
+            searching
+              ? t(hits.length === 1 ? "analysis.catalog.foundOne" : "analysis.catalog.foundMany", {
+                  count: hits.length,
+                })
+              : ""
+          }
+          data-autofocus
+        />
         <div className="step-catalog__bar">
           {shapes.length > 1 ? (
             <div className="step-catalog__shapes">
@@ -493,14 +448,12 @@ function CatalogDialog({
                 </div>
               </div>
             )}
-            <div
-              id={`${id}-list`}
-              role="listbox"
-              aria-label={t("analysis.steps.add")}
-              className="step-catalog__list"
-            >
-              {list}
-            </div>
+            <ComboboxList
+              combobox={combobox}
+              label={t("analysis.steps.add")}
+              layout="grid"
+              renderOption={renderOption}
+            />
             {empty}
           </div>
           {current === undefined ? null : (

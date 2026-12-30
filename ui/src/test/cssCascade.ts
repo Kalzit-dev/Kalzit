@@ -80,12 +80,14 @@ export function layerOfSheet(file: string): string {
 
 /** The kit's building blocks made of other building blocks; the rest of components/ are parts. */
 export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
+  "components/combobox.css",
   "components/contextMenu.css",
   "components/dialog.css",
   "components/drawer.css",
   "components/emptyState.css",
   "components/fileValuesCard.css",
   "components/iconButton.css",
+  "components/inputWithButton.css",
   "components/listToolbar.css",
   "components/menuSheet.css",
   "components/numberStepper.css",
@@ -93,6 +95,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/pagination.css",
   "components/queryPreview.css",
   "components/settingRow.css",
+  "components/tagInput.css",
   "components/toast.css",
 ]);
 
@@ -111,6 +114,9 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   LinkButton: ["button", "link-button"],
   Card: ["card"],
   Checkbox: ["checkbox", "checkbox__box", "checkbox-field"],
+  Combobox: ["combobox"],
+  ComboboxField: ["combobox-field"],
+  ComboboxPopup: ["combobox-popup"],
   CutText: [],
   Dialog: ["dialog"],
   FormDialog: ["dialog"],
@@ -134,6 +140,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   IconButton: ["button", "icon-button"],
   FilterSheet: ["button"],
   Input: ["input"],
+  InputWithButton: ["input-with-button"],
   LabelledSelect: ["labelled-select"],
   List: ["list"],
   ListToolbar: ["list-toolbar"],
@@ -683,10 +690,12 @@ function rootClasses(component: string, tag: string, known: ReadonlySet<string>)
         ? [...known].filter((name) => name.startsWith("button--"))
         : buttonLook === "ghost-danger"
           ? ["button--ghost", "button--ghost-danger"]
-          : [`button--${buttonLook}`];
+          : buttonLook === "link-muted"
+            ? ["link-button--muted"]
+            : [`button--${buttonLook}`];
     const rest = (KIT_ROOTS[component] ?? []).filter((base) => base !== "button");
     return [
-      buttonLook === "link" ? "link-button" : "button",
+      buttonLook === "link" || buttonLook === "link-muted" ? "link-button" : "button",
       ...variants,
       ...(/\bsize=/.test(tag) ? ["button--small"] : []),
       ...(/\bblock\b/.test(tag) ? ["button--block"] : []),

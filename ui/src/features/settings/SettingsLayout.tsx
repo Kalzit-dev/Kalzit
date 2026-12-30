@@ -11,16 +11,16 @@ import {
   type MouseEvent,
   type ReactNode,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
+import { Combobox, ComboboxField, ComboboxList, ComboboxPopup } from "../../components/Combobox";
 import { EmptyState } from "../../components/EmptyState";
-import { Icon } from "../../components/Icon";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
+import { useCombobox } from "../../components/useCombobox";
 import {
   loadAllLanguages,
   type MessageKey,
@@ -28,7 +28,6 @@ import {
   useI18n,
   useLoadedCatalogs,
 } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { revealInside } from "../../lib/revealInside";
 import { readPreference, writePreference } from "../../lib/storage";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
@@ -604,9 +603,7 @@ function SettingsSearch({
 }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const id = useId();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   // The search finds a setting by its words in both languages; the one not shown loads here,
   // and the index is built again once it arrives.
   const texts = useLoadedCatalogs();
@@ -637,77 +634,47 @@ function SettingsSearch({
     return t(entry.title);
   }
 
+  function section(entry: SearchEntry): string {
+    return entry.section === "settings.section.organization.labelPlain" && orgName !== undefined
+      ? t("settings.section.organization.label", { name: orgName })
+      : t(entry.section);
+  }
+
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "results",
+        options: results.map((entry) => ({ key: `${entry.sectionId}#${entry.rowId}`, entry })),
+      },
+    ],
+    onChoose: ({ entry }) => go(entry),
+    search: query,
+    open,
+    onEscape: query === "" ? undefined : () => setQuery(""),
+  });
+
   return (
-    <div className="settings-search">
-      <label className="settings-search__field">
-        <Icon name="search" />
-        <span className="visually-hidden">{t("settings.search.label")}</span>
-        <input
-          type="search"
-          className="settings-search__input"
-          placeholder={t("settings.search.placeholder")}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${id}-results`}
-          aria-autocomplete="list"
-          aria-activedescendant={open && results.length > 0 ? `${id}-option-${active}` : undefined}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-            setActive(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" && results.length > 0) {
-              event.preventDefault();
-              setActive((active + 1) % results.length);
-            } else if (event.key === "ArrowUp" && results.length > 0) {
-              event.preventDefault();
-              setActive((active - 1 + results.length) % results.length);
-            } else if (event.key === "Enter" && !isComposingKey(event)) {
-              const entry = results[active];
-              if (entry !== undefined) {
-                event.preventDefault();
-                go(entry);
-              }
-            } else if (event.key === "Escape" && query !== "" && !isComposingKey(event)) {
-              event.preventDefault();
-              event.stopPropagation();
-              setQuery("");
-            }
-          }}
-        />
-      </label>
-      <div className="settings-search__popup" hidden={!open}>
-        <div
-          id={`${id}-results`}
-          role="listbox"
-          aria-label={t("settings.search.results")}
-          className="settings-search__results"
-        >
-          {results.map((entry, i) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: the search field handles the keys (combobox)
-            <div
-              key={`${entry.sectionId}#${entry.rowId}`}
-              id={`${id}-option-${i}`}
-              role="option"
-              tabIndex={-1}
-              aria-selected={i === active}
-              className="settings-search__result"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => go(entry)}
-            >
+    <Combobox className="settings-search">
+      <ComboboxField
+        combobox={combobox}
+        label={t("settings.search.label")}
+        placeholder={t("settings.search.placeholder")}
+        value={query}
+        onValueChange={setQuery}
+      />
+      <ComboboxPopup open={open}>
+        <ComboboxList
+          combobox={combobox}
+          label={t("settings.search.results")}
+          renderOption={({ entry }) => (
+            <>
               <span className="settings-search__title">{label(entry)}</span>
               {entry.rowId === "" ? null : (
-                <span className="settings-search__section">
-                  {entry.section === "settings.section.organization.labelPlain" &&
-                  orgName !== undefined
-                    ? t("settings.section.organization.label", { name: orgName })
-                    : t(entry.section)}
-                </span>
+                <span className="settings-search__section">{section(entry)}</span>
               )}
-            </div>
-          ))}
-        </div>
+            </>
+          )}
+        />
         <div className="live-region" role="status">
           {found.length > results.length ? (
             <p className="settings-search__more">
@@ -720,7 +687,7 @@ function SettingsSearch({
             </p>
           ) : null}
         </div>
-      </div>
-    </div>
+      </ComboboxPopup>
+    </Combobox>
   );
 }

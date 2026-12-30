@@ -1,7 +1,5 @@
 {
-  "auth/PasswordField.tsx": 3,
   "auth/SetupPage.tsx": 1,
-  "components/Select.tsx": 1,
   "components/ToolbarMenu.tsx": 1,
   "features/admin/access/AccessDialog.tsx": 1,
   "features/admin/org/RoleEditorPage.tsx": 3,
@@ -12,7 +10,6 @@
   "features/admin/sso/ProviderDialog.tsx": 3,
   "features/admin/sso/SamlDialog.tsx": 4,
   "features/ai/admin/ProviderDialog.tsx": 3,
-  "features/ai/source/AiAccessSection.tsx": 2,
   "features/analyses/AnalysisPicker.tsx": 1,
   "features/analyses/SaveAnalysisDialog.tsx": 1,
   "features/dashboards/AdhocFilters.tsx": 1,

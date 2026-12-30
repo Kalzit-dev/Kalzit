@@ -44,6 +44,9 @@ export const GROUPS = [
   "legends",
   "choice-cards",
   "rows",
+  "inputs",
+  "combobox",
+  "tag-inputs",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -121,7 +124,7 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "choices");
       await inGroup(page, "choices").getByRole("combobox", { name: "Kind", exact: true }).click();
-      await page.getByRole("listbox").waitFor();
+      await page.getByRole("listbox", { name: "Kind", exact: true }).waitFor();
     },
   },
   {
@@ -307,6 +310,71 @@ export const STEPS: readonly Step[] = [
         .click();
       await page.getByRole("menu").first().waitFor();
       await page.locator("[data-select-popup]").getByRole("searchbox").fill("db");
+    },
+  },
+  {
+    group: "inputs",
+    name: "button focus",
+    run: async (page) => {
+      await toTop(page, "inputs");
+      await focusByKey(
+        page,
+        inGroup(page, "inputs").getByRole("button", { name: "Show password" }).first(),
+      );
+    },
+  },
+  {
+    group: "inputs",
+    name: "muted link hover",
+    run: async (page) => {
+      await toTop(page, "inputs");
+      await inGroup(page, "inputs").getByRole("button", { name: "Use a recovery code" }).hover();
+    },
+  },
+  {
+    group: "inputs",
+    name: "skip link open",
+    run: async (page) => {
+      await toTop(page, "inputs");
+      await focusByKey(page, page.getByRole("button", { name: "Skip to the target" }));
+    },
+  },
+  {
+    group: "combobox",
+    name: "arrow keys",
+    run: async (page) => {
+      await toTop(page, "combobox");
+      const field = inGroup(page, "combobox").getByRole("combobox", { name: "Find a region" });
+      await focusByKey(page, field);
+      await field.press("ArrowDown");
+      await field.press("ArrowDown");
+    },
+  },
+  {
+    group: "combobox",
+    name: "popup open",
+    run: async (page) => {
+      const field = inGroup(page, "combobox").getByRole("combobox", { name: "Search the regions" });
+      await field.scrollIntoViewIfNeeded();
+      await field.fill("t");
+      await page.getByRole("listbox", { name: "Found regions" }).waitFor();
+    },
+  },
+  {
+    group: "tag-inputs",
+    name: "input focus",
+    run: async (page) => {
+      await toTop(page, "tag-inputs");
+      await focusByKey(page, inGroup(page, "tag-inputs").getByLabel("Hidden fields").last());
+    },
+  },
+  {
+    group: "tag-inputs",
+    name: "filter popup open",
+    run: async (page) => {
+      await toTop(page, "tag-inputs");
+      await inGroup(page, "tag-inputs").getByRole("button", { name: "eu", exact: true }).click();
+      await page.getByRole("dialog", { name: "Change the filter" }).waitFor();
     },
   },
 ];

@@ -58,6 +58,31 @@ describe("Field", () => {
     expect(document.querySelector(".field__hint, .field__error")).toBeNull();
   });
 
+  it("puts a link at the end of the label's line, outside the label", () => {
+    render(
+      <Field label="Passwort" labelEnd={<a href="/reset">Passwort vergessen?</a>}>
+        <Input />
+      </Field>,
+    );
+    // Not part of the control's name, and a click on it is no click on the label.
+    expect(screen.getByRole("textbox", { name: "Passwort" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Passwort vergessen?" }).closest("label")).toBeNull();
+  });
+
+  it("leaves a standalone input out: its own id, name and description", () => {
+    render(
+      <Field label="Region" hint="Wo der Server steht." error="Fehlt.">
+        <Input />
+        <Input standalone id="search" aria-label="Suchen" />
+      </Field>,
+    );
+    const search = screen.getByRole("textbox", { name: "Suchen" });
+    expect(search.id).toBe("search");
+    expect(search.hasAttribute("aria-describedby")).toBe(false);
+    expect(search.hasAttribute("aria-invalid")).toBe(false);
+    expect(screen.getByRole("textbox", { name: "Region" }).id).not.toBe("search");
+  });
+
   it("keeps a description the control brings itself", () => {
     render(
       <>

@@ -113,6 +113,8 @@ export interface FieldProps {
    * label names the group, the hint describes it.
    */
   readOnlyValue?: boolean;
+  /** At the end of the label's line: a link that belongs to the field ("Forgot password?"). */
+  labelEnd?: ReactNode;
   /** Further classes for the place the field sits in (layout only). */
   className?: string | undefined;
   /**
@@ -135,6 +137,7 @@ export function Field({
   announceError = false,
   required = false,
   readOnlyValue = false,
+  labelEnd,
   className,
   id: givenId,
   children,
@@ -189,11 +192,21 @@ export function Field({
     "aria-invalid": hasError ? true : undefined,
     "aria-required": required ? true : undefined,
   };
+  const name = (
+    <label className="field__label" htmlFor={id}>
+      {label}
+    </label>
+  );
   return (
     <div className={classes}>
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
+      {labelEnd === undefined ? (
+        name
+      ) : (
+        <div className="field__label-row">
+          {name}
+          {labelEnd}
+        </div>
+      )}
       <FieldContext value={control}>{children}</FieldContext>
       {footer}
     </div>
@@ -362,15 +375,30 @@ type Without<T> = Omit<T, "className" | "id">;
 export interface InputProps extends Without<InputHTMLAttributes<HTMLInputElement>> {
   /** Code, addresses and keys: the monospaced font, without ligatures. */
   mono?: boolean;
+  /**
+   * Stays out of the `<Field>` around it: its own id, name and description. For an input that is
+   * a part of another control (the search in a select's list), whose id the field's label names.
+   */
+  standalone?: boolean;
   className?: string | undefined;
   id?: string | undefined;
   ref?: Ref<HTMLInputElement> | undefined;
 }
 
 /** A text input in the kit's look; inside a `<Field>` it is labelled and described by it. */
-export function Input({ mono = false, className, id, ref, ...rest }: InputProps) {
+export function Input({
+  mono = false,
+  standalone = false,
+  className,
+  id,
+  ref,
+  ...rest
+}: InputProps) {
   const base = mono ? "input input--mono" : "input";
-  return <input ref={ref} {...controlProps(useFieldControl(), rest, base, className, id)} />;
+  const field = useFieldControl();
+  return (
+    <input ref={ref} {...controlProps(standalone ? null : field, rest, base, className, id)} />
+  );
 }
 
 export interface TextareaProps extends Without<TextareaHTMLAttributes<HTMLTextAreaElement>> {

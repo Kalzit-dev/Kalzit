@@ -164,6 +164,27 @@ describe("unsaved changes", () => {
   });
 });
 
+describe("the picker of Open", () => {
+  it("opens with Enter only what belongs to the typed search, and reads out the count", async () => {
+    const server = setup();
+    customers(server);
+    const payments = customers(server, "Payments");
+    const { user, location } = renderApp("/explore");
+    await user.click(await screen.findByRole("button", { name: "Open" }));
+    const picker = await screen.findByRole("dialog", { name: "Open analysis" });
+    await within(picker).findByRole("option", { name: /Customers/ });
+    const search = within(picker).getByRole("combobox");
+    await waitFor(() => expect(within(picker).getByRole("status").textContent).toBe("2 analyses"));
+    fireEvent.change(search, { target: { value: "Paym" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(within(picker).getByRole("status").textContent).toBe("");
+    expect(location().search).not.toHaveProperty("analysis");
+    await waitFor(() => expect(within(picker).getByRole("status").textContent).toBe("1 analysis"));
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(location().search).toEqual({ analysis: payments.id }));
+  });
+});
+
 describe("a linked panel in the editor", () => {
   function panel(id: string, title: string): PanelModel {
     return {
