@@ -9,7 +9,7 @@ import {
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { Dialog } from "../../components/Dialog";
-import { Field, FieldError, Input, Textarea } from "../../components/Field";
+import { Field, Input, Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";

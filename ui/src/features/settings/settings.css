@@ -344,6 +344,13 @@
     color: var(--text-muted);
   }
 
+  /* A heading inside a card or a dialog, below its title. */
+  .settings-title {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+  }
+
   .settings-value {
     max-width: 24rem;
     color: var(--text-muted);
@@ -684,12 +691,6 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4) var(--space-4);
     border-top: var(--border-width) solid var(--border);
-  }
-
-  .settings-import__title {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
   }
 
   .settings-import__scroll {

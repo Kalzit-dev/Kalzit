@@ -240,11 +240,6 @@
     color: var(--text-muted);
   }
 
-  .sso-empty {
-    display: grid;
-    gap: var(--space-1);
-  }
-
   /*
    * The provider form. A field in error says so in its message, as everywhere in the app; the
    * tinted fill belongs to the sign-in pages only (auth.css).
@@ -400,11 +395,6 @@
   }
 
   /* Check mapping. */
-  .sso-preview {
-    display: grid;
-    gap: var(--space-3);
-  }
-
   .sso-preview__pick {
     display: flex;
     flex-wrap: wrap;
@@ -452,11 +442,6 @@
   .sso-readonly,
   .sso-info {
     margin: 0;
-  }
-
-  .sso-checks {
-    display: grid;
-    gap: var(--space-3);
   }
 
   .sso-checks__list {

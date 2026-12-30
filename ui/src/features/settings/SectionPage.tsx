@@ -127,11 +127,11 @@ export function useFoundRow(): string | null {
       // (rows have tabIndex -1), so the jump still ends where the value is.
       const control = element.querySelector<HTMLElement>(
         [
-          ":is(.settings-row__control, .setting-row__control) input:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) select:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) textarea:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) button:not(:disabled)",
-          ":is(.settings-row__control, .setting-row__control) output",
+          ".setting-row__control input:not(:disabled)",
+          ".setting-row__control select:not(:disabled)",
+          ".setting-row__control textarea:not(:disabled)",
+          ".setting-row__control button:not(:disabled)",
+          ".setting-row__control output",
           "[data-found-control]:not(:disabled)",
         ].join(", "),
       );
@@ -361,7 +361,7 @@ function OutboundLink() {
       <div className="settings-planned">
         <Icon name="network" />
         <div>
-          <h3 className="settings-row__title">{t("settings.outbound.text")}</h3>
+          <h3 className="settings-title">{t("settings.outbound.text")}</h3>
           <Link
             to="/admin/server/$section"
             params={{ section: "outbound" }}

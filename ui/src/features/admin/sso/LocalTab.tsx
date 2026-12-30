@@ -1,6 +1,6 @@
 import { type UseQueryResult, useMutation, useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "../../../api/client";
-import { Card } from "../../../components/Card";
+import { Card, CardBody } from "../../../components/Card";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
@@ -186,31 +186,35 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
           </SettingRow>
         </SettingCard>
       </div>
-      <Card padded className="sso-checks" title={t("sso.checks.title")}>
-        <Hint>{t("sso.checks.lead")}</Hint>
-        <ul className="sso-checks__list">
-          <CheckLine
-            ok={checks.providerReady.ok}
-            text={
-              checks.providerReady.ok
-                ? t("sso.checks.providerReady", { name: checks.providerReady.name ?? "" })
-                : t("sso.checks.providerMissing")
-            }
-          />
-          <CheckLine
-            ok={checks.breakGlassReady.ok}
-            text={t(
-              checks.breakGlassReady.ok
-                ? "sso.checks.breakGlassReady"
-                : "sso.checks.breakGlassMissing",
-            )}
-          />
-          <CheckLine
-            ok={checks.selfViaProvider.ok}
-            text={t(checks.selfViaProvider.ok ? "sso.checks.selfReady" : "sso.checks.selfMissing")}
-          />
-        </ul>
-        <Hint>{t("sso.checks.passwordOnly", { count: checks.passwordOnlyAccounts })}</Hint>
+      <Card title={t("sso.checks.title")}>
+        <CardBody>
+          <Hint>{t("sso.checks.lead")}</Hint>
+          <ul className="sso-checks__list">
+            <CheckLine
+              ok={checks.providerReady.ok}
+              text={
+                checks.providerReady.ok
+                  ? t("sso.checks.providerReady", { name: checks.providerReady.name ?? "" })
+                  : t("sso.checks.providerMissing")
+              }
+            />
+            <CheckLine
+              ok={checks.breakGlassReady.ok}
+              text={t(
+                checks.breakGlassReady.ok
+                  ? "sso.checks.breakGlassReady"
+                  : "sso.checks.breakGlassMissing",
+              )}
+            />
+            <CheckLine
+              ok={checks.selfViaProvider.ok}
+              text={t(
+                checks.selfViaProvider.ok ? "sso.checks.selfReady" : "sso.checks.selfMissing",
+              )}
+            />
+          </ul>
+          <Hint>{t("sso.checks.passwordOnly", { count: checks.passwordOnlyAccounts })}</Hint>
+        </CardBody>
       </Card>
     </div>
   );

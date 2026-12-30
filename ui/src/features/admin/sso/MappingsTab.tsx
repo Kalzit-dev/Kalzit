@@ -2,7 +2,7 @@ import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tan
 import { type RefObject, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
+import { Card, CardBody } from "../../../components/Card";
 import { Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
@@ -160,11 +160,12 @@ export function MappingsTab({
     <div className="sso-stack">
       <UnmappedCard unmapped={mappings.data.unmapped} />
       {list.length === 0 ? (
-        <Card padded>
-          <h3 className="settings-row__title">{t("sso.mappings.emptyTitle")}</h3>
-          <p className="settings-row__description">
-            {providers.length === 0 ? t("sso.mappings.noProviders") : t("sso.mappings.emptyText")}
-          </p>
+        <Card title={t("sso.mappings.emptyTitle")}>
+          <CardBody>
+            <Hint>
+              {providers.length === 0 ? t("sso.mappings.noProviders") : t("sso.mappings.emptyText")}
+            </Hint>
+          </CardBody>
         </Card>
       ) : (
         <Card>
@@ -376,43 +377,42 @@ function PreviewCard() {
   const chosen = userId !== "" ? userId : (picker.options?.[0]?.id ?? "");
 
   return (
-    <Card padded className="sso-preview" aria-labelledby={ids}>
-      <h3 className="settings-row__title" id={ids}>
-        {t("sso.preview.title")}
-      </h3>
-      <p className="settings-row__description">{t("sso.preview.lead")}</p>
-      <div className="sso-preview__pick">
-        <Field id={`${ids}-user`} label={t("sso.preview.person")}>
-          <PagedSelect
-            id={`${ids}-user`}
-            value={chosen}
-            onChange={(value) => {
-              setUserId(value);
-              preview.reset();
+    <Card title={t("sso.preview.title")}>
+      <CardBody>
+        <Hint>{t("sso.preview.lead")}</Hint>
+        <div className="sso-preview__pick">
+          <Field id={`${ids}-user`} label={t("sso.preview.person")}>
+            <PagedSelect
+              id={`${ids}-user`}
+              value={chosen}
+              onChange={(value) => {
+                setUserId(value);
+                preview.reset();
+              }}
+              {...picker}
+            />
+          </Field>
+          <Button
+            aria-disabled={chosen === "" || preview.isPending}
+            onClick={() => {
+              if (chosen !== "" && !preview.isPending) {
+                preview.mutate(chosen);
+              }
             }}
-            {...picker}
-          />
-        </Field>
-        <Button
-          aria-disabled={chosen === "" || preview.isPending}
-          onClick={() => {
-            if (chosen !== "" && !preview.isPending) {
-              preview.mutate(chosen);
-            }
-          }}
-        >
-          {t("sso.preview.run")}
-        </Button>
-      </div>
-      <div role="status" aria-atomic="true">
-        {preview.data === undefined ? null : <PreviewResult preview={preview.data} />}
-      </div>
-      {preview.error === null ? null : (
-        <p className="sso-alarm" role="alert">
-          <Icon name="alert" />
-          <span>{ssoErrorText(t, preview.error)}</span>
-        </p>
-      )}
+          >
+            {t("sso.preview.run")}
+          </Button>
+        </div>
+        <div role="status" aria-atomic="true">
+          {preview.data === undefined ? null : <PreviewResult preview={preview.data} />}
+        </div>
+        {preview.error === null ? null : (
+          <p className="sso-alarm" role="alert">
+            <Icon name="alert" />
+            <span>{ssoErrorText(t, preview.error)}</span>
+          </p>
+        )}
+      </CardBody>
     </Card>
   );
 }

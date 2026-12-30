@@ -56,7 +56,9 @@ describe("own account", () => {
     expect(await within(region).findByText(/^Changed · default: /)).toBeTruthy();
     await user.click(within(region).getByRole("button", { name: "Reset Regional format" }));
     await waitFor(() => expect(server.state.preferences.regionalFormat).toBeNull());
-    await waitFor(() => expect(within(region).queryByRole("button", { name: "Reset Regional format" })).toBeNull());
+    await waitFor(() =>
+      expect(within(region).queryByRole("button", { name: "Reset Regional format" })).toBeNull(),
+    );
   });
 
   it("leaves another organization, but not one it is the last owner of", async () => {

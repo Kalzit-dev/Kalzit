@@ -309,7 +309,7 @@ function DeactivatedTable({
 }) {
   return (
     <section className="sso-stack" aria-labelledby="sso-sync-deactivated">
-      <h3 className="settings-row__title" id="sso-sync-deactivated">
+      <h3 className="settings-title" id="sso-sync-deactivated">
         {t("sso.sync.deactivatedTitle", { count: sync.deactivated.length })}
       </h3>
       <p className="settings-hint">{t("sso.sync.deactivatedHint")}</p>

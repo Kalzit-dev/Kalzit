@@ -195,7 +195,7 @@ export function TransferSection() {
         </CardBody>
         {pending === null ? null : (
           <div className="settings-import">
-            <h4 className="settings-import__title">
+            <h4 className="settings-title">
               {t("settings.transfer.previewTitle", { file: pending.file })}
             </h4>
             <div className="settings-import__scroll">
