@@ -179,11 +179,6 @@
   "features/dashboards/TimeRangePicker.tsx": {
     "button": 1
   },
-  "features/dashboards/ToolDialogs.tsx": {
-    "button": 14,
-    "input": 2,
-    "textarea": 1
-  },
   "features/dashboards/TrashPage.tsx": {
     "button": 3
   },
