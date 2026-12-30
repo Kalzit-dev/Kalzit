@@ -211,8 +211,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
     },
     onError: () => setTestedAt(Date.now()),
   });
-  // A test of unsaved changes: nothing is saved, and its result stays out of the header and the
-  // list. The form's button tests the saved source (`test`) while nothing is changed.
+  // A test of what the form holds: nothing is saved, and a result for unsaved changes stays out of
+  // the header and the list. While nothing is changed the form's button tests the saved source
+  // (`test`), except for who may change it but not query it, whom that test refuses.
   const testForm = useMutation({
     mutationFn: (output: FormOutput) =>
       testDatasource(orgId, {
@@ -225,7 +226,15 @@ function EditDataSource({ orgId }: { orgId: string }) {
       setDraft(null);
       test.reset();
     },
-    onSuccess: setDraft,
+    onSuccess: (result, output) => {
+      if (output.settings === undefined && Object.keys(output.secrets).length === 0) {
+        setHealth(result);
+        setTestedAt(Date.now());
+        queryClient.setQueryData(healthQuery(orgId, datasourceId).queryKey, result);
+      } else {
+        setDraft(result);
+      }
+    },
   });
   const remove = useMutation({
     mutationFn: (expected: number | undefined) => deleteDatasource(orgId, datasourceId, expected),
@@ -412,7 +421,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
             {...(access.write
               ? {
                   onTest: (output: FormOutput) =>
-                    output.settings === undefined && Object.keys(output.secrets).length === 0
+                    canTest &&
+                    output.settings === undefined &&
+                    Object.keys(output.secrets).length === 0
                       ? test.mutate()
                       : testForm.mutate(output),
                 }
