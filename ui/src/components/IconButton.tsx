@@ -76,6 +76,8 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   text?: ReactNode;
   /** Which edge the tooltip lines up with: the button's end (default) or its start. */
   tipAlign?: "start" | "end";
+  /** With the frame of the secondary buttons, in a row where every control has one. */
+  framed?: boolean;
   /** The icon plays its motion once: a change of state the person just caused (Icon `play`). */
   playIcon?: boolean;
   ref?: Ref<HTMLButtonElement>;
@@ -88,6 +90,7 @@ export function IconButton({
   shortcut,
   text,
   tipAlign = "end",
+  framed = false,
   playIcon = false,
   className,
   ref,
@@ -100,7 +103,7 @@ export function IconButton({
         ref={ref}
         type="button"
         className={buttonClass({
-          variant: "ghost",
+          variant: framed ? "secondary" : "ghost",
           className: className === undefined ? "icon-button" : `icon-button ${className}`,
         })}
         aria-label={shortcut === undefined ? label : nameWithShortcut(label, shortcut, language)}

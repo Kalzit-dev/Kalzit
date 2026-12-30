@@ -6,10 +6,18 @@ import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
+import { useScrollStop } from "../../components/useScrollStop";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { type OrgPermissions, useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import {
+  type OrgPermissions,
+  useCurrentOrg,
+  useOrgLoadFailure,
+  useOrgPermissions,
+} from "../../org/useOrg";
 import {
   type AlertingStatus,
   type AlertState,
@@ -18,6 +26,7 @@ import {
   statusQuery,
 } from "./api";
 import { policiesQuery, routingAvailable } from "./policies";
+import { alertingErrorText } from "./reasons";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
 import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
@@ -27,6 +36,8 @@ export interface AlertingContext {
   orgId: string;
   permissions: OrgPermissions;
   status: AlertingStatus | undefined;
+  /** Why there is no status, for a page that cannot do without it; null while it loads. */
+  statusFailure: LoadFailure | null;
   canWrite: boolean;
   canContacts: boolean;
 }
@@ -44,9 +55,46 @@ export function useAlerting(): AlertingContext {
     orgId,
     permissions,
     status: status.data,
+    statusFailure: loadFailure(status),
     canWrite: permissions.has("alerts:write"),
     canContacts: permissions.has("alerts:contacts"),
   };
+}
+
+/** In place of a page: what could not be loaded, why, and "Try again". */
+export function AlertingLoadFailed({
+  title,
+  error,
+  onRetry,
+}: {
+  title: string;
+  /** Null while it is asked again. */
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <EmptyState icon="alert" title={title} action={{ label: t("common.retry"), onClick: onRetry }}>
+      {error === null ? t("common.loading") : alertingErrorText(t, error)}
+    </EmptyState>
+  );
+}
+
+/**
+ * In place of a page for someone without `alerts:read`: its reads are never sent. While the
+ * organization did not answer nobody knows the rights: then it says that, with "Try again".
+ */
+export function AlertingForbidden() {
+  const { t } = useI18n();
+  const orgLoad = useOrgLoadFailure();
+  if (orgLoad.failed) {
+    return <OrgUnavailable onRetry={orgLoad.retry} />;
+  }
+  return (
+    <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
+      {t("alerting.forbidden.text")}
+    </EmptyState>
+  );
 }
 
 const STATE_KEYS: Record<AlertState | "paused" | "silenced", MessageKey> = {
@@ -256,9 +304,7 @@ export function AlertingLayout({
     return (
       <Page title={t("alerting.title")}>
         <Breadcrumbs crumbs={crumbs} />
-        <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
-          {t("alerting.forbidden.text")}
-        </EmptyState>
+        <AlertingForbidden />
       </Page>
     );
   }
@@ -284,6 +330,19 @@ export function AlertingLayout({
       ) : null}
       {children}
     </Page>
+  );
+}
+
+/**
+ * A block of code (a request, a query): long lines scroll inside it, from the keyboard too, and
+ * `label` names it there.
+ */
+export function CodeSample({ label, children }: { label: string; children: string }) {
+  const { ref, stop } = useScrollStop({ text: true, name: { label } });
+  return (
+    <pre ref={ref} className="alert-code" translate="no" {...stop}>
+      {children}
+    </pre>
   );
 }
 

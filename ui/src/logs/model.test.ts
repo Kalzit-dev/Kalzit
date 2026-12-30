@@ -143,6 +143,8 @@ describe("field mapping", () => {
     expect(timeMs(1_700_000_000_000_000)).toBe(1_700_000_000_000);
     expect(timeMs("1700000000000000000")).toBe(1_700_000_000_000);
     expect(timeMs("2026-11-24T13:37:12Z")).toBe(Date.parse("2026-11-24T13:37:12Z"));
+    const nanos = { $type: "int64", value: "1700000000000000000" };
+    expect(timeMs(nanos)).toBe(1_700_000_000_000);
     expect(timeMs("yesterday")).toBeNull();
     expect(timeMs({ $type: "objectId", value: "abc" })).toBeNull();
   });

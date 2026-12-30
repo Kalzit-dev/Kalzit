@@ -5,6 +5,8 @@
 //! beyond their role; the routes other than the list only require membership. What lives at the
 //! top level, outside every folder, needs the org-wide permission.
 
+use std::collections::HashMap;
+
 use axum::extract::{Path, State};
 use axum::http::{Method, StatusCode};
 use axum::response::IntoResponse;
@@ -17,9 +19,10 @@ use super::folders::{
 };
 use super::new_id;
 use super::support::{QueryParams, clean_text, conflict, decode_cursor, encode_cursor, page_limit};
-use super::table::{RouteDef, route};
+use super::table::{RouteDef, ensure_token_may_move, ensure_token_may_restore, route};
 use crate::app::AppState;
 use crate::audit::{self, AuditEvent};
+use crate::auth::api_token::TokenCaller;
 use crate::authz::{self, Access, AccessIndex, OrgCtx, Permission, Resource};
 use crate::collation;
 use crate::dashboards::{check_dashboard_sources, graph_filters, library, model};
@@ -62,7 +65,9 @@ pub fn routes() -> Vec<RouteDef> {
             OrgMember,
             restore_version,
         ),
-        route(Method::PUT, "/orgs/{orgId}/dashboards/{dashboardId}/owner", OrgMember, set_owner).changes_rights(),
+        route(Method::PUT, "/orgs/{orgId}/dashboards/{dashboardId}/owner", OrgMember, set_owner)
+            .changes_rights()
+            .rights(),
     ]
 }
 
@@ -275,6 +280,25 @@ pub struct Dashboard {
     /// can say so before anyone edits.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     public_links_block_save: bool,
+    /// The longest a panel's answer may take: the UI gives a request up after it, since its
+    /// connection is lost. Absent in the answer to a change, after which the UI reads it anew.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    answer_within_secs: Option<u64>,
+    /// The panels whose queries take a variable only where they name it: the UI runs them again
+    /// only for a variable they use. It says nothing about why another panel is not listed, since
+    /// the reader may not see the data sources.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    variables_named: Vec<String>,
+}
+
+/// What the way of an answer and the reading of its request may take beside the query itself.
+const ANSWER_MARGIN_SECS: u64 = 10;
+
+/// The longest a panel's answer may take with the server's time limit for a query. Twice the
+/// limit: waiting for a slot and the run may each take it whole.
+async fn answer_within(state: &AppState) -> ApiResult<u64> {
+    let limit = settings::get(state, "datasources.query_timeout_secs").await?.as_u64().unwrap_or(30).max(1);
+    Ok(limit.saturating_mul(2).saturating_add(ANSWER_MARGIN_SECS))
 }
 
 /// The folder as the caller sees it: `None` when it is hidden from them.
@@ -375,6 +399,51 @@ async fn model_at(conn: &mut sqlx::AnyConnection, dashboard_id: &str, version: i
     Ok(row.map(|(m,)| m))
 }
 
+/// The panels of `variables_named`. Panels whose queries live elsewhere (a library panel, a saved
+/// analysis) are left out, and those with a source that is gone.
+async fn panels_naming_variables(
+    conn: &mut sqlx::AnyConnection,
+    org_id: &str,
+    model: &Value,
+) -> ApiResult<Vec<String>> {
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let (panels, variables) = (list(&model["panels"]), list(&model["variables"]));
+    if panels.is_empty() || variables.is_empty() {
+        return Ok(Vec::new());
+    }
+    let kinds: HashMap<String, String> = sqlx::query_as::<_, (String, String)>(
+        "SELECT id, kind FROM datasources WHERE org_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(org_id)
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .collect();
+    // A data source variable offers sources of one kind. A pick of another kind is refused when it
+    // runs, its default is not, so the default has to be of that kind.
+    let kind_of = |target: &Value| -> Option<String> {
+        let id = target["datasourceId"].as_str()?;
+        match id.strip_prefix('$') {
+            Some(name) => variables
+                .iter()
+                .find(|v| v["type"] == "datasource" && v["name"] == name)
+                .and_then(|v| kinds.get(v["current"].as_str()?).filter(|kind| v["datasourceKind"] == kind.as_str()))
+                .cloned(),
+            None => kinds.get(id).cloned(),
+        }
+    };
+    Ok(panels
+        .iter()
+        .filter(|panel| panel["libraryPanelId"].as_str().is_none() && panel["analysisId"].as_str().is_none())
+        .filter(|panel| {
+            list(&panel["targets"])
+                .iter()
+                .all(|target| kind_of(target).is_some_and(|kind| crate::datasources::names_its_variables(&kind)))
+        })
+        .filter_map(|panel| panel["id"].as_str().map(str::to_string))
+        .collect())
+}
+
 /// The answer for one dashboard, read through `conn`: after a change, the change's own
 /// transaction before its commit, so a failing read can still be answered as "nothing changed".
 async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -> ApiResult<Dashboard> {
@@ -389,6 +458,7 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
     let linked: std::collections::BTreeSet<&str> =
         model["panels"].as_array().into_iter().flatten().filter_map(|p| p["analysisId"].as_str()).collect();
     let analyses = saved_analyses::linked_analyses(conn, &ctx.org_id, &linked).await?;
+    let variables_named = panels_naming_variables(conn, &ctx.org_id, &model).await?;
     Ok(Dashboard {
         summary: DashboardSummary::new(&row, &index),
         model,
@@ -396,12 +466,16 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
         library_panels,
         analyses,
         public_links_block_save: false,
+        answer_within_secs: None,
+        variables_named,
     })
 }
 
 /// `view` on a pooled connection, where no change is involved.
 async fn pool_view(state: &AppState, ctx: &OrgCtx, row: DashboardRow) -> ApiResult<Dashboard> {
-    view(&mut *state.db.acquire().await?, ctx, row).await
+    let mut answer = view(&mut *state.db.acquire().await?, ctx, row).await?;
+    answer.answer_within_secs = Some(answer_within(state).await?);
+    Ok(answer)
 }
 
 fn parse_model(raw: Value) -> ApiResult<model::DashboardModel> {
@@ -987,9 +1061,10 @@ async fn create_dashboard(
     let id = new_id();
     let keep = version_retention(state).await?;
     let now = state.clock.now_ms();
+    let defaults = crate::orgs::Defaults::load(state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     lock_place(&mut tx, &ctx.org_id, body.folder_id.as_deref()).await?;
-    crate::orgs::ensure_room(state, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
     sqlx::query(
         "INSERT INTO dashboards (id, org_id, folder_id, title, search_title, version, created_by, created_at, \
          updated_by, updated_at, sort_title) VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $6, $7, $8)",
@@ -1142,8 +1217,11 @@ async fn import_grafana(
         options.placeholder = text.clone();
     }
     let mut sources = std::collections::BTreeMap::new();
+    let visible = crate::authz::DatasourceAccess::load(&state.db, &ctx).await?;
     for (grafana_ref, id) in &body.datasources {
-        let ds = crate::datasources::resolve_in_org(&state.db, &ctx.org_id, id).await.map_err(|_| {
+        // One the caller may not see answers like an unknown one.
+        let found = crate::datasources::resolve_in_org(&state.db, &ctx.org_id, id).await.ok();
+        let ds = found.filter(|ds| visible.permissions(&ds.id).is_some()).ok_or_else(|| {
             ApiError::validation(format!(
                 "datasources: {id} (for {grafana_ref}) is not a data source of this organization"
             ))
@@ -1701,6 +1779,7 @@ async fn save(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, id)): Path<(String, String)>,
     JsonBody(body): JsonBody<SaveDashboard>,
 ) -> ApiResult<Json<Dashboard>> {
@@ -1742,6 +1821,8 @@ async fn save(
                     })?;
             }
         }
+        let places = (row.folder_id.as_deref(), folder_id.as_deref());
+        ensure_token_may_move(&state.db, &ctx, caller.as_deref(), &tree, places).await?;
     }
     if body.version != row.version {
         return Err(ApiError::version_conflict(json!(pool_view(&state, &ctx, row).await?)));
@@ -1986,6 +2067,7 @@ async fn restore(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    caller: Option<Extension<TokenCaller>>,
     Path((_, id)): Path<(String, String)>,
 ) -> ApiResult<Json<Dashboard>> {
     let row = load(&state, &ctx, &id, Permission::DashboardsDelete).await?;
@@ -1994,6 +2076,7 @@ async fn restore(
         return Ok(Json(pool_view(&state, &ctx, row).await?));
     }
     let now = state.clock.now_ms();
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     provisioning::ensure_editable_locked(&mut tx, &ctx.org_id, ResourceKind::Dashboard, &id).await?;
     // The lock orders this against a purge of the dashboard or its folder: whichever comes
@@ -2005,8 +2088,10 @@ async fn restore(
         }
         Err(e) => return Err(e),
     }
+    let tree = Tree::load(&mut tx, &ctx).await?;
+    ensure_token_may_restore(&ctx, caller.as_deref(), &tree, row.folder_id.as_deref(), row.deleted_at)?;
     // Back from the trash it counts again.
-    crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Dashboards, 1).await?;
     let restored = sqlx::query(
         "UPDATE dashboards SET deleted_at = NULL, trash_batch = NULL \
          WHERE org_id = $1 AND id = $2 AND deleted_at IS NOT NULL",

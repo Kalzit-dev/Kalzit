@@ -51,24 +51,22 @@ wait_for() {
   return 1
 }
 
-changes_test() { .github/scripts/changes.test.sh; }
+changes_test() {
+  .github/scripts/changes.test.sh
+  .github/scripts/server-tests.test.sh
+}
 
+# The whole test suite of the server with Kalzit's own database on PostgreSQL (ci.yml, job
+# `postgres`, and postgres-nightly.yml): the same command, with no list of files to keep.
 postgres() {
-  cargo test --locked --no-run --test api --test access --test analyses --test dashboard_features \
-    --test settings_dashboards --test shell --test explore_history --test team_spaces --test cluster \
-    --test two_factor --test sso --test mail_invitations --test service_accounts --test db_copy \
-    --test app_plugins --test access_backups
+  cargo test --locked -p kalzit --no-run
   services_lock
   trap 'remove_containers kalzit-ci-postgres; services_unlock' EXIT
-  container kalzit-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_USER=kalzit -e POSTGRES_DB=kalzit \
-    -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
-  wait_for PostgreSQL 60 docker exec kalzit-ci-postgres pg_isready -U kalzit
-  export KALZIT_TEST_POSTGRES_URL=postgres://kalzit@localhost:5432/kalzit KALZIT_TEST_REQUIRE_POSTGRES=1
-  cargo test --locked --test api --test access --test analyses --test dashboard_features \
-    --test settings_dashboards --test shell --test explore_history --test team_spaces --test cluster \
-    --test two_factor postgres -- --nocapture
-  cargo test --locked --test sso --test mail_invitations --test service_accounts --test db_copy \
-    --test app_plugins --test access_backups -- --nocapture
+  container kalzit-ci-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_USER=kalzit \
+    -e POSTGRES_PASSWORD=kalzit-ci-pg -e POSTGRES_DB=kalzit postgres:17
+  wait_for PostgreSQL 60 docker exec kalzit-ci-postgres pg_isready -h 127.0.0.1 -U kalzit
+  export KALZIT_TEST_POSTGRES_URL=postgres://kalzit:kalzit-ci-pg@localhost:5432/kalzit KALZIT_TEST_REQUIRE_POSTGRES=1
+  cargo test --locked -p kalzit --no-fail-fast
 }
 
 ldap() {
@@ -201,6 +199,7 @@ datasources() {
   export KALZIT_TEST_JAEGER2_URL=http://127.0.0.1:16687 KALZIT_TEST_JAEGER2_OTLP_URL=http://127.0.0.1:4320
   cargo test --locked --test datasources -- --nocapture
   cargo test --locked --test mongodb -- --nocapture
+  .github/scripts/contract-real.sh
 }
 
 SQL_KV_CONTAINERS=(kalzit-ci-kv-graphite kalzit-ci-kv-redis kalzit-ci-kv-oracle kalzit-ci-kv-clickhouse)
@@ -239,11 +238,14 @@ datasources_sql_kv() {
     KALZIT_TEST_CLICKHOUSE_NATIVE_URL=clickhouse://kalzit:kalzit-ci-clickhouse@127.0.0.1:9000/kalzit
   cargo test --locked --test datasources_sql_kv -- --nocapture
   cargo test --locked --lib -- datasources::oracle datasources::clickhouse_native --nocapture
+  .github/scripts/contract-real.sh sql-kv
 }
 
 MORE_CONTAINERS=(kalzit-ci-more-arangodb kalzit-ci-more-gremlin kalzit-ci-more-couchbase)
 
 # ArangoDB, Gremlin Server and Couchbase (ci.yml, job `datasources-more`).
+# The contract cases of that job (`contract-real.sh more`) and the servers only they need do not run
+# here, only on GitHub.
 datasources_more() {
   cargo build --locked --tests
   services_lock
@@ -303,7 +305,7 @@ e2e() {
   e2e_playwright "$T/e2e/kalzit" "$T/e2e/kalzit-test-plugin"
 }
 
-# The visual comparison (ui/e2e/visual.config.ts; ci.yml runs it in the Linux e2e job): every
+# The visual comparison (ui/e2e/visual.config.ts; ci.yml runs it in two jobs): every
 # screen against the baselines of the commit in ui/e2e/visual/baselines.lock, fetched once into
 # the cache, with the e2e binary. Set up like e2e: the browser packages' test, the browser with
 # its system packages, and the services lock (its server takes a free port, but it runs beside

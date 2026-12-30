@@ -4,7 +4,7 @@
 //! time zone, so `now-1d/d` to `now-1d/d` is yesterday from midnight to midnight, 23 or 25 hours
 //! on the days the clocks change. Weeks start on Monday. Fiscal units (`fy`, `fQ`) are not taken.
 
-use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
+use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeZone, Timelike};
 use chrono_tz::Tz;
 
 use super::schedule::{Invalid, instant};
@@ -47,8 +47,11 @@ fn bad_time(text: &str) -> Invalid {
     invalid("reports.time_invalid_range", format!("{text:?} is not a time like now, now-7d, now-1d/d or 2026-11-01"))
 }
 
-fn local(ms: i64, zone: Tz) -> Option<NaiveDateTime> {
-    zone.timestamp_millis_opt(ms).single().map(|t| t.naive_local())
+/// `ms` on the clock of `zone`; `None` outside the calendar, also when only the zone's offset
+/// leads there.
+pub(super) fn local(ms: i64, zone: Tz) -> Option<NaiveDateTime> {
+    let t = zone.timestamp_millis_opt(ms).single()?;
+    t.naive_utc().checked_add_offset(t.offset().fix())
 }
 
 /// `ms` moved by `n` units (negative: back).
@@ -84,7 +87,10 @@ fn floor(ms: i64, u: Unit, zone: Tz) -> Option<i64> {
         Unit::Minute => at.with_second(0)?.with_nanosecond(0)?,
         Unit::Hour => at.with_minute(0)?.with_second(0)?.with_nanosecond(0)?,
         Unit::Day => midnight(date),
-        Unit::Week => midnight(date - Duration::days(i64::from(date.weekday().num_days_from_monday()))),
+        Unit::Week => {
+            let days = i64::from(date.weekday().num_days_from_monday());
+            midnight(date.checked_sub_signed(Duration::days(days))?)
+        }
         Unit::Month => midnight(date.with_day(1)?),
         Unit::Year => midnight(NaiveDate::from_ymd_opt(date.year(), 1, 1)?),
     };
@@ -171,6 +177,19 @@ mod tests {
 
     fn at(y: i32, mo: u32, d: u32, h: u32, mi: u32) -> i64 {
         BERLIN.with_ymd_and_hms(y, mo, d, h, mi, 0).earliest().unwrap().timestamp_millis()
+    }
+
+    #[test]
+    fn times_at_the_edge_of_the_calendar_have_no_local_time() {
+        let last = chrono::DateTime::<chrono::Utc>::MAX_UTC.timestamp_millis();
+        let first = chrono::DateTime::<chrono::Utc>::MIN_UTC.timestamp_millis();
+        assert_eq!(local(last, BERLIN), None);
+        assert_eq!(local(first, chrono_tz::America::New_York), None);
+        assert_eq!(local(last, chrono_tz::UTC).map(|t| t.and_utc().timestamp_millis()), Some(last));
+        assert_eq!(local(0, BERLIN).unwrap().to_string(), "1970-01-01 01:00:00");
+        // The first day is a Thursday: its week starts before it.
+        assert_eq!(floor(first, Unit::Week, chrono_tz::UTC), None);
+        assert_eq!(floor(first, Unit::Day, chrono_tz::UTC), Some(first));
     }
 
     #[test]

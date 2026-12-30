@@ -10,7 +10,6 @@
 //! tag and at most one row more than the row limit (`ROWS_PER_RESULTSET`); one that Kalzit stops
 //! waiting for is cancelled.
 
-use std::io::Read as _;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -273,7 +272,7 @@ impl Client {
         }
     }
 
-    /// One more result partition; Snowflake sends those compressed.
+    /// One more result partition; Snowflake sends those compressed, and `http::Body` unpacks them.
     async fn partition(&self, handle: &str, n: usize) -> Result<Vec<Vec<Value>>, SourceError> {
         let answer = self
             .send(Method::GET, &format!("/api/v2/statements/{handle}?partition={n}"), None, warehouse::MAX_PAGE_BYTES)
@@ -282,31 +281,7 @@ impl Client {
             let json = answer.json().unwrap_or(Value::Null);
             return Err(snowflake_error(&json, &self.scrubber));
         }
-        let gzip = answer
-            .headers
-            .get(reqwest::header::CONTENT_ENCODING)
-            .and_then(|v| v.to_str().ok())
-            .is_some_and(|v| v.eq_ignore_ascii_case("gzip"));
-        let body = if gzip {
-            let mut out = Vec::new();
-            flate2::read::GzDecoder::new(answer.body.as_slice())
-                .take(warehouse::MAX_PAGE_BYTES as u64 + 1)
-                .read_to_end(&mut out)
-                .map_err(|e| {
-                    SourceError::failed(
-                        "snowflake.not_an_api_response",
-                        format!("a result part is not valid gzip: {e}"),
-                    )
-                })?;
-            if out.len() > warehouse::MAX_PAGE_BYTES {
-                return Err(SourceError::failed("http.too_large", "a result part is too large")
-                    .with("bytes", warehouse::MAX_PAGE_BYTES));
-            }
-            out
-        } else {
-            answer.body
-        };
-        let json: Value = serde_json::from_slice(&body)
+        let json: Value = serde_json::from_slice(&answer.body)
             .map_err(|_| SourceError::failed("snowflake.not_an_api_response", "a result part is not JSON"))?;
         // A partition is the bare array of rows, or a result set with `data`.
         let rows = json.as_array().or(json["data"].as_array()).cloned().unwrap_or_default();

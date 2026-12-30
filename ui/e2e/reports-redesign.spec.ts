@@ -146,7 +146,18 @@ test("the preview is a tab with the PDF on the page, and the runs keep the form'
   await expect(page).toHaveURL(new RegExp(`/reports/${reportId}/preview$`));
   await expect(page.getByText(t("reports.previewPage.changed"))).toBeVisible();
   const frame = page.locator("iframe.report-preview-page__frame");
-  await expect(frame).toHaveAttribute("src", /^blob:/);
+  // The file comes from an address of its own that Kalzit's pages may frame (FR-44); every other
+  // answer still refuses a frame.
+  await expect(frame).toHaveAttribute("src", /^\/api\/orgs\/[^/]+\/reports\/preview\/[\w-]+$/);
+  const file = await page.request.get((await frame.getAttribute("src")) ?? "");
+  expect(file.headers()).toMatchObject({
+    "content-type": "application/pdf",
+    "cache-control": "private, no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'self'",
+  });
+  expect((await file.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  const other = await page.request.get(`/api/orgs/${owner.orgId}/reports/${reportId}`);
+  expect(other.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   await expect(page.getByText(/Nothing was sent\./)).toBeVisible();
   await expect(page.getByRole("link", { name: t("reports.preview.open") })).toBeVisible();
 

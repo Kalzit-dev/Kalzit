@@ -19,41 +19,49 @@ use crate::app::{AppState, router};
 use crate::clock::ManualClock;
 use crate::config::Config;
 
+mod deadline;
+mod joining;
+mod renewing;
+mod slots_perf;
+mod slow_source;
+mod waiting;
+
 const SETUP_CODE: &str = "test-setup-code-0123456789";
 const PASSWORD: &str = "Grün und sicher 2026";
 
-struct T {
+/// The app with one organization and its owner; the contract suite (`contract`) uses it too.
+pub(super) struct T {
     app: Router,
     clock: Arc<ManualClock>,
-    state: AppState,
+    pub(super) state: AppState,
     org: String,
     owner: String,
-    dir: tempfile::TempDir,
+    pub(super) dir: tempfile::TempDir,
 }
 
-struct Reply {
-    status: StatusCode,
-    body: Value,
-    text: String,
+pub(super) struct Reply {
+    pub(super) status: StatusCode,
+    pub(super) body: Value,
+    pub(super) text: String,
     /// `X-Kalzit-Cache`, empty when absent.
     cache: String,
 }
 
 impl Reply {
-    fn code(&self) -> &str {
+    pub(super) fn code(&self) -> &str {
         self.body["error"]["code"].as_str().unwrap_or("")
     }
 }
 
 impl T {
     /// Closes the app and deletes its directory (`app::finish_test_app`).
-    async fn finish(self) {
+    pub(super) async fn finish(self) {
         let T { app, state, dir, .. } = self;
         drop(app);
         crate::app::finish_test_app(state, dir).await;
     }
 
-    async fn new() -> T {
+    pub(super) async fn new() -> T {
         let dir = tempfile::tempdir().unwrap();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().join("data");
@@ -91,7 +99,7 @@ impl T {
         self.dir.path().join("erlaubt")
     }
 
-    fn set(&self, key: &str, value: Value) {
+    pub(super) fn set(&self, key: &str, value: Value) {
         self.state.datasources.test_settings.lock().unwrap().insert(key.into(), value);
     }
 
@@ -188,16 +196,16 @@ impl T {
         format!("/api/orgs/{}{rest}", self.org)
     }
 
-    async fn post(&self, rest: &str, body: Value) -> Reply {
+    pub(super) async fn post(&self, rest: &str, body: Value) -> Reply {
         self.send(Method::POST, &self.path(rest), Some(body), Some(&self.owner)).await
     }
 
-    async fn get(&self, rest: &str) -> Reply {
+    pub(super) async fn get(&self, rest: &str) -> Reply {
         self.send(Method::GET, &self.path(rest), None, Some(&self.owner)).await
     }
 
     /// A SQLite file in the allowed directory, filled by `sql`.
-    async fn sqlite_file(&self, name: &str, sql: &str) -> PathBuf {
+    pub(super) async fn sqlite_file(&self, name: &str, sql: &str) -> PathBuf {
         let path = self.allowed_dir().join(name);
         let url = crate::config::sqlite_url(&path);
         let pool = sqlx::SqlitePool::connect(&url).await.unwrap();
@@ -1818,6 +1826,89 @@ async fn prometheus_through_the_client_factory() {
 
 // ---- a dashboard's stored queries ----
 
+/// A Loki with `lines` log lines that answers at most `maximum` of them to one query, and the
+/// limits it was asked for.
+async fn fake_loki(lines: usize, maximum: usize) -> (SocketAddr, Arc<std::sync::Mutex<Vec<usize>>>) {
+    use axum::extract::Query;
+    use axum::response::IntoResponse;
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let limits = seen.clone();
+    let answer = move |Query(params): Query<std::collections::HashMap<String, String>>| {
+        let limit: usize = params["limit"].parse().unwrap();
+        limits.lock().unwrap().push(limit);
+        async move {
+            if limit > maximum {
+                let text = format!(
+                    "max entries limit per query exceeded, limit > max_entries_limit_per_query ({limit} > {maximum})"
+                );
+                return (StatusCode::BAD_REQUEST, text).into_response();
+            }
+            let values: Vec<Value> = (0..lines.min(limit))
+                .map(|i| json!([format!("{}", 1_800_000_000_000_000_000_i64 - i as i64), format!("Zeile {i}")]))
+                .collect();
+            axum::Json(json!({ "status": "success", "data": { "resultType": "streams",
+                "result": [{ "stream": { "app": "api" }, "values": values }] } }))
+            .into_response()
+        }
+    };
+    let app = Router::new().fallback(answer);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (addr, seen)
+}
+
+#[tokio::test]
+async fn loki_says_that_lines_are_missing_only_when_they_are() {
+    let t = T::new().await;
+    // Lines the server holds, its maximum per query, the limits it is asked for, lines shown, cut.
+    for (lines, maximum, asked, shown, cut) in [
+        (0, 100, vec![4], 0, false),
+        (2, 100, vec![4], 2, false),
+        (3, 100, vec![4], 3, false),
+        (4, 100, vec![4], 3, true),
+        // The server allows no line more than the limit: asked again as it allows.
+        (2, 3, vec![4, 3], 2, false),
+        (3, 3, vec![4, 3], 3, true),
+        (9, 3, vec![4, 3], 3, true),
+    ] {
+        let (addr, seen) = fake_loki(lines, maximum).await;
+        let what = format!("{lines} lines, at most {maximum}");
+        let source = json!({ "name": what, "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+        let r = t.post("/datasources", source).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        let query = json!({ "logql": "{app=\"api\"}", "limit": 3 });
+        let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": r.body["id"], "query": query }])).await;
+        let set = &r.body["results"]["A"]["result"]["documents"];
+        assert_eq!(set["documents"].as_array().unwrap().len(), shown, "{what}: {}", r.text);
+        assert_eq!(set["truncated"]["reason"] == "documents.limit", cut, "{what}: {}", r.text);
+        assert_eq!(*seen.lock().unwrap(), asked, "{what}");
+    }
+    // The next queries know what the server refused, and still ask for the line more below it.
+    let (addr, seen) = fake_loki(3, 3).await;
+    let source = json!({ "name": "Genau", "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+    let id = t.post("/datasources", source).await.body["id"].clone();
+    for (at, limit) in [3, 3, 2].into_iter().enumerate() {
+        let query = json!({ "logql": format!("{{app=\"api\"}} |= \"{at}\""), "limit": limit });
+        let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": query }])).await;
+        let set = &r.body["results"]["A"]["result"]["documents"];
+        assert_eq!(set["documents"].as_array().unwrap().len(), limit, "{}", r.text);
+        assert_eq!(set["truncated"]["reason"], "documents.limit", "{}", r.text);
+    }
+    assert_eq!(*seen.lock().unwrap(), [4, 3, 3, 3]);
+    // A maximum below the limit stays the server's own error.
+    let (addr, seen) = fake_loki(9, 2).await;
+    let source = json!({ "name": "Enger", "kind": "loki", "settings": { "url": format!("http://{addr}") } });
+    let id = t.post("/datasources", source).await.body["id"].clone();
+    let query = json!({ "logql": "{app=\"api\"}", "limit": 3 });
+    let r = t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": query }])).await;
+    let error = &r.body["results"]["A"]["error"];
+    assert_eq!(error["reason"], "loki.error", "{}", r.text);
+    assert!(error["message"].as_str().unwrap().contains("(3 > 2)"), "{}", r.text);
+    assert_eq!(*seen.lock().unwrap(), [4, 3]);
+    t.finish().await;
+}
+
 fn dashboard_model(ds: &str) -> Value {
     json!({
         "schemaVersion": 1,
@@ -2421,11 +2512,12 @@ async fn unchanged_queries_need_no_query_rights_when_saving() {
     model["title"] = json!("Umsatz 2026");
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model.clone(), "version": 1 })), Some(&viewer)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    // A changed query needs the right on its source, and says which source.
+    // A changed query needs the right on its source, and says which source. The viewer does not
+    // see it, so it answers like one that does not exist.
     model["panels"][0]["targets"][0]["query"] = json!({ "sql": "SELECT 1" });
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model.clone(), "version": 2 })), Some(&viewer)).await;
-    assert_eq!(r.code(), "forbidden", "{}", r.text);
-    assert!(r.body["error"]["message"].as_str().unwrap().contains(&ds));
+    assert_eq!((r.code(), r.body["error"]["field"].as_str()), ("validation", Some("model")), "{}", r.text);
+    assert_eq!(r.body["error"]["message"], format!("data source {ds} does not exist"));
     // A source that does not exist is a model error.
     model["panels"][0]["targets"][0]["datasourceId"] = json!(uuid::Uuid::now_v7().to_string());
     let r = t.send(Method::PUT, &path, Some(json!({ "model": model, "version": 2 })), Some(&t.owner)).await;
@@ -2609,7 +2701,7 @@ async fn variable_changes_recheck_every_stored_query() {
     changes.push(("a constant turned textbox", m));
     for (what, m) in changes {
         let r = t.send(Method::PUT, &path, Some(json!({ "model": m, "version": 1 })), Some(&viewer)).await;
-        assert_eq!(r.code(), "forbidden", "{what}: {}", r.text);
+        assert_eq!((r.code(), r.body["error"]["field"].as_str()), ("validation", Some("model")), "{what}: {}", r.text);
     }
     // Labels and the selection of query and textbox variables do not affect the queries.
     let mut m = model.clone();
@@ -3149,11 +3241,33 @@ async fn http_json_sources_through_the_routes() {
     assert_eq!(r.body["error"]["reason"], "secrets.resend_on_target_change", "{}", r.text);
 }
 
+/// A small compressed answer that unpacks to gigabytes ends at the response size limit, and the
+/// server's memory for answers is whole again.
+#[tokio::test]
+async fn a_gzip_bomb_from_a_source_ends_at_the_size_limit() {
+    let t = T::new().await;
+    let addr = crate::http::gzip_tests::server().await;
+    let settings = json!({ "url": format!("http://{addr}/") });
+    let r = t.post("/datasources", json!({ "name": "Bombe", "kind": "http_json", "settings": settings })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.state.datasources.test_settings.lock().unwrap().insert("datasources.max_response_bytes".into(), json!(2_000_000));
+    let ask = async |path: &str| {
+        t.query(&t.owner, json!([{ "refId": "A", "datasourceId": id, "query": { "path": path } }])).await
+    };
+    let r = ask("data").await;
+    assert!(r.body["results"]["A"]["result"]["documents"].is_object(), "{}", r.text);
+    let free = t.state.datasources.inflight_available();
+    let r = ask("bomb").await;
+    assert_eq!(r.body["results"]["A"]["error"]["reason"], "http.too_large", "{}", r.text);
+    assert_eq!(t.state.datasources.inflight_available(), free);
+}
+
 // ---- testing settings before they are saved ----
 
 /// Everything tracing writes while a test runs, for checking that no secret reaches the logs.
 #[derive(Clone, Default)]
-struct LogCapture(Arc<std::sync::Mutex<Vec<u8>>>);
+pub(super) struct LogCapture(pub(super) Arc<std::sync::Mutex<Vec<u8>>>);
 
 impl std::io::Write for LogCapture {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
@@ -3902,6 +4016,7 @@ async fn the_query_cache_follows_settings_and_changes() {
         k["settings"].as_array().unwrap().iter().find(|f| f["name"] == "cacheEnabled").unwrap()["default"].clone()
     };
     assert_eq!(default_of("postgres"), true);
+    assert_eq!(default_of("jira"), true);
     assert_eq!(default_of("prometheus"), false);
     assert_eq!(default_of("mongodb"), false);
     t.finish().await;

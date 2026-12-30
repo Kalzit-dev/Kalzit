@@ -162,11 +162,19 @@ pub async fn connect_with(url: &str, max_connections: u32, busy_timeout: Duratio
     connect_tuned(url, max_connections, busy_timeout, PgLink::default()).await
 }
 
+/// Ends a restore of the SQLite database `file` that was cut off (`install::settle_restore`):
+/// before anything opens the database, since the first connection already decides about the WAL.
+pub fn settle_restore(file: &Path) -> Result<()> {
+    crate::updates::install::settle_restore(file)
+        .with_context(|| format!("ending an interrupted restore of {}", file.display()))
+}
+
 /// `connect_with` with the PostgreSQL connection settings `link` (ignored on SQLite).
 pub async fn connect_tuned(url: &str, max_connections: u32, busy_timeout: Duration, link: PgLink) -> Result<AnyPool> {
     sqlx::any::install_default_drivers();
     if let Some(file) = sqlite_file(url) {
         ensure_local_disk(&file)?;
+        settle_restore(&file)?;
     }
     let postgres = url.starts_with("postgres");
     let options = connect_options(url).with_context(|| format!("reading the database URL ({})", redact(url)))?;
@@ -235,6 +243,7 @@ async fn refuse_newer_schema(pool: &AnyPool) -> Result<()> {
 #[derive(Debug)]
 pub struct InstanceLock {
     _file: std::fs::File,
+    path: PathBuf,
 }
 
 impl InstanceLock {
@@ -255,7 +264,7 @@ impl InstanceLock {
                 Some(e) => e,
             });
         }
-        let path = data_dir.join("kalzit-server.lock");
+        let path = data_dir.join(DATA_DIR_LOCK);
         Self::take(&path).map(Some).map_err(|busy| match busy {
             None => anyhow::anyhow!(
                 "another Kalzit server is already running with the data directory {}. Every server on one \
@@ -264,6 +273,15 @@ impl InstanceLock {
             ),
             Some(e) => e,
         })
+    }
+
+    /// Whether this is the lock `acquire` takes for `url` and `data_dir`.
+    pub fn is_for(&self, url: &str, data_dir: &Path) -> bool {
+        let path = match sqlite_file(url) {
+            Some(file) => lock_path(&file),
+            None => data_dir.join(DATA_DIR_LOCK),
+        };
+        self.path == path
     }
 
     /// The exclusive lock on `path`; `Err(None)` when another process holds it.
@@ -277,7 +295,7 @@ impl InstanceLock {
             .with_context(|| format!("opening the lock file {}", path.display()))
             .map_err(Some)?;
         match lock.try_lock() {
-            Ok(()) => Ok(Self { _file: lock }),
+            Ok(()) => Ok(Self { _file: lock, path: path.to_path_buf() }),
             Err(std::fs::TryLockError::WouldBlock) => Err(None),
             Err(std::fs::TryLockError::Error(e)) => {
                 Err(Some(anyhow::Error::new(e).context(format!("locking {}", path.display()))))
@@ -285,6 +303,9 @@ impl InstanceLock {
         }
     }
 }
+
+/// The lock file of a server on PostgreSQL, in its data directory.
+const DATA_DIR_LOCK: &str = "kalzit-server.lock";
 
 /// `kalzit.db.lock` for `kalzit.db`; links are resolved first, so two spellings of one database
 /// share the lock (before the first start only the folder exists, and is resolved instead).
@@ -807,9 +828,10 @@ where
                 if stopping.is_cancelled() {
                     return;
                 }
-                match job().await {
-                    Ok(()) => break,
-                    Err(JobError::Busy(e)) => match retries.next() {
+                // A run that panics is over; the next one comes at its time.
+                match crate::panic_log::caught(what, job()).await {
+                    None | Some(Ok(())) => break,
+                    Some(Err(JobError::Busy(e))) => match retries.next() {
                         Some(&wait) if tokio::time::Instant::now() + wait < next => {
                             tracing::debug!("{what}: the database is busy, trying again in {wait:?}: {e}");
                             tokio::select! {
@@ -825,7 +847,7 @@ where
                             break;
                         }
                     },
-                    Err(JobError::Failed(e)) => {
+                    Some(Err(JobError::Failed(e))) => {
                         tracing::warn!("{what} failed, next run in {:?}: {e}", schedule.interval);
                         break;
                     }
@@ -864,6 +886,8 @@ pub fn spawn_session_cleanup(state: crate::app::AppState) {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     /// The floating-point columns of `schema` (SQL text), as table and column.
@@ -1173,6 +1197,33 @@ mod tests {
         dir.close().unwrap();
     }
 
+    /// A run that panics does not end the job: the next one comes at its time.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_job_goes_on_after_a_run_that_panics() {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        let dir = tempfile::tempdir().unwrap();
+        let url = crate::config::sqlite_url(&dir.path().join("k.db"));
+        let pool = connect_with(&url, 2, Duration::from_millis(100)).await.unwrap();
+        let background = Background::new(&pool, &url, 1);
+        let runs = std::sync::Arc::new(AtomicU32::new(0));
+        let counted = runs.clone();
+        let schedule = Schedule { interval: Duration::from_millis(20), retries: Vec::new() };
+        spawn_job(&background, "test job", schedule, move || {
+            let first = counted.fetch_add(1, Ordering::SeqCst) == 0;
+            async move {
+                assert!(!first, "the first run panics");
+                Ok(())
+            }
+        });
+        let deadline = std::time::Instant::now() + Duration::from_secs(60);
+        while runs.load(Ordering::SeqCst) < 2 {
+            assert!(std::time::Instant::now() < deadline, "no run after the one that panicked");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        pool.close().await;
+        dir.close().unwrap();
+    }
+
     #[tokio::test]
     async fn sqlite_transactions_take_the_write_lock_at_begin() {
         let dir = tempfile::tempdir().unwrap();
@@ -1440,5 +1491,76 @@ mod tests {
         ] {
             assert_eq!(ambiguity(url), None, "{url}");
         }
+    }
+
+    /// Versions from 0.8.8 on whose notes are in `docs/releases` but which were never published,
+    /// so no state can be made from them, each with the reason.
+    const NEVER_PUBLISHED: &[(&str, &str)] = &[];
+
+    /// The tables that rows.mjs names as the first text of a list: in `rows`, `MAY_BE_EMPTY` and
+    /// `FILLED_BY_API`.
+    fn recorded_tables(rows_mjs: &str) -> BTreeSet<String> {
+        let entry = regex::Regex::new(r#"\[\s*"(\w+)",\s"#).unwrap();
+        entry.captures_iter(rows_mjs).map(|found| found[1].to_string()).collect()
+    }
+
+    /// The state of the next release is made only after it is published, and then every table must
+    /// have a row. So the pull request that adds a table says how it gets one: the newest stored
+    /// state has rows of it, or rows.mjs names it.
+    #[test]
+    fn every_table_has_a_record_for_the_next_upgrade_state() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/upgrades");
+        let newest = std::fs::read_dir(folder.join("states"))
+            .unwrap()
+            .filter_map(|entry| semver::Version::parse(entry.unwrap().file_name().to_str()?).ok())
+            .max()
+            .unwrap();
+        let state = std::fs::read_to_string(folder.join(format!("states/{newest}/rows.jsonl"))).unwrap();
+        let mut recorded: BTreeSet<String> = state
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap()["table"].as_str().unwrap().to_string())
+            .collect();
+        assert!(recorded.len() > 100, "the state of {newest} is not read as it is written");
+        recorded.extend(recorded_tables(&std::fs::read_to_string(folder.join("rows.mjs")).unwrap()));
+        let missing: Vec<&&str> = crate::db_copy::TABLES.iter().filter(|t| !recorded.contains(**t)).collect();
+        assert!(
+            missing.is_empty(),
+            "no record for the upgrade state of the next release: {missing:?}. Add rows to rows.mjs, or a request \
+             to make.mjs and the table to FILLED_BY_API, see server/tests/upgrades/README.md"
+        );
+    }
+
+    #[test]
+    fn the_tables_of_rows_mjs_are_found() {
+        let text =
+            "[\"one\", [{ a: 1 }]],\n    [\n      \"two\",\n      [\n columns: [\"key\"] }, { table: \"three\", b";
+        assert_eq!(recorded_tables(text), BTreeSet::from(["one".to_string(), "two".to_string()]));
+    }
+
+    /// The upgrade tests (`tests/upgrades.rs`) start from what published releases left in their
+    /// database. Every release from 0.8.8 on has its state there, except the version this code
+    /// has now: it may not be published yet. So this fails in one place only, the pull request
+    /// that raises the version, and asks there for the release before it, which can be downloaded.
+    #[test]
+    fn every_published_release_has_its_upgrade_state() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        let first = semver::Version::new(0, 8, 8);
+        let mut released: Vec<semver::Version> = std::fs::read_dir(root.join("../docs/releases"))
+            .unwrap()
+            .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+            .filter_map(|name| semver::Version::parse(name.strip_prefix('v')?.strip_suffix(".md")?).ok())
+            .filter(|v| *v >= first && *v < current && !NEVER_PUBLISHED.iter().any(|(n, _)| *n == v.to_string()))
+            .collect();
+        released.sort();
+        assert_eq!(released.first(), (current > first).then_some(&first), "the release notes are not where they were");
+        let states = root.join("tests/upgrades/states");
+        released.retain(|v| !states.join(v.to_string()).join("rows.jsonl").is_file());
+        let missing: Vec<String> = released.iter().map(ToString::to_string).collect();
+        assert!(
+            missing.is_empty(),
+            "published releases without a state: {missing:?}. Run the workflow \"Upgrade state\" on the tag of each \
+             and add what it makes, see server/tests/upgrades/README.md"
+        );
     }
 }

@@ -250,6 +250,25 @@ export function error(status: number, code: string, field?: string): Response {
   });
 }
 
+/** As the browser's fetch: a request given up fails at once, whether its answer is held or not. */
+function untilAborted(
+  answer: Promise<Response>,
+  signal: AbortSignal | null | undefined,
+): Promise<Response> {
+  if (signal === null || signal === undefined) {
+    return answer;
+  }
+  return new Promise((resolve, reject) => {
+    const giveUp = () => reject(signal.reason);
+    if (signal.aborted) {
+      giveUp();
+      return;
+    }
+    signal.addEventListener("abort", giveUp, { once: true });
+    answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", giveUp));
+  });
+}
+
 export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
   const password = options.password ?? TEST_PASSWORD;
   const setupToken = options.setupToken ?? TEST_SETUP_TOKEN;
@@ -713,7 +732,7 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
       if (server.state.offline) {
         throw new TypeError("Failed to fetch");
       }
-      return handle(path, method, body);
+      return untilAborted(handle(path, method, body), init?.signal);
     }),
   );
   return server;

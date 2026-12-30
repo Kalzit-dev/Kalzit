@@ -43,7 +43,14 @@ Owner decisions (2026-11-24), recorded in the findings:
 - **UW-D2:** keep the fixed row height, like Grafana; only the axes and tables that break are
   fixed (UW-D1, UW-D3). UW-D2 itself is not fixed.
 - **UW-M3:** lists stop at the content width token (`--content-max-width`, 72rem).
+  Addition (owner decision of 2026-12-29): the dashboards page shown as cards uses the whole
+  width, so a wide monitor shows more cards per row; the same page as a list stays capped.
 - **UW-M4:** reading-width pages are centred in the main area on wide screens.
+  Replaced by the owner decision of 2026-12-21 (final UI run before 0.8.9, FR-1, FR-2 and
+  FR-5): pages are not centred. Every page's header and body share one column on the main
+  area's starting edge, capped at `--content-max-width` (`.page` in `ui/src/styles/components.css`;
+  Explore and the dashboards page's cards keep the whole width); in Konto and Verwaltung the section's column stands right next
+  to the section list, capped, with the empty room on the right, not in the middle of it.
 
 ## Method
 

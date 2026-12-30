@@ -18,6 +18,7 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use reqwest::Method;
 use serde::Deserialize;
@@ -58,6 +59,10 @@ const MAX_SMALL_RESPONSE: usize = 16 * 1024 * 1024;
 /// Collections whose documents are sampled for the schema.
 const SAMPLED_COLLECTIONS: usize = 50;
 const SAMPLE_DOCUMENTS: usize = 20;
+/// The longest one collection's sample may take, and after how long no further one starts: the schema
+/// has 30 seconds, and a collection that does not answer must not take them from all the others.
+const SAMPLE_TIMEOUT: Duration = Duration::from_secs(2);
+const SAMPLING: Duration = Duration::from_secs(15);
 const MAX_COLLECTIONS: usize = 1_000;
 /// The query service's error for a write in a read-only request.
 const READONLY_VIOLATION: i64 = 1000;
@@ -410,20 +415,38 @@ impl DataSourcePlugin for Couchbase {
             .await
             .unwrap_or_default();
         let mut collections = Vec::new();
+        let started = Instant::now();
+        let mut left_out = 0;
         for (n, row) in keyspaces(&rows).into_iter().enumerate() {
             let (b, sc, col) = row;
             let name = format!("{b}.{sc}.{col}");
             let mut sampler = SchemaSampler::default();
-            if n < SAMPLED_COLLECTIONS {
+            if n < SAMPLED_COLLECTIONS && started.elapsed() >= SAMPLING {
+                left_out += 1;
+            } else if n < SAMPLED_COLLECTIONS {
                 let statement = format!(
                     "SELECT RAW d FROM {}.{}.{} AS d LIMIT {SAMPLE_DOCUMENTS}",
                     quoted(&b),
                     quoted(&sc),
                     quoted(&col)
                 );
-                // A collection without an index to scan has no sample.
-                if let Ok(docs) = c.small(&statement, Map::new()).await {
-                    docs.iter().for_each(|d| sampler.add(d));
+                let limit = SAMPLE_TIMEOUT.as_millis();
+                let sample = c.statement(&statement, Map::new(), limit, MAX_SMALL_RESPONSE, None);
+                let asked = Instant::now();
+                let id = conn.datasource_id();
+                match tokio::time::timeout(SAMPLE_TIMEOUT, sample).await {
+                    Ok(Ok(docs)) => docs.iter().for_each(|d| sampler.add(d)),
+                    // The query service has the same limit and may say so first.
+                    _ if asked.elapsed() >= SAMPLE_TIMEOUT => tracing::warn!(
+                        "data source {id}: no sample of the Couchbase collection {name} within {limit} ms, \
+                         so it is listed without fields"
+                    ),
+                    // The server's own refusal is usual: no index to scan, or no right to read it.
+                    Ok(Err(e)) if e.detail().reason != "couchbase.error" => tracing::warn!(
+                        "data source {id}: no sample of the Couchbase collection {name}, \
+                         so it is listed without fields: {e}"
+                    ),
+                    _ => {}
                 }
             }
             let sampled = sampler.len() as u32;
@@ -466,6 +489,14 @@ impl DataSourcePlugin for Couchbase {
                 fields: sampler.finish(),
                 sampled,
             });
+        }
+        if left_out > 0 {
+            tracing::warn!(
+                "data source {}: {left_out} Couchbase collections are listed without fields, \
+                 because the samples before them took {} seconds",
+                conn.datasource_id(),
+                started.elapsed().as_secs()
+            );
         }
         Ok(SourceSchema::Collections { database: bucket.unwrap_or_default(), collections })
     }

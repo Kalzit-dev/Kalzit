@@ -25,6 +25,7 @@ use super::Detail;
 use super::frame::{Charge, Column, FrameBuilder, ResponseBudget};
 use super::http_json::{parse_url, variable_name};
 use super::http_source::{self, Auth, Scrubber};
+use super::json_api::{number_type, safe_numbers};
 use super::json_documents::DocumentsBuilder;
 use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
@@ -1111,11 +1112,12 @@ fn rows_to_frame(rows: Rows, max_rows: usize, budget: ResponseBudget) -> FrameBu
         .map(|c| match columns.types[c] {
             Some(t) => t,
             None => {
-                let all_numbers = rows
-                    .iter()
-                    .flat_map(|r| r.iter().filter(|(n, _)| n == c))
-                    .all(|(_, v)| v.is_number() || v.is_null());
-                if all_numbers { FieldType::Number } else { FieldType::String }
+                let values: Vec<&Value> = rows.iter().flatten().filter(|(n, _)| n == c).map(|(_, v)| v).collect();
+                if values.iter().all(|v| v.is_number() || v.is_null()) {
+                    number_type(values.iter().filter_map(|v| v.as_number()))
+                } else {
+                    FieldType::String
+                }
             }
         })
         .collect();
@@ -1128,7 +1130,7 @@ fn rows_to_frame(rows: Rows, max_rows: usize, budget: ResponseBudget) -> FrameBu
             .iter()
             .zip(&types)
             .map(|(c, t)| match (map.get(c), t) {
-                (Some(Value::Number(n)), FieldType::String) => Value::String(n.to_string()),
+                (Some(Value::Number(n)), FieldType::String | FieldType::Int64) => Value::String(n.to_string()),
                 (Some(v), _) => v.clone(),
                 (None, _) => Value::Null,
             })
@@ -1427,7 +1429,7 @@ impl DataSourcePlugin for Elasticsearch {
                 let mut docs = DocumentsBuilder::new(req.limits.max_rows, budget.clone());
                 docs.executed_query(search.body.to_string());
                 for hit in hits {
-                    if !docs.push(hit) {
+                    if !docs.push(safe_numbers(hit)) {
                         break;
                     }
                 }
@@ -1772,6 +1774,28 @@ mod tests {
         assert_eq!(f[3].values, [json!(4.0), Value::Null]);
         assert_eq!(f[5].values, [json!(10.0), json!(5.0)]);
         assert_eq!(f[6].values, [json!(2), json!(1)]);
+    }
+
+    /// Keys of a `terms` aggregation on a `long` field.
+    #[test]
+    fn whole_keys_keep_every_digit() {
+        let frame = |keys: Value| {
+            let req_aggs = json!({ "id": { "terms": { "field": "id" } } });
+            let buckets: Vec<Value> =
+                keys.as_array().unwrap().iter().map(|k| json!({ "key": k, "doc_count": 1 })).collect();
+            let resp = json!({ "id": { "buckets": buckets } });
+            let rows = aggs_to_rows(req_aggs.as_object().unwrap(), resp.as_object().unwrap(), 100);
+            rows_to_frame(rows, 100, ResponseBudget::new(1 << 20)).finish()
+        };
+        let ids = frame(json!([2, 9_007_199_254_740_993_i64]));
+        assert_eq!(ids.fields()[0].field_type, FieldType::Int64);
+        assert_eq!(ids.fields()[0].values, [json!("2"), json!("9007199254740993")]);
+        assert_eq!(ids.fields()[1].field_type, FieldType::Number, "a count stays a number");
+        for small in [json!([2, 3]), json!([9_007_199_254_740_993_i64, 2.5])] {
+            let kept = frame(small.clone());
+            assert_eq!(kept.fields()[0].field_type, FieldType::Number, "{small}");
+            assert_eq!(json!(kept.fields()[0].values), small);
+        }
     }
 
     #[test]

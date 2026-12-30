@@ -36,7 +36,8 @@ bearbeiten, pausieren, jetzt senden, duplizieren und löschen. Der Eintrag ersch
   Lauf, den Daten von jetzt und deinen eigenen Rechten, und sendet nichts. Sie zeigt die Datei neben
   der größten erlaubten E-Mail und je Panel, ob es in der PDF und in den CSV-Dateien steht.
   **Nur an mich senden** schickt einen Testlauf nur an dich, wenn du das Dashboard lesen darfst wie
-  jeder Empfänger.
+  jeder Empfänger. Bleibt der Rahmen der PDF hinter einem Reverse Proxy leer, sieh dir
+  [dessen Header](reverse-proxy.md#was-jeder-proxy-tun-muss) an.
 - **Jetzt senden** fragt vorher nach: Der Bericht geht an alle Empfänger, nicht nur an dich. Ohne
   Mailserver, bei ausgeschalteten Berichten oder solange der Bericht pausiert oder ausgesetzt ist,
   ist es aus, mit dem Grund.
@@ -63,7 +64,10 @@ Einstellungen stehen unter Verwaltung > Server > Berichte (Server) und Verwaltun
   Kalender der Zeitzone des Berichts; Wochen beginnen am Montag. Geschäftsjahre und Quartale gibt
   es in Berichten nicht.
 - **Variablen.** Feste Werte für die Variablen des Dashboards. Variablen, die du offen lässt,
-  nehmen den mit dem Dashboard gespeicherten Wert.
+  nehmen den Wert, mit dem das Dashboard öffnet: den gespeicherten, sonst „Alle“, wo die Variable
+  es anbietet, sonst ihre erste Auswahl. Die Auswahl einer Abfragevariable liest Kalzit bei jedem
+  Lauf neu, mit den Rechten des Erstellers. Findet die Abfrage nichts, sagen es die Panels, die
+  die Variable nutzen, und der Lauf gilt als fehlgeschlagen.
 - **Zeitplan.** Täglich, wöchentlich (an gewählten Tagen) oder monatlich (an einem Tag; in
   kürzeren Monaten am letzten Tag) zu einer Uhrzeit oder ein Cron-Ausdruck mit fünf Feldern
   (Minute, Stunde, Tag des Monats, Monat, Wochentag). Ein Bericht läuft höchstens alle 15 Minuten.
@@ -97,8 +101,9 @@ Farbschemata):
 | Dokumente | Die ersten Dokumente als eingerückter Baum, bis zu 40 Zeilen, in der eigenen Feldreihenfolge |
 | Graph | Ein statisches Layout mit bis zu 150 Knoten und 2.000 Kanten, nach Label gefärbt |
 | Trace | Ein Wasserfall mit bis zu 40 Spans in Baumreihenfolge: Dienst und Operation, Start und Dauer im Trace, Fehler in Rot |
-| Text-Panel | Sein Text |
+| Text-Panel | Sein Text, wie ihn das Panel zeigt: Überschriften, Listen, fett und kursiv, Code, Zitate und Tabellen, mit den Werten der Variablen; von einem Link steht nur die Beschriftung da. Ein langer Text geht auf den nächsten Seiten weiter, bis zu 300 Zeilen |
 
+Tabellen, Dokumente und Traces, die nicht auf eine Seite passen, gehen auf der nächsten weiter.
 Was fehlt (weitere Zeilen, Reihen, Dokumente oder Knoten), steht unter dem Panel. Ein Panel-Typ,
 den die PDF noch nicht zeichnet (Heatmap, Histogramm, Zustandsverlauf,
 Statusverlauf, Plugin-Panels), zeigt einen Hinweis und seine Werte als Tabelle. Ein Panel, dessen
@@ -111,6 +116,10 @@ als eine Zip-Datei. Ein Dokument-, Graph- oder Trace-Panel steht nur dann in den
 es einen Schritt hat, der eine Tabelle daraus macht („In Tabelle projizieren“, ein Graph-Schritt mit
 Tabellenergebnis oder „Spans als Tabelle“ (`spanTable`) bzw. „Traces als Tabelle“ (`traceTable`) bei Traces); sonst nennt die E-Mail es als
 ausgelassen.
+
+Werte, die keine genauen Rohwerte der Quelle sind (Mittelwerte je Stunde aus Zabbix, geschätzte Zahlen
+aus Jira Cloud), sind gekennzeichnet wie auf dem Dashboard: in der PDF mit einer Zeile unter dem Panel,
+bei CSV-Dateien im Text der E-Mail. In den Dateien selbst stehen nur die Werte.
 
 ## Läufe und Rechte
 
@@ -145,9 +154,10 @@ ausgelassen.
 Standardmäßig gehen Berichte nur an Mitglieder. Org-Admins schalten
 `reports.allow_external_recipients` ein und können Adressen auf Mail-Domains beschränken
 (`reports.external_domains`, zum Beispiel `example.com`). Externe Adressen brauchen außerdem die
-öffentliche Adresse des Servers (`server.public_url`). Eine Adresse, die zu einem Konto des Servers
-gehört, wird abgelehnt: Füge die Person über ihr Konto hinzu, damit die Leseprüfung gilt; eine
-Adresse, die später zu einem Konto wird, bleibt bei den Läufen außen vor. Mails an externe
+öffentliche Adresse des Servers (`server.public_url`). Füge Mitglieder über ihr Konto hinzu. Für
+die Adresse eines Mitglieds gelten bei jedem Lauf die Regeln für Mitglieder. Gehört sie der Person
+nicht mehr, nimm sie aus dem Bericht und füge sie neu hinzu, wenn sie ihn als externe Adresse
+bekommen soll. Ein Lauf zeigt, wie viele Empfänger ausgelassen wurden, nicht wer oder warum. Mails an externe
 Adressen enthalten keinen Link zu Kalzit außer einer Abmeldung mit einem Klick (der Link unten und
 die Abmelde-Schaltfläche von Mailprogrammen). Nach dem Abmelden bleibt die Adresse bei den Läufen
 dieses Berichts außen vor. Abmelde-Links funktionieren weiter, nachdem der Secrets-Schlüssel

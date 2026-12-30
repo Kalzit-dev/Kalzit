@@ -40,6 +40,15 @@ export function labelWidth(text: string, font: string | null): number {
 }
 
 /**
+ * The width of a value drawn with `tabular-nums`, where every digit is as wide as a zero. A canvas
+ * measures the font's own digits, of which a one is much narrower, so the value would be drawn
+ * wider than measured.
+ */
+export function tabularWidth(text: string, font: string | null): number {
+  return labelWidth(text.replace(/\d/g, "0"), font);
+}
+
+/**
  * The text as it fits `maxWidth` px: whole when it fits, else cut with an ellipsis at the end
  * (empty when not even the ellipsis fits). The full text stays in the tooltip.
  */

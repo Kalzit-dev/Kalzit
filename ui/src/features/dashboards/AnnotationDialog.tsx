@@ -21,7 +21,7 @@ import { errorMessage } from "./ui/errors";
 import "./dashboardTools.css";
 import { Checkbox } from "../../components/Checkbox";
 
-type Props = {
+export type AnnotationDialogProps = {
   orgId: string;
   dashboardId: string;
   /** May add, change and delete written annotations. */
@@ -48,7 +48,7 @@ export function toLocalInputSeconds(ms: number): string {
  * annotation can be changed and deleted by those who may write; results of annotation queries are
  * shown read-only, since they live in the data source.
  */
-export function AnnotationDialog(props: Props) {
+export function AnnotationDialog(props: AnnotationDialogProps) {
   const { t, dateLocale } = useI18n();
   const formId = useId();
   const queryClient = useQueryClient();

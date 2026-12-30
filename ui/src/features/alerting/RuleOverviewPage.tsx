@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
@@ -25,11 +25,15 @@ import {
 import { TabLinks } from "../../components/Tabs";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { type Translate, useI18n } from "../../i18n/i18n";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { isMissing, type LoadFailure, loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
-import { fill } from "../../lib/sentence";
+import { fill, fillText } from "../../lib/sentence";
 import { zoneOption } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { Held } from "../../shell/Held";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { usePhone } from "../../styles/breakpoints";
 import { dashboardQuery } from "../dashboards/api";
 import { datasourcesQuery } from "../datasources/api";
@@ -57,7 +61,15 @@ import {
   RULE_SENTENCE_STRONG,
   ruleSentenceParts,
 } from "./sentence";
-import { LabelChips, StateLabel, stateKey, useAlerting, useAlertTime } from "./shared";
+import {
+  AlertingForbidden,
+  AlertingLoadFailed,
+  LabelChips,
+  StateLabel,
+  stateKey,
+  useAlerting,
+  useAlertTime,
+} from "./shared";
 import "./alerting.css";
 import "./ruleOverview.css";
 
@@ -84,17 +96,18 @@ function useRule(orgId: string, ruleId: string) {
     ...ruleQuery(orgId, ruleId),
     enabled: orgId !== "",
     staleTime: 10_000,
-    refetchInterval: REFRESH_MS,
+    // A rule that is gone or closed to the person is not asked for again on its own.
+    refetchInterval: (query) => (isMissing(query.state.error) ? false : REFRESH_MS),
   });
 }
 
 /** The page while the rule loads, cannot be read, or is gone. */
 function RuleFallback({
   state,
-  error,
+  failure,
 }: {
   state: "loading" | "forbidden" | "error";
-  error?: unknown;
+  failure?: LoadFailure;
 }) {
   const { t } = useI18n();
   useDocumentTitle("alerting.editor.title");
@@ -111,9 +124,13 @@ function RuleFallback({
           <Skeleton lines={6} />
         </div>
       ) : state === "forbidden" ? (
-        <EmptyState icon="lock" title={t("alerting.forbidden.title")}>
-          {t("alerting.forbidden.text")}
-        </EmptyState>
+        <AlertingForbidden />
+      ) : failure !== undefined && !isMissing(failure.error) ? (
+        <AlertingLoadFailed
+          title={t("alerting.editor.loadFailed")}
+          error={failure.error}
+          onRetry={failure.retry}
+        />
       ) : (
         <EmptyState
           icon="alert"
@@ -124,7 +141,7 @@ function RuleFallback({
             link: (look) => <Link to="/alerting" search={{}} {...look} />,
           }}
         >
-          {alertingErrorText(t, error)}
+          {alertingErrorText(t, failure?.error)}
         </EmptyState>
       )}
     </Page>
@@ -139,8 +156,13 @@ function RulePageShell({ children }: { children: (rule: Rule) => ReactNode }) {
   if (permissions.loaded && !permissions.has("alerts:read")) {
     return <RuleFallback state="forbidden" />;
   }
-  if (rule.isPending) return <RuleFallback state="loading" />;
-  if (rule.isError) return <RuleFallback state="error" error={rule.error} />;
+  // A refresh that fails leaves the page as it is, unless it says that the rule is gone or closed
+  // to the person by now: then its last states would stay on screen for good.
+  const failure = isMissing(rule.error)
+    ? { error: rule.error, retry: () => void rule.refetch() }
+    : loadFailure(rule);
+  if (failure !== null) return <RuleFallback state="error" failure={failure} />;
+  if (rule.data === undefined) return <RuleFallback state="loading" />;
   return <RuleFrame rule={rule.data}>{children(rule.data)}</RuleFrame>;
 }
 
@@ -379,6 +401,9 @@ function RuleFrame({ rule, children }: { rule: Rule; children: ReactNode }) {
   );
 }
 
+/** The length of a source's name the sentence holds room for until it is known, in letters. */
+const NAME_ROOM = 24;
+
 /** The tab "Übersicht" (frame 11). */
 function Overview({ rule }: { rule: Rule }) {
   const { t, language } = useI18n();
@@ -398,20 +423,41 @@ function Overview({ rule }: { rule: Rule }) {
     refetchInterval: REFRESH_MS,
   });
   const source = sources.data?.find((item) => item.id === rule.datasourceId);
-  const sourceName = source?.name ?? t("alerting.overview.sourceGone");
+  const naming = awaitsFirstAnswer(sources);
+  // Not in the list: gone, or closed to this person, which `dataHidden` says.
+  const sourceName =
+    source?.name ??
+    t(
+      sources.data === undefined || rule.dataHidden
+        ? "alerting.overview.source"
+        : "alerting.overview.sourceGone",
+    );
   const fires = ruleSentenceParts(t, language, rule);
-  const checks = checkSentenceParts(t, {
-    intervalSecs: rule.intervalSecs,
-    rangeSecs: rule.rangeSecs,
-    source: sourceName,
-    forSecs: rule.forSecs,
-  });
+  const checksOf = (name: string) =>
+    checkSentenceParts(t, {
+      intervalSecs: rule.intervalSecs,
+      rangeSecs: rule.rangeSecs,
+      source: name,
+      forSecs: rule.forSecs,
+    });
+  const checks = checksOf(sourceName);
+  // The second sentence comes with the source's name. Its room is held from the start, for a name
+  // of some length, so the states below stay where they are.
+  const [heldRoom, setHeldRoom] = useState(false);
+  if (naming && !heldRoom) setHeldRoom(true);
+  const wide = checksOf("n".repeat(NAME_ROOM));
+  const room = `${fillText(fires.template, fires.values)} ${fillText(wide.template, wide.values)}`;
+  // The states and the last error come with the rule. What stands below the list of changes, which
+  // is as long as what happened, waits for it.
+  const listing = [activity, points].some(awaitsFirstAnswer);
   return (
     <div className="rule-overview__body">
       <div className="rule-overview__main">
-        <p className="rule-overview__sentence">
-          {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}{" "}
-          {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}
+        <p className="rule-overview__sentence" data-room={naming || heldRoom ? room : undefined}>
+          <span>
+            {fill(fires.template, fires.values, RULE_SENTENCE_STRONG)}
+            {naming ? null : <> {fill(checks.template, checks.values, CHECK_SENTENCE_STRONG)}</>}
+          </span>
         </p>
         {rule.lastError === null || rule.paused ? null : (
           <Notice tone="danger">
@@ -421,10 +467,15 @@ function Overview({ rule }: { rule: Rule }) {
           </Notice>
         )}
         <Instances rule={rule} activity={activity} canWrite={canWrite} language={language} />
-        <Recent rule={rule} activity={activity} points={points.data ?? []} />
-        <WhereItGoes rule={rule} points={points.data} />
+        <Recent rule={rule} activity={activity} points={points.data ?? []} waiting={listing} />
+        <Held until={!listing}>
+          <WhereItGoes rule={rule} points={points} />
+        </Held>
       </div>
-      <Facts rule={rule} sourceName={sourceName} />
+      {/* Beside the rest on a wide page, where nothing pushes them (ruleOverview.css). */}
+      <Held until={!listing} className="rule-overview__beside">
+        <Facts rule={rule} sourceName={naming ? "–" : sourceName} />
+      </Held>
     </div>
   );
 }
@@ -456,12 +507,14 @@ function Instances({
   );
   const firing = instances.filter((instance) => instance.state === "firing").length;
   const window = activity.data;
+  const waiting = awaitsFirstAnswer(activity);
+  const [opened] = useState(() => Date.now());
   const segments =
     window === undefined
       ? new Map<string, Segment[]>()
       : instanceSegments(window.entries, instances, window.from, window.to);
-  const span =
-    window === undefined ? undefined : t("alerting.overview.span", { from: time(window.from) });
+  const since = window?.from ?? (waiting ? opened - OVERVIEW_HOURS * 3_600_000 : undefined);
+  const span = since === undefined ? undefined : t("alerting.overview.span", { from: time(since) });
   const head =
     instances.length === 0
       ? span
@@ -503,6 +556,7 @@ function Instances({
                   segments={segments.get(instance.fingerprint)}
                   from={window?.from}
                   to={window?.to}
+                  waiting={waiting}
                   canSilence={canWrite && !hidden}
                   language={language}
                   clock={(ms) => clock.format(ms)}
@@ -523,6 +577,7 @@ function InstanceRow({
   segments,
   from,
   to,
+  waiting,
   canSilence,
   language,
   clock,
@@ -533,6 +588,8 @@ function InstanceRow({
   segments: readonly Segment[] | undefined;
   from: number | undefined;
   to: number | undefined;
+  /** The last day is on its way: the strip stands there empty. */
+  waiting: boolean;
   canSilence: boolean;
   language: string;
   clock: (ms: number) => string;
@@ -575,7 +632,9 @@ function InstanceRow({
         </span>
       </TableCell>
       <TableCell label={t("alerting.overview.col.day")}>
-        {from === undefined || to === undefined || segments === undefined ? (
+        {waiting ? (
+          <StateStrip className="rule-overview__strip" from={0} to={1} segments={[]} />
+        ) : from === undefined || to === undefined || segments === undefined ? (
           <span className="rule-overview__muted">–</span>
         ) : (
           <StateStrip
@@ -619,15 +678,20 @@ function Recent({
   rule,
   activity,
   points,
+  waiting,
 }: {
   rule: Rule;
   activity: ActivityQuery;
   points: readonly ContactPoint[];
+  /** The changes or the names of the contact points in them are on their way. */
+  waiting: boolean;
 }) {
   const { t, language } = useI18n();
   const time = useAlertTime();
   const pointName = new Map(points.map((point) => [point.id, point.name]));
   const recent = activity.data === undefined ? [] : recentActivity(activity.data.entries);
+  // Only without a list: a refresh that fails later keeps the one on screen.
+  const failure = loadFailure(activity);
   return (
     <Card
       title={t("alerting.overview.recent")}
@@ -642,14 +706,14 @@ function Recent({
         </Link>
       }
     >
-      {activity.isPending ? (
+      {failure !== null ? (
+        <div className="rule-overview__pad">
+          <LoadFailedNotice text={t("alerting.overview.recentFailed")} failure={failure} />
+        </div>
+      ) : activity.data === undefined || waiting ? (
         <div className="rule-overview__pad">
           <Skeleton lines={3} />
         </div>
-      ) : activity.isError ? (
-        <p className="rule-overview__pad rule-overview__muted">
-          {`${t("alerting.overview.recentFailed")} ${alertingErrorText(t, activity.error)}`}
-        </p>
       ) : recent.length === 0 ? (
         <p className="rule-overview__pad rule-overview__muted">
           {t("alerting.overview.recentNone", { hours: OVERVIEW_HOURS })}
@@ -717,13 +781,14 @@ function WhereItGoes({
   points,
 }: {
   rule: Rule;
-  points: readonly ContactPoint[] | undefined;
+  points: UseQueryResult<readonly ContactPoint[]>;
 }) {
   const { t } = useI18n();
+  const failure = loadFailure(points);
   const names = (ids: readonly string[]) =>
     [...new Set(ids)]
       .flatMap((id) => {
-        const point = points?.find((each) => each.id === id);
+        const point = points.data?.find((each) => each.id === id);
         return point === undefined
           ? []
           : [`${point.name} (${t(`alerting.contact.kind.${point.kind}`)})`];
@@ -756,9 +821,14 @@ function WhereItGoes({
   return (
     <Card title={t("alerting.overview.where")} titleAs="h2" padded>
       <div className="rule-overview__where">
-        {lines.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        {/* Without the contact points the ways would read as if they led nowhere. */}
+        {failure !== null ? (
+          <LoadFailedNotice text={t("alerting.editor.contactPointsFailed")} failure={failure} />
+        ) : points.data === undefined ? (
+          <Skeleton lines={2} />
+        ) : (
+          lines.map((line) => <p key={line}>{line}</p>)
+        )}
         {rule.routing === "direct" ? null : (
           <p>
             <Link to="/alerting/policies" search={{ check: rule.id }}>

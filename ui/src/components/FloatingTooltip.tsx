@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  type PointAnchor,
   placeTooltip,
   type Size,
   type TooltipAnchor,
@@ -38,8 +39,14 @@ interface Entry {
   size: Size | null;
   /** The width it is held to (the chart it has to stay in), as last written. */
   room: number | null;
+  /** Where the pointer is, when the tooltip belongs to it. */
+  point: PointAnchor | null;
+  /** What the pointer stood on scrolled away under it; until it moves again, nothing is shown. */
+  away: boolean;
   /** The place last written, so the same place is not written twice. */
   placed: string;
+  /** The frame it is observed from again, while one is asked for. */
+  frame: number | null;
 }
 
 /**
@@ -60,6 +67,18 @@ function request(entry: Entry) {
   }
 }
 
+function isPointer(anchor: TooltipAnchor | null): anchor is PointAnchor {
+  return anchor !== null && "pointer" in anchor && anchor.pointer === true;
+}
+
+/** Whether a scroll of `scroller` moves what lies at the point: another list's scroll does not. */
+function scrollsUnder(scroller: EventTarget | null, point: PointAnchor): boolean {
+  if (!(scroller instanceof Element)) {
+    return true;
+  }
+  return scroller.contains(document.elementFromPoint?.(point.x, point.y) ?? null);
+}
+
 function placeAll() {
   scheduled = false;
   const entries = [...waiting].filter((entry) => entry.tip?.isConnected === true);
@@ -68,7 +87,11 @@ function placeAll() {
     return;
   }
   const viewport = viewportSize();
-  const anchors = entries.map((entry) => entry.anchor());
+  const anchors = entries.map((entry) => {
+    const anchor = entry.anchor();
+    entry.point = isPointer(anchor) ? anchor : null;
+    return entry.away && entry.point !== null ? null : anchor;
+  });
   entries.forEach((entry, index) => {
     const room = tooltipRoom(anchors[index] ?? null);
     if (room !== entry.room && entry.tip !== null) {
@@ -119,13 +142,17 @@ function placeAll() {
  * The browser reports a tooltip's size when it changes (new values, a font that arrived), so no
  * placement has to measure it. Where it cannot (tests without layout), every render measures.
  *
- * A tooltip is observed from the next frame on, never during the effect that mounts it. The
+ * A tooltip is observed from the next frame on after every render, never while one runs. The
  * page's ResizeObservers deliver, after a first round, only elements deeper than the shallowest
  * element any of them reported in that round; a tooltip lies right in the body, above nearly
  * everything. A tooltip mounted while another observer's callback runs (a panel taking its new
  * size in flushSync, which also flushes waiting effects) would be observed in the middle of that
  * delivery, and its first report could not be delivered any more: "ResizeObserver loop completed
- * with undelivered notifications". Until its first report, a placement measures it.
+ * with undelivered notifications". The same holds for a tooltip already on the page that such a
+ * callback renders again with a wider or narrower text (the chart under a resting pointer becomes
+ * narrower, and the pointer then stands on another time), so a render stops observing it until the
+ * next frame. The pointer's own renders come before the frame's callbacks: their new size is still
+ * reported in the same frame. Until its first report, a placement measures it.
  */
 const entryOf = new WeakMap<Element, Entry>();
 const sizes =
@@ -146,17 +173,51 @@ const sizes =
         }
       });
 
+function observeFromNextFrame(entry: Entry) {
+  const { tip } = entry;
+  if (sizes === null || tip === null) {
+    return;
+  }
+  entryOf.set(tip, entry);
+  sizes.unobserve(tip);
+  entry.frame ??= requestAnimationFrame(() => {
+    entry.frame = null;
+    sizes.observe(tip);
+  });
+}
+
+function stopObserving(entry: Entry) {
+  if (entry.frame !== null) {
+    cancelAnimationFrame(entry.frame);
+    entry.frame = null;
+  }
+  if (entry.tip !== null) {
+    sizes?.unobserve(entry.tip);
+  }
+}
+
 /**
  * A hover tooltip that lies above everything: rendered at the end of the body and fixed, on the
  * tooltip layer, so the panel it belongs to (or a neighbour, a sticky heading, a bar) can neither
  * clip nor cover it. It is placed from `anchor` after every render, when the owner calls `place`
  * (the pointer moved, which renders nothing) and when the page scrolls or the window changes
- * size. Screen readers get the same text from the owner (its live region or the control's name),
+ * size. What belongs to the pointer goes when the page scrolls under it: it would describe a
+ * point that is no longer there. The next move (browsers send one once the scrolling ends)
+ * brings it back. Screen readers get the same text from the owner (its live region or the control's name),
  * so the tooltip is hidden from them.
  */
 export function FloatingTooltip({ ref, className, anchor, children }: FloatingTooltipProps) {
   const tipRef = useRef<HTMLDivElement>(null);
-  const entryRef = useRef<Entry>({ tip: null, anchor, size: null, room: null, placed: "" });
+  const entryRef = useRef<Entry>({
+    tip: null,
+    anchor,
+    size: null,
+    room: null,
+    point: null,
+    away: false,
+    placed: "",
+    frame: null,
+  });
 
   useLayoutEffect(() => {
     const entry = entryRef.current;
@@ -165,35 +226,37 @@ export function FloatingTooltip({ ref, className, anchor, children }: FloatingTo
     if (sizes === null) {
       entry.size = null;
     }
+    observeFromNextFrame(entry);
     request(entry);
   });
 
-  useImperativeHandle(ref, () => ({ place: () => request(entryRef.current) }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      place: () => {
+        entryRef.current.away = false;
+        request(entryRef.current);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     const entry = entryRef.current;
-    const tip = tipRef.current;
     const place = () => request(entry);
-    let frame: number | null = null;
-    if (tip !== null && sizes !== null) {
-      entryOf.set(tip, entry);
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        sizes.observe(tip);
-      });
-    }
+    const scrolled = (event: Event) => {
+      if (entry.point !== null && scrollsUnder(event.target, entry.point)) {
+        entry.away = true;
+      }
+      request(entry);
+    };
     // Capture: scroll events do not bubble, and dashboards scroll inside the page.
-    document.addEventListener("scroll", place, { capture: true, passive: true });
+    document.addEventListener("scroll", scrolled, { capture: true, passive: true });
     window.addEventListener("resize", place);
     return () => {
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
-      }
-      if (tip !== null) {
-        sizes?.unobserve(tip);
-      }
+      stopObserving(entry);
       waiting.delete(entry);
-      document.removeEventListener("scroll", place, { capture: true });
+      document.removeEventListener("scroll", scrolled, { capture: true });
       window.removeEventListener("resize", place);
     };
   }, []);

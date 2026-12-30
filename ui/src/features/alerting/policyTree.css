@@ -210,7 +210,8 @@
     }
 
     .policy-tree__cell::before {
-      content: attr(data-label) " ";
+      /* For the eye: a screen reader has the same word in the cell. */
+      content: attr(data-label) " " / "";
       color: var(--text-muted);
       font-size: var(--font-size-sm);
     }

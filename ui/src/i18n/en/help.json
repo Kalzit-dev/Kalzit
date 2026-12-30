@@ -2,6 +2,7 @@
   "help.tip.label": "Tip",
   "help.tip.lead": "Tip:",
   "help.tip.turnOff": "Turn off tips",
+  "help.tip.jump": "Go to the tip below the result",
   "help.tip.dismiss": "Close tip",
   "help.showQuery": "Show the query",
   "help.insert": "Insert",
