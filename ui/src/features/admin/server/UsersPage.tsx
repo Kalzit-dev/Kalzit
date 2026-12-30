@@ -342,7 +342,9 @@ export function UsersPage() {
               <LabelledSelect
                 label={t("admin.users.sort")}
                 value={sort}
-                onChange={(next) => setSort(USER_SORTS.find((option) => option === next) ?? "created")}
+                onChange={(next) =>
+                  setSort(USER_SORTS.find((option) => option === next) ?? "created")
+                }
               >
                 {USER_SORTS.map((option) => (
                   <option key={option} value={option}>
