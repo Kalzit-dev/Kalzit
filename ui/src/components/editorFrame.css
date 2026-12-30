@@ -12,10 +12,6 @@
     background: var(--bg-raised);
   }
 
-  .editor-frame--error {
-    border-color: var(--danger);
-  }
-
   /* One line around the whole frame while the text has the focus; the field itself draws none. */
   .editor-frame:has(> .editor-frame__text :focus-visible) {
     outline: var(--focus-outline);
@@ -26,6 +22,18 @@
     --focus-outline: none;
 
     min-width: 0;
+  }
+
+  /* A plain text area in it is the frame's text: no box in the box. */
+  .editor-frame__text .input {
+    display: block;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* What the field says about its own text keeps the frame's inset. */
+  .editor-frame__text .field__error {
+    padding: 0 var(--space-3) var(--space-2);
   }
 
   .editor-frame__head,

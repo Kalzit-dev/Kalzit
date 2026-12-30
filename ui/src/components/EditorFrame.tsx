@@ -52,7 +52,7 @@ export function EditorFrame({
 }: EditorFrameProps) {
   const has = (part: ReactNode) => part !== undefined && part !== null && part !== false;
   return (
-    <div className={has(error) ? "editor-frame editor-frame--error" : "editor-frame"}>
+    <div className="editor-frame">
       {has(head) || has(headEnd) ? (
         <div className="editor-frame__head">
           <div className="editor-frame__switch">{head}</div>

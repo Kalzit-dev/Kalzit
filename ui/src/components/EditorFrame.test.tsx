@@ -73,12 +73,11 @@ describe("EditorFrame", () => {
   });
 
   it("shows an error in the frame, under the id the field points at", () => {
-    const { container } = render(
+    render(
       <EditorFrame error="Not valid JSON." errorId="error">
         <textarea aria-label="Query" aria-invalid aria-describedby="error" />
       </EditorFrame>,
     );
     expect(document.getElementById("error")?.textContent).toBe("Not valid JSON.");
-    expect(container.querySelector(".editor-frame--error")).not.toBeNull();
   });
 });

@@ -20,10 +20,6 @@
     border-color: transparent;
   }
 
-  .query-editor__text .json-field .field__error {
-    padding: 0 var(--space-3) var(--space-2);
-  }
-
   /* The page's part (an AI request, its answer) over a note about the query. */
   .query-editor__assist {
     display: grid;

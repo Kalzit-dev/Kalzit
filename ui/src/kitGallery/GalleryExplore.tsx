@@ -329,16 +329,14 @@ export function EditorFrames() {
   const g = useGalleryText();
   const [form, setForm] = useState<"query" | "text">("text");
   const text = (label: string, id?: string, invalid = false) => (
-    <div className="kit-gallery__plain-text">
-      <Textarea
-        mono
-        rows={2}
-        aria-label={label}
-        aria-describedby={id}
-        aria-invalid={invalid ? true : undefined}
-        defaultValue="SELECT hall, avg(inlet_c) FROM racks"
-      />
-    </div>
+    <Textarea
+      mono
+      rows={2}
+      aria-label={label}
+      aria-describedby={id}
+      aria-invalid={invalid ? true : undefined}
+      defaultValue="SELECT hall, avg(inlet_c) FROM racks"
+    />
   );
   return (
     <Group id="kit-editor-frame" title={g("kitGallery.editorFrame")}>

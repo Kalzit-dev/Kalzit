@@ -26,13 +26,7 @@ type PageProps = PageBase &
  * `titleHidden` keeps the h1 for screen readers only; actions then stand alone in the row, and
  * without any there is no row.
  */
-export function Page({
-  title,
-  titleHidden = false,
-  lead,
-  width = "content",
-  children,
-}: PageProps) {
+export function Page({ title, titleHidden = false, lead, width = "content", children }: PageProps) {
   // Set from a ref callback, so actions move into the header before the first paint.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
