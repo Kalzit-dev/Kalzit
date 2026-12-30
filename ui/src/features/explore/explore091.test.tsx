@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { overrideSwitch } from "../../lib/switches";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
@@ -8,6 +9,20 @@ import { addAnalysis } from "../analyses/test/fakeAnalyses";
 import { addFolder } from "../dashboards/test/fakeDashboards";
 import { PG_ID } from "../datasources/test/fakeDatasources";
 import { WorkBar, type WorkBarProps } from "./WorkBar";
+
+/** Every trail the page drew, however short it stood. */
+const drawn = vi.hoisted(() => ({ trails: [] as string[] }));
+
+vi.mock("../../components/Breadcrumbs", async (original) => {
+  const real = await original<typeof import("../../components/Breadcrumbs")>();
+  return {
+    ...real,
+    Breadcrumbs: (props: Parameters<typeof real.Breadcrumbs>[0]) => {
+      drawn.trails.push(props.crumbs.map((crumb) => crumb.label).join(" / "));
+      return createElement(real.Breadcrumbs, props);
+    },
+  };
+});
 
 /** The new frame of Explore (board Explore091, frames 2, 3, 11 and 12), behind its switch. */
 
@@ -89,6 +104,20 @@ describe("Explore with the switch on", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(within(trail()).queryByText("Changed")).toBeNull());
+  });
+
+  it("never calls a saved analysis untitled while it opens", async () => {
+    const server = setup();
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Orders by day",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT * FROM customers" },
+    });
+    drawn.trails.length = 0;
+    renderApp(`/explore?analysis=${stored.id}`);
+    await screen.findByRole("heading", { level: 1, name: "Orders by day" });
+    expect(drawn.trails.at(-1)).toBe("Explore / Saved / Orders by day");
+    expect(drawn.trails.filter((shown) => shown.includes("Untitled"))).toEqual([]);
   });
 
   it("runs, and opens the history and the cheat sheet from the bar", async () => {

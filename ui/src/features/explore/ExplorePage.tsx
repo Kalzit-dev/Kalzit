@@ -1602,13 +1602,14 @@ function Explore({
     },
   };
   const runDisabled = !hasQuery(query, datasource.kind) || queryBlocked;
+  // Until the asked for analysis is in the editor, the page has no name of its own.
+  const analysisPending = requested.isLoading || (arrived !== undefined && loadError === null);
 
   return (
     <div className="explore">
       {redesigned ? (
         <ExplorePlace
-          // Until the asked for analysis is there, the page has no name of its own.
-          analysis={saved?.analysis ?? (requested.isLoading ? undefined : null)}
+          analysis={saved?.analysis ?? (analysisPending ? undefined : null)}
           folders={allFolders}
           dirty={dirty}
           meId={meId}
