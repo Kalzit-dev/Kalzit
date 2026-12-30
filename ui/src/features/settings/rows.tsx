@@ -186,9 +186,7 @@ function choicesOf(t: Translate, key: string): Choice[] | undefined {
 
 /** The setting is chosen from a list, so its control never shows a value that does not apply. */
 function hasChoices(t: Translate, key: string, choices: readonly Choice[] | undefined): boolean {
-  return (
-    key === "appearance.time_zone" || choices !== undefined || choicesOf(t, key) !== undefined
-  );
+  return key === "appearance.time_zone" || choices !== undefined || choicesOf(t, key) !== undefined;
 }
 
 let zoneList: string[] | undefined;

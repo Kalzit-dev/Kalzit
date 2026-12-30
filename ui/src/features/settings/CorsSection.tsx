@@ -132,11 +132,7 @@ function MethodsRow({ setting, changes }: { setting: Setting | undefined; change
             ))}
           </fieldset>
         );
-        return lockHint(t, setting) === undefined ? (
-          boxes
-        ) : (
-          <LockedControl>{boxes}</LockedControl>
-        );
+        return lockHint(t, setting) === undefined ? boxes : <LockedControl>{boxes}</LockedControl>;
       }}
     </SettingRow>
   );
