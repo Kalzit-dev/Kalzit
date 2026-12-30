@@ -1422,7 +1422,7 @@ describe("playlists", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Actions for Wand" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Delete playlist?" })).toBeTruthy();
   });
 });
 
