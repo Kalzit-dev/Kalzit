@@ -42,4 +42,15 @@ describe("RowButton", () => {
     rerender(<RowButton layout="entry">Load</RowButton>);
     expect(classOf()).toBe("row-button row-button--entry");
   });
+
+  it("says in its tone that it removes something", () => {
+    render(
+      <RowButton layout="entry" tone="danger">
+        Remove
+      </RowButton>,
+    );
+    expect(screen.getByRole("button", { name: "Remove" }).className).toBe(
+      "row-button row-button--entry row-button--danger",
+    );
+  });
 });

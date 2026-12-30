@@ -66,6 +66,34 @@ describe("DisclosureSection", () => {
   });
 });
 
+describe("DisclosureSection in a narrow pane", () => {
+  it("is small, cuts its summary and takes the pane's own marks", async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    render(
+      <DisclosureSection
+        size="small"
+        title="Layout"
+        summary={
+          <span className="truncate" title="8 x 6 at 0, 0">
+            8 x 6 at 0, 0
+          </span>
+        }
+        open={false}
+        onToggle={onToggle}
+        data-option=""
+      >
+        Fields
+      </DisclosureSection>,
+    );
+    const part = screen.getByRole("region", { name: "Layout" });
+    expect(part.className).toBe("disclosure-section disclosure-section--small");
+    expect(part.hasAttribute("data-option")).toBe(true);
+    await user.click(within(part).getByRole("button", { name: "Layout 8 x 6 at 0, 0" }));
+    expect(onToggle).toHaveBeenCalledWith(true);
+  });
+});
+
 function Row() {
   const [open, setOpen] = useState(true);
   return (

@@ -148,6 +148,28 @@ export function Forms() {
           ))}
         </div>
       </Case>
+      <Case name="DisclosureSection: small, in a narrow pane">
+        <div className="kit-gallery__fill">
+          {(["alpha", "beta"] as const).map((part) => (
+            <DisclosureSection
+              key={part}
+              size="small"
+              title={g(`kitGallery.${part}`)}
+              summary={
+                <span className="truncate" title={g("kitGallery.host01")}>
+                  {g("kitGallery.host01")}
+                </span>
+              }
+              open={section === part}
+              onToggle={(open) => setSection(open ? part : null)}
+            >
+              <Field label={g("kitGallery.name")}>
+                <Input defaultValue={g("kitGallery.production")} />
+              </Field>
+            </DisclosureSection>
+          ))}
+        </div>
+      </Case>
       <Case name="FigureTile: as a filter, on and off">
         <div className="kit-gallery__fill">
           <FigureTiles>

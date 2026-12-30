@@ -229,7 +229,7 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
 
     test("the views of a panel's options stand whole in their row", async ({ page }) => {
       await open(page, "panel editor", language);
-      const views = page.locator(".options-pane__view");
+      const views = page.locator(".options-pane__filter").getByRole("tab");
       await views.last().scrollIntoViewIfNeeded();
       await settle(page);
       await expect(views).toHaveCount(3);

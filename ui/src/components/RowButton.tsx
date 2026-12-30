@@ -14,6 +14,8 @@ export interface RowButtonProps
    * line under it, and keys at the end, on one line that never wraps: what can be added.
    */
   layout?: "line" | "stack" | "entry";
+  /** `danger` for a row that removes something: its words in the danger tone. */
+  tone?: "danger" | undefined;
   /**
    * Further classes for the place it sits in (layout only). A tree sets
    * `--row-button-indent` with them, how far the text of a deeper step stands in.
@@ -30,17 +32,25 @@ export interface RowButtonProps
 export function RowButton({
   pressed,
   layout = "line",
+  tone,
   className,
   ref,
   children,
   ...rest
 }: RowButtonProps) {
-  const base = layout === "line" ? "row-button" : `row-button row-button--${layout}`;
+  const classes = [
+    "row-button",
+    layout === "line" ? null : `row-button--${layout}`,
+    tone === "danger" ? "row-button--danger" : null,
+    className ?? null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
   return (
     <button
       ref={ref}
       type="button"
-      className={className === undefined ? base : `${base} ${className}`}
+      className={classes}
       aria-pressed={pressed}
       {...rest}
     >

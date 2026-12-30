@@ -40,6 +40,10 @@
     font-size: var(--font-size-sm);
   }
 
+  .row-button--danger {
+    color: var(--danger-text);
+  }
+
   .row-button:hover {
     background: var(--bg-hover);
   }

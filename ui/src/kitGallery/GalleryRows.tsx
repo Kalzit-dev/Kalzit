@@ -50,6 +50,10 @@ export function Rows() {
             <Icon name="rows" />
             <span>{g("kitGallery.addAnother")}</span>
           </RowButton>
+          <RowButton layout="entry" tone="danger" onClick={none}>
+            <Icon name="trash" />
+            <span>{g("kitGallery.checkout")}</span>
+          </RowButton>
         </div>
       </Case>
       <Case name="NextStepButton: plain, loading; NextStepContent in a link">

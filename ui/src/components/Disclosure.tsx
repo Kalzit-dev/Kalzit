@@ -1,4 +1,10 @@
-import { type ReactNode, type Ref, type SyntheticEvent, useId } from "react";
+import {
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+  useId,
+} from "react";
 import { Icon } from "./Icon";
 import "./disclosure.css";
 
@@ -45,7 +51,8 @@ export function Disclosure({
   );
 }
 
-export interface DisclosureSectionProps {
+export interface DisclosureSectionProps
+  extends Omit<HTMLAttributes<HTMLElement>, "title" | "className" | "children" | "onToggle"> {
   title: ReactNode;
   /** The heading level of the title within the page. */
   titleAs?: "h2" | "h3" | "h4";
@@ -56,6 +63,12 @@ export interface DisclosureSectionProps {
   summary?: ReactNode;
   /** After the summary, open or closed: a state such as "locked"; no controls either. */
   titleEnd?: ReactNode;
+  /**
+   * `small` for the groups of a narrow pane (a panel's options, the inspector): a smaller title
+   * that starts at the pane's edge, one line whose summary is cut (a `truncate` span with its
+   * `title`), and a hairline between the groups.
+   */
+  size?: "medium" | "small";
   open: boolean;
   onToggle: (open: boolean) => void;
   /** Further classes for the place it sits in (layout only). */
@@ -73,18 +86,24 @@ export function DisclosureSection({
   titleAs: Title = "h3",
   summary,
   titleEnd,
+  size = "medium",
   open,
   onToggle,
   className,
   children,
+  ...rest
 }: DisclosureSectionProps) {
   const id = useId();
+  const classes = [
+    "disclosure-section",
+    size === "small" ? "disclosure-section--small" : null,
+    className ?? null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
   const bare = open || summary === undefined || summary === null || summary === false;
   return (
-    <section
-      className={className === undefined ? "disclosure-section" : `disclosure-section ${className}`}
-      aria-labelledby={`${id}-title`}
-    >
+    <section {...rest} className={classes} aria-labelledby={`${id}-title`}>
       <Title className="disclosure-section__heading">
         <button
           type="button"

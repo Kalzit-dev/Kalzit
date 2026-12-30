@@ -72,17 +72,8 @@
   "features/dashboards/Calendar.tsx": {
     "button": 1
   },
-  "features/dashboards/PanelEditor.tsx": {
-    "button": 2
-  },
-  "features/dashboards/PanelInspector.tsx": {
-    "button": 6
-  },
   "features/dashboards/PanelProblem.tsx": {
     "role=dialog": 1
-  },
-  "features/dashboards/QueryOptions.tsx": {
-    "button": 1
   },
   "features/dashboards/RangePopover.tsx": {
     "role=dialog": 1

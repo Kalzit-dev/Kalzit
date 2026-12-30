@@ -217,11 +217,14 @@ export function FieldLabel({
  * wrap (a row of controls, a code editor). Give the control `aria-describedby={id}`.
  */
 export function FieldHint({
+  as: Element = "p",
   id,
   title,
   truncate = false,
   children,
 }: {
+  /** `span` inside a line of text or an `<output>`, where no paragraph may stand. */
+  as?: "p" | "span";
   id?: string | undefined;
   /** The whole text as a tooltip, where the line is cut short (`truncate`). */
   title?: string | undefined;
@@ -230,9 +233,9 @@ export function FieldHint({
   children: ReactNode;
 }) {
   return (
-    <p className={truncate ? "field__hint truncate" : "field__hint"} id={id} title={title}>
+    <Element className={truncate ? "field__hint truncate" : "field__hint"} id={id} title={title}>
       {children}
-    </p>
+    </Element>
   );
 }
 
