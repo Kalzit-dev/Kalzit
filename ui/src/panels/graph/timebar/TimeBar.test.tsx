@@ -19,7 +19,8 @@ import {
   withBarRange,
   withDefaultSource,
 } from "./model";
-import { type BarRange, TimeBar, type TimeChange } from "./TimeBar";
+import { type BarRange, modeStateOf, passTo } from "./modePass";
+import { TimeBar, type TimeChange } from "./TimeBar";
 
 /** Six purchases, one a month from January to June 2026. */
 const SHOP: GraphSet = {
@@ -174,6 +175,45 @@ describe("the time bar", () => {
     expect(screen.getByText(/new \d+ · removed \d+ · changed \d+/)).toBeTruthy();
     // Playing has no meaning for a difference.
     expect((screen.getByRole("button", { name: "Play" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("keeps the range for A and B when the arrow keys pass the date", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    screen.getByRole("application", { name: /KAUFT/ }).focus();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}{ArrowLeft}");
+    const { range } = (onChange.mock.lastCall as [TimeChange])[0];
+    expect(range?.from).toBeGreaterThan(day(2026, 1, 15));
+    expect(range?.to).toBeLessThan(day(2026, 6, 15));
+
+    screen.getByRole("radio", { name: "Range" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    const [date] = onChange.mock.lastCall as [TimeChange];
+    expect(date.bar?.mode).toBe("date");
+    expect(date.goesOn).toBeUndefined();
+    await userEvent.keyboard("{ArrowRight}");
+    const [difference] = onChange.mock.lastCall as [TimeChange];
+    expect(difference.bar).toMatchObject({ mode: "difference", a: range?.from, b: range?.to });
+    // The second change goes on with the first: one step of the history.
+    expect(difference.goesOn).toBe(true);
+    // Back again, the range is the one from before.
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    const [back] = onChange.mock.lastCall as [TimeChange];
+    expect(back.bar?.mode).toBe("range");
+    expect(back.bar?.a).toBeUndefined();
+    expect(back.range).toEqual(range);
+  });
+
+  it("starts anew from a date set by hand", () => {
+    const data = { from: 0, to: 100 };
+    const upTo = (to: number) => ({ to });
+    const start = modeStateOf(EMPTY_TIME_BAR, { from: 10, to: 20 });
+    const date = passTo(null, start, "date", data, upTo).pass;
+    expect(date.made).toMatchObject({ mode: "date", range: { to: 20 } });
+    const moved = { ...date.made, range: { to: 50 } };
+    const { pass, goesOn } = passTo(date, moved, "difference", data, upTo);
+    expect(goesOn).toBe(false);
+    expect(pass.made).toMatchObject({ mode: "difference", a: 0, b: 50, range: {} });
   });
 
   it("offers a saved exploration's snapshot as A in place of a date", async () => {

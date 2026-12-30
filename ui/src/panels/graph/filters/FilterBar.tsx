@@ -481,7 +481,8 @@ export function FilterPopup({
     const popup = popupRef.current;
     if (popup === null) return;
     placeMenu(anchor, popup);
-    (popup.querySelector<HTMLElement>("[data-autofocus]") ?? focusable(popup)[0])?.focus();
+    const first = focusable(popup).find((element) => element.tabIndex >= 0);
+    (popup.querySelector<HTMLElement>("[data-autofocus]") ?? first)?.focus();
   }, [anchor, version]);
 
   const outside = useEffectEvent((event: PointerEvent) => {
