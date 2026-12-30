@@ -477,7 +477,11 @@ function ServerSettings({
       <>
         <LoadState error={settings.error} onRetry={() => void settings.refetch()} />
         {/* The further cards do not depend on these settings: a refusal here leaves them. */}
-        {awaitsFirstAnswer(settings) ? null : between}
+        {awaitsFirstAnswer(settings)
+          ? null
+          : typeof between === "function"
+            ? between(null)
+            : between}
       </>
     );
   }
