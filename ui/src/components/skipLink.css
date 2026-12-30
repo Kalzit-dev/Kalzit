@@ -13,7 +13,7 @@
     color: var(--text);
     box-shadow: var(--shadow-menu);
     /* Also clipped, so no picture of a page taller than the window shows it. */
-    clip-path: inset(100%);
+    clip-path: inset(50%);
     transform: translateY(-200%);
   }
 
