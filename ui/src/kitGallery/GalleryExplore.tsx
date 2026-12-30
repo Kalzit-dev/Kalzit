@@ -125,7 +125,13 @@ const saveEntries = (g: GalleryText): readonly MenuEntry[] => [
   { key: "saveAs", label: g("kitGallery.saveAs"), icon: "copy", onSelect: none },
   { key: "rename", label: g("kitGallery.rename"), icon: "edit", onSelect: none },
   { kind: "separator", key: "rule" },
-  { key: "discard", label: g("kitGallery.discard"), icon: "refresh", disabled: true, onSelect: none },
+  {
+    key: "discard",
+    label: g("kitGallery.discard"),
+    icon: "refresh",
+    disabled: true,
+    onSelect: none,
+  },
 ];
 
 /** The work bar of Explore: what folds, in three steps. */

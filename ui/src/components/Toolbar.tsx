@@ -129,7 +129,7 @@ export function Toolbar({
     .map((group) => group.items.map((item) => `${item.key}:${item.fold}:${item.shortFrom}`))
     .join("|");
 
-  const fit = useEffectEvent(() => {
+  const fitRow = useEffectEvent(() => {
     const bar = barRef.current;
     const available = bar === null ? 0 : widthOf(bar);
     // Not shown, or not laid out at all (a test without a browser).
@@ -180,7 +180,7 @@ export function Toolbar({
   // After every render: another word, a count or a new control changes what fits. It settles
   // before the row is drawn, one step per round.
   useLayoutEffect(() => {
-    fit();
+    fitRow();
   });
 
   const report = useEffectEvent((at: number) => onLevelChange?.(at));
@@ -200,7 +200,7 @@ export function Toolbar({
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => fit());
+      frame = requestAnimationFrame(() => fitRow());
     });
     for (const element of [bar, ...bar.children]) observer.observe(element);
     return () => {
