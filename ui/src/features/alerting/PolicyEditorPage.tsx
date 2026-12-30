@@ -7,7 +7,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
-import { Field, FieldError, FieldHint, Input } from "../../components/Field";
+import { Field, FieldError, FieldGroup, FieldLabel, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
@@ -589,45 +589,47 @@ function PolicyEditor({
           </Step>
 
           <Step number={3} title={t("alerting.policies.step.grouping")}>
-            <div className="field" id={`${ids}-groupBy`} tabIndex={-1}>
-              <span className="field__label">{t("alerting.policies.groupBy")}</span>
-              <Segmented
+            <div id={`${ids}-groupBy`} tabIndex={-1}>
+              <FieldGroup
                 label={t("alerting.policies.groupBy")}
-                value={draft.groupMode}
-                disabled={readOnly}
-                options={[
-                  ...(isRoot
-                    ? []
-                    : [{ value: "inherit", label: t("alerting.policies.group.inherit") }]),
-                  { value: "labels", label: t("alerting.policies.group.labels") },
-                  { value: "all", label: t("alerting.policies.group.all") },
-                  { value: "each", label: t("alerting.policies.group.each") },
-                ]}
-                onChange={(value) => update({ groupMode: value as GroupMode })}
-              />
-              {draft.groupMode === "labels" ? (
-                <Input
-                  mono
-                  aria-label={t("alerting.policies.groupByLabels")}
-                  value={draft.groupBy.join(", ")}
-                  readOnly={readOnly}
-                  onChange={(event) =>
-                    update({
-                      groupBy: event.target.value.split(",").map((part) => part.trimStart()),
-                    })
-                  }
+                className="policy-editor__group-by"
+                hint={
+                  draft.groupMode === "inherit" && inherited.groupBy !== null
+                    ? t("alerting.policies.groupInherit", {
+                        value: groupByText(t, inherited.groupBy.value),
+                      })
+                    : t("alerting.policies.groupHint")
+                }
+                error={fieldError("groupBy")}
+              >
+                <Segmented
+                  label={t("alerting.policies.groupBy")}
+                  value={draft.groupMode}
+                  disabled={readOnly}
+                  options={[
+                    ...(isRoot
+                      ? []
+                      : [{ value: "inherit", label: t("alerting.policies.group.inherit") }]),
+                    { value: "labels", label: t("alerting.policies.group.labels") },
+                    { value: "all", label: t("alerting.policies.group.all") },
+                    { value: "each", label: t("alerting.policies.group.each") },
+                  ]}
+                  onChange={(value) => update({ groupMode: value as GroupMode })}
                 />
-              ) : null}
-              {fieldError("groupBy") === undefined ? null : (
-                <FieldError>{fieldError("groupBy")}</FieldError>
-              )}
-              <FieldHint>
-                {draft.groupMode === "inherit" && inherited.groupBy !== null
-                  ? t("alerting.policies.groupInherit", {
-                      value: groupByText(t, inherited.groupBy.value),
-                    })
-                  : t("alerting.policies.groupHint")}
-              </FieldHint>
+                {draft.groupMode === "labels" ? (
+                  <Input
+                    mono
+                    aria-label={t("alerting.policies.groupByLabels")}
+                    value={draft.groupBy.join(", ")}
+                    readOnly={readOnly}
+                    onChange={(event) =>
+                      update({
+                        groupBy: event.target.value.split(",").map((part) => part.trimStart()),
+                      })
+                    }
+                  />
+                ) : null}
+              </FieldGroup>
             </div>
             <div className="alert-grid3">
               <TimeField
@@ -948,15 +950,22 @@ function ContactPicker({
 }) {
   const { t } = useI18n();
   if (readOnly) {
-    return (
-      <div className="field">
-        <span className={hideLabel ? "visually-hidden" : "field__label"}>{label}</span>
-        {value.length === 0 ? (
-          <span className="alert-muted">{t("alerting.policies.noOwnContacts")}</span>
-        ) : (
-          <ContactChips ids={value} points={points} />
-        )}
+    const chosen =
+      value.length === 0 ? (
+        <span className="alert-muted">{t("alerting.policies.noOwnContacts")}</span>
+      ) : (
+        <ContactChips ids={value} points={points} />
+      );
+    // Without a shown label (an escalation step) the name is only read out.
+    return hideLabel ? (
+      <div>
+        <span className="visually-hidden">{label}</span>
+        {chosen}
       </div>
+    ) : (
+      <Field label={label} readOnlyValue>
+        {chosen}
+      </Field>
     );
   }
   return (
@@ -964,7 +973,11 @@ function ContactPicker({
       className="alert-fieldset"
       aria-describedby={error === undefined ? undefined : `${id}-error`}
     >
-      <legend className={hideLabel ? "visually-hidden" : "field__label"}>{label}</legend>
+      {hideLabel ? (
+        <legend className="visually-hidden">{label}</legend>
+      ) : (
+        <FieldLabel>{label}</FieldLabel>
+      )}
       {points.length === 0 ? (
         <p className="alert-muted">{t("alerting.editor.noContactPoints")}</p>
       ) : (

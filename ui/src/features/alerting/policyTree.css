@@ -30,10 +30,24 @@
     }
   }
 
+  /* One set of columns for the heads and every row, so each head stands over its column. */
+  .policy-tree {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) max-content;
+    column-gap: var(--space-4);
+  }
+
+  .policy-tree > [role="tree"] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
   .policy-tree__head,
   .policy-tree__row {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) max-content;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     gap: var(--space-2) var(--space-4);
     align-items: start;
     padding: var(--space-2) var(--space-4);
@@ -115,8 +129,23 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  /* The elbow takes the last indent step, so it does not push the name further. */
   .policy-tree__elbow {
+    flex: none;
+    inline-size: var(--space-5);
+    margin-inline: calc(var(--space-5) * -1) calc(var(--space-1) * -1);
     color: var(--border-strong);
+  }
+
+  .policy-tree__toggle {
+    display: flex;
+    flex: none;
+    inline-size: var(--control-height);
+  }
+
+  /* The toggle stays quiet: an open policy is no pressed button. */
+  .policy-tree__toggle [aria-expanded="true"]:not(:hover) {
+    background: transparent;
   }
 
   .policy-tree__sub {
@@ -191,6 +220,10 @@
       display: none;
     }
 
+    .policy-tree {
+      grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
     .policy-tree__row {
       grid-template-columns: minmax(0, 1fr) max-content;
       padding-inline: var(--space-3);
@@ -222,6 +255,11 @@
       align-items: center;
       min-block-size: var(--size-touch-target);
       min-inline-size: var(--size-touch-target);
+    }
+
+    .policy-tree__elbow {
+      inline-size: var(--space-tree-step-phone);
+      margin-inline-start: calc(var(--space-tree-step-phone) * -1);
     }
 
     /* 18 px a level on a phone (frame 18), at most four levels deep. */
