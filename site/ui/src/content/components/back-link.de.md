@@ -12,7 +12,7 @@ accessibility:
 rules:
   - do:
       code: '<Page back={<BackLink link={{ to: "/admin/members" }}>Zurück zu den Mitgliedern</BackLink>} … />'
-      text: "Zur Seite eine Ebene höher, die auch die Brotkrumen nennen."
+      text: "Zur Seite eine Ebene höher, die auch der Pfad oben nennt."
     dont:
       code: '<Button icon="back" onClick={() => history.back()}>Zurück</Button>'
       text: "Ein Button, der im Verlauf zurückgeht, wohin auch immer."

@@ -1,5 +1,5 @@
 ---
-lead: "Ein Button, der Navigation zeigt und verbirgt: die Seitenleiste, die Schublade auf dem Handy, die Seiten einer Gruppe. Sein Aussehen kommt von seiner Stelle."
+lead: "Ein Button, der Navigation zeigt und verbirgt: die Seitenleiste, der Drawer auf dem Handy, die Seiten einer Gruppe. Sein Aussehen kommt von seiner Stelle."
 since: "0.9.2"
 example: nav-toggle
 accessibility:

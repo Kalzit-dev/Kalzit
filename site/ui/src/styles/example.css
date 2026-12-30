@@ -113,6 +113,47 @@
     max-inline-size: 100%;
   }
 
+  /* A control as wide as in a form, in the middle of the frame. */
+  .s-field {
+    inline-size: calc(var(--space-16) * 5);
+    max-inline-size: 100%;
+  }
+
+  /* What a picture tile or a swatch shows, drawn by the place in a color of the data. */
+  .s-picture {
+    display: block;
+    block-size: var(--space-16);
+    border-radius: var(--radius-sm);
+    background: var(--s-shade);
+  }
+
+  .s-chip {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--s-shade);
+  }
+
+  .s-mark {
+    display: block;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: 50%;
+    background: var(--s-shade);
+  }
+
+  .s-shade-1 {
+    --s-shade: var(--chart-1);
+  }
+
+  .s-shade-2 {
+    --s-shade: var(--chart-2);
+  }
+
+  .s-shade-3 {
+    --s-shade: var(--chart-3);
+  }
+
   /* The lower edge of a text that scrolls, with room for what floats over it (FloatingAction). */
   .s-float {
     position: relative;
