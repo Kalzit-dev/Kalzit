@@ -65,6 +65,7 @@ import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Rows } from "./GalleryRows";
 import { Settings } from "./GallerySettings";
+import { Steps } from "./GallerySteps";
 import { TagInputs } from "./GalleryTagInputs";
 import { TextInputs } from "./GalleryTextInputs";
 import { Triggers } from "./GalleryTriggers";
@@ -938,6 +939,7 @@ export function Gallery() {
       <Navigation />
       <Overlays />
       <Feedback />
+      <Steps />
       <Data />
       <Misc />
       <Parts />

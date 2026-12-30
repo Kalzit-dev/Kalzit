@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -43,6 +43,82 @@ describe("Disclosure", () => {
       </Disclosure>,
     );
     expect(screen.getByText("Details").closest("details")?.open).toBe(true);
+  });
+});
+
+describe("Disclosure, a line", () => {
+  const button = () => screen.getByRole("button");
+  const body = () => document.getElementById(button().getAttribute("aria-controls") ?? "");
+
+  it("is a button named by the whole sentence with its facts", async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    render(
+      <Disclosure
+        variant="line"
+        summary="So wurde das beantwortet"
+        meta="4 Schritte"
+        warning="gekürzt"
+        onToggle={onToggle}
+      >
+        <p>Schema gelesen</p>
+      </Disclosure>,
+    );
+    const name = "So wurde das beantwortet 4 Schritte gekürzt";
+    expect(screen.getByRole("button", { name })).toBe(button());
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    expect(button().querySelector(".disclosure-line__warning")?.textContent).toBe("· gekürzt");
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    expect(onToggle).toHaveBeenLastCalledWith(true);
+    await user.keyboard(" ");
+    expect(onToggle).toHaveBeenLastCalledWith(false);
+  });
+
+  it("keeps closed content for the browser's search, which opens it", () => {
+    const onToggle = vi.fn();
+    render(
+      <Disclosure variant="line" summary="Details" onToggle={onToggle}>
+        <p>rack_metrics</p>
+      </Disclosure>,
+    );
+    expect(body()?.getAttribute("hidden")).toBe("until-found");
+    expect(body()?.textContent).toBe("rack_metrics");
+    fireEvent(body() as HTMLElement, new Event("beforematch"));
+    expect(onToggle).toHaveBeenCalledWith(true);
+    expect(body()?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("follows the caller when the caller holds it", async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    const line = (open: boolean) => (
+      <Disclosure variant="line" summary="Details" open={open} onToggle={onToggle}>
+        <p>Text</p>
+      </Disclosure>
+    );
+    const { rerender } = render(line(false));
+    await user.click(button());
+    expect(onToggle).toHaveBeenCalledWith(true);
+    expect(button().getAttribute("aria-expanded")).toBe("false");
+    rerender(line(true));
+    expect(button().getAttribute("aria-expanded")).toBe("true");
+    expect(body()?.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("shows a turning mark instead of the chevron while it runs", () => {
+    const line = (status: "running" | "done") => (
+      <Disclosure variant="line" summary="Abfrage läuft" status={status}>
+        <p>Text</p>
+      </Disclosure>
+    );
+    const { container, rerender } = render(line("running"));
+    expect(container.querySelector(".icon--busy")).not.toBeNull();
+    expect(container.querySelector(".disclosure-line__chevron")).toBeNull();
+    rerender(line("done"));
+    expect(container.querySelector(".icon--busy")).toBeNull();
+    expect(container.querySelector(".disclosure-line__chevron")).not.toBeNull();
   });
 });
 

@@ -97,6 +97,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/pagination.css",
   "components/queryPreview.css",
   "components/settingRow.css",
+  "components/stepList.css",
   "components/tagInput.css",
   "components/toast.css",
 ]);
@@ -125,7 +126,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   FieldGroup: ["field"],
   TabLinks: ["tabs"],
   Tabs: ["tabs"],
-  Disclosure: ["disclosure-block"],
+  Disclosure: ["disclosure-block", "disclosure-line"],
   DisclosureSection: ["disclosure-section"],
   Drawer: ["drawer"],
   Field: ["field"],

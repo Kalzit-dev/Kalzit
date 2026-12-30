@@ -106,6 +106,8 @@ only, nothing that takes focus or a click of its own.
 | A quiet hint under a control                      | `Hint`                                                                                                           | muted text in a local class     |
 | A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter): even lines, no tile alone; none on an empty page | a local tile                    |
 | Progress                                          | `Progress`                                                                                                       | a local bar                     |
+| What was done, step by step                       | `StepList` with `Step`s (`status`, `meta`, details that fold open; `live` to announce them)                      | a list with icons by hand       |
+| Facts as terms and values                         | `FactList` (`columns="stacked"`, `size`)                                                                         | a `<dl>` with local classes     |
 | Loading                                           | `Skeleton`                                                                                                       | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                 | a lone sentence                 |
 | Keys                                              | `Kbd`                                                                                                            | `<kbd>` with a local class      |
@@ -135,6 +137,7 @@ only, nothing that takes focus or a click of its own.
 | Views of one thing                                                      | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)                                                                                                                                             | an own `role="tablist"`                                                      |
 | Pages of one area as tabs                                               | `TabLinks` (links with their own address, the current page marked)                                                                                                                                                                                        | a `<nav>` of links with `tabs__tab` written by hand                          |
 | More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed                                                                                                                                                       | `<details>` or a hand-made `aria-expanded`                                   |
+| A line that unfolds                                                     | `Disclosure` with `variant="line"` (`meta`, `warning`, `status="running"`, `open`)                                                                                                                                                                        | a text button and a hidden box                                               |
 | Two resizable parts                                                     | `Splitter`                                                                                                                                                                                                                                                | a local drag handle                                                          |
 | Text that may be long                                                   | `CutText`                                                                                                                                                                                                                                                 | `text-overflow` in a local class                                             |
 
@@ -162,6 +165,12 @@ Each component brings its keyboard handling; a screen adds none of its own.
   gets both keys; Escape in the field stops a running answer (an open layer takes Escape first).
   Send and Stop are one button, so the focus stays on it; blocked, it says why.
 - **IconButton** with `disabledReason`: stays in the tab order, reads the reason, does nothing.
+- **Disclosure**, `variant="line"`: a button with `aria-expanded`, named by the whole sentence with
+  its facts; closed content stays in the page and the browser's search opens it. For a sentence in
+  running text that unfolds right below itself. The line that opens a part laid out elsewhere (a
+  grid, rows of a table) is a `DisclosureButton`.
+- **StepList**: each step says its state in a word; `live` only where the page does not announce the
+  steps itself.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.

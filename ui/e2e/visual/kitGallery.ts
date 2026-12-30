@@ -31,6 +31,7 @@ export const GROUPS = [
   "navigation",
   "overlays",
   "feedback",
+  "steps",
   "data",
   "misc",
   "parts",
@@ -248,6 +249,17 @@ export const STEPS: readonly Step[] = [
       await toast.waitFor();
       // A toast under the pointer stays; one left alone would leave on its own after a while.
       await toast.hover();
+    },
+  },
+  {
+    group: "steps",
+    name: "focus",
+    run: async (page) => {
+      await toTop(page, "steps");
+      await focusByKey(
+        page,
+        inGroup(page, "steps").getByRole("button", { name: /^How that was done/ }),
+      );
     },
   },
   {

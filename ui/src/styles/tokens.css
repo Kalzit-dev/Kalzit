@@ -575,6 +575,9 @@
 @layer tokens {
   :root {
     --size-label: 6rem;
+    /* The terms of a list of facts (FactList) and the ring of a step that waits (StepList). */
+    --size-fact-term: 7.5rem;
+    --size-step-ring: 0.75rem;
     --size-card-min: 9rem;
     /* A report's schedule in the list: three weekdays and a time on one line, more days on two. */
     --size-report-schedule-min: 9rem;
