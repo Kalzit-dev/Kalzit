@@ -64,6 +64,7 @@ async fn clear(
         at_ms: state.clock.now_ms(),
     };
     audit::record(&mut conn, &event).await?;
+    drop(conn);
     state.datasources.query_cache().clear();
     // The other servers on the same database empty theirs too.
     state.cluster.announce(&state.db, crate::cluster::Change::CacheCleared).await;

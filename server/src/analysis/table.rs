@@ -17,7 +17,7 @@ use super::steps::{
 };
 use super::{Agg, Conversion, ConvertTo, KeepDrop, LimitFrom, MatchMode, ReduceMode, RowCondition, RowOp};
 use crate::datasources::detail::Detail;
-use crate::shapes::{Field, FieldType, Frame, FrameMeta};
+use crate::shapes::{Field, FieldType, Frame, FrameMeta, Unread};
 
 /// Rows a step that puts tables together may make.
 pub const MAX_RESULT_ROWS: usize = 500_000;
@@ -357,7 +357,7 @@ pub fn filter_fields(frame: &Frame, mode: KeepDrop, names: &[String], pattern: O
 fn cell_text(v: &Value, t: FieldType) -> Option<String> {
     match t {
         FieldType::Time => number_at(v).map(|ms| expr::iso_time(ms.floor() as i64)),
-        FieldType::Date => number_at(v).map(|ms| expr::iso_time(ms.floor() as i64)[..10].to_string()),
+        FieldType::Date => number_at(v).map(|ms| expr::iso_date(ms.floor() as i64)),
         _ => key_of(v, t),
     }
 }
@@ -450,7 +450,12 @@ fn compare(op: RowOp, ord: Option<Ordering>, upper: Option<Ordering>) -> bool {
 }
 
 fn passes(test: &Test, v: &Value, t: FieldType) -> bool {
+    // Only its exact text finds a value that was not read: what it contains, or what it comes
+    // before or after, is not known.
+    let known = Unread::of(v).is_none();
     match test {
+        Test::Contains(_) | Test::Matches(_) if !known => false,
+        Test::Text(op, ..) if !known && !matches!(op, RowOp::Eq | RowOp::Ne) => false,
         Test::Empty => is_empty_cell(v),
         Test::NotEmpty => !is_empty_cell(v),
         Test::Contains(s) => cell_text(v, t).is_some_and(|c| c.contains(s.as_str())),
@@ -858,6 +863,12 @@ fn too_many_rows() -> Detail {
         .with("max", MAX_RESULT_ROWS)
 }
 
+/// Whether fields of these types can be one: the same type, or int64 with number.
+fn stackable(a: FieldType, b: FieldType) -> bool {
+    use FieldType::*;
+    a == b || matches!((a, b), (Int64, Number) | (Number, Int64))
+}
+
 pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) -> Result<(), Detail> {
     let at = places(frames, names)?;
     // The fields of all tables by name, in the order they first appear.
@@ -867,7 +878,9 @@ pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) 
         for f in frame.fields() {
             field_index(frame, &f.name)?;
             match fields.iter_mut().find(|g| g.name == f.name) {
-                Some(g) if g.field_type != f.field_type => {
+                // Whole numbers with other numbers are numbers: whether a source answers int64 can
+                // depend on its data.
+                Some(g) if !stackable(g.field_type, f.field_type) => {
                     return Err(detail(
                         "steps.stack_types",
                         format!(
@@ -882,6 +895,9 @@ pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) 
                     .with("other", type_name(f.field_type)));
                 }
                 Some(g) => {
+                    if g.field_type != f.field_type {
+                        g.field_type = FieldType::Number;
+                    }
                     if g.unit != f.unit {
                         g.unit = None;
                     }
@@ -906,7 +922,11 @@ pub fn stack(frames: &mut Vec<NamedFrame>, names: &[String], control: &Control) 
             match frame.fields().iter().find(|f| f.name == g.name) {
                 Some(f) => {
                     text += f.values.iter().map(text_units).sum::<usize>();
-                    g.values.extend(f.values.iter().cloned());
+                    if g.field_type == FieldType::Number && f.field_type == FieldType::Int64 {
+                        g.values.extend(f.values.iter().map(|v| num_value(number_at(v))));
+                    } else {
+                        g.values.extend(f.values.iter().cloned());
+                    }
                 }
                 None => g.values.extend(std::iter::repeat_n(Value::Null, frame.rows())),
             }

@@ -894,6 +894,8 @@ export function HeldGraphPanel({
     change(t("graphCanvas.step.closedBelow", { name: nameOf(id) }), closeBelow(state, id));
   }
 
+  const somethingOpen = state.open.length > 0 || state.expand.length > 0 || state.pulled.length > 0;
+
   function closeAll() {
     setMessage(null);
     change(t("graphCanvas.step.closed"), closeBelow(state, null));
@@ -1168,8 +1170,10 @@ export function HeldGraphPanel({
                   ) : null}
                 </>
               )}
-              {state.open.length > 0 || state.expand.length > 0 || state.pulled.length > 0 ? (
-                <Button size="small" variant="ghost" onClick={closeAll}>
+              {/* A panel that opens groups by itself has the button from the start: added once
+                  they are open, it would make the bar taller and move the drawing. */}
+              {somethingOpen || (openOnLoad ?? []).length > 0 ? (
+                <Button size="small" variant="ghost" disabled={!somethingOpen} onClick={closeAll}>
                   {t("graphCanvas.held.closeAll")}
                 </Button>
               ) : null}

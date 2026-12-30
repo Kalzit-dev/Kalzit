@@ -25,6 +25,7 @@ export function PanelMenu({
   entries,
   onOpen,
   buttonRef: outerButtonRef,
+  framed = false,
 }: {
   title: string;
   /** The same list a right click on the panel shows (board ContextMenus086, D2). */
@@ -33,6 +34,8 @@ export function PanelMenu({
   buttonRef?: Ref<HTMLButtonElement> | undefined;
   /** Called as the menu opens (edit mode selects the panel whose menu it is). */
   onOpen?: (() => void) | undefined;
+  /** The button of a panel shown alone on a phone: the size and frame of the row's others. */
+  framed?: boolean | undefined;
 }) {
   const { t } = useI18n();
   const menu = useMenuButton(onOpen === undefined ? {} : { onOpen });
@@ -126,9 +129,9 @@ export function PanelMenu({
   return (
     <div className="menu-anchor panel-menu__anchor" ref={anchorRef}>
       <Button
-        variant="ghost"
-        size="small"
-        className="panel-menu__button"
+        variant={framed ? "secondary" : "ghost"}
+        size={framed ? "medium" : "small"}
+        className={framed ? "icon-button" : "panel-menu__button"}
         icon="more"
         ref={(element) => {
           buttonRef.current = element;

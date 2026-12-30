@@ -1,16 +1,20 @@
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
-import { WithTooltip } from "../../components/IconButton";
+import { FieldError } from "../../components/Field";
+import { IconButton, WithTooltip } from "../../components/IconButton";
+import { MenuSheet } from "../../components/MenuSheet";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
+import type { DashboardStar } from "../../shell/StarButton";
 import { useWideLayout } from "../../shell/sidebarState";
 import type { DashboardPin } from "../../shell/useDashboardPin";
 import { useHeightVar } from "../../shell/useHeightVar";
 import { WIDE_QUERY } from "../../styles/breakpoints";
-import { type LiveChoice, RefreshControl } from "./RefreshControl";
-import { TimeControls } from "./TimeRangePicker";
+import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from "./RefreshControl";
+import { rangeLabel } from "./rangeLabel";
+import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
-import { useToolbarFold } from "./toolbarFold";
+import { usePhoneFold, useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
 
 /** What the toolbar can start; the page decides what each does. */
@@ -71,8 +75,17 @@ interface DashboardToolbarProps {
   reports?: { create?: (() => void) | undefined; open: () => void; count: number } | undefined;
   /** The playlist's controls, before the time range. */
   controls?: ReactNode;
-  /** The filter bar (variables and links), at the start of the row. */
+  /**
+   * The filter bar (variables and links), at the start of the row; on a phone the "Filter" button
+   * after the time range, which opens the variables as a sheet.
+   */
   filters?: ReactNode;
+  /** On a phone: a mark of the dashboard ("aus Dateien verwaltet"), on a line below the row. */
+  mark?: ReactNode;
+  /** On a phone: the dashboard's links, for the overflow menu. */
+  links?: readonly ToolbarMenuEntry[] | undefined;
+  /** On a phone: the star, for the overflow menu, once it is loaded. */
+  star?: DashboardStar | undefined;
   /** Why the range does not resolve, shown before the picker. */
   rangeError?: string | undefined;
   range: TextRange;
@@ -114,8 +127,12 @@ interface DashboardToolbarProps {
  * The dashboard's toolbar row, under the top bar that names the dashboard in its trail: the star
  * on the left; on the right the time range with its neighbors, refresh and share as split
  * buttons, "View" (what the dashboard shows, kiosk, TV, full screen), Edit and one overflow
- * menu (Save is the one copper button, in edit mode, after Add and the settings). On a phone
- * "View", Add and Edit move into the overflow menu.
+ * menu (Save is the one copper button, in edit mode, after Add and the settings).
+ *
+ * On a phone it is one row (board MobileNav, frame 4; phone audit D7): the time range, "Filter"
+ * with the count of the variables, refresh and the overflow menu, which holds everything else:
+ * Edit and Add, sharing, the star, the range's steps, the automatic refresh, "View" and the links.
+ * Save and Discard are in the page's bar at the lower edge there.
  */
 export function DashboardToolbar({
   title,
@@ -129,6 +146,9 @@ export function DashboardToolbar({
   reports,
   controls,
   filters,
+  mark,
+  links = [],
+  star,
   rangeError,
   range,
   onRange,
@@ -150,13 +170,18 @@ export function DashboardToolbar({
   add,
   panelView,
 }: DashboardToolbarProps) {
-  const { t } = useI18n();
+  const { dateLocale, t, timeZone } = useI18n();
   // The toolbar sticks under the top bar; the inspector's drawer sticks under both.
   const toolbarRef = useRef<HTMLDivElement>(null);
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
-  useToolbarFold(toolbarRef);
   const wide = useWideLayout();
+  useToolbarFold(toolbarRef, wide);
+  usePhoneFold(toolbarRef, !wide);
   const tv = mode === "tv";
+  // A phone's row; a panel shown alone keeps a row of its own there (board Panels, frame 7).
+  const phoneRow = !wide && panelView === undefined;
+  const steps = useRangeSteps(range, onRange);
+  const [autoRefreshOpen, setAutoRefreshOpen] = useState(false);
   const lockedId = useId();
 
   const shareEntries: ToolbarMenuEntry[] = [
@@ -210,34 +235,85 @@ export function DashboardToolbar({
           },
         ];
 
-  const more: ToolbarMenuEntry[] = [];
+  // What a phone's row has no room for beside the time range and refresh.
+  const phoneTime: ToolbarMenuEntry[] = [
+    {
+      key: "auto-refresh",
+      label: t("dashboards.refresh.auto"),
+      icon: "refresh",
+      note: refreshState(t, refreshSeconds, live)?.text ?? t("toolbar.refresh.none"),
+      onSelect: () => setAutoRefreshOpen(true),
+    },
+    {
+      key: "time-back",
+      label: t("toolbar.time.back"),
+      icon: "chevronsLeft",
+      staysOpen: true,
+      onSelect: steps.back,
+    },
+    {
+      key: "time-forward",
+      label: t("toolbar.time.forward"),
+      icon: "chevronsRight",
+      staysOpen: true,
+      onSelect: steps.forward,
+    },
+    {
+      key: "time-zoomOut",
+      label: t("toolbar.time.zoomOut"),
+      icon: "zoomOut",
+      staysOpen: true,
+      onSelect: steps.zoomOut,
+    },
+  ];
+
+  // The first entries of a phone's sheet: what is done most, and what the row has no room for.
+  const first: ToolbarMenuEntry[] = [];
   if (!wide) {
-    // Add, "View" and Edit, which a phone has no room for.
     if (editing) {
-      more.push(
-        {
-          key: "leave",
-          label: t("dashboards.doneEditing"),
-          onSelect: actions.leaveEdit,
-        },
-        { key: "leave-sep", kind: "separator" },
-        { key: "add-heading", kind: "heading", label: t("toolbar.add") },
+      first.push(
         { key: "panel", label: t("dashboards.addPanel"), icon: "plus", onSelect: actions.addPanel },
         { key: "row", label: t("dashboardTools.rows.add"), onSelect: actions.addRow },
         { key: "library", label: t("libraryPanels.add"), onSelect: actions.addLibraryPanel },
-        { key: "add-sep", kind: "separator" },
+        { key: "leave", label: t("dashboards.doneEditing"), onSelect: actions.leaveEdit },
       );
     } else if (can.edit) {
-      more.push({ key: "edit", label: t("dashboards.edit"), icon: "edit", onSelect: actions.edit });
+      first.push({
+        key: "edit",
+        label: t("dashboards.edit"),
+        icon: "edit",
+        onSelect: actions.edit,
+      });
+    } else if (lockedReason !== undefined) {
+      // Managed by files: Edit stays in its place, locked, and says why.
+      first.push({
+        key: "edit",
+        label: t("dashboards.edit"),
+        description: lockedReason,
+        icon: "lock",
+        disabled: true,
+        onSelect: () => undefined,
+      });
     }
-    if (viewEntries.length > 0) {
-      more.push(
-        { key: "view-heading", kind: "heading", label: t("toolbar.view") },
-        ...viewEntries.filter((entry) => entry.key !== "show-heading"),
-        { key: "view-sep", kind: "separator" },
-      );
+    first.push({
+      key: "share",
+      label: t("toolbar.shareButton"),
+      icon: "share",
+      onSelect: actions.share,
+    });
+    if (star !== undefined) {
+      first.push({
+        key: "star",
+        kind: "checkbox",
+        label: t("shell.start.starToggle"),
+        icon: "star",
+        checked: star.starred,
+        onSelect: star.toggle,
+      });
     }
   }
+
+  const more: ToolbarMenuEntry[] = [];
   // While editing on a wide screen the settings are a button of their own, as on the board.
   if (can.edit && !(editing && wide)) {
     more.push({
@@ -248,28 +324,32 @@ export function DashboardToolbar({
     });
   }
   // Kiosk and TV are in "View"; while editing there is no "View", so they stay here.
-  if (view === undefined) {
-    more.push(
-      {
-        key: "kiosk",
-        label: t("dashboardTools.view.kiosk"),
-        icon: "expand",
-        onSelect: actions.kiosk,
-      },
-      { key: "tv", label: t("dashboardTools.view.tv"), icon: "screen", onSelect: actions.tv },
-    );
-  }
+  const editingView: ToolbarMenuEntry[] =
+    view !== undefined
+      ? []
+      : [
+          {
+            key: "kiosk",
+            label: t("dashboardTools.view.kiosk"),
+            icon: "expand",
+            onSelect: actions.kiosk,
+          },
+          { key: "tv", label: t("dashboardTools.view.tv"), icon: "screen", onSelect: actions.tv },
+        ];
   if (editing && snap !== undefined) {
-    more.push(
-      {
-        key: "snap",
-        kind: "checkbox",
-        label: t("toolbar.snap"),
-        checked: snap.on,
-        onSelect: snap.onToggle,
-      },
-      { key: "snap-sep", kind: "separator" },
-    );
+    editingView.push({
+      key: "snap",
+      kind: "checkbox",
+      label: t("toolbar.snap"),
+      checked: snap.on,
+      onSelect: snap.onToggle,
+    });
+  }
+  if (wide) {
+    more.push(...editingView);
+    if (editing && snap !== undefined) {
+      more.push({ key: "snap-sep", kind: "separator" });
+    }
   }
   more.push(
     { key: "history", label: t("dashboards.versions"), icon: "history", onSelect: actions.history },
@@ -339,17 +419,113 @@ export function DashboardToolbar({
     );
   }
 
-  const tvExit = tv ? (
+  const refreshNow: ToolbarMenuEntry = {
+    key: "refresh",
+    label: t("dashboards.refresh"),
+    icon: "refresh",
+    onSelect: onRefresh,
+  };
+
+  // A phone's "…": a sheet in groups with their headings, the most used first (phone audit D4).
+  const group = (
+    key: string,
+    label: string,
+    entries: readonly ToolbarMenuEntry[],
+  ): ToolbarMenuEntry[] => (entries.length === 0 ? [] : [{ kind: "group", key, label, entries }]);
+  const sheet = (): ToolbarMenuEntry[] => [
+    ...(tv ? [refreshNow] : first),
+    ...group("links", t("dashboardTools.links.title"), links),
+    // The heading names the range, as the steps change it behind the open sheet. Refresh is here
+    // too: the narrowest rows have no room for its button (usePhoneFold).
+    ...group(
+      "time",
+      t("dashboards.time.buttonLabel", { range: rangeLabel(t, dateLocale, range, timeZone) }),
+      tv ? phoneTime : [refreshNow, ...phoneTime],
+    ),
+    ...(tv
+      ? []
+      : [
+          ...group("view", t("toolbar.view"), [
+            ...viewEntries.filter(
+              (entry) => entry.kind !== "heading" && entry.kind !== "separator",
+            ),
+            ...editingView,
+          ]),
+          ...group("copy", t("toolbar.share"), shareEntries),
+          ...group("dashboard", t("toolbar.sheet.dashboard"), more),
+        ]),
+  ];
+
+  const tvExit = !tv ? null : !wide ? (
+    <IconButton
+      framed
+      icon="close"
+      label={t("dashboardTools.view.exit")}
+      onClick={actions.exitMode}
+    />
+  ) : (
     <Button onClick={actions.exitMode}>{t("dashboardTools.view.exit")}</Button>
-  ) : null;
+  );
 
   const className = [
     "dash-toolbar",
     tv ? "dash-toolbar--tv" : "",
+    phoneRow ? "dash-toolbar--phone" : "",
     panelView === undefined ? "" : "dash-toolbar--panel",
   ]
     .filter((c) => c !== "")
     .join(" ");
+
+  if (phoneRow) {
+    return (
+      <div ref={toolbarRef} className={className} data-sticky-bar="">
+        <h1 className="visually-hidden" id={headingId}>
+          {title}
+        </h1>
+        <div className="dash-toolbar__tools">
+          <TimeControls
+            value={range}
+            onChange={onRange}
+            userId={userId}
+            dashboardZone={dashboardZone}
+            nowDelay={nowDelay}
+            shortcuts={shortcuts}
+            compact
+            framed
+          />
+          {filters}
+          {/* TV mode shows the dashboard alone: what runs it stays, and the way out. That takes
+              the room of the refresh button, which is in the menu there, or the range is cut. */}
+          {tv ? null : (
+            <div className="dash-toolbar__refresh">
+              <RefreshControl
+                onRefresh={onRefresh}
+                busy={refreshing}
+                seconds={refreshSeconds}
+                live={live}
+                compact
+                framed
+              />
+            </div>
+          )}
+          <MenuSheet label={t("toolbar.more")} icon="more" entries={sheet()} />
+          {tvExit}
+        </div>
+        {rangeError === undefined ? null : <FieldError announce={false}>{rangeError}</FieldError>}
+        {controls}
+        {mark}
+        <AutoRefreshSheet
+          open={autoRefreshOpen}
+          onClose={() => setAutoRefreshOpen(false)}
+          seconds={refreshSeconds}
+          onSeconds={onRefreshSeconds}
+          intervals={refreshIntervals}
+          live={live}
+          onLive={onLive}
+        />
+      </div>
+    );
+  }
 
   return (
     <div ref={toolbarRef} className={className} data-sticky-bar="">
@@ -374,11 +550,12 @@ export function DashboardToolbar({
           shortcuts={shortcuts}
           // On a phone the single view's row keeps only the range button (board Panels, 7).
           compact={panelView !== undefined && !wide}
+          framed={!wide}
         />
         {panelView !== undefined && !wide ? (
           // On a phone the single view's row keeps the refresh icon only; the automatic refresh
           // and live updates are chosen on the dashboard and keep running here.
-          <RefreshControl onRefresh={onRefresh} busy={refreshing} compact />
+          <RefreshControl onRefresh={onRefresh} busy={refreshing} compact framed />
         ) : (
           <RefreshControl
             onRefresh={onRefresh}

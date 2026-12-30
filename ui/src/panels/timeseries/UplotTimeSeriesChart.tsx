@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "./uplot.css";
 import { useI18n } from "../../i18n/i18n";
-import { zoneOption } from "../../lib/timeSettings";
 import {
   backward,
   drawable,
@@ -42,9 +41,9 @@ import {
   valueAxisSize,
 } from "./layout";
 import { type StackedData, styleKey } from "./styles";
+import { timeLabeler } from "./timeLabels";
 import { type Paint, thresholdHooks, uplotSeries } from "./uplotSeries";
 import "../panels.css";
-import { dateTimeFormat } from "../../lib/regionalFormat";
 
 /** The palette, monochrome and tone classes, one probe each. */
 const SERIES_CLASSES = [
@@ -54,8 +53,6 @@ const SERIES_CLASSES = [
   ...RAMP_CLASSES,
   ...TONES.map((tone) => `tone--${tone}`),
 ];
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /** The computed color of a probe element: tokens resolved to what a canvas understands. */
 function probeColor(root: HTMLElement, selector: string): string {
@@ -97,6 +94,16 @@ function plotArea(chart: uPlot): PlotArea {
     top: top / uPlot.pxRatio,
     height: height / uPlot.pxRatio,
   };
+}
+
+/** The new plot area, or the last one while it is the same: no drawing anew for nothing. */
+function settled(last: PlotArea, next: PlotArea): PlotArea {
+  return last.left === next.left &&
+    last.width === next.width &&
+    last.top === next.top &&
+    last.height === next.height
+    ? last
+    : next;
 }
 
 /** The data as uPlot takes it; values a log axis cannot draw (<= 0) become gaps. */
@@ -236,15 +243,8 @@ export function UplotTimeSeriesChart({
     const hatchSpacing = probeNumber(probes, "--chart-hatch-spacing", 6);
     const fadeTo = probeNumber(probes, "--chart-fade-to", 0.15);
     const bandAlpha = probeNumber(probes, "--chart-threshold-alpha", 0.12);
-    // Time labels in the regional format: dates for steps of a day or more, else hours and minutes.
-    // Ticks and labels on the wall clock of the user's time zone.
-    const zone = zoneOption(timeZone);
-    const dates = dateTimeFormat(dateLocale, { day: "2-digit", month: "2-digit", ...zone });
-    const times = dateTimeFormat(dateLocale, {
-      hour: "2-digit",
-      minute: "2-digit",
-      ...zone,
-    });
+    // Ticks and labels on the wall clock of the user's time zone, in the regional format.
+    const timeLabels = timeLabeler(dateLocale, timeZone);
     // Faint horizontal grid lines only, no tick marks: the values carry the axis.
     const axisStyle = { stroke: axis, font, ticks: { show: false } };
     const data = chartData(series, styles);
@@ -257,7 +257,16 @@ export function UplotTimeSeriesChart({
         ? {}
         : { tzDate: (ts: number) => uPlot.tzDate(new Date(ts), timeZone) }),
       legend: { show: false },
-      hooks: thresholdHooks(styles, { tones, color: probeColor(probes, ".series-1") }, bandAlpha),
+      hooks: {
+        ...thresholdHooks(styles, { tones, color: probeColor(probes, ".series-1") }, bandAlpha),
+        // uPlot settles the size of its axes after the call that changed them: a second line of
+        // time labels makes the plot lower, and what stands on it follows.
+        setSize: [
+          (u) => {
+            if (chartRef.current === u) setPlot((last) => settled(last, plotArea(u)));
+          },
+        ],
+      },
       // The shell draws the cursor and the readout, the same for keyboard and pointer.
       cursor: { show: false },
       // top, right, bottom, left; null keeps uPlot's own spacing.
@@ -298,9 +307,14 @@ export function UplotTimeSeriesChart({
           // As high as its labels, below the half of the lowest value label that reaches under
           // the plot (final UI run FR-54, FR-58): no band between the axis and the legend.
           gap: TIME_AXIS_GAP,
-          size: timeAxisSize(fontPx),
-          values: (_u, splits, _axis, _space, step) =>
-            splits.map((v) => (step >= DAY ? dates : times).format(v)),
+          size: (_u, values) =>
+            timeAxisSize(fontPx, values?.some((v) => v?.includes("\n")) === true ? 2 : 1),
+          values: (_u, splits, _axis, _space, step) => {
+            const { from, to } = live.current.timeRange;
+            return timeLabels(splits, step, from, to).map(({ text, date }) =>
+              date === undefined ? text : `${text}\n${date}`,
+            );
+          },
         },
         ...axes.map((plan): uPlot.Axis => {
           const first = plan.series[0] ?? 0;

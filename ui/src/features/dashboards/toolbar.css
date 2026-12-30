@@ -101,6 +101,21 @@
     min-width: 0;
   }
 
+  .time-picker__clock {
+    display: inline-flex;
+  }
+
+  /* In a phone's row: one line, or two where the row leaves too little (usePhoneFold). */
+  .time-picker__label--fit {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  /* The range's shorter name: only in a phone's row that has no room for the whole one. */
+  .time-picker__short {
+    display: none;
+  }
+
   .time-picker__zone-tag {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
@@ -122,8 +137,10 @@
   }
 
   /*
-   * On a phone: the time controls take the first row across the width; the star, refresh,
-   * share, the overflow menu and Save follow in the second.
+   * On a phone one row (board MobileNav, frame 4): the time range takes the room the others leave
+   * and cuts its text first; "Filter", refresh and the overflow menu keep their size. What does
+   * not belong to the row (a playlist's buttons, the mark of a managed dashboard, why the range
+   * does not resolve) takes lines of its own below it.
    */
   @media (width < 48rem) {
     .dash-toolbar {
@@ -132,47 +149,67 @@
       gap: var(--space-2);
     }
 
-    /*
-     * While editing, Save follows More, so More never wraps onto a row of its own; Save leads
-     * the row after it.
-     */
-    .dash-toolbar__tools > .button--primary {
-      order: 1;
-    }
-
-    .dash-toolbar__tools {
-      display: contents;
-    }
-
     /* Menus keep their place here (the shell moves its account menu to the end on phones). */
     .dash-toolbar .menu-anchor {
       order: 0;
     }
 
-    /* The filters take the last row: they are choices, not actions. */
-    .dash-toolbar__start {
+    .dash-toolbar--phone .dash-toolbar__tools {
       flex: 1 1 100%;
-      flex-wrap: wrap;
-      order: 2;
-      row-gap: var(--space-2);
+      flex-wrap: nowrap;
     }
 
-    /* A playing playlist: its buttons take a row of their own below the filters. */
-    .dash-toolbar__start > .player {
+    .dash-toolbar--phone > :is(.player, .field__error) {
       flex: 1 1 100%;
+      margin: 0;
     }
 
-    .dash-toolbar__tools > .field__error {
-      flex: 1 1 100%;
-      order: -2;
+    /*
+     * What the range's text gives up, step by step, until it stands whole (usePhoneFold in
+     * toolbarFold.ts): "Letzte", the clock, the text beside refresh; then it takes two lines, and
+     * on the narrowest phones the refresh button's place.
+     */
+    .dash-toolbar[data-fold] .time-picker__whole {
+      display: none;
     }
 
-    .time-controls {
-      flex: 1 1 100%;
-      order: -1;
+    .dash-toolbar[data-fold] .time-picker__short {
+      display: inline;
     }
 
-    .time-controls .tip-anchor:has(.time-picker__button) {
+    .dash-toolbar[data-fold]:not([data-fold="1"]) .time-picker__clock {
+      display: none;
+    }
+
+    .dash-toolbar[data-fold]:not([data-fold="1"], [data-fold="2"]) .dash-toolbar__running {
+      display: none;
+    }
+
+    /* Without its text the button takes back the gap before it, so the icon stands in the middle. */
+    .dash-toolbar[data-fold]:not([data-fold="1"], [data-fold="2"])
+      .icon-button__text:has(> .dash-toolbar__running) {
+      margin-inline-start: calc(var(--space-2) * -1);
+    }
+
+    /* The two lines take the button's padding too, so it stays as tall as the others. */
+    .dash-toolbar:is([data-fold="4"], [data-fold="5"]) .time-picker__label {
+      margin-block: calc(var(--space-1) * -1);
+      font-size: var(--font-size-xs);
+      line-height: var(--line-height-tight);
+      text-align: start;
+      white-space: normal;
+    }
+
+    .dash-toolbar__refresh {
+      display: flex;
+      flex: none;
+    }
+
+    .dash-toolbar[data-fold="5"] .dash-toolbar__refresh {
+      display: none;
+    }
+
+    .dash-toolbar--phone .tip-anchor:has(.time-picker__button) {
       flex: 1 1 auto;
       min-width: 0;
     }
@@ -183,10 +220,23 @@
       justify-content: flex-start;
     }
 
-    /* Share and Refresh keep their icons; the words and the zone need room. */
-    .dash-toolbar__text,
-    .time-picker__zone-tag {
-      display: none;
+    /* The row of a panel shown alone, whose parts share one line with its way back. */
+    .dash-toolbar--panel .dash-toolbar__tools {
+      display: contents;
+    }
+
+    .dash-toolbar--panel .dash-toolbar__start:has(> .player) {
+      flex-wrap: wrap;
+    }
+
+    .dash-toolbar__filter {
+      display: flex;
+      flex: none;
+    }
+
+    .dash-toolbar--panel .dash-toolbar__tools > .field__error {
+      flex: 1 1 100%;
+      order: -2;
     }
   }
 
@@ -342,6 +392,11 @@
     box-shadow: var(--shadow-menu);
   }
 
+  /* As wide as the tiles under it. */
+  .dash-add > .list-toolbar__search {
+    max-width: none;
+  }
+
   .dash-add__heading {
     display: block;
     padding-block-start: var(--space-2);
@@ -464,6 +519,8 @@
     max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* What gets the focus is scrolled clear of the row held at the lower edge. */
+    scroll-padding-block-end: calc(var(--control-height) + 2 * var(--space-2));
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -483,6 +540,12 @@
     align-content: start;
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  /* A column, so the row that applies the range (below) can stay in view beside a long form. */
+  .time-picker__absolute {
+    display: flex;
+    flex-direction: column;
   }
 
   .time-picker__presets {
@@ -547,11 +610,21 @@
     min-width: 0;
   }
 
+  /*
+   * Where the picker is longer than its room it scrolls, and the row that applies the range stays
+   * at its lower edge (UT-21). It covers what scrolls behind it with room of its own, which its
+   * margins take back: where everything fits, it stands as before.
+   */
   .time-picker__actions {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--space-3));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
+    margin-block: calc(-1 * var(--space-2));
+    padding-block: var(--space-2);
+    background: var(--bg-raised);
   }
 
   .time-picker__actions .button--primary {
@@ -572,14 +645,25 @@
     font-size: var(--font-size-xs);
   }
 
+  /*
+   * One column of its own on a phone: the boxes around the row step back, so the row that
+   * applies the range is held within the whole picker, from the first quick range on.
+   */
   @media (width < 48rem) {
     .time-picker {
+      display: flex;
+      flex-direction: column;
       inset-inline: var(--space-4);
       width: auto;
     }
 
-    .time-picker__body {
-      grid-template-columns: minmax(0, 1fr);
+    .time-picker__body,
+    .time-picker__absolute {
+      display: contents;
+    }
+
+    .time-picker__quick {
+      margin-block-end: var(--space-2);
     }
 
     /* One column: the lists take their height and the popover is the one scroller. */
@@ -657,6 +741,13 @@
     color: var(--text);
     font-size: var(--font-size-sm);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* A place without a day holds the height of one, so an empty week is as high as any other. */
+  .calendar__empty::before {
+    content: "";
+    display: block;
+    height: var(--control-height);
   }
 
   .calendar__day:hover {
@@ -1436,6 +1527,8 @@
   @media (width < 48rem) {
     .filter-editor__fields {
       grid-template-columns: minmax(0, 1fr);
+      /* Never wider than its popover, which would scroll sideways and cut the fields. */
+      max-width: 100%;
     }
   }
 
@@ -1533,5 +1626,63 @@
     .dash-view__edit {
       display: none;
     }
+  }
+
+  /*
+   * The variables in the phone's "Filter" sheet: one under the other, each with its label above a
+   * control across the width and as tall as a finger needs. A switch keeps label and control on
+   * one line.
+   */
+  .dash-filter-sheet .variables {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .dash-filter-sheet .variables__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .dash-filter-sheet .variables__switch {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dash-filter-sheet .variables__label {
+    overflow-wrap: anywhere;
+  }
+
+  .dash-filter-sheet .variables__item > .variables__input {
+    min-width: 100%;
+  }
+
+  .dash-filter-sheet .variables__picker {
+    flex: 1;
+    max-width: none;
+    min-height: var(--control-height);
+    padding-inline: var(--space-3) var(--space-2);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+  }
+
+  /* The one choice of the "Refresh automatically" sheet, across its width. */
+  .dash-refresh-choice {
+    width: 100%;
+  }
+
+  .labelled-select.dash-refresh-choice .labelled-select__select {
+    flex: 1;
+  }
+
+  .dash-filter-sheet .filter-chip {
+    max-width: 100%;
+  }
+
+  /* Pulled back by its padding, so its sign starts on the edge of the label above it. */
+  .dash-filter-sheet .filter-chips__add {
+    justify-self: start;
+    margin-inline: calc(var(--space-1) * -1) 0;
   }
 }

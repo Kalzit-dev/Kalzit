@@ -70,7 +70,7 @@
 
   /* A row reached through a search or a link: a quiet tint, never a frame or a bar. */
   .list__row.list__row--found {
-    background: var(--bg-active);
+    background: var(--bg-found);
   }
 
   .list__leading {

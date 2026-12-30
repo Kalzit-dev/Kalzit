@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app/app";
 import { generatedUnion } from "../test/generated";
 import { fetchMe, isMe, login, logout } from "./auth";
@@ -216,6 +216,51 @@ describe("request", () => {
   it("rejects a successful response that is not JSON", async () => {
     respond(200, "<html></html>", "text/html");
     expect((await failure(request("GET", "/api/me"))).code).toBe("invalid_response");
+  });
+});
+
+describe("a silent connection", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("is given up once nothing came for `silentMs`", async () => {
+    vi.useFakeTimers();
+    let sent: AbortSignal | undefined;
+    vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
+      sent = init.signal ?? undefined;
+      return new Promise((_resolve, reject) =>
+        sent?.addEventListener("abort", () => reject(sent?.reason)),
+      );
+    });
+    const failed = request("POST", "/api/x", {}, { silentMs: 1000 }).catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(sent?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await failed).toMatchObject({ code: "no_answer", status: 0 });
+  });
+
+  it("is no silence while parts of a long answer still come", async () => {
+    vi.useFakeTimers();
+    let sent: AbortSignal | undefined;
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent = init.signal ?? undefined;
+      const parts = ['{"rows":"', "gr", "ü".repeat(2), '"}'];
+      return new Response(
+        new ReadableStream({
+          async pull(controller) {
+            await new Promise((resolve) => setTimeout(resolve, 900));
+            const part = parts.shift();
+            if (part === undefined) controller.close();
+            else controller.enqueue(new TextEncoder().encode(part));
+          },
+        }),
+      );
+    });
+    const answer = request("POST", "/api/x", {}, { silentMs: 1000 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await answer).toEqual({ rows: "grüü" });
+    // Nothing is left that could end a request that is over.
+    expect(sent?.aborted).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

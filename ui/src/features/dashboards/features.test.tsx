@@ -54,6 +54,11 @@ function panel(id: string, title: string, extra: Partial<PanelModel> = {}): Pane
   };
 }
 
+/** A panel whose query names the variable `region`: only such a panel runs when it changes. */
+const USES_REGION: Partial<PanelModel> = {
+  targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT 1 WHERE r = $region" } }],
+};
+
 function setup(role: string, model: DashboardModel) {
   const server = installFakeServer({ signedIn: true, user: asRole(role) });
   addFolder(server.areas.dashboards, "f-ops", "Operations");
@@ -139,7 +144,9 @@ describe("rows", () => {
       ["Details", true],
       ["Row 3", false],
     ]);
-    expect(server.calls.at(-1)?.method).not.toBe("POST");
+    // The save replaces the dashboard; nothing creates another one.
+    const saves = server.calls.filter((c) => (c.body as { model?: unknown } | undefined)?.model);
+    expect(saves.map((c) => c.method)).toEqual(["PUT"]);
   });
 
   /** The labels of a context menu's items. */
@@ -246,7 +253,7 @@ describe("“All” of a variable", () => {
         ...extra,
       },
     ],
-    panels: [panel("p1", "Orders")],
+    panels: [panel("p1", "Orders", USES_REGION)],
   });
 
   const sentRegion = (server: ReturnType<typeof setup>["server"]) =>
@@ -408,7 +415,11 @@ describe("“All” of a variable", () => {
           allowCustom: true,
         },
       ],
-      panels: [panel("p1", "Orders")],
+      panels: [
+        panel("p1", "Orders", {
+          targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT $site" } }],
+        }),
+      ],
     });
     const { user } = renderApp("/dashboards/d-main");
     await user.click(await screen.findByRole("button", { name: "site: site-1" }));
@@ -529,7 +540,7 @@ describe("multi-value variable picker", () => {
 
   it("sends an empty list when no value is picked", async () => {
     const model = regions(["Nord"]);
-    model.panels = [panel("p1", "Orders")];
+    model.panels = [panel("p1", "Orders", USES_REGION)];
     const { server } = setup("viewer", model);
     const { user } = renderApp("/dashboards/d-main");
     await user.click(await screen.findByRole("button", { name: "Region: Nord" }));
@@ -1505,6 +1516,33 @@ describe("library panels", () => {
     expect(stored.versions).toHaveLength(1);
   });
 
+  it("says why the number of dashboards is missing before a library panel is saved", async () => {
+    const { server } = setup("editor", {
+      ...emptyModel("Main"),
+      panels: [{ ...panel("lp", "Revenue"), targets: [], libraryPanelId: "lib-1" }],
+    });
+    withLibrary(server);
+    const { user } = renderApp("/dashboards/d-main");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await panelAction(user, "Edit “Revenue”");
+    const editor = await screen.findByRole("region", { name: "Edit panel" });
+    await replace(
+      user,
+      within(editor).getByRole("textbox", { name: "Panel title" }),
+      "Revenue net",
+    );
+    server.failNext("/api/orgs/o1/library-panels/lib-1/uses", 500, "internal");
+    await user.click(within(editor).getByRole("button", { name: "Back to dashboard" }));
+    const warning = await screen.findByRole("dialog", { name: "Change library panel?" });
+    const retry = await within(warning).findByRole("button", { name: "Try again" });
+    // Nobody confirms a change without knowing how far it goes.
+    const save = within(warning).getByRole("button", { name: "Change everywhere" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    await user.click(retry);
+    expect(await within(warning).findByText(/is shown by 1 dashboards/)).toBeTruthy();
+    expect((save as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("makes a library panel from a panel", async () => {
     const { server, stored } = setup("editor", {
       ...emptyModel("Main"),
@@ -1591,6 +1629,7 @@ describe("library panels", () => {
     );
     await user.click(within(editor).getByRole("button", { name: "Back to dashboard" }));
     const warning = await screen.findByRole("dialog", { name: "Change library panel?" });
+    await within(warning).findByText(/is shown by 1 dashboards/);
     await user.click(within(warning).getByRole("button", { name: "Change everywhere" }));
     await waitFor(() => expect(server.areas.dashboardFeatures.libraryPanels[0]?.version).toBe(2));
   });

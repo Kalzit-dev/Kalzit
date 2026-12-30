@@ -6,20 +6,21 @@ import { appRoute } from "../../app/baseRoutes";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
-import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
-import { Page } from "../../components/Page";
 import { SaveBar } from "../../components/SaveBar";
 import { Select } from "../../components/Select";
 import { type Language, type MessageKey, useI18n } from "../../i18n/i18n";
-import { formatBytes } from "../../lib/bytes";
+import { formatLimitBytes } from "../../lib/bytes";
+import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { fill } from "../../lib/sentence";
 import { browserZone, timeZones } from "../../lib/timeSettings";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { dashboardQuery, fetchDashboards } from "../dashboards/api";
 import { ALL_VALUE, optionChoices, readingOrder, type VariableModel } from "../dashboards/model";
@@ -46,6 +47,7 @@ import {
   weekdayName,
 } from "./model";
 import { RecipientsField } from "./RecipientsField";
+import { ReportLoadFailed } from "./ReportLoadFailed";
 import { errorField, errorRecipient, reportErrorText } from "./reasons";
 import {
   EditorNotices,
@@ -62,6 +64,9 @@ import "../alerting/alerting.css";
 import "./reports.css";
 import "./reportEditor.css";
 
+/** In place of a dashboard's name until it is known, never shown: a name of some length. */
+const NAME_ROOM = "n".repeat(24);
+
 /** "Neuer Bericht": empty, from a dashboard as it is shown now, or a copy of another report. */
 export function NewReportPage() {
   const search = useSearch({ from: "/_app/reports/new" }) as NewReportSearch;
@@ -71,6 +76,11 @@ export function NewReportPage() {
     ...reportQuery(orgId, search.copy ?? ""),
     enabled: search.copy !== undefined && orgId !== "",
   });
+  // A copy that could not be read never opens as an empty form.
+  const failure = search.copy === undefined ? null : loadFailure(copy);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.copyFailed")} failure={failure} />;
+  }
   if (search.copy !== undefined && copy.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
@@ -110,17 +120,12 @@ export function EditReportPage() {
   // The editor starts over from the stored report only when asked to: after a save, and for
   // "load the saved state". Reading the report again for any other reason keeps the draft.
   const [generation, setGeneration] = useState(0);
-  if (report.isPending) {
-    return <p className="loading">{t("common.loading")}</p>;
+  const failure = loadFailure(report);
+  if (failure !== null) {
+    return <ReportLoadFailed title={t("reports.loadFailed")} failure={failure} />;
   }
-  if (report.isError) {
-    return (
-      <Page title={t("reports.title")}>
-        <EmptyState icon="alert" title={t("reports.notFound")}>
-          {reportErrorText(t, report.error)}
-        </EmptyState>
-      </Page>
-    );
+  if (report.data === undefined) {
+    return <p className="loading">{t("common.loading")}</p>;
   }
   return (
     <ReportEditor
@@ -217,6 +222,8 @@ function ReportEditor({
     ...dashboardQuery(orgId, draft.dashboardId),
     enabled: orgId !== "" && draft.dashboardId !== "",
   });
+  const listFailure = loadFailure(dashboards);
+  const dashboardFailure = draft.dashboardId === "" ? null : loadFailure(dashboard);
   const model = dashboard.data?.model;
   const panels = model === undefined ? [] : readingOrder(model.panels);
   const variables = (model?.variables ?? []).filter((variable) => variable.type !== "constant");
@@ -226,6 +233,11 @@ function ReportEditor({
     dashboards.data?.find((item) => item.id === draft.dashboardId)?.title ??
     stored?.dashboardTitle ??
     "";
+  // The chosen dashboard's name is on its way: the sentences that name it hold their room.
+  const naming =
+    draft.dashboardId !== "" &&
+    dashboardTitle === "" &&
+    [dashboards, dashboard].some(awaitsFirstAnswer);
   // What the tabs keep: the changes while there are some, nothing once they are saved or undone.
   useEffect(() => {
     if (!readOnly) {
@@ -377,12 +389,17 @@ function ReportEditor({
           ) : null}
         </Select>
       </Field>
-      {dashboard.isError ? (
+      {listFailure === null ? null : (
+        <LoadFailedNotice text={t("reports.dashboardsFailed")} failure={listFailure} />
+      )}
+      {dashboardFailure === null ? null : isMissing(dashboardFailure.error) ? (
         <p className="field__error" role="alert">
           <Icon name="alert" />
           <span>{t("reports.reason.dashboard_unknown")}</span>
         </p>
-      ) : null}
+      ) : (
+        <LoadFailedNotice text={t("reports.panelsFailed")} failure={dashboardFailure} />
+      )}
       {draft.dashboardId === "" ? null : (
         <>
           <Segmented
@@ -404,7 +421,9 @@ function ReportEditor({
               }
             >
               <legend className="visually-hidden">{t("reports.scope.some")}</legend>
-              {dashboard.isPending ? <p className="loading">{t("common.loading")}</p> : null}
+              {dashboard.isPending && dashboardFailure === null ? (
+                <p className="loading">{t("common.loading")}</p>
+              ) : null}
               <ul className="alert-pick-list">
                 {panels.map((panel) => (
                   <li key={panel.id}>
@@ -607,9 +626,13 @@ function ReportEditor({
         <p className="alert-hint">{t("reports.recipients.gone", { count: gone })}</p>
       )}
       <p className="alert-hint">
-        {dashboardTitle === ""
-          ? null
-          : `${t("reports.recipients.hint", { dashboard: dashboardTitle })} `}
+        {dashboardTitle !== "" ? (
+          `${t("reports.recipients.hint", { dashboard: dashboardTitle })} `
+        ) : naming ? (
+          <span className="report-editor__room" aria-hidden="true">
+            {t("reports.recipients.hint", { dashboard: NAME_ROOM })}{" "}
+          </span>
+        ) : null}
         {status?.allowExternalRecipients === true
           ? status.externalDomains.length === 0
             ? t("reports.recipients.external")
@@ -663,7 +686,7 @@ function ReportEditor({
   const sentence = reportSentenceValues(t, language, dateLocale, {
     schedule,
     timeZone: draft.timeZone,
-    dashboard: dashboardTitle,
+    dashboard: naming ? NAME_ROOM : dashboardTitle,
     panels: draft.allPanels ? null : draft.panelIds.length,
     format: draft.format,
     recipients: draft.recipients.length,
@@ -752,7 +775,12 @@ function ReportEditor({
         <aside className="report-editor__side" aria-label={t("reports.editor.arrives")}>
           <Card title={t("reports.editor.arrives")} titleAs="h2" padded>
             <div className="report-editor__summary">
-              <p className="report-editor__sentence">
+              <p
+                className={
+                  naming ? "report-editor__sentence report-editor__room" : "report-editor__sentence"
+                }
+                aria-hidden={naming || undefined}
+              >
                 {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
               </p>
               {upcoming.length === 0 ? null : (
@@ -769,7 +797,7 @@ function ReportEditor({
                 {status === undefined
                   ? null
                   : `${t("reports.editor.limit", {
-                      size: formatBytes(status.limits.maxAttachmentBytes, language),
+                      size: formatLimitBytes(status.limits.maxAttachmentBytes, language),
                     })} `}
                 {stored === undefined || stored.ownerId === me.id
                   ? t("reports.rights.yours")

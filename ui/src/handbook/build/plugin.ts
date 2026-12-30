@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { type CatalogPage, HANDBOOK_PAGES } from "../catalog.ts";
@@ -163,6 +171,37 @@ export function checkAnchors(
   }
 }
 
+/**
+ * A picture's size in pixels, from its header (PNG or WebP): the page keeps the picture's place
+ * free with it while the file loads.
+ */
+export function pictureSize(path: string): { width: number; height: number } {
+  const head = Buffer.alloc(30);
+  const file = openSync(path, "r");
+  try {
+    readSync(file, head, 0, head.length, 0);
+  } finally {
+    closeSync(file);
+  }
+  if (head.toString("latin1", 1, 4) === "PNG") {
+    return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+  }
+  if (head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WEBP") {
+    // Three forms: extended (with color profile or transparency), lossless and lossy.
+    switch (head.toString("latin1", 12, 16)) {
+      case "VP8X":
+        return { width: head.readUIntLE(24, 3) + 1, height: head.readUIntLE(27, 3) + 1 };
+      case "VP8L": {
+        const bits = head.readUInt32LE(21);
+        return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+      }
+      case "VP8 ":
+        return { width: head.readUInt16LE(26) & 0x3fff, height: head.readUInt16LE(28) & 0x3fff };
+    }
+  }
+  throw new Error(`handbook: ${path} is neither PNG nor WebP, so its size is unknown`);
+}
+
 /** The ids Vite gets for a file: absolute, with forward slashes. */
 function fileId(path: string): string {
   return path.replaceAll("\\", "/");
@@ -182,9 +221,10 @@ export function moduleSource(built: BuiltHandbook, repo: string, cache: string):
     (page) =>
       `{ slug: ${JSON.stringify(page.slug)}, group: ${JSON.stringify(page.group)}, label: ${JSON.stringify(page.label ?? null)}, en: ${version(page.en)}, de: ${page.de === undefined ? "null" : version(page.de)} }`,
   );
-  const images = built.images.map(
-    (path) => `[${JSON.stringify(path)}, ${urlOf(join(repo, path))}]`,
-  );
+  const images = built.images.map((path) => {
+    const { width, height } = pictureSize(join(repo, path));
+    return `[${JSON.stringify(path)}, { url: ${urlOf(join(repo, path))}, width: ${width}, height: ${height} }]`;
+  });
   mkdirSync(cache, { recursive: true });
   const search = (["en", "de"] as const).map((language) => {
     const file = join(cache, `handbook-search-${language}.json`);

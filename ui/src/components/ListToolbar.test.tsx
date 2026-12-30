@@ -2,7 +2,13 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { LabelledSelect, ListSearch, ListToolbar, ListToolbarEnd } from "./ListToolbar";
+import {
+  FilterSheet,
+  LabelledSelect,
+  ListSearch,
+  ListToolbar,
+  ListToolbarEnd,
+} from "./ListToolbar";
 
 function Harness() {
   const [search, setSearch] = useState("");
@@ -59,5 +65,82 @@ describe("ListToolbar", () => {
       </ListToolbar>,
     );
     expect(container.querySelector(".list-toolbar")?.getAttribute("role")).toBeNull();
+  });
+});
+
+function Filters({ onReset }: { onReset?: () => void }) {
+  const [search, setSearch] = useState("sql");
+  return (
+    <FilterSheet
+      count={search === "" ? 0 : 1}
+      onReset={() => {
+        setSearch("");
+        onReset?.();
+      }}
+    >
+      <ListSearch label="Search by name" value={search} onChange={setSearch} />
+    </FilterSheet>
+  );
+}
+
+describe("FilterSheet", () => {
+  it("counts the filters on the button and shows them in a sheet named like it", async () => {
+    render(<Filters />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    const button = screen.getByRole("button", { name: "Filter (1)" });
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    await userEvent.click(button);
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    const field = screen.getByRole("searchbox", { name: "Search by name" });
+    expect(sheet.contains(field)).toBe(true);
+    // The focus is in the sheet, but not in the field, whose keyboard would cover the rest; Tab
+    // reaches the field next.
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(field);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(field);
+    // It applies at once, with the sheet still open; without a filter there is nothing to clear.
+    await userEvent.clear(field);
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter" }));
+  });
+
+  it("names the only filter set, and counts several", () => {
+    const { rerender } = render(
+      <FilterSheet count={1} chosen="Firing">
+        <span>x</span>
+      </FilterSheet>,
+    );
+    expect(screen.getByRole("button", { name: "Filter: Firing" })).toBeTruthy();
+    rerender(
+      <FilterSheet count={2} chosen="Firing">
+        <span>x</span>
+      </FilterSheet>,
+    );
+    expect(screen.getByRole("button", { name: "Filter (2)" })).toBeTruthy();
+    rerender(
+      <FilterSheet count={0} chosen="Firing">
+        <span>x</span>
+      </FilterSheet>,
+    );
+    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+  });
+
+  it("clears the filters, closes, and gives the focus back to the button", async () => {
+    let cleared = 0;
+    render(
+      <Filters
+        onReset={() => {
+          cleared += 1;
+        }}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Filter (1)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(cleared).toBe(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter" }));
   });
 });

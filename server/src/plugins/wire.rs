@@ -99,6 +99,8 @@ pub fn error(e: &SourceError) -> pb::Error {
         SourceError::Rejected(_) => pb::ErrorKind::Rejected,
         SourceError::Blocked(_) => pb::ErrorKind::Blocked,
         SourceError::Timeout(_) => pb::ErrorKind::Timeout,
+        // Kalzit's own queue: no plugin answers it, and the protocol has no kind for it.
+        SourceError::Queued { .. } => pb::ErrorKind::Failed,
         SourceError::Failed(_) => pb::ErrorKind::Failed,
     };
     pb::Error { kind: kind as i32, detail: Some(detail(&e.detail())) }

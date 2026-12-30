@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { lazy, useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RELOAD_MARK } from "../lib/staleBuild";
 import { PanelErrorBoundary } from "../panels/PanelErrorBoundary";
 import { expectConsoleOutput } from "../test/console";
-import { LazyPiece, PieceLoadError, pieceSource } from "./LazyPiece";
+import { LazyPiece, PieceLoadError, pieceSource, usePieceSettled } from "./LazyPiece";
 
 function Hello({ name }: { name: string }) {
   return <p>Hello {name}</p>;
@@ -37,6 +37,24 @@ function flaky(failures: number) {
     return { default: Hello };
   });
 }
+
+describe("usePieceSettled", () => {
+  it("asks anew for another piece, and waits for none where there is none", async () => {
+    const first = pieceSource(flaky(0));
+    const second = pieceSource(flaky(1));
+    const { result, rerender } = renderHook(({ source }) => usePieceSettled(source), {
+      initialProps: { source: null as typeof first | null },
+    });
+    expect(result.current).toBe(true);
+    rerender({ source: first });
+    expect(result.current).toBe(false);
+    await waitFor(() => expect(result.current).toBe(true));
+    rerender({ source: second });
+    expect(result.current).toBe(false);
+    // Its import fails: nothing more comes, so what waits for it shows.
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+});
 
 describe("LazyPiece", () => {
   it("draws the piece once it loaded", async () => {

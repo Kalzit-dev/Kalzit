@@ -338,7 +338,7 @@ pub async fn run(state: &AppState, provider: &ProviderRow, trigger: Trigger) -> 
         let finished = state.clock.now_ms();
         let mut conn = state.db.acquire().await?;
         sqlx::query("UPDATE ldap_sync_runs SET status = 'failed', error = $1, finished_at = $2 WHERE id = $3")
-            .bind(e.to_string())
+            .bind(crate::text::without_nul(&e.to_string()).as_ref())
             .bind(finished)
             .bind(&run_id)
             .execute(&mut *conn)
@@ -574,6 +574,7 @@ async fn update(
     counts: &mut Counts,
     touched: &mut BTreeSet<String>,
 ) -> ApiResult<()> {
+    let quotas = crate::orgs::Defaults::load(state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let mut changed = false;
     if let Some(name) =
@@ -663,7 +664,6 @@ async fn update(
     // the provider decided), recorded as the sync's change.
     let refused = Outcome::revoke();
     let effective = if outcome.refused { &refused } else { outcome };
-    let quotas = crate::orgs::Defaults::load(state).await?;
     let (changes, gave) = mapping::apply(&mut tx, &provider.id, &account.user_id, effective, &quotas, now).await?;
     if !changes.is_empty() {
         let summary = json!({ "provider": provider.slug, "changes": changes, "cause": "ldap_sync" });

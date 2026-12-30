@@ -266,7 +266,7 @@ async fn test_app(public_url: Option<&str>) -> TestApp {
     config.paths.data_dir = dir.path().to_path_buf();
     config.server.http_addr = "127.0.0.1:3998".into();
     config.server.public_url = public_url.map(str::to_string);
-    let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+    let pool = common::one_connection(&config.database_url()).await;
     let clock = Arc::new(ManualClock::new(START_MS));
     let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
     let peer: SocketAddr = "127.0.0.1:50001".parse().unwrap();
@@ -282,6 +282,7 @@ impl TestApp {
 
     async fn request(&self, req: axum::http::request::Builder, body: Body) -> Reply {
         let req = req.header(header::HOST, "kalzit.example").body(body).unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();

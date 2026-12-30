@@ -282,6 +282,9 @@ type QueryResult =
       fn capabilities(&self) -> &'static [Capability] { &[] }
   }
   ```
+- **Contract.** Every built-in kind passes the same tests in `datasources::contract`: connection
+  test, wrong login, refused targets, row limit, shapes and schema, each through the router. A kind
+  brings an adapter of about 100 lines there; a guard test fails for one without.
 - **Targets.** Data sources may point at hosts in private networks and on localhost (self-hosting
   means databases in the own network). Always refused, answering `datasource_target_blocked`:
   Kalzit's own data folder and database (also through a PostgreSQL source at the same server
@@ -345,6 +348,14 @@ type QueryResult =
 - **Limits** per data source within server-wide maxima: timeout (default 30 s), rows/points
   (default 100,000), response size; exceeding them answers `query_timeout` or a truncated result
   with `meta.rowsTruncated`.
+  - Waiting is not running. A query first takes a slot of its person (8) and then one of the
+    server (`DataSources::slots`), each queue first come, first served: since nobody waits for a
+    server slot with more than their own 8, one person's many queries cannot fill that queue. The
+    wait has a limit of its own, the server-wide query time limit, and ends as `busy`
+    (`query.queued`, `query.queued_server`, `query.queued_shared`) without the source having been
+    asked, and the UI does not try again by itself; the query's
+    time starts when it has its slots. A request that goes away gives up both at once. A caller's
+    own deadline over the whole run (an alert evaluation's) still covers waiting and running.
   - Reading stops on the source once the row limit is reached: PostgreSQL reads through a cursor
     (`DECLARE ... NO SCROLL CURSOR`, `FETCH` of at most the limit plus one row per round trip,
     planned for all rows with `cursor_tuple_fraction = 1.0`, each `FETCH` limited by
@@ -383,7 +394,10 @@ type QueryResult =
     (`$CREDENTIALS_DIRECTORY/kalzit-secrets-key`); on Windows a key file protected with DPAPI in
     machine scope; otherwise `secrets.key` in the data folder with mode 0600 and a warning in
     the log. Backups of the database need the key; without it secrets are unrecoverable and must
-    be entered again.
+    be entered again. The server creates a key only while nothing is stored that needs one: every
+    column in `db_copy::ENCRYPTED` and the ACME files count (`Keyring::load_for_server`), except
+    short-lived values nobody has to enter again (`spare`). An ACME file that cannot be read stops
+    a new key, but not a server that has its key.
   - `kalzit secrets rotate` re-encrypts every blob with a new key.
   - Settings fields that decide where secrets are sent (host, port, database, user, TLS checks,
     URL, path) are marked `target` in the kind's settings schema. A change to one requires every
@@ -416,6 +430,23 @@ contract:
   (`run_queries`, `run_queries_with`: live feeds, exports, annotations) never does. The server
   setting `datasources.cache_enabled` and the source's `cacheEnabled` (default per kind,
   `cache::enabled_by_default`) must both be on.
+- **Equal queries in flight run once** (`datasources/flight.rs`). A miss that equals a query still
+  running waits for its answer, with the cache on or off. Equal means the cache key (with the exact
+  range when nothing is kept), the generations below and whose query slots the run takes, so a run
+  is never shared between people or organizations, visitors of a public link join only each other,
+  and a run from before a change of rights or source is not joined. Only `CacheMode::Use` joins:
+  "Refresh", alert rules, reports, exports, live feeds and annotations always ask the source, and
+  graph streams do too. All callers hold the run: it goes on while one of them waits and is
+  cancelled with the last. The run waits for its slot without a limit of its own; each caller
+  gives up after their own wait, and the others keep the place in the queue. The outcome of a run
+  that was alone in its request is handed on whatever it is; one that shared its request's memory
+  with other queries hands on whole answers and the source's errors, but nothing that may come
+  from a request or server short of memory, and no internal fault. After any other end one of those
+  who joined runs the query next, in the slot of the run before, and the others join that. All of
+  it together takes a caller at most one wait and one time limit after a first run that did not
+  count; when that is used up they get the last run's error. A panic hands on nothing: everyone
+  runs the query themselves. Who joined pays for the answer from their own response budget, like a hit. For
+  plugin kinds the key also holds the reference id, which a plugin is told.
 - **Rights in the key.** The key is a SHA-256 over the caller (organization, user, role, sorted
   permissions, scope) and the query (source id and `updated_at`, kind and shapes, canonical query
   and steps, cursor, rounded range, interval, data points, variables and identifier variables, row
@@ -1263,6 +1294,11 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   both directions, NFKC and case folding, JSON columns included), since results do not always
   name their table. It works by name and is best effort, not a security boundary: an alias or an
   expression passes values under another name; the boundary is the opt-in and the user's rights.
+  An error of a source with excluded fields goes in without the source's own text
+  (`ai::tool_error`): a tool's record can only hold a `ToolError`, which is made with the rules of
+  the sources involved or keeps nothing but Kalzit's own refusals.
+  Values a schema lists (label values, item keys, spelled-out column types) are redacted the same
+  way (`redact::redact_schema`), also in stored chats when they are read.
   Secrets, connection
   settings and Kalzit's own data never go into a prompt. A local provider (Ollama) keeps
   everything on the network of the installation.
@@ -1870,7 +1906,9 @@ the ACME and plugin folders and a restore drill, is docs/guide/backup.md):
   the newest `backups.keep_count`. The target is the versioned setting `backups.target` with its
   secret in `server_secrets`, saved only after a test. Runs land in `backup_runs` and the audit
   log. Restoring is only `kalzit backup restore` on the stopped server (`backups::restore`, under
-  the data directory's exclusive lock).
+  the data directory's exclusive lock). While it replaces the database, `kalzit.db.restoring` holds
+  the SHA-256 of the old file and of the backup; after a cut the next opening compares them once
+  (`install::settle_restore`) and refuses when the file is neither.
 - Moving to PostgreSQL: `kalzit db copy` copies a stopped server's SQLite database into a new,
   empty PostgreSQL database, one way (`server/src/db_copy.rs`, operator steps in
   docs/operations/high-availability.md). It is not a backup: back up the SQLite files first.
@@ -2202,15 +2240,16 @@ through `settings::get`; new registry entries are requested from the orchestrato
   Oracle and ClickHouse's native protocol), `datasources-more` and `update-rights` (the privilege
   switch of the update command line, run with sudo against a `kalzit` account) need `server`,
   `docker` and `packages` (x64 and arm64) need `docker`, `ui checks` needs `ui`, `e2e tests`
-  needs `e2e`, `sdk`, `devkit` and `roadmap` their own flags, `devgen` its flag or `server` or
+  and `visual comparison` need `e2e`, `sdk`, `devkit` and `roadmap` their own flags, `devgen` its flag or `server` or
   `ui`, `audit` needs `audit`, and `msi` (the Windows installer built and installed on the runner,
   `.github/scripts/msi-test.ps1`) needs `installer`. A job whose area did not change is skipped
   through its job-level condition and boots no runner; GitHub counts a skipped job as passed,
   also for a required check (`postgres`, `datasources`, `audit`). A draft pull request also
-  holds back `e2e tests`, the three data source jobs, `msi`, `docker` and `packages` until it is
+  holds back `e2e tests`, `visual comparison`, the three data source jobs, `msi`, `docker` and `packages` until it is
   marked ready for review (`ready_for_review` starts a new run). A matrix job skipped as a whole
   reports one check without the matrix value, so the required `server (<os>)`, `ui (<os>)` and
-  `e2e (<os>)` are small jobs at the end of `ci.yml` that follow the matrix jobs: on a pull
+  `e2e (<os>)` are small jobs at the end of `ci.yml` that follow the matrix jobs (`e2e (<os>)`
+  also the visual comparison): on a pull
   request they are skipped unless the jobs they follow failed (then they fail), in the queue, on
   `main` and in a manual run they always run and pass only when the jobs they follow passed.
   They print `Required check summary: ...`, which the devkit's CI classifier reads as a check
@@ -2218,11 +2257,13 @@ through `settings::get`; new registry entries are requested from the orchestrato
   job is still rerun. If `changes` itself fails, every job runs. A newer push to a pull request
   cancels its running CI; every other run has a concurrency group of its own (its run id), so
   runs on `main`, in the merge queue and by hand always finish and never wait for each other.
-  Merge queue runs restore the caches of `main` but
-  do not save their own (Rust build cache, Playwright browsers, browser system packages), since a
-  cache saved there belongs to the queue's temporary branch. The exception is the npm cache of
-  `actions/setup-node`, which cannot be told not to save: it saves only when no cache matches
-  `ui/package-lock.json`, so in the queue only for a pull request that changes the lockfile.
-  The Rust caches are shared by `shared-key`: `server tests` saves one debug cache per system
-  that the PostgreSQL, LDAP, update rights, data source and ACME jobs read, and `e2e tests` one
-  e2e-profile cache per system that `msi` and `packages` (x64) read.
+  Every run restores the caches of `main`, and only a run on `main` saves any (Rust build cache,
+  Playwright browsers, browser system packages, visual baselines, Docker layers): GitHub lets no
+  other branch read a cache of a gate's own branch, and such copies fill the repository's 10 GB
+  until `main`'s caches are dropped. The exception is the npm cache of `actions/setup-node`,
+  which cannot be told not to save: it saves only when no cache matches the lock file.
+  The Rust caches are shared by `shared-key`: `server`, one debug cache per system that every job
+  building the server's tests reads (the nightlies too), and `e2e-profile`, one per system for
+  the e2e, `msi`, `packages` (x64), visual, sweep and gallery builds. `rust-caches.yml` builds
+  them on `main` when the Rust version or a dependency changes, so a gate does not compile the
+  dependencies again.

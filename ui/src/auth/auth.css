@@ -353,11 +353,21 @@
   }
 
   /* Side by side and equally wide while both fit, one below the other on a narrow phone: the
-     zero basis shares the row evenly, the minimum width (never wider than the row) makes the
-     row wrap before a label would be cut. */
+     zero basis shares the row evenly, the minimum width (the label's, never wider than the row)
+     makes the row wrap before a label would run out of its button. A label wider than the whole
+     row breaks. */
   .access-end__actions > * {
     flex: 1 1 0;
-    min-width: min(100%, max-content);
+    min-width: fit-content;
+    white-space: normal;
+  }
+
+  /* An address or a domain as one word: the line breaks before or after it, not at its hyphen;
+     inside it only when it is longer than the line. */
+  .access__address {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .access-end__actions > .button {
@@ -461,6 +471,17 @@
   .access__quiet-link:hover {
     color: var(--text);
     text-decoration: underline;
+  }
+
+  /*
+   * "Forgot password?" on touch: a target as high as a finger needs, from the field above it to
+   * the field below it. The margins take back all of that room but --space-1.
+   */
+  @media (pointer: coarse) {
+    .field__label-row > .access__quiet-link {
+      margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-1));
+      padding-block: calc(var(--size-touch-target) - 1lh - var(--space-1)) var(--space-1);
+    }
   }
 
   /* The link of a side path ("No account yet? Create account"): in the text color, underlined. */

@@ -14,7 +14,7 @@ export function DashboardInfo({
   onClose,
 }: {
   dashboard: Dashboard;
-  /** The folder's name, when it is known and the caller may see it. */
+  /** The folder's path, as far as it is known and the caller may see it. */
   folder: string | undefined;
   onClose: () => void;
 }) {
@@ -36,7 +36,13 @@ export function DashboardInfo({
   const rows: [string, string][] = [
     [t("toolbar.info.folder"), folder ?? t("toolbar.info.noFolder")],
     [t("toolbar.info.version"), String(dashboard.version)],
-    [t("toolbar.info.updated"), saved],
+    [
+      t("toolbar.info.updated"),
+      // A phone's list may leave the name out, so it stands here.
+      dashboard.updatedByName == null
+        ? saved
+        : `${saved} · ${t("dashboards.updatedBy", { name: dashboard.updatedByName })}`,
+    ],
     [t("toolbar.info.panels"), String(model.panels.length)],
     [
       t("toolbar.info.tags"),

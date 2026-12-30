@@ -1413,6 +1413,13 @@ async fn server_admins_create_and_rename_organizations() {
     assert_eq!(list.body["items"][0]["id"], org.as_str());
     assert!(list.body["nextCursor"].is_string());
     assert_eq!((&list.body["total"], &list.body["matched"]), (&json!(2), &json!(2)), "{}", list.body);
+    // A cursor beyond the end finds nothing and names no further page.
+    let beyond = hex::encode(i64::MAX.to_string());
+    for list in ["orgs?limit=1", "users?sort=name&limit=1"] {
+        let r = t.get(&format!("/api/admin/{list}&cursor={beyond}"), &admin).await;
+        assert_eq!(r.status, StatusCode::OK, "{list}: {}", r.body);
+        assert_eq!((&r.body["items"], r.body["nextCursor"].is_string()), (&json!([]), false), "{list}: {}", r.body);
+    }
     // The search runs on the server, over every organization, and counts what it found.
     let found = t.get("/api/admin/orgs?q=%20zweite%20", &admin).await;
     assert_eq!(found.status, StatusCode::OK, "{}", found.body);

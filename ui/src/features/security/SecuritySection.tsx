@@ -10,6 +10,7 @@ import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
 import { List, Row } from "../../components/List";
 import { Notice as KitNotice } from "../../components/Notice";
+import { STACK_ROLES } from "../../components/stackTable";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { KeysInText, keysSlot } from "../../shortcuts/Keys";
@@ -277,24 +278,30 @@ export function SecuritySection({ email }: { email: string }) {
               </div>
               {s.passkeys.length === 0 ? null : (
                 <div className="security-passkeys__frame">
-                  <table className="security-passkeys__table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{t("security.account.colName")}</th>
-                        <th scope="col">{t("security.account.colAdded")}</th>
-                        <th scope="col">{t("security.account.colUsed")}</th>
-                        <th scope="col">
+                  <table className="security-passkeys__table" {...STACK_ROLES.table}>
+                    <thead {...STACK_ROLES.rowgroup}>
+                      <tr {...STACK_ROLES.row}>
+                        <th scope="col" {...STACK_ROLES.columnheader}>
+                          {t("security.account.colName")}
+                        </th>
+                        <th scope="col" {...STACK_ROLES.columnheader}>
+                          {t("security.account.colAdded")}
+                        </th>
+                        <th scope="col" {...STACK_ROLES.columnheader}>
+                          {t("security.account.colUsed")}
+                        </th>
+                        <th scope="col" {...STACK_ROLES.columnheader}>
                           <span className="visually-hidden">
                             {t("security.account.colActions")}
                           </span>
                         </th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody {...STACK_ROLES.rowgroup}>
                       {s.passkeys.map((passkey) =>
                         renaming === passkey.id ? (
-                          <tr key={passkey.id}>
-                            <td colSpan={4}>
+                          <tr key={passkey.id} {...STACK_ROLES.row}>
+                            <td colSpan={4} {...STACK_ROLES.cell}>
                               <RenameField
                                 passkey={passkey}
                                 onDone={async (name) => {
@@ -315,20 +322,30 @@ export function SecuritySection({ email }: { email: string }) {
                             </td>
                           </tr>
                         ) : (
-                          <tr key={passkey.id}>
-                            <td>
+                          <tr key={passkey.id} {...STACK_ROLES.row}>
+                            <td {...STACK_ROLES.cell}>
                               <span className="security-passkeys__name">
                                 <Icon name="passkey" />
                                 {passkey.name}
                               </span>
                             </td>
-                            <td className="security-passkeys__when">{date(passkey.createdAt)}</td>
-                            <td className="security-passkeys__when">
+                            <td
+                              className="security-passkeys__when"
+                              data-label={t("security.account.colAdded")}
+                              {...STACK_ROLES.cell}
+                            >
+                              {date(passkey.createdAt)}
+                            </td>
+                            <td
+                              className="security-passkeys__when"
+                              data-label={t("security.account.colUsed")}
+                              {...STACK_ROLES.cell}
+                            >
                               {passkey.lastUsedAt === null
                                 ? t("security.account.never")
                                 : dateTime(passkey.lastUsedAt)}
                             </td>
-                            <td>
+                            <td {...STACK_ROLES.cell}>
                               <div className="security-passkeys__actions">
                                 <Button
                                   variant="ghost"

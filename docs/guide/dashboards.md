@@ -15,7 +15,9 @@ folder or last saved, and pick a folder in the tree on the left (**All dashboard
 folder**). Folders can be created (**New folder...**), renamed and moved, and marked
 **Restricted**: a restricted folder and everything in it is visible only to members with access
 (see [Administration](administration.md#roles-and-permissions)). **Access...** on a folder or
-dashboard decides who may use it beyond their role.
+dashboard decides who may use it beyond their role. On a phone the list comes first: a select above
+it holds the places of the tree, **Filter** opens search, tags, sorting and the view, and the menu
+beside it the folder's actions.
 
 ![The dashboard list](../screenshots/dashboards.png)
 
@@ -35,8 +37,11 @@ mode**, **TV mode** or **Full screen**.
 **More** holds Settings..., History, **Dashboard info** (folder, version, last saved, tags, number
 of panels, time zone), **Pin to sidebar**, Access..., Team and visibility, Save as..., Create
 report... (and the dashboard's reports once there are some) and Delete...; what you see depends on
-your rights. On a phone the toolbar takes two rows and More also holds Edit and the entries of
-View.
+your rights. On a phone the toolbar is one row: the time range, **Filter** with the number of
+variables, which opens them from below, Refresh and More. Where the row is tight, the time range
+shows its shorter name ("6 hours"). More opens from below too, in groups: Edit, Share and the
+favorite first, then the dashboard's links, the time range with **Refresh automatically**, View,
+sharing and export, and the dashboard itself.
 
 A panel's actions sit in a menu button in its title bar and appear when you point at the panel or
 reach it with the keyboard: its links, view alone, **Annotate**, **Inspect**, export, **Save
@@ -48,7 +53,8 @@ source's row limit.
 
 Press **Edit** (needs write access). An **Editing** tag follows the dashboard's name, and the
 toolbar shows **Settings**, **Finish editing** (it asks first when something changed) and
-**Save dashboard**.
+**Save dashboard**. On a phone **Save** and **Discard** stand in a bar at the lower edge instead,
+and More holds the rest.
 
 - Drag a panel by its title to move it, or use the arrange button and the arrow keys (Shift and
   arrows resize). Rows move by drag or with the up and down arrows.
@@ -214,7 +220,9 @@ move it up or down (the filter bar shows them in this order), and **Duplicate** 
 below it under a free name. Names use letters, digits and underscores. Queries use a variable as
 `$name` (MongoDB pipelines write `"${name}"`); it never changes the query's structure: SQL, Cypher
 and MongoDB get it as a parameter, PromQL, LogQL, InfluxQL and Lucene as escaped text. The
-variables appear as the filter bar in the toolbar. A multi-value variable is a list box where Ctrl
+variables appear as the filter bar in the toolbar. Changing a value runs the panels that use the
+variable and leaves the others as they are; library panels, saved analyses and panels on TigerGraph
+or plugin sources always run. A multi-value variable is a list box where Ctrl
 or Shift with a click, or Space, picks more. Panels and rows can repeat per selected value.
 
 ### Variables across result shapes
@@ -251,7 +259,13 @@ The time range button opens the picker.
 - Buttons beside the range move it back and forward by its own length and zoom out to twice its
   length. Relative ranges stay relative where they can.
 - **Refresh** runs all queries now; its menu sets automatic refresh (every 5 seconds up to every
-  day, from the dashboard's list of intervals) or **Live**, see below.
+  day, from the dashboard's list of intervals) or **Live**, see below. A panel whose queries still
+  run when the next automatic refresh comes is left out of it: the queries finish, the panel's
+  header says from when its data is ("As of 09:41"), and the next refresh runs them again. Another
+  time range or variable value and **Refresh** itself replace running queries at once.
+- Panels load a few at a time, those on screen and those of quick data sources first: five at once
+  over HTTP/1.1, so saving does not wait behind them, and eight over HTTPS with HTTP/2 (see
+  [HTTPS](https.md)). A dashboard of many slow panels loads faster over HTTP/2.
 - **Share** > **Copy link with time range** copies a link that opens the dashboard with the range.
 
 Keyboard shortcuts (not in text fields): `t` then Left or Right moves the range, `t` then `z`

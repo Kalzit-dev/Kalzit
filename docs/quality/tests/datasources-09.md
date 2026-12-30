@@ -22,7 +22,7 @@ whose ids (TP, TR, TF, A) are used here.
   The tested MongoDB 8.2 has been out of support since July 2026.
 - **Weakest: Graphite, Couchbase, Loki, Gremlin, Prometheus (real part), Zabbix (no real server),
   Oracle (no TLS, no limits).** Strongest: SQLite, files, MongoDB, Neo4j, TigerGraph.
-- **One gap found by reading:** some MySQL time values are not shown (DS-8). No test has such a value.
+- **One gap found by reading:** some MySQL time values were not shown (DS-8); fixed by #760.
 - **Consumers are tested with SQLite almost only.** No alert rule, public link, snapshot or report
   test uses a network source, and none uses a source that answers `trace`.
 - **The plan:** one contract suite that every kind must pass, with a guard that fails when a new
@@ -84,7 +84,7 @@ the row is covered.
 | gremlin | F gremlin-server 3.7.3, no sign-in | JanusGraph and others (not promised) |
 | couchbase | F community 7.6.2 | - |
 | jira | G fake only (a real one cannot run in CI) | Cloud and Data Center themselves |
-| zabbix | G fake only, although images exist | 6.4 and later |
+| zabbix | G, F 7.0 | 6.4 and later |
 
 ### Connection, sign-in and TLS
 
@@ -100,14 +100,14 @@ the row is covered.
 | bigquery | G | G | - | n/a | - |
 | snowflake | G | G | - | n/a | - |
 | databricks | G | G | - | n/a | - |
-| prometheus | G, F | - | s | G | G |
+| prometheus | G, F | G | s | G | G |
 | influxdb | F | - | s | s | s |
 | loki | F | - | s | s | s |
 | tempo | F | - | s | s | s |
 | jaeger | F | - | s | s | s |
 | elasticsearch | G, F | - | s | s | s |
 | file | G | n/a | G (missing) | n/a | n/a |
-| http_json | G | - | s | s | s |
+| http_json | G | G | s | s | s |
 | mongodb | G, F | F | G | - | - |
 | neo4j | F | F | G | - | - |
 | memgraph | F | - | G | - | - |
@@ -197,7 +197,8 @@ transaction (G). Not covered is a break after the first rows.
 
 **Secrets.** Contract case C2 checks answer, audit and log for every kind.
 
-**An empty result** has a test for sqlite, zabbix and jira (G). For all others none was found.
+**An empty result** has a test for sqlite, file, http_json, prometheus, zabbix and jira (G) and for
+postgres (F). For all others none was found.
 
 **Alerts, public links, snapshots, reports.** The integration tests of these use SQLite and one
 file source; Jira appears as a contact point, Neo4j and TigerGraph in analyses and explorations.
@@ -208,41 +209,42 @@ runs a rule, a public link, a snapshot or a report on `trace`, and none on a net
 
 Severity: high = a fault here reaches people unnoticed and is likely or serious; medium = a real
 gap with some other protection; low = tidy up. Effort: S up to about 200 changed lines, M up to
-600, L up to 1,200. All are open; the last column names the PR of the plan below.
+600, L up to 1,200. The last column says what is done and names the PR of the plan below.
 
 | Id | Finding | Severity | Effort | Fix | Status |
 |---|---|---|---|---|---|
-| DS-1 | Nothing forces a new kind to be tested. The registry test only compares names; each kind has its own idea of what to test. | high | L | Contract suite with a guard | open, P1 |
+| DS-1 | Nothing forces a new kind to be tested. The registry test only compares names; each kind has its own idea of what to test. | high | L | Contract suite with a guard | fixed: `server/src/datasources/contract`; the 9 kinds without an adapter stand in a list that only shrinks |
 | DS-2 | A connection that breaks after the first rows is tested with a fake for Neo4j and Memgraph only. A cut answer that looks complete would show wrong numbers. | high | M | Fault proxy: cut, stall, half-close, garbage; the answer must be an error, never a short result | open, P3 |
-| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | open, P1 |
+| DS-3 | Tests with real servers return early and pass when the address is missing. Only runs with `KALZIT_TEST_REQUIRE_DATABASES=1` notice. | medium | S | Real cases are `#[ignore]` with a reason. Every job and every local runner (`tools/local-ci`) runs them with `--ignored`, in the same PR, and fails when fewer cases ran than the expected list names, or none | fixed for the cases of the suite (postgres, mysql with both servers, mssql, mongodb, clickhouse, neo4j, memgraph, elasticsearch with OpenSearch, influxdb with versions 2 and 3, loki, prometheus, tempo, jaeger with versions 1 and 2, graphite, redis, oracle, clickhouse_native, and arangodb, couchbase, gremlin and zabbix, which `tools/local-ci` does not run); the old files with their kinds, P4 to P8 |
 | DS-4 | TLS with a real session is tested for the HTTP client (Prometheus, Jira, Zabbix) and at night for TigerGraph. PostgreSQL and ClickHouse native stop after the handshake; MySQL, SQL Server, Oracle, MongoDB, Neo4j, Memgraph, Redis and Gremlin have none. | high | L | TLS proxy with a CA made in the test: right CA, wrong CA, wrong name, expired, skip option | open, P3 |
 | DS-5 | One server version per kind; versions the guide names are never tested (table above). | high | M | Oldest and newest supported version, weekly | open, P9 |
 | DS-6 | MongoDB 8.2 in CI ended support on 31 July 2026. | medium | S | 7.0 and 9.0 in the version run, 8.0 in the full run | open, P7 |
 | DS-7 | `mssql/server:2022-latest` and `influxdb:3-core` are floating tags: a run can change without a commit. | medium | S | Pin tag and digest | open, P2 |
-| DS-8 | Some values of a type are not tested. A MySQL `TIME` outside one day becomes an empty cell without a notice. | medium | S | Test first; `TIME` as text; a notice for every value that cannot be read | open, P4 |
+| DS-8 | Some values of a type are not tested. A MySQL `TIME` outside one day becomes an empty cell without a notice. | medium | S | Test first; `TIME` as text; a notice for every value that cannot be read | fixed by #760 |
 | DS-9 | Property tests cover part of the query readers. | medium | M | Extend the property tests to the remaining query readers | open, P2 |
 | DS-10 | There is no mutation run, so the strength of the tests is not measured. | medium | M | Mutation run, weekly | open, P2 |
 | DS-11 | New server versions are not part of the tests. | medium | M | Run the query checks against each new server version | open, P9 |
 | DS-12 | Time limit and cancel on a real server: only SQL Server (limit) and MongoDB (both). For the others nobody checks that the server stops working. | high | M | Contract cases that look at the server's list of running queries | open, P4 to P7 |
 | DS-13 | No real server, session or column in another time zone than UTC. | medium | M | Servers of the full run start in `Europe/Berlin`; one case across a clock change | open, P4 |
-| DS-14 | Wrong login has no test for Prometheus, InfluxDB, Loki, Tempo, Jaeger, Elasticsearch, HTTP JSON, Memgraph, Graphite, ArangoDB and Couchbase. | medium | M | Contract case; a real server where it has a login | open, P1, P5 to P7 |
+| DS-14 | Wrong login has no test for Prometheus, InfluxDB, Loki, Tempo, Jaeger, Elasticsearch, HTTP JSON, Memgraph, Graphite, ArangoDB and Couchbase. | medium | M | Contract case; a real server where it has a login | fixed for http_json, prometheus, loki, tempo, jaeger and graphite (fakes), influxdb, elasticsearch, memgraph, arangodb and couchbase (real servers) |
 | DS-15 | Prometheus is asked `vector(1)` and `time()` only. Counters, histograms, staleness, labels and long ranges never meet a real server. | medium | S | Load a fixed block of samples (`promtool tsdb create-blocks-from openmetrics`) | open, P5 |
-| DS-16 | Graphite: four unit tests and one happy path. No login, limit, time limit, gap or error test. | medium | M | Adapter plus own cases | open, P5 |
+| DS-16 | Graphite: four unit tests and one happy path. No login, limit, time limit, gap or error test. | medium | M | Adapter plus own cases | login, limit and exact stored points: fixed with the adapter; time limit, gaps and errors open, P5 |
 | DS-17 | Couchbase: smallest set of fakes; no row limit, time limit, empty or large value. | medium | M | as above | open, P7 |
 | DS-18 | Loki: no login, tenant, truncation or empty case. | medium | M | as above | open, P5 |
 | DS-19 | Gremlin: no TLS, login only as a fake, no time limit or cancel; one real test on a fixed small graph. | medium | M | as above; second server with a login | open, P7 |
 | DS-20 | Zabbix and Jira run on fakes written by hand. If the fake is wrong, the test is wrong the same way. Zabbix has official images. | medium | M | Zabbix in the full run; Jira: recorded answers from the vendor's published examples | open, P8 |
 | DS-21 | Recorded answers of the warehouses carry no date and nothing notices when the service changes. The nightly is green without testing. | medium | M | Date and origin in each file; schema check of the recording; nightly ends "nothing tested" without credentials (TR-5) | open, P8 |
 | DS-22 | Snowflake and Databricks: NaN, binary and size limit untested; Databricks also the row limit. | medium | S | Contract cases on recordings | open, P8 |
-| DS-23 | `warehouses.rs`, `network_profiles.rs` and `datasource_purge.rs` need no database, but the gate leaves them out. | medium | S | Add them to the gate, or move them into the contract suite | open, P1 |
+| DS-23 | `warehouses.rs`, `network_profiles.rs` and `datasource_purge.rs` need no database, but the gate leaves them out. | medium | S | Add them to the gate, or move them into the contract suite | fixed: in the gate |
 | DS-24 | MongoDB change streams are never tested where they exist: CI runs a standalone server, and the test then only checks that they are absent. | medium | S | Single-node replica set | open, P7 |
 | DS-25 | Alerts, public links, snapshots and reports are tested with SQLite only; `trace` never. | high | M | One matrix over the four shapes | open, P10 |
 | DS-26 | No browser test types into the editor of 19 kinds: postgres, mysql, mssql, clickhouse (both), oracle, bigquery, snowflake, databricks, prometheus, influxdb, jaeger, graphite, redis, arangodb, gremlin, couchbase, jira and zabbix. The SQL ones share the editor that SQLite tests use; the others have unit tests at most. | medium | M | One table-driven test: form, editor, answer, error | open, P11 |
-| DS-27 | An empty result, and exactly the row limit, are untested for most kinds. Off-by-one errors in the truncation note hide here. | medium | S | Contract cases: 0, limit - 1, limit, limit + 1 rows | open, P1 |
+| DS-27 | An empty result, and exactly the row limit, are untested for most kinds. Off-by-one errors in the truncation note hide here. | medium | S | Contract cases: 0, limit - 1, limit, limit + 1 rows | fixed for sqlite, file, http_json, postgres, mysql, mssql, mongodb, clickhouse, neo4j, memgraph, elasticsearch, influxdb, loki, prometheus, tempo, jaeger, graphite, redis, oracle and clickhouse_native; the others with their adapters, P4 to P8 |
 | DS-28 | No test runs for longer than minutes. Leaked connections, cursors or memory stay unseen. | medium | M | Soak run, weekly | open, P12 |
-| DS-29 | Three nearly equal harnesses (`datasources.rs`, `datasources_sql_kv.rs`, `source_harness/mod.rs`), and own variants in `warehouses.rs`, `mongodb.rs` and `tigergraph_real.rs`. | low | M | One harness | open, P1 |
+| DS-29 | Three nearly equal harnesses (`datasources.rs`, `datasources_sql_kv.rs`, `source_harness/mod.rs`), and own variants in `warehouses.rs`, `mongodb.rs` and `tigergraph_real.rs`. | low | M | One harness | fixed: `server/tests/source_harness` |
 | DS-30 | The data source jobs compile for 38 minutes to test for 83 seconds (TP-5). | medium | S | Build the library's test binary only, after the real-server cases of all kinds have moved into it | open, P13 |
-| DS-31 | The TigerGraph nightly failed once in its last eight runs (18 December). The cause was not looked at here. | low | S | Read the log, fix the cause | open, P7 |
+| DS-31 | The TigerGraph nightly failed once in its last eight runs (18 December). It failed on 8 December too. Both times GitHub lost the runner after 53 minutes; no test failed. | low | S | At the next loss, log memory and disk during the setup | looked at 28 December: no fault of a test found, the logs are gone; watched (scope-09.md) |
+| DS-32 | The InfluxDB 3 and Loki tests in `server/tests/datasources.rs` fail when they run a second time against the same servers: they find the data of the first run. CI starts fresh servers, so only a run by hand against kept ones is hit. | low | S | A database (InfluxDB) and a label value (Loki) of its own for each run, as the contract adapters have | open |
 
 ## Compared with industry practice
 
@@ -285,25 +287,18 @@ OWASP API Top 10, seen from the data sources:
 test binary. Three reasons: the fake servers are private to the library, the gate already builds and
 runs this binary on both systems, and the data source jobs need one binary
 instead of all once every kind has moved (P13).
-The real run uses the same cases with another address, as Oracle and ClickHouse native do today
-(`cargo test --lib -- datasources::oracle`).
+The real run uses the same cases with another address: `.github/scripts/contract-real.sh` runs them
+and compares what ran with `real-cases.txt`, so a missing server or a case that never started fails.
 
-**An adapter per kind**, about 100 lines:
+**An adapter per kind**, about 100 lines: it starts the server or writes the files, and says which
+settings, queries and answers belong to them. The cases are written once, in `cases.rs`. A case that
+a kind cannot have needs a reason, and the reason must fit the kind's form: only a kind without
+secrets may leave out the wrong login. This prints the table of kinds and cases, which replaces the
+matrix in this file step by step and cannot go stale:
 
-```rust
-trait Adapter {
-    fn kind(&self) -> &'static str;
-    /// A fake in the gate, a real server where the environment names one.
-    async fn start(&self, mode: Mode) -> Option<Endpoint>;
-    fn settings(&self, at: &Endpoint, change: Change) -> (Value, Value); // settings, secrets
-    fn query(&self, what: Probe) -> Case<Value>; // Rows(n), Values, Slow, Write(i), Variable(text)
-    fn running(&self, at: &Endpoint) -> Case<Vec<String>>; // the server's own list of queries
-}
-enum Case<T> { Run(T), NotApplicable(&'static str) }
 ```
-
-`NotApplicable` needs a reason, and the suite prints all of them as a table. That table replaces the
-matrix in this file, so it cannot go stale.
+cargo test --lib -- datasources::contract::every --nocapture
+```
 
 **The cases**
 
@@ -328,7 +323,7 @@ matrix in this file, so it cannot go stale.
 | C17 | Schema | known table with its columns or labels |
 
 **The guard.** `every_built_in_kind_has_an_adapter` walks `KindRegistry::built_in()` and fails with
-the name of the missing kind. A second test fails when a case has neither run nor given its reason.
+the name of the missing kind. The tests come from one list of cases, so a kind cannot forget one.
 Plugin kinds get the same suite later through the SDK (0.9.x, not planned here).
 
 **Rules.** No fixed waits: slow and broken servers are driven by signals. Limits are compared with
@@ -346,7 +341,7 @@ All effort sizes and future run times in this file are estimates, not measured; 
 | P1 | Contract suite, guard, cases C1, C2, C4, C6, C16, C17; adapters for sqlite, file, http_json, postgres, prometheus; the others listed as "adapter follows in P4 to P8", a list that may only shrink. The existing tests with real servers stay until their kind has moved. Real cases are counted against the expected list, in the jobs and in `tools/local-ci` | DS-1, 3, 23, 27, 29 | L, two PRs | gate, full | gate +20 s, full +20 s |
 | P2 | Property tests for the remaining query readers; weekly mutation run; image pins | DS-7, 9, 10 | M, two PRs | gate; weekly | gate +30 s; weekly 1 to 2 h, own job |
 | P3 | Fault and TLS proxies, cases C3, C5, C7, C13 with fakes for all kinds that have an adapter | DS-2, 4 | L, two PRs | gate, full | gate +30 s |
-| P4 | SQL group: postgres, mysql, mariadb, mssql, oracle, both clickhouse; C8 to C15, servers in `Europe/Berlin` | DS-8, 12, 13 | L, three PRs | full | +60 to 90 s |
+| P4 | SQL group: postgres, mysql, mariadb, mssql, oracle, both clickhouse; C8 to C15, servers in `Europe/Berlin` | DS-12, 13 | L, three PRs | full | +60 to 90 s |
 | P5 | Metrics and logs: prometheus, influxdb, loki, graphite | DS-14, 15, 16, 18 | M | full | +40 s |
 | P6 | Search and traces: elasticsearch, opensearch, tempo, jaeger; Elasticsearch with TLS and a read-only role | DS-12, 14 | M | full | +40 s |
 | P7 | Documents, graphs, keys: mongodb (replica set), neo4j, memgraph (with login), tigergraph, arangodb, gremlin, couchbase, redis | DS-6, 12, 14, 17, 19, 24, 31 | L, three PRs | full, nightly | +90 s |

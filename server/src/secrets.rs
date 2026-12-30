@@ -11,7 +11,7 @@
 //! warning in the log. Database backups need the key; without it the secrets are lost and must be
 //! entered again. `kalzit secrets rotate` re-encrypts every blob with a new key.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -165,27 +165,26 @@ impl Keyring {
             }
             Err(std::fs::TryLockError::Error(e)) => return Err(e).context("locking the secrets key"),
         }
-        let (stored,): (i64,) = sqlx::query_as(
-            "SELECT (SELECT COUNT(*) FROM datasource_secrets) + (SELECT COUNT(*) FROM ai_provider_secrets) \
-             + (SELECT COUNT(*) FROM alert_contact_point_secrets)",
-        )
-        .fetch_one(db)
-        .await?;
-        let mut ring = Self::load_env(data_dir, stored == 0)?;
+        let stored = stored_keys(db, data_dir).await?;
+        let needs = stored.needs_its_key();
+        let ring = Self::load_env(data_dir, needs.is_empty());
+        let mut ring = if needs.is_empty() {
+            ring?
+        } else {
+            ring.with_context(|| format!("stored secrets need their secrets key ({})", needs.join(", ")))?
+        };
         ring._lock = Some(lock);
-        let known: Vec<String> = std::iter::once(&ring.current).chain(&ring.others).map(|k| k.id.clone()).collect();
-        let ids: Vec<(String,)> = sqlx::query_as(
-            "SELECT key_id FROM datasource_secrets UNION SELECT key_id FROM ai_provider_secrets \
-             UNION SELECT key_id FROM alert_contact_point_secrets",
-        )
-        .fetch_all(db)
-        .await?;
-        let foreign: Vec<&str> =
-            ids.iter().map(|(id,)| id.as_str()).filter(|id| !known.iter().any(|k| k == id)).collect();
-        if !foreign.is_empty() {
+        let foreign = |ids: &BTreeSet<String>| ids.iter().filter(|id| !ring.knows(id)).cloned().collect::<Vec<_>>();
+        for e in &stored.unreadable {
+            tracing::warn!("which secrets key an ACME file needs cannot be checked: {e:#}");
+        }
+        for lost in stored.spare.iter().filter(|(_, ids)| !foreign(ids).is_empty()).map(|(lost, _)| lost) {
+            tracing::warn!("some short-lived values were encrypted with a secrets key that is not loaded: {lost}");
+        }
+        for (what, ids) in stored.keys.iter().map(|(what, ids)| (what, foreign(ids))).filter(|(_, i)| !i.is_empty()) {
             tracing::warn!(
-                "stored secrets use keys {foreign:?}, which are not loaded (current key {}); those data sources \
-                 fail until their secrets are entered again or the old key is set as {OLD_KEY_ENV}",
+                "stored secrets use keys {ids:?}, which are not loaded (current key {}): {what}. They do not work \
+                 until they are entered again or the old key is set as {OLD_KEY_ENV}",
                 ring.current.id
             );
         }
@@ -258,8 +257,9 @@ impl Keyring {
         let current = match store.read(&store.path)? {
             Some(key) => key,
             None if !may_create => bail!(
-                "no secrets key at {} although data source secrets are stored; restore the key file \
-                 (database backups need it) or set {KEY_ENV}{}",
+                "no secrets key at {}. Put the key file back (no backup of Kalzit contains it) or set {KEY_ENV} to \
+                 the same key. If the key is lost, set {KEY_ENV} to a new one (base64 of 32 random bytes) and enter \
+                 the stored secrets again{}",
                 store.path.display(),
                 package_key_hint().map(|hint| format!(". {hint}")).unwrap_or_default()
             ),
@@ -460,6 +460,55 @@ impl KeyFile {
     }
 }
 
+/// The keys of every stored secret: of the encrypted columns of the database
+/// (`db_copy::ENCRYPTED`) and of the ACME files.
+#[derive(Default)]
+struct Stored {
+    /// By what the secrets belong to.
+    keys: BTreeMap<&'static str, BTreeSet<String>>,
+    /// Of values nobody has to enter again (`db_copy::Encrypted::spare`), by what is lost without
+    /// the key. Expired ones are left out.
+    spare: BTreeMap<&'static str, BTreeSet<String>>,
+    /// ACME files whose key cannot be read, with their path.
+    unreadable: Vec<anyhow::Error>,
+}
+
+impl Stored {
+    /// What keeps the server from making a new key: everything that needs an existing one, and
+    /// files nobody can tell this of.
+    fn needs_its_key(&self) -> Vec<String> {
+        let unread = self.unreadable.iter().map(|e| format!("perhaps ACME files, which cannot be read: {e:#}"));
+        self.keys.keys().map(|what| what.to_string()).chain(unread).collect()
+    }
+}
+
+async fn stored_keys(db: &sqlx::AnyPool, data_dir: &Path) -> Result<Stored> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+    let mut stored = Stored::default();
+    for e in crate::db_copy::ENCRYPTED {
+        let (table, key_id) = (e.table, e.key_id);
+        let live = if e.spare.is_some() { format!(" AND expires_at > {now}") } else { String::new() };
+        let select = format!("SELECT DISTINCT {key_id} FROM {table} WHERE {key_id} IS NOT NULL{live}");
+        let ids: Vec<(String,)> = sqlx::query_as(sqlx::AssertSqlSafe(select))
+            .fetch_all(db)
+            .await
+            .with_context(|| format!("reading the keys of {table}"))?;
+        if !ids.is_empty() {
+            let kind = match e.spare {
+                Some(lost) => stored.spare.entry(lost),
+                None => stored.keys.entry(e.what),
+            };
+            kind.or_default().extend(ids.into_iter().map(|(id,)| id));
+        }
+    }
+    let acme = crate::acme::store::stored_key_ids(db, data_dir).await?;
+    if !acme.ids.is_empty() {
+        stored.keys.entry("the ACME account and certificates").or_default().extend(acme.ids);
+    }
+    stored.unreadable = acme.unreadable;
+    Ok(stored)
+}
+
 fn open_lock(data_dir: &Path) -> Result<std::fs::File> {
     std::fs::create_dir_all(data_dir).with_context(|| format!("creating {}", data_dir.display()))?;
     let path = data_dir.join(LOCK_FILE);
@@ -651,6 +700,8 @@ pub async fn load_all(
 #[derive(Debug)]
 pub struct Rotation {
     pub reencrypted: usize,
+    /// Open invitations whose link nobody can read any more: its key is not loaded.
+    pub links_left_out: usize,
     pub key_id: String,
     pub source: KeySource,
     /// What the administrator still has to do.
@@ -659,8 +710,24 @@ pub struct Rotation {
 
 impl fmt::Display for Rotation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "re-encrypted {} secrets with key {}; {}", self.reencrypted, self.key_id, self.next_step)
+        write!(
+            f,
+            "re-encrypted {} secrets with key {}; {}; {}",
+            self.reencrypted,
+            self.key_id,
+            left_out(self.links_left_out),
+            self.next_step
+        )
     }
+}
+
+/// Says how many invitation links a rotation left out.
+fn left_out(links: usize) -> String {
+    let mut text = format!("invitation links left out, whose secrets key is not loaded: {links}");
+    if links > 0 {
+        text += &format!(" ({})", crate::db_copy::INVITATION_LINKS);
+    }
+    text
 }
 
 /// Re-encrypts every stored secret with a new key. Run it while the server is stopped: a server
@@ -674,6 +741,10 @@ impl fmt::Display for Rotation {
 pub async fn rotate(config: &Config) -> Result<Rotation> {
     let data_dir = &config.paths.data_dir;
     let _lock = hold_exclusive(data_dir)?;
+    // A server takes this one before it looks at an update in progress, whose return would put
+    // back a database under the old key.
+    let _database = crate::db::InstanceLock::acquire(&config.database_url(), data_dir)?;
+    crate::updates::boot::refuse_unfinished(data_dir)?;
     let keyring = Keyring::load(data_dir)?;
     let db = crate::db::connect(&config.database_url(), 1).await?;
     let new_key = match std::env::var(NEW_KEY_ENV).ok().filter(|v| !v.trim().is_empty()) {
@@ -752,11 +823,9 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
                  the new key and {OLD_KEY_ENV} to the old one"
             );
         }
-        let reencrypted = reencrypt_all(db, &keyring, &keyring.current).await?
-            + crate::acme::store::reencrypt(data_dir, &keyring, &keyring.current)?
-            + crate::acme::store::reencrypt_shared(db, &keyring, &keyring.current).await?;
+        let (reencrypted, links_left_out) = reencrypt_everything(db, data_dir, &keyring, &keyring.current).await?;
         let next_step = format!("{OLD_KEY_ENV} is no longer needed; remove it");
-        return Ok(Rotation { reencrypted, key_id: keyring.current.id.clone(), source, next_step });
+        return Ok(Rotation { reencrypted, links_left_out, key_id: keyring.current.id.clone(), source, next_step });
     }
     let new = match (&store, new_key) {
         (None, None) => unreachable!("handled above"),
@@ -782,9 +851,7 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
     }
     // The ACME account and certificate files follow the database; an interrupted run leaves
     // both keys loadable, so files already moved stay readable.
-    let reencrypted = reencrypt_all(db, &keyring, &new).await?
-        + crate::acme::store::reencrypt(data_dir, &keyring, &new)?
-        + crate::acme::store::reencrypt_shared(db, &keyring, &new).await?;
+    let (reencrypted, links_left_out) = reencrypt_everything(db, data_dir, &keyring, &new).await?;
     let next_step = match &store {
         Some(store) => {
             store.promote_pending()?;
@@ -795,12 +862,32 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
              before starting the server"
         ),
     };
-    Ok(Rotation { reencrypted, key_id: new.id, source, next_step })
+    Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step })
+}
+
+/// The database and the ACME files. The files are read first: one under a lost key stops the
+/// rotation before anything is saved. Answers what `reencrypt_all` does, the files included.
+async fn reencrypt_everything(
+    db: &sqlx::AnyPool,
+    data_dir: &Path,
+    keyring: &Keyring,
+    new: &SecretKey,
+) -> Result<(usize, usize)> {
+    let acme = crate::acme::store::reencrypt(data_dir, db, keyring, new).await?;
+    let (stored, links_left_out) = reencrypt_all(db, keyring, new).await?;
+    let files = acme.save(data_dir, db).await.with_context(|| {
+        format!(
+            "the secrets in the database have the new key ({}), but not every ACME file does; run the rotation again",
+            left_out(links_left_out)
+        )
+    })?;
+    Ok((stored + files, links_left_out))
 }
 
 /// Re-encrypts every blob not yet under `new` in one transaction; nothing changes when any blob
 /// cannot be decrypted.
-async fn reencrypt_all(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<usize> {
+/// How many values it re-encrypted, and how many links of open invitations it left out.
+async fn reencrypt_all(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -> Result<(usize, usize)> {
     let mut tx = crate::db::begin(db).await?;
     let rows: Vec<(String, String, String, String, String)> =
         sqlx::query_as("SELECT datasource_id, field, key_id, nonce, ciphertext FROM datasource_secrets")
@@ -948,15 +1035,16 @@ async fn reencrypt_all(db: &sqlx::AnyPool, keyring: &Keyring, new: &SecretKey) -
             .await?;
         count += 1;
     }
-    count += reencrypt_mail(&mut tx, keyring, new).await?;
+    let (mail, links_left_out) = reencrypt_mail(&mut tx, keyring, new).await?;
     crate::db::commit(tx).await?;
-    Ok(count)
+    Ok((count + mail, links_left_out))
 }
 
 /// The mail server's password (`server_secrets`) and the sealed tokens of pending invitations
-/// (`mail::links`).
-async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &SecretKey) -> Result<usize> {
-    let mut count = 0;
+/// (`mail::links`). A token whose key is not loaded is only there to show the link again, and the
+/// invitation is accepted without it: it goes, and the second number counts it.
+async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &SecretKey) -> Result<(usize, usize)> {
+    let (mut count, mut left_out) = (0, 0);
     let rows: Vec<(String, String, String, String, String)> =
         sqlx::query_as("SELECT owner, field, key_id, nonce, ciphertext FROM server_secrets")
             .fetch_all(&mut *tx)
@@ -1005,11 +1093,18 @@ async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &S
         let owner = crate::mail::links::sealed_owner(&id);
         let field = crate::mail::links::TOKEN_FIELD;
         let blob = Blob { key_id, nonce, ciphertext };
-        let plain = match keyring.key(&blob.key_id) {
-            Some(key) => decrypt_with(key, &owner, field, &blob),
-            None => Err(SecretError::UnknownKey(blob.key_id.clone())),
-        }
-        .with_context(|| format!("the link of invitation {id}; nothing was changed"))?;
+        let Some(key) = keyring.key(&blob.key_id) else {
+            sqlx::query(
+                "UPDATE invitations SET token_key_id = NULL, token_nonce = NULL, token_ciphertext = NULL WHERE id = $1",
+            )
+            .bind(&id)
+            .execute(&mut *tx)
+            .await?;
+            left_out += 1;
+            continue;
+        };
+        let plain = decrypt_with(key, &owner, field, &blob)
+            .with_context(|| format!("the link of invitation {id}; nothing was changed"))?;
         let fresh = encrypt_with(new, &owner, field, &plain);
         sqlx::query("UPDATE invitations SET token_key_id = $1, token_nonce = $2, token_ciphertext = $3 WHERE id = $4")
             .bind(&fresh.key_id)
@@ -1020,7 +1115,7 @@ async fn reencrypt_mail(tx: &mut sqlx::AnyConnection, keyring: &Keyring, new: &S
             .await?;
         count += 1;
     }
-    Ok(count)
+    Ok((count, left_out))
 }
 
 #[cfg(test)]
@@ -1377,6 +1472,74 @@ mod tests {
         assert!(!dir.path().join(KEY_FILE).exists(), "no key file for an external key");
     }
 
+    /// The link of an open invitation whose key is lost goes; everything else that cannot be read
+    /// still stops the rotation.
+    #[tokio::test]
+    async fn rotation_leaves_out_only_the_links_of_open_invitations() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = db_with_source(&["ds1"]).await;
+        let current = Keyring::load_from(None, None, None, dir.path(), true).unwrap();
+        let lost = Keyring::from_key(key());
+        for (id, ring) in [("readable", &current), ("lost", &lost)] {
+            let link = crate::mail::links::seal(ring, id, "token");
+            sqlx::query(
+                "INSERT INTO invitations (id, org_id, email, role, token_hash, token_key_id, token_nonce, \
+                 token_ciphertext, created_at, expires_at, delivery) \
+                 VALUES ($1, 'o', 'vera@example.de', 'viewer', $1, $2, $3, $4, 0, $5, 'none')",
+            )
+            .bind(id)
+            .bind(&link.key_id)
+            .bind(&link.nonce)
+            .bind(&link.ciphertext)
+            .bind(i64::MAX)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+        let links = async || -> Vec<(String, Option<String>)> {
+            sqlx::query_as("SELECT id, token_key_id FROM invitations ORDER BY id").fetch_all(&db).await.unwrap()
+        };
+        let rotate =
+            async || rotate_with(&db, Keyring::load_from(None, None, None, dir.path(), true)?, dir.path(), None).await;
+
+        let mut conn = db.acquire().await.unwrap();
+        let secret = [("password".into(), Some(Zeroizing::new("eins".to_string())))].into();
+        apply_patch(&mut conn, &lost, "ds1", &secret).await.unwrap();
+        drop(conn);
+        let before = links().await;
+        let err = format!("{:#}", rotate().await.unwrap_err());
+        assert!(err.contains("data source ds1; nothing was changed"), "{err}");
+        assert_eq!(links().await, before);
+
+        sqlx::query("DELETE FROM datasource_secrets").execute(&db).await.unwrap();
+
+        // A lost key usually hits an ACME file as well: that is seen before a link goes.
+        let account = crate::acme::store::StoredAccount {
+            directory_url: "https://acme.example.test/directory".into(),
+            contact: String::new(),
+            credentials: serde_json::json!({}),
+        };
+        crate::acme::store::save_account(dir.path(), &lost, &account).unwrap();
+        let err = format!("{:#}", rotate().await.unwrap_err());
+        assert!(err.contains("cannot be decrypted"), "{err}");
+        assert_eq!(links().await, before);
+        std::fs::remove_dir_all(dir.path().join("acme")).unwrap();
+
+        let done = rotate().await.unwrap();
+        assert_eq!((done.reencrypted, done.links_left_out), (1, 1));
+        assert!(done.to_string().contains("whose secrets key is not loaded: 1 ("), "{done}");
+        assert_eq!(links().await, [("lost".into(), None), ("readable".into(), Some(done.key_id))]);
+
+        // A link whose key is there but which does not decrypt is damage, not a lost key.
+        sqlx::query("UPDATE invitations SET token_nonce = 'AAAA' WHERE id = 'readable'").execute(&db).await.unwrap();
+        let err = format!("{:#}", rotate().await.unwrap_err());
+        assert!(err.contains("the link of invitation readable; nothing was changed"), "{err}");
+
+        sqlx::query("DELETE FROM invitations").execute(&db).await.unwrap();
+        let none = rotate().await.unwrap().to_string();
+        assert!(none.contains("whose secrets key is not loaded: 0;"), "{none}");
+    }
+
     #[tokio::test]
     async fn rotation_changes_nothing_when_a_blob_is_unreadable() {
         let dir = tempfile::tempdir().unwrap();
@@ -1426,10 +1589,255 @@ mod tests {
         }
         let err = Keyring::load_for_server(dir.path(), &db).await.unwrap_err();
         assert!(format!("{err:#}").contains("no secrets key"), "{err:#}");
-        assert!(
-            !dir.path().join(KEY_FILE).exists() && !dir.path().join("secrets.key.dpapi").exists(),
-            "no new key was made"
-        );
+        assert!(!has_key_file(dir.path()), "no new key was made");
+    }
+
+    fn has_key_file(dir: &Path) -> bool {
+        [KEY_FILE, "secrets.key.dpapi"].iter().any(|name| dir.join(name).exists())
+    }
+
+    /// An empty database without checks, so `insert_blob` can fill any table.
+    async fn unchecked_db() -> sqlx::AnyPool {
+        let db = crate::db::connect("sqlite::memory:", 1).await.unwrap();
+        sqlx::query("PRAGMA foreign_keys = OFF").execute(&db).await.unwrap();
+        sqlx::query("PRAGMA ignore_check_constraints = ON").execute(&db).await.unwrap();
+        db
+    }
+
+    /// One row of `e.table` whose value `key_id` encrypted; every other column gets a filler.
+    async fn insert_blob(db: &sqlx::AnyPool, e: &crate::db_copy::Encrypted, key_id: &str, expires_at: i64) {
+        let columns: Vec<(String, String)> =
+            sqlx::query_as("SELECT name, type FROM pragma_table_info($1)").bind(e.table).fetch_all(db).await.unwrap();
+        let (names, values): (Vec<&str>, Vec<String>) = columns
+            .iter()
+            .map(|(name, kind)| {
+                let value = match (name.as_str(), kind.as_str()) {
+                    (n, _) if n == e.key_id => format!("'{key_id}'"),
+                    ("expires_at", _) => expires_at.to_string(),
+                    (_, "BIGINT" | "INTEGER") => "0".to_string(),
+                    _ => "'x'".to_string(),
+                };
+                (name.as_str(), value)
+            })
+            .unzip();
+        let insert = format!("INSERT INTO {} ({}) VALUES ({})", e.table, names.join(", "), values.join(", "));
+        sqlx::query(sqlx::AssertSqlSafe(insert)).execute(db).await.unwrap_or_else(|err| panic!("{}: {err}", e.table));
+    }
+
+    #[tokio::test]
+    async fn a_missing_key_is_never_replaced_while_any_secret_is_stored() {
+        for e in crate::db_copy::ENCRYPTED.iter().filter(|e| e.spare.is_none()) {
+            let dir = tempfile::tempdir().unwrap();
+            let db = unchecked_db().await;
+            insert_blob(&db, e, "0123456789abcdef", i64::MAX).await;
+            let err = match Keyring::load_for_server(dir.path(), &db).await {
+                Ok(_) => panic!("{}: a new key replaced the missing one", e.table),
+                Err(err) => format!("{err:#}"),
+            };
+            for part in [e.what, "no secrets key at", "Put the key file back", KEY_ENV] {
+                assert!(err.contains(part), "{}: {part} is not in: {err}", e.table);
+            }
+            assert!(!has_key_file(dir.path()), "{}: a new key was made", e.table);
+
+            // Nothing is lost with the key once the value has gone.
+            sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {}", e.table))).execute(&db).await.unwrap();
+            Keyring::load_for_server(dir.path(), &db).await.unwrap();
+            assert!(has_key_file(dir.path()), "{}: a first start makes a key", e.table);
+            db.close().await;
+        }
+    }
+
+    /// An open invitation is accepted by the hash of its token, and a sign-in test is started
+    /// again: neither keeps a server without its key from starting.
+    #[tokio::test]
+    async fn values_nobody_has_to_enter_again_do_not_stop_a_start() {
+        let spare: Vec<_> = crate::db_copy::ENCRYPTED.iter().filter(|e| e.spare.is_some()).collect();
+        assert_eq!(spare.iter().map(|e| e.table).collect::<Vec<_>>(), ["invitations", "sso_sign_ins"]);
+        for e in spare {
+            let dir = tempfile::tempdir().unwrap();
+            let db = unchecked_db().await;
+            insert_blob(&db, e, "0123456789abcdef", 1).await;
+            assert!(stored_keys(&db, dir.path()).await.unwrap().spare.is_empty(), "{}: expired", e.table);
+            sqlx::query(sqlx::AssertSqlSafe(format!("DELETE FROM {}", e.table))).execute(&db).await.unwrap();
+            insert_blob(&db, e, "0123456789abcdef", i64::MAX).await;
+            // The administrator is told what the lost key means for them.
+            let stored = stored_keys(&db, dir.path()).await.unwrap();
+            assert_eq!(stored.spare.keys().copied().collect::<Vec<_>>(), [e.spare.unwrap()]);
+            Keyring::load_for_server(dir.path(), &db).await.unwrap_or_else(|err| panic!("{}: {err:#}", e.table));
+            assert!(has_key_file(dir.path()), "{}", e.table);
+            db.close().await;
+        }
+    }
+
+    /// Whether a file or folder that cannot be read needs a key is not known: with a key the
+    /// server starts and names the path, without one it makes none.
+    #[tokio::test]
+    async fn acme_files_that_cannot_be_read_stop_only_a_new_key() {
+        let account = crate::acme::store::StoredAccount {
+            directory_url: "https://acme.example.test/directory".into(),
+            contact: String::new(),
+            credentials: serde_json::json!({}),
+        };
+        let db = unchecked_db().await;
+        for whole_folder in [true, false] {
+            let dir = tempfile::tempdir().unwrap();
+            // A first start, whose key is taken away below.
+            let first = Keyring::load_for_server(dir.path(), &db).await.unwrap();
+            let id = first.current_id().to_string();
+            let folder = dir.path().join("acme");
+            let (path, held) = if whole_folder {
+                std::fs::write(&folder, "not a folder").unwrap();
+                (folder, None)
+            } else {
+                crate::acme::store::save_account(dir.path(), &first, &account).unwrap();
+                let file = std::fs::read_dir(&folder).unwrap().next().unwrap().unwrap().path();
+                let held = make_unreadable(&file);
+                (file, Some(held))
+            };
+            drop(first);
+            let stored = stored_keys(&db, dir.path()).await.unwrap();
+            let named = stored.unreadable.iter().map(|e| format!("{e:#}")).collect::<Vec<_>>();
+            assert!(named.len() == 1 && named[0].contains(&path.display().to_string()), "{named:?}");
+            assert_eq!(Keyring::load_for_server(dir.path(), &db).await.unwrap().current_id(), id);
+
+            let name = [KEY_FILE, "secrets.key.dpapi"].into_iter().find(|n| dir.path().join(n).exists()).unwrap();
+            std::fs::remove_file(dir.path().join(name)).unwrap();
+            let err = format!("{:#}", Keyring::load_for_server(dir.path(), &db).await.unwrap_err());
+            assert!(err.contains("no secrets key at") && err.contains(&path.display().to_string()), "{err}");
+            assert!(!has_key_file(dir.path()), "a new key was made");
+            drop(held);
+        }
+        db.close().await;
+    }
+
+    /// Nobody can read the file while the answer lives. (On Unix `root` could: the test says so.)
+    fn make_unreadable(file: &Path) -> std::fs::File {
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+        let held = options.open(file).unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(file, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
+        assert!(std::fs::read(file).is_err(), "run the tests as an ordinary user: root reads every file");
+        held
+    }
+
+    #[tokio::test]
+    async fn a_missing_key_is_never_replaced_while_acme_files_need_it() {
+        let ring = Keyring::from_key(SecretKey::from_bytes(&[7; 32]).unwrap());
+        let account = crate::acme::store::StoredAccount {
+            directory_url: "https://acme.example.test/directory".into(),
+            contact: String::new(),
+            credentials: serde_json::json!({}),
+        };
+        let files = tempfile::tempdir().unwrap();
+        crate::acme::store::save_account(files.path(), &ring, &account).unwrap();
+        let db = unchecked_db().await;
+        let err = Keyring::load_for_server(files.path(), &db).await.unwrap_err();
+        assert!(format!("{err:#}").contains("ACME account"), "{err:#}");
+
+        // Another server's files, shared through the database.
+        let mut conn = db.acquire().await.unwrap();
+        crate::acme::store::share(&mut conn, files.path(), 0).await.unwrap();
+        drop(conn);
+        let other = tempfile::tempdir().unwrap();
+        let err = Keyring::load_for_server(other.path(), &db).await.unwrap_err();
+        assert!(format!("{err:#}").contains("ACME account"), "{err:#}");
+        assert!(!has_key_file(files.path()) && !has_key_file(other.path()));
+        db.close().await;
+    }
+
+    #[tokio::test]
+    async fn a_key_put_back_opens_the_secrets_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = unchecked_db().await;
+        let first = Keyring::load_for_server(dir.path(), &db).await.unwrap().current_id().to_string();
+        let totp = crate::db_copy::ENCRYPTED.iter().find(|e| e.table == "user_totp").unwrap();
+        insert_blob(&db, totp, &first, 0).await;
+        let name = [KEY_FILE, "secrets.key.dpapi"].into_iter().find(|n| dir.path().join(n).exists()).unwrap();
+        let (key, kept) = (dir.path().join(name), dir.path().join("kept"));
+        std::fs::rename(&key, &kept).unwrap();
+        Keyring::load_for_server(dir.path(), &db).await.unwrap_err();
+        std::fs::rename(&kept, &key).unwrap();
+        assert_eq!(Keyring::load_for_server(dir.path(), &db).await.unwrap().current_id(), first);
+        db.close().await;
+    }
+
+    /// Every place that encrypts with the secrets key, with the table of `db_copy::ENCRYPTED` its
+    /// values go to, or why a missing key does not need to look there.
+    const PLACES: &[(&str, &[&str])] = &[
+        ("acme/store.rs", &["elsewhere: stored_key_ids", "elsewhere: stored_key_ids", "elsewhere: stored_key_ids"]),
+        ("ai/store.rs", &["ai_provider_secrets"]),
+        ("alerting/contact_points.rs", &["alert_contact_point_secrets"]),
+        ("auth/second_factor.rs", &["elsewhere: an app setup of a few minutes, started again", "user_totp"]),
+        (
+            "backups/archive.rs",
+            &["elsewhere: a backup names its key, and a restore asks for it", "elsewhere: with the backup's own key"],
+        ),
+        ("backups/mod.rs", &["server_secrets", "elsewhere: the archive (backups/archive.rs)"]),
+        ("mail/links.rs", &["invitations"]),
+        ("mail/settings.rs", &["server_secrets"]),
+        ("map/mod.rs", &["server_secrets"]),
+        ("outbound.rs", &["server_secrets"]),
+        ("routes/sso.rs", &["sso_sign_ins"]),
+        (
+            "secrets.rs",
+            &["elsewhere: fn encrypt", "elsewhere: fn encrypt_with", "datasource_secrets", "elsewhere: rotation"],
+        ),
+        ("sso/store.rs", &["sso_provider_secrets"]),
+    ];
+
+    /// A new kind of secret must be on the list, or a missing key would be replaced while it is
+    /// stored. In this file each function counts once: a new wrapper here is found too.
+    #[test]
+    fn every_place_that_encrypts_is_known() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        // Calls in any spelling (`ring.encrypt(`, `Keyring::encrypt(`), not the definitions.
+        let call = regex::Regex::new(r"(fn\s+)?\b(encrypt|encrypt_with)\(").unwrap();
+        let function = regex::Regex::new(r"\bfn\s+(\w+)").unwrap();
+        let mut found = BTreeMap::new();
+        let mut ciphers = BTreeSet::new();
+        let mut folders = vec![root.clone()];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    let text = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+                    let code = text.split("#[cfg(test)]\nmod ").next().unwrap();
+                    let name = path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+                    if code.contains("Aes256Gcm") {
+                        ciphers.insert(name.clone());
+                    }
+                    let calls = call.captures_iter(code).filter(|c| c.get(1).is_none());
+                    let calls = if name == "secrets.rs" {
+                        // Rotation encrypts everything there is again.
+                        let inside = |at: usize| function.captures_iter(&code[..at]).last().unwrap()[1].to_string();
+                        let functions = calls.map(|c| inside(c.get(0).unwrap().start()));
+                        let functions: BTreeSet<_> = functions
+                            .map(|f| if f.starts_with("reencrypt_") { "rotation".to_string() } else { f })
+                            .collect();
+                        functions.len()
+                    } else {
+                        calls.count()
+                    };
+                    if calls > 0 {
+                        found.insert(name, calls);
+                    }
+                }
+            }
+        }
+        let known: BTreeMap<String, usize> = PLACES.iter().map(|(file, to)| (file.to_string(), to.len())).collect();
+        assert_eq!(found, known, "say in PLACES where the values go, and add a new table to db_copy::ENCRYPTED");
+        assert_eq!(ciphers.into_iter().collect::<Vec<_>>(), ["backups/archive.rs", "secrets.rs"], "use the keyring");
+        for table in PLACES.iter().flat_map(|(_, to)| *to).filter(|to| !to.starts_with("elsewhere: ")) {
+            assert!(
+                crate::db_copy::ENCRYPTED.iter().any(|e| e.table == *table),
+                "{table} is not in db_copy::ENCRYPTED"
+            );
+        }
     }
 
     #[tokio::test]
@@ -1442,6 +1850,18 @@ mod tests {
         let err = rotate(&config).await.unwrap_err();
         assert!(format!("{err:#}").contains("stop it first"), "{err:#}");
         drop(server);
+        // A server that has not opened its keys yet holds the database.
+        let database = crate::db::InstanceLock::acquire(&config.database_url(), dir.path()).unwrap();
+        let err = rotate(&config).await.unwrap_err();
+        assert!(format!("{err:#}").contains("another Kalzit server is already running"), "{err:#}");
+        drop(database);
+        // Nor does it run while there is an update in progress, also one it cannot read.
+        let plan = crate::updates::install::Layout::new(dir.path()).plan_file();
+        std::fs::create_dir_all(plan.parent().unwrap()).unwrap();
+        std::fs::write(&plan, "{").unwrap();
+        let err = rotate(&config).await.unwrap_err();
+        assert!(format!("{err:#}").contains("plan.json"), "{err:#}");
+        std::fs::remove_file(&plan).unwrap();
         let done = rotate(&config).await.unwrap();
         assert_eq!(done.reencrypted, 0);
         // A rotation in progress keeps a server from starting.

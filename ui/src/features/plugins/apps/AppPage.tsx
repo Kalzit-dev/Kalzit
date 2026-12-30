@@ -7,7 +7,9 @@ import { EmptyState } from "../../../components/EmptyState";
 import { Icon } from "../../../components/Icon";
 import { Skeleton } from "../../../components/Skeleton";
 import { useI18n } from "../../../i18n/i18n";
+import { isMissing, loadFailure } from "../../../lib/loadFailure";
 import { useCurrentOrg } from "../../../org/useOrg";
+import { errorMessage } from "../../dashboards/ui/errors";
 import { APPS_KEY, type AppInfo, appFrameUrl, appInitials, appsQuery, pageTitle } from "./api";
 import { CapabilityList } from "./parts";
 import {
@@ -45,10 +47,28 @@ export function AppPage() {
   });
   const app = apps.data?.find((candidate) => candidate.id === appId);
   const page = app?.pages.find((candidate) => candidate.id === pageId);
-  if (org === undefined || apps.isPending) {
+  // Without the list nothing says whether the app is there: a failure is not "not available".
+  const failure = loadFailure(apps);
+  if (failure !== null && !isMissing(failure.error)) {
+    return (
+      <>
+        <Breadcrumbs crumbs={[{ label: t("shell.apps.title") }]} />
+        <div className="page">
+          <EmptyState
+            icon="alert"
+            title={t("apps.loadFailed")}
+            action={{ label: t("common.retry"), onClick: failure.retry }}
+          >
+            {failure.error === null ? t("common.loading") : errorMessage(t, failure.error)}
+          </EmptyState>
+        </div>
+      </>
+    );
+  }
+  if (org !== undefined && failure === null && apps.data === undefined) {
     return <Skeleton lines={4} />;
   }
-  if (app === undefined || page === undefined) {
+  if (org === undefined || app === undefined || page === undefined) {
     // Not installed, blocked for the organization, or the role is below the one it asks for.
     return (
       <>

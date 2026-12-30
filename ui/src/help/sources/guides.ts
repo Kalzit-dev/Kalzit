@@ -215,7 +215,9 @@ export function sqlText(dialect: SqlDialect, text: string): string {
 /** `SELECT <columns> FROM <rest>` with a row limit in the dialect's form. */
 function select(dialect: SqlDialect, columns: string, rest: string, limit: number): string {
   if (dialect === "mssql") {
-    return `SELECT TOP ${limit} ${columns}\nFROM ${rest}`;
+    // SQL Server takes DISTINCT before TOP.
+    const [, distinct = "", list = columns] = /^(DISTINCT )(.*)$/s.exec(columns) ?? [];
+    return `SELECT ${distinct}TOP ${limit} ${list}\nFROM ${rest}`;
   }
   if (dialect === "oracle") {
     return `SELECT ${columns}\nFROM ${rest}\nFETCH FIRST ${limit} ROWS ONLY`;

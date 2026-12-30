@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
 import { Field, FieldHint, Input } from "../../components/Field";
+import { returnWhenClosed } from "../../components/focusReturn";
 import { IconButton } from "../../components/IconButton";
 import { ListSearch } from "../../components/ListToolbar";
 import { useI18n } from "../../i18n/i18n";
@@ -96,6 +97,7 @@ export function RangePopover({
   const fromId = useId();
   const toId = useId();
   const hintId = useId();
+  const formId = useId();
   const searchId = useId();
   const [from, setFrom] = useState(value.from);
   const [to, setTo] = useState(value.to);
@@ -139,7 +141,14 @@ export function RangePopover({
     }
   }, []);
 
-  // A click outside closes it without pulling focus back; so does a change of the window's width.
+  // Closed by itself (the window's width changed), it leaves the focus on its button.
+  useLayoutEffect(() => {
+    const button = anchor.current;
+    return button === null ? undefined : returnWhenClosed(ref.current, button);
+  }, [anchor]);
+
+  // A click outside closes it, and the focus goes where the click puts it; a change of the window's
+  // width closes it too.
   // A change of its height alone (a phone's soft keyboard) leaves it open and places it again, so
   // it neither runs past the lower edge nor, opened above its button, grows over it. The page may
   // move the button only after the resize (a header that gets compact in a low window), and a
@@ -306,6 +315,7 @@ export function RangePopover({
             {t("toolbar.time.absolute")}
           </h3>
           <form
+            id={formId}
             className="form time-picker__form"
             noValidate
             onSubmit={(event) => {
@@ -381,24 +391,25 @@ export function RangePopover({
                   ? problem
                   : ""}
             </p>
-            <div className="time-picker__actions">
-              <Button variant="primary" type="submit">
-                {t("dashboards.time.apply")}
-              </Button>
-              <IconButton
-                icon="copy"
-                label={t("toolbar.time.copy")}
-                shortcut="time.copy"
-                onClick={() => void copy()}
-              />
-              <IconButton
-                icon="paste"
-                label={t("toolbar.time.paste")}
-                shortcut="time.paste"
-                onClick={() => void paste()}
-              />
-            </div>
           </form>
+          {/* Beside the form, not in it, so toolbar.css can hold it at the picker's lower edge. */}
+          <div className="time-picker__actions">
+            <Button variant="primary" type="submit" form={formId}>
+              {t("dashboards.time.apply")}
+            </Button>
+            <IconButton
+              icon="copy"
+              label={t("toolbar.time.copy")}
+              shortcut="time.copy"
+              onClick={() => void copy()}
+            />
+            <IconButton
+              icon="paste"
+              label={t("toolbar.time.paste")}
+              shortcut="time.paste"
+              onClick={() => void paste()}
+            />
+          </div>
           {recent.length === 0 ? null : (
             <div className="time-picker__recent">
               <h3 className="time-picker__heading" id={`${titleId}-recent`}>

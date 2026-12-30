@@ -570,10 +570,26 @@ struct DeleteQuery {
 
 /// Hands everything the team owns to `to` (`None`: the organization) inside the deletion's
 /// transaction. Answers how many folders, dashboards and saved analyses changed hands.
-async fn hand_over(conn: &mut sqlx::AnyConnection, org_id: &str, team_id: &str, to: Option<&str>) -> ApiResult<u64> {
-    let mut moved = 0;
+async fn hand_over(
+    conn: &mut sqlx::AnyConnection,
+    org_id: &str,
+    team_id: &str,
+    to: Option<&str>,
+    now: i64,
+) -> ApiResult<u64> {
+    // A folder's `updated_at` tells a later restore from the trash that its readers may be others.
+    let mut moved = sqlx::query(
+        "UPDATE folders SET owner_team_id = $1, version = version + 1, updated_at = $2 \
+         WHERE org_id = $3 AND owner_team_id = $4",
+    )
+    .bind(to)
+    .bind(now)
+    .bind(org_id)
+    .bind(team_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
     for sql in [
-        "UPDATE folders SET owner_team_id = $1, version = version + 1 WHERE org_id = $2 AND owner_team_id = $3",
         "UPDATE dashboards SET owner_team_id = $1 WHERE org_id = $2 AND owner_team_id = $3",
         "UPDATE analyses SET owner_team_id = $1 WHERE org_id = $2 AND owner_team_id = $3",
     ] {
@@ -677,7 +693,7 @@ async fn delete(
         }
         admin_access = !both;
     }
-    let handed = hand_over(&mut tx, &ctx.org_id, &team_id, transfer).await?;
+    let handed = hand_over(&mut tx, &ctx.org_id, &team_id, transfer, state.clock.now_ms()).await?;
     if admin_access {
         let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: state.clock.now_ms() };
         let access = json!({ "action": "team.deleted", "teamId": team_id, "transferTo": q.transfer_to });

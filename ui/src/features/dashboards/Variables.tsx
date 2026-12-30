@@ -120,6 +120,27 @@ export function withDefaults(
   return next;
 }
 
+/**
+ * The variables the bar offers. A constant has one fixed value; there is nothing to choose. A
+ * hidden variable still applies its value, it is only left out of the bar.
+ */
+export function offeredVariables(variables: readonly VariableModel[]): VariableModel[] {
+  return variables.filter(
+    (variable) => variable.type !== "constant" && variable.hide !== "variable",
+  );
+}
+
+/**
+ * The number on a phone's "Filter" button (board MobileNav, decision 6): the variables offered,
+ * and for an ad hoc variable the filters set in it.
+ */
+export function filterCount(variables: readonly VariableModel[], values: VariableValues): number {
+  return offeredVariables(variables).reduce(
+    (sum, v) => sum + (v.type === "adhoc" ? valueList(values[v.name]).length : 1),
+    0,
+  );
+}
+
 interface VariablesBarProps {
   orgId: string;
   dashboardId: string;
@@ -257,58 +278,54 @@ export function VariablesBar({
     return null;
   }
   // The server takes at most 20 filters over all ad hoc variables together.
-  const filterCount = variables
+  const adhocCount = variables
     .filter((v) => v.type === "adhoc")
     .reduce((sum, v) => sum + valueList(values[v.name]).length, 0);
   return (
     <section className="variables" aria-label={t("dashboards.variables.label")}>
-      {variables
-        // A constant has one fixed value; there is nothing to choose. A hidden variable still
-        // applies its value, it is only left out of the bar.
-        .filter((variable) => variable.type !== "constant" && variable.hide !== "variable")
-        .map((variable) =>
-          variable.type === "adhoc" ? (
-            <AdhocFilters
-              key={variable.name}
-              label={variable.label ?? variable.name}
-              hideLabel={variable.hide === "label"}
-              value={valueList(values[variable.name])}
-              operators={operatorsFor(
-                variable.datasourceId === undefined ? undefined : kindOf(variable.datasourceId),
-              )}
-              room={MAX_FILTERS - filterCount}
-              onChange={(next) => onChange(variable.name, next)}
-            />
-          ) : variable.type === "switch" ? (
-            <SwitchControl
-              key={variable.name}
-              variable={variable}
-              value={valueText(values[variable.name])}
-              onChange={(next) => onChange(variable.name, next)}
-            />
-          ) : (
-            <VariableControl
-              key={variable.name}
-              orgId={orgId}
-              dashboardId={dashboardId}
-              variable={variable}
-              value={values[variable.name] ?? ""}
-              values={values}
-              textRange={textRange}
-              range={range}
-              run={run}
-              saved={stored ?? variables}
-              defined={variables}
-              draft={
-                stored !== undefined &&
-                JSON.stringify(stored.find((s) => s.name === variable.name)) !==
-                  JSON.stringify(variable)
-              }
-              onChange={(value, auto) => onChange(variable.name, value, auto)}
-              onOptions={onOptions}
-            />
-          ),
-        )}
+      {offeredVariables(variables).map((variable) =>
+        variable.type === "adhoc" ? (
+          <AdhocFilters
+            key={variable.name}
+            label={variable.label ?? variable.name}
+            hideLabel={variable.hide === "label"}
+            value={valueList(values[variable.name])}
+            operators={operatorsFor(
+              variable.datasourceId === undefined ? undefined : kindOf(variable.datasourceId),
+            )}
+            room={MAX_FILTERS - adhocCount}
+            onChange={(next) => onChange(variable.name, next)}
+          />
+        ) : variable.type === "switch" ? (
+          <SwitchControl
+            key={variable.name}
+            variable={variable}
+            value={valueText(values[variable.name])}
+            onChange={(next) => onChange(variable.name, next)}
+          />
+        ) : (
+          <VariableControl
+            key={variable.name}
+            orgId={orgId}
+            dashboardId={dashboardId}
+            variable={variable}
+            value={values[variable.name] ?? ""}
+            values={values}
+            textRange={textRange}
+            range={range}
+            run={run}
+            saved={stored ?? variables}
+            defined={variables}
+            draft={
+              stored !== undefined &&
+              JSON.stringify(stored.find((s) => s.name === variable.name)) !==
+                JSON.stringify(variable)
+            }
+            onChange={(value, auto) => onChange(variable.name, value, auto)}
+            onOptions={onOptions}
+          />
+        ),
+      )}
     </section>
   );
 }

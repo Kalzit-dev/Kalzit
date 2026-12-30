@@ -1,11 +1,13 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
+import { failWhile } from "../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { holdBack } from "../../test/holdBack";
 import { stubPhone } from "../../test/matchMedia";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
-import type { HistoryEntry } from "./api";
+import { ALERTING_KEY, type HistoryEntry } from "./api";
 import { instanceSegments, recentActivity } from "./ruleOverview";
 import { FAKE_STATUS_ON } from "./test/fakeAlerting";
 
@@ -326,4 +328,117 @@ describe("a rule's editor address for someone who may not change rules (route ta
     expect(await screen.findByRole("heading", { name: t("alerting.editor.q.when") })).toBeTruthy();
     expect(location().pathname).toBe("/alerting/rules/r1/edit");
   });
+});
+
+describe("a refresh in the background", () => {
+  /** What the timer does every 30 s, without the wait. */
+  const refresh = (app: ReturnType<typeof open>["app"]) =>
+    act(() => app.queryClient.refetchQueries({ queryKey: [ALERTING_KEY] }));
+
+  it("that fails keeps the rule and what happened last", async () => {
+    const { app } = open("/alerting/rules/r1", "editor");
+    const recent = await screen.findByRole("list", { name: t("alerting.overview.recent") });
+    expect(within(recent).getAllByRole("listitem").length).toBeGreaterThan(0);
+    failWhile(/\/alerting\/(rules\/r1|history)/);
+    await refresh(app);
+    expect(screen.getByRole("heading", { level: 1, name: RULE.name })).toBeTruthy();
+    expect(screen.getByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
+    expect(screen.queryByText(t("alerting.overview.recentFailed"))).toBeNull();
+  });
+
+  it.each([
+    { status: 404, code: "not_found" },
+    { status: 403, code: "forbidden" },
+  ])("that answers $status takes the rule off the screen", async ({ status, code }) => {
+    const { app } = open("/alerting/rules/r1", "editor");
+    await screen.findByRole("heading", { level: 1, name: RULE.name });
+    failWhile(/\/alerting\/rules\/r1$/, status, code);
+    await refresh(app);
+    expect(await screen.findByRole("heading", { name: "Rule not found" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: RULE.name })).toBeNull();
+  });
+
+  it("does not ask again for a rule that is not there", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      open("/alerting/rules/r9", "editor");
+      await screen.findByRole("heading", { name: "Rule not found" });
+      const asked = () =>
+        vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => /\/rules\/r9$/.test(String(url)))
+          .length;
+      const before = asked();
+      expect(before).toBeGreaterThan(0);
+      await act(() => vi.advanceTimersByTimeAsync(95_000));
+      expect(asked()).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+it("says that what happened last could not be loaded, and loads it on another try", async () => {
+  let mend = () => {};
+  const { user } = open("/alerting/rules/r1", "editor", () => {
+    mend = failWhile(/\/alerting\/history/).mend;
+  });
+  expect(await screen.findByText(t("alerting.overview.recentFailed"))).toBeTruthy();
+  mend();
+  await user.click(screen.getByRole("button", { name: t("common.retry") }));
+  expect(await screen.findByRole("list", { name: t("alerting.overview.recent") })).toBeTruthy();
+  // The button is gone with the notice: the keyboard goes on at the card, not at the page's top.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: t("alerting.overview.recent") }),
+    ),
+  );
+});
+
+it("shows the states and the last error while the source, the changes and the contact points load", async () => {
+  let rest = { answer: (_status?: number) => {} };
+  open("/alerting/rules/r1", "editor", (server) => {
+    server.areas.alerting.rules = [
+      { ...RULE, lastError: { code: "alerts.eval_timeout", message: "" } } as unknown as Record<
+        string,
+        unknown
+      >,
+    ];
+    rest = holdBack(/\/(datasources|history|contact-points)(\?|$)/);
+  });
+  const instances = await screen.findByRole("region", { name: t("alerting.overview.instances") });
+  expect(within(instances).getByText("region=west")).toBeTruthy();
+  expect(screen.getByText(/The last check failed/)).toBeTruthy();
+  expect(screen.getByText(/Fires when/)).toBeTruthy();
+  // The name of the source is not known yet: nothing says that it is deleted.
+  expect(screen.queryByText(/Checked every/)).toBeNull();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+  expect(screen.queryByRole("region", { name: t("alerting.overview.where") })).toBeNull();
+  rest.answer(500);
+  expect(await screen.findByRole("region", { name: t("alerting.overview.where") })).toBeTruthy();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+  expect(screen.getByText("a data source", { selector: "dd" })).toBeTruthy();
+});
+
+it("says that the source is deleted only to someone who would see it", async () => {
+  open("/alerting/rules/r1", "editor", (server) => {
+    server.areas.alerting.rules = [
+      { ...RULE, datasourceId: "gone", dataHidden: true } as unknown as Record<string, unknown>,
+    ];
+  });
+  expect(await screen.findByText("a data source", { selector: "dd" })).toBeTruthy();
+  expect(screen.queryByText(/a deleted data source/)).toBeNull();
+});
+
+it("says that the contact points could not be loaded, not that nobody is told", async () => {
+  let mend = () => {};
+  const { user } = open("/alerting/rules/r1", "editor", () => {
+    mend = failWhile(/\/contact-points$/).mend;
+  });
+  const where = await screen.findByRole("region", { name: t("alerting.overview.where") });
+  const failed = t("alerting.editor.contactPointsFailed");
+  expect(await within(where).findByText(failed)).toBeTruthy();
+  expect(within(where).queryByText(t("alerting.overview.directNone"))).toBeNull();
+  mend();
+  await user.click(within(where).getByRole("button", { name: t("common.retry") }));
+  expect(await within(where).findByText(/Vertrieb Bereitschaft/)).toBeTruthy();
+  expect(within(where).queryByText(failed)).toBeNull();
 });

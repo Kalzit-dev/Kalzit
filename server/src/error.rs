@@ -37,11 +37,12 @@ pub const ERROR_CODES: &[&str] = &[
     "ai_unavailable",
     "ai_provider_error",
     "network_profile_unavailable",
+    "jira_unavailable",
     "busy",
     "internal",
 ];
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
@@ -63,7 +64,7 @@ pub struct ApiError {
     pub retry_after_secs: Option<std::num::NonZeroU32>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Reason {
     pub code: String,
     pub params: std::collections::BTreeMap<String, String>,
@@ -309,7 +310,9 @@ impl IntoResponse for ApiError {
         }
         let mut res = (self.status, Json(body)).into_response();
         if self.code == "busy" {
-            // Locks are held for milliseconds; a second is plenty before trying again.
+            // Locks are held for milliseconds; a second is plenty before trying again. A query that
+            // got no slot (`query.queued*`) has waited long already: the UI leaves trying again to
+            // the person, and docs/api/datasources.md tells other clients to wait longer.
             res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("1"));
         }
         if let Some(secs) = self.retry_after_secs {
@@ -457,5 +460,90 @@ mod tests {
     fn codes_are_unique() {
         let mut seen = std::collections::BTreeSet::new();
         assert!(ERROR_CODES.iter().all(|c| seen.insert(*c)));
+    }
+
+    /// The error codes a source file answers with: next to a status in `ApiError::new` or in the
+    /// pair a mapping gives, after a status that is a variable, in a `code` picked by a condition,
+    /// and what a `code()` returns. `Err` with the text of a code handed over in another way, which
+    /// would be missed here. The messages of answers outside the API and dotted reasons are no codes.
+    fn codes_in(text: &str) -> Result<Vec<String>, String> {
+        let each = |pattern: &str, text: &str| -> Vec<String> {
+            let pattern = regex::Regex::new(pattern).unwrap();
+            pattern.captures_iter(text).map(|c| c[1].to_string()).collect()
+        };
+        let mut status = vec!["StatusCode".to_string()];
+        status.extend(each(r"StatusCode as (\w+)", text));
+        // A successful answer has no error code.
+        let pair = format!(r#"\b(?:{})::(?:OK|([A-Z_]+)),\s*"([a-z_]+)""#, status.join("|"));
+        let pair = regex::Regex::new(&pair).unwrap();
+        let mut codes: Vec<String> =
+            pair.captures_iter(text).filter(|c| c.get(1).is_some()).map(|c| c[2].to_string()).collect();
+        codes.extend(each(r#"ApiError::new\(\s*[\w.]+(?:\(\))?,\s*"([^"]*)""#, text));
+        let other = each(r#"ApiError::new\(\s*[\w.:]+(?:\(\))?,\s*([^\s",][^,]*),"#, text);
+        if other.iter().any(|by| by == "code") {
+            for part in each(r"let code = (if [^;]*);", text) {
+                codes.extend(each(r#"\{\s*"([^"]*)"\s*\}"#, &part));
+            }
+        }
+        for part in each(r"(?s)fn code\(&self\) -> &'static str \{(.*?)\n    \}", text) {
+            codes.extend(each(r#"=> "([a-z_]+)""#, &part));
+        }
+        match other.into_iter().find(|by| !matches!(by.as_str(), "code" | "e.code" | "e.code()")) {
+            Some(by) => Err(by),
+            None => Ok(codes),
+        }
+    }
+
+    #[test]
+    fn codes_are_found_however_they_are_handed_over() {
+        for (text, codes) in [
+            (r#"ApiError::new(StatusCode::CONFLICT, "one", m)"#, vec!["one"]),
+            ("ApiError::new(\n    axum::http::StatusCode::CONFLICT,\n    \"one\",\n    m,\n)", vec!["one"]),
+            (r#"ApiError::new(status, "one", m); ApiError::new(e.status(), "two", m)"#, vec!["one", "two"]),
+            (r#"match x { 1 => (StatusCode::CONFLICT, "one"), _ => (StatusCode::GONE, "two") }"#, vec!["one", "two"]),
+            (r#"use axum::http::StatusCode as S; (S::CONFLICT, "one")"#, vec!["one"]),
+            (r#"let code = if a { "one" } else { "two" }; ApiError::new(status, code, m)"#, vec!["one", "two"]),
+            ("fn code(&self) -> &'static str {\n        match self { A => \"one\" }\n    }", vec!["one"]),
+            (r#"(StatusCode::OK, "fine"); (StatusCode::CONFLICT, "a text"); e.because("a.reason")"#, vec![]),
+        ] {
+            assert_eq!(codes_in(text).unwrap(), codes, "{text}");
+        }
+        assert_eq!(codes_in(r#"ApiError::new(status, pick(x), m)"#), Err("pick(x)".to_string()));
+    }
+
+    /// Every code in the source is in the list. The check in `ApiError::new` only sees the ones a
+    /// debug build happens to answer with.
+    #[test]
+    fn every_code_in_the_source_is_listed() {
+        fn files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    files(&path, out);
+                } else if path.to_str().is_some_and(|p| p.ends_with(".rs") && !p.ends_with("tests.rs")) {
+                    out.push(path);
+                }
+            }
+        }
+        let mut sources = Vec::new();
+        files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut sources);
+        let mut found = 0;
+        let mut wrong = Vec::new();
+        for path in sources {
+            let text = std::fs::read_to_string(&path).unwrap();
+            // The samples of this module are no answers.
+            let text =
+                if path.ends_with("src/error.rs") { text.split("mod tests").next().unwrap() } else { text.as_str() };
+            match codes_in(text) {
+                Ok(codes) => {
+                    found += codes.len();
+                    let unlisted = codes.iter().filter(|code| !ERROR_CODES.contains(&code.as_str()));
+                    wrong.extend(unlisted.map(|code| format!("{}: {code}", path.display())));
+                }
+                Err(by) => wrong.push(format!("{}: a code from {by}, which this test cannot follow", path.display())),
+            }
+        }
+        assert!(found > 100, "only {found} codes found: has the way they are written changed?");
+        assert!(wrong.is_empty(), "not in ERROR_CODES:\n{}", wrong.join("\n"));
     }
 }

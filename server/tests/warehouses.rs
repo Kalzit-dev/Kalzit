@@ -21,132 +21,19 @@
 mod common;
 #[path = "support/warehouse_mock.rs"]
 mod mock;
+mod source_harness;
 
-use std::net::SocketAddr;
-use std::sync::Arc;
-
-use axum::Router;
-use axum::body::Body;
-use axum::extract::connect_info::MockConnectInfo;
-use axum::http::{Method, Request, StatusCode, header};
-use http_body_util::BodyExt;
-use kalzit::app::{AppState, router};
-use kalzit::clock::ManualClock;
-use kalzit::config::Config;
+use axum::http::{Method, StatusCode};
 use mock::{Mock, reply};
 use serde_json::{Value, json};
-use tower::ServiceExt;
-
-const SETUP_CODE: &str = "test-setup-code-0123456789";
-
-struct T {
-    app: Router,
-    org: String,
-    cookie: String,
-    state: AppState,
-    dir: Arc<tempfile::TempDir>,
-}
+use source_harness::{T, types};
 
 impl T {
-    async fn new() -> T {
-        let dir = common::private_tempdir();
-        let mut config = Config::default();
-        config.paths.data_dir = dir.path().to_path_buf();
-        let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
-        let clock = Arc::new(ManualClock::new(1_800_000_000_000));
-        let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
-        let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
-        let mut t = T {
-            app: router(state.clone()).layer(MockConnectInfo(peer)),
-            org: String::new(),
-            cookie: String::new(),
-            state,
-            dir: Arc::new(dir),
-        };
-        let body = json!({ "token": SETUP_CODE, "orgName": "Test", "name": "Jörg", "email": "joerg@example.de",
-                           "password": "Grün und sicher 2026" });
-        let req = Request::builder()
-            .method(Method::POST)
-            .uri("/api/setup")
-            .header(header::HOST, "kalzit.test")
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let res = t.app.clone().oneshot(req).await.unwrap();
-        assert_eq!(res.status(), StatusCode::OK);
-        let cookie =
-            res.headers().get(header::SET_COOKIE).unwrap().to_str().unwrap().split(';').next().unwrap().to_string();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        let me: Value = serde_json::from_slice(&bytes).unwrap();
-        t.org = me["orgs"][0]["id"].as_str().unwrap().to_string();
-        t.cookie = cookie;
-        t
+    /// Runs one statement over a day.
+    async fn ask(&self, id: &str, sql: &str) -> Value {
+        let day = (1_793_232_000_000, 1_793_318_400_000);
+        self.query_over(id, json!({ "sql": sql }), json!({ "land": "Österreich" }), day).await
     }
-
-    async fn finish(self) {
-        let finish = common::Finish::new(self.state.clone(), self.dir.clone());
-        drop(self);
-        finish.finish().await;
-    }
-
-    async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
-        let req = Request::builder()
-            .method(method)
-            .uri(format!("/api/orgs/{}{rest}", self.org))
-            .header(header::HOST, "kalzit.test")
-            .header(header::COOKIE, &self.cookie)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(body.map_or_else(Body::empty, |b| Body::from(b.to_string())))
-            .unwrap();
-        let res = self.app.clone().oneshot(req).await.unwrap();
-        let status = res.status();
-        let bytes = res.into_body().collect().await.unwrap().to_bytes();
-        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
-    }
-
-    async fn create(&self, kind: &str, settings: Value, secrets: Value) -> String {
-        self.create_named(kind, kind, settings, secrets).await
-    }
-
-    async fn create_named(&self, name: &str, kind: &str, settings: Value, secrets: Value) -> String {
-        let (status, body) = self
-            .send(
-                Method::POST,
-                "/datasources",
-                Some(json!({ "name": name, "kind": kind, "settings": settings, "secrets": secrets })),
-            )
-            .await;
-        assert_eq!(status, StatusCode::CREATED, "{body}");
-        body["id"].as_str().unwrap().to_string()
-    }
-
-    async fn query(&self, id: &str, sql: &str) -> Value {
-        let body = json!({
-            "queries": [{ "refId": "A", "datasourceId": id, "query": { "sql": sql } }],
-            "timeRange": { "from": 1_793_232_000_000_i64, "to": 1_793_318_400_000_i64 },
-            "variables": { "land": "Österreich" }
-        });
-        let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
-        assert_eq!(status, StatusCode::OK, "{body}");
-        body["results"]["A"].clone()
-    }
-
-    async fn health(&self, id: &str) -> Value {
-        self.send(Method::POST, &format!("/datasources/{id}/health"), Some(json!({}))).await.1
-    }
-
-    async fn schema(&self, id: &str) -> Value {
-        self.send(Method::GET, &format!("/datasources/{id}/schema"), None).await.1
-    }
-}
-
-fn types(result: &Value) -> Vec<String> {
-    result["result"]["frame"]["fields"]
-        .as_array()
-        .unwrap_or(&Vec::new())
-        .iter()
-        .map(|f| f["type"].as_str().unwrap().to_string())
-        .collect()
 }
 
 /// A throwaway RSA key generated for these tests only (tests/fixtures/warehouses).
@@ -159,7 +46,7 @@ fn test_key() -> String {
 async fn refuses_writes(t: &T, id: &str, m: &Mock) {
     let before = m.seen().len();
     for sql in ["DELETE FROM bestellungen WHERE 1 = 1", "SELECT 1; DROP TABLE bestellungen"] {
-        let r = t.query(id, sql).await;
+        let r = t.ask(id, sql).await;
         assert_eq!(r["error"]["code"], "query_rejected", "{sql}: {r}");
     }
     assert_eq!(m.seen().len(), before, "a write reached the warehouse");
@@ -199,7 +86,7 @@ async fn bigquery_through_the_api() {
     assert_eq!(h["ok"], true, "{h}");
     let schema = t.schema(&id).await;
     assert_eq!(schema["tables"][0]["name"], "bestellungen", "{schema}");
-    let r = t.query(&id, "SELECT * FROM verkauf.bestellungen WHERE land = $land AND $__timeFilter(ts)").await;
+    let r = t.ask(&id, "SELECT * FROM verkauf.bestellungen WHERE land = $land AND $__timeFilter(ts)").await;
     assert_eq!(types(&r)[..3], ["time", "string", "int64"], "{r}");
     let notices = r["result"]["frame"]["meta"]["notices"].as_array().cloned().unwrap_or_default();
     assert!(notices.iter().any(|n| n["code"] == "bigquery.bytes_estimate"), "{r}");
@@ -239,7 +126,7 @@ async fn snowflake_through_the_api() {
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
     assert_eq!(t.schema(&id).await["tables"][1]["name"], "KUNDEN");
-    let r = t.query(&id, "SELECT * FROM bestellungen WHERE land = $land").await;
+    let r = t.ask(&id, "SELECT * FROM bestellungen WHERE land = $land").await;
     assert_eq!(r["result"]["frame"]["fields"][0]["values"].as_array().map(Vec::len), Some(3), "{r}");
     refuses_writes(&t, &id, &m).await;
     t.finish().await;
@@ -266,7 +153,7 @@ async fn databricks_through_the_api() {
     let h = t.health(&id).await;
     assert_eq!(h["ok"], true, "{h}");
     assert_eq!(t.schema(&id).await["tables"][0]["schema"], "verkauf");
-    let r = t.query(&id, "SELECT * FROM bestellungen WHERE land = $land").await;
+    let r = t.ask(&id, "SELECT * FROM bestellungen WHERE land = $land").await;
     assert_eq!(types(&r)[..3], ["time", "string", "int64"], "{r}");
     assert_eq!(r["result"]["frame"]["fields"][0]["values"].as_array().map(Vec::len), Some(3), "{r}");
     refuses_writes(&t, &id, &m).await;
@@ -378,12 +265,12 @@ async fn real_checks(t: &T, id: &str, query: &str) {
     eprintln!("health: {h}");
     let schema = t.schema(id).await;
     assert_eq!(schema["kind"], "tables", "{schema}");
-    let r = t.query(id, query).await;
+    let r = t.ask(id, query).await;
     assert!(r["error"].is_null(), "{r}");
     let fields = &r["result"]["frame"]["fields"];
     assert_eq!(fields[0]["values"][0], "Österreich", "{r}");
     eprintln!("types: {:?}", types(&r));
-    let r = t.query(id, "DELETE FROM kalzit_never WHERE 1 = 1").await;
+    let r = t.ask(id, "DELETE FROM kalzit_never WHERE 1 = 1").await;
     assert_eq!(r["error"]["code"], "query_rejected", "{r}");
 }
 
