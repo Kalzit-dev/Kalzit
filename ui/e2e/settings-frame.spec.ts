@@ -253,8 +253,9 @@ for (const width of [900, 1280, 1500]) {
 
 // The extra Konto row made the navigation taller than the sidebar at 1280 x 800 with Explore open,
 // and "Dashboard anheften" was cut at its foot. The first-steps card gives way instead (owner
-// decision of 2026-12-16): it folds to one line, the navigation stays complete.
-test("a sidebar short of height keeps the whole navigation; first steps fold to one line", async ({
+// decision of 2026-12-16): on Start it shows in full while there is room and folds to one line
+// when there is not; beside every other page it is one line until it is opened (design pass D1-14).
+test("a sidebar short of height keeps the whole navigation; first steps fold to one line, off Start always", async ({
   page,
 }) => {
   // A fresh organization, so its owner has first steps to take.
@@ -274,9 +275,9 @@ test("a sidebar short of height keeps the whole navigation; first steps fold to 
   expect(org.ok(), await org.text()).toBe(true);
   await owner.dispose();
 
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 700 });
   await signIn(page, member.email, member.password);
-  await page.goto("/explore");
+  await page.goto("/");
   const steps = page.getByRole("region", { name: t("shell.setup.title") });
   await expect(steps).toBeVisible();
   const unfold = steps.getByRole("button", { name: new RegExp(`^${t("shell.setup.title")}`) });
@@ -301,7 +302,12 @@ test("a sidebar short of height keeps the whole navigation; first steps fold to 
   await page.setViewportSize({ width: 1280, height: 1000 });
   await expect(steps.getByRole("list")).toBeVisible();
   await expect(unfold).toHaveCount(0);
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Beside any other page it is one line, whatever the room.
+  await page.goto("/dashboards");
+  await expect(unfold).toHaveAttribute("aria-expanded", "false");
+  await page.goto("/");
+  await expect(steps.getByRole("list")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 700 });
   await expect(unfold).toHaveAttribute("aria-expanded", "false");
 
   // A click opens the card again; its own button folds it back; the close works in both forms.

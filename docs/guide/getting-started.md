@@ -154,7 +154,8 @@ Details: [Dashboards](dashboards.md) and [Panels](panels.md).
 ## First steps card
 
 Until you have done the basics, the sidebar shows a **First steps** card: **Add a data source**,
-**Create a dashboard**, **Invite a colleague**. It ticks off what is done and can be hidden.
+**Create a dashboard**, **Invite a colleague**. It ticks off what is done and can be hidden. Outside
+Home it is one line with your progress; click it to open the steps.
 
 ## Next
 

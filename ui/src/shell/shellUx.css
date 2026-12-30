@@ -900,8 +900,9 @@
   }
 
   /*
-   * Folded: one line with the title and the progress while the navigation above runs short of
-   * height (setupFit.ts); a click opens the card again, the close stays where it is.
+   * Folded: one line with the title and the progress on every page but Start, and there while the
+   * navigation above runs short of height (setupFit.ts); a click opens the card, the close stays
+   * where it is.
    */
   .setup--folded {
     display: flex;
@@ -990,9 +991,10 @@
     height: var(--icon-size);
   }
 
+  /* Quiet, with its words on the edge of the steps above. */
   .setup__action {
-    width: 100%;
-    margin-block-start: var(--space-2);
+    justify-self: start;
+    margin-inline-start: calc(-1 * var(--space-2));
   }
 
   /* Start page: a greeting, the organization in numbers, dashboards as cards. */
