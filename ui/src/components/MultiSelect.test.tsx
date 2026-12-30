@@ -108,6 +108,8 @@ describe("MultiSelect", () => {
     const { unmount } = render(<Regions options={[]} />);
     await user.click(button());
     expect(screen.getByRole("menu").textContent).toContain("No values");
+    // There is nothing to select.
+    expect(screen.queryByRole("menuitem", { name: "Select all" })).toBeNull();
     unmount();
     setLanguage("de");
     const { unmount: close } = render(<Regions options={[]} />);

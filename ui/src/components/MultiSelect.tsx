@@ -384,7 +384,7 @@ export function MultiSelect({
                       label={all.label}
                       onSelect={() => onChange(allChosen ? [] : [all.value])}
                     />
-                  ) : truncated || tooMany || (needle !== "" && nothing !== null) ? null : (
+                  ) : truncated || tooMany || nothing !== null ? null : (
                     <MenuItem
                       label={t(
                         needle === ""
