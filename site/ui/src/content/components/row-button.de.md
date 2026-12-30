@@ -4,9 +4,9 @@ since: "0.9.2"
 example: row-button
 accessibility:
   - term: "Rolle und Name"
-    text: "Ein Button. Sein ganzer Text ist sein Name, halt ihn also kurz."
+    text: "Ein Button. Sein ganzer Text ist sein Name, auch die Angabe am Ende (`detail`), halt ihn also kurz."
   - term: "Zustand"
-    text: "`pressed` kennzeichnet die gewählte Zeile mit einer leisen Fläche und `aria-pressed`."
+    text: "`pressed` kennzeichnet die gewählte Zeile mit einer leisen Fläche und `aria-pressed`; bei erzwungenen Farben zeigt sie ein Rahmen."
   - term: "Tastatur"
     text: "Jede Zeile ist ein Tab-Halt; Eingabe und Leertaste drücken sie."
 rules:

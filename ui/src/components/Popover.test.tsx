@@ -149,6 +149,40 @@ function Detached({ onClose }: { onClose?: (returnFocus: boolean) => void }) {
   );
 }
 
+/** Opened by its own button and by a second one elsewhere, which can leave the page. */
+function TwoOpeners() {
+  const [open, setOpen] = useState(false);
+  const [second, setSecond] = useState(true);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button ref={buttonRef} type="button" onClick={() => setOpen(true)}>
+        Oben
+      </button>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={buttonRef}
+        title="Neu"
+        detached
+        returnsToOpener
+      >
+        <button type="button" onClick={() => setOpen(false)}>
+          Zeile
+        </button>
+        <button type="button" onClick={() => setSecond(false)}>
+          Weg damit
+        </button>
+      </Popover>
+      {second ? (
+        <button type="button" onClick={() => setOpen(true)}>
+          Unten
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 /** Detached, and a sheet on a phone. */
 function DetachedSheet() {
   const ref = useRef<HTMLButtonElement>(null);
@@ -438,6 +472,33 @@ describe("Popover, detached", () => {
     expect(onClose).toHaveBeenLastCalledWith(false);
     expect(screen.queryByRole("dialog")).toBeNull();
     width.mockRestore();
+  });
+});
+
+describe("Popover, with a second opener", () => {
+  it("gives the focus back to the control it was opened from", async () => {
+    const user = userEvent.setup();
+    render(<TwoOpeners />);
+    for (const name of ["Unten", "Oben"]) {
+      const opener = screen.getByRole("button", { name });
+      await user.click(opener);
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(opener);
+      await user.click(opener);
+      await user.click(screen.getByRole("button", { name: "Zeile" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(opener);
+    }
+  });
+
+  it("goes to its button once that control is gone", async () => {
+    const user = userEvent.setup();
+    render(<TwoOpeners />);
+    await user.click(screen.getByRole("button", { name: "Unten" }));
+    await user.click(screen.getByRole("button", { name: "Weg damit" }));
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Oben" }));
   });
 });
 

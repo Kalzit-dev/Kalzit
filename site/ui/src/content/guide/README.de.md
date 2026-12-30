@@ -1,4 +1,4 @@
-<!-- source: sha256:1531c143a0d43b89a29755657f48ec02574b3743da0b160102a4c73e9d6856e1 -->
+<!-- source: sha256:bba7f7f9f2dbe7fc97973bda550a45c317b62adac6f51d02f56451e5021845d3 -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -209,7 +209,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Popover**: ein nicht modaler Dialog; der Fokus geht zu seiner Überschrift (oder zu
   `initialFocus`); Esc bringt den Fokus zurück zum Button, ein Klick daneben oder Tab hinaus
   schließt ihn. `detached`: Tab über eines der Enden hinaus schließt ihn und geht zurück zum
-  Button. `takesFocus={false}`: Der Fokus bleibt, und Esc schließt ihn trotzdem.
+  Button. `takesFocus={false}`: Der Fokus bleibt, und Esc schließt ihn trotzdem. `returnsToOpener`:
+  Der Fokus geht zurück zu dem Element, das ihn geöffnet hat, nicht immer zum Button.
 - **Drawer** mit `docked`: nicht modal, Tab geht also hindurch und Esc lässt ihn offen; seine Nadel
   behält den Fokus, wenn der Drawer den Platz wechselt. Auf dem Telefon ist er geschlossen, bis ihn
   jemand öffnet (`open`), und dann modal. `onClose` sagt, welcher geschlossen wurde: `column` löst

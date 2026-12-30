@@ -90,6 +90,12 @@ export interface PopoverProps extends PointerProps {
   detached?: boolean;
   /** Closes when the page scrolls or the window changes, instead of staying with its button. */
   closesOnMove?: boolean;
+  /**
+   * For a box that something else on the page can open too (the add button at the end of a
+   * dashboard): the focus goes back to what had it before the box opened. To the button
+   * where that is gone.
+   */
+  returnsToOpener?: boolean;
   children: ReactNode;
 }
 
@@ -129,6 +135,7 @@ export function Popover({
   takesFocus = true,
   detached = false,
   closesOnMove = false,
+  returnsToOpener = false,
   children,
   ...pointer
 }: PopoverProps) {
@@ -138,6 +145,8 @@ export function Popover({
   const titleRef = useRef<HTMLHeadingElement>(null);
   // Whether it has had the focus since it opened: only then does closing give it back.
   const hadFocus = useRef(false);
+  // What had the focus as it opened, where that is what gets it back.
+  const openerRef = useRef<HTMLElement | null>(null);
 
   /** In the box, on its button or in the button's frame, or in the list of a select in the box. */
   function isInside(target: EventTarget | null): boolean {
@@ -152,7 +161,8 @@ export function Popover({
 
   function closeToButton() {
     onClose(true);
-    anchorRef.current?.focus();
+    const opener = openerRef.current;
+    (opener?.isConnected === true ? opener : anchorRef.current)?.focus();
   }
 
   // A box that left the focus alone does not take it away on closing either.
@@ -182,13 +192,19 @@ export function Popover({
       return;
     }
     hadFocus.current = false;
-    const giveBack = returnWhenClosed(box, anchor);
+    // A press that leaves the focus on the page (Safari) names no opener: then it is the button.
+    const before = document.activeElement;
+    if (!box.contains(before)) {
+      const known = before instanceof HTMLElement && before !== document.body;
+      openerRef.current = returnsToOpener && known ? before : null;
+    }
+    const giveBack = returnWhenClosed(box, openerRef.current ?? anchor);
     return () => {
       if (hadFocus.current) {
         giveBack();
       }
     };
-  }, [open, anchorRef]);
+  }, [open, anchorRef, returnsToOpener]);
 
   // Written to the element, as styles stay out of JSX.
   const place = useEffectEvent(() => {

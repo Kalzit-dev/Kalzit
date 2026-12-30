@@ -198,6 +198,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to
   the button, a click outside or Tab out closes it. `detached`: Tab past either end closes it and
   goes back to the button. `takesFocus={false}`: the focus stays, and Escape closes it all the same.
+  `returnsToOpener`: the focus goes back to the control it was opened from, not always the button.
 - **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
   keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
   (`open`), and then modal. `onClose` says which one was closed: `column` clears `docked`, `modal`
