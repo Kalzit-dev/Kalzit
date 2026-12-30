@@ -133,6 +133,8 @@ describe("catalogs", () => {
       // The calculations' short names in both languages (ParityEditors board, frame 18).
       "Min",
       "Max",
+      // A block of code in running text, as it is called in German too (Prose).
+      "Code",
       "JSON",
       "Format",
       "Text",

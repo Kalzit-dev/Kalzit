@@ -34,7 +34,7 @@ export function RangeSlider({
   onHigh,
   disabled = false,
 }: RangeSliderProps) {
-  const track = { type: "range", min, max, step, disabled };
+  const track = { min, max, step, disabled };
   // The upper handle is drawn last. With no step left above both, only the lower one can move, so
   // it lies on top.
   const lowInFront = low.value > max - step;
@@ -42,6 +42,7 @@ export function RangeSlider({
     <div className="range-slider">
       <input
         {...track}
+        type="range"
         className={
           lowInFront
             ? "range-slider__handle range-slider__handle--low range-slider__handle--front"
@@ -57,6 +58,7 @@ export function RangeSlider({
       />
       <input
         {...track}
+        type="range"
         className="range-slider__handle range-slider__handle--high"
         value={high.value}
         aria-label={high.label}

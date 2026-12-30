@@ -153,9 +153,7 @@ function UserPage({ userId }: { userId: string }) {
   });
 
   const data = user.data;
-  const back = (
-    <BackLink link={{ to: "/admin/server/users" }}>{t("admin.userPage.back")}</BackLink>
-  );
+  const back = <BackLink link={{ to: "/admin/server/users" }}>{t("admin.userPage.back")}</BackLink>;
   const rows = sessions.items ?? [];
   // What an organization's "…" holds, also on a right click, a long press or the menu key in its
   // row (board ContextMenus086, D5).

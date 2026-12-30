@@ -40,10 +40,11 @@
 
   /* Over a page's action bar on a phone (ActionBar), so its buttons stay free. */
   @media (width < 48rem) {
-    .shell:has(.save-bar--actions > .save-bar__actions > :not(:empty)) > .toaster {
+    :has(.save-bar--actions > .save-bar__actions > :not(:empty)) > .toaster {
       inset-block-end: calc(
         var(--size-touch-target) +
-        var(--space-2) * 2 +
+        var(--space-2) *
+        2 +
         var(--space-3) +
         env(safe-area-inset-bottom, 0px)
       );

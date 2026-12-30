@@ -321,7 +321,9 @@
     position: absolute;
     /* Above the strip that opens it, a small button (44 px on touch). */
     inset-block-end: calc(
-      var(--space-2) * 2 + max(var(--control-height) - var(--space-2), var(--size-tap))
+      var(--space-2) *
+      2 +
+      max(var(--control-height) - var(--space-2), var(--size-tap))
     );
     inset-inline-start: var(--space-2);
     display: flex;

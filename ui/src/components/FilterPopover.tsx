@@ -56,10 +56,10 @@ export function FilterPopover({
             id={`${id}-button`}
             type="button"
             className="select labelled-select__select"
-            aria-labelledby={`${id}-label ${id}-button`}
+            aria-labelledby={`${id}-label ${id}-value`}
             {...opens}
           >
-            {value}
+            <span id={`${id}-value`}>{value}</span>
           </button>
         </div>
       )}

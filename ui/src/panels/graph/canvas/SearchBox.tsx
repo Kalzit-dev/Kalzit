@@ -86,7 +86,8 @@ export function SearchBox({
   // A jump selects, moves the canvas and shows what was hidden, so the arrow keys only mark.
   const marked = combobox.active;
   return (
-    <search className="graph-search" aria-label={t("graphCanvas.search.label")}>
+    // biome-ignore lint/a11y/useSemanticElements: older browsers do not know <search> and would name nothing
+    <div className="graph-search" role="search" aria-label={t("graphCanvas.search.label")}>
       <div className="graph-search__field">
         <ComboboxField
           combobox={combobox}
@@ -185,7 +186,7 @@ export function SearchBox({
           ) : null}
         </>
       )}
-    </search>
+    </div>
   );
 }
 

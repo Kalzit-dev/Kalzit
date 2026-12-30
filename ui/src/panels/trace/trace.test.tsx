@@ -536,8 +536,8 @@ describe("trace panel: waterfall", () => {
   it("reads German", async () => {
     setLanguage("de");
     await renderTrace({ trace: checkoutTrace() });
-    expect(screen.getByRole("button", { name: "Nur Fehler" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Kritischer Pfad" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Nur Fehler" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Kritischer Pfad" })).toBeTruthy();
     expect(screen.getAllByText("1,24 s").length).toBeGreaterThan(0);
   });
 });

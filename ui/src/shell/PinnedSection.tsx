@@ -361,11 +361,7 @@ function PinPicker({
         <ul className="pin-picker" aria-label={t("shell.pins.results")}>
           {hits.map((hit) => (
             <li key={hit.id}>
-              <RowButton
-                layout="stack"
-                disabled={pin.isPending}
-                onClick={() => pin.mutate(hit.id)}
-              >
+              <RowButton layout="stack" disabled={pin.isPending} onClick={() => pin.mutate(hit.id)}>
                 <span className="pin-picker__title truncate" title={hit.title}>
                   {hit.title}
                 </span>

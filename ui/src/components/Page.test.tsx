@@ -173,7 +173,9 @@ describe("Page", () => {
     expect(headings[0]?.className).toBe("visually-hidden");
     expect(container.querySelector(".page__header")).toBeNull();
     // Nothing in the row, so it takes no room (components.css).
-    expect(container.querySelector(".page__top--bare .page-header__slot")?.childNodes).toHaveLength(0);
+    expect(container.querySelector(".page__top--bare .page-header__slot")?.childNodes).toHaveLength(
+      0,
+    );
   });
 
   it("still has a place for actions without a visible heading", () => {

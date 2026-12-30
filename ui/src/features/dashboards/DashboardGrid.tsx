@@ -757,11 +757,7 @@ function RowHeader({
   });
 
   return (
-    <div
-      className="dash-row"
-      data-row-index={section.first ? index : undefined}
-      {...menu.trigger}
-    >
+    <div className="dash-row" data-row-index={section.first ? index : undefined} {...menu.trigger}>
       <ContextMenu {...menu.props} />
       <DisclosureButton
         ref={toggleRef}

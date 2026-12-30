@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { Page, PageActions } from "./Page";
-import { PageFrameContext } from "./pageFrame";
 import { PageHeader } from "./PageHeader";
+import { PageFrameContext } from "./pageFrame";
 
 describe("PageHeader", () => {
   it("is a heading with one sentence and the handbook link at its end", () => {

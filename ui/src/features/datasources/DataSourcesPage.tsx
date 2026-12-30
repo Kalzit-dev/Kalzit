@@ -27,11 +27,7 @@ import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
-import {
-  LabelledSelect,
-  ListSearch,
-  ListToolbar,
-} from "../../components/ListToolbar";
+import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";

@@ -68,7 +68,6 @@ export function Page({
   aside,
   children,
 }: PageProps) {
-
   // Set from a ref callback, so actions move into the header before the first paint.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const reading = width === "reading";

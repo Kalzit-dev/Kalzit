@@ -18,6 +18,7 @@ import {
 import { createPortal } from "react-dom";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Combobox, ComboboxField, ComboboxList, ComboboxPopup } from "../../components/Combobox";
+import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { LabelledSelect } from "../../components/ListToolbar";
@@ -265,7 +266,7 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
             }
           >
             <Icon name="back" />
-            <span className="truncate">{levelName(t, backTo, org?.name)}</span>
+            <CutText className="truncate" text={levelName(t, backTo, org?.name)} />
           </Link>
         )}
         <div className="settings" data-nav={sections.length === 0 || phone ? "none" : undefined}>

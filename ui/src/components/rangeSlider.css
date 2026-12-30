@@ -13,8 +13,9 @@
     block-size: var(--size-target-min);
   }
 
-  .range-slider__handle--front {
-    z-index: 1;
+  /* The upper handle steps back behind the lower one, still in the slider's own layers. */
+  .range-slider__handle--front + .range-slider__handle {
+    z-index: var(--z-below);
   }
 
   .range-slider__handle {
@@ -90,7 +91,8 @@
     .range-slider {
       --range-slider-reach: calc(var(--size-touch-target) - var(--space-4));
 
-      background: linear-gradient(var(--range-slider-track), var(--range-slider-track)) center /
+      background:
+        linear-gradient(var(--range-slider-track), var(--range-slider-track)) center /
         calc(100% - 2 * var(--range-slider-reach)) var(--border-width-strong) no-repeat;
     }
 

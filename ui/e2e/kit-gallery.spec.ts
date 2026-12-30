@@ -94,7 +94,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const count = await all.count();
       expect(count, name).toBeGreaterThan(0);
       for (let i = 0; i < count; i += 1) {
-        const label = `${name} "${await all.nth(i).innerText()}"`;
+        const label = `${name} "${await all.nth(i).textContent()}"`;
         expect(await shareBehindText(all.nth(i), "Highlight"), label).toBeGreaterThan(0.5);
       }
     }

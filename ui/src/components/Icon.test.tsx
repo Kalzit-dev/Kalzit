@@ -828,7 +828,6 @@ const NOT_PLACED_YET: Readonly<Partial<Record<IconName, string>>> = {
   folderOpen: "an open folder in the folder tree of dashboards",
   layers: "the layers of the map panel",
   mapPin: "a point on the map panel",
-  mail: "a mail contact point in alerting and the mail settings",
   webhook: "a webhook contact point in alerting",
   cloud: "a cloud deployment (Jira Cloud) next to a data centre one",
   server: "the server-wide sections of Verwaltung",

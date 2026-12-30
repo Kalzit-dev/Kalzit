@@ -235,7 +235,7 @@ export function AiAccessSection({
             tags={current.excludedFields.map((name) => ({
               key: name,
               text: name,
-              removeLabel: t("ai.source.removeFieldNamed", { name }),
+              removeLabel: t("ai.source.removeExcluded", { name }),
             }))}
             mono
             value={draft}

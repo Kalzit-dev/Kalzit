@@ -40,6 +40,11 @@
     pointer-events: none;
   }
 
+  /* What is at the end stands in the line itself, so keys that are hidden leave no gap. */
+  .combobox-field--line > .combobox-field__end {
+    display: contents;
+  }
+
   .combobox-field:has(.input:not(:placeholder-shown)) > .combobox-field__end {
     visibility: hidden;
   }
@@ -167,11 +172,6 @@
     box-shadow: none;
     color: var(--text);
     font-size: var(--font-size-md);
-  }
-
-  /* What is at the end stands in the line itself, so keys that are hidden leave no gap. */
-  .combobox-field--line > .combobox-field__end {
-    display: contents;
   }
 
   .combobox-field--line:has(.input:not(:placeholder-shown)) > .combobox-field__end {

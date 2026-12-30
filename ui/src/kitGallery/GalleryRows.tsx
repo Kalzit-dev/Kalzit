@@ -122,7 +122,9 @@ export function Rows() {
         </BadgeButton>
         <BadgeButton tone="warning" target="text" bare onClick={none}>
           <Icon name="alert" />
-          <span className="truncate">{g("kitGallery.firing")}</span>
+          <span className="truncate" title={g("kitGallery.firing")}>
+            {g("kitGallery.firing")}
+          </span>
         </BadgeButton>
       </Case>
       <Case name="DisclosureButton: open, closed, without a count, with its menu open">

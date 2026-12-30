@@ -210,7 +210,7 @@ export function UserMenu({
             />
           </Menu>
         ) : null}
-      </div>
+      </MenuAnchor>
       {/* Outside the anchor, so a message never pushes the account button onto its own row. */}
       <FormAlert className="shell__alert">{signOutError}</FormAlert>
     </>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
+import { SourceMark } from "../components/SourceMark";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -86,11 +87,7 @@ export function IconButtons() {
           onClick={none}
         />
         <IconButton
-          icon={
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M12 3 21 12 12 21 3 12Z" fill="currentColor" />
-            </svg>
-          }
+          icon={<SourceMark type="neo4j" size="small" />}
           label={g("kitGallery.ghost")}
           size="small"
         />

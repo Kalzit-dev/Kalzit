@@ -246,9 +246,9 @@ describe("the dashboards page", () => {
     expect(page.classList.contains("page--full")).toBe(false);
     await user.click(within(display).getByRole("radio", { name: "Cards" }));
     expect(page.classList.contains("page--full")).toBe(true);
-    expect(
-      within(display).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(within(display).getByRole("radio", { name: "Cards" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
     await waitFor(() => expect(document.querySelectorAll(".dashboard-tile")).toHaveLength(4));
     const tiles = document.querySelector(".dashboard-tiles") as HTMLElement;
     expect(within(tiles).getByRole("link", { name: "Server load" })).toBeTruthy();

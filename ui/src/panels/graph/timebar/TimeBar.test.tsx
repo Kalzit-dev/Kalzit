@@ -181,7 +181,7 @@ describe("the time bar", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     screen.getByRole("application", { name: /KAUFT/ }).focus();
-    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}{ArrowLeft}");
+    await userEvent.keyboard("{Alt>}{ArrowRight}{ArrowRight}{/Alt}{ArrowLeft}");
     const { range } = (onChange.mock.lastCall as [TimeChange])[0];
     expect(range?.from).toBeGreaterThan(day(2026, 1, 15));
     expect(range?.to).toBeLessThan(day(2026, 6, 15));

@@ -403,12 +403,15 @@
     display: grid;
     /* As wide as a small icon button. */
     grid-template-columns: repeat(
-      auto-fill,
-      minmax(
-        max(calc(var(--icon-size) + 2 * var(--space-2) + 2 * var(--border-width)), var(--size-tap)),
-        1fr
-      )
-    );
+        auto-fill,
+        minmax(
+          max(
+            calc(var(--icon-size) + 2 * var(--space-2) + 2 * var(--border-width)),
+            var(--size-tap)
+          ),
+          1fr
+        )
+      );
     justify-items: center;
     gap: var(--space-half);
     max-height: var(--size-menu-max);

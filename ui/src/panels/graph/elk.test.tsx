@@ -14,6 +14,12 @@ import { generateGraph } from "./test/generate";
 import { layoutRequest, setLayoutWorkerFactory, useGraphLayout } from "./useGraphLayout";
 import { buildView, type GraphView } from "./view";
 
+// The graph panels' code is loaded before the tests, as in viz.test.tsx: cold, its import takes
+// longer on a busy runner than a test waits (docs/quality/ci/vitest-cold-imports.md, VCI-1).
+for (const type of ["hierarchy", "network"]) {
+  await (getPanel(type)?.Editor as { preload: () => Promise<unknown> }).preload();
+}
+
 const SETTINGS: ElkSettings = {
   direction: "down",
   nodeSpacing: 30,

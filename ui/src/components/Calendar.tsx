@@ -172,9 +172,9 @@ export function Calendar({ start, end, today, min, max, onPick, label }: Calenda
           }}
         />
       </div>
-      {/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a table of days that the arrow keys move through is the date grid pattern */}
       <table
         className="calendar__grid"
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a table of days that the arrow keys move through is the date grid pattern
         role="grid"
         aria-label={`${label}, ${monthName}`}
         ref={gridRef}

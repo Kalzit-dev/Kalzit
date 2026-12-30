@@ -52,16 +52,16 @@
     margin-inline-end: var(--space-2);
   }
 
-  .multi-select__leading + .multi-select__summary {
-    flex: 1;
-    text-align: start;
-  }
-
   .multi-select__summary {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .multi-select__leading + .multi-select__summary {
+    flex: 1;
+    text-align: start;
   }
 
   .multi-select__chevron {

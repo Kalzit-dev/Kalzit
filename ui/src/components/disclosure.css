@@ -262,7 +262,7 @@
   }
 
   .disclosure-button--bar > .disclosure-button__count {
-    font-size: inherit;
+    font-size: 100%;
     font-variant-numeric: normal;
   }
 

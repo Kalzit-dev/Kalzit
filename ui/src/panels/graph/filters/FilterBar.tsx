@@ -195,7 +195,9 @@ export function FilterBar({
   function remove(id: string) {
     const index = set.filters.findIndex((f) => f.id === id);
     const inCard =
-      open?.kind === "card" && open.id === id && document.activeElement !== chipRefs.current.get(id);
+      open?.kind === "card" &&
+      open.id === id &&
+      document.activeElement !== chipRefs.current.get(id);
     if (open?.kind === "card" && open.id === id) {
       setOpen(null);
       setAnchor(null);
