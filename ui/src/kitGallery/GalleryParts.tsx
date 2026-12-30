@@ -354,3 +354,76 @@ export function Layout() {
     </Group>
   );
 }
+
+/** Entries of a list in a popover, and menu items with content of their own. */
+export function Entries() {
+  const g = useGalleryText();
+  return (
+    <Group id="kit-entries" title={g("kitGallery.listEntries")}>
+      <Case name="Button: entry, chosen, long name, disabled">
+        <div className="kit-gallery__menu-room">
+          <Button variant="entry" block detail="3">
+            {g("kitGallery.production")}
+          </Button>
+          <Button variant="entry" block detail="12" aria-pressed>
+            {g("kitGallery.staging")}
+          </Button>
+          <Button variant="entry" block detail="1.204">
+            {g("kitGallery.aLongNameThat")}
+          </Button>
+          <Button variant="entry" block detail="0" disabled>
+            {g("kitGallery.archived")}
+          </Button>
+        </div>
+      </Case>
+      <Case name="MenuItem: content of its own, chosen, current">
+        <div className="kit-gallery__menu-room">
+          <Menu className="menu--inline" label={g("kitGallery.look")}>
+            <MenuItem kind="radio" checked tabStop onSelect={() => undefined}>
+              <span>{g("kitGallery.light")}</span>
+            </MenuItem>
+            <MenuItem kind="radio" checked={false} onSelect={() => undefined}>
+              <span>{g("kitGallery.dark")}</span>
+            </MenuItem>
+            <MenuItem current="step" onSelect={() => undefined}>
+              <span>{g("kitGallery.profile")}</span>
+            </MenuItem>
+          </Menu>
+        </div>
+      </Case>
+    </Group>
+  );
+}
+
+/** A name without a break in it, as a column or a typed pattern may be. */
+const LONG_WORD = "customer_lifetime_value_in_euros_including_tax";
+
+/**
+ * A hint and an error in a place too narrow for them: cut to one line with the whole text as a
+ * tooltip, or one long word that breaks.
+ */
+export function CutLines() {
+  const g = useGalleryText();
+  const hint = g("kitGallery.aLongNameThat");
+  const error = g("kitGallery.aLongError");
+  return (
+    <Group id="kit-cut" title={g("kitGallery.cutLines")}>
+      <Case name="FieldHint and FieldError cut with an ellipsis (truncate, title)">
+        <div className="kit-gallery__narrow">
+          <FieldHint title={hint} truncate>
+            {hint}
+          </FieldHint>
+          <FieldError title={error} truncate announce={false}>
+            {error}
+          </FieldError>
+        </div>
+      </Case>
+      <Case name="FieldHint and FieldError with one long word: it breaks">
+        <div className="kit-gallery__narrow">
+          <FieldHint>{LONG_WORD}</FieldHint>
+          <FieldError announce={false}>{LONG_WORD}</FieldError>
+        </div>
+      </Case>
+    </Group>
+  );
+}

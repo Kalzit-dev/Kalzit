@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { Field } from "../../components/Field";
 import { TextField } from "../../components/TextField";
 import { type Translate, useI18n } from "../../i18n/i18n";
 import { browserZone, timeZones, WEEK_STARTS, type WeekStart } from "../../lib/timeSettings";
@@ -118,7 +118,6 @@ interface TimeOptionsEditorProps {
 /** The dashboard's time options in its settings: zone, week, fiscal year, now delay, refresh. */
 export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEditorProps) {
   const { t, dateLocale } = useI18n();
-  const id = useId();
   const zones = timeZones();
   const months = Array.from({ length: 12 }, (_, i) => ({
     value: String(i + 1),
@@ -130,15 +129,8 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
     <fieldset className="settings__time">
       <legend className="visually-hidden">{t("toolbar.settings.time")}</legend>
       <div className="settings__time-grid">
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-zone`}>
-            {t("toolbar.settings.timeZone")}
-          </label>
-          <Select
-            id={`${id}-zone`}
-            value={draft.timeZone}
-            onChange={(next) => onChange({ timeZone: next })}
-          >
+        <Field label={t("toolbar.settings.timeZone")}>
+          <Select value={draft.timeZone} onChange={(next) => onChange({ timeZone: next })}>
             <option value="">{t("toolbar.settings.timeZoneViewer")}</option>
             <option value={BROWSER_ZONE}>
               {t("toolbar.settings.timeZoneBrowser", { zone: browserZone() })}
@@ -154,13 +146,9 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
               </option>
             ))}
           </Select>
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-week`}>
-            {t("shell.preferences.weekStart")}
-          </label>
+        </Field>
+        <Field label={t("shell.preferences.weekStart")}>
           <Select
-            id={`${id}-week`}
             value={draft.weekStart}
             onChange={(next) => onChange({ weekStart: next as WeekStart | "" })}
           >
@@ -171,16 +159,11 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
               </option>
             ))}
           </Select>
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-fiscal`}>
-            {t("toolbar.settings.fiscalYear")}
-          </label>
+        </Field>
+        <Field label={t("toolbar.settings.fiscalYear")} hint={t("toolbar.settings.fiscalYearHint")}>
           <Select
-            id={`${id}-fiscal`}
             value={draft.fiscalMonth === "" ? "1" : draft.fiscalMonth}
             onChange={(next) => onChange({ fiscalMonth: next })}
-            aria-describedby={`${id}-fiscal-hint`}
           >
             {months.map((month) => (
               <option key={month.value} value={month.value}>
@@ -188,10 +171,7 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
               </option>
             ))}
           </Select>
-          <p className="field__hint" id={`${id}-fiscal-hint`}>
-            {t("toolbar.settings.fiscalYearHint")}
-          </p>
-        </div>
+        </Field>
         <TextField
           label={t("toolbar.settings.nowDelay")}
           hint={t("toolbar.settings.nowDelayHint")}
@@ -210,15 +190,13 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
           mono
           autoComplete="off"
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-cursor`}>
-            {t("toolbar.settings.sharedCursor")}
-          </label>
+        <Field
+          label={t("toolbar.settings.sharedCursor")}
+          hint={t("toolbar.settings.sharedCursorHint")}
+        >
           <Select
-            id={`${id}-cursor`}
             value={draft.sharedCursor}
             onChange={(next) => onChange({ sharedCursor: next as SharedCursor })}
-            aria-describedby={`${id}-cursor-hint`}
           >
             {SHARED_CURSORS.map((mode) => (
               <option key={mode} value={mode}>
@@ -226,10 +204,7 @@ export function TimeOptionsEditor({ draft, onChange, problems }: TimeOptionsEdit
               </option>
             ))}
           </Select>
-          <p className="field__hint" id={`${id}-cursor-hint`}>
-            {t("toolbar.settings.sharedCursorHint")}
-          </p>
-        </div>
+        </Field>
       </div>
     </fieldset>
   );
