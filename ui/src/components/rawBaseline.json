@@ -124,7 +124,7 @@
     "button": 1
   },
   "features/ai/chat/AskPage.tsx": {
-    "button": 9,
+    "button": 5,
     "textarea": 1
   },
   "features/ai/chat/ChatHistoryPage.tsx": {

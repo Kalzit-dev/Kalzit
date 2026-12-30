@@ -44,7 +44,6 @@
   "features/admin/sso/ProvidersTab.tsx": 1,
   "features/admin/sso/SamlDialog.tsx": 13,
   "features/ai/admin/ProviderDialog.tsx": 3,
-  "features/ai/chat/AskPage.tsx": 5,
   "features/ai/source/AiAccessSection.tsx": 2,
   "features/alerting/PolicyEditorPage.tsx": 5,
   "features/alerting/RulePreview.tsx": 1,
