@@ -37,6 +37,7 @@ import { Waterfall } from "./Waterfall";
 import "./trace.css";
 import "../panels.css";
 import { Button } from "../../components/Button";
+import { FieldGroup } from "../../components/Field";
 import { Notice as KitNotice } from "../../components/Notice";
 
 /**
@@ -274,23 +275,24 @@ export function TraceEditor({ options, onChange }: PanelEditorProps<TracePanelOp
         ]}
         onChange={(view) => set({ view })}
       />
-      <fieldset className="trace-columns" data-option="">
-        <legend className="field__label">{t("traces.option.columns")}</legend>
-        {TRACE_COLUMNS.map((column) => (
-          <Checkbox
-            key={column}
-            label={t(COLUMN_LABELS[column])}
-            checked={options.columns.includes(column)}
-            onChange={(event) =>
-              set({
-                columns: event.currentTarget.checked
-                  ? [...options.columns, column]
-                  : options.columns.filter((c) => c !== column),
-              })
-            }
-          />
-        ))}
-      </fieldset>
+      <FieldGroup label={t("traces.option.columns")}>
+        <div className="trace-columns" data-option="">
+          {TRACE_COLUMNS.map((column) => (
+            <Checkbox
+              key={column}
+              label={t(COLUMN_LABELS[column])}
+              checked={options.columns.includes(column)}
+              onChange={(event) =>
+                set({
+                  columns: event.currentTarget.checked
+                    ? [...options.columns, column]
+                    : options.columns.filter((c) => c !== column),
+                })
+              }
+            />
+          ))}
+        </div>
+      </FieldGroup>
       <CheckboxField
         label={t("traces.chart")}
         checked={options.chart}

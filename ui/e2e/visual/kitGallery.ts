@@ -34,10 +34,12 @@ export const GROUPS = [
   "misc",
   "parts",
   "layout",
+  "entries",
   "colors",
   "files",
   "pickers",
   "forms",
+  "cut",
   "toggles",
   "toolbar",
 ] as const;

@@ -33,6 +33,7 @@ import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { useElementSize } from "../useElementSize";
 import { nameChars, SliceOrderList } from "./SliceOrderList";
 import "../viz.css";
+import { FieldGroup } from "../../components/Field";
 
 export const PIE_TYPES = ["pie", "donut"] as const;
 export const PIE_LABELS = ["none", "percent", "name", "value"] as const;
@@ -617,25 +618,26 @@ function PieEditor({ options, onChange, sliceNames }: PanelEditorProps<PieOption
         withValues={false}
         onChange={(legend, tooltip) => onChange({ ...options, legend, tooltip })}
         legendValues={
-          <fieldset className="viz-editor__group">
-            <legend className="field__label">{t("panels.legend.values")}</legend>
-            {PIE_LEGEND_VALUES.map((value) => (
-              <CheckboxField
-                key={value}
-                label={t(`panels.pie.${value}`)}
-                checked={options.legendValues.includes(value)}
-                onChange={(checked) =>
-                  onChange({
-                    ...options,
-                    // The order stays as chosen; a checked value joins at the end.
-                    legendValues: checked
-                      ? [...options.legendValues.filter((v) => v !== value), value]
-                      : options.legendValues.filter((v) => v !== value),
-                  })
-                }
-              />
-            ))}
-          </fieldset>
+          <FieldGroup label={t("panels.legend.values")}>
+            <div className="viz-editor__group">
+              {PIE_LEGEND_VALUES.map((value) => (
+                <CheckboxField
+                  key={value}
+                  label={t(`panels.pie.${value}`)}
+                  checked={options.legendValues.includes(value)}
+                  onChange={(checked) =>
+                    onChange({
+                      ...options,
+                      // The order stays as chosen; a checked value joins at the end.
+                      legendValues: checked
+                        ? [...options.legendValues.filter((v) => v !== value), value]
+                        : options.legendValues.filter((v) => v !== value),
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </FieldGroup>
         }
       />
     </>
