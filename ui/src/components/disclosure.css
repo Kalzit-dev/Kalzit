@@ -101,15 +101,18 @@
   }
 
   /* On the first line of a sentence that wraps. */
-  .disclosure-line__toggle > .icon {
-    margin-block-start: calc((1lh - var(--icon-size)) / 2);
+  .disclosure-line__mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    block-size: 1lh;
   }
 
   .disclosure-line__chevron {
     transition: rotate var(--duration-fast) var(--easing);
   }
 
-  .disclosure-line__toggle[aria-expanded="true"] > .disclosure-line__chevron {
+  .disclosure-line__toggle[aria-expanded="true"] .disclosure-line__chevron {
     rotate: 90deg;
   }
 

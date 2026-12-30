@@ -64,13 +64,7 @@ export function Disclosure({
 
 type BlockProps = Omit<DisclosureProps, "variant" | "meta" | "warning" | "status" | "open">;
 
-function Block({
-  summary,
-  defaultOpen = false,
-  onToggle,
-  className,
-  children,
-}: BlockProps) {
+function Block({ summary, defaultOpen = false, onToggle, className, children }: BlockProps) {
   return (
     <details
       className={className === undefined ? "disclosure-block" : `disclosure-block ${className}`}
@@ -156,11 +150,13 @@ function Line({
         aria-controls={id}
         onClick={() => toggle(!open)}
       >
-        {status === "running" ? (
-          <Icon name="refresh" className="icon--busy" />
-        ) : (
-          <Icon name="chevron" className="disclosure-line__chevron" />
-        )}
+        <span className="disclosure-line__mark">
+          {status === "running" ? (
+            <Icon name="refresh" className="icon--busy" />
+          ) : (
+            <Icon name="chevron" className="disclosure-line__chevron" />
+          )}
+        </span>
         <span className="disclosure-line__text">
           <span className="disclosure-line__summary">{summary}</span>
           {given(meta) ? <Fact className="disclosure-line__meta">{meta}</Fact> : null}

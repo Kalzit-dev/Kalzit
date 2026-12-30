@@ -11,7 +11,7 @@
     line-height: var(--line-height);
   }
 
-  .step {
+  .step-item {
     display: flex;
     align-items: flex-start;
     gap: var(--space-2);
@@ -19,7 +19,7 @@
   }
 
   /* As high as a line that folds open, so marks and words of both kinds stand on one line. */
-  .step__mark {
+  .step-item__mark {
     display: grid;
     flex: none;
     place-items: center;
@@ -28,32 +28,33 @@
     color: var(--text-muted);
   }
 
-  .step__text {
+  .step-item__text {
     display: block;
+    align-content: center;
     min-width: 0;
-    padding-block: calc((var(--size-target-min) - 1lh) / 2);
+    min-block-size: var(--size-target-min);
     overflow-wrap: anywhere;
   }
 
-  .step__details {
+  .step-item__details {
     flex: 1;
   }
 
   /* The words of a step are its content, whether or not details fold open under them. */
-  .step__details .disclosure-line__summary {
+  .step-item__details .disclosure-line__summary {
     color: var(--text);
   }
 
-  .step__meta {
+  .step-item__meta {
     margin-inline-start: var(--space-1);
     color: var(--text-muted);
   }
 
-  .step--failed > .step__mark {
+  .step-item--failed > .step-item__mark {
     color: var(--danger-text);
   }
 
-  .step--waiting > .step__mark::before {
+  .step-item--waiting > .step-item__mark::before {
     inline-size: var(--size-step-ring);
     block-size: var(--size-step-ring);
     border: var(--border-width-strong) solid var(--border-strong);
@@ -61,7 +62,7 @@
     content: "";
   }
 
-  .step:is(.step--waiting, .step--stopped) :is(.step__text, .disclosure-line__summary) {
+  .step-item:is(.step-item--waiting, .step-item--stopped) :is(.step-item__text, .disclosure-line__summary) {
     color: var(--text-muted);
   }
 }

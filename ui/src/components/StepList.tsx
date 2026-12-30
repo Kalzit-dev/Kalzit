@@ -65,13 +65,12 @@ export function Step({ status, title, meta, children }: StepProps) {
   const [toggled, setToggled] = useState<boolean | null>(null);
   const words = (
     <>
-      <span className="visually-hidden">{`${t(WORDS[status])}: `}</span>
-      {title}
+      <span className="visually-hidden">{`${t(WORDS[status])}:`}</span> {title}
     </>
   );
   return (
-    <li className={`step step--${status}`}>
-      <span className="step__mark" aria-hidden="true">
+    <li className={`step-item step-item--${status}`}>
+      <span className="step-item__mark" aria-hidden="true">
         {status === "waiting" ? null : status === "running" ? (
           <Icon name="refresh" className="icon--busy" />
         ) : (
@@ -79,13 +78,13 @@ export function Step({ status, title, meta, children }: StepProps) {
         )}
       </span>
       {children === undefined || children === null || children === false ? (
-        <span className="step__text">
-          {words} {meta === undefined ? null : <span className="step__meta">{meta}</span>}
+        <span className="step-item__text">
+          {words} {meta === undefined ? null : <span className="step-item__meta">{meta}</span>}
         </span>
       ) : (
         <Disclosure
           variant="line"
-          className="step__details"
+          className="step-item__details"
           summary={words}
           meta={meta}
           open={toggled ?? status === "failed"}

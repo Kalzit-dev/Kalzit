@@ -64,7 +64,11 @@ export function Steps() {
                 title={g("kitGallery.schemaRead")}
                 meta={g("kitGallery.threeTables")}
               />
-              <Step status="done" title={g("kitGallery.queryRan")} meta={g("kitGallery.fiveRows")} />
+              <Step
+                status="done"
+                title={g("kitGallery.queryRan")}
+                meta={g("kitGallery.fiveRows")}
+              />
             </StepList>
             <FactList items={facts} />
           </Disclosure>
@@ -81,11 +85,7 @@ export function Steps() {
           </Step>
           <Step status="waiting" title={g("kitGallery.answerWaits")} />
           <Step status="stopped" title={g("kitGallery.answerStopped")} />
-          <Step
-            status="done"
-            title={g("kitGallery.queryRan")}
-            meta={g("kitGallery.longFact")}
-          />
+          <Step status="done" title={g("kitGallery.queryRan")} meta={g("kitGallery.longFact")} />
         </StepList>
       </Case>
       <Case name="FactList: aligned small, stacked medium">
