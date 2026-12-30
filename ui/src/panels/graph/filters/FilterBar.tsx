@@ -205,11 +205,14 @@ export function FilterBar({
       t("graphCanvas.filter.step.remove", { name }),
     );
     announce(t("graphCanvas.filter.announceRemoved", { name }));
-    // The focus goes to the next chip, or "+ Filter" after the last.
+    // On a chip FilterChips moves the focus on. Removed in its card or by "Remove the last filter"
+    // the focus may be lost with the button: then it goes to the next chip, or "+ Filter".
     const next = set.filters[index + 1] ?? set.filters[index - 1];
-    requestAnimationFrame(() =>
-      ((next === undefined ? null : chipRefs.current.get(next.id)) ?? addRef.current)?.focus(),
-    );
+    requestAnimationFrame(() => {
+      if (document.activeElement === null || document.activeElement === document.body) {
+        ((next === undefined ? null : chipRefs.current.get(next.id)) ?? addRef.current)?.focus();
+      }
+    });
   }
 
   function onChipKey(event: KeyboardEvent<HTMLButtonElement>, id: string) {
