@@ -75,6 +75,36 @@
     opacity: 1;
   }
 
+  /*
+   * On a phone the tags keep the look of a pill, but their rows stand a finger's height apart, and
+   * the remove button takes a touch that large through an invisible layer (as a tag to choose).
+   */
+  @media (width < 48rem) {
+    .tag-input {
+      row-gap: 0;
+      padding-block: 0;
+    }
+
+    .tag-input__tags > li {
+      align-items: center;
+      min-height: var(--size-touch-target);
+    }
+
+    .tag-input__tags .tag__remove {
+      position: relative;
+    }
+
+    .tag-input__tags .tag__remove::before {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-end: calc(-1 * var(--space-2));
+      inline-size: var(--size-touch-target);
+      block-size: var(--size-touch-target);
+      content: "";
+      translate: 0 -50%;
+    }
+  }
+
   .tag-input__empty {
     color: var(--text-muted);
   }
