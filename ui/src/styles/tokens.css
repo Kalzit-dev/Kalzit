@@ -1007,6 +1007,9 @@
     /* A short number field, such as an opacity in percent. */
     --size-number-short: 4.5rem;
     --size-drawer: 22rem;
+    /* A page to read (Page width="reading"): its column, and on a very wide window. */
+    --size-reading: 46rem;
+    --size-reading-wide: 56rem;
     /* A popover next to its button (Popover.tsx): room for a heading and a few short lines. */
     --size-popover: 22rem;
     /* A wide popover (Popover size="wide"): a form row or a few choices side by side. */

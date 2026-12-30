@@ -84,6 +84,7 @@ only, nothing that takes focus or a click of its own.
 | Settings that depend on each other, kept with one Save                              | `FormCard` (`headerEnd`, `result`, `actions`) around `Field`s, `Checkbox`es, `RadioGroup`s; pairs in a `FieldRow`              | rows as for settings that apply at once                      |
 | Values that only kalzit.toml or the environment sets                                | `FileValuesCard`, last on the page                                                                                             | a disabled control with a lock, a badge "locked"             |
 | Several values out of a list                                                        | `MultiSelect` (summary, checkboxes, search; `appearance="inline"` in a box that has the frame)                                 | a hand-built menu of checkboxes                              |
+| Several values with marks or a limit                                                | `MultiSelect`: `leading`, `detail`, `disabledReason` per entry; `max`, `maxHint`, `soleAsText`                                 | an own list of checkboxes                                    |
 | A choice from a list the server hands out in pages                                  | `PagedSelect` (loading, error with Retry, "Show more")                                                                         | a `Select` with a button next to it                          |
 | One color out of a few                                                              | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)                                           | radio inputs and labels by hand                              |
 | Any color                                                                           | `ColorInput` (picker and hex field)                                                                                            | `<input type="color">`                                       |
@@ -123,6 +124,7 @@ only, nothing that takes focus or a click of its own.
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | A page with title and actions                                           | `Page` (`help`: a `HandbookLink` at the end of the lead; `action`: the one main action; `menu`: the rest behind "..."; `back`: a `BackLink` to the page above), `PageActions`, `Breadcrumbs`; `PageHeader` in a frame of its own                          | an own header row, a handbook button, a back button                          |
 | A section with its own action                                           | `Card` (header with the action), `CardGrid`                                                                                                                                                                                                               | a bare row under the title                                                   |
+| A page of running text                                                  | `Page` with `width="reading"` (`footer` stays at the lower edge, `aside` beside it)                                                                                                                                                                       | a centred column by hand                                                     |
 | A list of things                                                        | `List` and `Row` (`entry` for a record that opens: two lines on a phone), under a `ListToolbar` (`ListSearch`, `filters` behind one button on a phone, `tabs` with counts for several lists, `result` for the number of entries, `actions`), `Pagination` | `<ul>` with local rows, labelled filter fields, a select that swaps the list |
 | Rows and columns                                                        | `Table` and its parts (sortable, compact, stacked on phones)                                                                                                                                                                                              | `<table>` with local classes                                                 |
 | The head of a column that sorts                                         | `TableHeader` with `sort`; `SortButton` only in a table the kit does not draw (measured rows, a chart's legend)                                                                                                                                           | a button with an arrow by hand                                               |
@@ -153,6 +155,8 @@ only, nothing that takes focus or a click of its own.
 | A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
 | A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
 | Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
+| Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                 | a column of its own                          |
+| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page` (`focusAfter`)                           | a fixed button of its own                    |
 | Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it)  | a local popup                                |
 | A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
 | A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
@@ -180,6 +184,13 @@ Each component brings its keyboard handling; a screen adds none of its own.
   typed input in a dialog and say so; Cancel discards it.
 - **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to
   the button, a click outside or Tab out closes it.
+- **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
+  keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
+  (`open`), and then modal. `onClose` says which one was closed: `column` clears `docked`, `modal`
+  only `open`, so closing it on a phone does not unpin it.
+- **FloatingAction**: when it leaves with a keyboard's focus on it, the focus goes to `focusAfter`.
+- **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
+  click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
 - **MenuTrigger**: a click opens and closes; Arrow down and Arrow up open on the first and the last
@@ -192,6 +203,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **MultiSelect**: a button with a menu of check boxes; the arrow keys move, Space or Enter toggles
   and the menu stays open, Escape or Tab closes it. A long list has a search with the focus on
   opening, and what it finds is announced. On a phone a long list is a sheet from below.
+  An entry that cannot be chosen stays in the arrow-key order with its reason; reaching `max` is
+  announced.
 - **PagedSelect**: a `Select`; the focus goes to it when "Show more" or "Try again" goes away, and
   the number of loaded entries is announced. Give `valueLabel` for a value that may stand on a
   later page.

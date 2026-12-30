@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
   useEffect,
   useId,
@@ -31,6 +32,15 @@ const folded = (text: string) => text.normalize("NFC").toLocaleLowerCase();
 export interface MultiSelectOption {
   value: string;
   label: string;
+  /** A mark before the label (a source's `SourceMark`), decorative. */
+  leading?: ReactNode;
+  /** A quiet word at the end of the entry: what kind of thing it is. */
+  detail?: ReactNode;
+  /**
+   * Why it cannot be chosen, in a line under the label. The entry stays in the arrow-key order, so
+   * the reason is read out; one that is chosen already can still be taken away.
+   */
+  disabledReason?: string | undefined;
 }
 
 /**
@@ -88,6 +98,17 @@ export interface MultiSelectProps {
    * has one around the label and the control (a dashboard's variables).
    */
   appearance?: "field" | "inline";
+  /**
+   * At most this many values: then the others cannot be chosen, and `maxHint` says so. `all` is
+   * offered only while the list has no more than that.
+   */
+  max?: number | undefined;
+  /** The sentence for it ("At most 5 sources."), announced when the number is reached. */
+  maxHint?: string | undefined;
+  /** What the control shows, where the usual words do not fit ("2 sources"). */
+  summary?: string | undefined;
+  /** With nothing to choose (one entry, and it is chosen) it is that entry as text. */
+  soleAsText?: boolean;
   describedBy?: string | undefined;
   disabled?: boolean;
   /** Further classes for the place it sits in (layout only). */
@@ -114,6 +135,10 @@ export function MultiSelect({
   all,
   allowCustom = false,
   appearance = "field",
+  max,
+  maxHint,
+  summary: ownSummary,
+  soleAsText = false,
   describedBy,
   disabled = false,
   className,
@@ -152,7 +177,7 @@ export function MultiSelect({
     needle === ""
       ? entries
       : entries.filter((o) => folded(o.label).includes(needle) || folded(o.value).includes(needle));
-  const summary = multiSelectSummary(
+  const usualSummary = multiSelectSummary(
     value,
     options,
     truncated,
@@ -164,10 +189,23 @@ export function MultiSelect({
     },
     all?.value,
   );
+  const summary = ownSummary ?? usualSummary;
+  // "All" is one value that stands for many: it does not count, and choosing one leaves it.
+  const full = max !== undefined && !allChosen && value.length >= max;
+  const allFits = max === undefined || (!truncated && options.length <= max);
+  /** What "Select all" would choose: what can be chosen, and what is chosen already. */
+  const choosable = (list: readonly MultiSelectOption[]) =>
+    list.filter((o) => o.disabledReason === undefined || chosen.has(o.value)).map((o) => o.value);
+  const everything =
+    needle === "" ? choosable(options) : [...new Set([...value, ...choosable(shown)])];
+  const tooMany = max !== undefined && everything.length > max;
+  // The mark of the one value chosen stands before its name.
+  const only = value.length === 1 ? options.find((o) => o.value === value[0]) : undefined;
 
   // A typed value that no entry has yet, offered as an entry of its own.
   const typed = query.trim();
-  const offerTyped = allowCustom && typed !== "" && !entries.some((o) => o.value === typed);
+  const offerTyped =
+    allowCustom && !full && typed !== "" && !entries.some((o) => o.value === typed);
 
   /** Passes values on in the options' order, not the order of clicking. */
   function pass(next: readonly string[]) {
@@ -194,9 +232,9 @@ export function MultiSelect({
   /** Exactly the options; while searching, the matches on top of what is chosen. */
   function selectAll() {
     if (needle === "") {
-      onChange(options.map((o) => o.value));
+      onChange(everything);
     } else {
-      pass([...new Set([...value, ...shown.map((o) => o.value)])]);
+      pass(everything);
     }
   }
 
@@ -262,6 +300,27 @@ export function MultiSelect({
   const root = ["multi-select", `multi-select--${appearance}`, className ?? null]
     .filter((name) => name !== null)
     .join(" ");
+  const mark =
+    only?.leading === undefined ? null : (
+      <span className="multi-select__leading">{only.leading}</span>
+    );
+  if (soleAsText && only !== undefined && options.length === 1 && !truncated && !allowCustom) {
+    // An `output` can be labelled: a Field's label and hint belong to it as to any control.
+    return (
+      <output
+        id={controlId(field, id)}
+        className={`${root} multi-select--sole`}
+        aria-live="off"
+        aria-describedby={
+          [field?.["aria-describedby"], describedBy].filter(Boolean).join(" ") || undefined
+        }
+      >
+        {field === null ? <span className="visually-hidden">{`${label}: `}</span> : null}
+        {mark}
+        <span className="multi-select__summary">{summary}</span>
+      </output>
+    );
+  }
   return (
     <div className={root} ref={anchorRef}>
       <button
@@ -282,6 +341,7 @@ export function MultiSelect({
         onClick={menu.toggle}
         onKeyDown={menu.onButtonKeyDown}
       >
+        {mark}
         <span ref={cutSummary.ref} className="multi-select__summary" title={cutSummary.title}>
           {summary}
         </span>
@@ -327,17 +387,24 @@ export function MultiSelect({
                   ? ""
                   : (nothing ?? t("common.multiSelect.matches", { count: shown.length }))}
               </p>
+              {max === undefined || maxHint === undefined ? null : (
+                <p className={full ? "multi-select__hint" : "visually-hidden"} role="status">
+                  {full ? maxHint : ""}
+                </p>
+              )}
               <div id={menuId} role="menu" aria-label={label} className="multi-select__options">
                 {/* biome-ignore lint/a11y/useSemanticElements: a group of menu items, not a field set */}
                 <div role="group" aria-label={t("common.multiSelect.quick")}>
                   {all !== undefined ? (
-                    <MenuItem
-                      kind="checkbox"
-                      checked={allChosen}
-                      label={all.label}
-                      onSelect={() => onChange(allChosen ? [] : [all.value])}
-                    />
-                  ) : truncated || nothing !== null ? null : (
+                    allFits || allChosen ? (
+                      <MenuItem
+                        kind="checkbox"
+                        checked={allChosen}
+                        label={all.label}
+                        onSelect={() => onChange(allChosen ? [] : [all.value])}
+                      />
+                    ) : null
+                  ) : truncated || tooMany || nothing !== null ? null : (
                     <MenuItem
                       label={t(
                         needle === ""
@@ -361,15 +428,32 @@ export function MultiSelect({
                   {nothing !== null && !offerTyped ? (
                     <MenuHeading>{nothing}</MenuHeading>
                   ) : (
-                    shown.map((option) => (
-                      <MenuItem
-                        key={option.value}
-                        kind="checkbox"
-                        checked={chosen.has(option.value)}
-                        label={option.label}
-                        onSelect={() => toggle(option.value)}
-                      />
-                    ))
+                    shown.map((option) => {
+                      const on = chosen.has(option.value);
+                      const off = !on && option.disabledReason !== undefined;
+                      return (
+                        <MenuItem
+                          key={option.value}
+                          kind="checkbox"
+                          checked={on}
+                          label={
+                            option.leading === undefined ? (
+                              option.label
+                            ) : (
+                              <span className="multi-select__entry">
+                                {option.leading}
+                                <span>{option.label}</span>
+                              </span>
+                            )
+                          }
+                          note={option.detail}
+                          description={off ? option.disabledReason : undefined}
+                          disabled={off || (full && !on)}
+                          reason={full && !on && !off ? maxHint : undefined}
+                          onSelect={() => toggle(option.value)}
+                        />
+                      );
+                    })
                   )}
                 </div>
               </div>

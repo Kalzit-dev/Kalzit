@@ -67,6 +67,7 @@ const KIT_SHEETS = [
   "components/fileDrop.css",
   "components/multiSelect.css",
   "components/pagedSelect.css",
+  "components/floatingAction.css",
   "components/swatchGroup.css",
   "components/radio.css",
   "components/disclosure.css",
