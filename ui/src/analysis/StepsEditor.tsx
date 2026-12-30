@@ -1,6 +1,15 @@
 import { type ReactNode, useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import type { Field, Frame, GraphSet, RanIn } from "../api/generated/shapes";
+import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
+import {
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  Field as FormField,
+  Input,
+  Textarea,
+} from "../components/Field";
 import { Hint } from "../components/Hint";
 import { LazyPiece, pieceSource } from "../components/LazyPiece";
 import { reasonText } from "../features/datasources/reasons";
@@ -70,7 +79,6 @@ import type { TraceStepFormProps } from "./TraceStepForm";
 import { TRACE_STEP_OUT, TRACE_STEP_TYPES } from "./traceSteps";
 import "../features/dashboards/ui/shared.css";
 import "./analysis.css";
-import { Icon } from "../components/Icon";
 import { Checks, Choice, FieldChoice, NumberField, Text, withCurrent } from "./stepFields";
 import { aggLabel, isTableFormStep, TableStepForm } from "./TableStepForms";
 
@@ -695,8 +703,8 @@ export function StepsEditor({
       <h3 className="steps__heading" id={headingId}>
         {t("analysis.steps.title")}
       </h3>
-      <p className="field__hint">{t("analysis.steps.lead")}</p>
-      {steps.length === 0 ? <p className="field__hint">{t("analysis.steps.empty")}</p> : null}
+      <Hint>{t("analysis.steps.lead")}</Hint>
+      {steps.length === 0 ? <Hint>{t("analysis.steps.empty")}</Hint> : null}
       <ol className="steps__list">
         {steps.map((step, index) => {
           const outcome = outcomeAt(index);
@@ -810,45 +818,43 @@ export function StepsEditor({
                     />
                     <div className="step__actions">
                       {ruleShape === undefined ? (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           aria-pressed={previewAt === index}
                           aria-label={t("analysis.steps.previewNamed", { n })}
                           onClick={() => setPreviewAt(previewAt === index ? -1 : index)}
                         >
                           {t("analysis.steps.preview")}
-                        </button>
+                        </Button>
                       ) : null}
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("analysis.steps.up", { n })}
                         data-action="up"
                         disabled={index === 0}
                         onClick={() => move(index, -1)}
-                      >
-                        <Icon name="arrowUp" />
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                        icon="arrowUp"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("analysis.steps.down", { n })}
                         data-action="down"
                         disabled={index === steps.length - 1}
                         onClick={() => move(index, 1)}
-                      >
-                        <Icon name="arrowDown" />
-                      </button>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                        icon="arrowDown"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-label={t("analysis.steps.removeNamed", { n })}
                         data-action="remove"
                         onClick={() => remove(index)}
                       >
                         {t("analysis.steps.remove")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   <StepForm
@@ -887,13 +893,12 @@ export function StepsEditor({
                   {/* A service map or span tree over very many spans asks before it runs. */}
                   {outcome?.error?.reason === "steps.trace_graph_large" &&
                   (step.type === "serviceMap" || step.type === "spanTree") ? (
-                    <button
-                      type="button"
-                      className="button button--secondary button--small"
+                    <Button
+                      size="small"
                       onClick={() => update(index, { ...step, confirmLarge: true })}
                     >
                       {t("analysis.steps.confirmLarge")}
-                    </button>
+                    </Button>
                   ) : null}
                   <p className="step__where">
                     {from === to ? where : t("analysis.where.changes", { where })}
@@ -1172,7 +1177,7 @@ function StepForm({ step, onChange, refIds, input, graphs, traces }: FormProps) 
   if (isAlgoStep(step)) {
     const graph = graphs.find((g) => g.name === step.frame)?.graph;
     const Form = graphWords.current?.AlgoStepForm;
-    if (Form === undefined) return <p className="field__hint">{t("common.loading")}</p>;
+    if (Form === undefined) return <Hint>{t("common.loading")}</Hint>;
     return (
       <Form
         step={step as AlgoStepKind & { id: string }}
@@ -1192,12 +1197,12 @@ function StepForm({ step, onChange, refIds, input, graphs, traces }: FormProps) 
     case "toFrame":
       return (
         <div className="step__form">
-          <p className="field__hint step__wide">
+          <Hint className="step__wide">
             {t("analysis.toFrame.columns", {
               frame: step.frame,
               columns: step.columns.map((c) => c.name ?? c.path).join(", "),
             })}
-          </p>
+          </Hint>
         </div>
       );
     case "calculate":
@@ -1433,7 +1438,7 @@ function StepForm({ step, onChange, refIds, input, graphs, traces }: FormProps) 
             value={step.name}
             onChange={(name) => set({ name })}
           />
-          <p className="field__hint step__wide">{t("analysis.compare.hint")}</p>
+          <Hint className="step__wide">{t("analysis.compare.hint")}</Hint>
         </div>
       );
     case "group":
@@ -1553,7 +1558,7 @@ function GraphStepForm({
       onChange={(d) => set(d as Direction)}
     />
   );
-  const hint = (text: string) => <p className="field__hint step__wide">{text}</p>;
+  const hint = (text: string) => <Hint className="step__wide">{text}</Hint>;
   switch (step.type) {
     case "countLabels":
     case "countEdgeTypes":
@@ -1786,9 +1791,7 @@ function ShapeChain({
   const titleId = useId();
   return (
     <div className="steps__chain">
-      <span className="field__hint" id={titleId}>
-        {t("analysis.chain.title")}
-      </span>
+      <Hint id={titleId}>{t("analysis.chain.title")}</Hint>
       {graphs.map(({ name, graph }) => {
         const own = steps.map((s, i) => [s, i] as const).filter(([s]) => stepTarget(s) === name);
         return (
@@ -1856,9 +1859,9 @@ function SortForm({
     <div className="step__form">
       {frameChoice}
       <fieldset className="step__aggregations" aria-labelledby={legendId}>
-        <span className="field__label" id={legendId}>
+        <FieldLabel as="span" id={legendId}>
           {t("analysis.field.sortBy")}
-        </span>
+        </FieldLabel>
         {step.by.map((k, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: keys are edited in place by position
           <div className="step__aggregation" key={i}>
@@ -1880,25 +1883,24 @@ function SortForm({
               }
             />
             {step.by.length > 1 ? (
-              <button
-                type="button"
-                className="button button--ghost button--small"
+              <Button
+                variant="ghost"
+                size="small"
                 aria-label={t("analysis.sort.remove", { n: i + 1 })}
                 onClick={() => onChange(step.by.filter((_, j) => j !== i))}
               >
                 {t("analysis.steps.remove")}
-              </button>
+              </Button>
             ) : null}
           </div>
         ))}
         {step.by.length < MAX_SORT_KEYS ? (
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={() => onChange([...step.by, { field: keys[0]?.name ?? "" }])}
           >
             {t("analysis.sort.add")}
-          </button>
+          </Button>
         ) : null}
       </fieldset>
     </div>
@@ -1938,9 +1940,9 @@ function GroupForm({
         onChange={(by) => onChange({ by })}
       />
       <fieldset className="step__aggregations" aria-labelledby={legendId}>
-        <span className="field__label" id={legendId}>
+        <FieldLabel as="span" id={legendId}>
           {t("analysis.field.aggregations")}
-        </span>
+        </FieldLabel>
         {step.aggregations.map((a, i) => (
           // The list has no ids; position is what the user edits.
           // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place by position
@@ -1962,21 +1964,20 @@ function GroupForm({
               value={a.name ?? ""}
               onChange={(name) => setAgg(i, { name })}
             />
-            <button
-              type="button"
-              className="button button--ghost button--small"
+            <Button
+              variant="ghost"
+              size="small"
               aria-label={t("analysis.group.remove", { n: i + 1 })}
               onClick={() =>
                 onChange({ aggregations: step.aggregations.filter((_, j) => j !== i) })
               }
             >
               {t("analysis.steps.remove")}
-            </button>
+            </Button>
           </div>
         ))}
-        <button
-          type="button"
-          className="button button--secondary button--small"
+        <Button
+          size="small"
           onClick={() =>
             onChange({
               aggregations: [
@@ -1987,7 +1988,7 @@ function GroupForm({
           }
         >
           {t("analysis.group.add")}
-        </button>
+        </Button>
       </fieldset>
     </div>
   );
@@ -2013,13 +2014,10 @@ function ExpressionField({
     }
   }
   return (
-    <div className="field step__wide">
-      <label className="field__label" htmlFor={id}>
-        {t("analysis.field.expression")}
-      </label>
-      <textarea
-        id={id}
-        className="input input--mono step__expression"
+    <FormField id={id} label={t("analysis.field.expression")} className="step__wide">
+      <Textarea
+        mono
+        className="step__expression"
         value={step.expression}
         spellCheck={false}
         aria-invalid={syntaxError !== null}
@@ -2027,16 +2025,16 @@ function ExpressionField({
         onChange={(event) => onChange(event.currentTarget.value)}
       />
       {syntaxError === null ? null : (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {syntaxError}
-        </p>
+        </FieldError>
       )}
-      <p className="field__hint" id={`${id}-help`}>
+      <FieldHint id={`${id}-help`}>
         {t("analysis.field.expressionHelp", {
           functions: FUNCTIONS.map(([name]) => (name === "startof" ? "startOf" : name)).join(", "),
         })}
-      </p>
-    </div>
+      </FieldHint>
+    </FormField>
   );
 }
 
@@ -2051,13 +2049,8 @@ function PercentilesField({
   const id = useId();
   const [text, setText] = useState(value.join(", "));
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {t("analysis.field.percentiles")}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <FormField id={id} label={t("analysis.field.percentiles")}>
+      <Input
         value={text}
         onChange={(event) => {
           const next = event.currentTarget.value;
@@ -2075,7 +2068,7 @@ function PercentilesField({
           if (parsed.length > 0) onChange(parsed.slice(0, 10));
         }}
       />
-    </div>
+    </FormField>
   );
 }
 
@@ -2115,22 +2108,18 @@ function Preview({
           />
         ) : null}
         {onShowInput === undefined ? null : (
-          <button
-            type="button"
-            className="button button--ghost button--small"
-            onClick={onShowInput}
-          >
+          <Button variant="ghost" size="small" onClick={onShowInput}>
             {t("analysis.preview.showInput")}
-          </button>
+          </Button>
         )}
       </div>
       {graphs.map(({ name, graph }) => (
-        <p key={name} className="field__hint">
+        <Hint key={name}>
           {t("analysis.preview.graph", {
             name,
             size: sizeText(t, { graph }),
           })}
-        </p>
+        </Hint>
       ))}
       {documents.map(({ name, documents: set }) => (
         <Hint key={name}>
@@ -2144,7 +2133,7 @@ function Preview({
       ))}
       {current === undefined ? (
         graphs.length > 0 || documents.length > 0 ? null : (
-          <p className="field__hint">{t("analysis.preview.none")}</p>
+          <Hint>{t("analysis.preview.none")}</Hint>
         )
       ) : (
         <PreviewTable frame={current.frame} dateLocale={dateLocale} />
@@ -2157,7 +2146,7 @@ function PreviewTable({ frame, dateLocale }: { frame: Frame; dateLocale: DateLoc
   const { t } = useI18n();
   const rows = frame.fields[0]?.values.length ?? 0;
   const shown = Math.min(rows, PREVIEW_ROWS);
-  if (rows === 0) return <p className="field__hint">{t("analysis.preview.empty")}</p>;
+  if (rows === 0) return <Hint>{t("analysis.preview.empty")}</Hint>;
   return (
     <div className="steps__table">
       <table className="data-table">
@@ -2183,9 +2172,7 @@ function PreviewTable({ frame, dateLocale }: { frame: Frame; dateLocale: DateLoc
           ))}
         </tbody>
       </table>
-      {rows > shown ? (
-        <p className="field__hint">{t("analysis.preview.rows", { shown, rows })}</p>
-      ) : null}
+      {rows > shown ? <Hint>{t("analysis.preview.rows", { shown, rows })}</Hint> : null}
     </div>
   );
 }

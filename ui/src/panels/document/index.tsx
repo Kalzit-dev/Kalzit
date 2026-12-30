@@ -13,7 +13,7 @@ import { EmptyPanel } from "../shared";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import "../../documents/documents.css";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { Field, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { useScrollStop } from "../../components/useScrollStop";
 import { OptionField } from "../optionFilter";
@@ -229,23 +229,18 @@ function CardEditor({ options, onChange }: PanelEditorProps<CardOptions>) {
   );
   return (
     <>
-      <OptionField
-        label={t("documents.card.titlePath")}
-        value={options.titlePath}
-        className="field"
-      >
-        <label className="field__label" htmlFor={id}>
-          {t("documents.card.titlePath")}
-        </label>
-        <Hint id={hintId}>{t("documents.card.titlePathHint")}</Hint>
-        <Input
-          id={id}
-          mono
-          value={options.titlePath}
-          maxLength={MAX_PATH_CHARS}
-          aria-describedby={hintId}
-          onChange={(event) => onChange({ ...options, titlePath: event.currentTarget.value })}
-        />
+      <OptionField label={t("documents.card.titlePath")} value={options.titlePath}>
+        <Field label={t("documents.card.titlePath")} id={id}>
+          <Hint id={hintId}>{t("documents.card.titlePathHint")}</Hint>
+          <Input
+            id={id}
+            mono
+            value={options.titlePath}
+            maxLength={MAX_PATH_CHARS}
+            aria-describedby={hintId}
+            onChange={(event) => onChange({ ...options, titlePath: event.currentTarget.value })}
+          />
+        </Field>
       </OptionField>
       <ClickVariableOptions
         id={variableId}

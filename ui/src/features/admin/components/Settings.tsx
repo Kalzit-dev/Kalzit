@@ -2,6 +2,7 @@ import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-quer
 import { useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
+import { Dialog } from "../../../components/Dialog";
 import { useI18n } from "../../../i18n/i18n";
 import { rangeLabel } from "../../dashboards/rangeLabel";
 import type { TextRange } from "../../dashboards/timeRange";
@@ -9,9 +10,9 @@ import { isLockedSetting, isSetting, type Setting } from "../api";
 import { settingName } from "../catalog";
 import { errorText } from "../errors";
 import { SETTING_ERRORS } from "../errorTexts";
-import { Dialog } from "./Dialog";
 import { formatValue } from "./format";
 import { useNotice } from "./Notice";
+import "../admin.css";
 
 interface SaveInput {
   key: string;

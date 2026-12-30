@@ -33,10 +33,12 @@ export const GROUPS = [
   "misc",
   "parts",
   "layout",
+  "entries",
   "colors",
   "files",
   "pickers",
   "forms",
+  "cut",
   "settings",
 ] as const;
 export type Group = (typeof GROUPS)[number];

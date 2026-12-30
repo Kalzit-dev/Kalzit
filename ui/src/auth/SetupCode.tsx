@@ -1,5 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import type { ServerOs, SetupCodeHint } from "../api/auth";
+import { Button } from "../components/Button";
+import { FieldHint } from "../components/Field";
 import { Icon, type IconName } from "../components/Icon";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import "./auth.css";
@@ -111,7 +113,7 @@ export function CodeWhere({
         <CopyWell text={READ_COMMANDS[os].file} />
         <p className="code-where__text">{t("access.setup.where.cliText")}</p>
         <CopyWell text={READ_COMMANDS[os].cli} />
-        <p className="field__hint">{t("access.setup.where.commandDefaults")}</p>
+        <FieldHint>{t("access.setup.where.commandDefaults")}</FieldHint>
       </>
     );
   } else if (way === "file") {
@@ -120,7 +122,7 @@ export function CodeWhere({
         <p className="code-where__text">{t("access.setup.where.fileText")}</p>
         <CopyWell os="Windows" text={CODE_PATHS.windows} />
         <CopyWell os="Linux" text={CODE_PATHS.linux} />
-        <p className="field__hint">{t("access.setup.where.fileDefaults")}</p>
+        <FieldHint>{t("access.setup.where.fileDefaults")}</FieldHint>
       </>
     );
   } else if (way === "log") {
@@ -130,9 +132,9 @@ export function CodeWhere({
         <div className="code-well code-well--wrap">
           <span className="code-well__text">{LOG_LINE}</span>
         </div>
-        <p className="field__hint">
+        <FieldHint>
           {fill(t("access.setup.where.logHint", { command: "\u0000" }), JOURNAL_COMMAND)}
-        </p>
+        </FieldHint>
       </>
     );
   } else if (way === "docker") {
@@ -140,9 +142,9 @@ export function CodeWhere({
       <>
         <p className="code-where__text">{t("access.setup.where.dockerText")}</p>
         <CopyWell text={DOCKER_COMMAND} />
-        <p className="field__hint">
+        <FieldHint>
           {fill(t("access.setup.where.dockerCompose", { command: "\u0000" }), COMPOSE_COMMAND)}
-        </p>
+        </FieldHint>
       </>
     );
   } else {
@@ -236,9 +238,10 @@ function CopyWell({ text, os }: { text: string; os?: string }) {
       <span className="code-well__text" title={text}>
         {text}
       </span>
-      <button
-        type="button"
-        className="button button--ghost button--small code-well__copy"
+      <Button
+        variant="ghost"
+        size="small"
+        className="code-well__copy"
         aria-label={t("access.copyLabel", { text })}
         onClick={() => void copy()}
       >
@@ -246,7 +249,7 @@ function CopyWell({ text, os }: { text: string; os?: string }) {
         <span className="code-well__copy-text" aria-live="polite">
           {copied ? t("access.copied") : t("access.copy")}
         </span>
-      </button>
+      </Button>
     </div>
   );
 }

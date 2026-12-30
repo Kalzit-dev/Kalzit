@@ -4,6 +4,7 @@ import { useState } from "react";
 import { logout } from "../api/auth";
 import { isApiError } from "../api/client";
 import { orgQuery } from "../api/orgs";
+import { Button, buttonClass } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
 import { fetchSecurity, securityKeys } from "../features/security/api";
 import { ConfirmFactorDialog } from "../features/security/ConfirmFactorDialog";
@@ -63,7 +64,7 @@ export function OrgGatePage({ code, orgName }: { code: OrgGateCode; orgName: str
       to="/account/$section"
       params={{ section: "profile" }}
       hash="organizations"
-      className="button button--secondary"
+      className={buttonClass()}
     >
       {t("shell.orgGate.leave")}
     </Link>
@@ -81,18 +82,14 @@ export function OrgGatePage({ code, orgName }: { code: OrgGateCode; orgName: str
           actions={
             <>
               {hasFactor ? (
-                <button
-                  type="button"
-                  className="button button--primary"
-                  onClick={() => setConfirming(true)}
-                >
+                <Button variant="primary" onClick={() => setConfirming(true)}>
                   {t("shell.orgGate.secondFactor.confirm")}
-                </button>
+                </Button>
               ) : (
                 <Link
                   to="/account/$section"
                   params={{ section: "security" }}
-                  className="button button--primary"
+                  className={buttonClass({ variant: "primary" })}
                 >
                   {t("shell.orgGate.secondFactor.setUp")}
                 </Link>
@@ -142,14 +139,9 @@ export function OrgGatePage({ code, orgName }: { code: OrgGateCode; orgName: str
       title={t("shell.orgGate.provider.title")}
       actions={
         <>
-          <button
-            type="button"
-            className="button button--primary"
-            disabled={signIn.isPending}
-            onClick={() => signIn.mutate()}
-          >
+          <Button variant="primary" disabled={signIn.isPending} onClick={() => signIn.mutate()}>
             {t("shell.orgGate.provider.signIn")}
-          </button>
+          </Button>
           {leave}
         </>
       }

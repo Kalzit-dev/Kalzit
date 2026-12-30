@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { buttonClass } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import {
   adminKeys,
@@ -252,9 +253,9 @@ function InheritNumberRow({
           <option value="own">{t("ai.org.limits.own")}</option>
         </Select>
         {own ? (
-          <input
+          <Input
             ref={inputRef}
-            className="input settings-input settings-input--number"
+            className="settings-input settings-input--number"
             type="number"
             min={0}
             step={1}

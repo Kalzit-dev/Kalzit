@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { Button } from "../../components/Button";
 import { useI18n } from "../../i18n/i18n";
 import { helpText, type Snippet } from "../registry";
 import "../help.css";
@@ -54,14 +55,13 @@ export function SnippetCard<V>({
       {extra}
       {value === undefined || onInsert === undefined ? null : (
         <div className="help-snippet__actions">
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          <Button
+            size="small"
             onClick={() => onInsert(value)}
             aria-label={t("help.insertNamed", { title })}
           >
             {t("help.insert")}
-          </button>
+          </Button>
         </div>
       )}
     </article>

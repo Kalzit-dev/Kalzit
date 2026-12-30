@@ -19,7 +19,9 @@
     gap: var(--space-3);
   }
 
-  .plugins__bar .tabs {
+  /* The tabs take the room; cut on a phone, the select that stands for them does. */
+  .plugins__bar .tabs,
+  .plugins__bar .tabs-fit {
     flex: 1 1 auto;
   }
 

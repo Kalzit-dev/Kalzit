@@ -13,7 +13,7 @@ import { type PathOptions, parsePathOptions } from "./index";
 import "../graph/graph.css";
 import "../panels.css";
 import { Button } from "../../components/Button";
-import { Input } from "../../components/Field";
+import { Field, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { OptionField } from "../optionFilter";
@@ -329,25 +329,20 @@ export function PathEditor({ options, onChange }: PanelEditorProps<PathOptions>)
   const variableId = useId();
   return (
     <>
-      <OptionField
-        label={t("graphCanvas.options.caption")}
-        value={options.caption}
-        className="field"
-      >
-        <label className="field__label" htmlFor={captionId}>
-          {t("graphCanvas.options.caption")}
-        </label>
-        <Hint id={`${captionId}-hint`}>{t("graphCanvas.options.captionHint")}</Hint>
-        <Input
-          id={captionId}
-          mono
-          defaultValue={options.caption}
-          maxLength={100}
-          aria-describedby={`${captionId}-hint`}
-          onChange={(event) =>
-            onChange(parsePathOptions({ ...options, caption: event.currentTarget.value }))
-          }
-        />
+      <OptionField label={t("graphCanvas.options.caption")} value={options.caption}>
+        <Field label={t("graphCanvas.options.caption")} id={captionId}>
+          <Hint id={`${captionId}-hint`}>{t("graphCanvas.options.captionHint")}</Hint>
+          <Input
+            id={captionId}
+            mono
+            defaultValue={options.caption}
+            maxLength={100}
+            aria-describedby={`${captionId}-hint`}
+            onChange={(event) =>
+              onChange(parsePathOptions({ ...options, caption: event.currentTarget.value }))
+            }
+          />
+        </Field>
       </OptionField>
       <VariableOptions
         id={variableId}
@@ -355,14 +350,15 @@ export function PathEditor({ options, onChange }: PanelEditorProps<PathOptions>)
         options={options}
         onChange={(patch) => onChange(parsePathOptions({ ...options, ...patch }))}
       />
-      <p className="field__label">{t("panels.dataLinks.title")}</p>
-      <DataLinksEditor
-        links={options.dataLinks}
-        fieldLabel={t("panels.dataLinks.property")}
-        fieldHint={t("panels.dataLinks.fieldHintGraph")}
-        maxField={MAX_OPTION_TEXT}
-        onChange={(dataLinks) => onChange({ ...options, dataLinks })}
-      />
+      <Field label={t("panels.dataLinks.title")} readOnlyValue>
+        <DataLinksEditor
+          links={options.dataLinks}
+          fieldLabel={t("panels.dataLinks.property")}
+          fieldHint={t("panels.dataLinks.fieldHintGraph")}
+          maxField={MAX_OPTION_TEXT}
+          onChange={(dataLinks) => onChange({ ...options, dataLinks })}
+        />
+      </Field>
     </>
   );
 }

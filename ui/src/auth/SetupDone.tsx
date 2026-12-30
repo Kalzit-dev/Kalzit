@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Me } from "../api/auth";
 import { type ErrorCode, isApiError } from "../api/client";
+import { buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { addSampleDatasource } from "../features/datasources/api";
 import { useI18n } from "../i18n/i18n";
@@ -114,7 +115,10 @@ export function SetupDone({ me, choices }: { me: Me; choices: SetupChoices }) {
           <AccessNotice tone="danger" icon="alert" title={t(`errors.${errorCode(sample.error)}`)} />
         )}
       </AccessAlert>
-      <Link to="/" className="button button--primary button--block access__submit">
+      <Link
+        to="/"
+        className={buttonClass({ variant: "primary", block: true, className: "access__submit" })}
+      >
         {t("access.setup.done.toStart")}
       </Link>
     </div>

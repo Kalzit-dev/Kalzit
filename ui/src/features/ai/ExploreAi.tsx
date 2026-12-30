@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 import type { TimeRange } from "../../api/generated/shapes";
+import { Button, buttonClass } from "../../components/Button";
+import { Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
@@ -100,9 +102,9 @@ export function ExploreAiTools({
   return (
     <div className="ai-tools">
       <div className="ai-tools__bar">
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
           onClick={runExplain}
           disabled={blocked || !hasQuery}
           aria-describedby={blocked ? limitId : undefined}
@@ -110,10 +112,10 @@ export function ExploreAiTools({
         >
           <Icon name="sparkle" />
           {t("ai.call.explain")}
-        </button>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        </Button>
+        <Button
+          variant="ghost"
+          size="small"
           aria-expanded={asking}
           aria-controls={asking ? requestId : undefined}
           onClick={() => {
@@ -128,7 +130,7 @@ export function ExploreAiTools({
         >
           <Icon name="sparkle" />
           {t("ai.call.draft")}
-        </button>
+        </Button>
         {blocked ? (
           <span className="ai-tools__limit" id={limitId}>
             {limitText}
@@ -140,10 +142,10 @@ export function ExploreAiTools({
           <label className="visually-hidden" htmlFor={`${requestId}-text`}>
             {t("ai.call.draftLabel")}
           </label>
-          <textarea
+          <Textarea
             ref={inputRef}
             id={`${requestId}-text`}
-            className="input ai-tools__request"
+            className="ai-tools__request"
             rows={2}
             maxLength={MAX_DRAFT_REQUEST}
             placeholder={t("ai.call.draftPlaceholder")}
@@ -157,21 +159,13 @@ export function ExploreAiTools({
           />
           <div className="ai-tools__ask-actions">
             {draft.state.phase === "waiting" || draft.state.phase === "streaming" ? (
-              <button
-                type="button"
-                className="button button--secondary button--small"
-                onClick={draft.stop}
-              >
+              <Button size="small" onClick={draft.stop}>
                 {t("ai.call.stop")}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="submit"
-                className="button button--secondary button--small"
-                disabled={blocked || request.trim() === ""}
-              >
+              <Button size="small" type="submit" disabled={blocked || request.trim() === ""}>
                 {t("ai.call.draftSend")}
-              </button>
+              </Button>
             )}
           </div>
         </form>
@@ -203,9 +197,9 @@ export function ExploreAiTools({
         }
         actions={
           <>
-            <button
-              type="button"
-              className="button button--primary button--small"
+            <Button
+              variant="primary"
+              size="small"
               disabled={drafted === undefined || drafted === null}
               onClick={() => {
                 if (drafted !== undefined && drafted !== null) {
@@ -216,14 +210,10 @@ export function ExploreAiTools({
               }}
             >
               {t("ai.call.apply")}
-            </button>
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={draft.reset}
-            >
+            </Button>
+            <Button variant="ghost" size="small" onClick={draft.reset}>
               {t("ai.call.discard")}
-            </button>
+            </Button>
           </>
         }
       />
@@ -271,9 +261,9 @@ export function useExploreAiSummary(
   }
   const button = (
     <>
-      <button
-        type="button"
-        className="button button--ghost button--small"
+      <Button
+        variant="ghost"
+        size="small"
         onClick={summarize}
         disabled={run === null || reason !== undefined}
         aria-describedby={reason === undefined ? undefined : reasonId}
@@ -281,7 +271,7 @@ export function useExploreAiSummary(
       >
         <Icon name="sparkle" />
         {t("ai.call.summarize")}
-      </button>
+      </Button>
       {reason === undefined ? null : (
         <span className="visually-hidden" id={reasonId}>
           {reason}
@@ -362,7 +352,7 @@ export function SummaryCard({
           <Link
             to="/ask"
             search={followUp}
-            className="button button--secondary button--small"
+            className={buttonClass({ variant: "secondary", size: "small" })}
             onClick={() => onClose?.()}
           >
             <Icon name="ask" />

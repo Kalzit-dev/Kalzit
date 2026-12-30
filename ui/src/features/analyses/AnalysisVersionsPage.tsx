@@ -3,7 +3,10 @@ import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
@@ -12,7 +15,6 @@ import { useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg } from "../../org/useOrg";
-import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import {
   ANALYSES_KEY,
@@ -24,6 +26,7 @@ import {
   restoreVersion,
 } from "./api";
 import { analysisChanges } from "./changes";
+import "../dashboards/ui/shared.css";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -151,19 +154,18 @@ function VersionList({ orgId }: { orgId: string }) {
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   {item.version === seen ? null : (
                     <>
-                      <button
-                        type="button"
-                        className="button button--ghost button--small"
+                      <Button
+                        variant="ghost"
+                        size="small"
                         aria-expanded={compare === item.version}
                         aria-label={t("analyses.versions.compareNamed", { version: item.version })}
                         onClick={() => setCompare(compare === item.version ? null : item.version)}
                       >
                         {t("analyses.versions.compare")}
-                      </button>
+                      </Button>
                       {canRestore ? (
-                        <button
-                          type="button"
-                          className="button button--secondary button--small"
+                        <Button
+                          size="small"
                           aria-label={t("analyses.versions.restoreNamed", {
                             version: item.version,
                           })}
@@ -173,7 +175,7 @@ function VersionList({ orgId }: { orgId: string }) {
                           }}
                         >
                           {t("analyses.versions.restore")}
-                        </button>
+                        </Button>
                       ) : null}
                     </>
                   )}
@@ -192,13 +194,7 @@ function VersionList({ orgId }: { orgId: string }) {
         />
       )}
       {versions.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void versions.fetchNextPage()}
-        >
-          {t("analyses.list.loadMore")}
-        </button>
+        <Button onClick={() => void versions.fetchNextPage()}>{t("analyses.list.loadMore")}</Button>
       ) : null}
       {confirm === null ? null : (
         <ConfirmDialog
@@ -257,7 +253,7 @@ function VersionCompare({
     >
       <h2 className="section-title">{t("analyses.versions.compareTitle", { version })}</h2>
       {changes.length === 0 ? (
-        <p className="field__hint">{t("analyses.conflict.none")}</p>
+        <FieldHint>{t("analyses.conflict.none")}</FieldHint>
       ) : (
         <ul className="conflict__list">
           {changes.map((change) => (
