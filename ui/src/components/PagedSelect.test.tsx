@@ -59,6 +59,11 @@ describe("PagedSelect", () => {
     const onRetry = vi.fn();
     const { rerender } = render(<People options={undefined} />);
     expect(screen.getByRole("status").textContent).toBe("Loading…");
+    // The control stands in its place already and cannot be opened yet.
+    const waiting = screen.getByRole<HTMLButtonElement>("combobox", { name: "Person" });
+    expect(waiting.disabled).toBe(true);
+    expect(waiting.getAttribute("aria-busy")).toBe("true");
+    expect(waiting.querySelector(".select__label")?.textContent).toBe("Loading…");
     rerender(
       <People options={undefined} error="The list could not be loaded." onRetry={onRetry} />,
     );
@@ -118,6 +123,20 @@ describe("PagedSelect", () => {
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     rerender(<People options={undefined} />);
     rerender(<People />);
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Person" }));
+  });
+
+  it("moves the focus to the list from the dialog that caught it while it loaded", async () => {
+    const inBox = (props: Partial<PagedSelectProps>) => (
+      <div role="dialog" aria-label="Access" tabIndex={-1}>
+        <People options={undefined} {...props} />
+      </div>
+    );
+    const { rerender } = render(inBox({ error: "No answer." }));
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    rerender(inBox({}));
+    screen.getByRole("dialog").focus();
+    rerender(inBox({ options: PEOPLE }));
     expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Person" }));
   });
 

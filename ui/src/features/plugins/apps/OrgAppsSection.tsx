@@ -123,7 +123,7 @@ function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
         />
       </RowFrame>
       <RowFrame
-        id={`${app.id}.minRole`}
+        id={`${app.id}-role`}
         title={t("apps.who")}
         titleId={roleId}
         description={t("apps.whoHint")}

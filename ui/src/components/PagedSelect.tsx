@@ -85,7 +85,8 @@ export function PagedSelect({
     if (button === null || active === button) {
       return;
     }
-    if (button.isConnected || (active !== null && active !== document.body)) {
+    // The page, or a dialog around it that caught the focus, is no place the person went to.
+    if (button.isConnected || (active !== null && !active.contains(root.current))) {
       // The person went on by themselves.
       pressed.current = null;
       return;
@@ -123,13 +124,16 @@ export function PagedSelect({
       ref={root}
       className={className === undefined ? "paged-select" : `paged-select ${className}`}
     >
-      {options === undefined ? null : (
+      {/* While the first page loads the select stands there already, disabled, so nothing beside or
+          below it moves once the list arrives. */}
+      {options === undefined && !loading ? null : (
         <Select
           ref={ref}
           id={id}
           value={value}
           onChange={onChange}
-          disabled={disabled}
+          disabled={disabled || loading}
+          aria-busy={loading ? true : undefined}
           emptyText={
             hasMore
               ? t("common.pagedSelect.noMatchesLoaded")
@@ -139,13 +143,14 @@ export function PagedSelect({
           }
         >
           {/* First in the list and hidden there: what the control says, no entry to choose. */}
+          {loading ? <option value={value}>{t("common.loading")}</option> : null}
           {missing ? (
             <option value={value} hidden>
               {missingLabel}
             </option>
           ) : null}
-          {anyLabel === undefined ? null : <option value="">{anyLabel}</option>}
-          {options.map((option) => (
+          {anyLabel === undefined || loading ? null : <option value="">{anyLabel}</option>}
+          {options?.map((option) => (
             <option key={option.id} value={option.id}>
               {option.label}
             </option>
@@ -165,8 +170,8 @@ export function PagedSelect({
           {t(failed ? "common.retry" : "common.pagedSelect.more")}
         </Button>
       ) : null}
-      {/* Always there, so what changes in it is announced; seen only while the list loads. */}
-      <p className={loading ? "hint" : "visually-hidden"} role="status">
+      {/* Always there, so what changes in it is announced. */}
+      <p className="visually-hidden" role="status">
         {status}
       </p>
       {!failed || loadingMore ? null : options === undefined ? (

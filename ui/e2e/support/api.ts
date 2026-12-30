@@ -203,8 +203,10 @@ export class Api {
 
   /**
    * `ROOT` signed in with its authenticator app, so the session counts as confirmed for 10
-   * minutes. Each step's code works once per account: a code another run used meanwhile is
-   * refused, and the sign-in takes the next step's.
+   * minutes. Each step's code works once per account, and one step ahead is accepted: it takes
+   * that one, so after the setup, which used up the step ahead of its own, it waits for one new
+   * step (30 s) and not for two, which is a test's whole time. A code another run used meanwhile
+   * is refused, and the sign-in takes the next step's.
    */
   static async root(): Promise<APIRequestContext> {
     const secret = Buffer.from(readFileSync(rootKeyFile(), "utf8").trim(), "hex");
@@ -218,7 +220,7 @@ export class Api {
       );
       const now = step();
       const answer = await context.post("/api/auth/second-factor", {
-        data: { method: "totp", code: totp(secret, now) },
+        data: { method: "totp", code: totp(secret, now + 1) },
       });
       if (answer.ok()) {
         return context;
@@ -347,12 +349,17 @@ export class Api {
     return analysis.id;
   }
 
-  async grantQuery(userId: string, datasourceId: string): Promise<void> {
+  /** Lets a person or a team query this source. */
+  async grantQuery(
+    subjectId: string,
+    datasourceId: string,
+    subjectType: "user" | "team" = "user",
+  ): Promise<void> {
     await json(
       await this.context.post(this.org("/grants"), {
         data: {
-          subjectType: "user",
-          subjectId: userId,
+          subjectType,
+          subjectId,
           resourceType: "datasource",
           resourceId: datasourceId,
           level: "query",

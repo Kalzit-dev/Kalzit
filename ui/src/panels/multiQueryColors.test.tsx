@@ -94,6 +94,21 @@ describe("a bar chart with several queries", () => {
     ]);
   });
 
+  it("shares no category of values that were not read between results", () => {
+    const left = query("A", [
+      ["(binary, 16 B)", 1],
+      ["north", 2],
+    ]);
+    const right = query("B", [
+      ["(binary, 16 B)", 3],
+      ["north", 4],
+    ]);
+    expect(barData([left, right], "en")?.series.map((s) => s.values)).toEqual([
+      [1, 2, null],
+      [null, 4, 3],
+    ]);
+  });
+
   it("matches a category a result has twice in order, as one result keeps every row", () => {
     const twice = query("A", [
       ["x", 1],

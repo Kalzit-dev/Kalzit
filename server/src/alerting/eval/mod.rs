@@ -64,6 +64,10 @@ pub enum EvalError {
         field: String,
         found: String,
     },
+    /// The value to reduce was not read from the source (binary data, a type Kalzit does not read).
+    Unread {
+        field: String,
+    },
     /// The reduced value is NaN (e.g. the sum of +Infinity and -Infinity).
     NaN {
         field: String,
@@ -104,6 +108,7 @@ impl EvalError {
             EvalError::InvalidRule => "alerting.invalid_rule",
             EvalError::WrongShape { .. } => "alerting.wrong_shape",
             EvalError::NotANumber { .. } => "alerting.not_a_number",
+            EvalError::Unread { .. } => "alerting.unread",
             EvalError::NaN { .. } => "alerting.nan",
             EvalError::TooManySeries { .. } => "alerting.too_many_series",
             EvalError::DuplicateSeries { .. } => "alerting.duplicate_series",
@@ -119,7 +124,7 @@ impl EvalError {
         let pairs: Vec<(&str, String)> = match self {
             EvalError::WrongShape { expected, got } => vec![("expected", expected.clone()), ("got", got.clone())],
             EvalError::NotANumber { field, found } => vec![("field", field.clone()), ("found", found.clone())],
-            EvalError::NaN { field } => vec![("field", field.clone())],
+            EvalError::Unread { field } | EvalError::NaN { field } => vec![("field", field.clone())],
             EvalError::TooManySeries { limit } => vec![("limit", limit.to_string())],
             EvalError::DuplicateSeries { labels } => vec![("labels", labels.clone())],
             EvalError::LabelTooLong { what, max } => vec![("what", what.clone()), ("max", max.to_string())],
@@ -151,6 +156,7 @@ pub const TRUNCATION_REASONS: &[&str] = &[
     "graph.size_limit",
     "cycles.limit",
     "rows_truncated",
+    "zabbix.newest_rows",
     "next_cursor",
 ];
 
@@ -190,6 +196,7 @@ impl TryFrom<StoredError> for EvalError {
             "alerting.invalid_rule" => EvalError::InvalidRule,
             "alerting.wrong_shape" => EvalError::WrongShape { expected: take("expected")?, got: take("got")? },
             "alerting.not_a_number" => EvalError::NotANumber { field: take("field")?, found: take("found")? },
+            "alerting.unread" => EvalError::Unread { field: take("field")? },
             "alerting.nan" => EvalError::NaN { field: take("field")? },
             "alerting.too_many_series" => {
                 EvalError::TooManySeries { limit: take("limit")?.parse().map_err(|_| "limit is a number".to_string())? }
@@ -220,6 +227,7 @@ impl fmt::Display for EvalError {
                 write!(f, "The query returned {got}, the rule expects {expected}")
             }
             EvalError::NotANumber { field, found } => write!(f, "{field} holds {found}, not a number"),
+            EvalError::Unread { field } => write!(f, "{field} holds data that is not read"),
             EvalError::NaN { field } => write!(f, "{field} reduces to NaN"),
             EvalError::TooManySeries { limit } => write!(f, "Too many series (more than {limit})"),
             EvalError::DuplicateSeries { labels } => write!(f, "Two series with the same labels: {labels}"),
@@ -279,6 +287,10 @@ mod tests {
             (
                 EvalError::NotANumber { field: "$.depth".into(), found: "text".into() },
                 json!({ "code": "alerting.not_a_number", "params": { "field": "$.depth", "found": "text" } }),
+            ),
+            (
+                EvalError::Unread { field: "$.v".into() },
+                json!({ "code": "alerting.unread", "params": { "field": "$.v" } }),
             ),
             (EvalError::NaN { field: "v".into() }, json!({ "code": "alerting.nan", "params": { "field": "v" } })),
             (

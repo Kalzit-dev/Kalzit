@@ -37,6 +37,8 @@ export interface FakeReportsState {
   testRefusedReason: string;
   /** What each panel comes to in a preview with `?outcome=true` (Redesign089 D5). */
   outcome: PanelOutcome[];
+  /** The server no longer keeps the PDF of a preview. */
+  previewGone: boolean;
   sent: string[];
   /** The pause and resume requests, with the version each named. */
   paused: { id: string; paused: boolean; version: number }[];
@@ -135,6 +137,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
     saved: [],
     previews: [],
     outcome: [],
+    previewGone: false,
     testRefused: false,
     runsPageSize: 200,
     testRefusedReason: "reports.test_no_dashboard",
@@ -163,7 +166,10 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       language: input.language,
       recipients: (input.recipients ?? []).map((recipient) =>
         recipient.userId === undefined
-          ? { email: recipient.email ?? null, external: true }
+          ? (base?.recipients.find(({ key }) => key !== undefined && key === recipient.key) ?? {
+              email: recipient.email ?? null,
+              external: true,
+            })
           : {
               userId: recipient.userId,
               email: state.people[recipient.userId]?.email ?? null,
@@ -211,6 +217,10 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
       if (id === "status") {
         return json(200, { ...state.status, reports: state.reports.length });
       }
+      if (id === "preview" && sub !== undefined) {
+        // The PDF of a preview under its own address: asked for with HEAD before a frame opens it.
+        return state.previewGone ? refusal(404, "not_found") : new Response(null, { status: 200 });
+      }
       if (id === "preview") {
         state.previews.push(input);
         if (!state.status.enabled) return refusal(409, "conflict", "reports.disabled");
@@ -220,6 +230,7 @@ export function reportsFake(areas: FakeAreaStates): FakeArea<FakeReportsState> {
             pdf: btoa("%PDF-1.7 fake"),
             pages: 1,
             attachmentBytes: 18,
+            fileId: "f1",
             outcome: {
               made: true,
               pdfFile: "wochenbericht.pdf",

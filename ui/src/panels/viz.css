@@ -662,10 +662,14 @@
   /*
    * Lane (horizontal, basic): no track and no value column; each value follows its bar's end.
    * A bar is its share of the lane less the widest value (--bargauge-value-room, from the code),
-   * so the longest bar still leaves its value room.
+   * so the longest bar still leaves its value room. The lane is never narrower than that value:
+   * a long name is cut before the value would stand out of the list and scroll it sideways. It
+   * leaves the names their least width; a value wider than that is drawn narrow (below).
    */
   .bargauge--lane .bargauge__list {
-    grid-template-columns: minmax(var(--space-12), max-content) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(var(--space-12), max-content)
+      minmax(min(var(--bargauge-value-room, 0px), 100% - var(--space-12) - var(--space-3)), 1fr);
   }
 
   .bargauge--lane.bargauge--name-hidden .bargauge__list,
@@ -681,14 +685,17 @@
     min-width: 0;
   }
 
+  /* Gives way to its value when that is wider than measured (a font that arrived since). */
   .bargauge__lane-bar {
     display: block;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     width: calc((100% - var(--bargauge-value-room, 0px)) * var(--share, 0));
     height: var(--size-bargauge-bar);
   }
 
   .bargauge--lane .bargauge__value {
+    flex: none;
     padding: 0;
     text-align: start;
   }
@@ -709,9 +716,11 @@
     font-size: var(--font-size-xl);
   }
 
-  /* Columns narrower than the widest value (bargauge--narrow, from the code): the values take
-     the small step, and an ellipsis where even that does not fit; the tooltip names them whole. */
-  .bargauge--vertical.bargauge--narrow .bargauge__item .bargauge__value {
+  /* Columns or a lane narrower than the widest value (bargauge--narrow, from the code): the
+     values take the small step, and an ellipsis where even that does not fit; the tooltip names
+     them whole. */
+  .bargauge--narrow .bargauge__item .bargauge__value {
+    flex: 0 1 auto;
     max-width: 100%;
     overflow: hidden;
     font-size: var(--font-size-sm);
@@ -856,6 +865,11 @@
   .state__axis {
     flex: none;
     height: var(--space-5);
+  }
+
+  /* A second line under the times names the day. */
+  .state__axis--dated {
+    height: calc(var(--space-5) + 1.5 * var(--font-size-xs));
   }
 
   .state__name {

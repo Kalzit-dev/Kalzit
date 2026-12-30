@@ -6,9 +6,8 @@ import type { useMenuButton } from "./useMenuButton";
  * A menu drawn in the window (a portal at the end of the page) next to its button: placed when
  * it opens, closed when the window resizes or a scroll moves its button away from where the menu
  * was placed, and Tab leaves it back at its button, since in the page's order it sits at the very
- * end. A focus in the menu goes back to the button when it closes that way, so it does not fall to
- * the page, out of a dialog. As a "sheet" the menu stands at the window's bottom edge (its own
- * style places it) and stays there whatever moves. Returns the menu's key handler.
+ * end. As a "sheet" the menu stands at the window's bottom edge (its own style places it) and stays
+ * there whatever moves. Returns the menu's key handler.
  */
 export function useFloatingMenu(
   menu: ReturnType<typeof useMenuButton>,
@@ -37,13 +36,8 @@ export function useFloatingMenu(
     if (!open || side === "sheet") {
       return;
     }
-    const close = () => {
-      const inMenu = menuRef.current?.contains(document.activeElement) === true;
-      closeMenu(false);
-      if (inMenu) {
-        buttonRef.current?.focus({ preventScroll: true });
-      }
-    };
+    // The focus goes back to the button as it closes (useMenuButton).
+    const close = () => closeMenu(false);
     // Captured, so a scrolling sidebar or panel closes it too, not only the page. Only a scroll
     // that moved the button counts: the browser sends scroll events a frame late, so the event of
     // a scroll that ended before the menu opened (the button scrolled into view right before

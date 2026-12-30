@@ -29,6 +29,8 @@ export interface FakeAlertingState {
   contactPoints: Record<string, unknown>[];
   silences: Record<string, unknown>[];
   history: Record<string, unknown>[];
+  /** Entries per answer of the history; all of them by default. */
+  historyPageSize: number;
   /** Opted-in sources the caller may query, for the rule editor. */
   sources: { datasourceId: string; name: string; kind: string }[];
   /** `GET /datasources/{id}/alerting` by source id. */
@@ -195,6 +197,7 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
     contactPoints: [],
     silences: [],
     history: [],
+    historyPageSize: Number.POSITIVE_INFINITY,
     sources: [],
     optIn: {},
     preview: null,
@@ -562,9 +565,12 @@ export function alertingFake(_areas: FakeAreaStates): FakeArea<FakeAlertingState
       }
       if (area === "history" && method === "GET") {
         const ruleId = search.get("ruleId");
+        const found = state.history.filter((entry) => ruleId === null || entry.ruleId === ruleId);
+        const start = Number(search.get("cursor") ?? 0);
+        const end = start + state.historyPageSize;
         return json(200, {
-          items: state.history.filter((entry) => ruleId === null || entry.ruleId === ruleId),
-          nextCursor: null,
+          items: found.slice(start, end),
+          nextCursor: end < found.length ? String(end) : null,
         });
       }
       return refusal(404, "not_found");

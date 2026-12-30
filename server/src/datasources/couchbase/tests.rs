@@ -13,6 +13,7 @@ use axum::routing::post;
 use zeroize::Zeroizing;
 
 use super::*;
+use crate::datasources::api_tests::LogCapture;
 use crate::datasources::targets::TargetPolicy;
 use crate::datasources::{Limits, OwnDatabase};
 use crate::shapes::TimeRange;
@@ -22,6 +23,8 @@ struct Fake {
     roles: Vec<&'static str>,
     /// `system:my_user_info` cannot be read.
     hide_roles: bool,
+    /// The first collection's documents never come.
+    hangs: bool,
     bodies: Mutex<Vec<Value>>,
 }
 
@@ -70,6 +73,9 @@ async fn service(State(s): State<S>, body: String) -> Response {
         ]));
     }
     if st.contains("SELECT RAW d FROM `travel-sample`.`inventory`.`airline`") {
+        if s.hangs {
+            std::future::pending::<()>().await;
+        }
         return ok(json!([{ "name": "Lufthansa", "country": "Germany" }]));
     }
     if st.contains("SELECT RAW d") {
@@ -179,6 +185,29 @@ async fn a_reader_connects_and_the_schema_lists_collections() {
     assert_eq!(collections[1].name, "travel-sample._default._default");
     assert_eq!(collections[1].sampled, 0);
     assert_eq!(collections[2].name, "kalzit._default._default");
+}
+
+#[tokio::test]
+async fn a_collection_that_does_not_answer_leaves_the_others_their_schema() {
+    let (addr, s) = fake(Fake { roles: vec!["query_select"], hangs: true, ..Fake::default() }).await;
+    let conn = connection(addr, json!({})).await;
+    let logs = LogCapture::default();
+    let subscriber = tracing_subscriber::fmt().with_writer(logs.clone()).with_ansi(false).finish();
+    let _logs = tracing::subscriber::set_default(subscriber);
+    // The API gives the schema 30 seconds.
+    let schema = tokio::time::timeout(Duration::from_secs(30), Couchbase.schema(&conn)).await;
+    let SourceSchema::Collections { collections, .. } = schema.expect("no schema in time").unwrap() else { panic!() };
+    assert_eq!(collections.iter().map(|c| c.sampled).collect::<Vec<_>>(), [0, 0, 0]);
+    assert_eq!(collections[0].name, "travel-sample.inventory.airline");
+    let bodies = s.bodies.lock().unwrap();
+    let samples: Vec<&Value> =
+        bodies.iter().filter(|b| b["statement"].as_str().unwrap().contains("SELECT RAW d")).collect();
+    assert_eq!(samples.len(), 3, "the collections after it are sampled too");
+    assert!(samples.iter().all(|b| b["timeout"] == "2000ms"), "{samples:?}");
+    // A collection without fields is not just empty: the log says why.
+    let logs = String::from_utf8(logs.0.lock().unwrap().clone()).unwrap();
+    let line = "no sample of the Couchbase collection travel-sample.inventory.airline within 2000 ms";
+    assert!(logs.contains(line), "{logs}");
 }
 
 #[tokio::test]

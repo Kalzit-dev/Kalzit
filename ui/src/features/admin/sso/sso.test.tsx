@@ -47,11 +47,12 @@ describe("sign-in administration, providers", () => {
     expect(rows).toHaveLength(3);
     const first = rows[1] as HTMLElement;
     expect(within(first).getByText("Müller SSO")).toBeTruthy();
-    expect(within(first).getByText("Button 1")).toBeTruthy();
+    // Once in its column, once under the name, where it stands when the column gives way.
+    expect(within(first).getAllByText("Button 1")).toHaveLength(2);
     expect(within(first).getByText("Active")).toBeTruthy();
     const second = rows[2] as HTMLElement;
     expect(within(second).getByText("Paused")).toBeTruthy();
-    expect(within(second).getByText("not shown")).toBeTruthy();
+    expect(within(second).getAllByText("not shown")).toHaveLength(2);
   });
 
   it("keeps Save off until the connection check passed for the values now entered", async () => {

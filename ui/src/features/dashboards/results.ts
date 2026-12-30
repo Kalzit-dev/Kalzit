@@ -177,6 +177,23 @@ export function noticesOf(outcomes: readonly TargetOutcome[]): Notice[] {
   });
 }
 
+/** Notices about the values themselves, whatever the source: `values.hourly_avg` and the like. */
+const VALUE_NOTICE = "values.";
+
+/**
+ * What a reader must know about the values, such as averages per hour: said on the panel, not only
+ * in the inspector, and on public pages, so no text names the source. Each once.
+ */
+export function valueNoticesOf(outcomes: readonly TargetOutcome[]): Notice[] {
+  const byCode = new Map<string, Notice>();
+  for (const notice of noticesOf(outcomes)) {
+    if (notice.code.startsWith(VALUE_NOTICE) && !byCode.has(notice.code)) {
+      byCode.set(notice.code, notice);
+    }
+  }
+  return [...byCode.values()];
+}
+
 /**
  * Whether a target ran on a source picked through a data source variable while the dashboard's
  * ad hoc filters belong to another one, so they did not narrow it (`query.filters_not_applied`).

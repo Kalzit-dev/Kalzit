@@ -6,12 +6,15 @@ import { CutText } from "../components/CutText";
 import { EmptyState } from "../components/EmptyState";
 import { FormAlert } from "../components/FormAlert";
 import { Icon } from "../components/Icon";
+import { sourceStatusQuery } from "../features/datasources/api";
 import { datasourcesNav } from "../features/datasources/nav";
 import { type MessageKey, useI18n } from "../i18n/i18n";
+import { awaitsFirstAnswer } from "../lib/firstAnswer";
 import { showErrorToast } from "../lib/toasts";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useTeamContext } from "../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
+import { Held } from "../shell/Held";
 import {
   type DashboardEntry,
   HOME_KEY,
@@ -23,6 +26,7 @@ import {
 } from "../shell/homeApi";
 import { SetupChecklist } from "../shell/SetupChecklist";
 import { changeText, HintsCard, SourceStatusCard } from "../shell/StartCards";
+import { isSetupDismissed, useSetupSteps } from "../shell/setupSteps";
 import { useSidebarColumn } from "../shell/shellContext";
 import { apiErrorText } from "../shell/shellErrors";
 import {
@@ -169,6 +173,22 @@ function Start({
   const starredIds = new Set((stars.data?.items ?? []).map((entry) => entry.id));
   const canDatasources = datasourcesNav.visible?.(permissions) ?? true;
 
+  /*
+   * Every part shows once what stands above it has its height, so nothing on the page is pushed
+   * down while it loads. The parts ask at the same time (`Held`), and one that fails holds
+   * nothing back. The reads here are the parts' own, shared by their keys.
+   */
+  const setup = useSetupSteps(orgId, !sidebarColumn && !isSetupDismissed(userId, orgId));
+  const canChanges = permissions.has("audit:read") && permissions.loaded;
+  const changes = useQuery({ ...recentChangesQuery(orgId), enabled: canChanges });
+  const sources = useQuery({ ...sourceStatusQuery(orgId), enabled: canDatasources });
+  const topReady = permissions.loaded && !setup.waiting;
+  const starsReady = topReady && (canCreate || !awaitsFirstAnswer(anything));
+  const recentsReady = starsReady && teams.settled && !awaitsFirstAnswer(stars);
+  const changesReady = recentsReady && !awaitsFirstAnswer(recents);
+  const pairReady =
+    changesReady && !awaitsFirstAnswer(changes) && !(canDatasources && awaitsFirstAnswer(sources));
+
   return (
     <div className="start">
       <StartHeader
@@ -183,47 +203,59 @@ function Start({
       {sidebarColumn ? null : (
         <SetupChecklist key={`${userId}:${orgId}`} userId={userId} orgId={orgId} placement="page" />
       )}
-      <Stats orgId={orgId} />
-      {quick.length > 0 ? (
-        <section className="start__quick" aria-label={t("shell.start.quickStart")}>
-          <span className="start__quick-label" aria-hidden="true">
-            {t("shell.start.quickStart")}
-          </span>
-          {quick}
-        </section>
-      ) : null}
+      <Held until={topReady}>
+        <Stats orgId={orgId} />
+        {quick.length > 0 ? (
+          <section className="start__quick" aria-label={t("shell.start.quickStart")}>
+            <span className="start__quick-label" aria-hidden="true">
+              {t("shell.start.quickStart")}
+            </span>
+            {quick}
+          </section>
+        ) : null}
+      </Held>
       {fresh && !canCreate ? (
         <EmptyState icon="dashboards" title={t("shell.start.empty.title")}>
           {t("shell.start.empty.text")}
         </EmptyState>
       ) : null}
-      <EntryCards
-        orgId={orgId}
-        title={t("shell.start.starred")}
-        empty={t("shell.start.starredEmpty")}
-        query={stars}
-        starredIds={starredIds}
-        more={
-          <Link to="/dashboards" className="start__more">
-            {t("shell.start.allDashboards")}
-          </Link>
-        }
-      />
-      <EntryCards
-        orgId={orgId}
-        title={t("shell.start.recent")}
-        empty={t("shell.start.recentEmpty")}
-        query={recents}
-        limit={RECENT_CARDS}
-        starredIds={starredIds}
-        compact
-      />
-      {permissions.has("audit:read") && permissions.loaded ? <RecentChanges orgId={orgId} /> : null}
+      <Held until={starsReady}>
+        <EntryCards
+          orgId={orgId}
+          title={t("shell.start.starred")}
+          empty={t("shell.start.starredEmpty")}
+          query={stars}
+          starredIds={starredIds}
+          more={
+            <Link to="/dashboards" className="start__more">
+              {t("shell.start.allDashboards")}
+            </Link>
+          }
+        />
+      </Held>
+      <Held until={recentsReady}>
+        <EntryCards
+          orgId={orgId}
+          title={t("shell.start.recent")}
+          empty={t("shell.start.recentEmpty")}
+          query={recents}
+          limit={RECENT_CARDS}
+          starredIds={starredIds}
+          compact
+        />
+      </Held>
+      {canChanges ? (
+        <Held until={changesReady}>
+          <RecentChanges orgId={orgId} />
+        </Held>
+      ) : null}
       {canDatasources || isServerAdmin ? (
-        <div className="start__pair">
-          {canDatasources ? <SourceStatusCard orgId={orgId} /> : null}
-          <HintsCard orgId={orgId} sources={canDatasources} updates={isServerAdmin} />
-        </div>
+        <Held until={pairReady}>
+          <div className="start__pair">
+            {canDatasources ? <SourceStatusCard orgId={orgId} /> : null}
+            <HintsCard orgId={orgId} sources={canDatasources} updates={isServerAdmin} />
+          </div>
+        </Held>
       ) : null}
     </div>
   );

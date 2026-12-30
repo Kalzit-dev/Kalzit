@@ -28,8 +28,9 @@ use model::DashboardModel;
 /// write themselves. The queries of linked library panels count as the dashboard's own: they run
 /// with the dashboard's variables, so linking one, or changing a variable it reads, is a change
 /// to those queries. Each newly used id must name a data source of this organization (one in the
-/// trash counts, it can come back): `422 validation` otherwise. A source the caller may not query
-/// (or not see) is `403 forbidden`, naming it.
+/// trash counts, it can come back) that the caller sees: `422 validation` otherwise, the same for
+/// an unknown and an unseen one. A source the caller sees but may not query is `403 forbidden`,
+/// naming it.
 /// What of a variable affects the stored queries: name, type, fixed value or options, query,
 /// source, the custom value for "All", whether typed values are allowed, and a data source
 /// variable's kind or a switch's two values.
@@ -128,7 +129,8 @@ pub async fn check_dashboard_sources(
     let existing = existing_datasources(db, &ctx.org_id, &changed).await?;
     let access = authz::DatasourceAccess::load(db, ctx).await?;
     for id in changed.iter().map(String::as_str) {
-        if !existing.contains(id) {
+        // One the caller may not see answers like an unknown one.
+        if !existing.contains(id) || access.permissions(id).is_none() {
             return Err(ApiError::validation(format!("data source {id} does not exist")).with_field("model"));
         }
         if !access.allows(Permission::DatasourcesQuery, id) {
@@ -215,8 +217,9 @@ mod tests {
             .map(|_| ());
         assert!(e.is_ok(), "an unchanged annotation query is not checked again");
         // An id that names no data source of the organization is refused, whatever the rights.
-        let e = check_dashboard_sources(&db, &ctx(&[Permission::DatasourcesQuery]), &model, None).await.unwrap_err();
-        assert_eq!((e.code, e.field), ("validation", Some("model")));
+        let unknown =
+            check_dashboard_sources(&db, &ctx(&[Permission::DatasourcesQuery]), &model, None).await.unwrap_err();
+        assert_eq!((unknown.code, unknown.field), ("validation", Some("model")));
         sqlx::query("INSERT INTO orgs (id, name, created_at) VALUES ('o', 'O', 0)").execute(&db).await.unwrap();
         sqlx::query(
             "INSERT INTO datasources (id, org_id, name, kind, settings, created_at, updated_at)              VALUES ('ds-var', 'o', 'V', 'sqlite', '{}', 0, 0)",
@@ -229,10 +232,10 @@ mod tests {
         let e = check_dashboard_sources(&db, &ctx(&[Permission::DatasourcesRead]), &model, None).await.unwrap_err();
         assert_eq!(e.code, "forbidden");
         assert!(e.message.contains("ds-var"), "{}", e.message);
-        // Does not see the data source at all: refused as not allowed, naming it.
+        // Does not see the data source at all: the answer for an unknown id, word for word.
         let e = check_dashboard_sources(&db, &ctx(&[Permission::DashboardsWrite]), &model, None).await.unwrap_err();
-        assert_eq!(e.code, "forbidden");
-        assert!(e.message.contains("ds-var"), "{}", e.message);
+        let said = |e: &ApiError| (e.status, e.code, e.field, e.message.clone());
+        assert_eq!(said(&e), said(&unknown));
         // An unchanged stored query needs no right on its source.
         assert!(check_dashboard_sources(&db, &ctx(&[Permission::DashboardsWrite]), &model, Some(&model)).await.is_ok());
         // A new annotation query is checked like a panel's.
@@ -266,7 +269,7 @@ mod tests {
             .unwrap()
         };
         let stored = with(json!([]));
-        let editor = ctx(&[Permission::DashboardsWrite]);
+        let editor = ctx(&[Permission::DashboardsWrite, Permission::DatasourcesRead]);
         for step in [
             json!({ "id": "t", "type": "topDegree", "frame": "A", "n": 5 }),
             json!({ "id": "s", "type": "sharedNeighbours", "frame": "A", "label": "Kunde", "via": "Produkt",

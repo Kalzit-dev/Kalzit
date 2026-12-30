@@ -323,14 +323,23 @@ export function Input({ mono = false, className, id, ref, ...rest }: InputProps)
 
 export interface TextareaProps extends Without<TextareaHTMLAttributes<HTMLTextAreaElement>> {
   mono?: boolean;
+  /** As high as its text, broken anywhere: for a link to read and copy, whose end matters too. */
+  whole?: boolean;
   className?: string | undefined;
   id?: string | undefined;
   ref?: Ref<HTMLTextAreaElement> | undefined;
 }
 
 /** A multi-line text input in the kit's look. */
-export function Textarea({ mono = false, className, id, ref, ...rest }: TextareaProps) {
-  const base = mono ? "input input--mono" : "input";
+export function Textarea({
+  mono = false,
+  whole = false,
+  className,
+  id,
+  ref,
+  ...rest
+}: TextareaProps) {
+  const base = `input${mono ? " input--mono" : ""}${whole ? " input--whole" : ""}`;
   return <textarea ref={ref} {...controlProps(useFieldControl(), rest, base, className, id)} />;
 }
 

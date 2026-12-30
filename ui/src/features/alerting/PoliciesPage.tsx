@@ -41,7 +41,7 @@ import {
 } from "./policyModel";
 import { alertingErrorText } from "./reasons";
 import type { PoliciesSearch } from "./routes";
-import { AlertingLayout, useAlerting } from "./shared";
+import { AlertingLayout, AlertingLoadFailed, useAlerting } from "./shared";
 import "./policyTree.css";
 
 const MOVED: Record<Move | "drag", MessageKey> = {
@@ -70,7 +70,7 @@ export function PoliciesPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { orgId, canContacts, status } = useAlerting();
+  const { orgId, canContacts, status, statusFailure } = useAlerting();
   const available = routingAvailable(status);
   const policies = useQuery({ ...policiesQuery(orgId), enabled: orgId !== "" && available });
   const points = useQuery({ ...contactPointsQuery(orgId), enabled: orgId !== "" });
@@ -299,14 +299,19 @@ export function PoliciesPage() {
         <EmptyState icon="info" title={t("alerting.policies.missing.title")}>
           {t("alerting.policies.missing.text")}
         </EmptyState>
-      ) : policies.isError ? (
-        <EmptyState
-          icon="alert"
+      ) : statusFailure !== null ? (
+        // The policies wait for the status, which says whether this server has them.
+        <AlertingLoadFailed
           title={t("alerting.policyTree.loadFailed")}
-          action={{ label: t("common.retry"), onClick: () => void policies.refetch() }}
-        >
-          {alertingErrorText(t, policies.error)}
-        </EmptyState>
+          error={statusFailure.error}
+          onRetry={statusFailure.retry}
+        />
+      ) : policies.isError ? (
+        <AlertingLoadFailed
+          title={t("alerting.policyTree.loadFailed")}
+          error={policies.error}
+          onRetry={() => void policies.refetch()}
+        />
       ) : policies.isPending ? (
         <div aria-busy="true">
           <Skeleton lines={4} />

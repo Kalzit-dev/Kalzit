@@ -33,6 +33,11 @@ export interface SelectOption {
   hidden: boolean;
   /** The label of the `<optgroup>` around it. */
   group: string | undefined;
+  /**
+   * A quiet word at the end of its row in the open list (`data-detail`, a count): part of the
+   * option's name, but not of the closed control, which keeps its room for the label.
+   */
+  detail: string | undefined;
 }
 
 /** From this many options on, the list gets a search field (unless `searchable` says otherwise). */
@@ -75,6 +80,7 @@ interface OptionProps {
   label?: string;
   disabled?: boolean;
   hidden?: boolean;
+  "data-detail"?: string | number | undefined;
   children?: ReactNode;
 }
 
@@ -89,12 +95,14 @@ function collect(children: ReactNode, group: string | undefined, out: SelectOpti
       collect(child.props.children, child.props.label, out);
     } else if (child.type === "option") {
       const label = textOf(child.props.children) || (child.props.label ?? "");
+      const detail = child.props["data-detail"];
       out.push({
         value: child.props.value === undefined ? label : String(child.props.value),
         label,
         disabled: child.props.disabled === true,
         hidden: child.props.hidden === true,
         group,
+        detail: detail === undefined || detail === "" ? undefined : String(detail),
       });
     }
   });
@@ -467,6 +475,12 @@ export function Select({
           {selected ? <Icon name="check" /> : null}
         </span>
         <span className="select-option__label">{option.label}</span>
+        {option.detail === undefined ? null : (
+          <>
+            {" "}
+            <span className="select-option__detail">{option.detail}</span>
+          </>
+        )}
       </div>
     );
   }

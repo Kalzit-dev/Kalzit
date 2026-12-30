@@ -22,8 +22,9 @@
 //! `<data dir>/export-tmp` (Excel in constant memory mode, CSV and JSON row by row), so memory
 //! holds the frame and a chunk, whatever the file's size. The server-wide slot is given back when
 //! the file is complete: a client that reads slowly holds no slot, only its own user's (one export
-//! per user at a time) and a spool file. Everything that goes wrong while making the file (the
-//! queries, the steps, the size limit, too little disk space) is an ordinary error answer.
+//! per user at a time, given back just before the end of the file or when the client breaks off)
+//! and a spool file. Everything that goes wrong while making the file (the queries, the steps, the
+//! size limit, too little disk space) is an ordinary error answer.
 //!
 //! The file is then sent from disk, 1 MiB at a time through a channel of two, by a task of its
 //! own: it ends when the client goes away, takes nothing for `Limits::stall`, or the whole
@@ -128,6 +129,24 @@ pub(crate) struct UserSlot {
 impl Drop for UserSlot {
     fn drop(&mut self) {
         self.users.lock_or_recover().remove(&self.id);
+    }
+}
+
+/// The user's slot while the file is sent, held by the sending task and by the response body. Who
+/// lets go first gives it back: the task before it sends the end or gives up on the client, the body
+/// when the client breaks off. So a client may start its next export at once.
+struct SharedSlot(Arc<Mutex<Option<UserSlot>>>);
+
+impl SharedSlot {
+    fn pair(user: UserSlot) -> (Self, Self) {
+        let slot = Arc::new(Mutex::new(Some(user)));
+        (Self(slot.clone()), Self(slot))
+    }
+}
+
+impl Drop for SharedSlot {
+    fn drop(&mut self) {
+        self.0.lock_or_recover().take();
     }
 }
 
@@ -281,6 +300,13 @@ struct Spooled {
     counts: Vec<(&'static str, Value)>,
     kind: export::Kind,
     user: UserSlot,
+}
+
+/// What the sending task needs of a `Spooled`.
+struct Finished {
+    path: tempfile::TempPath,
+    len: u64,
+    counts: Vec<(&'static str, Value)>,
 }
 
 /// A finished file and where its audit entry points.
@@ -772,12 +798,12 @@ fn stopped(reason: &'static str, message: &str) -> Detail {
     Detail::new(reason, message.to_string())
 }
 
-/// Sends the spooled file in chunks, then ends. It owns the user's slot and the spool file until
-/// the last byte is sent or the download is given up, and writes the audit entry.
-async fn send_file(file: Spooled, tx: mpsc::Sender<Msg>, pending: Pending, limits: Limits) {
+/// Sends the spooled file in chunks, then ends, and writes the audit entry. The spool file and then
+/// the user's slot go just before the end of the file is sent or the download is given up.
+async fn send_file(file: Finished, slot: SharedSlot, tx: mpsc::Sender<Msg>, pending: Pending, limits: Limits) {
     use tokio::io::AsyncReadExt;
     let started = Instant::now();
-    let Spooled { path, len, counts, user: _user, .. } = file;
+    let Finished { path, len, counts } = file;
     let mut sent: u64 = 0;
     // Set once `data.exported` is written: the file was complete on the server then, and a client
     // that drops at the last chunk does not turn it into an aborted export.
@@ -830,6 +856,8 @@ async fn send_file(file: Spooled, tx: mpsc::Sender<Msg>, pending: Pending, limit
         Ok(())
     }
     .await;
+    drop(path);
+    drop(slot);
     match outcome {
         Ok(()) => {
             let _ = tokio::time::timeout(limits.stall, tx.send(Msg::Done)).await;
@@ -873,18 +901,19 @@ impl Pending {
 }
 
 fn attachment(file: Spooled, pending: Pending, title: &str) -> Response {
-    let name = export::file_name_of(title, file.kind);
+    let Spooled { path, len, counts, kind, user } = file;
+    let name = export::file_name_of(title, kind);
     let (tx, rx) = mpsc::channel::<Msg>(QUEUED_CHUNKS);
-    let kind = file.kind;
+    let (slot, body_slot) = SharedSlot::pair(user);
     let limits = *pending.state.export_limits.read_or_recover();
-    tokio::spawn(crate::audit::carry(send_file(file, tx, pending, limits)));
-    body_of(rx, kind.content_type, &name)
+    tokio::spawn(crate::audit::carry(send_file(Finished { path, len, counts }, slot, tx, pending, limits)));
+    body_of(rx, body_slot, kind.content_type, &name)
 }
 
 /// Sends a finished spool file that needs no audit entry of its own at the end (the caller wrote
 /// it before), with the same bounds as an export's download: chunks of 1 MiB, a client that takes
-/// nothing for `Limits::stall` or needs longer than `Limits::download` loses it. The user's slot
-/// and the file are held until the sending ends.
+/// nothing for `Limits::stall` or needs longer than `Limits::download` loses it. The file and the
+/// user's slot are held until just before the sending ends.
 pub(crate) fn send_spooled(
     path: tempfile::TempPath,
     len: u64,
@@ -894,58 +923,58 @@ pub(crate) fn send_spooled(
     name: &str,
 ) -> Response {
     let (tx, rx) = mpsc::channel::<Msg>(QUEUED_CHUNKS);
+    let (slot, body_slot) = SharedSlot::pair(user);
     tokio::spawn(async move {
-        use tokio::io::AsyncReadExt;
-        let _user = user;
-        let started = Instant::now();
-        let mut sent: u64 = 0;
-        let failed = |message: &str| Msg::Failed(message.to_string());
-        let mut source = match tokio::fs::File::open(&path).await {
-            Ok(f) => f,
-            Err(e) => {
-                let _ = tx.try_send(failed(&format!("the spool file: {e}")));
-                return;
+        let end = send_chunks(path, len, &tx, limits).await;
+        drop(slot);
+        match end {
+            Ok(()) => {
+                let _ = tokio::time::timeout(limits.stall, tx.send(Msg::Done)).await;
             }
-        };
-        while sent < len {
-            let mut chunk = Vec::with_capacity(CHUNK);
-            match (&mut source).take(CHUNK as u64).read_to_end(&mut chunk).await {
-                Ok(0) => break,
-                Ok(_) => {}
-                Err(e) => {
-                    let _ = tx.try_send(failed(&format!("the spool file: {e}")));
-                    return;
-                }
-            }
-            let n = chunk.len() as u64;
-            let left = limits.download.saturating_sub(started.elapsed());
-            if left.is_zero() {
-                let _ = tx.try_send(failed("the download took too long"));
-                return;
-            }
-            match tokio::time::timeout(limits.stall.min(left), tx.send(Msg::Chunk(chunk))).await {
-                Ok(Ok(())) => sent += n,
-                Ok(Err(_)) => return,
-                Err(_) => {
-                    let _ = tx.try_send(failed("the client stopped taking the file"));
-                    return;
-                }
+            Err(message) => {
+                let _ = tx.try_send(Msg::Failed(message));
             }
         }
-        let _ = tokio::time::timeout(limits.stall, tx.send(Msg::Done)).await;
-        drop(path);
     });
-    body_of(rx, content_type, name)
+    body_of(rx, body_slot, content_type, name)
 }
 
-/// The response that hands over the chunks the sending task puts into `rx`.
-fn body_of(rx: mpsc::Receiver<Msg>, content_type: &'static str, name: &str) -> Response {
-    let chunks = futures_util::stream::unfold(rx, |mut rx| async move {
+/// Hands the file to the response body in chunks and removes it; an error says why the download
+/// ended early.
+async fn send_chunks(path: tempfile::TempPath, len: u64, tx: &mpsc::Sender<Msg>, limits: Limits) -> Result<(), String> {
+    use tokio::io::AsyncReadExt;
+    let started = Instant::now();
+    let mut sent: u64 = 0;
+    let mut source = tokio::fs::File::open(&path).await.map_err(|e| format!("the spool file: {e}"))?;
+    while sent < len {
+        let mut chunk = Vec::with_capacity(CHUNK);
+        let read = (&mut source).take(CHUNK as u64).read_to_end(&mut chunk).await;
+        let n = read.map_err(|e| format!("the spool file: {e}"))? as u64;
+        if n == 0 {
+            break;
+        }
+        let left = limits.download.saturating_sub(started.elapsed());
+        if left.is_zero() {
+            return Err("the download took too long".into());
+        }
+        match tokio::time::timeout(limits.stall.min(left), tx.send(Msg::Chunk(chunk))).await {
+            Ok(Ok(())) => sent += n,
+            Ok(Err(_)) => return Err("the client went away".into()),
+            Err(_) => return Err("the client stopped taking the file".into()),
+        }
+    }
+    Ok(())
+}
+
+/// The response that hands over the chunks the sending task puts into `rx`. A client that breaks
+/// off drops the body, and `slot` with it.
+fn body_of(rx: mpsc::Receiver<Msg>, slot: SharedSlot, content_type: &'static str, name: &str) -> Response {
+    let chunks = futures_util::stream::unfold((rx, slot), |(mut rx, slot)| async move {
         match rx.recv().await {
-            Some(Msg::Chunk(c)) => Some((Ok::<_, std::io::Error>(axum::body::Bytes::from(c)), rx)),
+            Some(Msg::Chunk(c)) => Some((Ok::<_, std::io::Error>(axum::body::Bytes::from(c)), (rx, slot))),
             Some(Msg::Done) => None,
-            Some(Msg::Failed(message)) => Some((Err(std::io::Error::other(message)), rx)),
-            None => Some((Err(std::io::Error::other("the export stopped")), rx)),
+            Some(Msg::Failed(message)) => Some((Err(std::io::Error::other(message)), (rx, slot))),
+            None => Some((Err(std::io::Error::other("the export stopped")), (rx, slot))),
         }
     });
     let mut response = Response::new(Body::from_stream(chunks));

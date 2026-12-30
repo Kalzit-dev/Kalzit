@@ -3,12 +3,15 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
+import { FormAlert } from "../../components/FormAlert";
 import { Select } from "../../components/Select";
 import { StateStrip, type StripTone } from "../../components/StateStrip";
 import { TableScroll } from "../../components/Table";
 import { hasMessage, type MessageKey, useI18n } from "../../i18n/i18n";
+import { loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
+import { timeLabeler } from "../../panels/timeseries/timeLabels";
 import {
   type AlertState,
   alertingKeys,
@@ -20,10 +23,10 @@ import {
   rulesQuery,
 } from "./api";
 import { policiesQuery, routingAvailable } from "./policies";
-import { deliveryResultText, evalErrorText } from "./reasons";
+import { alertingErrorText, deliveryResultText, evalErrorText } from "./reasons";
 import type { HistorySearch } from "./routes";
 import { formatNumber, labelPairs, STATE_ORDER, timelineRows } from "./ruleModel";
-import { AlertingLayout, StateLabel, stateKey, useAlerting } from "./shared";
+import { AlertingLayout, AlertingLoadFailed, StateLabel, stateKey, useAlerting } from "./shared";
 
 const RANGES = [1, 6, 24, 24 * 7, 24 * 30] as const;
 const RANGE_KEYS: Record<number, MessageKey> = {
@@ -127,6 +130,7 @@ export function HistoryView({
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     enabled: orgId !== "",
   });
+  const failure = loadFailure(history);
   const entries = history.data?.pages.flatMap((page) => page.items) ?? [];
   const pointName = new Map(
     (points.data ?? []).map((point: ContactPoint) => [point.id, point.name]),
@@ -220,7 +224,13 @@ export function HistoryView({
       {labelInvalid ? (
         <FieldError>{t("alerting.reason.alerts.label_filter_invalid")}</FieldError>
       ) : null}
-      {history.isError ? <FieldError announce={false}>{t("errors.internal")}</FieldError> : null}
+      {failure === null ? null : (
+        <AlertingLoadFailed
+          title={t("alerting.history.loadFailed")}
+          error={failure.error}
+          onRetry={failure.retry}
+        />
+      )}
       <Timeline entries={entries} from={from} to={to} />
       {/* Nothing in the range: the one muted line in the card, no header row over nothing. */}
       {history.isSuccess && entries.length === 0 ? (
@@ -306,6 +316,10 @@ export function HistoryView({
           </TableScroll>
         </div>
       )}
+      {/* The next entries did not come: said where "Load more" was pressed, which asks again. */}
+      <FormAlert>
+        {history.isFetchNextPageError ? alertingErrorText(t, history.error) : null}
+      </FormAlert>
       {history.hasNextPage ? (
         <Button
           aria-disabled={history.isFetchingNextPage || undefined}
@@ -370,6 +384,9 @@ export const STATE_TONES: Readonly<Record<AlertState, StripTone>> = {
   ok: "none",
 };
 
+/** Where the timeline's axis has a time, as shares of the range; "now" stands at its end. */
+const AXIS_SHARES = [0, 0.25, 0.5, 0.75];
+
 function Timeline({
   entries,
   from,
@@ -386,6 +403,9 @@ function Timeline({
     return null;
   }
   const span = to - from;
+  // Each time names its day in a range over midnight: a narrow axis leaves some of them out.
+  const labels = timeLabeler(dateLocale, timeZone);
+  const marks = AXIS_SHARES.flatMap((share) => labels([from + share * span], 0, from, to));
   return (
     <section className="alert-card alert-pad alert-timeline" aria-labelledby="alert-timeline-title">
       <header className="alert-preview__head">
@@ -425,8 +445,12 @@ function Timeline({
       <div className="alert-timeline__row" aria-hidden="true">
         <span />
         <div className="alert-timeline__axis">
-          {[0, 0.25, 0.5, 0.75].map((share) => (
-            <span key={share}>{clock.format(from + share * span)}</span>
+          {marks.map(({ text, date }, i) => (
+            <span key={AXIS_SHARES[i]}>
+              {text}
+              {date === undefined ? null : <br />}
+              {date}
+            </span>
           ))}
           <span>{t("alerting.history.now")}</span>
         </div>

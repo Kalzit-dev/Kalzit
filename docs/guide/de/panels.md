@@ -655,6 +655,7 @@ Was die Sätze bedeuten und was meist hilft:
 | Kalzit führt nur lesende Abfragen aus | Entferne Anweisungen, die Daten ändern, und schicke eine Anweisung auf einmal; siehe [Nur lesend](data-sources.md#nur-lesend). |
 | Die Datenquelle hat nicht geantwortet | Prüfe, ob die Datenbank läuft und vom Kalzit-Server aus erreichbar ist; siehe [Eine Verbindung testen](data-sources.md#eine-verbindung-testen). |
 | Die Abfrage hat zu lange gedauert | Wähle einen kürzeren Zeitraum oder grenze die Abfrage ein. |
+| Vom Kalzit-Server kam keine Antwort | Prüfe die Netzwerkverbindung zwischen deinem Browser und Kalzit und klicke dann auf **Aktualisieren**; ist automatisches Aktualisieren an, fragt es von selbst erneut. |
 | Die Datenquelle hat die hinterlegte Anmeldung nicht angenommen | Prüfe Benutzer und Passwort oder Token der Datenquelle. |
 | Du darfst diese Abfrage nicht ausführen | Bitte einen Admin um Zugriff auf die Datenquelle. |
 | Die Datenquelle gibt es nicht mehr, oder du darfst sie nicht nutzen | Wähle im Panel-Editor eine andere Datenquelle. |

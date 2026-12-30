@@ -2,8 +2,8 @@
 //! audit entries for changes.
 
 use axum::extract::{FromRequestParts, Query};
-use axum::http::StatusCode;
 use axum::http::request::Parts;
+use axum::http::{StatusCode, Uri};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
@@ -17,18 +17,33 @@ pub const DEFAULT_LIMIT: u32 = 50;
 pub const MAX_LIMIT: u32 = 200;
 
 /// A query string. Values that do not parse and unknown parameters (with `deny_unknown_fields`)
-/// become a `validation` error instead of axum's plain text answer.
+/// become a `validation` error instead of axum's plain text answer. NUL characters are left out:
+/// PostgreSQL takes none, so a search or filter with one would end in an error.
 pub struct QueryParams<T>(pub T);
 
 impl<S: Send + Sync, T: DeserializeOwned> FromRequestParts<S> for QueryParams<T> {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
-        match Query::<T>::from_request_parts(parts, state).await {
+        let read = match uri_without_nul(&parts.uri) {
+            Some(uri) => Query::<T>::try_from_uri(&uri),
+            None => Query::<T>::from_request_parts(parts, state).await,
+        };
+        match read {
             Ok(Query(value)) => Ok(Self(value)),
             Err(rejection) => Err(ApiError::validation(rejection.body_text())),
         }
     }
+}
+
+/// `uri` without the NUL characters of its query string, or `None` when it has none.
+fn uri_without_nul(uri: &Uri) -> Option<Uri> {
+    let mut query = uri.query().filter(|q| q.contains("%00"))?.to_string();
+    // Again until none is left: taking one out may join another together.
+    while query.contains("%00") {
+        query = query.replace("%00", "");
+    }
+    format!("{}?{query}", uri.path()).parse().ok()
 }
 
 /// `?limit=&cursor=` for lists without other parameters.
@@ -197,6 +212,28 @@ mod tests {
             assert_eq!(decode_cursor::<(String, String)>(Some(bad)).unwrap_err().field, Some("cursor"), "{bad}");
         }
         assert_eq!(page_limit(None).unwrap(), 50);
+    }
+
+    #[tokio::test]
+    async fn a_query_string_loses_its_nul_characters() {
+        #[derive(serde::Deserialize)]
+        struct Search {
+            q: String,
+        }
+        for (raw, expected) in [
+            ("q=%C3%A4r%00ger", "\u{e4}rger"),
+            ("q=%00", ""),
+            ("q=%0%000x", "x"),
+            ("q=100%2500", "100%00"),
+            ("q=a+b%26c", "a b&c"),
+        ] {
+            let request = axum::http::Request::builder().uri(format!("/list?{raw}")).body(()).unwrap();
+            let (mut parts, ()) = request.into_parts();
+            let Ok(QueryParams(search)) = QueryParams::<Search>::from_request_parts(&mut parts, &()).await else {
+                panic!("{raw} is refused")
+            };
+            assert_eq!(search.q, expected, "{raw}");
+        }
     }
 
     #[test]

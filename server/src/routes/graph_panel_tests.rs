@@ -126,6 +126,14 @@ async fn the_tables_of_a_held_result_come_a_page_at_a_time() {
     );
     assert_eq!(rows(json!({ "table": "spalten" })).await.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(rows(json!({ "table": "nodes", "limit": 5_000 })).await.json()["rows"].as_array().unwrap().len(), 200);
+    // A page beyond the end is empty, however far.
+    for table in ["groups", "nodes", "edges", "bundles"] {
+        for offset in [6_000_000, u64::MAX - 1, u64::MAX] {
+            let r = rows(json!({ "table": table, "offset": offset, "limit": 1 })).await;
+            assert_eq!(r.status, StatusCode::OK, "{table} from {offset}: {}", r.text());
+            assert_eq!((r.json()["rows"].clone(), r.json().get("next")), (json!([]), None), "{table} from {offset}");
+        }
+    }
     t.finish().await;
 }
 

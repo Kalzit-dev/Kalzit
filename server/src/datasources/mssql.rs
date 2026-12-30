@@ -23,7 +23,7 @@ use super::{
     Connection, DataSourcePlugin, DefaultValue, FieldError, Health, Kind, SettingField, SettingType, SourceError,
     SourceQuery, SourceSchema,
 };
-use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape};
+use crate::shapes::{FieldType, NoticeSeverity, QueryResult, Shape, binary_cell};
 
 const SETTINGS: &[SettingField] = &[
     SettingField::new("host", "datasources.settings.host", SettingType::String).target().required(),
@@ -282,7 +282,7 @@ impl DataSourcePlugin for MsSql {
         if binary {
             frame.notice(
                 NoticeSeverity::Warning,
-                Detail::new("frame.binary_hidden", "binary values that are not text are shown empty"),
+                Detail::new("frame.binary_hidden", "binary values that are not text are not shown"),
             );
         }
         if stopped_early {
@@ -351,6 +351,10 @@ fn convert(data: &ColumnData<'static>, field_type: &mut Option<FieldType>) -> (V
         ColumnData::Xml(Some(x)) => (FieldType::String, json!(x.to_string())),
         ColumnData::Binary(Some(b)) => match std::str::from_utf8(b) {
             Ok(t) => (FieldType::String, json!(t)),
+            // A column without a type before its first value holds binary data only.
+            Err(_) if *field_type.get_or_insert(FieldType::String) == FieldType::String => {
+                return (binary_cell(b.len() as u64), true);
+            }
             Err(_) => return (Value::Null, true),
         },
         ColumnData::DateTime(Some(_)) | ColumnData::SmallDateTime(Some(_)) | ColumnData::DateTime2(Some(_)) => {
@@ -358,7 +362,9 @@ fn convert(data: &ColumnData<'static>, field_type: &mut Option<FieldType>) -> (V
             (FieldType::Time, t.map_or(Value::Null, |t| json!(super::naive_to_ms(t))))
         }
         ColumnData::DateTimeOffset(Some(_)) => {
-            let t = chrono::DateTime::<chrono::Utc>::from_sql(data).ok().flatten();
+            // SQL Server sends the moment in UTC with the offset beside it. Only the variant with an
+            // offset reads it so; the `DateTime<Utc>` one takes the offset off once more.
+            let t = chrono::DateTime::<chrono::FixedOffset>::from_sql(data).ok().flatten();
             (FieldType::Time, t.map_or(Value::Null, |t| json!(t.timestamp_millis())))
         }
         ColumnData::Date(Some(_)) => {
@@ -405,7 +411,7 @@ mod tests {
         assert_eq!(convert(&ColumnData::String(Some("Grüße".into())), &mut t).0, json!("Grüße"));
         assert_eq!(convert(&ColumnData::I32(None), &mut t), (Value::Null, false));
         let mut t = None;
-        assert_eq!(convert(&ColumnData::Binary(Some(vec![0xff, 0x00].into())), &mut t), (Value::Null, true));
+        assert_eq!(convert(&ColumnData::Binary(Some(vec![0xff, 0x00].into())), &mut t), (binary_cell(2), true));
         let mut t = None;
         assert_eq!(convert(&ColumnData::F64(Some(f64::NAN)), &mut t).0, Value::Null);
     }
@@ -427,5 +433,12 @@ mod tests {
         let days = day.signed_duration_since(chrono::NaiveDate::from_ymd_opt(1, 1, 1).unwrap()).num_days();
         let data = ColumnData::Date(Some(tiberius::time::Date::new(days as u32)));
         assert_eq!(convert(&data, &mut t).0, json!(1_792_886_400_000_i64));
+        // 2026-10-25T12:00:00+02:00: 10:00 in UTC as sent, the offset in minutes beside it.
+        let ten = tiberius::time::Time::new(10 * 3600, 0);
+        let utc = tiberius::time::DateTime2::new(tiberius::time::Date::new(days as u32), ten);
+        let data = ColumnData::DateTimeOffset(Some(tiberius::time::DateTimeOffset::new(utc, 120)));
+        let mut t = None;
+        assert_eq!(convert(&data, &mut t).0, json!(1_792_886_400_000_i64 + 10 * 3_600_000));
+        assert_eq!(t, Some(FieldType::Time));
     }
 }

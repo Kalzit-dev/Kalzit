@@ -93,7 +93,8 @@
     position: relative;
     display: block;
     width: 100%;
-    min-height: var(--size-editor-min);
+    /* As high as CodeMirror's box, whose border stands outside this height. */
+    min-height: calc(var(--size-editor-min) + 2 * var(--border-width));
     border-color: var(--border-strong);
     background: transparent;
     color: transparent;

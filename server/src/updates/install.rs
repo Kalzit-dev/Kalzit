@@ -20,7 +20,7 @@
 //! names rather than taken from JSON, and backups are only taken from `backups/`.
 
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -46,6 +46,11 @@ pub struct Layout {
 impl Layout {
     pub fn new(data_dir: &Path) -> Self {
         Self { root: data_dir.join("updates") }
+    }
+
+    /// The data directory `new` got.
+    pub fn data_dir(&self) -> &Path {
+        self.root.parent().unwrap_or(&self.root)
     }
 
     pub fn root(&self) -> &Path {
@@ -417,28 +422,529 @@ fn remove_backup(path: &Path) {
     }
 }
 
+/// What a restore writes down before it moves anything, in `<database>.restoring`: with it the
+/// next start can tell which database is in place when the restore was cut off.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct Restoring {
+    /// The number in the names of its files (`RestoreFiles`).
+    number: u32,
+    /// The SHA-256 of the old database file, "none" without one.
+    old: String,
+    /// The SHA-256 of the backup; empty until its copy is complete, and until then nothing of the
+    /// old database is moved.
+    new: String,
+    /// The size of the old database's WAL, written with `new`: without that file the old database
+    /// misses the changes only it held.
+    #[serde(default)]
+    wal: u64,
+    /// An earlier restore that was cut off and could not be settled. Its files stay until this
+    /// one's backup is in place.
+    earlier: Option<Box<Restoring>>,
+}
+
+/// Which database a restore that was cut off left behind.
+#[derive(Debug, PartialEq)]
+enum InPlace {
+    Old,
+    New,
+    Unclear,
+}
+
+/// A file next to `database` whose name goes on with `suffix`.
+fn beside(database: &Path, suffix: &str) -> io::Result<PathBuf> {
+    let name = database.file_name().ok_or_else(|| io::Error::other("the database path has no file name"))?;
+    Ok(database.with_file_name(format!("{}{suffix}", name.to_string_lossy())))
+}
+
+/// The files one restore keeps next to the database while it runs.
+struct RestoreFiles {
+    /// The copy of the backup until it takes the database's place.
+    tmp: PathBuf,
+    /// The WAL and shared memory file of the old database, each with its place while set aside.
+    sides: [(PathBuf, PathBuf); 2],
+}
+
+impl RestoreFiles {
+    fn of(database: &Path, number: u32) -> io::Result<Self> {
+        let end = if number == 1 { String::new() } else { format!("-{number}") };
+        let side = |s: &str| -> io::Result<(PathBuf, PathBuf)> {
+            Ok((beside(database, s)?, beside(database, &format!("{s}.before-restore{end}"))?))
+        };
+        Ok(Self { tmp: beside(database, &format!(".restore{end}"))?, sides: [side("-wal")?, side("-shm")?] })
+    }
+
+    /// The first number none of whose files is there: nothing of an earlier restore is written over.
+    fn free_number(database: &Path) -> io::Result<u32> {
+        for number in 1.. {
+            let files = Self::of(database, number)?;
+            if !files.tmp.try_exists()? && !files.sides[0].1.try_exists()? && !files.sides[1].1.try_exists()? {
+                return Ok(number);
+            }
+        }
+        Err(io::Error::other("too many files of restores that were cut off"))
+    }
+
+    /// Compares the database file with what the restore wrote down. Called only when something
+    /// depends on the answer: it reads the whole file.
+    fn in_place(&self, database: &Path, restoring: &Restoring) -> io::Result<InPlace> {
+        if restoring.new.is_empty() {
+            return Ok(InPlace::Old);
+        }
+        let now = fingerprint(database)?;
+        let [(wal, kept), _] = &self.sides;
+        // The copy goes with the last rename: without it the old database is not expected.
+        let old = now == restoring.old && self.tmp.try_exists()?;
+        Ok(if old && size(kept)? > 0 && size(wal)? > 0 {
+            // Someone opened the old database and wrote to it.
+            InPlace::Unclear
+        } else if old {
+            InPlace::Old
+        } else if now == restoring.new {
+            InPlace::New
+        } else {
+            InPlace::Unclear
+        })
+    }
+
+    /// Whether the old database is in place without the WAL it had: a folder copied without that
+    /// file. Once the backup is in place nobody needs it.
+    fn wal_is_missing(&self, database: &Path, restoring: &Restoring) -> io::Result<bool> {
+        let [(wal, kept), _] = &self.sides;
+        if restoring.wal == 0 || size(wal)? > 0 || size(kept)? > 0 {
+            return Ok(false);
+        }
+        if self.tmp.try_exists()? {
+            return Ok(true);
+        }
+        let now = fingerprint(database)?;
+        Ok(now == restoring.old && now != restoring.new)
+    }
+}
+
+/// The SHA-256 of a database file, "none" without one.
+fn fingerprint(database: &Path) -> io::Result<String> {
+    match fs::metadata(database) {
+        Ok(meta) if !meta.is_file() => Ok("not a file".into()),
+        Ok(_) => crate::plugins::package::sha256_file(database),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok("none".into()),
+        Err(e) => Err(e),
+    }
+}
+
+/// The size of a file, 0 without one. SQLite makes an empty WAL when it opens a database, before
+/// it writes: an empty one holds nothing.
+fn size(path: &Path) -> io::Result<u64> {
+    match fs::metadata(path) {
+        Ok(meta) => Ok(meta.len()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(0),
+        Err(e) => Err(e),
+    }
+}
+
+fn sync_beside(database: &Path) -> io::Result<()> {
+    let dir = database.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    super::staging::sync_dir(dir)
+}
+
+/// Replaces the marker in one step: a cut leaves the one before or this one, never half of it.
+fn write_marker(database: &Path, restoring: &Restoring) -> io::Result<()> {
+    let fresh = beside(database, ".restoring.new")?;
+    let mut file = create_fresh(&fresh)?;
+    file.write_all(&serde_json::to_vec(restoring).map_err(io::Error::other)?)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(&fresh, beside(database, ".restoring")?)?;
+    sync_beside(database)
+}
+
+/// Removes a file nothing depends on any more; false with a warning when that fails.
+fn tidy(path: &Path) -> bool {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => {
+            tracing::warn!("{} is left over from a restore and cannot be removed: {e}", path.display());
+            false
+        }
+        _ => true,
+    }
+}
+
+/// Removes what a restore and the unsettled ones before it kept, and then the marker, once the
+/// backup is in place: replaying the old WAL there would destroy the database. A file that cannot
+/// be removed is only a warning, unless it and the marker both stay: a later start, after the
+/// database has changed, could then no longer tell what happened.
+fn finish_restore(database: &Path, restoring: &Restoring, step: &mut dyn FnMut()) -> io::Result<()> {
+    let mut settled = restoring.earlier.is_none();
+    let mut next = Some(restoring);
+    while let Some(one) = next {
+        let files = RestoreFiles::of(database, one.number)?;
+        settled &= tidy(&files.sides[0].1);
+        tidy(&files.sides[1].1);
+        tidy(&files.tmp);
+        next = one.earlier.as_deref();
+    }
+    step();
+    let marker = beside(database, ".restoring")?;
+    match fs::remove_file(&marker) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound && !settled => Err(io::Error::new(
+            e.kind(),
+            format!("the restore is complete, but {} cannot be removed: {e}", marker.display()),
+        )),
+        Err(e) if e.kind() != io::ErrorKind::NotFound => {
+            tracing::warn!("{} is left over from a restore and cannot be removed: {e}", marker.display());
+            Ok(())
+        }
+        _ => sync_beside(database),
+    }
+}
+
+/// Ends a restore that was cut off, as far as it is certain which database is in place; answers
+/// the restore when it is not, and then changes nothing.
+fn settle(database: &Path) -> io::Result<Option<Restoring>> {
+    let marker = beside(database, ".restoring")?;
+    loop {
+        let restoring: Restoring = match fs::read(&marker) {
+            Ok(text) => serde_json::from_slice(&text).map_err(|e| {
+                io::Error::other(format!(
+                    "{} is damaged ({e}). It belongs to a restore that was interrupted; which database is in place is \
+                     not known. Move it to another folder, then restore the backup again with `kalzit backup restore`",
+                    marker.display()
+                ))
+            })?,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        tidy(&beside(database, ".restoring.new")?);
+        let files = RestoreFiles::of(database, restoring.number)?;
+        let [(wal, kept), (_, kept_shm)] = &files.sides;
+        let nothing_kept = size(kept)? == 0;
+        // Without changes set aside either database can be opened as it is.
+        let in_place = if files.wal_is_missing(database, &restoring)? {
+            InPlace::Unclear
+        } else if nothing_kept && restoring.earlier.is_none() {
+            InPlace::Old
+        } else {
+            files.in_place(database, &restoring)?
+        };
+        match in_place {
+            InPlace::Unclear => return Ok(Some(restoring)),
+            InPlace::New => finish_restore(database, &restoring, &mut || {})?,
+            InPlace::Old => {
+                if nothing_kept {
+                    tidy(kept);
+                } else {
+                    fs::rename(kept, wal)?;
+                    sync_beside(database)?;
+                    tracing::warn!(
+                        "a restore of {} was interrupted before the backup was in place; the database is as it was \
+                         before. To restore the backup, start the restore again",
+                        database.display()
+                    );
+                }
+                // SQLite makes the shared memory file again from the WAL.
+                tidy(kept_shm);
+                tidy(&files.tmp);
+                match restoring.earlier {
+                    Some(earlier) => {
+                        write_marker(database, &earlier)?;
+                        continue;
+                    }
+                    None => {
+                        tidy(&marker);
+                    }
+                }
+            }
+        }
+        return Ok(None);
+    }
+}
+
+/// Ends a restore that was cut off (a power cut, a killed process): while the old database is
+/// still in place its set-aside WAL goes back, with the changes only it holds; once the restored
+/// one is in place the old WAL is removed. The hashes in the marker (`Restoring`) tell the two
+/// apart. For any other file this fails and leaves everything where it is: opening it could hide
+/// that the latest changes are missing. Runs before every opening of Kalzit's own database
+/// (`db::connect_tuned`, `db_copy::copy`) and before a restore; without a marker it does nothing.
+pub fn settle_restore(database: &Path) -> io::Result<()> {
+    let Some(restoring) = settle(database)? else { return Ok(()) };
+    let mut kept = Vec::new();
+    let mut next = Some(&restoring);
+    while let Some(one) = next {
+        let files = RestoreFiles::of(database, one.number)?;
+        let file = files.sides[0].1.display();
+        if size(&files.sides[0].1)? > 0 {
+            kept.push(file.to_string());
+        } else if files.wal_is_missing(database, one)? {
+            kept.push(format!("{file}, which is missing (was the folder copied without it?)"));
+        }
+        next = one.earlier.as_deref();
+    }
+    let kept = if kept.is_empty() { "no file any more".into() } else { kept.join(" and ") };
+    Err(io::Error::other(format!(
+        "a restore was interrupted, and it is not certain which database {} is now: the file was changed or replaced \
+         since, or a file next to it is missing. Changes of the database from before that may be missing in it are \
+         in {kept}. Nothing was changed. Restore a backup with `kalzit backup restore <file> --yes`, which also takes \
+         a .db file from updates/backups; or, to use the database as it is, without those changes, move {} to another \
+         folder and start again",
+        database.display(),
+        beside(database, ".restoring")?.display()
+    )))
+}
+
 /// Puts a backup in place of the SQLite database. Only while no connection is open: at a start
 /// before the database opens, or after the server stopped. The WAL and shared memory files go
-/// first, so the old WAL is never replayed onto the restored file.
+/// first, so the old WAL is never replayed onto the restored file. They are only set aside until
+/// the backup is in place: when that fails, the old database keeps the changes in its WAL, and when
+/// the process ends in between, `settle_restore` finishes the work. The old file and the backup are
+/// each read once for their hashes.
 pub fn restore_database(backup: &Path, database: &Path) -> io::Result<()> {
-    let name = database.file_name().ok_or_else(|| io::Error::other("the database path has no file name"))?;
-    let tmp = database.with_file_name(format!("{}.restore", name.to_string_lossy()));
-    {
-        let mut source = open_regular(backup)?;
-        let mut out = create_fresh(&tmp)?;
-        io::copy(&mut source, &mut out)?;
-        out.sync_all()?;
+    restore_with(backup, database, &mut || {})
+}
+
+/// `restore_database`; `step` runs after each step (tests end the work there).
+fn restore_with(backup: &Path, database: &Path, step: &mut dyn FnMut()) -> io::Result<()> {
+    let earlier = settle(database)?;
+    if earlier.is_some() {
+        tracing::warn!(
+            "an earlier restore of {} was interrupted and left it unclear which database is in place; what it set \
+             aside is removed once this backup is in place",
+            database.display()
+        );
     }
-    private(&tmp)?;
-    for suffix in ["-wal", "-shm"] {
-        let side = database.with_file_name(format!("{}{suffix}", name.to_string_lossy()));
-        match fs::remove_file(&side) {
-            Ok(()) => {}
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e),
+    let mut source = open_regular(backup)?;
+    let number = RestoreFiles::free_number(database)?;
+    let files = RestoreFiles::of(database, number)?;
+    let mut restoring = Restoring { number, earlier: earlier.map(Box::new), ..Default::default() };
+    // Gives the marker back as it was; when that fails, the next start does it.
+    let give_up = |restoring: &Restoring| {
+        tidy(&files.tmp);
+        match &restoring.earlier {
+            Some(earlier) => {
+                if let Err(e) = write_marker(database, earlier) {
+                    tracing::warn!("writing down the earlier restore of {} failed: {e}", database.display());
+                }
+            }
+            None => {
+                let _ = beside(database, ".restoring").map(|marker| tidy(&marker));
+            }
+        }
+    };
+    let mut prepare = || -> io::Result<()> {
+        write_marker(database, &restoring)?;
+        step();
+        restoring.old = fingerprint(database)?;
+        let mut out = create_fresh(&files.tmp)?;
+        let copied = copy_hashed(&mut source, &mut out)?;
+        out.sync_all()?;
+        private(&files.tmp)?;
+        restoring.new = copied;
+        restoring.wal = size(&files.sides[0].0)?;
+        write_marker(database, &restoring)?;
+        step();
+        Ok(())
+    };
+    if let Err(e) = prepare() {
+        give_up(&restoring);
+        return Err(e);
+    }
+    let mut aside = Vec::new();
+    let placed = files
+        .sides
+        .iter()
+        .try_for_each(|(side, kept)| {
+            match fs::rename(side, kept) {
+                Ok(()) => aside.push((side, kept)),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
+            }
+            step();
+            Ok(())
+        })
+        .and_then(|()| sync_beside(database))
+        .and_then(|()| fs::rename(&files.tmp, database));
+    if let Err(e) = placed {
+        let mut undone = true;
+        for (side, kept) in &aside {
+            if let Err(e) = fs::rename(kept, side) {
+                undone = false;
+                tracing::error!("putting {} back from {} failed: {e}", side.display(), kept.display());
+            }
+        }
+        // Otherwise the marker and the copy stay, and the next start puts the WAL back.
+        if undone {
+            give_up(&restoring);
+        }
+        return Err(e);
+    }
+    step();
+    // The backup is in place: what is left to do, the next start does as well.
+    if let Err(e) = sync_beside(database).and_then(|()| finish_restore(database, &restoring, step)) {
+        tracing::warn!("removing what the restore of {} set aside failed: {e}", database.display());
+    }
+    Ok(())
+}
+
+/// Copies the database to `<database>.before-restore-<now>` before a person restores another one,
+/// with the changes of its WAL, so the one file can be restored again. Only when SQLite cannot fold
+/// them in does a copy of the WAL stay beside it: as `-wal` when it cannot read the database, as
+/// `UNREAD_WAL` when it cannot read the WAL. After a restore that was
+/// cut off and cannot be settled, the changes set aside then are copied as well: nobody knows whose
+/// they are. The copies get their names when they are complete, the database last. Answers them, the
+/// database first; none when there is no database.
+pub async fn keep_database(database: &Path, now: i64) -> io::Result<Vec<PathBuf>> {
+    let unsettled = settle(database)?;
+    if !database.try_exists()? {
+        return Ok(Vec::new());
+    }
+    let kept = beside(database, &format!(".before-restore-{now}"))?;
+    // One name for all: what a cut leaves, the next restore replaces.
+    let part = beside(database, ".before-restore.part")?;
+    let mut parts = vec![(part.clone(), kept.clone())];
+    let mut done = Vec::new();
+    let copied = async {
+        // Never over a file that is there.
+        if kept.try_exists()? {
+            return Err(io::Error::new(io::ErrorKind::AlreadyExists, format!("{} exists already", kept.display())));
+        }
+        if let Some(suffix) = copy_with_wal(database, &part).await? {
+            parts.push((beside(&part, suffix)?, beside(&kept, suffix)?));
+        }
+        let mut next = unsettled.as_ref();
+        while let Some(one) = next {
+            let aside = &RestoreFiles::of(database, one.number)?.sides[0].1;
+            if size(aside)? > 0 {
+                let name = format!(".changes-{}", one.number);
+                parts.push((beside(&part, &name)?, beside(&kept, &name)?));
+                copy_private(aside, &beside(&part, &name)?)?;
+            }
+            next = one.earlier.as_deref();
+        }
+        for (from, to) in parts.iter().rev() {
+            fs::rename(from, to)?;
+            done.insert(0, to.clone());
+        }
+        sync_beside(database)
+    }
+    .await;
+    if let Err(e) = copied {
+        let _ = tidy_database(&part);
+        for path in parts.iter().map(|(from, _)| from).chain(&done) {
+            tidy(path);
+        }
+        return Err(e);
+    }
+    Ok(done)
+}
+
+/// The name of a kept WAL that SQLite does not read. Not `-wal`: the database beside it is whole
+/// without it, and `kalzit backup restore` takes no database with a WAL.
+pub const UNREAD_WAL: &str = ".unread-wal";
+
+/// A WAL of this size has a header and no changes; each of its frames is a header and a page.
+const WAL_HEADER_BYTES: u64 = 32;
+const WAL_FRAME_HEADER_BYTES: u64 = 24;
+
+/// Copies the database to `to` with the changes of its WAL in it. When SQLite cannot read all of
+/// them, a copy of the WAL is beside `to`; answers how its name goes on.
+async fn copy_with_wal(database: &Path, to: &Path) -> io::Result<Option<&'static str>> {
+    let (wal, to_wal, unread) = (beside(database, "-wal")?, beside(to, "-wal")?, beside(to, UNREAD_WAL)?);
+    tidy_database(to)?;
+    tidy(&unread);
+    copy_private(database, to)?;
+    if size(&wal)? == 0 {
+        return Ok(None);
+    }
+    copy_private(&wal, &to_wal)?;
+    match fold_wal(to).await {
+        Ok(frames) => {
+            fs::OpenOptions::new().write(true).open(to)?.sync_all()?;
+            let whole = if frames > 0 { !commit_behind(&wal, frames)? } else { size(&wal)? <= WAL_HEADER_BYTES };
+            if whole {
+                return Ok(None);
+            }
+            tracing::warn!("SQLite does not read every change in {}: a copy is kept", wal.display());
+            copy_private(&wal, &unread)?;
+            Ok(Some(UNREAD_WAL))
+        }
+        Err(e) => {
+            tracing::warn!("the changes in {} stay in a file of their own: {e}", wal.display());
+            tidy_database(to)?;
+            copy_private(database, to)?;
+            copy_private(&wal, &to_wal)?;
+            Ok(Some("-wal"))
         }
     }
-    fs::rename(&tmp, database)
+}
+
+/// Whether the WAL ends a change behind the first `frames`, which are all SQLite reads: it stops at
+/// a damaged frame without an error. Frames of an earlier round of the WAL carry other salts, and
+/// those of a change that never ended have no size of the database.
+fn commit_behind(wal: &Path, frames: i64) -> io::Result<bool> {
+    let mut file = fs::File::open(wal)?;
+    let size = file.metadata()?.len();
+    let mut header = [0; WAL_HEADER_BYTES as usize];
+    file.read_exact(&mut header)?;
+    let page = u32::from_be_bytes([header[8], header[9], header[10], header[11]]);
+    let frame_bytes = WAL_FRAME_HEADER_BYTES + u64::from(page);
+    let mut at = WAL_HEADER_BYTES + frames.unsigned_abs() * frame_bytes;
+    while at + frame_bytes <= size {
+        let mut frame = [0; WAL_FRAME_HEADER_BYTES as usize];
+        file.seek(io::SeekFrom::Start(at))?;
+        file.read_exact(&mut frame)?;
+        if frame[8..16] == header[16..24] && frame[4..8] != [0; 4] {
+            return Ok(true);
+        }
+        at += frame_bytes;
+    }
+    Ok(false)
+}
+
+/// Writes the changes of the WAL into the database and removes the WAL; answers how many pages
+/// SQLite read in it. It takes a WAL with a damaged start for an empty one, without an error.
+async fn fold_wal(database: &Path) -> sqlx::Result<i64> {
+    use sqlx::{ConnectOptions, Connection};
+    let mut db = sqlx::sqlite::SqliteConnectOptions::new().filename(database).connect().await?;
+    let folded = async {
+        // Passive: the other kinds answer 0 once they have emptied the WAL.
+        let (_, frames, _): (i64, i64, i64) =
+            sqlx::query_as("PRAGMA wal_checkpoint(PASSIVE)").fetch_one(&mut db).await?;
+        let (mode,): (String,) = sqlx::query_as("PRAGMA journal_mode = DELETE").fetch_one(&mut db).await?;
+        Ok::<_, sqlx::Error>((frames, mode))
+    }
+    .await;
+    // Closed on every path: Windows cannot remove a file that is still open.
+    let closed = db.close().await;
+    let (frames, mode) = folded?;
+    closed?;
+    if mode == "delete" { Ok(frames) } else { Err(sqlx::Error::Protocol(format!("the journal mode is still {mode}"))) }
+}
+
+fn copy_private(from: &Path, to: &Path) -> io::Result<()> {
+    let mut out = create_fresh(to)?;
+    private(to)?;
+    io::copy(&mut fs::File::open(from)?, &mut out)?;
+    out.sync_all()
+}
+
+/// Removes a copy of a database with the files SQLite makes beside it.
+fn tidy_database(copy: &Path) -> io::Result<()> {
+    for suffix in ["", "-wal", "-shm", "-journal"] {
+        tidy(&beside(copy, suffix)?);
+    }
+    Ok(())
+}
+
+/// Copies `source` into `out`; answers the SHA-256 of what was copied.
+fn copy_hashed(source: &mut impl Read, out: &mut impl Write) -> io::Result<String> {
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 64 * 1024];
+    loop {
+        let n = source.read(&mut buffer)?;
+        if n == 0 {
+            return Ok(hex::encode(hasher.finalize()));
+        }
+        hasher.update(&buffer[..n]);
+        out.write_all(&buffer[..n])?;
+    }
 }
 
 /// The name of the copy next to the binary: hidden, and with the binary's extension so Windows
@@ -1208,5 +1714,416 @@ mod tests {
         copy.close().await;
         let none = backup_database(&pool, "postgres://h/db", &layout, &version, 6, BackupKind::Manual, None).await;
         assert!(none.unwrap().is_none());
+    }
+
+    /// A database with one committed row in the file and a later one only in its WAL, as a power
+    /// cut leaves it.
+    async fn database_with_a_wal(dir: &Path) -> PathBuf {
+        database_with_changes(dir, &["in the WAL"]).await
+    }
+
+    /// Each of the `changes` is a commit of its own in the WAL.
+    async fn database_with_changes(dir: &Path, changes: &[&'static str]) -> PathBuf {
+        use sqlx::{ConnectOptions, Connection};
+        let live = dir.join("live");
+        fs::create_dir_all(&live).unwrap();
+        let file = live.join("kalzit.db");
+        let mut db = sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(&file)
+            .create_if_missing(true)
+            .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal)
+            .connect()
+            .await
+            .unwrap();
+        for sql in [
+            "PRAGMA wal_autocheckpoint = 0",
+            "CREATE TABLE t (name TEXT)",
+            "INSERT INTO t VALUES ('in the file')",
+            "PRAGMA wal_checkpoint(TRUNCATE)",
+        ] {
+            sqlx::query(sql).execute(&mut db).await.unwrap();
+        }
+        for change in changes {
+            sqlx::query("INSERT INTO t VALUES ($1)").bind(*change).execute(&mut db).await.unwrap();
+        }
+        let database = dir.join("kalzit.db");
+        for suffix in ["", "-wal"] {
+            fs::copy(live.join(format!("kalzit.db{suffix}")), dir.join(format!("kalzit.db{suffix}"))).unwrap();
+        }
+        fs::write(dir.join("kalzit.db-shm"), "stale").unwrap();
+        db.close().await.unwrap();
+        database
+    }
+
+    async fn names_in(database: &Path) -> Vec<String> {
+        use sqlx::{ConnectOptions, Connection};
+        let mut db = sqlx::sqlite::SqliteConnectOptions::new().filename(database).connect().await.unwrap();
+        let (check,): (String,) = sqlx::query_as("PRAGMA integrity_check").fetch_one(&mut db).await.unwrap();
+        assert_eq!(check, "ok");
+        let rows: Vec<(String,)> =
+            sqlx::query_as("SELECT name FROM t ORDER BY rowid").fetch_all(&mut db).await.unwrap();
+        db.close().await.unwrap();
+        rows.into_iter().map(|(name,)| name).collect()
+    }
+
+    async fn backup_of_another_database(dir: &Path) -> PathBuf {
+        use sqlx::{ConnectOptions, Connection};
+        let backup = dir.join("backup.db");
+        let mut db = sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(&backup)
+            .create_if_missing(true)
+            .connect()
+            .await
+            .unwrap();
+        for sql in ["CREATE TABLE t (name TEXT)", "INSERT INTO t VALUES ('from the backup')"] {
+            sqlx::query(sql).execute(&mut db).await.unwrap();
+        }
+        db.close().await.unwrap();
+        backup
+    }
+
+    /// Runs a restore that ends without any clean-up after `steps` steps; false when it had fewer.
+    fn cut_off(backup: &Path, database: &Path, steps: usize) -> bool {
+        let mut done = 0;
+        let run = std::panic::AssertUnwindSafe(|| {
+            restore_with(backup, database, &mut || {
+                done += 1;
+                if done == steps {
+                    std::panic::resume_unwind(Box::new("cut off"));
+                }
+            })
+        });
+        match std::panic::catch_unwind(run) {
+            Ok(restored) => {
+                restored.unwrap();
+                false
+            }
+            Err(_) => true,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_kept_database_has_every_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let database = database_with_a_wal(dir.path()).await;
+        let named = |name: &str| dir.path().join(name);
+        let live = fs::read(&database).unwrap();
+        // A cut left half a copy: it does not have the name of a finished one.
+        fs::write(named("kalzit.db.before-restore.part"), &live[..live.len() / 2]).unwrap();
+        fs::write(named("kalzit.db.before-restore.part-wal"), "half").unwrap();
+        let kept = keep_database(&database, 7).await.unwrap();
+        assert_eq!(kept, [named("kalzit.db.before-restore-7")]);
+        assert_eq!(beside_the_database(dir.path()), ["kalzit.db.before-restore-7"], "one file, nothing half");
+        assert!(keep_database(&database, 7).await.is_err(), "written over an earlier one");
+        assert_eq!(names_in(&kept[0]).await, ["in the file", "in the WAL"]);
+        assert_eq!(fs::read(&database).unwrap(), live, "the database itself stays as it is");
+        assert!(size(&named("kalzit.db-wal")).unwrap() > 0);
+
+        // One SQLite cannot read is kept as it is, with its WAL.
+        let damaged = named("damaged.db");
+        fs::write(&damaged, "no database").unwrap();
+        fs::write(named("damaged.db-wal"), "no WAL").unwrap();
+        let kept = keep_database(&damaged, 7).await.unwrap();
+        assert_eq!(kept, [named("damaged.db.before-restore-7"), named("damaged.db.before-restore-7-wal")]);
+        assert_eq!(fs::read(&kept[0]).unwrap(), b"no database");
+        assert_eq!(fs::read(&kept[1]).unwrap(), b"no WAL");
+
+        // SQLite takes a WAL with a damaged start for an empty one: the file is whole without its
+        // changes, and the WAL is kept under a name of its own.
+        let unread = tempfile::tempdir().unwrap();
+        let other = database_with_a_wal(unread.path()).await;
+        let mut wal = fs::read(unread.path().join("kalzit.db-wal")).unwrap();
+        wal[0] ^= 0xff;
+        fs::write(unread.path().join("kalzit.db-wal"), &wal).unwrap();
+        let kept = keep_database(&other, 7).await.unwrap();
+        let name = |end: &str| unread.path().join(format!("kalzit.db.before-restore-7{end}"));
+        assert_eq!(kept, [name(""), name(".unread-wal")]);
+        assert_eq!(names_in(&kept[0]).await, ["in the file"]);
+        assert_eq!(fs::read(&kept[1]).unwrap(), wal);
+        // One with nothing but its start holds no changes.
+        fs::write(unread.path().join("kalzit.db-wal"), &wal[..32]).unwrap();
+        assert_eq!(keep_database(&other, 8).await.unwrap().len(), 1);
+
+        // Behind a damaged frame SQLite reads no more, without an error: what it reads is in the
+        // file, and the WAL with the rest is kept.
+        let partly = tempfile::tempdir().unwrap();
+        let other = database_with_changes(partly.path(), &["one", "two", "three"]).await;
+        let wal_file = partly.path().join("kalzit.db-wal");
+        let good = fs::read(&wal_file).unwrap();
+        let page = u32::from_be_bytes(good[8..12].try_into().unwrap()) as usize;
+        let frame = 24 + page;
+        let frames = (good.len() - 32) / frame;
+        assert_eq!((frames % 3, (good.len() - 32) % frame), (0, 0), "the same pages for each change");
+        let mut wal = good.clone();
+        wal[32 + frames / 3 * frame + 24 + page - 1] ^= 0xff;
+        fs::write(&wal_file, &wal).unwrap();
+        let kept = keep_database(&other, 7).await.unwrap();
+        let name = |end: &str| partly.path().join(format!("kalzit.db.before-restore-7{end}"));
+        assert_eq!(kept, [name(""), name(".unread-wal")]);
+        assert_eq!(names_in(&kept[0]).await, ["in the file", "one"]);
+        assert_eq!(fs::read(&kept[1]).unwrap(), wal);
+        // Left over from an earlier round of the WAL, or of a change that never ended: nothing is
+        // missing without them.
+        let last = &good[good.len() - frame..];
+        for (time, at, value) in [(8, 8..9, [last[8] ^ 0xff].as_slice()), (9, 4..8, [0; 4].as_slice())] {
+            let mut left = last.to_vec();
+            left[at].copy_from_slice(value);
+            fs::write(&wal_file, [good.as_slice(), &left].concat()).unwrap();
+            let kept = keep_database(&other, time).await.unwrap();
+            assert_eq!(kept.len(), 1, "{kept:?}");
+            assert_eq!(names_in(&kept[0]).await, ["in the file", "one", "two", "three"]);
+        }
+
+        // It is not certain which database is in place: the changes set aside are kept as well.
+        let backup = backup_of_another_database(dir.path()).await;
+        let wal = fs::read(named("kalzit.db-wal")).unwrap();
+        assert!(cut_off(&backup, &database, 4));
+        fs::write(&database, "a third file").unwrap();
+        let kept = keep_database(&database, 8).await.unwrap();
+        assert_eq!(kept, [named("kalzit.db.before-restore-8"), named("kalzit.db.before-restore-8.changes-1")]);
+        assert_eq!(fs::read(&kept[0]).unwrap(), b"a third file");
+        assert_eq!(fs::read(&kept[1]).unwrap(), wal);
+        restore_database(&backup, &database).unwrap();
+        assert!(kept.iter().all(|path| path.exists()));
+
+        assert!(keep_database(&named("none.db"), 9).await.unwrap().is_empty());
+    }
+
+    fn beside_the_database(dir: &Path) -> Vec<String> {
+        let mut names = left_over(dir);
+        names.retain(|n| n.starts_with("kalzit.db."));
+        names
+    }
+
+    fn left_over(dir: &Path) -> Vec<String> {
+        let names = fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap());
+        let mut names: Vec<String> = names.filter(|n| n.contains("restor")).collect();
+        names.sort();
+        names
+    }
+
+    /// Wherever a restore is cut off, the next start has the old database with everything in it, or
+    /// the restored one.
+    #[tokio::test]
+    async fn a_restore_cut_off_at_any_step_loses_nothing() {
+        let (mut old, mut new) = (0, 0);
+        for steps in 1.. {
+            let dir = tempfile::tempdir().unwrap();
+            let database = database_with_a_wal(dir.path()).await;
+            let backup = backup_of_another_database(dir.path()).await;
+            if !cut_off(&backup, &database, steps) {
+                break;
+            }
+            settle_restore(&database).unwrap();
+            assert!(left_over(dir.path()).is_empty(), "after step {steps}: {:?}", left_over(dir.path()));
+            let names = names_in(&database).await;
+            if names == ["from the backup"] {
+                new += 1;
+            } else {
+                assert_eq!(names, ["in the file", "in the WAL"], "after step {steps}");
+                assert_eq!(new, 0, "step {steps} went back");
+                old += 1;
+            }
+            // The restore can run again.
+            restore_database(&backup, &database).unwrap();
+            assert_eq!(names_in(&database).await, ["from the backup"]);
+        }
+        assert_eq!((old, new), (4, 2));
+    }
+
+    /// The restore that follows one that was cut off settles it first.
+    #[tokio::test]
+    async fn a_second_restore_keeps_the_old_wal_until_its_own_backup_is_in_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let database = database_with_a_wal(dir.path()).await;
+        let backup = backup_of_another_database(dir.path()).await;
+        for steps in [4, 1, 3, 2, 4] {
+            assert!(cut_off(&backup, &database, steps));
+        }
+        settle_restore(&database).unwrap();
+        assert_eq!(names_in(&database).await, ["in the file", "in the WAL"]);
+    }
+
+    /// The set-aside WAL belongs to one file only: on any other it would destroy it, and without it
+    /// changes may be missing. So nothing opens until a person decides.
+    #[tokio::test]
+    async fn a_database_put_there_after_the_cut_stops_the_start_and_keeps_everything() {
+        let dir = tempfile::tempdir().unwrap();
+        let database = database_with_a_wal(dir.path()).await;
+        let backup = backup_of_another_database(dir.path()).await;
+        assert!(cut_off(&backup, &database, 4));
+        fs::write(&database, "a third file").unwrap();
+        let before = left_over(dir.path());
+        assert_eq!(
+            before,
+            [
+                "kalzit.db-shm.before-restore",
+                "kalzit.db-wal.before-restore",
+                "kalzit.db.restore",
+                "kalzit.db.restoring"
+            ]
+        );
+        for _ in 0..2 {
+            let error = settle_restore(&database).unwrap_err().to_string();
+            for part in ["kalzit.db-wal.before-restore", "kalzit.db.restoring", "`kalzit backup restore <file> --yes`"]
+            {
+                assert!(error.contains(part), "{part} is not in: {error}");
+            }
+            assert_eq!(left_over(dir.path()), before);
+            assert_eq!(fs::read(&database).unwrap(), b"a third file");
+        }
+        let url = crate::config::sqlite_url(&database);
+        assert!(crate::db::connect(&url, 1).await.is_err(), "the server does not open it");
+
+        // Nor does a restore that is cut off in turn make it certain, and it removes nothing.
+        let wal = fs::read(dir.path().join("kalzit.db-wal.before-restore")).unwrap();
+        for steps in 1..=4 {
+            assert!(cut_off(&backup, &database, steps));
+            settle_restore(&database).unwrap_err();
+            assert_eq!(left_over(dir.path()), before, "after step {steps}");
+            assert_eq!(fs::read(dir.path().join("kalzit.db-wal.before-restore")).unwrap(), wal);
+        }
+        // Nor one that fails.
+        restore_database(&dir.path().join("no-such-backup.db"), &database).unwrap_err();
+        assert_eq!(left_over(dir.path()), before);
+
+        // The restore run again ends it, also when it is cut off once its backup is in place.
+        assert!(cut_off(&backup, &database, 5));
+        settle_restore(&database).unwrap();
+        assert_eq!(names_in(&database).await, ["from the backup"]);
+        assert!(left_over(dir.path()).is_empty(), "{:?}", left_over(dir.path()));
+    }
+
+    /// A folder copied without the set-aside WAL: the old database is there, its latest changes are
+    /// not. That is said, not passed over, whether the backup's copy came along or not.
+    #[tokio::test]
+    async fn a_copy_without_the_set_aside_wal_does_not_start_silently() {
+        for missing in [&["kalzit.db-wal.before-restore"][..], &["kalzit.db-wal.before-restore", "kalzit.db.restore"]] {
+            let dir = tempfile::tempdir().unwrap();
+            let database = database_with_a_wal(dir.path()).await;
+            let backup = backup_of_another_database(dir.path()).await;
+            assert!(cut_off(&backup, &database, 4));
+            for name in missing {
+                fs::remove_file(dir.path().join(name)).unwrap();
+            }
+            let before = left_over(dir.path());
+            for _ in 0..2 {
+                let error = settle_restore(&database).unwrap_err().to_string();
+                assert!(error.contains("kalzit.db-wal.before-restore, which is missing"), "{error}");
+                assert_eq!(left_over(dir.path()), before, "without {missing:?}");
+            }
+            // The two ways out the message names.
+            let marker = dir.path().join("kalzit.db.restoring");
+            let kept = fs::read(&marker).unwrap();
+            fs::remove_file(&marker).unwrap();
+            settle_restore(&database).unwrap();
+            fs::write(&marker, kept).unwrap();
+            restore_database(&backup, &database).unwrap();
+            assert_eq!(names_in(&database).await, ["from the backup"]);
+            assert!(left_over(dir.path()).is_empty(), "{:?}", left_over(dir.path()));
+        }
+    }
+
+    /// A folder that was copied has new file times; the old database is still known.
+    #[tokio::test]
+    async fn the_old_database_is_known_by_its_content_when_its_time_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let database = database_with_a_wal(dir.path()).await;
+        let backup = backup_of_another_database(dir.path()).await;
+        assert!(cut_off(&backup, &database, 4));
+        let other_time = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
+        set_time(&database, other_time);
+        settle_restore(&database).unwrap();
+        assert_eq!(names_in(&database).await, ["in the file", "in the WAL"]);
+        assert!(left_over(dir.path()).is_empty(), "{:?}", left_over(dir.path()));
+    }
+
+    /// The restored database never gets the old WAL, not even with the size and time of the old one.
+    #[tokio::test]
+    async fn the_restored_database_is_known_by_its_content_when_size_and_time_are_the_same() {
+        let dir = tempfile::tempdir().unwrap();
+        let database = database_with_a_wal(dir.path()).await;
+        let backup = backup_of_another_database(dir.path()).await;
+        let old = fs::metadata(&database).unwrap();
+        assert!(cut_off(&backup, &database, 5));
+        set_time(&database, old.modified().unwrap());
+        let new = fs::metadata(&database).unwrap();
+        assert_eq!((new.len(), new.modified().unwrap()), (old.len(), old.modified().unwrap()));
+        settle_restore(&database).unwrap();
+        assert_eq!(names_in(&database).await, ["from the backup"]);
+        assert!(left_over(dir.path()).is_empty(), "{:?}", left_over(dir.path()));
+    }
+
+    /// A backup with the very content of the old file: only the copy tells whether the rename was
+    /// still to come.
+    #[tokio::test]
+    async fn a_backup_equal_to_the_old_file_is_told_by_the_copy() {
+        for (steps, expected) in [(4, &["in the file", "in the WAL"][..]), (5, &["in the file"][..])] {
+            let dir = tempfile::tempdir().unwrap();
+            let database = database_with_a_wal(dir.path()).await;
+            let backup = dir.path().join("backup.db");
+            fs::copy(&database, &backup).unwrap();
+            assert!(cut_off(&backup, &database, steps));
+            settle_restore(&database).unwrap();
+            assert_eq!(names_in(&database).await, expected, "after step {steps}");
+        }
+    }
+
+    /// Once the WAL is where it belongs, a left-over file that cannot be removed stops nothing: a
+    /// folder with something in it stands for one here.
+    #[tokio::test]
+    async fn a_leftover_that_cannot_be_removed_does_not_stop_a_start() {
+        for (steps, name, expected) in [
+            (4, "kalzit.db.restore", &["in the file", "in the WAL"][..]),
+            (4, "kalzit.db-shm.before-restore", &["in the file", "in the WAL"][..]),
+            (5, "kalzit.db-shm.before-restore", &["from the backup"][..]),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let database = database_with_a_wal(dir.path()).await;
+            let backup = backup_of_another_database(dir.path()).await;
+            assert!(cut_off(&backup, &database, steps));
+            let stuck = dir.path().join(name);
+            let _ = fs::remove_file(&stuck);
+            fs::create_dir(&stuck).unwrap();
+            fs::write(stuck.join("x"), "").unwrap();
+            settle_restore(&database).unwrap_or_else(|e| panic!("{name} after step {steps}: {e}"));
+            assert_eq!(names_in(&database).await, expected, "{name} after step {steps}");
+            assert_eq!(left_over(dir.path()), [name]);
+            // The next restore uses other names.
+            restore_database(&backup, &database).unwrap();
+            assert_eq!(names_in(&database).await, ["from the backup"]);
+            assert_eq!(left_over(dir.path()), [name]);
+        }
+    }
+
+    fn set_time(file: &Path, time: std::time::SystemTime) {
+        fs::File::options().write(true).open(file).unwrap().set_modified(time).unwrap();
+    }
+
+    /// The server settles before it opens its database.
+    #[tokio::test]
+    async fn opening_the_database_ends_a_restore_that_was_cut_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let database = dir.path().join("kalzit.db");
+        let url = crate::config::sqlite_url(&database);
+        let live = dir.path().join("live");
+        fs::create_dir_all(&live).unwrap();
+        let running = crate::db::connect(&crate::config::sqlite_url(&live.join("kalzit.db")), 1).await.unwrap();
+        sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)").execute(&running).await.unwrap();
+        sqlx::query("INSERT INTO server_settings (key, value, version, updated_at) VALUES ('x', '1', 1, 0)")
+            .execute(&running)
+            .await
+            .unwrap();
+        for suffix in ["", "-wal"] {
+            fs::copy(live.join(format!("kalzit.db{suffix}")), dir.path().join(format!("kalzit.db{suffix}"))).unwrap();
+        }
+        running.close().await;
+        let backup = backup_of_another_database(dir.path()).await;
+        assert!(cut_off(&backup, &database, 4));
+        let pool = crate::db::connect(&url, 1).await.unwrap();
+        let (n,): (i64,) =
+            sqlx::query_as("SELECT COUNT(*) FROM server_settings WHERE key = 'x'").fetch_one(&pool).await.unwrap();
+        assert_eq!(n, 1, "the last change was only in the WAL");
+        pool.close().await;
     }
 }

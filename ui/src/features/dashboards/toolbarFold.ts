@@ -61,16 +61,49 @@ function shownWidth(toolbar: Element, selector: string): number {
 }
 
 /**
+ * What an observer measures of a row whose controls come and go. A control that is gone is let go
+ * at once: the browser would report it with no size. A new one is asked for in the next frame, and
+ * the others stay as they are. A chart that takes its new size in its own observer's callback can
+ * render a control of this row there; a control asked for in that moment cannot be reported any
+ * more in the same frame, which the browser calls a "ResizeObserver loop".
+ */
+export function observedControls(
+  observer: Pick<ResizeObserver, "observe" | "unobserve">,
+  controls: () => readonly Element[],
+): { dropGone: () => void; addNew: () => void } {
+  const observed = new Set<Element>();
+  return {
+    dropGone: () => {
+      const present = new Set(controls());
+      for (const element of observed) {
+        if (!present.has(element)) {
+          observed.delete(element);
+          observer.unobserve(element);
+        }
+      }
+    },
+    addNew: () => {
+      for (const element of controls()) {
+        if (!observed.has(element)) {
+          observed.add(element);
+          observer.observe(element);
+        }
+      }
+    },
+  };
+}
+
+/**
  * Keeps the toolbar in one row where it can: on a change of its size or of any control in it, it
  * drops only as much of the words (TOOLBAR_FOLDS) as the row needs, and takes them back when there
- * is room. The level is the row's `data-fold`. On a phone the row has rows of its own and stays as
- * it is.
+ * is room. The level is the row's `data-fold`. Off a wide screen (`wide`) the row is
+ * a short one of its own (DashboardToolbar.tsx) and stays as it is.
  */
-export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void {
+export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: boolean): void {
   // Laid out before the first paint, so the row never shows wrapped on load.
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
-    if (toolbar === null || typeof ResizeObserver === "undefined") {
+    if (!wide || toolbar === null || typeof ResizeObserver === "undefined") {
       return;
     }
     const start = toolbar.querySelector(":scope > .dash-toolbar__start");
@@ -85,10 +118,6 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
       else toolbar.dataset.fold = String(level);
     };
     const layOut = () => {
-      if (getComputedStyle(tools).display === "contents") {
-        show(0);
-        return;
-      }
       const current = Number(toolbar.dataset.fold ?? 0);
       TOOLBAR_FOLDS.forEach((selector, fold) => {
         if (fold >= current) {
@@ -113,25 +142,27 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
     // Sizes are reported while the page lays out; a level changed then would change the sizes of
     // the row and its controls in the same frame, which the browser reports as a loop (to every
     // observer of them, the row's height variable too). The row lays out in the next frame.
-    const sizes = new ResizeObserver(() => {
+    const later = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        controls.addNew();
         layOut();
       });
-    });
-    const watch = () => {
-      sizes.disconnect();
-      sizes.observe(toolbar);
-      if (start !== null) sizes.observe(start);
-      for (const child of Array.from(tools.children)) sizes.observe(child);
     };
-    watch();
+    const sizes = new ResizeObserver(later);
+    const controls = observedControls(sizes, () => [
+      toolbar,
+      ...(start === null ? [] : [start]),
+      ...tools.children,
+    ]);
+    controls.addNew();
     layOut();
     // Controls added or removed (filters that load later, an error under the time range): laid
     // out at once, before the row is drawn again.
     const children = new MutationObserver(() => {
-      watch();
+      controls.dropGone();
       layOut();
+      later();
     });
     children.observe(tools, { childList: true, subtree: true });
     if (start !== null) children.observe(start, { childList: true, subtree: true });
@@ -141,5 +172,69 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>): void 
       children.disconnect();
       delete toolbar.dataset.fold;
     };
-  }, [toolbarRef]);
+  }, [toolbarRef, wide]);
+}
+
+/**
+ * The steps of a phone's row (toolbar.css), each on top of the one before: 1 the range's shorter
+ * name, 2 no clock, 3 no text beside refresh (its name and the "…" sheet still say what runs),
+ * 4 the range in two small lines, 5 no refresh button (the narrowest phones; it is in "…" too).
+ */
+const PHONE_FOLDS = 5;
+
+/** Whether the time range's text is wider than the room its button leaves it. */
+function rangeCut(label: Element): boolean {
+  const room = widthOf(label);
+  return Array.from(label.children).some((text) => widthOf(text) > room + 0.05);
+}
+
+/**
+ * Keeps the time range whole in a phone's row, whatever stands beside it: takes the first step of
+ * PHONE_FOLDS at which its text has room. The range's button always fills the room the others
+ * leave, so the steps never move the row.
+ */
+export function usePhoneFold(toolbarRef: RefObject<HTMLElement | null>, phone: boolean): void {
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!phone || toolbar === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    let frame = 0;
+    const layOut = () => {
+      const label = toolbar.querySelector(".time-picker__label");
+      delete toolbar.dataset.fold;
+      for (let fold = 1; fold <= PHONE_FOLDS && label !== null && rangeCut(label); fold += 1) {
+        toolbar.dataset.fold = String(fold);
+      }
+    };
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        controls.addNew();
+        layOut();
+      });
+    };
+    // The row's width, and its buttons' (a font that arrives late changes theirs).
+    const sizes = new ResizeObserver(later);
+    const controls = observedControls(sizes, () => [
+      toolbar,
+      ...toolbar.querySelectorAll("button"),
+    ]);
+    controls.addNew();
+    layOut();
+    // Another range, another count beside "Filter", a refresh that runs: laid out before the
+    // row is drawn again.
+    const texts = new MutationObserver(() => {
+      controls.dropGone();
+      layOut();
+      later();
+    });
+    texts.observe(toolbar, { childList: true, subtree: true, characterData: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      texts.disconnect();
+      delete toolbar.dataset.fold;
+    };
+  }, [toolbarRef, phone]);
 }

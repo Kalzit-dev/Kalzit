@@ -134,8 +134,8 @@ Mittelwert 20,17, der Median 20, das Minimum 10, das Maximum 30,5 und das 90. Pe
 
 ## Vergleich mit Vorperiode
 
-Fügt den Wert genau eine **Woche**, einen **Monat** oder ein **Jahr** früher hinzu (UTC; der
-31. März wird mit dem letzten Tag im Februar verglichen), die Differenz oder die Veränderung in
+Fügt den Wert genau eine **Woche**, einen **Monat** oder ein **Jahr** früher hinzu (UTC;
+der 31. März wird mit dem letzten Tag im Februar verglichen), die Differenz oder die Veränderung in
 Prozent. Die Abfrage muss beide Perioden enthalten: Für eine Woche wähle mindestens die letzten
 14 Tage. Hat ein Feld `v` eine Woche zuvor den Wert 5 und jetzt 10, ist die Differenz 5 und die
 Veränderung 100 %.

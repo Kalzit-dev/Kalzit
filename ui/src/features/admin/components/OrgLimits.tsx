@@ -353,10 +353,12 @@ export function OrgLimitsCards({
       ) : null}
       {canDelete ? (
         <Card padded title={t("admin.orgs.delete.cardTitle")}>
-          <p>{t("admin.orgs.delete.cardText")}</p>
-          <Button variant="danger" onClick={() => setDeleting(true)}>
-            {t("admin.orgs.delete")}
-          </Button>
+          <div className="admin-org-delete">
+            <p>{t("admin.orgs.delete.cardText")}</p>
+            <Button variant="danger" onClick={() => setDeleting(true)}>
+              {t("admin.orgs.delete")}
+            </Button>
+          </div>
         </Card>
       ) : null}
       {deleting ? (
