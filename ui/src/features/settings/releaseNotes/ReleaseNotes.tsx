@@ -33,6 +33,18 @@ export async function loadReleaseNotes(release: Release): Promise<Notes> {
   return JSON.parse(await file.text()) as Notes;
 }
 
+let currentNotes: Notes | undefined;
+
+/**
+ * Fetches this version's notes ahead, so they are drawn with the page. A failure is left to
+ * `NotesBody`, which asks again and says so.
+ */
+export async function preloadCurrentNotes(): Promise<void> {
+  const [current] = RELEASES;
+  if (current === undefined || currentNotes !== undefined) return;
+  currentNotes = await loadReleaseNotes(current).catch(() => undefined);
+}
+
 const SECTION_TITLE: Record<ReleaseSectionKind, MessageKey> = {
   improved: "handbook.releaseNotes.improved",
   fixed: "handbook.releaseNotes.fixed",
@@ -128,6 +140,7 @@ function NotesBody({ release }: { release: Release }) {
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
     retry: false,
+    initialData: release.version === RELEASES[0]?.version ? currentNotes : undefined,
   });
   if (notes.isError) {
     return (
@@ -147,7 +160,7 @@ function NotesBody({ release }: { release: Release }) {
   if (notes.data === undefined) {
     return (
       <div className="about-notes__body" aria-busy="true">
-        <Skeleton lines={3} />
+        <Skeleton lines={8} />
       </div>
     );
   }

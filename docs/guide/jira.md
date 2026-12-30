@@ -55,10 +55,17 @@ project = SHOP AND issuetype = Bug AND $__timeFilter(created) ORDER BY created D
   status, priority, assignee and created by default; your own fields too). Times are times,
   numbers are numbers, list fields such as labels are lists in the cell, people show by name.
   **At most** limits the issues; empty means the source's limit.
-- **Time series**: created, resolved and the open backlog per hour, day or week. Jira cannot count
-  over time, so Kalzit reads only the two time fields of the matching issues and counts on the
-  server, in the time zone of the Jira account. A JQL that matches more than 10,000 issues stops
-  with a sentence instead of drawing half a curve.
+- **Time series**: created, resolved and the open backlog per hour, day or week. Jira has no
+  time series, so Kalzit reads only the two time fields of the matching issues and counts them, in
+  the time zone of the Jira account. When the JQL matches more than 10,000 issues, or reading them
+  would take many requests, Jira counts instead, one request per interval. Data Center counts
+  exactly; Jira Cloud only estimates, and the panel then says **Approximate counts**. Up to about
+  3,000 issues are always read on Cloud, so they are exact. More than 10,000 issues in more than
+  about 100 intervals (hours over several days, for example) stop with a sentence instead of drawing
+  half a curve: choose a longer interval. The open backlog starts from a count by Jira, so on Cloud
+  it is always approximate. **Alert rules** never go by estimated counts of created or resolved
+  issues: on Cloud a rule reads the issues, and more than 10,000 are an error; choose a shorter time
+  range or a narrower filter.
 - **Sprints**: one row per sprint of a board (newest first), with its state, dates and the number
   of issues and of done issues. A JQL counts only its matches. Needs Jira Software.
 - **Worklogs**: one row per entry started in the time range: issue, person, start, duration in

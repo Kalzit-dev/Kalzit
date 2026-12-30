@@ -69,6 +69,10 @@ describe("footer calculations", () => {
     expect(calculate("count", names, rows)).toEqual({ kind: "number", value: 3 });
     expect(calculate("gaps", names, rows)).toEqual({ kind: "number", value: 1 });
     expect(calculate("distinct", names, rows)).toEqual({ kind: "number", value: 2 });
+    // Whether values that were not read differ is not known: counted, but not as distinct ones.
+    const ids = field("string", ["(binary, 16 B)", "(binary, 16 B)", "a", null]);
+    expect(calculate("count", ids, rows)).toEqual({ kind: "number", value: 3 });
+    expect(calculate("distinct", ids, rows)).toEqual({ kind: "number", value: 1 });
   });
 
   it("int64 and decimal cells read as numbers", () => {

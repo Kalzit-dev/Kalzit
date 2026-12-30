@@ -38,10 +38,12 @@ function fieldProblem(name: string): boolean {
 export function AiAccessSection({
   orgId,
   datasourceId,
+  kind,
   canWrite,
 }: {
   orgId: string;
   datasourceId: string;
+  kind: string;
   canWrite: boolean;
 }) {
   const { t, language } = useI18n();
@@ -271,6 +273,8 @@ export function AiAccessSection({
           )}
           <p className="field__hint" id={`${ids}-fields-hint`}>
             {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
+            {/* A Jira schema lists projects and boards; an issue's key begins with its project's. */}
+            {kind === "jira" ? ` ${t("ai.source.jiraHint")}` : null}
           </p>
         </div>
       </div>

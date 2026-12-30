@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { failWhile } from "../../../test/failWhile";
 import { installFakeServer, TEST_USER } from "../../../test/fakeServer";
 import { renderApp } from "../../../test/renderApp";
 import { emptyModel } from "../../dashboards/model";
@@ -82,6 +83,7 @@ function open(
   status: Record<string, unknown> | null,
   role = "owner",
   isServerAdmin = false,
+  setup?: () => void,
 ) {
   const server = installFakeServer({
     signedIn: true,
@@ -93,6 +95,7 @@ function open(
   server.areas.aiAdmin.access = {
     [PG_ID]: { readable: true, excludedFields: ["kunden.email"] },
   };
+  setup?.();
   return { server, ...renderApp(path) };
 }
 
@@ -159,6 +162,19 @@ describe("Fragen", () => {
       within(pane).getByText(`1 of ${within(pane).getAllByRole("checkbox").length}`),
     ).toBeTruthy();
     expect(screen.getByText("Today 46 of 200 requests")).toBeTruthy();
+  });
+
+  it("says that the chats could not be loaded, not that there are none", async () => {
+    let mend = () => {};
+    const { user } = open("/ask", USABLE, "owner", false, () => {
+      mend = failWhile(/\/ai\/chats(\?|$)/).mend;
+    });
+    const pane = await screen.findByRole("complementary", { name: "Context and controls" });
+    expect(await within(pane).findByText("The chats could not be loaded.")).toBeTruthy();
+    expect(within(pane).queryByText("No chats yet.")).toBeNull();
+    mend();
+    await user.click(within(pane).getByRole("button", { name: "Try again" }));
+    expect(await within(pane).findByText("No chats yet.")).toBeTruthy();
   });
 
   it("links organization admins only to pages they can open", async () => {
@@ -368,6 +384,14 @@ describe("Fragen", () => {
     expect(within(bar).getByRole("link", { name: "New chat" }).getAttribute("href")).toBe("/ask");
   });
 
+  it("marks only the conversation as a scroller of its own, not the whole page", async () => {
+    // Final UI run FR-57: a wider mark would quietly allow every nested scroller on the page.
+    open("/ask", USABLE);
+    await screen.findByRole("form", { name: "Ask a question" });
+    const marked = [...document.querySelectorAll("[data-scroll-nested]")];
+    expect(marked.map((element) => element.className)).toEqual(["ask__main"]);
+  });
+
   it("chooses sources with + Source and leaves out one that is gone", async () => {
     const { server, user } = open("/ask?chat=c-gone", USABLE);
     server.areas.aiAdmin.access[PROM_ID] = { readable: true, excludedFields: [] };
@@ -433,6 +457,43 @@ describe("Fragen", () => {
     expect(await screen.findByText(/No longer available/)).toBeTruthy();
     expect(screen.getByText("Stopped. What arrived until then is kept.")).toBeTruthy();
     expect(screen.queryByText(/Answer withheld/)).toBeNull();
+  });
+
+  it("shows a failed call in plain words with the code as a technical detail", async () => {
+    const failed: Turn = {
+      rounds: [
+        {
+          text: "",
+          calls: [
+            {
+              id: "c1",
+              name: "run_query",
+              arguments: {},
+              record: {
+                status: "error",
+                error: {
+                  code: "datasource_error",
+                  message: "server text",
+                  reason: "ai.error_withheld",
+                  params: { cause: "postgres.query_failed" },
+                },
+              },
+            },
+          ],
+        },
+      ],
+      outcome: "ok",
+    };
+    const { server } = open("/ask?chat=c-e", USABLE);
+    server.areas.aiChat.chats = [
+      fakeChat({ id: "c-e", title: "Alt", messages: chatMessages("Alt?", failed) }),
+    ];
+    const answer = await screen.findByRole("article", { name: "Answer of the assistant" });
+    const alert = within(answer).getByRole("alert");
+    expect(alert.textContent).toMatch(/^The data source reported an error\. /);
+    expect(alert.textContent).not.toContain("query_failed");
+    const code = within(answer).getByText("postgres.query_failed · datasource_error");
+    expect(code.parentElement?.textContent).toMatch(/^Technical details: /);
   });
 
   it("says why the words of an answer are withheld and offers none of its queries", async () => {
@@ -568,6 +629,23 @@ describe("Fragen: from the board", () => {
     await user.type(within(composer).getByRole("textbox"), "Was fällt auf?{Enter}");
     await waitFor(() => expect(server.areas.aiChat.asks).toHaveLength(1));
     expect(server.areas.aiChat.asks[0]?.body.dashboardId).toBe("d-region");
+  });
+
+  it("says that the dashboards to choose from could not be loaded, and loads them", async () => {
+    const { server, user } = open("/ask", USABLE);
+    addDashboard(server.areas.dashboards, "d-region", emptyModel("Umsatz nach Region"));
+    const composer = await screen.findByRole("form", { name: "Ask a question" });
+    const outage = failWhile(/\/dashboards(\?|$)/);
+    await user.click(within(composer).getByRole("button", { name: "Dashboard as context" }));
+    const failed = "The dashboards could not be loaded.";
+    expect(await within(composer).findByText(failed)).toBeTruthy();
+    expect(within(composer).queryByText("No dashboard matches.")).toBeNull();
+    outage.mend();
+    await user.click(within(composer).getByRole("button", { name: "Try again" }));
+    expect(
+      await within(composer).findByRole("button", { name: "Umsatz nach Region" }),
+    ).toBeTruthy();
+    expect(within(composer).queryByText(failed)).toBeNull();
   });
 
   it("moves into the pickers and Escape hands the focus back to their buttons", async () => {

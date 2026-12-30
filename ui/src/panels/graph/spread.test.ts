@@ -11,6 +11,7 @@ import {
   type SpreadInput,
   STAGE_PADDING,
   spreadNodes,
+  stagePaddingFor,
 } from "./spread";
 
 /** Each node's box in px at the fitted framing: its shape and, when it counts, its label. */
@@ -19,7 +20,7 @@ function boxes(input: SpreadInput, positions: Float32Array, bbox: { x: number[];
     { x: [bbox.x[0] ?? 0, bbox.x[1] ?? 1], y: [bbox.y[0] ?? 0, bbox.y[1] ?? 1] },
     input.width,
     input.height,
-    STAGE_PADDING,
+    stagePaddingFor(input.width, input.height),
   );
   return [...input.radii].map((r, i) => {
     const x = (positions[2 * i] as number) * scale;
@@ -160,7 +161,7 @@ describe("making room for nodes and labels in the panel", () => {
     };
     const { bbox, positions } = spreadNodes(input);
     expect([...positions]).toEqual([0, 0, 100, 0]);
-    const scale = pixelsPerUnit(bbox, 600, 300, STAGE_PADDING);
+    const scale = pixelsPerUnit(bbox, 600, 300, stagePaddingFor(600, 300));
     // Left: the first circle's edge; right: the end of the second node's label.
     expect(bbox.x[0] * scale).toBeCloseTo(-5, 1);
     expect((bbox.x[1] - 100) * scale).toBeGreaterThan(5 + LABEL_MARGIN + 60);
@@ -268,6 +269,32 @@ describe("bounded work on the main thread", () => {
     expect(passes).toBeGreaterThan(0);
     expect(passes).toBeLessThan(200);
     expect(PAIR_BUDGET).toBeLessThanOrEqual(750_000);
+  });
+});
+
+describe("the space around the drawing", () => {
+  it("grows with the panel's shorter side, from the least in a short one up to a limit", () => {
+    expect(stagePaddingFor(800, 140)).toBe(STAGE_PADDING);
+    expect(stagePaddingFor(800, 240)).toBe(STAGE_PADDING);
+    expect(stagePaddingFor(2_250, 640)).toBe(32);
+    expect(stagePaddingFor(640, 2_250)).toBe(32);
+    expect(stagePaddingFor(3_000, 2_000)).toBe(48);
+  });
+
+  it("keeps the outermost nodes and labels that far inside a large panel", () => {
+    const input: SpreadInput = {
+      positions: Float32Array.from([0, 0, 100, 40, 60, 25, 40, 10]),
+      radii: Float32Array.from([5, 5, 12, 12]),
+      labels: Float32Array.from([40, 40, 30, 30]),
+      ranks: Int32Array.from([2, 3, 0, 1]),
+      labelHeight: 14,
+      width: 2_250,
+      height: 640,
+    };
+    const { bbox } = spreadNodes(input);
+    const scale = pixelsPerUnit(bbox, 2_250, 640, stagePaddingFor(2_250, 640));
+    expect((bbox.x[1] - bbox.x[0]) * scale).toBeLessThanOrEqual(2_250 - 2 * 32);
+    expect((bbox.y[1] - bbox.y[0]) * scale).toBeLessThanOrEqual(640 - 2 * 32 + 1);
   });
 });
 

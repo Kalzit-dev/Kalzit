@@ -22,10 +22,17 @@ nginx, Caddy, IIS and Traefik, first with Kalzit at the root of its own host nam
 - **Say the client's address** in `X-Forwarded-For` (or `Forwarded`, see below), so sign-in limits,
   IP allow lists of API tokens and the audit log see the person, not the proxy.
 - **Allow long requests and large uploads.** Live connections and streamed AI answers stay open;
-  give them at least 10 minutes of idle time. Offline update packages are up to 512 MB and plugin
+  give them at least 10 minutes of idle time. A query may wait for a free slot as long as it may
+  run, and Kalzit sends nothing until it has the answer: the proxy's read timeout must be longer
+  than **twice** the query time limit (**Administration > Server > Data sources and targets**, 30
+  seconds by default, so more than 60 seconds). The 10 minutes cover limits of less than 5 minutes;
+  with a shorter timeout people see the proxy's error instead of Kalzit's explanation. Offline update packages are up to 512 MB and plugin
   packages up to 256 MB.
 - **Close idle upstream connections before 75 seconds.** Kalzit closes a connection without a
   request after 75 seconds; a proxy that reuses a connection Kalzit is just closing answers 502.
+- **Leave Kalzit's security headers alone.** Kalzit sends its own `Content-Security-Policy` and
+  decides per answer who may show it in a frame. A proxy that adds `X-Frame-Options: DENY` to every
+  answer leaves the PDF preview of a report empty; use `SAMEORIGIN`, or leave the header out.
 
 On the Kalzit side, in `kalzit.toml`:
 

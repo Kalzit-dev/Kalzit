@@ -1,5 +1,5 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: link placeholders such as ${__value} are typed by users, not template literals
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DocumentSet, Frame, GraphSet } from "../api/generated/shapes";
@@ -7,7 +7,6 @@ import { loadAllPieces } from "../components/LazyPiece";
 import { sampleSchema } from "../documents/schema";
 import type { PanelModel } from "../features/dashboards/model";
 import { PanelBody } from "../features/dashboards/PanelCard";
-import { loadAreas } from "../i18n/i18n";
 import { valueAxis } from "./axis";
 import { barSlots } from "./bar";
 import {
@@ -16,6 +15,7 @@ import {
   gaugeRows,
   MAX_GAUGE_ROWS,
   narrowColumns,
+  narrowLane,
   valueSize,
 } from "./bargauge";
 import { DEFAULT_THRESHOLDS, type FieldConfig } from "./fieldConfig/fieldConfig";
@@ -34,10 +34,30 @@ import type { AnyPanelPlugin } from "./types";
 
 const RANGE = { from: 0, to: 100_000 };
 
-// re2js loads on first use; the table tests use patterns right away.
-beforeAll(async () => {
-  await loadPatternEngine();
-});
+const isGraphPanel = (plugin: AnyPanelPlugin) => plugin.shapes.includes("graph");
+const isTracePanel = (plugin: AnyPanelPlugin) => plugin.shapes.includes("trace");
+const LAZY_PANELS = PANELS.filter((p) => isGraphPanel(p) || isTracePanel(p));
+
+// The code that loads with its first use is loaded here, with the file's own imports, as
+// renderApp.tsx does for the app's pages: re2js for the table's patterns, the graph and trace
+// panels (lazy.tsx) and the pieces they name (the time bar, its tip, the difference's marks). Not
+// in a hook: the test server transforms modules one at a time, so an import waits for everything
+// other test files asked for before it. Cold, beside a file that loads the whole app, that is
+// longer than a hook's limit (30 s and more on a CI runner), however little these modules take.
+// Each step writes its time.
+async function timed(what: string, step: () => Promise<unknown>) {
+  const start = performance.now();
+  await step();
+  process.stdout.write(`preload: ${what} in ${(performance.now() - start).toFixed(0)} ms\n`);
+}
+await timed("pattern engine", loadPatternEngine);
+for (const plugin of LAZY_PANELS) {
+  const { preload } = plugin.Panel as { preload?: () => Promise<unknown> };
+  if (preload === undefined) throw new Error(`panel type ${plugin.type} does not load lazily`);
+  await timed(`${plugin.type} code`, preload);
+}
+await timed("pieces", loadAllPieces);
+
 const NONE: FieldConfig = { defaults: {}, overrides: [] };
 
 function renderPanel(
@@ -392,6 +412,14 @@ describe("gauge and bar gauge", () => {
   it("takes the small value step when the widest value is wider than a column", () => {
     expect(narrowColumns(236, 4, 60)).toBe(true);
     expect(narrowColumns(600, 4, 60)).toBe(false);
+  });
+
+  // A quarter of a dashboard at 1100 px: 170 px for a name of 48 px, a gap of 12 and the value.
+  it("takes the small value step when the widest value is wider than its lane", () => {
+    expect(narrowLane(170, 137, 48)).toBe(true);
+    expect(narrowLane(170, 110, 48)).toBe(false);
+    expect(narrowLane(170, 137, 0)).toBe(false);
+    expect(narrowLane(0, 137, 48)).toBe(false);
   });
 
   // A 2-row panel: value, bar and name of a column do not fit in 18 px.
@@ -1071,53 +1099,27 @@ describe("performance budget", () => {
       },
     })),
   };
-  const isGraphPanel = (plugin: AnyPanelPlugin) => plugin.shapes.includes("graph");
-  const isTracePanel = (plugin: AnyPanelPlugin) => plugin.shapes.includes("trace");
   const traces = [{ refId: "A", datasourceId: "ds", trace: checkoutTrace() }];
 
-  // The graph panels load their code with the first use (lazy.tsx), and a drawn graph panel then
-  // loads the time bar's pieces (GraphPanelBody.tsx). All of it is loaded here, as renderApp.tsx
-  // does for the app's pages and pieces, so the timed dashboard below measures drawing, not
-  // loading modules. Each step writes its time, also in CI: a cold import there took over 10 s
-  // once (run 47404159018, Windows) where it takes about 0.35 s on a developer's machine.
-  beforeAll(async () => {
-    const lazyPanels = PANELS.filter((p) => isGraphPanel(p) || isTracePanel(p));
-    const timed = async (what: string, step: () => Promise<unknown>) => {
-      const start = performance.now();
-      await step();
-      process.stdout.write(`preload: ${what} in ${(performance.now() - start).toFixed(0)} ms\n`);
-    };
-    // A panel's load is its texts, which wait for a language load in flight, then its modules:
-    // timed apart.
-    await timed("graph texts", () => loadAreas("graphStyle", "graphCanvas", "traces"));
-    for (const plugin of lazyPanels) {
-      const { preload } = plugin.Panel as { preload?: () => Promise<unknown> };
-      if (preload === undefined) throw new Error(`panel type ${plugin.type} does not load lazily`);
-      await timed(`${plugin.type} code`, preload);
-    }
-    for (const plugin of lazyPanels) {
+  // Each lazy panel draws once before the timed dashboard below. Their code is there (above), so
+  // they draw at once; a "Loading…" would mean code the timed test had to wait for.
+  beforeAll(() => {
+    for (const plugin of LAZY_PANELS) {
       const { Panel } = plugin;
-      await timed(`${plugin.type} drawn`, async () => {
-        const { unmount } = render(
-          <Panel
-            frames={[]}
-            traces={traces}
-            graphs={[{ refId: "A", datasourceId: "ds", graph }]}
-            options={plugin.options({})}
-            timeRange={RANGE}
-            title="Preload"
-          />,
-        );
-        await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull(), {
-          timeout: 10_000,
-        });
-        unmount();
-      });
+      const { unmount } = render(
+        <Panel
+          frames={[]}
+          traces={traces}
+          graphs={[{ refId: "A", datasourceId: "ds", graph }]}
+          options={plugin.options({})}
+          timeRange={RANGE}
+          title="Preload"
+        />,
+      );
+      expect(screen.queryByText("Loading…"), plugin.type).toBeNull();
+      unmount();
     }
-    // The pieces the panels named (the time bar, its tip, the difference's marks), whose loads
-    // the drawn panels started: done before any timed test.
-    await timed("pieces", loadAllPieces);
-  }, 30_000);
+  });
 
   it("filters and sorts 100,000 cells and renders only the rows in view", () => {
     const rows = 10_000;

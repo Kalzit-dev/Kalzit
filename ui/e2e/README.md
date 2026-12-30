@@ -91,10 +91,16 @@ tests in `support/glitch-rules.test.ts`):
 | `overlap`          | Two visible in-flow siblings (controls, texts, pictures) on top of each other by more than 2 px both ways.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `text-clipped`     | Text cut by its own box (`overflow: hidden` or `clip`) without `text-overflow: ellipsis`, or cut at the bottom without a line clamp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `outside-frame`    | An element drawn past (or cut by) its dialog, a popup (menu, listbox, popover, dialog) cut by a box that clips, or a popup past the viewport.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `action-cut`       | At 768 px and wider: a button or link partly or fully outside the box that scrolls sideways around it, before anyone scrolled (the row actions of a table wider than its frame). Data grids are left out.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `pane-too-tall`    | A framed pane, popover, dialog or section at least 200 px high whose lowest 40 % (and at least 120 px) are empty, unless it says it fills: `data-layout-fill="<reason>"`.                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `edge-misaligned`  | A box's text and the controls above or below it start 2 px or more, but less than 24 px, apart (a ghost button's label indented against the text over it). A control's edge is its frame, or its label, icon or a framed part inside (a logo's tile); the fill of a current, hovered or focused entry is a state, not its edge.                                                                                                                                                                                                                                                                          |
 | `stray-close`      | A "Close" below a dialog's or pane's title row: the X belongs in the title, footers hold real actions (owner decision of 2026-12-04).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `controls-wrap`    | At 768 px and wider: two to four buttons of a group broken over lines, or a short button label on two lines.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+`table-actions.spec.ts` checks `action-cut` on the tables with row actions at the widths of common
+screens (1280, 1366, 1440, 1600 and 1920 px) in English and German. The filled lists must also fit
+without scrolling sideways, no text may run out of its cell, and what a provider table leaves out as
+a column must stand under the name, on phones too. One of them runs in the fast gate (`@smoke`).
 
 `glitch-edges.spec.ts` (`@smoke`, no server) measures `edge-misaligned` on small fixed pages: a
 hovered button whose label starts 8 px right of the text, and a framed part 8 px inside it, still
@@ -102,7 +108,9 @@ report; a hovered fill past the text and a logo's tile on the text's edge do not
 
 `glitch-rules.spec.ts` runs them on every page of the sweep's list and on the opened states of
 `support/glitch-states.ts` (the dashboard Add pane, the graph canvas and its "Most important
-nodes" pane, the command palette), at 360, 390, 900, 1280, 1500 and 2560 px, light and dark; 360
+nodes" pane, the command palette, and lists that are empty on a fresh server, filled by
+`support/filled-lists.ts`: sign-in providers, AI providers, data sources with the side panel open;
+these from 768 px), at 360, 390, 900, 1280, 1500 and 2560 px, light and dark; 360
 and 390 px in a test of their own per page and state, in the phone context described above. On each
 page it also opens the menus, pickers, popovers and disclosures of the main area (on Start those
 of the shell too), up to six, one by one at 360 and 1280 px, and checks each in both themes. The
@@ -117,6 +125,12 @@ when the page itself scrolls because a hidden text escapes its scroller, the fin
 (the cause), not the scroller that happens to overflow. The triggers of a page are collected once,
 before any opens, and opened by a key (where they sit and their name without the rows' own names),
 one per key, so a list of row menus is one trigger and the same ones open in every run.
+
+A menu or dialog that did not open is not dropped in silence: whatever was gone when its turn
+came, took no click, showed no dialog, led to another address or was over the limit of six is
+listed under "Not opened" in the run's `glitches.md` and `glitches.json`, with the page, the width
+and the reason (report only). A named state declares its widths (`GlitchState.widths`) and has to
+open at each of them, or its test fails with the reason.
 
 What the rules do not see: shadow DOM is not entered, and a box under `transform: scale` is taken
 as drawn (its scaled size). The states that need the test plugin ("graph canvas", "graph most
@@ -182,6 +196,65 @@ node e2e/tools/glitch-sweep-report.mjs <ci-folder>/glitch-sweep \
   ../docs/quality/ui/glitch-sweep-2026-12-15.md e2e/glitch-rules.known.json 2026-12-15
 ```
 
+## The UI sweep on GitHub
+
+`.github/workflows/ui-sweep.yml` is the complete look over the UI before a release, started by
+hand (`gh workflow run ui-sweep.yml --ref <branch>`, one to two hours). It needs no secrets, writes
+nothing and gates nothing, and a finding fails no job.
+
+**Green means that everything below was looked at.** Each browser's report job fails, and names it
+under "Not looked at" at the top of `summary.md`, on: a page without a result; one that did not open
+twice, ended at another address or showed an error page instead; a check that did not run, the pages
+of `layout-rules` included; a named state or a menu that did not open; a route of the router nobody
+reached. A page gets a second look, and up to five in WebKit when the browser never began with it
+although the server answered others (a fault of WebKit on Linux: SW-16 in
+`docs/quality/ui/glitch-triage-089.md`). Each look that failed is named under "Did not open at the
+first look", sign-ins included, with whose fault it was: the browser's, the page's or a server that
+answered nobody. In Chromium and Firefox that list stands on top, since there one is news. What an engine cannot do is in `support/sweep-limits.ts` with
+its reason and printed below that list; it may only shrink, and an entry that no longer holds fails
+the report too. Menus that are switched off, or lie under the dialog a page is (`DIALOG_PAGES` in
+`glitch-rules.spec.ts`), are listed there as well: nobody can open them. That is judged on the page
+opened anew, so a dialog an earlier menu left open hides nothing; one that still stands there fails
+the report.
+
+- **Pages** (`npm run e2e:sweep`, `sweep/ui.sweep.ts`): every page in German and English, light
+  and dark, at 360 (phone context), 1024, 1280 and 3440 px (`KALZIT_SWEEP_WIDTHS`), with a
+  picture (up to 6000 px high; the checks read the whole page), the checks of `support/audit.ts`,
+  axe and the text rules. `sweep/more-pages.ts` adds what only the sweep opens, so the visual suite
+  and the known lists keep their pages: the starts of the settings, one organization, the pages for
+  members who manage nothing (opened as such a member) and every page of the handbook. The routes
+  are read from every file that declares one (`support/routes.ts`).
+- **Text rules** (`support/text-rules.ts`, unit tests next to it): message keys and `{placeholders}`
+  on the screen, `undefined`, `null`, `NaN`, `Invalid Date`, `[object Object]`, wrong number forms
+  ("1 rows"), texts of the other language, raw codes (`pending_approval`) and server errors. They
+  read visible text, `aria-label`, `title`, `placeholder` and `alt`; in code only broken values
+  count. `sweep/allow-texts.ts` holds what is right as it is, one reason per entry.
+- **Roles and answers** (`sweep/answers.sweep.ts`): every address at 1280 px, of the handbook the
+  overview, as a viewer and an editor (English, without the pages before sign-in), and as the owner
+  with the server's answers held back, empty, refused (403) and failing (500), in both languages:
+  blank pages, missing headings, endless waiting, a failure nobody says, the server's own words,
+  uncaught errors.
+- **Page guards**: `glitch-rules`, `frames`, `focus-rings` and `layout-rules` in both languages,
+  writing down what they would fail on. The first three walk every page of the sweep, and
+  `glitch-rules` opens every menu, with the keyboard where a click does not reach it
+  (`support/sweep-mode.ts`); `layout-rules` has its list of main pages. A menu or calendar that
+  only opens from within an opened dialog is not found that way: it needs an entry in
+  `SWEEP_STATES` (`support/glitch-states.ts`), as the token dialog's calendar has. `KALZIT_SWEEP_REPORT`
+  works on CI in this workflow only, so no gate can lose a failure to it. The known lists hold the
+  English pages: in German everything is new.
+- **Browsers** (`-f browser=chromium|firefox|webkit`, all three by default): each in jobs and a
+  report of its own (`ui-sweep-browser.yml`), so a slow one holds up no other. Firefox and WebKit
+  look at the same pages, roles and answers and run the guards in English; they keep a picture only
+  where something broke. What rests on an API only Chromium has (the sentinels' `layout-shift` and
+  `long-frame`, in Firefox also the phone viewport) is listed as not applicable, never as passed;
+  so is axe in Firefox, whose page process it crashes.
+  `engines.md` in the artifact `ui-sweep-engines` holds what only one of them shows.
+
+The run's summary has the counts and the grouped findings, what the guards' pages wrote to the
+console and the sentinels' findings nobody knows yet; the artifact `ui-sweep-report-<browser>` holds
+`report.html` with the pictures, `report.md`, `summary.md`, the guards' files and the glitch
+sentinels per part (`sentinels-<part>/`).
+
 ## Guard server
 
 The specs with a known list (`glitch-rules`, `focus-rings`, `frames`, `layout-rules`,
@@ -226,21 +299,25 @@ the first new document on, every file is there again) or a message with a way ou
 nothing. A case that does not hold yet is listed in `stale-chunk.known.json` with its reason; it
 must then still fail, and once it holds the test fails until the entry is removed.
 
+`leave-page.spec.ts` covers the opposite case, in every browser: the code fails because the person
+leaves by the address bar (Firefox and Safari stop the page's loads then), and no reload may call
+that off.
+
 ## Glitch sentinels
 
 `support/glitches.ts` and the `glitches` fixture in `support/test.ts` watch every test, without
 changes to the specs. A probe in every document (an init script) records:
 
-| Category            | What counts                                                                                                                                                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layout-shift`      | Layout shifts without recent input, summed per session as CLS does; a session over 0.1                                                                                                                                  |
-| `long-frame`        | An animation frame of 250 ms or more (Chromium's long-animation-frame entries); frames whose scripts all lack an address are the test's own (axe, an evaluate: the CSP runs no such script of the app) and are left out |
-| `focus-lost`        | Focus that left a dialog, menu or popup (or went with it) and is on `<body>` 100 ms later; a click outside on something that takes no focus does not count                                                              |
-| `scroll-jump`       | A scroll of 200 px or more with no input and no route change in the second before and no input in the 500 ms after (Playwright scrolls an element into view, then clicks)                                               |
-| `error-toast`       | An error toast                                                                                                                                                                                                          |
-| `duplicate-request` | The same POST, PUT, PATCH or DELETE (address and body) twice within one second in one document of a page (a route change inside the app stays in it); POSTs to `READ_ONLY_POST_ROUTES` are left out                     |
-| `chunk-load-failed` | A file of the app the server did not find (404 under `/assets/`), Vite's `vite:preloadError`, or a rejected import ("dynamically imported module", "Unable to preload"); gates from the start                           |
-| `blank-main`        | `main` (or the body, on pages without one) without visible text or a picture 4 s after a navigation (a new document or a route change); reports only until calibrated                                                   |
+| Category            | What counts                                                                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout-shift`      | Layout shifts without recent input, summed per session as CLS does; a session over 0.1                                                                                                                                                                  |
+| `long-frame`        | An animation frame of 250 ms or more (Chromium's long-animation-frame entries); frames whose scripts all lack an address are the test's own (axe, an evaluate: the CSP runs no such script of the app) and are left out                                 |
+| `focus-lost`        | Focus that left a dialog, menu or popup (or went with it) and is on `<body>` 100 ms later; a click outside on something that takes no focus does not count, nor does a check that lets go of an element it focused itself                               |
+| `scroll-jump`       | A scroll of 200 px or more with no input and no route change in the second before and no input in the 500 ms after (Playwright scrolls an element into view, then clicks); where a new part of the page stands in its first frame is its start, no jump |
+| `error-toast`       | An error toast                                                                                                                                                                                                                                          |
+| `duplicate-request` | The same POST, PUT, PATCH or DELETE (address and body) twice within one second in one document of a page (a route change inside the app stays in it); POSTs to `READ_ONLY_POST_ROUTES` are left out                                                     |
+| `chunk-load-failed` | A file of the app the server did not find (404 under `/assets/`), Vite's `vite:preloadError`, or a rejected import ("dynamically imported module", "Unable to preload"); gates from the start                                                           |
+| `blank-main`        | `main` (or the body, on pages without one) without visible text or a picture 4 s after a navigation (a new document or a route change); reports only until calibrated                                                                                   |
 
 The thresholds are fixed (`THRESHOLDS`), far from what a healthy page does, so a busy machine does
 not change the verdict. Records go to the runner as they happen and are read once more from the

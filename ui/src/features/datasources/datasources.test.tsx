@@ -507,6 +507,50 @@ describe("data source list", () => {
     expect(within(table).queryByText("Metrics")).toBeNull();
   });
 
+  it("says in the side panel what a narrow list leaves out, also to a viewer", async () => {
+    const server = installFakeServer({
+      signedIn: true,
+      user: asRole("viewer"),
+      rolePermissions: { viewer: [...(BUILT_IN_ROLE_PERMISSIONS.viewer ?? []), "teams:read"] },
+    });
+    server.areas.datasources.grants[PG_ID] = "query";
+    const pg = server.areas.datasources.datasources.find((ds) => ds.id === PG_ID);
+    if (pg === undefined) throw new Error("no fixture");
+    Object.assign(pg, {
+      teams: [
+        { id: "t1", name: "Vertrieb", level: "query" },
+        { id: "t2", name: "Betrieb", level: "edit" },
+      ],
+      usedIn: 7,
+      lastUsedAt: Date.now() - 7_200_000,
+    });
+    const { user } = renderApp("/data-sources");
+    const row = within(await screen.findByRole("table")).getByRole("row", { name: /Sales DB/ });
+    const listed = (column: string) => row.querySelector(`.ds-table__${column}`)?.textContent;
+    await user.click(within(row).getByRole("button", { name: "Details of “Sales DB”" }));
+    const panel = await screen.findByRole("complementary", { name: "Sales DB" });
+    // Neither who has access nor who did what: those tabs need more rights.
+    const tabs = within(panel).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Overview", "Usage"]);
+    const said = (term: string) =>
+      within(panel).getByText(term, { selector: "dt" }).nextElementSibling?.textContent;
+    expect(said("Team, sharing")).toBe("Vertrieb, Betrieb");
+    expect(said("Used in")).toContain("7 dashboards");
+    expect(said("Used in")).toBe(listed("used"));
+    expect(said("Changed")).toMatch(/\d/);
+    expect(said("Changed")).toBe(listed("date"));
+  });
+
+  it("names no teams in the side panel to who may not read them", async () => {
+    const server = installFakeServer({ signedIn: true, user: asRole("viewer") });
+    server.areas.datasources.grants[PG_ID] = "query";
+    const { user } = renderApp("/data-sources");
+    await user.click(await screen.findByRole("button", { name: "Details of “Sales DB”" }));
+    const panel = await screen.findByRole("complementary", { name: "Sales DB" });
+    expect(within(panel).getByText("Changed", { selector: "dt" })).toBeTruthy();
+    expect(within(panel).queryByText("Team, sharing")).toBeNull();
+  });
+
   it("lets a viewer with an edit grant change and test that one source", async () => {
     const server = installFakeServer({ signedIn: true, user: asRole("viewer") });
     server.areas.datasources.grants[PG_ID] = "edit";
@@ -1121,6 +1165,52 @@ describe("adding a data source", () => {
     }
   });
 
+  it.each([
+    [false, {}],
+    [true, { cacheEnabled: false }],
+  ])(
+    "keeps the cache switch of a new source only when it was changed (%s)",
+    async (change, kept) => {
+      const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
+      sqlite?.settings.push({
+        name: "cacheEnabled",
+        labelKey: "datasources.settings.cacheEnabled",
+        type: "bool",
+        required: false,
+        secret: false,
+        target: false,
+        default: true,
+      });
+      try {
+        const { server, user } = open("/data-sources/new?kind=sqlite");
+        await fill(user, await screen.findByRole("textbox", { name: "Name" }), "Shop");
+        await fill(
+          user,
+          screen.getByRole("textbox", { name: "Absolute path of the file" }),
+          "/data/a.db",
+        );
+        if (change) {
+          await openSection(user, "Cache");
+          await user.click(screen.getByRole("checkbox", { name: "Cache answers on the server" }));
+        }
+        await user.click(screen.getByRole("button", { name: "Add data source" }));
+        await waitFor(() =>
+          expect(lastCall(server, "POST", "/datasources")?.body).toMatchObject({
+            kind: "sqlite",
+            settings: { path: "/data/a.db" },
+          }),
+        );
+        const body = lastCall(server, "POST", "/datasources")?.body as {
+          settings: Record<string, unknown>;
+        };
+        const { cacheEnabled } = body.settings;
+        expect(cacheEnabled === undefined ? {} : { cacheEnabled }).toEqual(kept);
+      } finally {
+        sqlite?.settings.pop();
+      }
+    },
+  );
+
   it("shows a setting this UI does not know under Behavior, summed up when changed", async () => {
     const sqlite = FAKE_KINDS.find((kind) => kind.kind === "sqlite");
     sqlite?.settings.push({
@@ -1593,6 +1683,37 @@ describe("the data source page", () => {
     expect(name).toHaveProperty("value", "Sales DB (copy)");
     expect(screen.getByRole("textbox", { name: "Host" })).toHaveProperty("value", "db.internal");
     expect(screen.getByLabelText("Password (optional)")).toHaveProperty("value", "");
+  });
+
+  it("keeps a setting a source is copied with, also one that is the default", async () => {
+    const postgres = FAKE_KINDS.find((kind) => kind.kind === "postgres");
+    const added = ["copied", "untouched"].map((name) => ({
+      name,
+      labelKey: "datasources.settings.maxRows",
+      type: "number" as const,
+      required: false,
+      secret: false,
+      target: false,
+      default: 500,
+    }));
+    postgres?.settings.push(...added);
+    try {
+      const { server, user } = open(`/data-sources/${PG_ID}`);
+      const source = server.areas.datasources.datasources.find((item) => item.id === PG_ID);
+      if (source) source.settings.copied = 500;
+      await user.click(await screen.findByRole("button", { name: "More actions" }));
+      await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+      await fill(user, await screen.findByLabelText("Password (optional)"), "s3cret");
+      await user.click(screen.getByRole("button", { name: "Add data source" }));
+      await waitFor(() => expect(lastCall(server, "POST", "/datasources")).toBeTruthy());
+      const body = lastCall(server, "POST", "/datasources")?.body as {
+        settings: Record<string, unknown>;
+      };
+      expect(body.settings).toMatchObject({ host: "db.internal", copied: 500 });
+      expect(body.settings).not.toHaveProperty("untouched");
+    } finally {
+      postgres?.settings.splice(-added.length);
+    }
   });
 
   it("asks before leaving with unsaved changes and stays when asked to", async () => {

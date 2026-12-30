@@ -1,6 +1,5 @@
 import { type ReactNode, useId, useRef } from "react";
 import { useI18n } from "../../i18n/i18n";
-import { zoneOption } from "../../lib/timeSettings";
 import {
   backward,
   drawable,
@@ -15,12 +14,18 @@ import { useElementSize } from "../useElementSize";
 import { chartData } from "./align";
 import type { AxisPlan } from "./axes";
 import { ChartShell, chartAxes, type TimeSeriesChartProps } from "./ChartShell";
-import { PX_PER_TIME_TICK, PX_PER_VALUE_TICK, TIME_LABEL_OVERHANG } from "./layout";
+import {
+  PX_PER_TIME_TICK,
+  PX_PER_VALUE_TICK,
+  TIME_LABEL_LINE,
+  TIME_LABEL_OVERHANG,
+} from "./layout";
 import { linePath, niceTicks, type Scale, timeTicks } from "./series";
 import type { SeriesStyle } from "./styles";
+import { TimeTickText } from "./TimeTickText";
 import { shownThresholds, thresholdBands, thresholdLines } from "./thresholdBands";
+import { hasDates, timeLabeler } from "./timeLabels";
 import "../panels.css";
-import { dateTimeFormat } from "../../lib/regionalFormat";
 
 /** Width of a value axis without a fixed width (the SVG chart does not measure its labels). */
 const AXIS_SIZE = 56;
@@ -33,8 +38,6 @@ const PAD_TOP = 8;
 const PAD_RIGHT = TIME_LABEL_OVERHANG;
 /** Points and bars are drawn one by one only up to this many per series; more draw as a line. */
 const MAX_MARKS = 2000;
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /** A number token of the theme, or the fallback where styles are not computed (tests). */
 function tokenNumber(name: string, fallback: number): number {
@@ -310,7 +313,19 @@ export function SvgTimeSeriesChart({
       : (axis.width ?? AXIS_SIZE) + (axis.label === undefined ? 0 : TITLE_ROOM);
   const plotLeft = room(left, PAD_LEFT);
   const plotWidth = Math.max(width - plotLeft - room(right, PAD_RIGHT), 10);
-  const plotHeight = Math.max(height - AXIS_BOTTOM - PAD_TOP, 10);
+  const { from, to } = timeRange;
+  const xTickCount = Math.max(2, Math.floor(plotWidth / PX_PER_TIME_TICK));
+  // A number axis (the Trend panel) has round numbers as ticks, a time axis round times.
+  const { ticks: xTicks, step } =
+    numberAxis === undefined
+      ? timeTicks(from, to, xTickCount, timeZone)
+      : { ticks: niceTicks(from, to, xTickCount).filter((x) => x >= from && x <= to), step: 0 };
+  const xLabels =
+    numberAxis === undefined
+      ? timeLabeler(dateLocale, timeZone)(xTicks, step, from, to)
+      : xTicks.map((x) => ({ text: numberAxis.format(x) }));
+  const dateLine = hasDates(xLabels) ? TIME_LABEL_LINE : 0;
+  const plotHeight = Math.max(height - AXIS_BOTTOM - dateLine - PAD_TOP, 10);
   const { x: xs, stacked } = chartData(series, styles);
   // Values a log axis cannot draw (≤ 0) are left out of their series, as gaps.
   const drawnYs = stacked.ys.map((ys, index) => {
@@ -320,8 +335,19 @@ export function SvgTimeSeriesChart({
   });
   const tickCount = Math.max(2, Math.floor(plotHeight / PX_PER_VALUE_TICK));
   const drawnAxes: DrawnAxis[] = axes.map((plan) => {
-    const values = plan.series.flatMap((index) => drawnYs[index] ?? []);
-    const scale = valueScale(drawableExtent(plan.spec.scale, values), plan.spec, tickCount);
+    // Each series' own ends, then the widest: no list of all values together.
+    const ends = plan.series.flatMap((index) => {
+      const extent = drawableExtent(plan.spec.scale, drawnYs[index] ?? []);
+      return extent === null ? [] : [extent];
+    });
+    const extent =
+      ends.length === 0
+        ? null
+        : {
+            min: Math.min(...ends.map((e) => e.min)),
+            max: Math.max(...ends.map((e) => e.max)),
+          };
+    const scale = valueScale(extent, plan.spec, tickCount);
     return {
       plan,
       scale,
@@ -335,27 +361,28 @@ export function SvgTimeSeriesChart({
   const main = drawnAxes[0];
   const yOf = (index: number) =>
     (drawnAxes.find((a) => a.plan.key === axisOf[index]) ?? main)?.y ?? (() => PAD_TOP);
-  const { from, to } = timeRange;
   const xOf = (time: number) => plotLeft + ((time - from) / (to - from || 1)) * plotWidth;
   const mainScale: Scale = { x: xOf, y: main?.y ?? (() => PAD_TOP) };
-  const xTickCount = Math.max(2, Math.floor(plotWidth / PX_PER_TIME_TICK));
-  // A number axis (the Trend panel) has round numbers as ticks, a time axis round times.
-  const { ticks: xTicks, step } =
-    numberAxis === undefined
-      ? timeTicks(from, to, xTickCount, timeZone)
-      : { ticks: niceTicks(from, to, xTickCount).filter((x) => x >= from && x <= to), step: 0 };
-  const timeLabel = dateTimeFormat(
-    dateLocale,
-    step >= DAY
-      ? { day: "2-digit", month: "2-digit", ...zoneOption(timeZone) }
-      : { hour: "2-digit", minute: "2-digit", ...zoneOption(timeZone) },
-  );
-  const xTickLabel = numberAxis?.format ?? ((x: number) => timeLabel.format(x));
   const hatched = styles.find((s) => s.fill === "hatch");
   // The same token the canvas chart reads, so both hatch alike.
   const hatchSpacing = hatched === undefined ? 0 : tokenNumber("--chart-hatch-spacing", 6);
   const mainMin = main?.scale.min ?? 0;
   const mainMax = main?.scale.max ?? 1;
+  // Made here and not where the cursor is drawn: moving the pointer keeps the marks as they are.
+  const marks = styles.map((style, index) => (
+    <SeriesMarks
+      // biome-ignore lint/suspicious/noArrayIndexKey: series keep their order; names can repeat
+      key={index}
+      look={style}
+      xs={xs}
+      ys={drawnYs[index] ?? []}
+      base={stacked.baselines[index] ?? null}
+      scale={{ x: xOf, y: yOf(index) }}
+      left={plotLeft}
+      right={plotLeft + plotWidth}
+      ids={ids}
+    />
+  ));
 
   return (
     <ChartShell
@@ -461,16 +488,13 @@ export function SvgTimeSeriesChart({
               </g>
             );
           })}
-          {xTicks.map((tick) => (
-            <text
+          {xTicks.map((tick, i) => (
+            <TimeTickText
               key={`x${tick}`}
-              className="ts__label"
               x={xOf(tick)}
-              y={height - 6}
-              textAnchor="middle"
-            >
-              {xTickLabel(tick)}
-            </text>
+              y={height - 6 - dateLine}
+              label={xLabels[i] ?? { text: "" }}
+            />
           ))}
           <ThresholdMarks
             styles={styles}
@@ -481,20 +505,7 @@ export function SvgTimeSeriesChart({
             width={plotWidth}
             layer="bands"
           />
-          {styles.map((style, index) => (
-            <SeriesMarks
-              // biome-ignore lint/suspicious/noArrayIndexKey: series keep their order; names can repeat
-              key={index}
-              look={style}
-              xs={xs}
-              ys={drawnYs[index] ?? []}
-              base={stacked.baselines[index] ?? null}
-              scale={{ x: xOf, y: yOf(index) }}
-              left={plotLeft}
-              right={plotLeft + plotWidth}
-              ids={ids}
-            />
-          ))}
+          {marks}
           <ThresholdMarks
             styles={styles}
             scale={mainScale}

@@ -120,6 +120,6 @@ history, gauge and text panels (the text panel scrolls), and the trace list rows
 - `ui/e2e/panel-clipping.spec.ts`: every built-in panel type but the map (30 cases, the bar
   gauge in seven variants) 2 and 3 grid rows high, with the German state names, at 360, 1024, 1440 and 3440 px,
   light and dark; fails with the panel, the element and the cut.
-- The rules are written self-contained because the layout rules of PR #521
-  (`test/ui-layout-sentinels`) are not merged yet; they use the same format (rule name, element,
-  detail) and move into its `RULES` list once it lands.
+- The rules are written self-contained because the layout rules of #521 were not merged at the
+  time (they are since, 535e88a6c); those use the same format (rule name, element,
+  detail), so these can move into its `RULES` list.

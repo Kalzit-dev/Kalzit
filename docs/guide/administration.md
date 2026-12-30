@@ -163,8 +163,10 @@ Every request is checked on the server for every resource.
 organization (never the owner role). **Create service account**, then **Create token**: a token
 is shown once, expires after 90 days unless you choose 1 to 365 days, and can be limited to
 **Allowed IPs**. **Lock** stops all tokens of a service account at once; **Revoke** ends one
-token. A token changes members, roles, teams, access and invitations only when the service
-account's role holds the permission to automate rights (`rights:automate`, owners by default).
+token. A token changes members, roles, teams, access, invitations, the owner of a folder, dashboard
+or analysis and whether a folder is restricted, and moves content into or out of a restricted folder
+or team space, only when the service account's role holds the
+permission to automate rights (`rights:automate`, owners by default).
 The page needs `serviceaccounts:write` (admins and owners). Tokens are used by
 [provisioning](provisioning.md), the [TypeScript SDK](sdk-typescript.md) and the
 [Go SDK](sdk-go.md).

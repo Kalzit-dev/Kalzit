@@ -137,7 +137,7 @@ Eigentümer fügen sie hinzu.
    Namen.
 3. Gib die Verbindung ein, als Felder oder als Verbindungszeichenfolge, und einen Namen.
 4. Drücke **Verbindung testen**, um deine Eingaben zu prüfen (noch wird nichts gespeichert), dann
-   **Datenquelle hinzufügen**.
+   **Hinzufügen**.
 
 Nimm einen Datenbank-Login, der nur lesen darf; unter [Datenquellen](data-sources.md) stehen alle
 Typen und was die Prüfung macht.

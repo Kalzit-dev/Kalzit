@@ -204,7 +204,7 @@ pub fn rows_with(held: &Held, req: &RowsRequest, partitions: &Partitions, work: 
             return Err(invalid("group", "graph.group_unknown", "the result has no such group"));
         }
     }
-    let page = |total: usize| (req.offset.min(total), (req.offset + limit).min(total));
+    let page = |total: usize| (req.offset.min(total), req.offset.saturating_add(limit).min(total));
     let next = |end: usize, total: usize| (end < total).then_some(end);
     Ok(match req.table {
         Table::Groups => {

@@ -67,9 +67,42 @@ Mit einem älteren systemd (etwa Debian 12) nennst du stattdessen jede Datei:
 
 Unter Windows führst du `kalzit.exe backup restore <Datei> --yes` in einer Eingabeaufforderung als
 Administrator aus, während der Dienst gestoppt ist. Der Befehl ersetzt die Datenbank (SQLite) und
-die Ordner `acme/` und `plugins/`; die bisherigen Ordner bleiben daneben als
-`<Name>.before-restore-<Zeit>`. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
-im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben.
+die Ordner `acme/` und `plugins/`; die bisherige Datenbank und die bisherigen Ordner bleiben daneben
+als `<Name>.before-restore-<Zeit>`. Die aufbewahrte Datenbank ist eine einzige Datei mit allen
+Änderungen: Willst du zurück, stelle sie mit demselben Befehl wieder her. Das bringt nur die Datenbank
+zurück. Für die Ordner stoppst du Kalzit, entfernst die neuen Ordner `acme/` und `plugins/` und
+benennst `acme.before-restore-<Zeit>` in `acme` und `plugins.before-restore-<Zeit>` in `plugins` um.
+Eine Datenbank, die SQLite nicht lesen kann, bleibt als zwei Dateien erhalten,
+`kalzit.db.before-restore-<Zeit>` und derselbe Name mit `-wal`, und der Befehl lehnt sie ab. Kann
+SQLite einige der letzten Änderungen nicht lesen, bleiben sie als
+`kalzit.db.before-restore-<Zeit>.unread-wal` neben der Datenbank, und der Befehl nennt diese Datei.
+Lösche, was du nicht mehr brauchst. Die `kalzit.toml` der Sicherung landet als `kalzit.toml.restored`
+im Datenordner zum Vergleich; die gültige Konfiguration wird nie überschrieben. Wurde eine
+Wiederherstellung unterbrochen, etwa durch einen Stromausfall, führe denselben Befehl noch einmal
+aus. Solange die Datenbank der Sicherung nicht an ihrem Platz ist, behält der nächste Start die alte
+mit allen Änderungen. `acme/` oder `plugins/` kann dann fehlen, auch wenn der Abbruch beim
+Kopieren kam: Das Log sagt es bei diesem Start und nennt den beiseitegelegten Ordner.
+
+Bis zu diesem Start liegen die letzten Änderungen der alten Datenbank in Dateien neben ihr, nicht in
+`kalzit.db` selbst. Kopierst du den Ordner vorher, kopiere ihn ganz: `kalzit.db` und jede Datei,
+deren Name mit `kalzit.db` beginnt. Neue Dateizeiten schaden nicht, denn Kalzit erkennt die
+Datenbank an ihrem Inhalt. Wurde `kalzit.db` inzwischen ersetzt oder geändert, oder fehlt eine dieser
+Dateien, während andere da sind, rät Kalzit nicht: Es startet nicht, ändert nichts und sagt, um
+welche Dateien es geht und was du tun kannst. Kopierst du nur `kalzit.db`, kann Kalzit nicht
+bemerken, dass die letzten Änderungen fehlen.
+
+Wurde eine Wiederherstellung mit 0.9.0 oder neuer unterbrochen und willst du zu 0.8.9 oder älter
+zurück, starte vorher einmal die neuere Version. Die ältere kennt die unfertige Wiederherstellung
+nicht und würde die Datenbank ohne die Änderungen in diesen Dateien öffnen.
+
+Bevor Kalzit etwas ändert, prüft es die Datenbank in der Sicherung und lehnt eine beschädigte ab,
+ebenso eine, die eine neuere Version geschrieben hat. Brauchen gespeicherte Passwörter und Tokens
+darin einen anderen Secrets-Schlüssel als den geladenen, sagt es, welche; mit
+`--allow-unreadable-secrets` stellt es die Sicherung trotzdem wieder her, und du gibst sie neu ein.
+Dafür muss ein Schlüssel gesetzt sein: Ist der alte verloren, setze zuerst einen neuen
+([Was du sichern solltest](#was-du-sichern-solltest)). Auch die Geheimnisse der Authenticator-Apps
+gehören dazu: Wer als zweiten Faktor nur eine App hat, meldet sich dann mit einem
+Wiederherstellungscode an und richtet die App neu ein.
 
 ## Was du sichern solltest
 
@@ -99,10 +132,14 @@ Schlüssel; siehe die [README](../../../README.md#configuration)).
   Datei mit, sonst kann eine Wiederherstellung auf anderer Hardware den Schlüssel nicht lesen.
 - Unter Windows lässt sich `secrets.key.dpapi` nur auf demselben Computer entschlüsseln. Auf einen
   anderen Computer kopiert, verweigert Kalzit damit den Start. Wenn du auf anderer Hardware
-  wiederherstellst, lass diese Datei weg: Kalzit erzeugt dann einen neuen Schlüssel, alle
-  gespeicherten Passwörter, Tokens und Schlüssel müssen neu eingegeben werden, und ACME bestellt ein
-  neues Zertifikat. Um ohne das auf anderer Hardware wiederherzustellen, betreibe Kalzit von Anfang
-  an mit `KALZIT_SECRETS_KEY` und bewahre diesen Schlüssel auf.
+  wiederherstellst, lass diese Datei weg und setze `KALZIT_SECRETS_KEY` auf einen neuen Schlüssel
+  (Base64 von 32 zufälligen Bytes): Alle gespeicherten Passwörter, Tokens und Schlüssel müssen neu
+  eingegeben werden, und ACME bestellt ein neues Zertifikat. Um ohne das auf anderer Hardware
+  wiederherzustellen, betreibe Kalzit von Anfang an mit `KALZIT_SECRETS_KEY` und bewahre diesen
+  Schlüssel auf.
+- Kalzit erzeugt nur dann selbst einen Schlüssel, wenn keine Secrets gespeichert sind. Sind welche
+  gespeichert und der Schlüssel fehlt, startet es nicht und sagt, welche Secrets ihn brauchen. Eine offene
+  Einladung zählt nicht: Sie lässt sich weiter annehmen, nur ihr Link lässt sich nicht mehr anzeigen.
 
 ## SQLite
 
@@ -125,7 +162,8 @@ sudo cp /etc/kalzit/kalzit.toml /srv/backup/
 genauso aus einer Eingabeaufforderung mit Administratorrechten aus, mit der Datenbank unter
 `%ProgramData%\Kalzit\data\kalzit.db`, und kopierst `acme` und `plugins` daneben. **Jetzt sichern**
 auf der Seite Updates legt dieselbe Art Kopie (`VACUUM INTO`) in `updates/backups` an und bietet sie
-zum Download an; der Download steht im Audit-Log.
+zum Download an; der Download steht im Audit-Log. `kalzit backup restore <Datei> --yes` nimmt auch
+eine solche `.db`-Datei an, prüft sie genauso und ersetzt dann nur die Datenbank.
 
 ### Bei gestopptem Kalzit
 

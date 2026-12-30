@@ -329,6 +329,71 @@ impl Tree {
         Some((top.id.as_str(), team))
     }
 
+    /// Whether other people see content after it moved from the folder `from` to the folder `to`
+    /// (`None`: the top level): it goes into or out of a restricted folder or team space, or to a
+    /// folder in the same one that is shared with others.
+    pub async fn move_changes_readers(
+        &self,
+        conn: &mut sqlx::AnyConnection,
+        org_id: &str,
+        from: Option<&str>,
+        to: Option<&str>,
+    ) -> ApiResult<bool> {
+        let governing = |folder: Option<&str>| folder.and_then(|f| self.governing(f));
+        Ok(governing(from) != governing(to)
+            || self.other_space(from, to)
+            || self.shared_with_others(conn, org_id, from, to).await?)
+    }
+
+    /// Whether the folders `from` and `to`, below the same restricted folder, are shared with
+    /// different people, teams or roles: by grants and owner teams, from each folder up to the
+    /// restricted one (see `VISIBILITY_CTE`). In the open tree everyone sees both.
+    pub async fn shared_with_others(
+        &self,
+        conn: &mut sqlx::AnyConnection,
+        org_id: &str,
+        from: Option<&str>,
+        to: Option<&str>,
+    ) -> ApiResult<bool> {
+        let (Some(from), Some(to)) = (from, to) else { return Ok(false) };
+        if from == to || !self.is_restricted(from) || !self.is_restricted(to) {
+            return Ok(false);
+        }
+        let grants: Vec<(String, String, String)> = sqlx::query_as(
+            "SELECT resource_id, subject_type, subject_id FROM resource_grants \
+             WHERE org_id = $1 AND resource_type = 'folder'",
+        )
+        .bind(org_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        let subjects = |folder: &str| {
+            let mut found: BTreeSet<(&str, &str)> = BTreeSet::new();
+            for row in self.ancestors(folder) {
+                found.extend(row.owner_team_id.as_deref().map(|team| ("team", team)));
+                found.extend(
+                    grants.iter().filter(|(id, ..)| *id == row.id).map(|(_, kind, id)| (kind.as_str(), id.as_str())),
+                );
+                if row.restricted != 0 {
+                    break;
+                }
+            }
+            found
+        };
+        Ok(subjects(from) != subjects(to))
+    }
+
+    /// Whether `from` and `to` lie in different team spaces, or only one of them in one.
+    pub fn other_space(&self, from: Option<&str>, to: Option<&str>) -> bool {
+        let space = |folder: Option<&str>| folder.and_then(|f| self.space_of(f)).map(|(space, _)| space);
+        space(from) != space(to)
+    }
+
+    /// Whether the folder `id` or one above it was changed after `at`: moved, restricted, opened,
+    /// given to another team, or only renamed (which one is not kept).
+    pub fn changed_since(&self, id: &str, at: i64) -> bool {
+        self.ancestors(id).iter().any(|r| r.updated_at > at)
+    }
+
     /// Whether the caller sees the folder (see `VISIBILITY_CTE`).
     pub fn visible(&self, id: &str) -> bool {
         !self.hidden.contains(id)

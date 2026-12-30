@@ -94,6 +94,9 @@ export function evalErrorText(t: Translate, error: AlertError, hidden = false): 
     if (params.reason === undefined) {
       return t("alerting.evalError.truncated");
     }
+    if (params.reason === "zabbix.newest_rows") {
+      return t("alerting.evalError.truncatedZabbix");
+    }
     const why = `alerting.truncatedBy.${params.reason}`;
     return t("alerting.evalError.truncatedBy", {
       reason: t(hasMessage(why) ? why : "alerting.truncatedBy.other"),

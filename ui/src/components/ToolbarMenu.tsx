@@ -25,6 +25,8 @@ interface ToolbarMenuProps {
    * tooltip, for menus a page header or toolbar names in words ("Import", "Sort: Name").
    */
   appearance?: "icon" | "button" | undefined;
+  /** The icon button with the frame of the secondary buttons beside it. */
+  framed?: boolean | undefined;
 }
 
 /**
@@ -42,6 +44,7 @@ export function ToolbarMenu({
   shortcut,
   className,
   appearance = "icon",
+  framed = false,
 }: ToolbarMenuProps) {
   const menu = useMenuButton();
   const { open, anchorRef, buttonRef, menuRef, menuId, closeMenu } = menu;
@@ -53,7 +56,7 @@ export function ToolbarMenu({
   const look =
     appearance === "button"
       ? buttonClass({ variant: "secondary", className: "toolbar-menu__button" })
-      : buttonClass({ variant: "ghost", className: "icon-button" });
+      : buttonClass({ variant: framed ? "secondary" : "ghost", className: "icon-button" });
   const button = (
     <button
       ref={buttonRef}

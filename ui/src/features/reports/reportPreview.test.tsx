@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { translate } from "../../i18n/i18n";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { stubPhone } from "../../test/matchMedia";
@@ -27,6 +27,8 @@ function open(path: string, setup?: (s: ReturnType<typeof installFakeServer>) =>
   return { server, ...renderApp(path) };
 }
 
+/** The server's address of the file, which a frame shows in every browser (FR-44). */
+const ADDRESS = "/api/orgs/o1/reports/preview/f1";
 const urls = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
 beforeEach(() => {
   URL.createObjectURL = () => "blob:kalzit-preview";
@@ -36,6 +38,27 @@ afterEach(() => {
   window.localStorage.clear();
   URL.createObjectURL = urls.create;
   URL.revokeObjectURL = urls.revoke;
+});
+
+describe("a report's page without its report", () => {
+  for (const path of ["/reports/r1", "/reports/r1/preview", "/reports/r1/runs"]) {
+    it(`says that the server failed, not that the report is gone, and tries again: ${path}`, async () => {
+      const { user } = open(path, (s) => {
+        s.areas.reports.reports = [fakeReport("r1")];
+        s.failNext("/api/orgs/o1/reports/r1", 503, "unavailable", "GET");
+      });
+      expect(await screen.findByRole("heading", { name: t("reports.loadFailed") })).toBeTruthy();
+      expect(screen.queryByText(t("reports.notFound"))).toBeNull();
+      await user.click(screen.getByRole("button", { name: t("common.retry") }));
+      expect(await screen.findByRole("navigation", { name: t("reports.tabs") })).toBeTruthy();
+    });
+  }
+
+  it("says that a report is gone, with nothing to try again", async () => {
+    open("/reports/r9");
+    expect(await screen.findByRole("heading", { name: t("reports.notFound") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("common.retry") })).toBeNull();
+  });
 });
 
 describe("the preview tab (board Redesign089, frame 6)", () => {
@@ -97,9 +120,26 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.getByText(/in the PDF · as CSV/)).toBeTruthy();
     expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
     await waitFor(() =>
-      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe(ADDRESS),
     );
     expect(server.areas.reports.previews).toHaveLength(1);
+  });
+
+  it("shows the page's own copy when the server no longer keeps the file", async () => {
+    const { server } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.previewGone = true;
+    });
+    await waitFor(() =>
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+    );
+    // Asked once, and nothing is drawn a second time.
+    expect(server.calls.filter((call) => call.path.endsWith("/preview/f1"))).toHaveLength(1);
+    expect(server.areas.reports.previews).toHaveLength(1);
+    // "Öffnen" is the page's copy in any case: it lives as long as the page.
+    expect(screen.getByRole("link", { name: t("reports.preview.open") }).getAttribute("href")).toBe(
+      "blob:kalzit-preview",
+    );
   });
 
   it("sends a test only to oneself, and says on the page when the dashboard is not readable (D6)", async () => {
@@ -121,6 +161,36 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
         ),
       ),
     ).toBeTruthy();
+  });
+
+  it("offers the test and the note while the server still renders", async () => {
+    let render = () => {};
+    const { server, user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+      s.areas.reports.status = { ...FAKE_REPORTS_ON, testRun: true };
+      s.areas.reports.testRefused = true;
+      const rendered = new Promise<void>((resolve) => {
+        render = resolve;
+      });
+      const answered = globalThis.fetch;
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (/\/reports\/preview/.test(String(input))) await rendered;
+        return answered(input, init);
+      });
+    });
+    const send = await screen.findByRole("button", { name: t("reports.previewPage.testRun") });
+    expect(screen.getByText(t("reports.previewPage.note"))).toBeTruthy();
+    expect(screen.queryByText("wochenbericht.pdf")).toBeNull();
+    // The room of the file's buttons is held, but nothing can be opened yet.
+    expect(screen.queryByRole("link", { name: t("reports.preview.open") })).toBeNull();
+    await user.click(send);
+    expect(
+      await screen.findByText(new RegExp(t("reports.previewPage.testRefusedHint"))),
+    ).toBeTruthy();
+    expect(server.areas.reports.previews).toHaveLength(0);
+    render();
+    expect(await screen.findByText("wochenbericht.pdf")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
   });
 
   it("keeps other refusals of a test out of that note: they come as an error (D6)", async () => {
@@ -148,6 +218,23 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     expect(screen.getByRole("button", { name: t("common.retry") })).toBeTruthy();
   });
 
+  it("keeps the last file when drawing it again fails", async () => {
+    const { server, user } = open("/reports/r1/preview", (s) => {
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    expect(await screen.findByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    server.areas.reports.status = { ...FAKE_REPORTS_ON, enabled: false };
+    await user.click(screen.getByRole("button", { name: t("reports.previewPage.redraw") }));
+    expect(
+      await screen.findByText(
+        t("reports.previewPage.failed", { reason: t("reports.reason.disabled") }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("wochenbericht.pdf")).toBeTruthy();
+    expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("reports.preview.download") })).toBeTruthy();
+  });
+
   it("says so above the frame where the browser has no PDF viewer", async () => {
     Object.defineProperty(navigator, "pdfViewerEnabled", { value: false, configurable: true });
     try {
@@ -156,7 +243,7 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
       });
       expect(await screen.findByText(t("reports.previewPage.noViewer"))).toBeTruthy();
       // The frame stays: a browser that draws the PDF anyway shows it.
-      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview");
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe(ADDRESS);
       // The file can still be opened in a tab and downloaded.
       expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
     } finally {
@@ -164,13 +251,43 @@ describe("the preview tab (board Redesign089, frame 6)", () => {
     }
   });
 
+  const APPLE = "Apple Computer, Inc.";
+  for (const { browser, vendor, document: shown, says } of [
+    { browser: "Safari that left it empty", vendor: APPLE, document: false, says: true },
+    { browser: "Safari that shows it", vendor: APPLE, document: true, says: false },
+    { browser: "Firefox, which gives no document", vendor: "", document: false, says: false },
+    { browser: "Chromium", vendor: "Google Inc.", document: false, says: false },
+  ]) {
+    it(`${says ? "says that the PDF is missing" : "shows the PDF alone"}: ${browser}`, async () => {
+      const name = vi.spyOn(navigator, "vendor", "get").mockReturnValue(vendor);
+      try {
+        open("/reports/r1/preview", (s) => {
+          s.areas.reports.reports = [fakeReport("r1")];
+        });
+        const frame = await waitFor(() => {
+          const found = window.document.querySelector("iframe");
+          if (found === null) throw new Error("no frame yet");
+          return found;
+        });
+        Object.defineProperty(frame, "contentDocument", { value: shown ? window.document : null });
+        fireEvent.load(frame);
+        expect(screen.queryByText(t("reports.previewPage.noViewer")) !== null).toBe(says);
+        expect(window.document.querySelector("iframe")).toBe(frame);
+        expect(screen.getByRole("link", { name: t("reports.preview.open") })).toBeTruthy();
+        expect(screen.getByRole("button", { name: t("reports.preview.download") })).toBeTruthy();
+      } finally {
+        name.mockRestore();
+      }
+    });
+  }
+
   it("draws a new report's form, chosen dashboard included, from its Preview button", async () => {
     const { user, server } = open("/reports/new?dashboard=d1");
     const preview = await screen.findByRole("button", { name: t("reports.preview") });
     await waitFor(() => expect(preview.getAttribute("aria-disabled")).toBeNull());
     await user.click(preview);
     await waitFor(() =>
-      expect(document.querySelector("iframe")?.getAttribute("src")).toBe("blob:kalzit-preview"),
+      expect(document.querySelector("iframe")?.getAttribute("src")).toBe(ADDRESS),
     );
     expect(screen.queryByText(t("reports.previewPage.nothing"))).toBeNull();
     expect(server.areas.reports.previews.at(-1)).toMatchObject({ dashboardId: "d1" });

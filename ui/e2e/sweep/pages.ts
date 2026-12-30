@@ -12,8 +12,8 @@ import { SERVER_ADMIN_PAGES, SERVER_ADMIN_VISITOR_PAGES, traceDashboard } from "
 /**
  * The pages the sweep visits: the main pages the layout and accessibility checks already open
  * (support/pages.ts), every other address of the router with what it needs to show content, each
- * section of the settings and the pages before sign-in. `routes.sweep.ts` holds the list against
- * the router, so a new route without a page here fails there.
+ * section of the settings and the pages before sign-in. `ui.sweep.ts` holds the list, with
+ * `more-pages.ts`, against the router, so a new route without a page fails there.
  */
 
 /** What the pages beyond the main ones need, made once per worker through the API. */
@@ -73,6 +73,14 @@ const RULE_SQL = [
   "SELECT ts AS time, amount FROM sales WHERE region = 'Nord' ORDER BY ts DESC LIMIT 12",
   ") ORDER BY time",
 ].join(" ");
+
+/**
+ * How long the seeded silence lasts: longer than any run (GitHub ends a job after six hours), so
+ * the last test of a run still finds it among the active ones. Less than half a day, because the
+ * visual comparison moves times by whole days (e2e/visual/stage.ts): its pictures show the end at
+ * their fixed moment, as they do for any length up to there.
+ */
+const SILENCE_MS = 10 * 3_600_000;
 
 /** A team, a role, an alert rule with its routing, a saved analysis, a playlist and a report. */
 export async function seedExtras(
@@ -144,7 +152,7 @@ export async function seedExtras(
       await owner.context.post(org("/alerting/silences"), {
         data: {
           matchers: [{ label: "team", op: "=", value: "lager" }],
-          endsAt: Date.now() + 3_600_000,
+          endsAt: Date.now() + SILENCE_MS,
           comment: "Wartung am Lagerrechner",
         },
       }),
@@ -590,12 +598,3 @@ function uniqueNames(pages: SweepPage[]): SweepPage[] {
   }
   return pages;
 }
-
-/**
- * Routes no page above reaches, each with its reason. Routes that only send people on to another
- * address need no entry.
- */
-export const UNVISITED_ROUTES: Readonly<Record<string, string>> = {
-  "/anmelden/sso-test":
-    "the end of a test sign-in through an identity provider, which the e2e server has none of",
-};

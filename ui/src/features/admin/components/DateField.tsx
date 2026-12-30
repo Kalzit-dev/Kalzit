@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Field, Input } from "../../../components/Field";
 import { IconButton } from "../../../components/IconButton";
+import { Popover } from "../../../components/Popover";
 import { useI18n } from "../../../i18n/i18n";
 import { useEscapeLayer } from "../../../lib/layers";
 import { useTimeSettings } from "../../../lib/timeSettings";
@@ -33,9 +34,9 @@ export function isBadDay(text: string): boolean {
 /**
  * A day typed as `yyyy-mm-dd` or picked on a calendar, as the time range's absolute input does
  * (the kit field and the app's own calendar, not the browser's date input, whose look and popup
- * differ per browser and ignore the theme). The calendar opens under the field, over what follows
- * (`popover`) or pushing it down (`inline`, in a dialog that scrolls and would clip a popover);
- * Escape, a click outside or a picked day closes it.
+ * differ per browser and ignore the theme). The calendar opens next to the field in the kit's
+ * popover, which has a width of its own and stays inside the window (`popover`), or pushes down
+ * what follows (`inline`, in a dialog); Escape, a click outside or a picked day closes it.
  */
 export function DateField({
   label,
@@ -65,12 +66,16 @@ export function DateField({
   const [left, setLeft] = useState(false);
   const formError = isBadDay(value) && (left || value.trim().length >= 10);
   const boxRef = useRef<HTMLDivElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const popoverId = useId();
+  const inline = calendar === "inline";
   const buttonRef = useRef<HTMLButtonElement>(null);
   const chosen = parseDay(value.trim());
   const today = wallOf(Date.now(), settings.timeZone);
   const firstDay = settings.weekStart === "sunday" ? 0 : settings.weekStart === "saturday" ? 6 : 1;
 
-  useEscapeLayer(open, () => {
+  // The popover closes itself; these are for the calendar in the flow.
+  useEscapeLayer(open && inline, () => {
     setOpen(false);
     buttonRef.current?.focus();
   });
@@ -82,13 +87,29 @@ export function DateField({
   });
 
   useEffect(() => {
-    if (!open) {
+    if (!open || !inline) {
       return;
     }
     const listener = (event: PointerEvent) => onOutsidePointer(event);
     document.addEventListener("pointerdown", listener);
     return () => document.removeEventListener("pointerdown", listener);
-  }, [open]);
+  }, [open, inline]);
+
+  const picker = (
+    <Calendar
+      start={chosen}
+      end={chosen}
+      today={{ year: today.year, month: today.month, day: today.day }}
+      firstDay={firstDay}
+      label={pickLabel}
+      onPick={(day) => {
+        onChange(dayText(day));
+        setLeft(false);
+        setOpen(false);
+        buttonRef.current?.focus();
+      }}
+    />
+  );
 
   return (
     <Field
@@ -97,8 +118,8 @@ export function DateField({
       error={formError ? t("serverAdmin.audit.dateInvalid") : error}
       className="admin-date-field"
     >
-      <div className="admin-date-field__box" ref={boxRef}>
-        <div className="admin-date-field__row">
+      <div ref={boxRef}>
+        <div className="admin-date-field__row" ref={rowRef}>
           <Input
             mono
             className="admin-date-field__input"
@@ -118,32 +139,33 @@ export function DateField({
             icon="calendar"
             label={pickLabel}
             aria-expanded={open}
+            aria-controls={open && !inline ? popoverId : undefined}
             onClick={() => setOpen(!open)}
           />
         </div>
-        {open ? (
-          <div
-            className={
-              calendar === "inline"
-                ? "admin-date-field__calendar admin-date-field__calendar--inline"
-                : "admin-date-field__calendar"
-            }
-          >
-            <Calendar
-              start={chosen}
-              end={chosen}
-              today={{ year: today.year, month: today.month, day: today.day }}
-              firstDay={firstDay}
-              label={pickLabel}
-              onPick={(day) => {
-                onChange(dayText(day));
-                setLeft(false);
-                setOpen(false);
+        {inline ? (
+          open ? (
+            <div className="admin-date-field__calendar">{picker}</div>
+          ) : null
+        ) : (
+          <Popover
+            open={open}
+            onClose={(returnFocus) => {
+              setOpen(false);
+              if (returnFocus) {
                 buttonRef.current?.focus();
-              }}
-            />
-          </div>
-        ) : null}
+              }
+            }}
+            anchorRef={rowRef}
+            id={popoverId}
+            title={pickLabel}
+            headingLevel={2}
+            align="start"
+            hideTitle
+          >
+            {picker}
+          </Popover>
+        )}
       </div>
     </Field>
   );

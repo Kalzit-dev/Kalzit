@@ -161,9 +161,7 @@ jobs:
         working-directory: ui
       # The license lists of the bundle come from cargo, so the toolchain is installed first; the
       # build fails when they cannot be made (CI is set).
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - run: npm run build
         working-directory: ui
       # The public release keys, if set as a repository variable (comma-separated base64), are
@@ -532,9 +530,7 @@ jobs:
               fi
             done
           fi
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - run: cargo build --release --locked -p kalzit-csv-http
       - name: Collect
         id: collect
@@ -588,9 +584,7 @@ jobs:
           test -n "$LINUX" && test -n "$WINDOWS"
           printf '%s  %s\n' "$LINUX" plugin-bin/linux-x64/kalzit-csv-http \
             "$WINDOWS" plugin-bin/windows-x64/kalzit-csv-http.exe | sha256sum -c -
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - run: cargo build --release --locked -p kalzit-plugin-tool --bin kalzit-plugin
       - name: Package
         id: package
@@ -706,9 +700,7 @@ jobs:
           cd plugins
           printf '%s\n' "$SUMS" | sha256sum -c -
           test "$(ls | wc -l)" -eq "$(printf '%s\n' "$SUMS" | grep -c .)"
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - run: cargo build --release --locked -p kalzit-release --bin kalzit-sign
       - name: Sign
         id: sign
@@ -768,9 +760,7 @@ jobs:
           set -euo pipefail
           (cd plugins && printf '%s\n' "$PACKAGES" | sha256sum -c -)
           (cd signatures && printf '%s\n' "$SIGNATURES" | sha256sum -c -)
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       - run: cargo build --release --locked -p kalzit-plugin-tool --bin kalzit-plugin
       - name: Attach and check against Kalzit's compiled key
         id: finish
@@ -918,9 +908,7 @@ jobs:
             "$RPM_ARM64" "kalzit-$version-linux-arm64.rpm" | sha256sum -c -
           printf '%s\n' "$PLUGINS" | sha256sum -c -
           test "$(ls | wc -l)" -eq "$((8 + $(printf '%s\n' "$PLUGINS" | grep -c .)))"
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
-        with:
-          toolchain: stable
+      - uses: ./.github/actions/rust
       # Only the small release crate (ed25519-dalek, sha2, serde_json, base64 and their few
       # dependencies) is built next to the key.
       - run: cargo build --release --locked -p kalzit-release --bin kalzit-sign

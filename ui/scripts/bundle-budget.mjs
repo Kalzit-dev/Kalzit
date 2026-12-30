@@ -1,5 +1,5 @@
-// Checks the size of the built bundle (dist/) against ui/bundle-budget.json, gzip-compressed as a
-// browser receives it, so a change that makes the first page load heavier shows in CI instead of
+// Checks the size of the built bundle (dist/) against ui/bundle-budget.json, in gzip as the build
+// leaves it and a browser receives it (scripts/pack.mjs), so a change that makes the first page load heavier shows in CI instead of
 // in the field. `npm run budget` after `npm run build`; CI runs it in the ui job.
 //
 //   start      everything index.html loads before the first render: its module script, the
@@ -19,10 +19,9 @@
 // bundle smaller is performance work of its own. When a change needs more, raise the limit in
 // the same pull request and say why; the budget is a decision, not a measurement.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync } from "node:zlib";
 
 /** An area's catalog chunk is `i18n-<lang>-<area>` (vite.config.ts). */
 const CATALOG_PREFIX = "i18n-";
@@ -135,7 +134,7 @@ export function check(budget, sizes, start) {
 
 function listFiles(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(js|css)$/.test(entry.name))
+    .filter((entry) => entry.isFile() && /\.(js|css)\.gz$/.test(entry.name))
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
@@ -145,8 +144,8 @@ function main() {
   const budget = JSON.parse(readFileSync(join(uiRoot, "bundle-budget.json"), "utf8"));
   const sizes = new Map();
   for (const path of listFiles(join(dist, "assets"))) {
-    const file = relative(dist, path).replaceAll("\\", "/");
-    sizes.set(file, gzipSync(readFileSync(path)).length);
+    const file = relative(dist, path).replaceAll("\\", "/").replace(/\.gz$/, "");
+    sizes.set(file, statSync(path).size);
   }
   const start = startFiles(readFileSync(join(dist, "index.html"), "utf8"));
   const { problems, startSize, total } = check(budget, sizes, start);

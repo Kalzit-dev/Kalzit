@@ -16,7 +16,8 @@ import {
 } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { OrgUnavailable } from "../../org/OrgUnavailable";
+import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import {
   DASHBOARDS_KEY,
   FOLDERS_KEY,
@@ -39,9 +40,12 @@ export function TrashPage() {
   useDocumentTitle("dashboards.trash.title");
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
+  const orgLoad = useOrgLoadFailure();
   let body = null;
   if (org !== undefined && permissions.has("dashboards:delete")) {
     body = <TrashList orgId={org.id} canFolders={permissions.has("folders:write")} />;
+  } else if (orgLoad.failed) {
+    body = <OrgUnavailable onRetry={orgLoad.retry} />;
   } else if (permissions.loaded) {
     body = (
       <EmptyState icon="lock" title={t("dashboards.forbidden.title")}>
