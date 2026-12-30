@@ -160,8 +160,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
   the radios.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
-- **NumberStepper**: typing counts on Enter or on leaving the field; the arrow keys and the two
-  buttons move by one.
+- **NumberStepper**: typing and the arrow keys change only the text; it counts on Enter or on
+  leaving the field. Enter does not send the form around it. The two buttons move by one at once
+  and keep the focus at a limit (`aria-disabled`).
 - **ValueButton**, **LegendKey**: buttons; `pressed` and `shown` are announced as pressed.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.

@@ -24,6 +24,7 @@ export interface NumberStepperProps {
  * A whole number that is typed or moved by one: minus, field, plus. Typing changes nothing until
  * Enter or leaving the field, so a number typed digit by digit does not move the page around on
  * the way; a number outside the limits becomes the nearest one, an empty or wrong entry goes back.
+ * Enter takes the number and does not send the form around it.
  */
 export function NumberStepper({
   value,
@@ -43,6 +44,11 @@ export function NumberStepper({
     setText(String(value));
   }
   const within = (next: number) => Math.min(Math.max(next, min), max ?? Number.POSITIVE_INFINITY);
+  // At a limit the button does nothing but stays, so the focus on it does too.
+  const step = (by: 1 | -1) => {
+    const next = within(value + by);
+    if (next !== value) onChange(next);
+  };
   const commit = () => {
     const next = Number(text);
     if (text.trim() === "" || !Number.isInteger(next)) {
@@ -59,8 +65,9 @@ export function NumberStepper({
         icon="minus"
         framed
         label={lessLabel}
-        disabled={disabled || value <= min}
-        onClick={() => onChange(within(value - 1))}
+        disabled={disabled}
+        aria-disabled={value <= min || undefined}
+        onClick={() => step(-1)}
       />
       <Input
         id={id}
@@ -86,8 +93,9 @@ export function NumberStepper({
         icon="plus"
         framed
         label={moreLabel}
-        disabled={disabled || (max !== undefined && value >= max)}
-        onClick={() => onChange(within(value + 1))}
+        disabled={disabled}
+        aria-disabled={(max !== undefined && value >= max) || undefined}
+        onClick={() => step(1)}
       />
     </span>
   );

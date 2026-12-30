@@ -1061,7 +1061,7 @@
 
   .graph__time-range {
     flex: 1;
-    min-width: var(--size-card-min);
+    min-width: min(var(--size-card-min), 100%);
   }
 
   /* Below 640 px of panel width the sheet lies over the drawing instead of beside it. */
