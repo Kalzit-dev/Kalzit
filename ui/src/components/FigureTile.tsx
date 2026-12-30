@@ -1,11 +1,33 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { useEllipsisTitle } from "./useEllipsisTitle";
 import "./figureTile.css";
+
+/** The most tiles side by side: four, fewer where the last line would hold a single one. */
+function mostInARow(count: number): number {
+  if (count <= 4) {
+    return count;
+  }
+  if (count % 4 === 0) {
+    return 4;
+  }
+  if (count % 3 === 0) {
+    return 3;
+  }
+  if (count % 4 !== 1) {
+    return 4;
+  }
+  return count % 3 === 1 ? 1 : 3;
+}
 
 /**
  * A row of figure tiles: a few numbers that sum up the page above its list (shares,
  * provisioning, an import report, SCIM activity). The tile is the one of Start without its
  * drawing: a raised card, a muted sentence-case label, the number, and an optional muted note.
+ *
+ * The tiles share the width evenly and none is ever left alone on a line: four stand as four,
+ * two and two, or one under the other, three as three or one under the other. Without a tile
+ * there is nothing; a page whose list is empty shows its empty state and no tiles. The tiles are
+ * direct children (or a mapped list), not wrapped in a fragment, so that they can be counted.
  */
 export function FigureTiles({
   label,
@@ -16,11 +38,18 @@ export function FigureTiles({
   /** Names the row for screen readers where the heading above does not. */
   label?: string;
   className?: string;
-  /** Four tiles that stay in one row in a narrow column: a card's minimum, not a field's. */
+  /** Tiles that stay side by side in a narrow column: a card's minimum, not a field's. */
   narrow?: boolean;
   children: ReactNode;
 }) {
+  const count = Children.toArray(children).length;
+  if (count === 0) {
+    return null;
+  }
+  const most = mostInARow(count);
   const classes = ["figure-tiles"];
+  if (most > 1) classes.push(`figure-tiles--${most}`);
+  if (count % 2 === 0) classes.push("figure-tiles--pairs");
   if (narrow) classes.push("figure-tiles--narrow");
   if (className !== undefined) classes.push(className);
   return (

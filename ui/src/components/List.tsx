@@ -7,6 +7,7 @@ import {
   type Ref,
   useState,
 } from "react";
+import { CutText } from "./CutText";
 
 const FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
 
@@ -106,6 +107,13 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
    * controls do the work is not interactive.
    */
   interactive?: boolean;
+  /**
+   * A record that opens on its own page or in a drawer, compact on a phone: the title and one
+   * line of `meta` (cut there; the record itself says everything), the actions beside them on the
+   * same line, at best one "…" menu, and the link or button in the title answers the whole row.
+   * From a tablet's width on it is a row like any other.
+   */
+  entry?: boolean;
   /** Reached through a search or a link: a quiet tint for a moment, never a frame. */
   found?: boolean;
   className?: string | undefined;
@@ -124,6 +132,7 @@ export function Row({
   actions,
   density = "compact",
   interactive = false,
+  entry = false,
   found = false,
   className,
   ref,
@@ -134,6 +143,7 @@ export function Row({
     "list__row",
     density === "comfortable" ? "list__row--comfortable" : null,
     interactive ? "list__row--interactive" : null,
+    entry ? "list__row--entry" : null,
     found ? "list__row--found" : null,
     className ?? null,
   ]
@@ -146,7 +156,11 @@ export function Row({
       {hasMain ? (
         <div className="list__main">
           {title === undefined ? null : <Title className="list__title">{title}</Title>}
-          {meta === undefined || meta === null ? null : <span className="list__meta">{meta}</span>}
+          {meta === undefined || meta === null ? null : entry && typeof meta === "string" ? (
+            <CutText className="list__meta" text={meta} />
+          ) : (
+            <span className="list__meta">{meta}</span>
+          )}
         </div>
       ) : null}
       {detail === undefined || detail === null ? null : (

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Button } from "../components/Button";
 import { Input, Textarea } from "../components/Field";
+import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { FileValuesCard } from "../components/FileValuesCard";
 import { Hint } from "../components/Hint";
+import { IconButton } from "../components/IconButton";
+import { List, Row } from "../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../components/ListToolbar";
 import { PageHeader } from "../components/PageHeader";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -213,6 +216,33 @@ export function Settings() {
           <TabPanel idBase="kit-people" value={people}>
             <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
           </TabPanel>
+        </div>
+      </Case>
+      <Case name="Row as an entry: on a phone two lines, the whole row opens it">
+        <div className="kit-gallery__fill">
+          <List label={g("kitGallery.members")}>
+            <Row
+              entry
+              title={<a href="#kit-settings">{g("kitGallery.ada")}</a>}
+              meta={g("kitGallery.aSecondLineWith")}
+              actions={<IconButton icon="more" label={g("kitGallery.more")} />}
+            />
+            <Row
+              entry
+              title={<a href="#kit-settings">{g("kitGallery.general")}</a>}
+              meta={g("kitGallery.membersLead")}
+            />
+          </List>
+        </div>
+      </Case>
+      <Case name="FigureTiles: four stand as four, two and two, or one under the other">
+        <div className="kit-gallery__fill">
+          <FigureTiles label={g("kitGallery.totals")} narrow>
+            <FigureTile label={g("kitGallery.dashboards")} value={42} />
+            <FigureTile label={g("kitGallery.dataSources")} value={7} />
+            <FigureTile label={g("kitGallery.members")} value={12} />
+            <FigureTile label={g("kitGallery.invitations")} value={2} />
+          </FigureTiles>
         </div>
       </Case>
     </Group>

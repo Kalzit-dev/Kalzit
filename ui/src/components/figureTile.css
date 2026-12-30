@@ -2,20 +2,59 @@
   /*
    * Figure tiles (FigureTile.tsx): the stat tile of Start without its drawing. A raised card with
    * the card's hairline, a muted sentence-case label, the number at --font-size-xl and a muted
-   * note. As many in a row as fit at a field's width, one under the other on a phone.
+   * note.
+   *
+   * Three steps by the width of the row itself, so that no tile is left alone on a line: the most
+   * that stand side by side (--figure-most, from the number of tiles), then two where the number
+   * is even, then one. The least width of a column says which: a share just above 100% / (n + 1)
+   * lets exactly n columns fit. Each step is switched by the room that is missing, taken a
+   * thousandfold: below zero while there is enough, beyond every limit as soon as there is not.
    */
   .figure-tiles {
+    --figure-tile-min: var(--size-field);
+    --figure-most: 1;
+    --figure-fewer: 1;
+    --figure-step: calc(var(--figure-tile-min) + var(--space-cards));
+    --figure-room-most: calc(var(--figure-most) * var(--figure-step) - var(--space-cards));
+    --figure-room-fewer: calc(var(--figure-fewer) * var(--figure-step) - var(--space-cards));
+    --figure-short-most: calc((var(--figure-room-most) - 100%) * 1000);
+    --figure-short-fewer: calc((var(--figure-room-fewer) - 100%) * 1000);
+    --figure-share-most: calc(100% / (var(--figure-most) + 1) + var(--space-px));
+    --figure-share-fewer: calc(100% / (var(--figure-fewer) + 1) + var(--space-px));
+    --figure-wide: clamp(
+      var(--figure-share-most),
+      var(--figure-short-most),
+      var(--figure-share-fewer)
+    );
+    --figure-column: max(var(--figure-wide), clamp(0%, var(--figure-short-fewer), 100%));
+
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--size-field), 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(var(--figure-column), 1fr));
     gap: var(--space-cards);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .figure-tiles--2 {
+    --figure-most: 2;
+  }
+
+  .figure-tiles--3 {
+    --figure-most: 3;
+  }
+
+  .figure-tiles--4 {
+    --figure-most: 4;
+  }
+
+  .figure-tiles--pairs {
+    --figure-fewer: 2;
+  }
+
   /* Four in a row down to a 1024 px window beside the navigation. */
   .figure-tiles--narrow {
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--size-card-min), 100%), 1fr));
+    --figure-tile-min: var(--size-card-min);
   }
 
   .figure-tile {

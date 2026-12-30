@@ -124,4 +124,42 @@
     align-items: center;
     gap: var(--space-2);
   }
+
+  /*
+   * A record as a compact entry on a phone: two lines and the actions beside them. The link in
+   * the title is drawn over the whole row; the actions come after it and stay on top.
+   */
+  @media (width < 48rem) {
+    .list__row--entry {
+      position: relative;
+      flex-wrap: nowrap;
+      min-height: var(--size-touch-target);
+    }
+
+    .list__row--entry .list__main {
+      flex: 1 1 0;
+    }
+
+    .list__row--entry .list__main > .list__meta {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .list__row--entry .list__title > :is(a, button)::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+
+    .list__row--entry:has(.list__title > :is(a, button):active) {
+      background: var(--bg-active);
+    }
+
+    .list__row--entry .list__actions {
+      position: relative;
+      flex: none;
+      flex-wrap: nowrap;
+    }
+  }
 }

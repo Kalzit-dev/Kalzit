@@ -81,4 +81,26 @@ describe("List and Row", () => {
     expect(screen.getByRole("list").className).toBe("list list--flush");
     expect(screen.getByText("Weitere Angaben")).toBeTruthy();
   });
+
+  it("is a compact entry whose title link and actions stay separate controls", () => {
+    render(
+      <List>
+        <Row
+          entry
+          title={<a href="/teams/t1">Analyse</a>}
+          meta="12 Mitglieder · Team-Admin: Grace Hopper"
+          actions={<Button>Entfernen</Button>}
+        />
+        <Row entry title="Betrieb" meta={<Badge>Neu</Badge>} />
+      </List>,
+    );
+    const [entry, other] = screen.getAllByRole("listitem");
+    expect(entry?.className).toBe("list__row list__row--entry");
+    expect(screen.getByRole("link", { name: "Analyse" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Entfernen" })).toBeTruthy();
+    expect(screen.getByText("12 Mitglieder · Team-Admin: Grace Hopper").className).toBe(
+      "list__meta",
+    );
+    expect(other?.querySelector(".list__meta .badge")).not.toBeNull();
+  });
 });

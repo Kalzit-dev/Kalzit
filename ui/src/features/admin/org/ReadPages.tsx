@@ -240,6 +240,7 @@ function TeamsRead() {
               <Row
                 key={team.id}
                 {...keys.rowProps(index)}
+                entry
                 title={
                   <Link to="/teams/$teamId" params={{ teamId: team.id }}>
                     {team.name}
