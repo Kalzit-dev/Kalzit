@@ -254,6 +254,19 @@ describe("tokens only", () => {
     }
   });
 
+  it("keeps the focus ring at its control: only the ring's own tokens move it", () => {
+    // A ring pushed far out to have it clipped shows wherever something stands beside the control
+    // (the count in a dialog's search field). A control whose frame rings instead sets
+    // `--focus-outline: none` for itself.
+    for (const rule of allRules({ exceptTokens: true })) {
+      for (const { property, value } of rule.declarations) {
+        if (property === "outline-offset") {
+          expect(value, where(rule, property)).toMatch(/var\(--focus-ring-(offset|width)\)/);
+        }
+      }
+    }
+  });
+
   it("styles focus only for :focus-visible (or :focus-within), never plain :focus", () => {
     for (const rule of allRules()) {
       expect(/:focus(?![-\w])/.test(rule.selector), rule.selector).toBe(false);

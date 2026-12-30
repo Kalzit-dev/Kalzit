@@ -31,11 +31,11 @@
     padding-inline: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
-    overflow: hidden;
     background: var(--bg);
     color: var(--text-muted);
   }
 
+  /* Keyboard focus rings the field, magnifier and count included; the input inside draws none. */
   .dialog-search-head__search:has(:focus-visible) {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
@@ -48,9 +48,12 @@
     background: none;
     color: var(--text);
     font: inherit;
-    /* The ring is pushed out of the field and clipped by it; the field rings instead. */
+  }
+
+  .dialog-search-head__input:focus-visible {
+    --focus-outline: none;
+
     outline: var(--focus-outline);
-    outline-offset: var(--space-16);
   }
 
   .dialog-search-head__input::-webkit-search-cancel-button {

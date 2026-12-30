@@ -146,7 +146,6 @@
     display: flex;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-4);
-    overflow: hidden;
     border-block-end: var(--border-width) solid var(--border);
   }
 
@@ -165,13 +164,17 @@
     padding: 0;
     border: 0;
     border-radius: 0;
-    /* The ring is pushed out of the head and clipped by it; the hairline turns instead. */
-    outline: var(--focus-outline);
-    outline-offset: var(--space-16);
     background: transparent;
     box-shadow: none;
     color: var(--text);
     font-size: var(--font-size-md);
+  }
+
+  /* The hairline of the head turns to the focus color; the input draws no ring. */
+  .combobox-field.combobox-field--line > .input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   .combobox-field--line:has(.input:not(:placeholder-shown)) > .combobox-field__end {
