@@ -2405,6 +2405,7 @@ function DashboardView({
           <FilterSheet count={filterCount(model.variables, values)}>
             <div className="dash-filter-sheet">
               <VariablesBar
+                framed
                 orgId={orgId}
                 dashboardId={dashboard.id}
                 variables={model.variables}

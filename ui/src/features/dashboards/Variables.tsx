@@ -143,6 +143,8 @@ export function filterCount(variables: readonly VariableModel[], values: Variabl
 }
 
 interface VariablesBarProps {
+  /** Each control has a frame of its own: in a phone's sheet, where no box stands around it. */
+  framed?: boolean;
   orgId: string;
   dashboardId: string;
   variables: readonly VariableModel[];
@@ -262,6 +264,7 @@ export function optionsFromResponse(
 
 /** One control per dashboard variable, above the panels. */
 export function VariablesBar({
+  framed = false,
   orgId,
   dashboardId,
   variables,
@@ -307,6 +310,7 @@ export function VariablesBar({
         ) : (
           <VariableControl
             key={variable.name}
+            framed={framed}
             orgId={orgId}
             dashboardId={dashboardId}
             variable={variable}
@@ -365,6 +369,7 @@ function SwitchControl({
 }
 
 function VariableControl({
+  framed,
   orgId,
   dashboardId,
   variable,
@@ -379,6 +384,7 @@ function VariableControl({
   onChange,
   onOptions,
 }: {
+  framed: boolean;
   orgId: string;
   dashboardId: string;
   variable: VariableModel;
@@ -586,6 +592,9 @@ function VariableControl({
       </Select>
     );
   }
+  // The bar keeps one line and cuts a long one (the whole text is its tooltip); a phone's sheet has
+  // no tooltip and room below, so there it wraps.
+  const line = (text: string) => (framed ? {} : { title: text, truncate: true });
   return (
     <div className="variables__item">
       <label className={labelClass(variable)} htmlFor={id}>
@@ -593,17 +602,17 @@ function VariableControl({
       </label>
       {control}
       {allTooLong ? (
-        <FieldHint title={t("dashboards.variables.allTooLong")} truncate>
+        <FieldHint {...line(t("dashboards.variables.allTooLong"))}>
           {t("dashboards.variables.allTooLong")}
         </FieldHint>
       ) : null}
       {options.data?.truncated === true ? (
-        <FieldHint title={t("dashboards.variables.truncated")} truncate>
+        <FieldHint {...line(t("dashboards.variables.truncated"))}>
           {t("dashboards.variables.truncated")}
         </FieldHint>
       ) : null}
       {optionsError === null ? null : (
-        <FieldError id={`${id}-error`} announce={false} title={optionsError} truncate>
+        <FieldError id={`${id}-error`} announce={false} {...line(optionsError)}>
           {optionsError}
         </FieldError>
       )}
