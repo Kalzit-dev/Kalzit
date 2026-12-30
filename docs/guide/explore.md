@@ -51,7 +51,7 @@ for people in your organization; opening it runs the query, so they need the rig
 data source, as for any query in Explore.
 
 Where the window is narrow, buttons of the toolbar move into **More**. On a phone, **More** holds
-them all, and one list above the result switches between the result's views, the schema and the
+all but **Run query**; the time range is below the editor, and one list above the result switches between the result's views, the schema and the
 steps.
 
 A query the server would refuse says why before you run it. The time range is the one you set
@@ -62,7 +62,7 @@ Writing queries are always refused, see
 
 ## Live
 
-**Live** beside **Run query** keeps the query you ran current: the server runs it again whenever
+**Live** in the toolbar keeps the query you ran current: the server runs it again whenever
 its data changes (MongoDB with change streams) or at an interval (every other source, and every
 range that ends now), and the result updates by itself. The row above the result says how it
 stays current and, if the server refused or ended it, why. Press **Live** again to stop. Live in

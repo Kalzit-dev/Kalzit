@@ -57,7 +57,7 @@ Abfrage aus, sie brauchen also das Recht, diese Datenquelle abzufragen, wie bei 
 Explore.
 
 Ist das Fenster schmal, wandern Schaltflächen der Werkzeugleiste in **Mehr**. Auf dem Telefon
-stehen dort alle, und eine Auswahl über dem Ergebnis wechselt zwischen den Ansichten des
+stehen dort alle außer **Abfrage ausführen**; der Zeitraum steht unter dem Editor, und eine Auswahl über dem Ergebnis wechselt zwischen den Ansichten des
 Ergebnisses, dem Schema und den Schritten.
 
 Eine Abfrage, die der Server ablehnen würde, sagt schon vor dem Ausführen, warum. Der Zeitraum ist
@@ -67,7 +67,7 @@ LogQL, InfluxQL und Lucene als maskierten Text. Schreibende Abfragen werden imme
 
 ## Live
 
-**Live** neben **Abfrage ausführen** hält die ausgeführte Abfrage aktuell: Der Server führt sie
+**Live** in der Werkzeugleiste hält die ausgeführte Abfrage aktuell: Der Server führt sie
 erneut aus, sobald sich ihre Daten ändern (MongoDB mit Change Streams) oder in einem Intervall
 (jede andere Quelle und jeder Zeitraum, der jetzt endet), und das Ergebnis aktualisiert sich von
 selbst. Die Zeile über dem Ergebnis sagt, wie es aktuell bleibt, und, falls der Server es

@@ -610,7 +610,7 @@ Kunden des Landes, das in einer Dashboard-Variable gewählt ist.
 **Zeitraum und Variablen:** Kalzit hängt den Zeitraum nicht an die Anfrage an; ob die API nach Zeit
 filtern kann, hängt von der API ab. Ein Parameter, dessen Wert genau `$name` ist, übernimmt den
 Wert der Variable; eine Variable mit mehreren Werten wiederholt den Parameter
-(`country=AT&country=CH`). Mit Schritten rechts projizierst, gruppierst oder berechnest du weiter.
+(`country=AT&country=CH`). Mit Schritten projizierst, gruppierst oder berechnest du weiter.
 
 ## MongoDB
 

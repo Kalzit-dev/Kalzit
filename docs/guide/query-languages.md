@@ -598,7 +598,7 @@ Customers of the country chosen in a dashboard variable.
 **Time range and variables:** Kalzit does not add the time range to the request; whether the API
 can filter by time depends on the API. A parameter whose value is exactly `$name` takes the
 variable's value; a multi-value variable repeats the parameter (`country=AT&country=CH`). Use
-steps on the right to project, group or calculate further.
+steps to project, group or calculate further.
 
 ## MongoDB
 
