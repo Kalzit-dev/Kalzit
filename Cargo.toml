@@ -9,10 +9,15 @@ repository = "https://github.com/Kalzit-dev/Kalzit"
 
 # The binary the end-to-end tests run in CI: release settings with less optimization and more
 # parallel code generation, so it builds in a fraction of the release time.
+# The key of the CI cache does not see this file: a change of these settings needs a new number in
+# the shared key `e2e-profile-2` of the workflows, or every job builds the dependencies again.
 [profile.e2e]
 inherits = "release"
 opt-level = 1
 codegen-units = 256
+# No link-time optimization between those units: it only costs build time here. Overflow checks
+# and debug assertions stay as in a release.
+lto = "off"
 incremental = true
 
 # sqlx 0.9.0 allows libsqlite3-sys below 0.38 only, and every version below 0.39 bundles a SQLite
