@@ -494,13 +494,8 @@
     display: grid;
     gap: var(--space-1);
     min-width: 0;
-    padding: var(--space-2);
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
+    padding-block: var(--space-1);
+    font-weight: var(--font-weight-regular);
   }
 
   .explore-history__source {

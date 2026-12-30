@@ -150,13 +150,7 @@
   "features/datasources/editors/TraceQueryEditor.tsx": {
     "button": 2
   },
-  "features/explore/AddToDashboardDialog.tsx": {
-    "input": 2
-  },
   "features/explore/ExplorePage.tsx": {
-    "button": 1
-  },
-  "features/explore/HistoryPanel.tsx": {
     "button": 1
   },
   "features/graphPatterns/ElementPanel.tsx": {
