@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Drawer } from "../../../../ui/src/components/Drawer";
-import { IconButton } from "../../../../ui/src/components/IconButton";
 import type { NavItem } from "../data/nav";
 import { KitReady } from "./kit";
 
@@ -15,7 +14,7 @@ export interface MobileNavProps {
 }
 
 /**
- * The navigation on narrow screens (board UiSite, frame 6): the menu button top left opens it in
+ * The navigation where the header has no room for its links: the button "Menu" opens it in
  * the kit's drawer. Focus goes in and stays there; Escape and the X close it, and focus returns to
  * the menu button. The language is in here; the theme stays in the header.
  */
@@ -23,7 +22,14 @@ export function MobileNav({ title, menuLabel, items, language, links, external }
   const [open, setOpen] = useState(false);
   return (
     <KitReady>
-      <IconButton icon="sidebar" label={menuLabel} onClick={() => setOpen(true)} tipAlign="start" />
+      <button
+        type="button"
+        className="s-button s-button--quiet"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {menuLabel}
+      </button>
       {open ? (
         <Drawer title={title} onClose={() => setOpen(false)} className="s-drawer">
           <nav className="s-sidenav" aria-label={menuLabel}>
@@ -36,8 +42,10 @@ export function MobileNav({ title, menuLabel, items, language, links, external }
                 >
                   {item.label}
                 </a>
-                {item.groups?.map((group) => (
-                  <div key={group.title ?? item.href} className="s-drawer__group">
+                {item.groups !== undefined && item.current ? (
+                  <div className="s-sidenav__pages">
+                    {item.groups.map((group) => (
+                  <div key={group.title ?? item.href}>
                     {group.title !== null && <p className="s-sidenav__heading">{group.title}</p>}
                     {/* biome-ignore lint/a11y/noRedundantRoles: Safari drops the list role of a list without markers. */}
                     <ul className="s-sidenav__list" role="list">
@@ -54,7 +62,9 @@ export function MobileNav({ title, menuLabel, items, language, links, external }
                       ))}
                     </ul>
                   </div>
-                ))}
+                    ))}
+                  </div>
+                ) : null}
               </div>
             ))}
             <div className="s-drawer__end">

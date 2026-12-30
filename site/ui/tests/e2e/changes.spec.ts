@@ -18,7 +18,7 @@ const RUNS = [
   {
     path: "/de/aenderungen/",
     width: 360,
-    theme: "night",
+    theme: "dark",
     heading: "Änderungen",
     main: "noch nicht veröffentlicht",
   },

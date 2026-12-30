@@ -1,4 +1,4 @@
-import { attrs, onOff } from "./options";
+import { attrs, onOff, overPage } from "./options";
 import type { ExampleSpec } from "./types";
 
 export const DRAWER_TEXT = {
@@ -25,7 +25,7 @@ export const DRAWER_TEXT = {
 /** The drawer comes in over the example's own page, never over the documentation. */
 export const spec: ExampleSpec = {
   height: 320,
-  options: [onOff("open", { en: "Open", de: "Offen" })],
+  options: [overPage(onOff("open", { en: "Open", de: "Offen" }))],
   imports: { Drawer: ["Drawer"] },
   code: (_values, locale) =>
     [

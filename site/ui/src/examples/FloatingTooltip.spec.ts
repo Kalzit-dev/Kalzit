@@ -1,4 +1,4 @@
-import { onOff } from "./options";
+import { onOff, overPage } from "./options";
 import type { ExampleSpec } from "./types";
 
 export const FLOATING_TEXT = {
@@ -9,7 +9,7 @@ export const FLOATING_TEXT = {
 export const spec: ExampleSpec = {
   height: 200,
   align: "stretch",
-  options: [onOff("shown", { en: "Shown", de: "Sichtbar" })],
+  options: [overPage(onOff("shown", { en: "Shown", de: "Sichtbar" }))],
   imports: { FloatingTooltip: ["FloatingTooltip"] },
   code: () =>
     [

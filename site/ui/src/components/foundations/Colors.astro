@@ -72,7 +72,7 @@ const series = list.filter((entry) => /^--chart-\d+$/.test(entry.name));
           <div class="s-palette">
             <h3 class="s-palette__title">
               {text.theme[theme.id]}
-              {side.themes.length > 1 && <span class="s-palette__side">{side.label}</span>}
+              {side.themes.length > 1 && theme.id !== side.themes[0]?.id && <span class="s-palette__side">{side.label}</span>}
             </h3>
             <ul class="s-palette__fields" role="list">
               {FIELDS.map((entry) => {

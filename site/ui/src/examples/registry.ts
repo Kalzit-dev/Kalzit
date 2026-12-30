@@ -1,7 +1,7 @@
 import type { ExampleSpec } from "./types";
 
 /**
- * The live examples by address name (`HomeActions` → `home-actions`), from their spec files. Each
+ * The live examples by address name (`HomeScreen` → `home-screen`), from their spec files. Each
  * becomes the page /example/<name>/.
  */
 const SPECS = import.meta.glob<{ spec: ExampleSpec }>("./*.spec.ts", { eager: true });

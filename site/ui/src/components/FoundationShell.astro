@@ -39,9 +39,6 @@ const next =
 */}
 <Docs locale={locale} page={`foundation:${id}`} title={`${page.title} · ${text.meta.siteName}`} description={page.lead} toc={toc}>
   <header slot="head" class="s-head">
-    <nav class="s-crumbs" aria-label={text.nav.sections}>
-      <a href={pathFor("foundations", locale)}>{text.foundations.title}</a>
-    </nav>
     <h1 class="s-head__title">{page.title}</h1>
     <p class="s-head__lead">{page.lead}</p>
     <p class="s-head__meta">

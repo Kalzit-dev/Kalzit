@@ -9,7 +9,7 @@ export const de: SiteText = {
     htmlLang: "de",
     siteName: "Kalzit UI",
     skipLink: "Zum Inhalt",
-    homeTitle: "Kalzit UI: das Kit, aus dem Kalzit gebaut ist",
+    homeTitle: "Kalzit UI: die Teile, aus denen Kalzit gebaut ist",
     homeDescription:
       "Jede Komponente des Kits von Kalzit mit Live-Beispiel, Code und Props, dazu die Regeln, nach denen wir sie einsetzen.",
   },
@@ -25,7 +25,6 @@ export const de: SiteText = {
     theme: "Darstellung",
     language: "Sprache",
     languageName: "English",
-    languageShort: "EN",
     github: "GitHub",
     website: "kalzit.dev",
     menu: "Menü",
@@ -48,33 +47,17 @@ export const de: SiteText = {
     system: "System",
   },
   home: {
-    eyebrow: "Das Kit von Kalzit",
-    title: "Die Teile, aus denen Kalzit gebaut ist.",
-    lead: "Jede Komponente mit Live-Beispiel, Code und Props. Dazu die Regeln, nach denen wir sie einsetzen. Die Beispiele sind die echten Komponenten aus dem Repository.",
+    title: "Die Teile, aus denen Kalzit gebaut ist",
+    lead: "Das eigene UI-Kit von Kalzit, offen zum Nachlesen: jede Komponente live, mit Varianten, Code und Props, dazu die Regeln für den Einsatz.",
     browse: "Komponenten ansehen",
     start: "Erste Schritte",
-    cards: {
-      actions: { title: "Aktionen", text: "Button, IconButton und ToolbarMenu." },
-      choices: {
-        title: "Auswahl",
-        text: "Switch, SegmentedControl und Tag. Gewähltes bekommt eine ruhige Fläche, keinen farbigen Rahmen.",
-      },
-      themes: { title: "Darstellungen", text: "Jedes Beispiel in jeder Darstellung von Kalzit." },
-      tokens: {
-        title: "Tokens",
-        text: "Farben, Abstände, Schrift und Bewegung. Die Werte kommen direkt aus tokens.css.",
-      },
-      keyboard: {
-        title: "Tastatur",
-        text: "Jede Komponente bringt ihre Tasten mit. Den Fokus siehst du nur, wenn du mit der Tastatur arbeitest.",
-      },
-      patterns: {
-        title: "Muster",
-        text: "Sofort anwenden oder speichern. Ein Schließen je Dialog. Aktionen im Seitenkopf.",
-        link: "Muster ansehen",
-      },
-    },
-    caption: "Die Beispiele in den Karten sind echte Komponenten, hier in der Darstellung {theme}.",
+    note: "Das ist ein internes Kit. Der Code ist offen, ein npm-Paket gibt es noch nicht.",
+    stageTitle: "Ein kleiner Bildschirm aus diesen Teilen",
+    stage: "Probiere es aus: suche, filtere, füge eine Datenquelle hinzu. Alles hier ist eine echte Komponente.",
+    allTitle: "Alle Komponenten",
+    all: "Jede hat ihre eigene Seite mit Live-Beispiel.",
+    basicsTitle: "Werte und Regeln",
+    basics: "Womit die Komponenten gezeichnet sind, und wie wir sie zusammensetzen.",
   },
   internalKit:
     "Internes Kit. Die Komponenten liegen im Repository von Kalzit unter ui/src/components (AGPL-3.0). Ein npm-Paket gibt es noch nicht; @kalzit/ui ist für Meilenstein M9 geplant. Bis dahin zeigt diese Seite, wie Kalzit gebaut ist. Sie ist keine Installationsanleitung.",
@@ -88,10 +71,8 @@ export const de: SiteText = {
     audienceTitle: "Für wen diese Seite ist",
     audience:
       "Für alle, die an Kalzit mitbauen. Und für alle, die sehen wollen, wie Kalzit gebaut ist.",
-    rulesTitle: "Regeln für jeden Bildschirm",
-    addingTitle: "Eine Komponente hinzufügen",
-    addingLead:
-      "Die Schritte aus dem Leitfaden. Jede exportierte Komponente braucht hier ihre Seite; fehlt eine, bricht der Build ab und nennt sie.",
+    addingNote:
+      "Jede exportierte Komponente braucht hier ihre Seite; fehlt eine, bricht der Build ab und nennt sie.",
     source: "Aus dem Leitfaden des Kits, ui/src/components/README.md.",
   },
   foundations: {
@@ -157,7 +138,7 @@ export const de: SiteText = {
       legend:
         "Bei Flächen steht der Kontrast von --text darauf. Bei Linien, Text und Akzent steht ihr Kontrast zu --bg.",
       system:
-        "System wechselt zwischen einer gewählten hellen und einer gewählten dunklen Variante und hat keine eigene Zeile. Hoher Kontrast folgt dem Gerät; hier steht er auf seiner dunklen Seite, wie diese Seite.",
+        "System wechselt zwischen einer gewählten hellen und einer gewählten dunklen Variante und hat keine eigene Zeile. Hoher Kontrast folgt dem Gerät; hier steht er auf seiner dunklen Seite.",
       copied: "{name} kopiert.",
       status: "Status",
       statusLead:
@@ -305,16 +286,14 @@ export const de: SiteText = {
   },
   component: {
     example: "Beispiel",
-    code: "Code",
-    view: "Beispiel oder Code",
-    variants: "Varianten",
+    variants: "Varianten und Zustände",
     props: "Props",
-    accessibility: "Barrierefreiheit",
-    rules: "So und so nicht",
+    accessibility: "Tastatur und Barrierefreiheit",
+    rules: "Wann du sie nimmst und wann nicht",
     do: "So",
     dont: "So nicht",
     usage: "In Kalzit verwendet",
-    related: "Verwandt",
+    related: "Siehe auch",
     source: "Quelltext auf GitHub",
     width: "Breite",
     free: "Frei",
@@ -323,9 +302,8 @@ export const de: SiteText = {
     copy: "Kopieren",
     copied: "Kopiert",
     frameTitle: "Live-Beispiel: {name}",
-    caption: "/example/{name}/ · echte Komponente",
     optionsNote:
-      "Die Optionen setzen Props der echten Komponente. Die Codezeile folgt ihnen. „Darüber“ und „Fokus“ halten den Zustand fest, damit du ihn auch ohne Maus siehst.",
+      "Die Optionen setzen Props der echten Komponente, und der Code folgt ihnen. „Darüber“ und „Fokus“ halten den Zustand fest, damit du ihn auch ohne Maus siehst.",
     propName: "Name",
     propType: "Typ",
     propDefault: "Standard",
@@ -346,8 +324,7 @@ export const de: SiteText = {
   },
   unreleased: "ab {version}, noch nicht veröffentlicht",
   footer: {
-    builtFrom: "Stand: main",
-    noTracking: "Keine Cookies, keine Zählung",
+    line: "Das Kit im Stand von main. Diese Seite setzt keine Cookies und zählt keine Besuche.",
     legalNotice: "Impressum",
     privacy: "Datenschutz",
     fontLicenses: "Lizenzen der Schriften:",

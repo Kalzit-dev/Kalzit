@@ -21,7 +21,8 @@ import { Toaster } from "../../../../ui/src/components/Toaster";
 import { DEFERRED_AREAS } from "../../../../ui/src/i18n/deferred";
 import { getLanguage, loadAreas, loadLanguage } from "../../../../ui/src/i18n/i18n";
 import { EXAMPLES, exampleName } from "../examples/registry";
-import { defaults, type ExampleProps, HOLD } from "../examples/types";
+import { casesOf } from "../examples/cases";
+import { defaults, type ExampleProps, type ExampleSpec, HOLD } from "../examples/types";
 import type { Locale } from "../i18n/routes";
 
 const MODULES = import.meta.glob<{ default: ComponentType<ExampleProps> }>(
@@ -127,7 +128,8 @@ const Values = createContext<Readonly<Record<string, string>>>({});
  * kit's catalog for the language in the address, gives the example the small frame the kit needs
  * (an in-memory router for components that link, the toaster), and listens to the page around it:
  * a theme chosen there applies here unless this example has its own (?theme=), and the options
- * set the example's values.
+ * set the example's values. With ?cases=1 it shows every value of every option instead, each named
+ * under it ("Variants and states").
  */
 export function ExampleRoot({ file, align }: { file: string; align: Align }) {
   const [Example, setExample] = useState<ComponentType<ExampleProps> | null>(null);
@@ -137,6 +139,7 @@ export function ExampleRoot({ file, align }: { file: string; align: Align }) {
     spec === undefined ? {} : defaults(spec),
   );
   const locale: Locale = getLanguage() === "de" ? "de" : "en";
+  const cases = spec !== undefined && new URLSearchParams(window.location.search).has("cases");
 
   useEffect(() => {
     const load = MODULES[`../examples/${file}.example.tsx`];
@@ -179,7 +182,13 @@ export function ExampleRoot({ file, align }: { file: string; align: Align }) {
   }
   return (
     <Values value={values}>
-      <Stage Example={Example} locale={locale} align={align} />
+      <Stage align={cases ? "stretch" : align}>
+        {cases ? (
+          <CasesOfExample Example={Example} locale={locale} spec={spec} align={align} />
+        ) : (
+          <WithValues Example={Example} locale={locale} />
+        )}
+      </Stage>
     </Values>
   );
 }
@@ -228,23 +237,13 @@ function Measured({ className, children }: { className: string; children: ReactN
 }
 
 /** The example with the kit's frame around it: the router (made once) and the toaster. */
-function Stage({
-  Example,
-  locale,
-  align,
-}: {
-  Example: ComponentType<ExampleProps>;
-  locale: Locale;
-  align: Align;
-}) {
+function Stage({ align, children }: { align: Align; children: ReactNode }) {
   const [router] = useState(() =>
     createRouter({
       routeTree: createRootRoute({
         component: () => (
           <>
-            <Measured className={`s-stage s-stage--${align}`}>
-              <WithValues Example={Example} locale={locale} />
-            </Measured>
+            <Measured className={`s-stage s-stage--${align}`}>{children}</Measured>
             <Toaster />
           </>
         ),
@@ -262,4 +261,33 @@ function Stage({
 function WithValues({ Example, locale }: { Example: ComponentType<ExampleProps>; locale: Locale }) {
   const values = use(Values);
   return <Example locale={locale} values={values} />;
+}
+
+/** Every value of every option side by side, each a real component with its name under it. */
+function CasesOfExample({
+  Example,
+  locale,
+  spec,
+  align,
+}: {
+  Example: ComponentType<ExampleProps>;
+  locale: Locale;
+  spec: ExampleSpec;
+  align: Align;
+}) {
+  return casesOf(spec, locale).map((group) => (
+    <section key={group.id} className="s-cases-group">
+      {group.title === null ? null : <p className="s-cases__title">{group.title}</p>}
+      <ul className={`s-cases s-cases--${align}`}>
+        {group.cases.map((entry) => (
+          <li key={entry.name} className="s-case">
+            <div className="s-case__show">
+              <Example locale={locale} values={entry.values} />
+            </div>
+            <span className="s-case__name">{entry.name}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ));
 }

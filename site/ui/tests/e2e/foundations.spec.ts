@@ -27,7 +27,7 @@ const PAGES = [
 
 const RUNS = [
   { locale: "en", width: 1280, theme: "light" },
-  { locale: "de", width: 360, theme: "night" },
+  { locale: "de", width: 360, theme: "dark" },
 ] as const;
 
 for (const entry of PAGES) {
@@ -198,7 +198,7 @@ test.describe("the search", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await chooseTheme(page, "night");
+    await chooseTheme(page, "dark");
     await page.goto("/de/");
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: "Suchen" });

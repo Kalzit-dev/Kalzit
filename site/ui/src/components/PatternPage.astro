@@ -57,9 +57,6 @@ const next =
 */}
 <Docs locale={locale} page={`pattern:${id}`} title={`${name} · ${text.meta.siteName}`} description={content.lead} toc={toc}>
   <header slot="head" class="s-head">
-    <nav class="s-crumbs" aria-label={text.nav.sections}>
-      <a href={pathFor("patterns", locale)}>{words.title}</a>
-    </nav>
     <h1 class="s-head__title">{name}</h1>
     <p class="s-head__lead">{content.lead}</p>
   </header>

@@ -12,47 +12,51 @@ interface Props {
 const { locale, page } = Astro.props;
 const text = t(locale);
 const other = otherLocale(locale);
+const outside = [
+  { label: text.nav.website, href: LINKS.website },
+  { label: text.nav.github, href: LINKS.repository },
+  { label: text.footer.legalNotice, href: LINKS.legalNotice[locale] },
+  { label: text.footer.privacy, href: LINKS.privacy[locale] },
+];
 ---
 
 {/*
-  The footer (board UiSite, frame 2): the sections (the navigation without JavaScript on phones),
-  "Kalzit UI · Built from main", kalzit.dev, GitHub, the legal pages of kalzit.dev, and the note
-  that the site sets no cookies and counts no visits.
+  The footer, as on kalzit.dev: one sentence and one row of links. The sections stand here too: this
+  is the navigation on phones without JavaScript.
 */}
 <footer class="s-footer">
   <div class="s-container">
-    <nav class="s-footer__sections" aria-label={text.nav.sections}>
-      {
-        navFor(locale, page).map((item) => (
-          <a class="s-nav-link" href={item.href} aria-current={item.current ? "page" : undefined}>
-            {item.label}
-          </a>
-        ))
-      }
-      <a class="s-nav-link" href={pathFor(page, other)} hreflang={other} lang={other}>
-        {text.nav.languageName}
-      </a>
-    </nav>
-    <div class="s-footer__bottom">
-      <span>{text.meta.siteName} · {text.footer.builtFrom}</span>
-      <a class="s-external" href={LINKS.website} rel="noopener">
-        {text.nav.website}<span class="s-sr-only"> {text.nav.external}</span>
-      </a>
-      <a class="s-external" href={LINKS.repository} rel="noopener">
-        {text.nav.github}<span class="s-sr-only"> {text.nav.external}</span>
-      </a>
-      <a class="s-external" href={LINKS.legalNotice[locale]} rel="noopener">
-        {text.footer.legalNotice}<span class="s-sr-only"> {text.nav.external}</span>
-      </a>
-      <a class="s-external" href={LINKS.privacy[locale]} rel="noopener">
-        {text.footer.privacy}<span class="s-sr-only"> {text.nav.external}</span>
-      </a>
+    <div class="s-footer__inner">
+      <p>{text.footer.line}</p>
+      <nav aria-label={text.nav.sections}>
+        <ul class="s-footer__list" role="list">
+          {
+            navFor(locale, page).map((item) => (
+              <li>
+                <a href={item.href}>{item.label}</a>
+              </li>
+            ))
+          }
+          {
+            outside.map((link) => (
+              <li>
+                <a class="s-external" href={link.href} rel="noopener">
+                  {link.label}
+                  <span class="s-sr-only"> {text.nav.external}</span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={pathFor(page, other)} hreflang={other} lang={other}>{text.nav.languageName}</a>
+          </li>
+        </ul>
+      </nav>
       {/* The faces the site ships, with their licence texts (SIL Open Font License 1.1). */}
-      <span class="s-footer__fonts">
+      <p class="s-footer__fonts">
         {text.footer.fontLicenses}
         {FONT_LICENSES.map((font) => <a href={font.href}>{font.name}</a>)}
-      </span>
-      <span class="s-footer__end">{text.footer.noTracking}</span>
+      </p>
     </div>
   </div>
 </footer>

@@ -22,7 +22,7 @@ const SLUGS = readdirSync(CONTENT)
 
 const RUNS = [
   { locale: "en", width: 1280, theme: "light", prefix: "/components/" },
-  { locale: "de", width: 360, theme: "night", prefix: "/de/komponenten/" },
+  { locale: "de", width: 360, theme: "dark", prefix: "/de/komponenten/" },
 ];
 
 for (const slug of SLUGS) {

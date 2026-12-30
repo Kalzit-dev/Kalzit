@@ -2,8 +2,8 @@
 // apply, so the chosen theme never flashes another one (board UiSite, frame 9). A file, not an
 // inline script, for the CSP.
 //
-// The site keeps one choice, "kalzit-ui.theme": one of Kalzit's six variants, high contrast or
-// System (the default). It sets data-theme, data-light and data-dark on <html> exactly as Kalzit
+// The site keeps one choice, "kalzit-ui.theme": Light, Dark, High contrast or System (the default).
+// A variant stored by an earlier version of the site counts as its side. It sets data-theme, data-light and data-dark on <html> exactly as Kalzit
 // does, so the kit's tokens resolve in the live examples and in the kit components of the header.
 // A live example (/example/<name>/) may carry its own choice in the address (?theme=night), which
 // changes only that example; it follows the site's choice otherwise, also when it changes later.
@@ -22,7 +22,9 @@
   const stored = () => {
     try {
       const value = window.localStorage.getItem(KEY);
-      return CHOICES.includes(value) ? value : "system";
+      if (LIGHT.includes(value)) return "light";
+      if (DARK.includes(value)) return "dark";
+      return value === "contrast" ? "contrast" : "system";
     } catch {
       return "system";
     }

@@ -8,14 +8,14 @@
     display: inline-flex;
     align-items: center;
     gap: var(--s-space-2);
-    min-height: var(--s-tap);
-    padding-inline: var(--s-space-3);
-    border: var(--s-line-width) solid var(--s-line);
+    min-height: var(--s-control);
+    padding-inline: 0.625rem;
+    border: 0;
     border-radius: var(--s-radius-md);
     background: transparent;
     color: var(--s-text-muted);
-    font-size: var(--s-text-sm);
     white-space: nowrap;
+    cursor: pointer;
   }
 
   .s-search-button:hover {

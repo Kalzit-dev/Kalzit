@@ -1,15 +1,6 @@
-/* Reset and base of the site's pages, after kalzit.dev's. */
+/* Reset and base of the site's pages, as on kalzit.dev. */
 
-/* Georgia and Arial stand in while Newsreader and Instrument Sans load, scaled to their metrics. */
-@font-face {
-  font-family: "Newsreader Fallback";
-  src: local("Georgia"), local("Times New Roman");
-  size-adjust: 92%;
-  ascent-override: 102%;
-  descent-override: 28%;
-  line-gap-override: 0%;
-}
-
+/* Arial stands in while Instrument Sans loads, scaled to its metrics. */
 @font-face {
   font-family: "Instrument Sans Fallback";
   src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
@@ -53,6 +44,14 @@
     max-width: 100%;
   }
 
+  input,
+  button,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
   ul[role="list"],
   ol[role="list"] {
     list-style: none;
@@ -65,10 +64,8 @@
     background: var(--s-bg);
     color: var(--s-text);
     font-family: var(--s-font-sans);
+    font-size: var(--s-root-size);
     line-height: var(--s-leading-body);
-    font-optical-sizing: auto;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
     scroll-padding-top: calc(var(--s-header-height) + var(--s-space-4));
   }
 
@@ -82,8 +79,9 @@
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    font-size: var(--s-text-md);
+    font-size: var(--s-text-base);
     overflow-wrap: break-word;
+    text-rendering: optimizeLegibility;
   }
 
   main {
@@ -99,17 +97,15 @@
     text-wrap: balance;
   }
 
-  /* Headlines in the light serif, everything below them in the grotesk. */
   h1,
   h2 {
-    font-family: var(--s-font-display);
     font-weight: var(--s-weight-display);
     letter-spacing: var(--s-tracking-display);
   }
 
   h3,
   h4 {
-    font-weight: var(--s-weight-medium);
+    font-weight: var(--s-weight-semibold);
   }
 
   p,
@@ -125,7 +121,7 @@
   a {
     color: inherit;
     text-decoration-line: underline;
-    text-decoration-thickness: var(--s-hairline);
+    text-decoration-thickness: 1px;
     text-decoration-color: var(--s-line-strong);
     text-underline-offset: 0.22em;
   }
@@ -138,6 +134,7 @@
   :focus-visible {
     outline: 2px solid var(--s-focus);
     outline-offset: 2px;
+    border-radius: var(--s-radius-sm);
   }
 
   :focus:not(:focus-visible) {
@@ -150,13 +147,10 @@
     font-family: var(--s-font-mono);
     font-size: 0.9em;
     font-variant-ligatures: none;
-    letter-spacing: var(--s-tracking-mono);
   }
 
+  /* In a sentence: the mono face alone, so a comma or a hyphen stays at its word. */
   :not(pre) > code {
-    padding: 0.08em 0.32em;
-    border-radius: var(--s-radius-sm);
-    background: var(--s-sunken);
     overflow-wrap: anywhere;
   }
 
@@ -188,7 +182,7 @@
     z-index: var(--s-z-skip);
     padding: var(--s-space-2) var(--s-space-4);
     background: var(--s-text);
-    color: var(--s-bg);
+    color: var(--s-on-text);
     border-radius: var(--s-radius-md);
     text-decoration: none;
     transform: translateY(-200%);

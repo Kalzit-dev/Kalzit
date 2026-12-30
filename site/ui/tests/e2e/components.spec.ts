@@ -3,7 +3,7 @@ import { chooseTheme, expectAxeClean, watch } from "./support";
 
 /**
  * The live example of a component page (board UiSite, frames 4 to 6, 12): the options set props
- * on the real component in its frame, the code line follows them, “Code” adds the imports, and a
+ * on the real component in its frame, the code with its imports follows them, and a
  * theme chosen at the example changes only that example.
  */
 
@@ -17,15 +17,18 @@ test("the options of an example set the real component's props, and the code lin
   const button = frame.getByRole("button", { name: "Save" });
   await expect(button).toHaveClass(/button--primary/);
   const code = page.locator("#code-button");
-  await expect(code).toHaveText('<Button variant="primary">Save</Button>');
+  const imports = 'import { Button } from "../components/Button";\n\n';
+  await expect(code).toHaveText(`${imports}<Button variant="primary">Save</Button>`);
 
   await page.getByRole("radio", { name: "danger", exact: true }).click();
   await expect(frame.getByRole("button", { name: "Delete" })).toHaveClass(/button--danger/);
-  await expect(code).toHaveText('<Button variant="danger">Delete</Button>');
+  await expect(code).toHaveText(`${imports}<Button variant="danger">Delete</Button>`);
 
   await page.getByRole("radio", { name: "Loading" }).click();
   await expect(frame.getByRole("button", { name: "Delete" })).toHaveAttribute("aria-busy", "true");
-  await expect(code).toHaveText('<Button variant="danger" loading>Delete</Button>');
+  await expect(code).toHaveText(
+    `${imports}<Button variant="danger" loading>Delete</Button>`,
+  );
 
   // “Hover” holds the state: the kit’s :hover rule applies without a mouse (danger: the text).
   await page.getByRole("radio", { name: "Default" }).click();
@@ -42,11 +45,6 @@ test("the options of an example set the real component's props, and the code lin
     )
     .not.toBe(plain);
 
-  await page.getByRole("radio", { name: "Code" }).click();
-  await expect(code).toHaveText(
-    'import { Button } from "../components/Button";\n\n<Button variant="danger">Delete</Button>',
-  );
-  await expect(page.locator('iframe[data-example="button"]')).toBeHidden();
   expect(seen.external).toEqual([]);
   expect(seen.errors).toEqual([]);
 });
@@ -59,7 +57,25 @@ test("Copy copies the code line as it stands", async ({ page, context }) => {
   await page.getByRole("button", { name: "Copy" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toBe('<Button variant="ghost">Edit</Button>');
+  expect(copied).toBe(
+    'import { Button } from "../components/Button";\n\n<Button variant="ghost">Edit</Button>',
+  );
+});
+
+test("“Variants and states” shows every value of every option, each a real component", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/components/button/");
+  await page.locator('iframe[data-example="button-cases"]').scrollIntoViewIfNeeded();
+  const cases = page.frameLocator('iframe[data-example="button-cases"]');
+  for (const name of ["primary", "ghost-danger", "small", "Loading", "Disabled", "start"]) {
+    await expect(cases.locator(".s-case__name").getByText(name, { exact: true })).toBeVisible();
+  }
+  await expect(cases.locator("button[aria-busy='true']")).toHaveCount(1);
+  // A component that only opens something has no such section.
+  await page.goto("/components/drawer/");
+  await expect(page.getByRole("heading", { name: "Variants and states" })).toHaveCount(0);
 });
 
 test("a theme chosen at an example changes only that example", async ({ page }) => {
@@ -77,7 +93,7 @@ test("a theme chosen at an example changes only that example", async ({ page }) 
     )
     .toBe("night");
   await expect(page.locator("html")).toHaveAttribute("data-choice", "light");
-  const variants = page.locator('iframe[data-example="button-variants"]');
+  const variants = page.locator('iframe[data-example="button-cases"]');
   await variants.scrollIntoViewIfNeeded();
   await expect
     .poll(() =>

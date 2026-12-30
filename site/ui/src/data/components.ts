@@ -12,7 +12,6 @@ import { partsOf } from "./parts";
  *   lead           one sentence under the name
  *   since          the version the component comes with, while it is not released (frame 12)
  *   example        the live example's address name; none for a page without one
- *   variants       the variants example's address name
  *   variantNotes   variants shown apart, such as one not released yet: name, since, text
  *   accessibility  rows: term and text (Markdown in a line)
  *   do / dont      pairs: text, and a live example's name or a line of code
@@ -22,7 +21,6 @@ export interface PageText {
   lead: string;
   since?: string;
   example?: string;
-  variants?: string;
   variantNotes?: readonly { name: string; since?: string; text: string }[];
   accessibility?: readonly { term: string; text: string }[];
   rules?: readonly { do: Rule; dont: Rule }[];

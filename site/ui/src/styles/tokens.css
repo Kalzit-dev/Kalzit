@@ -1,82 +1,62 @@
 /*
- * The site's own tokens: the palette and type of kalzit.dev (paper and ink, Newsreader for
- * headlines, Instrument Sans for text), taken over from the website and kept here (board UiSite,
- * frame 11). Every name starts with --s- so it never meets a token of the kit, whose components
- * draw the header's menus and the live examples with Kalzit's own tokens (ui/src/styles/tokens.css).
+ * The site's own tokens: the colors, type and spacing of kalzit.dev, taken over from the website and
+ * kept here (board UiSite, note 15). Every name starts with --s- so it never meets a token of the
+ * kit, whose components draw the header's menus and the live examples with Kalzit's own tokens
+ * (ui/src/styles/tokens.css).
  *
- * The ground follows the theme chosen in the header (frame 5): paper for Light, Paper and Calcite;
- * ink for Dark, Graphite and Night; ink with full lines for High contrast; System follows the
- * device. This is the only file of the site with literal colors.
+ * The kit's tokens set the color scheme for each theme (data-theme on <html>), and light-dark()
+ * follows it: Light and Dark are fixed, System and High contrast follow the device. This is the only
+ * file of the site with literal colors.
  */
 @layer s-tokens {
   :root {
-    /* Paper: dark on light, warm stone. */
-    --s-paper-bg: oklch(97.4% 0.005 80);
-    --s-paper-raised: oklch(99.4% 0.003 80);
-    --s-paper-sunken: oklch(94.6% 0.007 78);
-    --s-paper-hover: oklch(92.4% 0.008 78);
-    --s-paper-active: oklch(89.6% 0.01 76);
-    --s-paper-line: oklch(87.5% 0.008 76);
-    --s-paper-line-strong: oklch(70% 0.01 70);
-    --s-paper-text: oklch(20% 0.008 60);
-    --s-paper-text-muted: oklch(42% 0.01 60);
-    --s-paper-text-faint: oklch(47.5% 0.01 60);
-    --s-paper-accent-fill: oklch(85% 0.032 72);
-    --s-paper-accent-fill-hover: oklch(81% 0.04 72);
-    --s-paper-on-accent-fill: oklch(20% 0.008 60);
-    --s-paper-quiet-fill: oklch(20% 0.008 60 / 0.06);
-    --s-paper-quiet-fill-hover: oklch(20% 0.008 60 / 0.1);
-    --s-paper-quiet-line: oklch(20% 0.008 60 / 0.3);
-    --s-paper-focus: oklch(36% 0.01 60);
+    /* Surfaces, from the page's ground to what is pressed. */
+    --s-bg: light-dark(oklch(100% 0 0), oklch(19.7% 0.004 286));
+    --s-raised: light-dark(oklch(100% 0 0), oklch(22.8% 0.006 286));
+    --s-sunken: light-dark(oklch(96.4% 0.002 286), oklch(16.9% 0.003 286));
+    --s-hover: light-dark(oklch(94% 0.003 286), oklch(25.5% 0.007 286));
+    --s-active: light-dark(oklch(91.5% 0.004 286), oklch(28% 0.007 286));
 
-    /* Ink: light on dark, warm near-black. */
-    --s-ink-bg: oklch(14.5% 0.004 60);
-    --s-ink-raised: oklch(19% 0.005 60);
-    --s-ink-sunken: oklch(11.5% 0.003 60);
-    --s-ink-hover: oklch(23% 0.006 60);
-    --s-ink-active: oklch(27% 0.007 60);
-    --s-ink-line: oklch(28% 0.006 60);
-    --s-ink-line-strong: oklch(46% 0.008 60);
-    --s-ink-text: oklch(94.5% 0.008 80);
-    --s-ink-text-muted: oklch(77% 0.01 75);
-    --s-ink-text-faint: oklch(67% 0.01 70);
-    --s-ink-accent-fill: oklch(85% 0.032 72);
-    --s-ink-accent-fill-hover: oklch(81% 0.04 72);
-    --s-ink-on-accent-fill: oklch(17% 0.006 60);
-    --s-ink-quiet-fill: oklch(100% 0 0 / 0.06);
-    --s-ink-quiet-fill-hover: oklch(100% 0 0 / 0.1);
-    --s-ink-quiet-line: oklch(100% 0 0 / 0.28);
-    --s-ink-focus: oklch(85% 0.008 75);
+    /* Lines: the quiet hairline, and the one around a control. */
+    --s-line: light-dark(oklch(91% 0.004 286), oklch(30% 0.007 286));
+    --s-line-strong: light-dark(oklch(58% 0.01 286), oklch(56% 0.008 286));
+    --s-line-width: 1px;
 
-    --s-shadow-popover: 0 0.75rem 2rem -0.5rem rgb(0 0 0 / 0.28);
+    /* Text, and the main button, which is filled with the color of the text. */
+    --s-text: light-dark(oklch(20.5% 0.006 286), oklch(96% 0.002 286));
+    --s-text-muted: light-dark(oklch(46% 0.012 286), oklch(72% 0.008 286));
+    --s-on-text: light-dark(oklch(100% 0 0), oklch(19.7% 0.004 286));
+    --s-ink-hover: light-dark(oklch(32% 0.007 286), oklch(87% 0.003 286));
+    --s-focus: light-dark(oklch(36% 0.008 286), oklch(85% 0.004 286));
 
-    /* Type */
-    --s-font-display:
-      "Newsreader Variable", "Newsreader Fallback", ui-serif, Georgia, "Times New Roman", serif;
+    /* Type. The page grows a little on wide windows, so 2560 px is not a small page in a big room. */
+    --s-root-size: clamp(100%, 0.5vw + 0.55rem, 125%);
     --s-font-sans:
       "Instrument Sans Variable", "Instrument Sans Fallback", ui-sans-serif, system-ui,
       -apple-system, "Segoe UI", sans-serif;
     --s-font-mono:
       "JetBrains Mono Variable", ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono",
       monospace;
-    --s-text-2xs: 0.6875rem;
-    --s-text-xs: 0.75rem;
+    --s-text-xs: 0.8125rem;
     --s-text-sm: 0.875rem;
     --s-text-md: 1rem;
     --s-text-base: 1.0625rem;
-    --s-text-lg: clamp(1.125rem, 1.06rem + 0.3vw, 1.3125rem);
-    --s-text-xl: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
-    --s-text-2xl: clamp(2rem, 1.4rem + 2.6vw, 3.375rem);
-    --s-text-hero: clamp(2.5rem, 1.5rem + 3.3vw, 4.5rem);
+    --s-text-lg: 1.1875rem;
+    --s-text-xl: 1.375rem;
+    --s-text-lead: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
+    --s-text-h2: clamp(1.875rem, 1.3rem + 2vw, 2.75rem);
+    --s-text-title: clamp(2.125rem, 1.7rem + 1.9vw, 3rem);
+    --s-text-hero: clamp(2.625rem, 1.2rem + 5vw, 4.75rem);
+    --s-leading-tight: 1.02;
     --s-leading-snug: 1.22;
-    --s-leading-body: 1.62;
-    --s-tracking-display: -0.035em;
-    --s-tracking-tight: -0.02em;
-    --s-tracking-mono: -0.01em;
+    --s-leading-body: 1.55;
+    --s-tracking-hero: -0.035em;
+    --s-tracking-display: -0.025em;
+    --s-tracking-tight: -0.01em;
     --s-weight-regular: 400;
-    --s-weight-medium: 510;
+    --s-weight-medium: 500;
+    --s-weight-display: 550;
     --s-weight-semibold: 600;
-    --s-weight-display: 340;
 
     /* Space and layout */
     --s-space-1: 0.25rem;
@@ -87,17 +67,17 @@
     --s-space-6: 2rem;
     --s-space-7: 3rem;
     --s-space-8: 4rem;
-    --s-space-section: clamp(3rem, 2rem + 5vw, 6rem);
-    --s-page-max: 76rem;
-    --s-gutter: clamp(1rem, 0.4rem + 2.6vw, 2.5rem);
-    --s-header-height: 3.5rem;
-    /* The three columns of a page from 1280 on (frame 6): navigation, content, "On this page". */
-    --s-nav-width: 15.5rem;
-    --s-content-max: 45rem;
-    --s-toc-width: 13rem;
-    /* Targets for fingers are at least 32 px high (frame 6). */
-    --s-tap: 2rem;
-    --s-example-height: 12rem;
+    --s-space-section: clamp(3.75rem, 3rem + 2.4vw, 5.25rem);
+    --s-page-max: 88rem;
+    --s-gutter: clamp(1rem, 0.25rem + 3.2vw, 2.5rem);
+    --s-header-height: 4rem;
+    /* The columns of a page: navigation, content, "On this page"; running text stays narrower. */
+    --s-nav-width: 15.625rem;
+    --s-toc-width: 13.125rem;
+    --s-measure: 44em;
+    /* Controls, and the least height of a target for a finger. */
+    --s-control: 2.25rem;
+    --s-tap: 2.75rem;
     /* A search or filter field on a page, and the least width of a color's or an icon's tile. */
     --s-field-width: 24rem;
     --s-tile-min: 7.5rem;
@@ -105,95 +85,29 @@
     --s-search-height: 55vh;
 
     /* Shape */
-    --s-radius-sm: 3px;
-    --s-radius-md: 4px;
-    --s-radius-lg: 10px;
-    --s-hairline: 1px;
-    --s-line-full: 2px;
+    --s-radius-sm: 4px;
+    --s-radius-md: 7px;
+    --s-radius-lg: 12px;
 
     /* Layers */
     --s-z-header: 10;
     --s-z-skip: 30;
-
-    /* Motion */
-    --s-duration-fast: 120ms;
   }
 
-  /* Paper by default: Light, Paper, Calcite, and System on a light device. */
-  :root {
-    color-scheme: light;
-    --s-bg: var(--s-paper-bg);
-    --s-raised: var(--s-paper-raised);
-    --s-sunken: var(--s-paper-sunken);
-    --s-hover: var(--s-paper-hover);
-    --s-active: var(--s-paper-active);
-    --s-line: var(--s-paper-line);
-    --s-line-strong: var(--s-paper-line-strong);
-    --s-text: var(--s-paper-text);
-    --s-text-muted: var(--s-paper-text-muted);
-    --s-text-faint: var(--s-paper-text-faint);
-    --s-accent-fill: var(--s-paper-accent-fill);
-    --s-accent-fill-hover: var(--s-paper-accent-fill-hover);
-    --s-on-accent-fill: var(--s-paper-on-accent-fill);
-    --s-quiet-fill: var(--s-paper-quiet-fill);
-    --s-quiet-fill-hover: var(--s-paper-quiet-fill-hover);
-    --s-quiet-line: var(--s-paper-quiet-line);
-    --s-focus: var(--s-paper-focus);
-    --s-line-width: var(--s-hairline);
-  }
-
-  /* Ink: Dark, Graphite, Night, High contrast, and System on a dark device. */
-  :root[data-theme="dark"],
+  /* High contrast: black on white or white on black, as the device asks, with full lines. */
   :root[data-theme="contrast"] {
-    color-scheme: dark;
-    --s-bg: var(--s-ink-bg);
-    --s-raised: var(--s-ink-raised);
-    --s-sunken: var(--s-ink-sunken);
-    --s-hover: var(--s-ink-hover);
-    --s-active: var(--s-ink-active);
-    --s-line: var(--s-ink-line);
-    --s-line-strong: var(--s-ink-line-strong);
-    --s-text: var(--s-ink-text);
-    --s-text-muted: var(--s-ink-text-muted);
-    --s-text-faint: var(--s-ink-text-faint);
-    --s-accent-fill: var(--s-ink-accent-fill);
-    --s-accent-fill-hover: var(--s-ink-accent-fill-hover);
-    --s-on-accent-fill: var(--s-ink-on-accent-fill);
-    --s-quiet-fill: var(--s-ink-quiet-fill);
-    --s-quiet-fill-hover: var(--s-ink-quiet-fill-hover);
-    --s-quiet-line: var(--s-ink-quiet-line);
-    --s-focus: var(--s-ink-focus);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root[data-theme="system"] {
-      color-scheme: dark;
-      --s-bg: var(--s-ink-bg);
-      --s-raised: var(--s-ink-raised);
-      --s-sunken: var(--s-ink-sunken);
-      --s-hover: var(--s-ink-hover);
-      --s-active: var(--s-ink-active);
-      --s-line: var(--s-ink-line);
-      --s-line-strong: var(--s-ink-line-strong);
-      --s-text: var(--s-ink-text);
-      --s-text-muted: var(--s-ink-text-muted);
-      --s-text-faint: var(--s-ink-text-faint);
-      --s-accent-fill: var(--s-ink-accent-fill);
-      --s-accent-fill-hover: var(--s-ink-accent-fill-hover);
-      --s-on-accent-fill: var(--s-ink-on-accent-fill);
-      --s-quiet-fill: var(--s-ink-quiet-fill);
-      --s-quiet-fill-hover: var(--s-ink-quiet-fill-hover);
-      --s-quiet-line: var(--s-ink-quiet-line);
-      --s-focus: var(--s-ink-focus);
-    }
-  }
-
-  /* High contrast: ink with full lines and the strongest text. */
-  :root[data-theme="contrast"] {
-    --s-line: var(--s-ink-line-strong);
-    --s-line-strong: var(--s-ink-text-muted);
-    --s-text-muted: var(--s-ink-text);
-    --s-text-faint: var(--s-ink-text-muted);
-    --s-line-width: var(--s-line-full);
+    --s-bg: light-dark(oklch(100% 0 0), oklch(0% 0 0));
+    --s-raised: var(--s-bg);
+    --s-sunken: light-dark(oklch(96% 0 0), oklch(16% 0 0));
+    --s-hover: light-dark(oklch(91% 0 0), oklch(26% 0 0));
+    --s-active: light-dark(oklch(87% 0 0), oklch(31% 0 0));
+    --s-text: light-dark(oklch(0% 0 0), oklch(100% 0 0));
+    --s-text-muted: light-dark(oklch(28% 0 0), oklch(88% 0 0));
+    --s-on-text: var(--s-bg);
+    --s-line: light-dark(oklch(40% 0 0), oklch(75% 0 0));
+    --s-line-strong: var(--s-text);
+    --s-ink-hover: var(--s-text-muted);
+    --s-focus: var(--s-text);
+    --s-line-width: 2px;
   }
 }

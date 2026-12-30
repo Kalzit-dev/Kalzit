@@ -1,7 +1,9 @@
 ---
+import { slugOf } from "../data/groups";
 import { guideSections } from "../data/guide";
+import { componentPages } from "../data/pages";
 import { t } from "../i18n";
-import type { Locale } from "../i18n/routes";
+import { type Locale, pathFor } from "../i18n/routes";
 import Docs from "../layouts/Docs.astro";
 
 interface Props {
@@ -11,22 +13,26 @@ interface Props {
 const { locale } = Astro.props;
 const text = t(locale);
 const page = text.gettingStarted;
-// The guide's sections in the order of the guide; this page shows its rules and its steps.
 const sections = guideSections(locale);
-const rules = sections[0];
-const adding = sections.at(-1);
-if (rules === undefined || adding === undefined) throw new Error("The kit's guide has no sections");
+const last = sections.at(-1);
+if (last === undefined) throw new Error("The kit's guide has no sections");
+
+/** A component's name in a table of the guide leads to its page. */
+const pages = new Set(componentPages());
+const withLinks = (html: string) =>
+  html.replace(/<code>([A-Z][A-Za-z]+)<\/code>/g, (code, name: string) =>
+    pages.has(name) ? `<a href="${pathFor(`component:${slugOf(name)}`, locale)}">${code}</a>` : code,
+  );
 
 const toc = [
   { id: "status", label: page.statusTitle },
   { id: "audience", label: page.audienceTitle },
-  { id: "rules", label: page.rulesTitle },
-  { id: "adding", label: page.addingTitle },
+  ...sections.map((section) => ({ id: section.id, label: section.title })),
 ];
 ---
 
 {/*
-  Getting started (board UiSite, frame 3): the status and the rules from the kit's guide
+  Getting started (board UiSite, frame 3): the status, then the whole of the kit's guide
   (ui/src/components/README.md, embedded, never copied by hand). The German version is the
   translation in src/content/guide, checked against its English source.
 */}
@@ -36,7 +42,7 @@ const toc = [
     <p class="s-head__lead">{page.lead}</p>
   </header>
 
-  <p class="s-note">{text.internalKit}</p>
+  <p>{text.internalKit}</p>
 
   <section class="s-section" aria-labelledby="status">
     <h2 id="status">{page.statusTitle}</h2>
@@ -48,15 +54,15 @@ const toc = [
     <p>{page.audience}</p>
   </section>
 
-  <section class="s-section s-prose s-rules" aria-labelledby="rules">
-    <h2 id="rules">{page.rulesTitle}</h2>
-    <Fragment set:html={rules.html} />
-  </section>
+  {
+    sections.map((section, at) => (
+      <section class:list={["s-section", "s-prose", at === 0 && "s-rules"]} aria-labelledby={section.id}>
+        <h2 id={section.id}>{section.title}</h2>
+        <Fragment set:html={withLinks(section.html)} />
+        {section === last && <p>{page.addingNote}</p>}
+      </section>
+    ))
+  }
 
-  <section class="s-section s-prose" aria-labelledby="adding">
-    <h2 id="adding">{page.addingTitle}</h2>
-    <p>{page.addingLead}</p>
-    <Fragment set:html={adding.html} />
-    <p class="s-source">{page.source}</p>
-  </section>
+  <p class="s-source">{page.source}</p>
 </Docs>

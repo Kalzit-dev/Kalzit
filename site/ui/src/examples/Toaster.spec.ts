@@ -29,6 +29,7 @@ export const spec: ExampleSpec = {
   options: [
     {
       id: "kind",
+      cases: false,
       label: { en: "Kind", de: "Art" },
       values: [
         { value: "confirmation", label: { en: "confirmation", de: "Bestätigung" } },

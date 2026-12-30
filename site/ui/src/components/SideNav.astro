@@ -12,8 +12,8 @@ const items = navFor(locale, page);
 ---
 
 {/*
-  The navigation on the left: the sections, below "Foundations" its pages, and below "Components"
-  the groups with their pages.
+  The navigation on the left: the sections, and below the current one its pages ("Components" by
+  group).
 */}
 <div class="s-sidenav">
   {
@@ -22,20 +22,24 @@ const items = navFor(locale, page);
         <a class="s-nav-link" href={item.href} aria-current={item.current ? "page" : undefined}>
           {item.label}
         </a>
-        {item.groups?.map((group) => (
-          <div class="s-sidenav__group">
-            {group.title !== null && <p class="s-sidenav__heading">{group.title}</p>}
-            <ul class="s-sidenav__list" role="list">
-              {group.entries.map((entry) => (
-                <li>
-                  <a class="s-nav-link" href={entry.href} aria-current={entry.current ? "page" : undefined}>
-                    {entry.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+        {item.current && item.groups !== undefined && (
+          <div class="s-sidenav__pages">
+            {item.groups.map((group) => (
+              <div>
+                {group.title !== null && <p class="s-sidenav__heading">{group.title}</p>}
+                <ul class="s-sidenav__list" role="list">
+                  {group.entries.map((entry) => (
+                    <li>
+                      <a class="s-nav-link" href={entry.href} aria-current={entry.current ? "page" : undefined}>
+                        {entry.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
     ))
   }

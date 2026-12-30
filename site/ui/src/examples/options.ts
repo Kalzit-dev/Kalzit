@@ -46,6 +46,11 @@ export function onOff(id: string, label: ExampleOption["label"], on = false): Ex
   };
 }
 
+/** An option that opens something over the page: not a case of "Variants and states". */
+export function overPage(option: ExampleOption): ExampleOption {
+  return { ...option, cases: false };
+}
+
 /**
  * JSX attributes for the code line: a string as `name="value"`, `true` as a bare name, anything
  * else (`false`, null, undefined) left out.

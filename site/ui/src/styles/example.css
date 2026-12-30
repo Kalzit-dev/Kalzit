@@ -155,25 +155,97 @@
     }
   }
 
-  /* The cases of a variants example, each named under it. */
+  /*
+   * "Variants and states": the values of an option side by side, each named under it. Small parts
+   * stand in a row, fields in columns, and what is as wide as the frame one under the other.
+   */
+  .s-cases-group + .s-cases-group {
+    margin-block-start: var(--space-5);
+  }
+
+  .s-cases__title {
+    margin: 0 0 var(--space-2);
+    color: var(--text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
   .s-cases {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-4) var(--space-5);
+    align-items: end;
+    gap: var(--space-4) var(--space-6);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .s-cases--start {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+  }
+
+  .s-cases--stretch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .s-case {
     display: grid;
-    justify-items: start;
+    min-inline-size: 0;
     gap: var(--space-2);
+  }
+
+  .s-cases--center .s-case {
+    justify-items: start;
+  }
+
+  .s-case__show {
+    max-inline-size: 100%;
+    min-inline-size: 0;
   }
 
   .s-case__name {
     color: var(--text-muted);
-    font-family: var(--font-mono);
     font-size: var(--font-size-xs);
+  }
+
+  /*
+   * The small screen on the start page: a list of data sources and the form that adds one, side
+   * by side where there is room.
+   */
+  .s-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding: var(--space-2);
+  }
+
+  .s-screen__list {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .s-screen__form {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+
+  .s-screen__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  @media (width >= 56rem) {
+    .s-screen {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+      gap: var(--space-8);
+    }
   }
 }

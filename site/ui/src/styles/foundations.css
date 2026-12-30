@@ -26,7 +26,6 @@
     border-radius: var(--s-radius-md);
     background: var(--s-raised);
     color: var(--s-text);
-    font: inherit;
     font-weight: var(--s-weight-regular);
   }
 
@@ -128,7 +127,7 @@
 
   /* Colors: a theme per row, a field per token. */
   .s-palette + .s-palette {
-    margin-block-start: var(--s-space-5);
+    margin-block-start: var(--s-space-6);
   }
 
   .s-palette__title {
@@ -137,14 +136,13 @@
     gap: var(--s-space-2);
     align-items: baseline;
     margin-block-end: var(--s-space-2);
-    font-family: var(--s-font-sans);
     font-size: var(--s-text-md);
     font-weight: var(--s-weight-semibold);
     letter-spacing: 0;
   }
 
   .s-palette__side {
-    color: var(--s-text-faint);
+    color: var(--s-text-muted);
     font-size: var(--s-text-xs);
     font-weight: var(--s-weight-regular);
   }
@@ -197,7 +195,7 @@
   .s-color__value,
   .s-color__ratio {
     color: var(--s-text-muted);
-    font-size: var(--s-text-2xs);
+    font-size: var(--s-text-xs);
     overflow-wrap: anywhere;
   }
 
@@ -282,7 +280,7 @@
   .s-shape__box {
     inline-size: var(--s-space-8);
     block-size: var(--s-space-8);
-    border: var(--s-line-full) solid var(--s-line-strong);
+    border: 2px solid var(--s-line-strong);
     background: var(--s-sunken);
   }
 

@@ -20,6 +20,7 @@ export const spec: ExampleSpec = {
   options: [
     {
       id: "align",
+      cases: false,
       label: { en: "Align", de: "Ausrichtung" },
       values: [{ value: "start" }, { value: "end" }],
       default: "start",

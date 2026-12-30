@@ -1,42 +1,48 @@
 /**
- * The site's one theme choice, as public/boot.js keeps it: Kalzit's six variants, high contrast
- * or System. The boot script owns applying it to <html>; this module reads and writes it.
+ * The site's one theme choice, as public/boot.js keeps it: Light, Dark, High contrast or System. The
+ * boot script owns applying it to <html>; this module reads and writes it. Kalzit's further
+ * variants (Paper, Calcite, Graphite, Night) are chosen at a live example, for that example only.
  */
-export const LIGHT = ["light", "paper", "calcite"] as const;
-export const DARK = ["dark", "graphite", "night"] as const;
-export const CHOICES = [...LIGHT, ...DARK, "contrast", "system"] as const;
+export const CHOICES = ["system", "light", "dark", "contrast"] as const;
 export type Choice = (typeof CHOICES)[number];
+
+/** The themes a live example can have of its own, in the order of Kalzit's menu. */
+export const VARIANTS = [
+  "light",
+  "paper",
+  "calcite",
+  "dark",
+  "graphite",
+  "night",
+  "contrast",
+] as const;
+export type Variant = (typeof VARIANTS)[number];
 
 export const THEME_KEY = "kalzit-ui.theme";
 /** The window event after the site's choice changed in this page; its detail is the choice. */
 export const THEME_EVENT = "kalzit-ui-theme";
 
-/** The variant the page shows now: the choice, or for System the one the device picks. */
-export function shownTheme(): Exclude<Choice, "system"> {
+/** The theme the page shows now: the choice, or for System the one the device picks. */
+export function shownTheme(): Variant {
   const root = document.documentElement.dataset;
   if (root.theme === "contrast") return "contrast";
   const dark =
     root.theme === "dark" ||
     (root.theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  const variant = dark ? root.dark : root.light;
-  return isChoice(variant) && variant !== "system" ? variant : "light";
+  return dark ? "dark" : "light";
 }
 
 interface Boot {
   apply: (choice: Choice) => void;
+  stored: () => Choice;
 }
 
-export function isChoice(value: unknown): value is Choice {
-  return (CHOICES as readonly unknown[]).includes(value);
+function boot(): Boot | undefined {
+  return (window as unknown as { kalzitUiTheme?: Boot }).kalzitUiTheme;
 }
 
 export function readChoice(): Choice {
-  try {
-    const stored = window.localStorage.getItem(THEME_KEY);
-    return isChoice(stored) ? stored : "system";
-  } catch {
-    return "system";
-  }
+  return boot()?.stored() ?? "system";
 }
 
 /** Stores the choice and applies it to this page; other pages and the examples hear of it. */
@@ -46,7 +52,7 @@ export function writeChoice(choice: Choice): void {
   } catch {
     // Storage blocked: the choice still applies to this page.
   }
-  (window as unknown as { kalzitUiTheme?: Boot }).kalzitUiTheme?.apply(choice);
+  boot()?.apply(choice);
   // The page's own controls that show the theme (an example's theme field) follow it.
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: choice }));
   // Examples in this page hear of it through a message; the storage event reaches only others.

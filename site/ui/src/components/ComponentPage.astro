@@ -7,7 +7,9 @@ import { componentPages } from "../data/pages";
 import { propsOf } from "../data/props";
 import { unreleased } from "../data/releases";
 import { usageOf } from "../data/usage";
+import { casesOf } from "../examples/cases";
 import { EXAMPLES } from "../examples/registry";
+import { defaults, fullCode } from "../examples/types";
 import { fill, t } from "../i18n";
 import { type Locale, type PageId, pathFor } from "../i18n/routes";
 import { ExampleBlock } from "../islands/ExampleBlock";
@@ -39,10 +41,10 @@ if (content.example !== undefined && example === undefined) {
   throw new Error(`${file}: no live example "${content.example}" in src/examples`);
 }
 const codeId = `code-${slug}`;
-const codeLine = example?.spec.code?.(
-  Object.fromEntries((example.spec.options ?? []).map((option) => [option.id, option.default])),
-  locale,
-);
+const code =
+  example?.spec.code === undefined ? undefined : fullCode(example.spec, defaults(example.spec), locale);
+const hasCases = example !== undefined && casesOf(example.spec, locale).length > 0;
+const notes = content.variantNotes ?? [];
 const holdsState = (example?.spec.options ?? []).some((option) => option.id === "state");
 
 const usage = usageOf(file, file, locale);
@@ -68,18 +70,15 @@ const accessibility = content.accessibility ?? [];
 const related = content.related ?? [];
 const toc = [
   example !== undefined && { id: "example", label: words.example },
-  content.variants !== undefined && { id: "variants", label: words.variants },
+  (hasCases || notes.length > 0) && { id: "variants", label: words.variants },
   docs.length > 0 && { id: "props", label: words.props },
   accessibility.length > 0 && { id: "accessibility", label: words.accessibility },
   rules.length > 0 && { id: "rules", label: words.rules },
+  rules.length === 0 && related.length > 0 && { id: "related", label: words.related },
   { id: "usage", label: words.usage },
-  related.length > 0 && { id: "related", label: words.related },
 ].filter((entry) => entry !== false);
 
 const blockText = {
-  view: words.view,
-  example: words.example,
-  code: words.code,
   width: words.width,
   free: words.free,
   narrow: words.narrow,
@@ -87,28 +86,23 @@ const blockText = {
   themes: { ...text.theme },
   failed: text.example.failed,
   reload: text.example.reload,
-  caption: example === undefined ? "" : fill(words.caption, { name: content.example ?? "" }),
 };
 ---
 
 {/*
-  A component page (board UiSite, frames 4 to 6): the same sections in the same order on every
+  A component page (board UiSite, frames 4 to 6 and note 15): the live example first, then the same sections in the same order on every
   page, a section without content left out. The text comes from src/content/components, the props
   from the TypeScript types (scripts/props.mjs), the uses from the app's files at build time.
 */}
 <Docs locale={locale} page={page} title={`${file} · ${text.meta.siteName}`} description={content.lead} toc={toc}>
   <header slot="head" class="s-head">
-    <nav class="s-crumbs" aria-label={text.nav.sections}>
-      <a href={pathFor("components", locale)}>{text.nav.components}</a>
-      <span aria-hidden="true">/</span>
-      <span>{group?.title[locale]}</span>
-    </nav>
     <h1 class="s-head__title">
       {file}
       {since !== null && <span class="s-label">{fill(text.unreleased, { version: since })}</span>}
     </h1>
     <p class="s-head__lead">{content.lead}</p>
     <p class="s-head__meta">
+      {group !== undefined && <a href={`${pathFor("components", locale)}#${group.id}`}>{group.title[locale]}</a>}
       <code>{sourcePath}</code>
       <a class="s-external" href={LINKS.source(sourcePath)}>
         {words.source}<span class="s-sr-only"> {text.nav.external}</span>
@@ -145,28 +139,30 @@ const blockText = {
           <noscript>
             <p class="s-noscript">{text.example.noScript}</p>
           </noscript>
-          {codeLine !== undefined && (
+          {code !== undefined && (
             <div class="s-codeline">
-              <pre class="s-code" tabindex="0"><code id={codeId}>{codeLine}</code></pre>
+              <pre class="s-code" tabindex="0"><code id={codeId}>{code}</code></pre>
               <button type="button" class="s-button s-button--quiet s-copy" data-copy={codeId} data-copied={words.copied}>
                 {words.copy}
               </button>
             </div>
           )}
-          {holdsState && <p class="s-source">{words.optionsNote}</p>}
         </div>
+        {holdsState && <p class="s-source">{words.optionsNote}</p>}
       </section>
     )
   }
 
   {
-    content.variants !== undefined && (
+    (hasCases || notes.length > 0) && (
       <section class="s-section" aria-labelledby="variants">
         <h2 id="variants">{words.variants}</h2>
-        <div class="s-example-host">
-          <ExampleFrame name={content.variants} locale={locale} title={`${words.variants}: ${file}`} />
-        </div>
-        {(content.variantNotes ?? []).map((note) => {
+        {hasCases && content.example !== undefined && (
+          <div class="s-example-host">
+            <ExampleFrame name={content.example} locale={locale} title={`${words.variants}: ${file}`} cases />
+          </div>
+        )}
+        {notes.map((note) => {
           const notYet = unreleased(note.since);
           return (
             <p class="s-variant-note">
@@ -215,17 +211,18 @@ const blockText = {
   }
 
   {
-    rules.length > 0 && (
-      <section class="s-section" aria-labelledby="rules">
-        <h2 id="rules">{words.rules}</h2>
-        <div class="s-rules-grid">
-          {rules.flatMap((pair, at) =>
-            (["do", "dont"] as const).map((side) => {
+    (rules.length > 0 || related.length > 0) && (
+      <section class="s-section" aria-labelledby={rules.length > 0 ? "rules" : "related"}>
+        {rules.length > 0 && <h2 id="rules">{words.rules}</h2>}
+        {rules.map((pair, at) => (
+          <div class="s-rules-grid">
+            {(["do", "dont"] as const).map((side) => {
               const rule = pair[side];
               return (
                 <figure class="s-rule">
-                  <figcaption class="s-rule__label">
-                    <span aria-hidden="true">{side === "do" ? "✓" : "×"}</span> {words[side]}
+                  <figcaption class="s-rule__text">
+                    <span class="s-rule__label">{words[side]}</span>
+                    <span set:html={inline(rule.text)} />
                   </figcaption>
                   {rule.example !== undefined ? (
                     <div class="s-example-host">
@@ -234,12 +231,27 @@ const blockText = {
                   ) : (
                     <pre class="s-code" tabindex="0"><code>{rule.code}</code></pre>
                   )}
-                  <p set:html={inline(rule.text)} />
                 </figure>
               );
-            }),
-          )}
-        </div>
+            })}
+          </div>
+        ))}
+        {related.length > 0 &&
+          (rules.length > 0 ? <h3 id="related" class="s-related__title">{words.related}</h3> : <h2 id="related">{words.related}</h2>)}
+        {related.length > 0 && (
+        <ul class="s-related" role="list">
+          {related.map((entry) => {
+            const target = entry.file !== undefined && pages.includes(entry.file) ? entry.file : null;
+            const name = entry.file ?? entry.label ?? "";
+            return (
+              <li>
+                {target !== null ? <a href={pathFor(`component:${slugOf(target)}`, locale)}>{name}</a> : <span>{name}</span>}
+                {entry.note !== undefined && <span class="s-related__note"> ({entry.note})</span>}
+              </li>
+            );
+          })}
+        </ul>
+        )}
       </section>
     )
   }
@@ -272,26 +284,6 @@ const blockText = {
     }
     <p class="s-source">{fill(words.usageNote, { name: file })}</p>
   </section>
-
-  {
-    related.length > 0 && (
-      <section class="s-section" aria-labelledby="related">
-        <h2 id="related">{words.related}</h2>
-        <ul class="s-related" role="list">
-          {related.map((entry) => {
-            const target = entry.file !== undefined && pages.includes(entry.file) ? entry.file : null;
-            const name = entry.file ?? entry.label ?? "";
-            return (
-              <li>
-                {target !== null ? <a href={pathFor(`component:${slugOf(target)}`, locale)}>{name}</a> : <span>{name}</span>}
-                {entry.note !== undefined && <span class="s-related__note"> ({entry.note})</span>}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    )
-  }
 
   <nav class="s-pager" aria-label={`${text.nav.previous}, ${text.nav.next}`}>
     <a href={previous.href} rel="prev">

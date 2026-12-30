@@ -1,4 +1,4 @@
-import { attrs, onOff } from "./options";
+import { attrs, onOff, overPage } from "./options";
 import type { ExampleSpec } from "./types";
 
 export const DIALOG_TEXT = {
@@ -27,9 +27,10 @@ export const DIALOG_TEXT = {
 export const spec: ExampleSpec = {
   height: 120,
   options: [
-    onOff("open", { en: "Open", de: "Offen" }),
+    overPage(onOff("open", { en: "Open", de: "Offen" })),
     {
       id: "size",
+      cases: false,
       label: { en: "Size", de: "Größe" },
       values: [{ value: "small" }, { value: "medium" }, { value: "large" }],
       default: "small",

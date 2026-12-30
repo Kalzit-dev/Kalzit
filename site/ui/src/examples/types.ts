@@ -26,6 +26,8 @@ export interface ExampleOption {
   label: Text;
   values: readonly { value: string; label?: Text }[];
   default: string;
+  /** `false`: left out of "Variants and states" (it opens something over the page). */
+  cases?: false;
 }
 
 export interface Text {

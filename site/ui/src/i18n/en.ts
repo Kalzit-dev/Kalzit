@@ -7,7 +7,7 @@ export const en = {
     htmlLang: "en",
     siteName: "Kalzit UI",
     skipLink: "Skip to content",
-    homeTitle: "Kalzit UI: the kit Kalzit is built from",
+    homeTitle: "Kalzit UI: the parts Kalzit is built from",
     homeDescription:
       "Every component of Kalzit’s kit with a live example, code and props, and the rules we follow when we use them.",
   },
@@ -23,7 +23,6 @@ export const en = {
     theme: "Theme",
     language: "Language",
     languageName: "Deutsch",
-    languageShort: "DE",
     github: "GitHub",
     website: "kalzit.dev",
     menu: "Menu",
@@ -46,33 +45,17 @@ export const en = {
     system: "System",
   },
   home: {
-    eyebrow: "Kalzit’s kit",
-    title: "The parts Kalzit is built from.",
-    lead: "Every component with a live example, code and props. And the rules we follow when we use them. The examples are the real components from the repository.",
-    browse: "Browse components",
+    title: "The parts Kalzit is built from",
+    lead: "Kalzit’s own UI kit, open to read: every component live, with its variants, code and props, and the rules for using it.",
+    browse: "See the components",
     start: "Getting started",
-    cards: {
-      actions: { title: "Actions", text: "Button, IconButton and ToolbarMenu." },
-      choices: {
-        title: "Choices",
-        text: "Switch, SegmentedControl and Tag. A chosen value gets a quiet fill, never a colored frame.",
-      },
-      themes: { title: "Themes", text: "Every example in every theme of Kalzit." },
-      tokens: {
-        title: "Tokens",
-        text: "Colors, spacing, type and motion. The values come straight from tokens.css.",
-      },
-      keyboard: {
-        title: "Keyboard",
-        text: "Every component brings its keys. You see the focus only when you use the keyboard.",
-      },
-      patterns: {
-        title: "Patterns",
-        text: "Apply at once or save. One Close per dialog. Actions in the page header.",
-        link: "See the patterns",
-      },
-    },
-    caption: "The examples in the cards are real components, here in the theme {theme}.",
+    note: "This is an internal kit. The code is open, but there is no npm package yet.",
+    stageTitle: "A small screen made of these parts",
+    stage: "Try it: search, filter, add a data source. Everything here is a real component.",
+    allTitle: "All components",
+    all: "Each has its own page with a live example.",
+    basicsTitle: "Values and rules",
+    basics: "What the components are drawn with, and how we put them together.",
   },
   internalKit:
     "Internal kit. The components live in Kalzit’s repository under ui/src/components (AGPL-3.0). There is no npm package yet; @kalzit/ui is planned for milestone M9. Until then, this site shows how Kalzit is built. It is not an installation guide.",
@@ -85,10 +68,8 @@ export const en = {
       "No package yet. The kit is a folder in Kalzit’s repository. Until M9 there is no npm install, no version promise and no stable interface. Names and props can change with every Kalzit version. Changes lists what changed.",
     audienceTitle: "Who this site is for",
     audience: "For everyone who builds Kalzit. And for everyone who wants to see how it is built.",
-    rulesTitle: "Rules for every screen",
-    addingTitle: "Adding a component",
-    addingLead:
-      "The steps from the guide. Every exported component needs its page here; when one is missing, the build stops and names it.",
+    addingNote:
+      "Every exported component needs its page here; when one is missing, the build stops and names it.",
     source: "From the kit’s guide, ui/src/components/README.md.",
   },
   foundations: {
@@ -154,7 +135,7 @@ export const en = {
       legend:
         "Surfaces show the contrast of --text on them. Lines, text and accent show their contrast to --bg.",
       system:
-        "System switches between a chosen light and a chosen dark variant and has no row of its own. High contrast follows the device; here it stands on its dark side, like this site.",
+        "System switches between a chosen light and a chosen dark variant and has no row of its own. High contrast follows the device; here it stands on its dark side.",
       copied: "{name} copied.",
       status: "Status",
       statusLead:
@@ -300,16 +281,14 @@ export const en = {
   },
   component: {
     example: "Example",
-    code: "Code",
-    view: "Example or code",
-    variants: "Variants",
+    variants: "Variants and states",
     props: "Props",
-    accessibility: "Accessibility",
-    rules: "Do and don’t",
+    accessibility: "Keyboard and accessibility",
+    rules: "When to use it, and when not",
     do: "Do",
     dont: "Don’t",
     usage: "Used in Kalzit",
-    related: "Related",
+    related: "See also",
     source: "Source on GitHub",
     width: "Width",
     free: "Free",
@@ -318,9 +297,8 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     frameTitle: "Live example: {name}",
-    caption: "/example/{name}/ · real component",
     optionsNote:
-      "The options set props on the real component. The code line follows them. “Hover” and “Focus” hold the state, so you can see it without a mouse.",
+      "The options set props on the real component, and the code follows them. “Hover” and “Focus” hold the state, so you can see it without a mouse.",
     propName: "Name",
     propType: "Type",
     propDefault: "Default",
@@ -340,8 +318,7 @@ export const en = {
   },
   unreleased: "from {version}, not released yet",
   footer: {
-    builtFrom: "Built from main",
-    noTracking: "No cookies, no tracking",
+    line: "The kit as it is on main. This site sets no cookies and counts no visits.",
     legalNotice: "Legal notice",
     privacy: "Privacy",
     fontLicenses: "Font licenses:",

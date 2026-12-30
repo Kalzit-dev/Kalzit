@@ -1,7 +1,6 @@
 ---
 lead: "Eine Aktion in Worten. Nimm primary einmal je Ansicht, für alles andere secondary oder eine leisere Variante."
 example: button
-variants: button-variants
 variantNotes:
   - name: bar
     text: "Ein Balken in einem Diagramm. Er füllt die Höhe seiner Zeile und hat kein eigenes Aussehen."

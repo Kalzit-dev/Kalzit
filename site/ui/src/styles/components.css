@@ -1,103 +1,118 @@
-/* The site's own small parts: its buttons, the "internal kit" note, labels and the example frame. */
+/* The parts every page is made of: the buttons, a list of links, a label and the live example. */
 @layer s-components {
   .s-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--s-space-2);
-    min-height: 2.5rem;
-    padding: var(--s-space-2) var(--s-space-5);
+    min-height: var(--s-control);
+    padding: 0.25rem 0.875rem;
     border: var(--s-line-width) solid transparent;
     border-radius: var(--s-radius-md);
+    background: var(--s-text);
+    color: var(--s-on-text);
     font-size: var(--s-text-md);
     font-weight: var(--s-weight-medium);
-    letter-spacing: var(--s-tracking-tight);
-    line-height: 1.2;
+    line-height: 1.25;
+    text-align: center;
     text-decoration: none;
+    cursor: pointer;
   }
 
-  .s-button--primary {
-    background: var(--s-accent-fill);
-    color: var(--s-on-accent-fill);
-  }
-
-  .s-button--primary:hover {
-    background: var(--s-accent-fill-hover);
+  .s-button:hover {
+    background: var(--s-ink-hover);
   }
 
   .s-button--quiet {
-    border-color: var(--s-quiet-line);
-    background: var(--s-quiet-fill);
+    border-color: var(--s-line-strong);
+    background: var(--s-raised);
     color: var(--s-text);
   }
 
   .s-button--quiet:hover {
-    background: var(--s-quiet-fill-hover);
+    background: var(--s-hover);
+  }
+
+  .s-button--large {
+    min-height: var(--s-tap);
+    padding-inline: 1.125rem;
+  }
+
+  @media (max-width: 47.99rem) {
+    .s-button {
+      min-height: var(--s-tap);
+    }
   }
 
   .s-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--s-space-3);
   }
 
-  /* "Internal kit": a quiet note, the word carries it. */
-  .s-note {
-    padding: var(--s-space-4) var(--s-space-5);
-    border: var(--s-line-width) solid var(--s-line);
-    border-radius: var(--s-radius-md);
-    background: var(--s-raised);
-    color: var(--s-text-muted);
-    font-size: var(--s-text-sm);
+  /* Pages in a list: the name, and beside it one line about the page. */
+  .s-links {
+    border-block-start: var(--s-line-width) solid var(--s-line);
   }
 
-  .s-note strong {
-    color: var(--s-text);
+  .s-links li {
+    display: grid;
+    gap: 0 var(--s-space-5);
+    padding-block: var(--s-space-2);
+    border-block-end: var(--s-line-width) solid var(--s-line);
   }
 
-  /* "from 0.8.8, not released yet": quiet, next to a name. */
-  .s-label {
+  .s-links a {
     display: inline-flex;
     align-items: center;
-    min-height: 1.25rem;
-    padding: 0 var(--s-space-2);
-    border-radius: var(--s-radius-sm);
-    background: var(--s-sunken);
+    justify-self: start;
+    min-height: 2rem;
+    font-weight: var(--s-weight-medium);
+  }
+
+  .s-links__text {
+    align-self: center;
     color: var(--s-text-muted);
-    font-family: var(--s-font-mono);
-    font-size: var(--s-text-2xs);
+    font-size: var(--s-text-md);
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 40rem) {
+    .s-links li {
+      grid-template-columns: minmax(10rem, 2fr) 5fr;
+    }
+  }
+
+  /* "from 0.9.1, not released yet": quiet, next to a name. */
+  .s-label {
+    color: var(--s-text-muted);
+    font-size: var(--s-text-sm);
     font-weight: var(--s-weight-regular);
     letter-spacing: 0;
-    white-space: nowrap;
-    vertical-align: middle;
+    line-height: var(--s-leading-body);
   }
 
   /* A link to another site says so. */
   .s-external::after {
     content: "\2009\2197";
-    color: var(--s-text-faint);
+    color: var(--s-text-muted);
   }
 
-  /* The frame of a live example: a page of its own (/example/<name>/), embedded. */
-  /* Its height comes from the example's spec, as the frame's height attribute. */
+  /*
+   * A live example: a page of its own (/example/<name>/) in one plain frame. Its height comes from
+   * the example's spec as the frame's attribute and then from the example itself.
+   */
   .s-example {
     display: block;
     width: 100%;
     border: 0;
-    border-radius: var(--s-radius-md);
-    background: var(--s-sunken);
   }
 
   .s-example-host {
-    position: relative;
+    overflow: hidden;
     border: var(--s-line-width) solid var(--s-line);
     border-radius: var(--s-radius-lg);
-    overflow: hidden;
-    background: var(--s-sunken);
-  }
-
-  .s-example-host .s-example {
-    border-radius: 0;
   }
 
   /* An example that could not load: the sentence and the button that loads it again. */

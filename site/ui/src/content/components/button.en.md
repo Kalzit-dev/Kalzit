@@ -1,7 +1,6 @@
 ---
 lead: "An action in words. Use primary once per view, and secondary or a quieter variant for everything else."
 example: button
-variants: button-variants
 variantNotes:
   - name: bar
     text: "A bar in a chart. It fills the height of its row and has no look of its own."

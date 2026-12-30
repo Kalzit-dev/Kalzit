@@ -1,4 +1,4 @@
-import { attrs, onOff } from "./options";
+import { attrs, onOff, overPage } from "./options";
 import type { ExampleSpec } from "./types";
 
 export const POPOVER_TEXT = {
@@ -20,9 +20,10 @@ export const spec: ExampleSpec = {
   height: 240,
   align: "start",
   options: [
-    onOff("open", { en: "Open", de: "Offen" }),
+    overPage(onOff("open", { en: "Open", de: "Offen" })),
     {
       id: "align",
+      cases: false,
       label: { en: "Align", de: "Ausrichtung" },
       values: [{ value: "start" }, { value: "end" }],
       default: "start",

@@ -29,11 +29,3 @@
 @import "./docs.css";
 @import "./foundations.css";
 @import "./search.css";
-
-/*
- * High contrast stands on ink here (frame 5), on every device; the kit's own rule lets it follow
- * the device. Outside any layer, so it wins over the kit's tokens for the site's pages only.
- */
-:root[data-theme="contrast"] {
-  color-scheme: dark;
-}

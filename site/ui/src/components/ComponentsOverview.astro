@@ -21,8 +21,8 @@ const toc = GROUPS.map((group) => ({ id: group.id, label: group.title[locale] })
 ---
 
 {/*
-  The overview of the components (board UiSite, frame 12): cards per group with the name and the
-  components of the file. The counts come from the build, never from a text.
+  The overview of the components (board UiSite, frame 12): a list per group with the name and the
+  further components of the file. The counts come from the build, never from a text.
 */}
 <Docs locale={locale} page="components" title={`${text.components.title} · ${text.meta.siteName}`} description={text.components.description} toc={toc}>
   <header slot="head" class="s-head">
@@ -42,17 +42,17 @@ const toc = GROUPS.map((group) => ({ id: group.id, label: group.title[locale] })
           <h2 id={group.id} class="s-group__title">
             {group.title[locale]}
           </h2>
-          <div class="s-cards">
+          <ul class="s-links" role="list">
             {group.files.map((file) => {
               const parts = (files.get(file) ?? []).filter((name) => name !== file && !internal.has(name));
               return (
-                <a class="s-card" href={pathFor(`component:${slugOf(file)}`, locale)}>
-                  <span class="s-card__name">{file}</span>
-                  {parts.length > 0 && <span class="s-card__text">{parts.join(" · ")}</span>}
-                </a>
+                <li>
+                  <a href={pathFor(`component:${slugOf(file)}`, locale)}>{file}</a>
+                  {parts.length > 0 && <span class="s-links__text">{parts.join(", ")}</span>}
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
       ))
     }

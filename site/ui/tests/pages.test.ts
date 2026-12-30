@@ -42,7 +42,7 @@ describe("the code of a live example", () => {
     );
   });
 
-  it("follows the options and adds the imports for “Code”", () => {
+  it("follows the options and adds the imports", () => {
     const button = EXAMPLES.get("button")?.spec;
     if (button === undefined) throw new Error("no button example");
     const values = defaults(button);
@@ -58,7 +58,6 @@ describe("the code of a live example", () => {
   it("has a spec for every example the pages name", () => {
     for (const name of [
       "button",
-      "button-variants",
       "button-do",
       "button-dont",
       "dialog",
