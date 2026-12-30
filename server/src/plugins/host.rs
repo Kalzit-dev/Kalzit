@@ -314,6 +314,8 @@ pub struct PluginHost {
     root: PathBuf,
     options: RwLock<Options>,
     kalzit_keys: RwLock<Vec<VerifyingKey>>,
+    /// The project's catalog keys, former ones included: they never count for plugins.
+    catalog_only: RwLock<Vec<VerifyingKey>>,
     /// The plugins whose kinds are registered, with their process.
     running: Arc<Mutex<HashMap<String, Arc<Supervisor>>>>,
     /// Serializes the administrator's changes.
@@ -346,6 +348,7 @@ impl PluginHost {
             root: root.to_path_buf(),
             options: RwLock::new(Options::default()),
             kalzit_keys: RwLock::new(package::kalzit_keys()),
+            catalog_only: RwLock::new(super::catalog::reserved_keys()),
             running: Arc::default(),
             changes: tokio::sync::Mutex::new(()),
             without_landlock: Arc::default(),
@@ -411,6 +414,18 @@ impl PluginHost {
     /// Trusts `key` as Kalzit's own plugin key (tests; builds name theirs at build time).
     pub fn trust_kalzit_key(&self, key: VerifyingKey) {
         self.kalzit_keys.write_or_recover().push(key);
+    }
+
+    /// Takes `key` as a key of the project's catalog (`Catalog::add_project_key`, tests).
+    pub fn reserve_for_catalog(&self, key: VerifyingKey) {
+        self.catalog_only.write_or_recover().push(key);
+    }
+
+    /// Whether `public_key` (lowercase hex) is or was a key of the project's catalog. Such a key
+    /// signs no plugin, also when an administrator added it as a publisher key before this build
+    /// knew it.
+    pub fn is_catalog_only(&self, public_key: &str) -> bool {
+        key_from_hex(public_key).is_some_and(|k| self.catalog_only.read_or_recover().contains(&k))
     }
 
     fn dir(&self, name: &str) -> PathBuf {
@@ -501,6 +516,7 @@ impl PluginHost {
 
     fn trusted(&self, keys: &[KeyRow]) -> Vec<TrustedKey> {
         let kalzit = self.kalzit_keys.read_or_recover();
+        let catalog_only = self.catalog_only.read_or_recover();
         kalzit
             .iter()
             .map(|k| TrustedKey { key: *k, signer: Signer::Kalzit })
@@ -509,17 +525,21 @@ impl PluginHost {
                     .filter_map(|k| key_from_hex(&k.public_key))
                     .map(|key| TrustedKey { key, signer: Signer::Publisher }),
             )
+            .filter(|t| !catalog_only.contains(&t.key))
             .collect()
     }
 
-    /// The keys plugins and the catalog index may be signed with: Kalzit's own plugin keys and
-    /// the publisher keys an administrator trusts (`plugins::catalog`).
+    /// The keys plugins may be signed with: Kalzit's own plugin keys and the publisher keys an
+    /// administrator trusts, never a key of the project's catalog (`plugins::catalog`).
     pub async fn trusted_keys(&self, db: &sqlx::AnyPool) -> ApiResult<Vec<TrustedKey>> {
         Ok(self.trusted(&store::keys(db).await?))
     }
 
     /// Whether the key that signed `row` is still trusted.
     fn still_trusted(&self, signer: &str, public_key: Option<&str>, keys: &[KeyRow]) -> bool {
+        if signer != "unsigned" && public_key.is_some_and(|k| self.is_catalog_only(k)) {
+            return false;
+        }
         match signer {
             "unsigned" => true,
             "kalzit" => {
@@ -1164,6 +1184,13 @@ impl PluginHost {
                 .because("plugin.key_invalid")
         })?;
         let hex_key = signing::key_hex(&key);
+        if self.is_catalog_only(&hex_key) {
+            return Err(HostError::new(
+                "plugin.key_catalog_only",
+                "this key signs the project's catalog and is never trusted for plugins",
+            )
+            .api());
+        }
         let keys = store::keys(&state.db).await?;
         if keys.iter().any(|k| k.public_key == hex_key) {
             return Err(HostError::new("plugin.key_exists", "this key is trusted already").api());

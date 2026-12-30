@@ -162,6 +162,8 @@ export interface TrustedKey {
   plugins: string[];
   /** The administrator allowed it to sign the catalog index too. */
   maySignCatalog: boolean;
+  /** A key of the project's catalog, added by hand before: it signs lists, never plugins. */
+  catalogOnly: boolean;
 }
 
 export interface OrgPlugin {
@@ -445,6 +447,7 @@ function parseKey(value: unknown): TrustedKey {
     addedAt: typeof raw.addedAt === "number" ? raw.addedAt : 0,
     plugins: strings(raw.plugins),
     maySignCatalog: raw.maySignCatalog === true,
+    catalogOnly: raw.catalogOnly === true,
   };
 }
 

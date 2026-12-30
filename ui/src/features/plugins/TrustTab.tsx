@@ -444,7 +444,9 @@ function AddKeyDialog({
       ? t("plugins.trust.keyRequired")
       : text.trim() !== "" && parsed === null
         ? t("plugins.trust.keyInvalid")
-        : serverField === "publicKey" || reason?.reason === "plugin.key_exists"
+        : serverField === "publicKey" ||
+            reason?.reason === "plugin.key_exists" ||
+            reason?.reason === "plugin.key_catalog_only"
           ? errorMessage(t, add.error)
           : undefined;
   const otherError =

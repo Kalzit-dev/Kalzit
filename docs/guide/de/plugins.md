@@ -175,9 +175,11 @@ Der Katalog ist eine signierte Liste von Plugins zum Installieren. Er ist **stan
 solange er aus ist, baut Kalzit für ihn keine Verbindung auf. Installieren aus einer Datei
 funktioniert immer, mit oder ohne ihn.
 
-Um ihn zu nutzen, schaltet ein Server-Admin im Reiter **Katalog** **Katalog verwenden** ein. Als
-**Adresse des Katalogs** ist der Katalog des Projekts voreingestellt, sein Schlüssel ist in Kalzit
-eingebaut; für deinen eigenen Spiegel im internen Netz trägst du eine andere `https://`-Adresse ein.
+Um ihn zu nutzen, schaltet ein Server-Admin im Reiter **Katalog** **Katalog verwenden** ein. Neben
+dem Schalter nennt Kalzit den Host, von dem es die Liste lädt: den Katalog des Projekts, dessen
+Schlüssel in Kalzit eingebaut ist, außer du hast selbst eine **Adresse des Katalogs** eingetragen,
+eine `https://`-Adresse, zum Beispiel einen Spiegel im internen Netz. War der Katalog schon ohne
+Adresse eingeschaltet, stellt Kalzit weiterhin keine Verbindung her, bis du eine wählst.
 Eine Liste muss mit einem Schlüssel von Kalzit signiert sein oder mit einem Herausgeber-Schlüssel, den du
 für den Katalog erlaubt hast: unter **Signatur und Vertrauen** **Für den Katalog erlauben…** an einem
 vertrauenswürdigen Schlüssel, nach einer Bestätigung. Einem Schlüssel nur für Plugins zu vertrauen,
@@ -200,6 +202,11 @@ Plattform. Es übernimmt eine Liste nur, wenn
   wird abgelehnt, auch nachdem sich die Adresse geändert hat,
 - sie nicht abgelaufen ist: Jede Liste sagt, bis wann sie gilt (höchstens 31 Tage), und eine
   abgelaufene Liste bietet nichts zum Installieren an.
+
+Der eingebaute Schlüssel signiert nur die Liste des Projekts, nie ein Plugin. Hast du ihn für eine
+frühere Version von Hand hinzugefügt, zählt er für Plugins nicht mehr; du kannst ihn entfernen. Meldet
+das Projekt einmal, dass dieser Schlüssel in fremde Hände geraten ist, schalte den Katalog aus, bis
+du Kalzit aktualisiert hast: Die neue Version kennt nur noch den neuen Schlüssel.
 
 Schlägt eine Prüfung fehl, sagt der Reiter, warum, und behält die zuvor übernommene Liste; **Jetzt
 aktualisieren** versucht es sofort erneut.

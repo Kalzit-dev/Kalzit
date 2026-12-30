@@ -109,6 +109,8 @@ export interface CatalogRevocation {
 export interface CatalogView {
   state: CatalogState;
   settings: CatalogSettings;
+  /** The address of the project's catalog; only offered, nothing uses it before it is stored. */
+  projectUrl?: string;
   index?: CatalogIndexInfo;
   lastError?: CatalogFailure;
   checkedAt?: number;
@@ -252,6 +254,8 @@ export function parseCatalog(value: unknown): CatalogView {
         )
       : [],
   };
+  const projectUrl = text(raw.projectUrl);
+  if (projectUrl !== undefined) view.projectUrl = projectUrl;
   const index = raw.index;
   if (isRecord(index) && typeof index.sequence === "number") {
     view.index = {

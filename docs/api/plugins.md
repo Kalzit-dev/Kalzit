@@ -235,11 +235,15 @@ registered to run, the manifest on disk must still be the installed one.
 `POST` `{ "name": "Example GmbH", "publicKey": "<32 bytes, base64 or hex>" }` answers `201`:
 
 ```json
-{ "keyId": "17e204d64429eae4", "publicKey": "<base64>", "name": "Example GmbH", "addedAt": 1800000000000, "plugins": [], "maySignCatalog": false }
+{ "keyId": "17e204d64429eae4", "publicKey": "<base64>", "name": "Example GmbH", "addedAt": 1800000000000, "plugins": [], "maySignCatalog": false, "catalogOnly": false }
 ```
 
 A key that is trusted already is refused (`plugin.key_exists`); a weak or malformed key too
 (`plugin.key_invalid`). Plugins signed with the key run again when it is added back.
+
+A key of the project's catalog, a former one included, is refused (`plugin.key_catalog_only`): it
+signs the list of plugins, never a plugin. One added by hand before Kalzit knew it stays listed with
+`catalogOnly: true` and counts for plugins no longer: a plugin signed with it stops (`trusted: false`).
 
 `DELETE` of a key that signed the installed version of plugins, or updates that wait for
 approval, answers `409` with `plugin.key_in_use`: the plugins that would stop in
@@ -312,7 +316,7 @@ variables `KALZIT_SETTING_PLUGINS_CATALOG_*` override them):
 | Key | Default | |
 |---|---|---|
 | `plugins.catalog_enabled` | `false` | Load the catalog. |
-| `plugins.catalog_url` | the project's catalog | The index's `https://` address. The default is `https://kalzit-dev.github.io/kalzit-plugins/catalog.json`, the signed catalog of Kalzit-dev/kalzit-plugins; nothing is loaded from it while the catalog is off. |
+| `plugins.catalog_url` | `""` | The index's `https://` address. Without one nothing is loaded, also while the catalog is on. The state offers the project's catalog (`projectUrl`); the UI stores it when an administrator turns the catalog on. |
 | `plugins.catalog_refresh_hours` | `24` | How often it is loaded again while it is on (1 to 168); after a failure it is tried again within an hour. |
 | `plugins.catalog_use_proxy` | `true` | Index, signature and packages go through the outbound proxy (`network.proxy_url`) when one is set; `false` sends them directly. |
 
@@ -321,7 +325,7 @@ to it at the same address with `.sig` appended, JSON like a package's
 (`{ "keyId", "signature" }`), an Ed25519 signature over `kalzit-plugin-catalog-v1\n` followed by
 the index's exact bytes. It must be signed by a key allowed for the catalog: the project's catalog
 key, compiled in like the plugin keys (`COMPILED_CATALOG_KEYS` in `server/src/plugins/catalog.rs`;
-it signs lists only, never a plugin), Kalzit's own plugin keys, or a trusted publisher key an administrator explicitly allowed to
+it signs lists only, never a plugin, and former ones, `RETIRED_CATALOG_KEYS`, sign nothing), Kalzit's own plugin keys, or a trusted publisher key an administrator explicitly allowed to
 (`PUT /admin/plugin-keys/{keyId}/catalog`); trusting a key for plugins alone is not enough. An
 index is taken only when
 
@@ -383,6 +387,7 @@ the review shows the package's own manifest and its network targets for approval
     "refreshHours": { "value": 24, "version": 0, "editable": true },
     "useProxy": { "value": true, "version": 0, "editable": true }
   },
+  "projectUrl": "https://kalzit-dev.github.io/kalzit-plugins/catalog.json",   // the project's catalog, when this build knows its key; only offered, never used by itself
   "index": { "sequence": 42, "publishedAt": 1800000000000, "expiresAt": 1802592000000,
              "fetchedAt": 1800000100000, "keyId": "581c30a0d8384cfd",
              "signer": "Kalzit",   // or the trusted key's name; absent when the key is trusted no more
@@ -1007,6 +1012,7 @@ so it gets no second call. A plugin answers `Release` for an id it does not know
 | `plugin.untrusted` | | the key that signed the plugin is no longer trusted (status, log) |
 | `plugin.key_invalid` | | `publicKey` is not an Ed25519 public key (`422`, `field: publicKey`) |
 | `plugin.key_exists` | | the key is trusted already (`409`) |
+| `plugin.key_catalog_only` | | the key belongs to the project's catalog and is never trusted for plugins (`409`) |
 | `plugin.key_unknown` | | no such trusted key (`404`) |
 | `plugin.key_in_use` | `plugins` (comma-separated) | removing the key stops these plugins; repeat with `confirm=true` (`409`) |
 | `plugin.handover_invalid` | | the hand-over does not verify (`422`) |

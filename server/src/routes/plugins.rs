@@ -621,6 +621,9 @@ struct KeyView {
     plugins: Vec<String>,
     /// The administrator allowed it to sign the catalog index too.
     may_sign_catalog: bool,
+    /// A key of the project's catalog, added by hand before this build knew it: it does not count
+    /// for plugins.
+    catalog_only: bool,
 }
 
 async fn key_view(state: &AppState, k: KeyRow) -> ApiResult<KeyView> {
@@ -629,7 +632,16 @@ async fn key_view(state: &AppState, k: KeyRow) -> ApiResult<KeyView> {
         .map(|b| base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b))
         .unwrap_or_default();
     let may_sign_catalog = crate::plugins::catalog::may_sign_catalog(&state.db, &k.key_id).await?;
-    Ok(KeyView { key_id: k.key_id, public_key, name: k.name, added_at: k.added_at, plugins, may_sign_catalog })
+    let catalog_only = state.plugins.is_catalog_only(&k.public_key);
+    Ok(KeyView {
+        key_id: k.key_id,
+        public_key,
+        name: k.name,
+        added_at: k.added_at,
+        plugins,
+        may_sign_catalog,
+        catalog_only,
+    })
 }
 
 #[derive(Serialize)]

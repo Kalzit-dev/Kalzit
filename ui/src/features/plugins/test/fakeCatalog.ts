@@ -36,6 +36,8 @@ type Refusal = { status: number; code: string; reason: string; params?: Record<s
 export interface FakeCatalogState {
   enabled: boolean;
   url: string;
+  /** The address of the project's catalog the server offers, when it knows its key. */
+  projectUrl?: string;
   refreshHours: number;
   useProxy: boolean;
   versions: { enabled: number; url: number; refreshHours: number; useProxy: number };
@@ -133,6 +135,7 @@ function view(state: FakeCatalogState, search: URLSearchParams) {
   return {
     state: phase,
     settings,
+    ...(state.projectUrl === undefined ? {} : { projectUrl: state.projectUrl }),
     ...(listed && state.index !== undefined ? { index: state.index, checkedAt: CATALOG_AT } : {}),
     ...(state.enabled && state.lastError !== undefined ? { lastError: state.lastError } : {}),
     items: matching.filter(

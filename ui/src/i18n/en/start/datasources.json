@@ -448,6 +448,7 @@
   "datasources.reason.plugin.untrusted": "The key that signed the plugin is no longer trusted, so it does not run.",
   "datasources.reason.plugin.key_invalid": "This is not an Ed25519 public key.",
   "datasources.reason.plugin.key_exists": "This key is trusted already.",
+  "datasources.reason.plugin.key_catalog_only": "This key signs Kalzit’s catalog. It is never trusted for plugins.",
   "datasources.reason.plugin.key_unknown": "This key is not among the trusted keys.",
   "datasources.reason.plugin.key_in_use": "Removing this key stops these plugins: {plugins}",
   "datasources.reason.plugin.handover_invalid": "The hand-over to the new key does not verify.",

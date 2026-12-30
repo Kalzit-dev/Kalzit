@@ -867,7 +867,8 @@ pass the same data source target rules (`TargetPolicy`) as built-in sources.
 
 ### Catalog
 
-A signed index (the project's, or a mirror an administrator names; there is no default address)
+A signed index (the project's, whose address and key Kalzit knows and offers, or a mirror an
+administrator names; nothing is loaded before an administrator decides for an address)
 lists plugins with versions, key ids, download URLs and package hashes (`catalog::CatalogIndex`).
 It is off by default; turning it on is a server setting. Every index carries a growing
 `sequence`, its publication time and an `expiresAt` at most 31 days later. The host remembers
@@ -884,7 +885,8 @@ signature) always works, also offline, and runs the same checks.
   Optional `description`, `publisher`, `network` and `categories` texts of an entry are for
   browsing only; the review before approval shows the package's own manifest.
 - The host side is `plugins::catalog` (settings `plugins.catalog_enabled`, off by default,
-  `plugins.catalog_url` (default: the project's catalog), `plugins.catalog_refresh_hours` and
+  `plugins.catalog_url` (empty until an administrator stores one; the project's address is
+  offered as `projectUrl`), `plugins.catalog_refresh_hours` and
   `plugins.catalog_use_proxy`, whether the outbound proxy carries it). Kalzit itself
   loads the index and `<url>.sig` (a detached signature like a package's) with the one HTTP
   client (`crate::http`): the data source target policy, HTTPS only on every hop, 30 s and 4 MiB
@@ -893,7 +895,8 @@ signature) always works, also offline, and runs the same checks.
   Kalzit's own ports (`LocalGuard`), every other host one that refuses all but public addresses
   (`LocalGuard::is_private`), both resolving through the target policy and connecting to the
   checked address. The signature must verify with a key allowed for the catalog: the
-  project's catalog keys (`COMPILED_CATALOG_KEYS`, for lists only), Kalzit's plugin keys, or
+  project's catalog keys (`COMPILED_CATALOG_KEYS`, for lists only: `PluginHost`
+  never counts them, or the former ones in `RETIRED_CATALOG_KEYS`, for a plugin), Kalzit's plugin keys, or
   publisher keys an administrator marked `may_sign_catalog` (a column of `plugin_keys`);
   trust for plugins alone is not enough. Then
   `parse_index` with the accepted sequences. The first list of an address pins its key (another

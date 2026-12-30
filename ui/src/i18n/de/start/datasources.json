@@ -448,6 +448,7 @@
   "datasources.reason.plugin.untrusted": "Dem Schlüssel, der das Plugin signiert hat, wird nicht mehr vertraut; es läuft deshalb nicht.",
   "datasources.reason.plugin.key_invalid": "Das ist kein öffentlicher Ed25519-Schlüssel.",
   "datasources.reason.plugin.key_exists": "Diesem Schlüssel wird schon vertraut.",
+  "datasources.reason.plugin.key_catalog_only": "Dieser Schlüssel signiert den Katalog von Kalzit. Für Plugins wird ihm nie vertraut.",
   "datasources.reason.plugin.key_unknown": "Dieser Schlüssel gehört nicht zu den vertrauenswürdigen Schlüsseln.",
   "datasources.reason.plugin.key_in_use": "Entfernen dieses Schlüssels hält diese Plugins an: {plugins}",
   "datasources.reason.plugin.handover_invalid": "Die Übergabe an den neuen Schlüssel lässt sich nicht bestätigen.",

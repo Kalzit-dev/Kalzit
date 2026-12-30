@@ -76,6 +76,7 @@ impl HostError {
             | "plugin.nothing_to_approve"
             | "plugin.version_mismatch"
             | "plugin.key_exists"
+            | "plugin.key_catalog_only"
             | "plugin.untrusted"
             | "plugin.bundle_changed"
             | "plugin.panel_has_no_process" => (StatusCode::CONFLICT, "conflict"),
