@@ -12,10 +12,13 @@
     background: var(--bg-raised);
     color: var(--text);
     box-shadow: var(--shadow-menu);
+    /* Also clipped, so no picture of a page taller than the window shows it. */
+    clip-path: inset(100%);
     transform: translateY(-200%);
   }
 
   .skip-link:focus-visible {
+    clip-path: none;
     transform: none;
   }
 }
