@@ -68,16 +68,24 @@ const allTime = t("graphCanvas.time.exactLabel", { range: t("graphCanvas.time.al
 /** "playing · step 3 of 12" (frame 4). */
 const playingStep = new RegExp(t("graphCanvas.time.playingStep", { step: "\\d+", of: "\\d+" }));
 
-async function sourceFor(): Promise<string> {
+async function createShopSource(): Promise<string> {
   const address = serviceAddress("KALZIT_E2E_NEO4J");
   const owner = await Api.owner();
   try {
-    const sourceId = await owner.createSource(
+    return await owner.createSource(
       unique("Shop graph over time"),
       "neo4j",
       { ...boltTarget(address), user: GRAPH_FIXTURE.neo4jUser },
       { password: GRAPH_FIXTURE.neo4jPassword },
     );
+  } finally {
+    await owner.dispose();
+  }
+}
+
+async function createTimeDashboard(sourceId: string): Promise<string> {
+  const owner = await Api.owner();
+  try {
     return await owner.createDashboard(timeDashboard(unique("Time"), sourceId));
   } finally {
     await owner.dispose();
@@ -98,17 +106,24 @@ async function openWithT(panel: Locator): Promise<Locator> {
 test.describe("graph time bar", () => {
   test.use({ viewport: { width: 1280, height: 1000 } });
 
+  let sourceId = "";
   let dashboardId = "";
   let viewer: Member | null = null;
 
   test.beforeAll(async () => {
-    dashboardId = await sourceFor();
+    sourceId = await createShopSource();
     const owner = await Api.owner();
     try {
       viewer = await owner.createMember(unique("Tara Viewer"), "viewer");
     } finally {
       await owner.dispose();
     }
+  });
+
+  // A dashboard of its own for every test: a person's time bar is kept for the next visit, and
+  // most tests sign in as the owner, so on a shared one the bar of an earlier test stands open.
+  test.beforeEach(async () => {
+    dashboardId = await createTimeDashboard(sourceId);
   });
 
   test("a viewer picks a range with the keys, plays it and keeps a difference across a reload", async ({
@@ -290,7 +305,7 @@ test.describe("graph time bar on a phone", () => {
   let dashboardId = "";
 
   test.beforeAll(async () => {
-    dashboardId = await sourceFor();
+    dashboardId = await createTimeDashboard(await createShopSource());
   });
 
   test("the bar fits the width and its targets are large enough", async ({ page }) => {

@@ -8,7 +8,7 @@ import { codeParts } from "../lib/codeBreaks";
 import { showToast } from "../lib/toasts";
 import { useCurrentOrg, useOrgPermissions } from "../org/useOrg";
 import { appLinkAccess } from "./appLinks";
-import { imageUrl, resolveLink } from "./content";
+import { pictureOf, resolveLink } from "./content";
 import type { Block, CalloutKind, Inline } from "./markdown";
 import { plainText } from "./markdown";
 import "./handbook.css";
@@ -119,7 +119,7 @@ function AppLabel({ children }: { children: ReactNode }) {
   const marker = "\u0000";
   const [before = "", after = ""] = t("handbook.app.open", { place: marker }).split(marker);
   return (
-    <span>
+    <span className="hb-app__label">
       {before}
       {children}
       {after}
@@ -154,11 +154,11 @@ function InlineNode({ node, context }: { node: Inline; context: Context }) {
         </em>
       );
     case "image": {
-      const src = imageUrl(context.file, node.src);
-      return src === undefined ? (
+      const picture = pictureOf(context.file, node.src);
+      return picture === undefined ? (
         node.alt
       ) : (
-        <img className="hb-inline-image" src={src} alt={node.alt} />
+        <img className="hb-inline-image" src={picture.url} alt={node.alt} />
       );
     }
     case "link": {
@@ -297,19 +297,27 @@ function Callout({ kind, children }: { kind: CalloutKind | "example"; children: 
 
 function Figure({ src, alt, context }: { src: string; alt: string; context: Context }) {
   const { t } = useI18n();
-  const url = imageUrl(context.file, src);
-  if (url === undefined) {
+  const picture = pictureOf(context.file, src);
+  if (picture === undefined) {
     return <p className="hb-figure__missing">{alt}</p>;
   }
   return (
     <figure className="hb-figure">
       <a
-        href={url}
+        href={picture.url}
         target="_blank"
         rel="noopener noreferrer"
         title={t("handbook.image.open", { alt })}
       >
-        <img src={url} alt={alt} loading="lazy" decoding="async" />
+        {/* With its size, so the text below stands in its place before the picture has loaded. */}
+        <img
+          src={picture.url}
+          width={picture.width}
+          height={picture.height}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+        />
       </a>
     </figure>
   );
@@ -372,15 +380,16 @@ export function Blocks({
             <Blocks blocks={block.children} context={context} />
           </Callout>
         );
-      // The roles are spelled out: on a phone a two-column table stacks (its display changes), and
+      // The roles are spelled out: on a phone a table stacks (its display changes), and
       // some browsers then drop the implicit table semantics (stackTable.ts).
-      case "table":
+      case "table": {
+        const columns = block.head.map((cell) => plainText(cell));
         return (
           <section
             key={key}
             className="hb-table"
             aria-label={t("handbook.table", {
-              columns: block.head.map((cell) => plainText(cell)).join(", "),
+              columns: columns.join(", "),
             })}
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table scrolls in its frame
             tabIndex={0}
@@ -401,8 +410,12 @@ export function Blocks({
                   // biome-ignore lint/suspicious/noArrayIndexKey: rows keep their order
                   <tr key={r} {...STACK_ROLES.row}>
                     {block.head.map((_, c) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
-                      <td key={c} {...STACK_ROLES.cell}>
+                      <td
+                        // biome-ignore lint/suspicious/noArrayIndexKey: columns keep their order
+                        key={c}
+                        {...STACK_ROLES.cell}
+                        data-label={c === 0 ? undefined : columns[c]}
+                      >
                         <InlineNodes nodes={row[c] ?? []} context={context} />
                       </td>
                     ))}
@@ -412,6 +425,7 @@ export function Blocks({
             </table>
           </section>
         );
+      }
       case "image":
         return <Figure key={key} src={block.src} alt={block.alt} context={context} />;
       case "rule":

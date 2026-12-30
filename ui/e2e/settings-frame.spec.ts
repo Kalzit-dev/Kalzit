@@ -310,3 +310,33 @@ test("a sidebar short of height keeps the whole navigation; first steps fold to 
   await steps.getByRole("button", { name: t("shell.setup.dismiss") }).click();
   await expect(steps).toHaveCount(0);
 });
+
+// Final UI run FR-6 and FR-5: a section low in the list opens with its entry in view, and on a
+// wide screen the section's column stands right beside the list (owner decision of 2026-12-21),
+// not centred in the room with a band between them.
+test("the current entry in view, and the column beside the list on a wide screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await signInOwner(page);
+  await page.goto("/admin/server/about");
+  await expect(page.locator("#settings-section-title")).toBeVisible();
+  const current = page.locator('.settings-nav__list [aria-current="page"]');
+  await expect(current).toBeVisible();
+  await expect
+    .poll(async () => {
+      const entry = await boxes(page, '.settings-nav__list [aria-current="page"]');
+      const list = await boxes(page, ".settings-nav__list");
+      return entry.box.top >= list.box.top - 0.5 && entry.box.bottom <= list.box.bottom + 0.5;
+    }, "the current entry lies inside the scrolled list")
+    .toBe(true);
+
+  await page.setViewportSize({ width: 3440, height: 1440 });
+  await page.goto("/admin/org/general");
+  await expect(page.locator("#settings-section-title")).toBeVisible();
+  const nav = await boxes(page, ".settings-nav");
+  const column = await boxes(page, ".settings-column");
+  const gap = column.box.left - nav.box.right;
+  expect(gap, "the column starts right after the list").toBeGreaterThanOrEqual(0);
+  expect(gap, "no band between the list and the column").toBeLessThanOrEqual(48);
+});

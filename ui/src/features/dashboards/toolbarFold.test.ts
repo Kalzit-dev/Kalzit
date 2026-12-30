@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { foldLevel } from "./toolbarFold";
+import { describe, expect, it, vi } from "vitest";
+import { foldLevel, observedControls } from "./toolbarFold";
 
 // The zone frees 45 px, the words of Refresh, Share and View 190 px.
 const widths = [45, 190];
@@ -25,5 +25,26 @@ describe("the toolbar's fold", () => {
 
   it("stays at the last level when even that does not fit (the row wraps)", () => {
     expect(foldLevel({ available: 600, used: 900, current: 2, widths })).toBe(2);
+  });
+});
+
+describe("the toolbar's observed controls", () => {
+  it("lets a control go at once, asks for a new one later and never again for the others", () => {
+    const [bar, refresh, share] = ["div", "button", "button"].map((tag) =>
+      document.createElement(tag),
+    ) as [HTMLElement, HTMLElement, HTMLElement];
+    const observer = { observe: vi.fn(), unobserve: vi.fn() };
+    let row: Element[] = [bar, refresh];
+    const controls = observedControls(observer, () => row);
+    controls.addNew();
+    expect(observer.observe.mock.calls).toEqual([[bar], [refresh]]);
+    observer.observe.mockClear();
+    row = [bar, share];
+    controls.dropGone();
+    expect(observer.unobserve.mock.calls).toEqual([[refresh]]);
+    expect(observer.observe).not.toHaveBeenCalled();
+    controls.addNew();
+    controls.addNew();
+    expect(observer.observe.mock.calls).toEqual([[share]]);
   });
 });

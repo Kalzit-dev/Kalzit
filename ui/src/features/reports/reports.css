@@ -64,15 +64,6 @@
     align-self: flex-start;
   }
 
-  /*
-   * The list: the report and what it sends take the free width; every other column keeps the
-   * width of its one line, so a row is as tall as its name and content. The list measures its
-   * own width, whatever the sidebar takes of the window.
-   */
-  .alert-table-wrap.report-list {
-    container: report-list / inline-size;
-  }
-
   .report-next {
     margin: 0;
     font-size: var(--font-size-xs);
@@ -143,7 +134,9 @@
 
   /*
    * On a phone the report's choices and a recipient's remove button are as large as a finger
-   * needs (frame 9: tap targets 44 px; phone audit D6).
+   * needs (frame 9: tap targets 44 px; phone audit D6). The remove button's transparent rim
+   * (`target-pad`) counts to its 44 px, and the chip's padding holds the rim, so the button does
+   * not reach past the chip.
    */
   @media (width < 48rem) {
     .report-form .alert-seg__item {
@@ -156,9 +149,13 @@
       min-inline-size: var(--size-touch-target);
     }
 
+    .report-chip {
+      padding-block: var(--space-target-pad);
+    }
+
     .report-chip .alert-chip__remove {
-      min-block-size: var(--size-touch-target);
-      min-inline-size: var(--size-touch-target);
+      min-block-size: calc(var(--size-touch-target) - 2 * var(--space-target-pad));
+      min-inline-size: calc(var(--size-touch-target) - 2 * var(--space-target-pad));
     }
   }
 

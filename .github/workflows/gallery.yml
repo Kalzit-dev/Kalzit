@@ -32,6 +32,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # As in ci.yml, whose cache it reads: the flags are part of the key.
+  RUSTFLAGS: -D warnings
 
 jobs:
   gallery:
@@ -58,10 +60,12 @@ jobs:
           node-version: 26
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10
+      - uses: ./.github/actions/rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: gallery
+          # Reads the e2e profile cache of ci.yml's e2e job; saves none of its own.
+          shared-key: e2e-profile
+          save-if: false
       - run: npm ci
         working-directory: ui
       - run: npm run build

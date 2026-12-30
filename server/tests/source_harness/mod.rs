@@ -1,6 +1,6 @@
-//! What the tests of single sources against real servers share (`arangodb.rs`, `gremlin.rs`,
-//! `couchbase.rs`): an app with one organization and its owner, data sources created and queried
-//! through the router, and the environment check of `KALZIT_TEST_REQUIRE_DATABASES`.
+//! What the tests of data sources against real and recorded servers share: an app with one
+//! organization and its owner, data sources created and queried through the router, and the
+//! environment check of `KALZIT_TEST_REQUIRE_DATABASES`.
 
 #![allow(dead_code)]
 
@@ -37,19 +37,63 @@ pub fn env(name: &str) -> Option<String> {
     }
 }
 
+/// Host, port, user, password and path (the database) of a test URL.
+pub fn parts(url: &str) -> (String, u16, String, Option<String>, String) {
+    let u = reqwest::Url::parse(url).expect("a URL like scheme://user:password@host:port/database");
+    let decode = |s: &str| {
+        // Percent-decoding by hand keeps the dependency list short; test URLs are simple.
+        let mut out = Vec::new();
+        let b = s.as_bytes();
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'%' && i + 2 < b.len() {
+                out.push(u8::from_str_radix(&s[i + 1..i + 3], 16).unwrap());
+                i += 3;
+            } else {
+                out.push(b[i]);
+                i += 1;
+            }
+        }
+        String::from_utf8(out).unwrap()
+    };
+    (
+        u.host_str().unwrap().trim_matches(['[', ']']).to_string(),
+        u.port().expect("the URL names the port"),
+        decode(u.username()),
+        u.password().map(decode),
+        u.path().trim_start_matches('/').to_string(),
+    )
+}
+
+/// The types of a table's fields; empty when the answer is no table.
+pub fn types(result: &Value) -> Vec<String> {
+    result["result"]["frame"]["fields"]
+        .as_array()
+        .unwrap_or(&Vec::new())
+        .iter()
+        .map(|f| f["type"].as_str().unwrap().to_string())
+        .collect()
+}
+
 pub struct T {
     app: Router,
-    org: String,
+    pub org: String,
     cookie: String,
-    state: AppState,
+    pub state: AppState,
     dir: Arc<tempfile::TempDir>,
 }
 
 impl T {
     pub async fn new() -> T {
+        T::on(None).await
+    }
+
+    /// An app whose own database is `db_url`; `None` is a SQLite file in its data directory.
+    pub async fn on(db_url: Option<String>) -> T {
         let dir = common::private_tempdir();
         let mut config = Config::default();
         config.paths.data_dir = dir.path().to_path_buf();
+        config.database.url = db_url;
         let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
         let clock = Arc::new(ManualClock::new(1_800_000_000_000));
         let state = AppState::new(config, pool, clock, Some(SETUP_CODE.into())).await.unwrap();
@@ -75,12 +119,36 @@ impl T {
 
     /// Stops the app and deletes its data directory.
     pub async fn finish(self) {
-        let finish = common::Finish::new(self.state.clone(), self.dir.clone());
+        let finish = self.finisher();
         drop(self);
         finish.finish().await;
     }
 
+    /// What `finish` does, for a test that hands the app on by value.
+    pub fn finisher(&self) -> common::Finish {
+        common::Finish::new(self.state.clone(), self.dir.clone())
+    }
+
     pub async fn send(&self, method: Method, rest: &str, body: Option<Value>) -> (StatusCode, Value) {
+        // A data source PATCH names the version it changes, as the edit page does; these tests
+        // change the stored one unless they name a version themselves.
+        let body = match body {
+            Some(Value::Object(mut fields)) if method == Method::PATCH && !fields.contains_key("expectedUpdatedAt") => {
+                let id = rest.split_once("/datasources/").map(|(_, id)| id).filter(|id| !id.contains(['/', '?']));
+                if let Some(id) = id {
+                    let row: Option<(i64,)> = sqlx::query_as("SELECT updated_at FROM datasources WHERE id = $1")
+                        .bind(id)
+                        .fetch_optional(&self.state.db)
+                        .await
+                        .unwrap();
+                    if let Some((at,)) = row {
+                        fields.insert("expectedUpdatedAt".into(), json!(at));
+                    }
+                }
+                Some(Value::Object(fields))
+            }
+            other => other,
+        };
         let req = Request::builder()
             .method(method)
             .uri(format!("/api/orgs/{}{rest}", self.org))
@@ -95,8 +163,12 @@ impl T {
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
     }
 
-    /// Creates a source and answers its id.
-    pub async fn create(&self, name: &str, kind: &str, settings: Value, secrets: Value) -> String {
+    /// Creates a source named like its kind and answers its id.
+    pub async fn create(&self, kind: &str, settings: Value, secrets: Value) -> String {
+        self.create_named(kind, kind, settings, secrets).await
+    }
+
+    pub async fn create_named(&self, name: &str, kind: &str, settings: Value, secrets: Value) -> String {
         let body = json!({ "name": name, "kind": kind, "settings": settings, "secrets": secrets });
         let (status, created) = self.send(Method::POST, "/datasources", Some(body)).await;
         assert_eq!(status, StatusCode::CREATED, "{created}");
@@ -115,10 +187,19 @@ impl T {
 
     /// Runs one query; the answer of `A`, a result or an error.
     pub async fn query(&self, id: &str, query: Value) -> Value {
+        self.query_with(id, query, json!({ "land": "Österreich" })).await
+    }
+
+    pub async fn query_with(&self, id: &str, query: Value, variables: Value) -> Value {
+        self.query_over(id, query, variables, (1_700_000_000_000, 1_800_000_000_000)).await
+    }
+
+    /// `query_with` over the time range `from..to`.
+    pub async fn query_over(&self, id: &str, query: Value, variables: Value, (from, to): (i64, i64)) -> Value {
         let body = json!({
             "queries": [{ "refId": "A", "datasourceId": id, "query": query }],
-            "timeRange": { "from": 1_700_000_000_000_i64, "to": 1_800_000_000_000_i64 },
-            "variables": { "land": "Österreich" }
+            "timeRange": { "from": from, "to": to },
+            "variables": variables
         });
         let (status, body) = self.send(Method::POST, "/query", Some(body)).await;
         assert_eq!(status, StatusCode::OK, "{body}");

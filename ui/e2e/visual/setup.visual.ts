@@ -22,6 +22,7 @@ import {
   SETUP_STEPS,
   shotName,
   THEMES,
+  takesSetup,
   WIDTHS,
   type Width,
 } from "./variants";
@@ -33,7 +34,7 @@ test.skip(!COMPARABLE, NOT_COMPARABLE);
  * seed for every other screen (seed.ts) and the owner's session for them.
  */
 
-const CSS_WIDTHS = WIDTHS.filter((width) => width.scale === 1);
+const CSS_WIDTHS = WIDTHS.filter((width) => width.scale === 1 && takesSetup(width));
 const HIDPI = WIDTHS.find((width) => width.scale === 2);
 
 /** Tries for two equal pictures in a row, as the comparison does before it compares. */

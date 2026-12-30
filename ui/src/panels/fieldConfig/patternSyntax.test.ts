@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RE2JS } from "re2js";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { findMapping } from "./fieldConfig";
 import { compilePattern, loadPatternEngine } from "./pattern";
 
@@ -17,9 +17,9 @@ const cases = JSON.parse(
   ),
 ) as { pattern: string; valid: boolean }[];
 
-beforeAll(async () => {
-  await loadPatternEngine();
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await loadPatternEngine();
 
 describe("pattern syntax", () => {
   it("agrees with the server on every shared case", () => {

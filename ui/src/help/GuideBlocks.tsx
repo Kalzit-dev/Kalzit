@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { STACK_ROLES } from "../components/stackTable";
+import { useScrollStop } from "../components/useScrollStop";
 import type { Block, Inline } from "../handbook/markdown";
-import { parseBlocks } from "../handbook/markdown";
+import { parseBlocks, plainText } from "../handbook/markdown";
+import { useI18n } from "../i18n/i18n";
 import { codeParts } from "../lib/codeBreaks";
 import { safeHref } from "../panels/text/markdown";
 
@@ -63,6 +65,41 @@ function Item({ blocks }: { blocks: readonly Block[] }): ReactNode {
   return <Blocks blocks={blocks} />;
 }
 
+/** A command or a file's text: long lines scroll inside the block, for the keyboard too. */
+function CodeBlock({ text }: { text: string }) {
+  const { t } = useI18n();
+  const { ref, stop } = useScrollStop({
+    text: true,
+    name: { label: t("access.help.code") },
+    sideways: true,
+  });
+  return (
+    <pre ref={ref} {...stop}>
+      <code>{text}</code>
+    </pre>
+  );
+}
+
+/**
+ * A table wider than its place scrolls on its own, for the keyboard too. The roles are spelled
+ * out: on a phone a two-column table stacks (its display changes), and some browsers then drop
+ * the implicit table semantics (stackTable.ts).
+ */
+function GuideTable({ head, children }: { head: readonly string[]; children: ReactNode }) {
+  const { t } = useI18n();
+  const { ref, stop } = useScrollStop({ sideways: true });
+  return (
+    <table
+      ref={ref}
+      aria-label={t("access.help.table", { columns: head.join(", ") })}
+      {...stop}
+      {...STACK_ROLES.table}
+    >
+      {children}
+    </table>
+  );
+}
+
 function Blocks({ blocks }: { blocks: readonly Block[] }): ReactNode {
   return blocks.map((block, index) => {
     const key = `${block.type}-${index}`;
@@ -82,11 +119,7 @@ function Blocks({ blocks }: { blocks: readonly Block[] }): ReactNode {
           </p>
         );
       case "code":
-        return (
-          <pre key={key}>
-            <code>{block.text}</code>
-          </pre>
-        );
+        return <CodeBlock key={key} text={block.text} />;
       case "list": {
         const items = block.items.map((item, n) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: list items keep their order
@@ -108,11 +141,9 @@ function Blocks({ blocks }: { blocks: readonly Block[] }): ReactNode {
             <Blocks blocks={block.children} />
           </blockquote>
         );
-      // The roles are spelled out: on a phone a two-column table stacks (its display changes), and
-      // some browsers then drop the implicit table semantics (stackTable.ts).
       case "table":
         return (
-          <table key={key} {...STACK_ROLES.table}>
+          <GuideTable key={key} head={block.head.map((cell) => plainText(cell))}>
             <thead {...STACK_ROLES.rowgroup}>
               <tr {...STACK_ROLES.row}>
                 {block.head.map((cell, n) => (
@@ -136,7 +167,7 @@ function Blocks({ blocks }: { blocks: readonly Block[] }): ReactNode {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </GuideTable>
         );
       case "rule":
         return <hr key={key} />;

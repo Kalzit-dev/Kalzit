@@ -26,9 +26,18 @@ function watchFonts() {
   });
 }
 
-/** Calls `check` when the element's size or the loaded fonts change, until the return is called. */
-function watch(element: Element, check: () => void): () => void {
+/**
+ * Calls `check` when the element's size or the loaded fonts change, until it is let go. An element
+ * watched already only gets its new check: observed anew, the browser would report it once more,
+ * and in the middle of another observer's callback (a chart taking its new size renders there) it
+ * could not any more, which it calls a "ResizeObserver loop".
+ */
+function watch(element: Element, check: () => void) {
+  const watched = checks.has(element);
   checks.set(element, check);
+  if (watched) {
+    return;
+  }
   watchFonts();
   if (typeof ResizeObserver !== "undefined") {
     observer ??= new ResizeObserver((entries) => {
@@ -38,10 +47,13 @@ function watch(element: Element, check: () => void): () => void {
     });
     observer.observe(element);
   }
-  return () => {
+}
+
+function letGo(element: Element | null) {
+  if (element !== null) {
     checks.delete(element);
     observer?.unobserve(element);
-  };
+  }
 }
 
 /**
@@ -58,10 +70,15 @@ export function useEllipsisTitle<T extends HTMLElement>(
 ) {
   const lines = options.lines === true;
   const ref = useRef<T>(null);
+  const watched = useRef<T | null>(null);
   const [cut, setCut] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new text is measured anew
   useLayoutEffect(() => {
     const element = ref.current;
+    if (watched.current !== element) {
+      letGo(watched.current);
+      watched.current = element;
+    }
     if (element === null) {
       return;
     }
@@ -72,7 +89,14 @@ export function useEllipsisTitle<T extends HTMLElement>(
           : element.scrollWidth > element.clientWidth + 1,
       );
     check();
-    return watch(element, check);
+    watch(element, check);
   }, [text, lines]);
+  useLayoutEffect(
+    () => () => {
+      letGo(watched.current);
+      watched.current = null;
+    },
+    [],
+  );
   return { ref, title: cut ? text : undefined };
 }

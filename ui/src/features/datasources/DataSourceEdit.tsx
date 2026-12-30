@@ -388,7 +388,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
               onClick={() => openWithSource(datasourceId)}
             >
               <Icon name="explore" />
-              {t("datasources.drawer.explore")}
+              {t("datasources.menu.explore")}
             </Link>
           ) : null}
           {more.length === 0 ? null : (
@@ -446,7 +446,12 @@ function EditDataSource({ orgId }: { orgId: string }) {
           />
           {/* Only while AI is usable; with AI off the part is absent and what is set stays. */}
           <AiGate>
-            <AiAccessSection orgId={orgId} datasourceId={datasourceId} canWrite={own.write} />
+            <AiAccessSection
+              orgId={orgId}
+              datasourceId={datasourceId}
+              kind={kind.kind}
+              canWrite={own.write}
+            />
           </AiGate>
           <AlertingSourceSection
             orgId={orgId}

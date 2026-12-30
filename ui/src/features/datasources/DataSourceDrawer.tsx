@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
+import { CutText } from "../../components/CutText";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { Tabs } from "../../components/Tabs";
@@ -24,7 +25,7 @@ import {
 } from "./api";
 import { HealthResult } from "./DataSourceForm";
 import { KindMark } from "./kindMarks";
-import { initials, Sparkline, useAgo } from "./listCells";
+import { initials, Sparkline, UsageCell, useAgo } from "./listCells";
 import { StatusLabel } from "./StatusLabel";
 import { type HealthEntry, median, type SourceStatus } from "./sourceStatus";
 import { TeamAccess } from "./TeamAccess";
@@ -69,6 +70,7 @@ export function DataSourceDrawer({
   kindName,
   shapes,
   added,
+  changed,
   access,
   entry,
   status,
@@ -82,6 +84,8 @@ export function DataSourceDrawer({
   kindName: string;
   shapes: readonly Shape[];
   added: string;
+  /** When it last changed, as the list writes it. */
+  changed: string;
   access: DatasourceAccess;
   entry: HealthEntry | undefined;
   /** The status the list shows: a test of this session, else the stored one. */
@@ -136,9 +140,41 @@ export function DataSourceDrawer({
             <dt>{t("datasources.drawer.shapes")}</dt>
             <dd>{shapes.map((shape) => t(SHAPE_TEXT[shape])).join(", ")}</dd>
           </div>
+          {/* What a narrow list leaves out, for everyone: the other tabs depend on rights. */}
+          {source.details?.teams === undefined ? null : (
+            <div>
+              <dt>{t("datasources.column.team")}</dt>
+              <dd>
+                {source.details.teams.length === 0
+                  ? t("datasources.team.none")
+                  : source.details.teams.map((team) => team.name).join(", ")}
+              </dd>
+            </div>
+          )}
+          {source.details === undefined ? null : (
+            <div>
+              <dt>{t("datasources.column.usedIn")}</dt>
+              <dd>
+                <UsageCell usedIn={source.details.usedIn} lastUsedAt={source.details.lastUsedAt} />
+              </dd>
+            </div>
+          )}
           <div>
             <dt>{t("datasources.column.created")}</dt>
             <dd>{added}</dd>
+          </div>
+          <div>
+            <dt>{t("datasources.column.changed")}</dt>
+            <dd>
+              <span className="ds-cell">
+                <span>{changed}</span>
+                {source.details?.updatedBy === undefined ? null : (
+                  <span className="ds-cell__muted">
+                    {t("datasources.changed.by", { name: source.details.updatedBy })}
+                  </span>
+                )}
+              </span>
+            </dd>
           </div>
           <div>
             <dt>{t("datasources.drawer.yourAccess")}</dt>
@@ -169,7 +205,7 @@ export function DataSourceDrawer({
             {source.name}
           </h2>
           {source.details?.address === undefined ? null : (
-            <span className="ds-table__address">{source.details.address}</span>
+            <CutText className="ds-table__address" text={source.details.address} />
           )}
           <span className="ds-drawer__meta">
             <StatusLabel status={status} latencyMs={latencyMs} />
@@ -189,10 +225,12 @@ export function DataSourceDrawer({
           <Link
             to="/explore"
             className={buttonClass({ variant: "secondary", size: "small" })}
+            aria-label={t("datasources.menu.explore")}
             onClick={() => openWithSource(source.id)}
           >
             <Icon name="explore" />
-            {t("datasources.drawer.explore")}
+            {/* Short where Edit stands in the row too; the name is always the whole one. */}
+            {t(access.write ? "datasources.drawer.explore" : "datasources.menu.explore")}
           </Link>
         ) : null}
         {access.query ? (
@@ -203,9 +241,8 @@ export function DataSourceDrawer({
             disabled={entry?.pending === true}
           >
             <Icon name="refresh" />
-            {entry?.pending === true
-              ? t("datasources.health.testing")
-              : t("datasources.drawer.test")}
+            {/* The status above says that it tests; the button's width stays. */}
+            {t("datasources.drawer.test")}
           </Button>
         ) : null}
         {access.write ? (

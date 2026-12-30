@@ -2,9 +2,10 @@ import { act, render } from "@testing-library/react";
 import Graph from "graphology";
 import { createRef } from "react";
 import type { CameraState } from "sigma/types";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { GraphSet } from "../../api/generated/shapes";
 import { installWebGLStub } from "../../test/webglStub";
+import { IMAGE_REDRAW, IMAGE_REDRAW_ATTRIBUTE } from "../image";
 import { DEFAULT_STYLE } from "./drawing";
 import { EDGE_CHUNK, handOver } from "./handover";
 import { seedPositions } from "./layoutEngine";
@@ -25,24 +26,15 @@ import {
  * a graph given to it later with `setGraph` is not indexed, and adding an edge to it throws.
  * The hand-over must therefore build the renderer for its graph and add the later chunks there.
  */
-let restore: () => void;
-let SigmaClass: typeof import("sigma").default;
-let createRenderer: typeof import("./SigmaCanvas").createRenderer;
-let countRedraws: typeof import("./SigmaCanvas").countRedraws;
-let collidingLabels: typeof import("./labelRoom").collidingLabels;
-let displayDataOf: typeof import("./labelRoom").displayDataOf;
-let drawnFrame: typeof import("./labelRoom").drawnFrame;
-let keysStamp: typeof import("./labelRoom").keysStamp;
-let SigmaCanvas: typeof import("./SigmaCanvas").SigmaCanvas;
-let FramedSigma: typeof import("./SigmaCanvas").FramedSigma;
-
-beforeAll(async () => {
-  restore = installWebGLStub();
-  // Sigma reads WebGL constants while its module loads, so it loads after the stand-in.
-  SigmaClass = (await import("sigma")).default;
-  ({ countRedraws, createRenderer, FramedSigma, SigmaCanvas } = await import("./SigmaCanvas"));
-  ({ collidingLabels, displayDataOf, drawnFrame, keysStamp } = await import("./labelRoom"));
-});
+const restore = installWebGLStub();
+// Sigma reads WebGL constants while its module loads, so it loads after the stand-in.
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+const { default: SigmaClass } = await import("sigma");
+const { countRedraws, createRenderer, FramedSigma, mergeRedraws, SigmaCanvas } = await import(
+  "./SigmaCanvas"
+);
+const { collidingLabels, displayDataOf, drawnFrame, keysStamp } = await import("./labelRoom");
 
 afterAll(() => restore());
 
@@ -146,6 +138,67 @@ describe("handing a graph to the renderer", () => {
     const last = `e${view.edges.length - 1}`;
     expect(handover.renderer.getEdgeState(last).parallelCount).toBeGreaterThan(0);
     handover.renderer.kill();
+  });
+});
+
+describe("edges that follow the first drawing", () => {
+  function filled(edges: number) {
+    const view = bigView(edges);
+    const live = { current: { ratioBucket: 0, props: canvasProps(view, { current: null }) } };
+    const chunks: (() => void)[] = [];
+    const handover = handOver(
+      view,
+      live.current.props.positions,
+      (graph) => createRenderer(graph, host(), live),
+      { schedule: (cb) => chunks.push(cb), cancel: () => undefined },
+      undefined,
+      (renderer, add, last) => renderer.takeIn(add, last),
+    );
+    const next = async () => {
+      chunks.shift()?.();
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    };
+    return { ...handover, chunks, next };
+  }
+
+  it("are drawn once, with the last of them", async () => {
+    // Three chunks after the first drawing.
+    const { renderer, chunks, next } = filled(EDGE_CHUNK * 8);
+    const process = vi.fn();
+    renderer.on("afterProcess", process);
+    try {
+      while (chunks.length > 0) await next();
+      expect(renderer.getGraph().size).toBe(EDGE_CHUNK * 8);
+      expect(process).toHaveBeenCalledTimes(1);
+      expect(renderer.getEdgeDisplayData(`e${EDGE_CHUNK * 8 - 1}`)).toBeDefined();
+    } finally {
+      renderer.kill();
+    }
+  });
+
+  it("can be drawn again before that, when a selection or the time slider asks", async () => {
+    const { renderer, chunks, next } = filled(EDGE_CHUNK * 8);
+    try {
+      await next();
+      expect(chunks).toHaveLength(1);
+      const taken = `e${EDGE_CHUNK + 5}`;
+      // In place there is nothing to draw it over yet.
+      expect(() =>
+        renderer.refresh({
+          partialGraph: { nodes: ["1"], edges: [taken] },
+          skipIndexation: true,
+        }),
+      ).not.toThrow();
+      // From then on there is.
+      expect(() =>
+        renderer.refresh({ partialGraph: { edges: [taken] }, skipIndexation: true }),
+      ).not.toThrow();
+      while (chunks.length > 0) await next();
+      expect(renderer.getGraph().size).toBe(EDGE_CHUNK * 8);
+    } finally {
+      renderer.kill();
+    }
   });
 });
 
@@ -536,5 +589,412 @@ describe("the stamp of what the canvas drew", () => {
     vi.restoreAllMocks();
     expect(stamps[0]).not.toBe("");
     for (let i = 2; i < stamps.length; i++) expect(stamps[i]).not.toBe(stamps[i - 1]);
+  });
+});
+
+describe("one drawing for changes that come together", () => {
+  const { palette: light } = canvasProps(bigView(1), { current: null });
+  const THEMES = {
+    light,
+    dark: {
+      ...light,
+      series: ["#dddddd"],
+      dimmed: ["#222222"],
+      neutral: "#cccccc",
+      neutralDimmed: "#333333",
+      edge: "#bbbbbb",
+      edgeDimmed: "#444444",
+      text: "#ffffff",
+      background: "#000000",
+      selection: "#111111",
+    },
+  };
+
+  /** A canvas of 400 x 300 px (jsdom has no layout) and how often its renderer processed. */
+  function drawnCanvas(theme: keyof typeof THEMES = "light") {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 400,
+      bottom: 300,
+      width: 400,
+      height: 300,
+      toJSON: () => ({}),
+    });
+    const base = {
+      ...canvasProps(bigView(10), { current: null }),
+      palette: THEMES[theme],
+      draggable: true,
+      suggested: [] as { source: number; target: number }[],
+    };
+    const canvas = render(<SigmaCanvas {...base} />);
+    const refresh = vi.spyOn(SigmaClass.prototype, "refresh");
+    return { base, canvas, refresh };
+  }
+
+  it("draws a refreshed result once, with the renderer it has", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      // What a refreshed result brings: every object the canvas draws from is another one.
+      const view = bigView(10);
+      (view.nodes[4] as { size: number }).size = 33;
+      const kill = vi.spyOn(SigmaClass.prototype, "kill");
+      canvas.rerender(
+        <SigmaCanvas
+          {...base}
+          view={view}
+          positions={seedPositions(view.nodes.length)}
+          visibility={allVisible(view)}
+          ranks={labelRanks(view)}
+          selected={new Set()}
+          neighbours={new Set()}
+          suggested={[]}
+        />,
+      );
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(kill).not.toHaveBeenCalled();
+      const renderer = refresh.mock.contexts[0] as InstanceType<typeof SigmaClass>;
+      expect(renderer.getGraph().getNodeAttribute("4", "size")).toBe(33);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it.each(["light", "dark"] as const)(
+    "draws a refreshed result in the %s theme as a renderer built for it does",
+    (theme) => {
+      // A laid out canvas: places and labels depend on its size.
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+      const { base, canvas, refresh } = drawnCanvas(theme === "light" ? "dark" : "light");
+      try {
+        const view = bigView(10);
+        Object.assign(view.nodes[4] as object, { size: 33, caption: "Renamed" });
+        Object.assign(view.edges[2] as object, { width: 7 });
+        const positions = seedPositions(view.nodes.length);
+        positions.set([...positions.slice(2, 4), ...positions.slice(0, 2)]);
+        const next = {
+          ...base,
+          view,
+          positions,
+          palette: THEMES[theme],
+          visibility: allVisible(view),
+          ranks: labelRanks(view),
+          selected: new Set([4]),
+          neighbours: new Set([5]),
+          selectedEdges: new Set([2]),
+        };
+        const copy = <T extends object>(data: T | undefined): T => {
+          if (data === undefined) throw new Error("not drawn");
+          return { ...data };
+        };
+        const drawn = (renderer: InstanceType<typeof SigmaClass>) => {
+          const graph = renderer.getGraph();
+          return {
+            nodes: graph.mapNodes((key) => copy(renderer.getNodeDisplayData(key))),
+            edges: graph.mapEdges((key) => copy(renderer.getEdgeDisplayData(key))),
+          };
+        };
+        const newest = () => refresh.mock.contexts.at(-1) as InstanceType<typeof SigmaClass>;
+        const kill = vi.spyOn(SigmaClass.prototype, "kill");
+        canvas.rerender(<SigmaCanvas {...next} />);
+        const kept = newest();
+        const shown = drawn(kept);
+        expect(kill).not.toHaveBeenCalled();
+        const fresh = render(<SigmaCanvas {...next} camera={{ current: null }} />);
+        expect(newest()).not.toBe(kept);
+        expect(shown).toEqual(drawn(newest()));
+        fresh.unmount();
+        // What differs from the result and the theme before is really there.
+        expect(shown.nodes[4]).toMatchObject({ label: "Renamed" });
+        expect(shown.nodes[4]?.size).toBeGreaterThan(shown.nodes[6]?.size ?? 0);
+        expect(shown.nodes[4]?.color).toBe(THEMES[theme].series[0]);
+        expect(shown.nodes[6]?.color).toBe(THEMES[theme].dimmed[0]);
+        expect(shown.edges[2]?.size).toBeGreaterThan(shown.edges[3]?.size ?? 0);
+      } finally {
+        canvas.unmount();
+        vi.restoreAllMocks();
+      }
+    },
+  );
+
+  it("builds another renderer for other edges and draws that result once, too", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      const kill = vi.spyOn(SigmaClass.prototype, "kill");
+      const view = bigView(11);
+      canvas.rerender(
+        <SigmaCanvas
+          {...base}
+          view={view}
+          visibility={allVisible(view)}
+          ranks={labelRanks(view)}
+          selected={new Set()}
+        />,
+      );
+      expect(kill).toHaveBeenCalledTimes(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("draws the same view once when a selection, a filter and the theme change together", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      const visibility = allVisible(base.view);
+      visibility.nodes[1] = 0;
+      canvas.rerender(
+        <SigmaCanvas
+          {...base}
+          visibility={visibility}
+          selected={new Set([2])}
+          neighbours={new Set([3])}
+          palette={{ ...base.palette, text: "#222222" }}
+        />,
+      );
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("does not process the graph when only the tool or the motion changes", () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    try {
+      canvas.rerender(<SigmaCanvas {...base} tool="rect" reducedMotion={false} restEdges={true} />);
+      expect(refresh).not.toHaveBeenCalled();
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("draws at once for a picture of the panel, without evaluating the graph again", () => {
+    const { base, canvas } = drawnCanvas();
+    try {
+      type Own = Record<"addNode" | "addEdge" | "render", () => unknown>;
+      const own = SigmaClass.prototype as unknown as Own;
+      const nodes = vi.spyOn(own, "addNode");
+      const edges = vi.spyOn(own, "addEdge");
+      const draws = vi.spyOn(own, "render");
+      const drawing = canvas.container.querySelector(`[${IMAGE_REDRAW_ATTRIBUTE}]`);
+      drawing?.dispatchEvent(new Event(IMAGE_REDRAW));
+      expect(draws).toHaveBeenCalledTimes(1);
+      expect(nodes.mock.calls.length).toBeLessThanOrEqual(1);
+      expect(edges).not.toHaveBeenCalled();
+      // A change that still waits for its frame is in the picture, too.
+      const renderer = draws.mock.contexts[0] as InstanceType<typeof SigmaClass>;
+      renderer.refresh({ schedule: true });
+      nodes.mockClear();
+      const processed = vi.fn();
+      renderer.on("afterProcess", processed);
+      drawing?.dispatchEvent(new Event(IMAGE_REDRAW));
+      expect(draws).toHaveBeenCalledTimes(2);
+      expect(processed).toHaveBeenCalledTimes(1);
+      expect(renderer.getGraph().order).toBe(base.view.nodes.length);
+    } finally {
+      canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("draws a new graph once, its labels checked for room from that first drawing on", async () => {
+    const { base, canvas } = drawnCanvas();
+    canvas.unmount();
+    const draw = vi.spyOn(SigmaClass.prototype as unknown as { render: () => unknown }, "render");
+    const frame = vi.fn();
+    const again = render(<SigmaCanvas {...base} onFrame={frame} />);
+    try {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(draw).toHaveBeenCalledTimes(1);
+      const renderer = draw.mock.contexts[0] as { labelRenderer: object };
+      expect(Object.hasOwn(renderer.labelRenderer, "computeDisplayedNodeLabels")).toBe(true);
+      // What follows the frames hears of it.
+      expect(frame).toHaveBeenCalled();
+    } finally {
+      again.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("merges redraws: everything wins, else the nodes and edges of both", () => {
+    const nodes = { partialGraph: { nodes: ["1", "2"] }, skipIndexation: true, schedule: true };
+    const more = { partialGraph: { nodes: ["2", "3"], edges: ["e1"] }, skipIndexation: false };
+    expect(mergeRedraws(null, nodes)).toBe(nodes);
+    expect(mergeRedraws(nodes, more)).toEqual({
+      schedule: false,
+      skipIndexation: false,
+      partialGraph: { nodes: ["1", "2", "3"], edges: ["e1"] },
+    });
+    expect(mergeRedraws(nodes, { skipIndexation: true, schedule: true })).toEqual({
+      schedule: true,
+    });
+  });
+});
+
+describe("moving the picture", () => {
+  const twoFrames = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  };
+
+  /** A renderer of 2,000 nodes, how many it evaluates from now on and how often it draws. */
+  function moved() {
+    const view = bigView(10);
+    const live: { current: LiveProps } = {
+      current: { ratioBucket: 0, props: canvasProps(view, { current: null }) },
+    };
+    const handover = handOver(view, live.current.props.positions, (graph) =>
+      createRenderer(graph, host(), live),
+    );
+    const renderer = handover.renderer;
+    type Own = Record<"addNode" | "addEdge" | "render", () => unknown>;
+    const own = SigmaClass.prototype as unknown as Own;
+    const nodes = vi.spyOn(own, "addNode");
+    const edges = vi.spyOn(own, "addEdge");
+    const draws = vi.spyOn(own, "render");
+    return { renderer, nodes, edges, draws, view };
+  }
+
+  it("does not evaluate the graph again when the pointer rests on a node or a pan begins", async () => {
+    const { renderer, nodes, edges, draws } = moved();
+    try {
+      await twoFrames();
+      nodes.mockClear();
+      edges.mockClear();
+      draws.mockClear();
+      renderer.setNodeState("3", { isHovered: true });
+      await twoFrames();
+      renderer.setGraphState({ isPanning: true });
+      await twoFrames();
+      expect(draws).toHaveBeenCalled();
+      expect(nodes).not.toHaveBeenCalled();
+      expect(edges).not.toHaveBeenCalled();
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("brings back edges and labels after a drag with a drawing alone", async () => {
+    const { renderer, nodes, edges, draws } = moved();
+    try {
+      await twoFrames();
+      const captor = renderer.getMouseCaptor() as unknown as {
+        isMouseDown: boolean;
+        draggedEvents: number;
+        handleUp(event: MouseEvent): void;
+      };
+      captor.isMouseDown = true;
+      captor.draggedEvents = 5;
+      nodes.mockClear();
+      edges.mockClear();
+      draws.mockClear();
+      captor.handleUp(new MouseEvent("pointerup"));
+      await twoFrames();
+      expect(captor.draggedEvents).toBe(0);
+      expect(draws).toHaveBeenCalled();
+      // One node, for the labels to be laid out anew; no edge.
+      expect(nodes.mock.calls.length).toBeLessThanOrEqual(1);
+      expect(edges).not.toHaveBeenCalled();
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("draws a graph that changed as a drag ended, with everything processed", async () => {
+    const { renderer, nodes, view } = moved();
+    try {
+      await twoFrames();
+      const captor = renderer.getMouseCaptor() as unknown as {
+        isMouseDown: boolean;
+        draggedEvents: number;
+        handleUp(event: MouseEvent): void;
+      };
+      captor.isMouseDown = true;
+      captor.draggedEvents = 5;
+      captor.handleUp(new MouseEvent("pointerup"));
+      nodes.mockClear();
+      const processed = vi.fn();
+      renderer.on("afterProcess", processed);
+      renderer.refresh({ schedule: true });
+      await twoFrames();
+      expect(captor.draggedEvents).toBe(0);
+      expect(nodes).toHaveBeenCalledTimes(view.nodes.length);
+      expect(processed).toHaveBeenCalledTimes(1);
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("evaluates everything when the renderer does not say what is pending", () => {
+    const { renderer, nodes, edges, draws, view } = moved();
+    try {
+      // As in a Sigma that has renamed its private field.
+      Object.defineProperty(renderer, "pendingProcess", { get: () => undefined, set: () => {} });
+      renderer.drawAgain(false);
+      expect(nodes).toHaveBeenCalledTimes(view.nodes.length);
+      expect(edges).toHaveBeenCalledTimes(view.edges.length);
+      expect(draws).toHaveBeenCalledTimes(1);
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("processes every node and edge again when a lost WebGL context comes back", async () => {
+    const { renderer, nodes, edges, draws, view } = moved();
+    try {
+      await twoFrames();
+      const canvas = renderer.getContainer().querySelector("canvas.sigma-stage");
+      if (canvas === null) throw new Error("no canvas");
+      canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+      await twoFrames();
+      nodes.mockClear();
+      edges.mockClear();
+      draws.mockClear();
+      const processed = vi.fn();
+      renderer.on("afterProcess", processed);
+      canvas.dispatchEvent(new Event("webglcontextrestored"));
+      await twoFrames();
+      // The new programs' buffers are empty until then.
+      expect(processed).toHaveBeenCalledTimes(1);
+      expect(nodes).toHaveBeenCalledTimes(view.nodes.length);
+      expect(edges).toHaveBeenCalledTimes(view.edges.length);
+      expect(draws).toHaveBeenCalled();
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("shows the labels of where a zoom ended, also within one zoom level", async () => {
+    const { renderer, view } = moved();
+    try {
+      await twoFrames();
+      const shown = () =>
+        view.nodes.filter(
+          (_, i) => renderer.getNodeDisplayData(String(i))?.labelVisibility !== "hidden",
+        ).length;
+      const before = shown();
+      // Closer by less than half a level: more labels fit the budget.
+      await renderer.getCamera().animate({ ratio: 0.9 }, { duration: 0 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(shown()).toBeGreaterThan(before);
+    } finally {
+      renderer.kill();
+      vi.restoreAllMocks();
+    }
   });
 });

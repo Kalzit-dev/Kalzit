@@ -39,10 +39,10 @@ describe("sign-in administration, SAML provider", () => {
     });
     const table = await screen.findByRole("table");
     const row = within(table).getByText("Partnerportal").closest("tr") as HTMLElement;
-    expect(within(row).getByText("SAML 2.0")).toBeTruthy();
+    expect(within(row).getAllByText("SAML 2.0")).toHaveLength(2);
     expect(within(row).getByText("SA")).toBeTruthy();
     expect(within(row).getByText("https://idp.partnerportal.example/saml")).toBeTruthy();
-    expect(within(row).getByText("Button 2")).toBeTruthy();
+    expect(within(row).getAllByText("Button 2")).toHaveLength(2);
   });
 
   it("reads the metadata, pins its values and saves with the check's token", async () => {

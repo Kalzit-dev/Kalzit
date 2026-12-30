@@ -78,8 +78,19 @@ flowchart TD
    handbook, other links become plain text. The UI build and its tests fail when the notes of
    the version in `server/Cargo.toml` are missing, so a release cannot ship without them
    (`ui/src/features/settings/releaseNotes`). The tag follows one full local CI run
-   on the release commit (`tools/local-ci/run.sh --ref origin/main --full`). Releases
-   are published on GitHub only.
+   on the release commit (`tools/local-ci/run.sh --ref origin/main --full`) and one check that an
+   update can go back: `server/tests/upgrades/make.mjs --back` fills databases with the program
+   built from the release commit, then the published release before must open them and give the same
+   answers ([how](../server/tests/upgrades/README.md#going-back-to-the-release-before)). The same
+   check compares `stored-forms.txt` with the sources of that release
+   (`the_list_is_what_the_release_before_knows`). A
+   migration that leaves no way back is agreed on before it is written and named in the release
+   notes. The local run leaves out the contract cases of ArangoDB, Couchbase, Gremlin Server and
+   Zabbix (`contract-real.sh more`); a release therefore uses the full run on GitHub, which has
+   them. Releases
+   are published on GitHub only. Right after, the workflow `Upgrade state`, run on the tag,
+   makes the new release's state for the upgrade tests, and a small pull request adds it; the pull request of
+   the next release fails without it (`server/tests/upgrades/README.md`).
    Open findings block the release pull request: `tools/quality-open.sh <version>` lists the
    rows in `docs/quality/**` marked "not fixed" whose target release is this version or an
    earlier one. The release pull request shows its output empty, or each listed row moved to a
@@ -151,6 +162,15 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   fix. A full-suite failure on `main` is bisected to the merge that caused it and reverted
   through a pull request; an intermittent one (every failed job passed on its rerun) is
   reported for a fix instead. Nothing is skipped, quarantined or retried into a pass.
+- **One run shows every failure** (`ci.yml`, runs on GitHub). The server tests go on after a
+  failing test binary, and the steps after a failed one still run. In the full suite the
+  performance budgets are a step of their own that also runs after a failed browser test, and
+  the `postgres` job runs the server's whole test suite on PostgreSQL, so a new test file is
+  covered without a list to extend. The job fails when any part does.
+- **Server tests on GitHub's Windows runners** run in two jobs at the same time: the unit tests
+  with fmt and clippy, and the integration tests. `.github/scripts/server-tests.sh` holds which
+  test belongs to the gate and which only to the full suite; a new file under `server/tests/`
+  needs a line there, and the job `changes` fails without it.
 - **Areas.** Docs and boards run only the change detection test (and `roadmap` for the
   README's progress bars). A change under `.github/` or `tools/local-ci/`, or a path no area
   knows, runs everything of the stage.
@@ -164,12 +184,41 @@ the scripts mirror and runs only by hand; a change to a job there belongs in the
   arm64. The Windows installer test (`--msi`) installs a service on the machine and runs only
   when asked, for example before a release.
 
+## The Rust version
+
+`rust-toolchain.toml` names one full version, and every build uses it: rustup reads the file for
+local builds and `tools/local-ci`, the workflows through `.github/actions/rust` (the only place
+that installs Rust there), and the container image through the `Dockerfile`, whatever version its
+base image carries. A new Rust release therefore changes nothing until someone raises the version
+here; before, "stable" moved by itself and a new lint stopped a gate that had nothing to do with it.
+
+Raising it is a pull request of its own, on purpose:
+
+1. Read the release notes, then change `channel` in `rust-toolchain.toml`. No other file names it.
+2. Fix what the new compiler and clippy report in the same pull request. No `allow` only to get
+   past a new lint.
+3. Run the full suite, not only the gate (`run.sh <pr> --full` or `gh-run.sh <pr>`): the image,
+   packages and installer are built there. The first run builds without caches, because the
+   version is part of their key, and takes longer.
+
+Raise it early in a release's work, not in the days before a tag, and soon when a Rust release
+fixes a security fault. Dependabot does not propose it.
+
+## The complete UI look before a release
+
+`gh workflow run ui-sweep.yml --ref <branch>` opens every page in both languages, themes and four
+widths, runs the page guards in German too, and walks the pages as viewer and editor and under
+empty, slow, refused and failing answers. Findings fail nothing; a run is red when something was not
+looked at, and its summary names it first. Read the run's summary and `report.html` in the artifact `ui-sweep-report-<browser>`; findings go into a findings file under
+`docs/quality/ui/`. What it covers: `ui/e2e/README.md`, "The UI sweep on GitHub".
+
 ## Visual comparison
 
 Every screen of the UI is photographed in light and dark at 360, 1280, 2560 and 3440 px wide
 (30 screens, one or two of each area, also at 1280 px with twice the device scale:
-`HIDPI_SCREENS` in `ui/e2e/visual/variants.ts`), and compared pixel by pixel with an approved
-baseline (`ui/e2e/visual.config.ts`). The screens are the pages of the UI sweep
+`HIDPI_SCREENS` in `ui/e2e/visual/variants.ts`; what looks different on a tablet held upright
+also at 820 px with touch, the dashboards as cards at 3440 px only), and compared pixel by pixel
+with an approved baseline (`ui/e2e/visual.config.ts`). The screens are the pages of the UI sweep
 (`ui/e2e/sweep/pages.ts`, held against the router, so a new route is photographed too), the
 four setup steps and Explore with each result shape.
 
@@ -187,10 +236,12 @@ four setup steps and Explore with each result shape.
   of about a thousand pictures. Kalzit pins the commit it compares against in
   `ui/e2e/visual/baselines.lock` (repository and commit SHA). `npm run visual` fetches that
   commit once into a cache folder (`ui/e2e/.visual-baselines/<sha>`; the local CI keeps it under
-  its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it.
+  its cache folder, GitHub in the Actions cache keyed by the SHA) and compares against it. A
+  download that stalls or takes longer than 3 minutes is stopped and starts again, at most twice.
 - **Where it runs.** Linux with Chromium only, in the Linux leg of the local CI (job `visual`)
-  and in the Linux e2e job of `ci.yml`. On Windows and macOS the run skips every test (fonts are
-  drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
+  and in the jobs `visual comparison (1)` and `(2)` of `ci.yml`, each with some of the widths
+  (`ui/e2e/visual/parts.ts`; a new width needs a place there, a unit test fails without it).
+  On Windows and macOS the run skips every test (fonts are drawn differently there); `KALZIT_VISUAL_ANY_SYSTEM=1` runs it anyway, to look at pictures.
 - **Same pictures every run and machine.** Its own server with a fresh data folder, seeded once
   with fixed names; the fixture data lies around a fixed moment and the pages run on a clock
   fixed to it; times the server stamps during the run are moved to that moment; counters that
@@ -203,13 +254,17 @@ four setup steps and Explore with each result shape.
   show it. Text is drawn in grayscale, scroll positions are whole pixels, and the font stacks end
   in Noto Sans and Noto Sans Mono from the dev dependencies instead of the system's fonts. Two
   runs on the same commit give no difference.
-- **Threshold.** Per pixel, a color distance of 0.1 (YIQ, 0 to 1) counts as equal; one pixel
-  beyond it fails the screen. The threshold is not raised to get a run green; a failing
+- **Threshold.** Per pixel, a color distance of 0.025 (YIQ, 0 to 1) counts as equal; one pixel
+  beyond it fails the screen. Playwright leaves out what it takes for the smoothing of an edge,
+  so a picture that passed is looked at once more without that exception
+  (`ui/e2e/visual/compare.ts`): more than 10 pixels beyond 0.1 fail it, which finds a hairline
+  that came, went or changed its color. Neither value is raised to get a run green; a failing
   comparison is never accepted on its own.
 - **When it fails.** The run lists the screens that differ (console, `summary.md`, the job
   summary on GitHub) and keeps expected, actual and diff pictures per screen: locally in
   `ui/e2e/.output/visual-diffs/`, in the local CI in the run's log folder
-  (`linux-visual-diffs/`), on GitHub as the artifact `visual-diffs`. Look at the diff: an
+  (`linux-visual-diffs/`), on GitHub as the artifacts `visual-diffs-1` and `-2`
+  (`visual-diffs` of a run of `visual.yml`). Look at the diff: an
   unintended change is a bug to fix. A flaky picture from text that differs by run: run with
   `KALZIT_VISUAL_DISCOVER=1`, which lists every such text outside the known places in
   `ui/e2e/.output/visual-discover.jsonl`, and add the place to `ui/e2e/visual/stage.ts`.

@@ -14,7 +14,7 @@ import {
 import { type ColorLook, colorLook, stepColor } from "../fieldConfig/seriesColor";
 import { formatValue, rowCount, valueFields } from "../frame";
 import { itemColor, readoutItems } from "../gauge";
-import { labelWidth } from "../measure";
+import { tabularWidth } from "../measure";
 import { BarGaugePreview } from "../picker/previews";
 import { Readout } from "../readout";
 import { defaultRange, fraction, type ReducedItem, reduceFrames } from "../reduce";
@@ -193,6 +193,8 @@ export function lcdCells(item: ReducedItem): { lit: boolean; look: ColorLook }[]
 /** The least and largest height of a horizontal bar gauge's row, in px. */
 const ROW_MIN = 20;
 const ROW_MAX = 40;
+/** The least room of a name beside its bar, in rem (--space-12, the names' column in viz.css). */
+const NAME_MIN_REM = 3;
 /** Spare room after the widest value: canvas measuring may run before the web font is drawn. */
 const VALUE_SLACK = 4;
 
@@ -207,6 +209,8 @@ export interface GaugeMetrics {
   columnGap: number;
   nameLine: number;
   valueGap: number;
+  /** The small type step as a part of the values' own size. */
+  smallStep: number;
 }
 
 export const FALLBACK_METRICS: GaugeMetrics = {
@@ -214,6 +218,7 @@ export const FALLBACK_METRICS: GaugeMetrics = {
   columnGap: 12,
   nameLine: 18,
   valueGap: 8,
+  smallStep: 1,
 };
 
 /**
@@ -266,6 +271,23 @@ export function narrowColumns(
   }
   const column = (width - metrics.columnGap * (count - 1)) / count;
   return widest > column;
+}
+
+/**
+ * Whether the lane of a horizontal bar gauge is narrower than its widest value with its gap, even
+ * with the names beside it at their least width: then the values take the small step, as in
+ * narrow columns, instead of standing out of the list. A list not measured yet counts as wide.
+ */
+export function narrowLane(
+  width: number,
+  valueRoom: number,
+  nameRoom: number,
+  metrics: GaugeMetrics = FALLBACK_METRICS,
+): boolean {
+  if (width <= 0) {
+    return false;
+  }
+  return valueRoom > width - (nameRoom > 0 ? nameRoom + metrics.columnGap : 0);
 }
 
 /**
@@ -385,6 +407,9 @@ function useGaugeMetrics(
     const valueStyle = getComputedStyle(value);
     const lane = listElement.querySelector(".bargauge__lane");
     const nameHeight = nameProbe.current?.getBoundingClientRect().height ?? 0;
+    // Names stand in the small step already.
+    const small = nameProbe.current === null ? null : getComputedStyle(nameProbe.current).fontSize;
+    const smallStep = (px(small ?? "") ?? 0) / (px(valueStyle.fontSize) ?? 1);
     setRead({
       font: `${valueStyle.fontWeight} ${valueStyle.fontSize} ${valueStyle.fontFamily}`,
       metrics: {
@@ -394,6 +419,7 @@ function useGaugeMetrics(
         valueGap:
           (lane === null ? undefined : px(getComputedStyle(lane).columnGap)) ??
           FALLBACK_METRICS.valueGap,
+        smallStep: smallStep > 0 ? smallStep : FALLBACK_METRICS.smallStep,
       },
     });
   }, [list, valueProbe, nameProbe, size]);
@@ -444,7 +470,7 @@ function GaugeBody({
   const listRef = useRef<HTMLUListElement>(null);
   const valueProbeRef = useRef<HTMLSpanElement>(null);
   const nameProbeRef = useRef<HTMLSpanElement>(null);
-  const { width, height } = useElementSize(listRef);
+  const { width, height, rem } = useElementSize(listRef);
   const [size, setSize] = useState<ReturnType<typeof valueSize> | undefined>(undefined);
   const { font, metrics } = useGaugeMetrics(listRef, valueProbeRef, nameProbeRef, size);
   const [overflow, setOverflow] = useState<ColumnOverflow | null>(null);
@@ -484,7 +510,7 @@ function GaugeBody({
       : Math.max(
           0,
           ...items.map((item) =>
-            labelWidth(
+            tabularWidth(
               item.display.suffix === ""
                 ? shownValue(item)
                 : `${shownValue(item)} ${item.display.suffix}`,
@@ -492,8 +518,13 @@ function GaugeBody({
             ),
           ),
         );
-  const valueRoom = !lane || widest === 0 ? 0 : Math.ceil(widest) + metrics.valueGap + VALUE_SLACK;
-  const narrow = vertical && narrowColumns(width, items.length, widest + VALUE_SLACK, metrics);
+  const roomFor = (value: number) =>
+    !lane || value === 0 ? 0 : Math.ceil(value) + metrics.valueGap + VALUE_SLACK;
+  const nameRoom = placement === "left" ? NAME_MIN_REM * rem : 0;
+  const narrow = vertical
+    ? narrowColumns(width, items.length, widest + VALUE_SLACK, metrics)
+    : narrowLane(width, roomFor(widest), nameRoom, metrics);
+  const valueRoom = roomFor(narrow ? widest * metrics.smallStep : widest);
   useStyleVars(listRef, {
     "--bargauge-row": `${row}px`,
     "--bargauge-value-room": `${valueRoom}px`,

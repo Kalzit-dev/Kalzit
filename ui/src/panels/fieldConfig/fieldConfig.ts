@@ -2,7 +2,8 @@ import { isRecord } from "../../api/client";
 import type { Field, FieldType } from "../../api/generated/shapes";
 import { clipChars } from "../../lib/chars";
 import { getTimeZone } from "../../lib/timeSettings";
-import { formatValue, isNumeric, seriesName, toNumber } from "../frame";
+import { isUnread } from "../../lib/unread";
+import { formatValue, isNumeric, jsonCellText, seriesName, toNumber } from "../frame";
 import {
   CUSTOM_PREFIX,
   customSuffix,
@@ -469,7 +470,7 @@ function rawText(raw: unknown): string {
   if (typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint") {
     return String(raw);
   }
-  return JSON.stringify(raw);
+  return jsonCellText(raw);
 }
 
 /** The first mapping that applies to a value, in the order they are listed. */
@@ -498,6 +499,8 @@ export function findMapping(
           (mapping.to === null || asNumber <= mapping.to)
         );
       case "regex": {
+        // A pattern says something about the value, which nobody knows here.
+        if (isUnread(raw)) return false;
         const pattern = mapping.pattern === "" ? null : compilePattern(mapping.pattern);
         return pattern?.test(asText);
       }

@@ -20,7 +20,7 @@
   "jira.editor.interval.hour": "Hour",
   "jira.editor.interval.day": "Day",
   "jira.editor.interval.week": "Week",
-  "jira.editor.seriesHint": "Jira cannot count over time. Kalzit reads only the two time fields of the matches and counts on the server, up to 10,000 issues.",
+  "jira.editor.seriesHint": "Jira cannot count over time. Kalzit reads only the two time fields of the matches and counts them. Many issues are counted by Jira itself, per interval: exactly on Data Center, approximately on Jira Cloud (from about 3,000 issues, and always at the start of the open backlog). The panel says so. Alert rules only use exact counts of created and resolved issues.",
   "jira.editor.board": "Jira board",
   "jira.editor.boardId": "Jira board ID",
   "jira.editor.chooseBoard": "Choose a board",

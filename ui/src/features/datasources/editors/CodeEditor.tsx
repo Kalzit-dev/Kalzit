@@ -3,6 +3,7 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -267,6 +268,26 @@ export function preloadCodeEditor(): Promise<EditorModule> | null {
   return loading;
 }
 
+/**
+ * Whether the query editor has its final form (or failed to load and stays the plain one), for
+ * what stands below it: the plain editor in its place meanwhile may wrap its lines elsewhere.
+ */
+export function useCodeEditorSettled(): boolean {
+  const [settled, setSettled] = useState(!HAS_LAYOUT || loaded !== null);
+  useEffect(() => {
+    if (settled) return;
+    let live = true;
+    const done = () => {
+      if (live) setSettled(true);
+    };
+    preloadCodeEditor()?.then(done, done);
+    return () => {
+      live = false;
+    };
+  }, [settled]);
+  return settled;
+}
+
 // CodeMirror loads with the first query editor, so the start bundle does not carry it. Once it
 // has loaded, the thenable resolves at once, so React renders the editor without a fallback.
 const LazyCodeMirrorEditor = lazy(() => {
@@ -288,7 +309,8 @@ export function CodeEditor(props: CodeEditorProps): ReactNode {
     return <TextareaCodeEditor {...props} />;
   }
   return (
-    <Suspense fallback={<TextareaCodeEditor {...props} />}>
+    // As many rows as lines, so the editor that takes its place is as high.
+    <Suspense fallback={<TextareaCodeEditor {...props} rows={props.value.split("\n").length} />}>
       <LazyCodeMirrorEditor {...props} />
     </Suspense>
   );

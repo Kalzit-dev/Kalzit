@@ -24,9 +24,17 @@ declare module "virtual:kalzit-handbook" {
     de: HandbookVersion | null;
   }
 
+  export interface HandbookPicture {
+    /** The address in the bundle. */
+    url: string;
+    /** The picture's own size in pixels. */
+    width: number;
+    height: number;
+  }
+
   export const PAGES: readonly HandbookPageData[];
-  /** The address in the bundle of each picture, by its path in the repository. */
-  export const IMAGES: ReadonlyMap<string, string>;
+  /** Each picture by its path in the repository. */
+  export const IMAGES: ReadonlyMap<string, HandbookPicture>;
   /** The address in the bundle of each language's search index. */
   export const SEARCH: Readonly<Record<"en" | "de", string>>;
 }

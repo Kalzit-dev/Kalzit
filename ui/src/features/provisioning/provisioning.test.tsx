@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ApiError } from "../../api/client";
 import type { Provisioned } from "../../api/generated/shapes";
 import { type Translate, translate } from "../../i18n/i18n";
@@ -114,9 +114,9 @@ const GRAFANA = {
 
 // The badge, the import pages and their texts load on first use; loaded here, no test waits on
 // a cold module.
-beforeAll(async () => {
-  await Promise.all([import("./ManagedBadge"), import("./ImportReport")]);
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await Promise.all([import("./ManagedBadge"), import("./ImportReport")]);
 
 describe("reading a Grafana file", () => {
   it("counts what the file holds and names its data sources by the mapping's keys", () => {

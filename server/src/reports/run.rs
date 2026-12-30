@@ -15,7 +15,7 @@
 //!   minutes; when that fails too, the creator gets a mail, at most one per report and day.
 //!   Recipients reached by the first attempt are not mailed again.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use futures_util::future::BoxFuture;
@@ -44,6 +44,8 @@ pub const RETRY_AFTER_MS: i64 = 5 * 60_000;
 pub const LEASE_MS: i64 = 30 * 60_000;
 /// At most one failure mail per report in this time.
 pub const FAILURE_MAIL_EVERY_MS: i64 = 86_400_000;
+/// What a run that ended unexpectedly says; the cause is in the server log only.
+pub const UNEXPECTED: &str = "the report could not be made because of an unexpected error, see the server log";
 /// Time per recipient.
 const MAIL_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -164,6 +166,12 @@ pub struct RunRow {
 
 impl RunRow {
     pub fn view(self) -> ReportRun {
+        let outcome: Option<ReportOutcome> = self.outcome.as_deref().and_then(|o| serde_json::from_str(o).ok());
+        // What the reason names is kept with the panel that failed the run.
+        let params = |code: &str| {
+            let panels = outcome.as_ref().map(|o| o.panels.as_slice()).unwrap_or_default();
+            panels.iter().filter_map(|p| p.reason.as_ref()).find(|r| r.code == code)?.params.clone()
+        };
         ReportRun {
             id: self.id,
             trigger: match self.trigger_kind.as_str() {
@@ -178,20 +186,25 @@ impl RunRow {
             created_at: self.created_at,
             started_at: self.started_at,
             finished_at: self.finished_at,
-            error: self.error_code.map(|code| RunError { code, message: self.error_message.unwrap_or_default() }),
+            error: self.error_code.map(|code| RunError {
+                params: params(&code),
+                code,
+                message: self.error_message.unwrap_or_default(),
+            }),
             recipients: self.recipients,
             sent: self.sent,
             skipped_recipients: self.skipped_recipients,
             csv_withheld: self.csv_withheld,
             attachment_bytes: self.attachment_bytes,
             pages: self.pages,
-            outcome: self.outcome.as_deref().and_then(|o| serde_json::from_str(o).ok()),
+            outcome,
         }
     }
 }
 
-/// The report as answered, with its recipients as they are now and its last run.
-pub async fn view(state: &AppState, s: Stored) -> ApiResult<Report> {
+/// The report as `ctx` may see it, with its recipients as they are now and its last run.
+pub async fn view(state: &AppState, ctx: &OrgCtx, s: Stored) -> ApiResult<Report> {
+    let addresses = ctx.permissions.contains(&Permission::UsersRead);
     let dashboard_title: Option<(String,)> = sqlx::query_as("SELECT title FROM dashboards WHERE id = $1")
         .bind(&s.dashboard_id)
         .fetch_optional(&state.db)
@@ -212,12 +225,22 @@ pub async fn view(state: &AppState, s: Stored) -> ApiResult<Report> {
                 .await?;
                 recipients.push(RecipientView {
                     user_id: Some(user_id),
-                    email: row.as_ref().map(|r| r.0.clone()),
+                    email: row.as_ref().map(|r| if addresses { r.0.clone() } else { String::new() }),
                     name: row.map(|r| r.1),
                     external: false,
+                    key: None,
                 });
             }
-            (None, email) => recipients.push(RecipientView { user_id: None, email, name: None, external: true }),
+            (None, Some(email)) if !addresses => recipients.push(RecipientView {
+                user_id: None,
+                email: Some(crate::alerting::contact_points::shorten_address(&email)),
+                name: None,
+                external: true,
+                key: Some(recipient_key(&s.unsubscribe_key, &email)),
+            }),
+            (None, email) => {
+                recipients.push(RecipientView { user_id: None, email, name: None, external: true, key: None });
+            }
         }
     }
     let last: Option<RunRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
@@ -305,15 +328,16 @@ pub async fn reads_dashboard(state: &AppState, ctx: &OrgCtx, dashboard_id: &str)
     Ok(matches!(trashed, Some((None,))))
 }
 
-/// A stable code and an English text.
+/// A stable code and an English text, with what a translation of it names (`reasons`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
     pub code: String,
     pub message: String,
+    pub params: BTreeMap<String, String>,
 }
 
 fn problem(code: &str, message: impl Into<String>) -> Problem {
-    Problem { code: code.to_string(), message: message.into() }
+    Problem { code: code.to_string(), message: message.into(), params: BTreeMap::new() }
 }
 
 /// The creator as the caller the report runs as, or what is missing. A server admin without a
@@ -417,11 +441,32 @@ impl Mailer for SmtpMailer {
 /// The hash an outside address is kept as among the unsubscribes: an HMAC of the normalized
 /// address with the report's own key, so it holds across a rotation of the secrets key.
 pub fn address_hash(report_key: &str, email: &str) -> String {
+    hash_as(b"kalzit-report-address\0", report_key, email)
+}
+
+/// The hash that marks a typed address as a member's (`note_members`), in the table of the
+/// unsubscribes: no unsubscribe address carries it, so it never counts as an unsubscribe, and
+/// `reports.recipients` stays as servers from before 0.9.0 read it.
+fn member_hash(report_key: &str, email: &str) -> String {
+    hash_as(b"kalzit-report-member\0", report_key, email)
+}
+
+fn hash_as(purpose: &[u8], report_key: &str, email: &str) -> String {
     use hmac::{KeyInit, Mac};
     let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(report_key.as_bytes()).expect("HMAC takes any key");
-    mac.update(b"kalzit-report-address\0");
+    mac.update(purpose);
     mac.update(email.trim().to_lowercase().as_bytes());
     hex::encode(mac.finalize().into_bytes())
+}
+
+/// Names an outside address of a report without saying it, for people who see it shortened: an HMAC
+/// with the report's own key, apart from the hash its unsubscribe address carries.
+pub fn recipient_key(report_key: &str, email: &str) -> String {
+    use hmac::{KeyInit, Mac};
+    let mut mac = hmac::Hmac::<sha2::Sha256>::new_from_slice(report_key.as_bytes()).expect("HMAC takes any key");
+    mac.update(b"kalzit-report-recipient\0");
+    mac.update(email.trim().to_lowercase().as_bytes());
+    hex::encode(&mac.finalize().into_bytes()[..16])
 }
 
 fn token_mac(report_key: &str, report_id: &str, hash: &str) -> Vec<u8> {
@@ -491,6 +536,9 @@ fn report_mail(
     let lang = report.language();
     let names: Vec<&str> = files.iter().map(|f| f.name.as_str()).collect();
     let left: Vec<&str> = left_out.iter().map(|l| l.panel.as_str()).collect();
+    // The CSV files hold only the values: what is not raw or exact among them is said here.
+    let has_csv = files.iter().any(|f| f.content_type != "application/pdf");
+    let csv_notes = if has_csv { super::value_notes::csv_lines(g, lang) } else { Vec::new() };
     let mut paragraphs = Vec::new();
     let (subject, footer) = match lang {
         ReportLanguage::De => {
@@ -515,6 +563,7 @@ fn report_mail(
                     left.join(", ")
                 ));
             }
+            paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
                 paragraphs.push("Diese Adresse ist als Empfänger des Berichts eingetragen. Abmelden kannst du dich mit einem Klick über den Link unten oder die Abmeldefunktion deines Mailprogramms.".to_string());
             }
@@ -546,6 +595,7 @@ fn report_mail(
                     left.join(", ")
                 ));
             }
+            paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
                 paragraphs.push("This address is listed as a recipient of the report. Unsubscribe with one click through the link below or your mail program's unsubscribe function.".to_string());
             }
@@ -569,6 +619,8 @@ fn report_mail(
 
 /// The mail to the creator after the retry failed too.
 fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
+    let said = super::reasons::text(&error.code, &error.params, report.language());
+    let reason = said.as_ref().unwrap_or(&error.message);
     let (subject, paragraphs, footer) = match report.language() {
         ReportLanguage::De => (
             format!("Bericht nicht gesendet: {}", report.name),
@@ -577,7 +629,7 @@ fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
                     "Der Bericht „{}“ konnte auch beim zweiten Versuch nicht erstellt oder gesendet werden.",
                     report.name
                 ),
-                format!("Grund: {} ({})", error.message, error.code),
+                format!("Grund: {reason} ({})", error.code),
                 "Die Empfänger haben nichts bekommen. Den Verlauf siehst du in Kalzit unter Berichte.".to_string(),
             ],
             format!("Gesendet von Kalzit ({host}). Höchstens eine solche Mail pro Bericht und Tag."),
@@ -586,7 +638,7 @@ fn failure_mail(report: &Stored, error: &Problem, host: &str) -> MailContent {
             format!("Report not sent: {}", report.name),
             vec![
                 format!("The report \"{}\" could not be made or sent, on the second attempt either.", report.name),
-                format!("Reason: {} ({})", error.message, error.code),
+                format!("Reason: {reason} ({})", error.code),
                 "The recipients received nothing. Kalzit shows the history under Reports.".to_string(),
             ],
             format!("Sent by Kalzit ({host}). At most one such mail per report and day."),
@@ -611,13 +663,68 @@ struct Target {
     csv: bool,
 }
 
-/// Whether `email` belongs to an account of the server (any organization), case-insensitively.
-pub async fn is_account(db: &sqlx::AnyPool, email: &str) -> ApiResult<bool> {
-    let row: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE LOWER(email) = $1")
-        .bind(email.trim().to_lowercase())
-        .fetch_optional(db)
-        .await?;
+/// The member of the organization, active or not, that `email` belongs to, case-insensitively: the
+/// account's id, and whether it is a technical one.
+pub async fn member_of<'e, E>(db: E, org_id: &str, email: &str) -> ApiResult<Option<(String, bool)>>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Any>,
+{
+    let row: Option<(String, i64)> = sqlx::query_as(
+        "SELECT u.id, u.technical FROM users u JOIN org_members m ON m.user_id = u.id \
+         WHERE m.org_id = $1 AND LOWER(u.email) = $2",
+    )
+    .bind(org_id)
+    .bind(email.trim().to_lowercase())
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|(id, technical)| (id, technical != 0)))
+}
+
+/// Whether the report has `hash` among its unsubscribes and marks.
+async fn marked(state: &AppState, report_id: &str, hash: &str) -> ApiResult<bool> {
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2")
+            .bind(report_id)
+            .bind(hash)
+            .fetch_optional(&state.db)
+            .await?;
     Ok(row.is_some())
+}
+
+/// Marks the typed addresses of a saved report that are a member's, so they get nothing once they
+/// stop being one, instead of counting as outside addresses. `before` are the recipients until
+/// this save: an address taken off the report or added again starts without a mark. Nothing but a
+/// run reads the marks; no answer, export or log names them.
+pub async fn note_members(
+    db: &mut sqlx::AnyConnection,
+    report: &Stored,
+    before: &[super::model::Recipient],
+    now: i64,
+) -> ApiResult<()> {
+    let typed =
+        |list: &[super::model::Recipient]| list.iter().filter_map(|r| r.email.clone()).collect::<BTreeSet<String>>();
+    let (before, after) = (typed(before), typed(&report.recipients()));
+    for email in before.union(&after) {
+        let hash = member_hash(&report.unsubscribe_key, email);
+        if after.contains(email) && member_of(&mut *db, &report.org_id, email).await?.is_some() {
+            sqlx::query(
+                "INSERT INTO report_unsubscribes (report_id, email_hash, created_at) VALUES ($1, $2, $3) \
+                 ON CONFLICT (report_id, email_hash) DO NOTHING",
+            )
+            .bind(&report.id)
+            .bind(&hash)
+            .bind(now)
+            .execute(&mut *db)
+            .await?;
+        } else if !(before.contains(email) && after.contains(email)) {
+            sqlx::query("DELETE FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2")
+                .bind(&report.id)
+                .bind(&hash)
+                .execute(&mut *db)
+                .await?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether `user_id` is a person with a mailbox: an account that exists and is no service account.
@@ -627,10 +734,10 @@ pub async fn is_person(db: &sqlx::AnyPool, user_id: &str) -> ApiResult<bool> {
     Ok(matches!(row, Some((0,))))
 }
 
-/// The one recipient of a test run: the person who started it, while they are an active member
-/// who may read the dashboard (checked like any member among the recipients), never a service
-/// account. `None` when they may not receive it now.
-async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
+/// One person as a recipient: the one who started a test run, or whose address is on the report.
+/// They get it while they are an active member who may read the dashboard (checked like any member
+/// among the recipients), never a service account. `None` when they may not receive it now.
+async fn person_target(state: &AppState, report: &Stored, user_id: &str) -> ApiResult<Option<Target>> {
     if !is_person(&state.db, user_id).await? {
         return Ok(None);
     }
@@ -646,7 +753,7 @@ async fn test_target(state: &AppState, report: &Stored, user_id: &str) -> ApiRes
 /// to the person who started it (`test_for`) and nobody else.
 async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> ApiResult<(Vec<Target>, i64)> {
     if let Some(user_id) = test_for {
-        return Ok(match test_target(state, report, user_id).await? {
+        return Ok(match person_target(state, report, user_id).await? {
             Some(t) => (vec![t], 0),
             None => (Vec::new(), 1),
         });
@@ -675,26 +782,42 @@ async fn targets(state: &AppState, report: &Stored, test_for: Option<&str>) -> A
                 }
             }
             (None, Some(email)) => {
+                let member = member_of(&state.db, &report.org_id, &email).await?;
+                let mark = member_hash(&report.unsubscribe_key, &email);
+                if member.is_some() {
+                    // Somebody may have become a member since the save. Not when a save changed the
+                    // recipients meanwhile: it sets the marks itself.
+                    sqlx::query(
+                        "INSERT INTO report_unsubscribes (report_id, email_hash, created_at) \
+                         SELECT id, CAST($1 AS TEXT), CAST($2 AS BIGINT) FROM reports \
+                         WHERE id = $3 AND recipients = $4 \
+                         ON CONFLICT (report_id, email_hash) DO NOTHING",
+                    )
+                    .bind(&mark)
+                    .bind(state.clock.now_ms())
+                    .bind(&report.id)
+                    .bind(&report.recipients)
+                    .execute(&state.db)
+                    .await?;
+                }
                 let hash = address_hash(&report.unsubscribe_key, &email);
-                let unsubscribed: Option<(i64,)> = sqlx::query_as(
-                    "SELECT created_at FROM report_unsubscribes WHERE report_id = $1 AND email_hash = $2",
-                )
-                .bind(&report.id)
-                .bind(&hash)
-                .fetch_optional(&state.db)
-                .await?;
-                // An address of an account goes by its account, with its read check; never as an
-                // outside address.
-                let account = is_account(&state.db, &email).await?;
-                if !external_ok
-                    || !public
-                    || account
-                    || unsubscribed.is_some()
-                    || !super::domain_allowed(&email, &domains)
-                {
+                let unsubscribed = marked(state, &report.id, &hash).await?;
+                if !external_ok || !public || unsubscribed || !super::domain_allowed(&email, &domains) {
                     skipped += 1;
-                } else if seen.insert(email.to_lowercase()) {
-                    out.push(Target { email, external: true, csv: false });
+                    continue;
+                }
+                // A member's address goes by the account, with its read check. One that was a
+                // member's gets nothing. The run counts who was left out and does not say why.
+                let target = match member {
+                    Some((_, true)) => None,
+                    Some((user_id, false)) => person_target(state, report, &user_id).await?,
+                    None if marked(state, &report.id, &mark).await? => None,
+                    None => Some(Target { email, external: true, csv: false }),
+                };
+                match target {
+                    Some(target) if seen.insert(target.email.to_lowercase()) => out.push(target),
+                    Some(_) => {}
+                    None => skipped += 1,
                 }
             }
             (None, None) => skipped += 1,
@@ -754,7 +877,7 @@ pub async fn make(
         Ok(g) => g,
         Err(e) if e.code == "validation" || e.code == "payload_too_large" => {
             let code = e.reason.as_ref().map_or("validation".to_string(), |r| r.code.clone());
-            return Ok(Err(NotMade { problem: Problem { code, message: e.message }, gathered: None }));
+            return Ok(Err(NotMade { problem: problem(&code, e.message), gathered: None }));
         }
         Err(e) if e.code == "not_found" => {
             let problem = problem("reports.dashboard_unavailable", "the dashboard is gone");
@@ -763,9 +886,9 @@ pub async fn make(
         Err(e) => return Err(e),
     };
     let failed = g.panels.iter().find_map(|p| match &p.content {
-        Content::Unavailable { code, message } if !super::outcome::placeholder_only(code) => {
+        Content::Unavailable { code, message, params } if !super::outcome::placeholder_only(code) => {
             let title = if p.title.is_empty() { p.id.as_str() } else { p.title.as_str() };
-            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}") })
+            Some(Problem { code: code.clone(), message: format!("panel {title}: {message}"), params: params.clone() })
         }
         _ => None,
     });
@@ -854,7 +977,10 @@ pub async fn files(
         );
         Ok(made)
     };
-    tokio::task::spawn_blocking(work).await.map_err(|e| problem("reports.internal", e.to_string()))?
+    tokio::task::spawn_blocking(work).await.map_err(|e| {
+        tracing::error!("making the files of a report: {e}");
+        problem("reports.internal", UNEXPECTED)
+    })?
 }
 
 /// The size of files in a mail: base64 with a line break every 76 characters.
@@ -1092,14 +1218,29 @@ pub async fn execute(state: &AppState, mailer: &dyn Mailer, run_id: &str) -> Api
         return Ok(());
     }
     let sent_before: Vec<String> = sent_to.as_deref().and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default();
-    let outcome = match attempt(state, mailer, &report, run_id, &sent_before, test_for.as_deref()).await {
-        Ok(o) => o,
-        Err(e) => Outcome::Failed {
+    let made = attempt(state, mailer, &report, run_id, &sent_before, test_for.as_deref());
+    let outcome = match crate::panic_log::caught("making a report", made).await {
+        Some(Ok(o)) => o,
+        Some(Err(e)) => Outcome::Failed {
             problem: problem("reports.internal", e.message),
             retry: true,
             sent_to: sent_before,
             outcome: None,
         },
+        // Not tried again: the same report would most likely end the same way. Who already has
+        // the mail was stored while it went out.
+        None => {
+            let sent: Option<String> = sqlx::query_scalar("SELECT sent_to FROM report_runs WHERE id = $1")
+                .bind(run_id)
+                .fetch_one(&state.db)
+                .await?;
+            Outcome::Failed {
+                problem: problem("reports.internal", UNEXPECTED),
+                retry: false,
+                sent_to: sent.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(sent_before),
+                outcome: None,
+            }
+        }
     };
     finish(state, mailer, &report, run_id, attempt_no, outcome, test).await
 }
@@ -1156,7 +1297,7 @@ async fn finish(
             .bind(RunStatus::Suspended.as_str())
             .bind(now)
             .bind(&p.code)
-            .bind(&p.message)
+            .bind(crate::text::without_nul(&p.message).as_ref())
             .bind(run_id)
             .execute(&mut *tx)
             .await?;
@@ -1188,7 +1329,7 @@ async fn finish(
                 .bind(now + RETRY_AFTER_MS)
                 .bind(&sent_json)
                 .bind(&p.code)
-                .bind(&p.message)
+                .bind(crate::text::without_nul(&p.message).as_ref())
                 .bind(run_id)
                 .bind(&outcome)
                 .execute(&state.db)
@@ -1204,7 +1345,7 @@ async fn finish(
             .bind(now)
             .bind(i64::try_from(sent_to.len()).unwrap_or(0))
             .bind(&p.code)
-            .bind(&p.message)
+            .bind(crate::text::without_nul(&p.message).as_ref())
             .bind(run_id)
             .bind(&outcome)
             .execute(&state.db)

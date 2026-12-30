@@ -443,6 +443,7 @@ async fn add(
     JsonBody(req): JsonBody<AddRequest>,
 ) -> ApiResult<(StatusCode, Json<Member>)> {
     let email = super::normalize_email(&req.email).map_err(|e| e.with_field("email"))?;
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     // The account with the address in any of its forms (`routes::email_key`).
     let found = super::person_with_email(&mut tx, &email).await?;
@@ -501,7 +502,7 @@ async fn add(
     // Added by an admin or a server admin, not by the person: this organization's sign-in rules
     // apply to them on entering it (`auth::org_gate`), not at the sign-in (`authz::CONSENTED_JOINS`).
     let joined_by = if by_server_admin { "server_admin" } else { "direct" };
-    crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Members, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Members, 1).await?;
     sqlx::query("INSERT INTO org_members (org_id, user_id, role, created_at, joined_by) VALUES ($1, $2, $3, $4, $5)")
         .bind(&ctx.org_id)
         .bind(&user_id)
@@ -655,6 +656,7 @@ async fn change_role(
     Path((_, user_id)): Path<(String, String)>,
     JsonBody(req): JsonBody<RoleRequest>,
 ) -> ApiResult<Json<Member>> {
+    let default_role = crate::sso::unmapped(&state).await?.role;
     let mut tx = crate::db::begin(&state.db).await?;
     lock_org(&mut tx, &ctx.org_id).await?;
     let role = assignable_role(&mut tx, &ctx, &req.role).await?;
@@ -678,7 +680,6 @@ async fn change_role(
         if lower {
             let by = Some(ctx.user.id.as_str());
             // What the groups would give now, for "Die Gruppe gäbe ..." (nothing when none leads in).
-            let default_role = crate::sso::unmapped(&state).await?.role;
             let given = crate::sso::mapping::group_role(&mut tx, &user_id, &ctx.org_id, &default_role).await?;
             if let Some(given) = given {
                 crate::sso::mapping::record_hold(&mut tx, &user_id, &ctx.org_id, "", "lowered", &given, by, now)
@@ -792,6 +793,7 @@ async fn readmit(
     Extension(info): Extension<RequestInfo>,
     Path((_, user_id)): Path<(String, String)>,
 ) -> ApiResult<(StatusCode, Json<Member>)> {
+    let defaults = crate::orgs::Defaults::load(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     lock_org(&mut tx, &ctx.org_id).await?;
     let held = crate::sso::mapping::hold(&mut tx, &user_id, &ctx.org_id, "").await?;
@@ -820,7 +822,7 @@ async fn readmit(
         None => lock_role(&mut tx, &ctx.org_id, "viewer").await?.ok_or_else(ApiError::not_found)?,
     };
     ensure_holds(&ctx.permissions, &role.permissions)?;
-    crate::orgs::ensure_room(&state, &mut tx, &ctx.org_id, crate::orgs::Quota::Members, 1).await?;
+    crate::orgs::ensure_room(&defaults, &mut tx, &ctx.org_id, crate::orgs::Quota::Members, 1).await?;
     let now = state.clock.now_ms();
     // An admin's decision, like adding: a membership by hand, which "IdP entscheidet" does not end
     // (RG-28).

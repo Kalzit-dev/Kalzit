@@ -491,7 +491,7 @@
   },
   "features/sharing/ShareDialog.tsx": {
     "button": 1,
-    "input": 2
+    "input": 1
   },
   "features/sharing/ShareDialogs.tsx": {
     "input": 1

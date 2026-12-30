@@ -27,8 +27,11 @@ export type FormatChoice = "pdf" | "csv" | "both";
 /** A recipient in the editor: a member by account, or an address outside the organization. */
 export interface DraftRecipient {
   userId?: string | undefined;
+  /** As the server shows it: empty or shortened without `users:read`. */
   email: string;
   name?: string | undefined;
+  /** Stands for an outside address of the report that is shown shortened; sent in its place. */
+  key?: string | undefined;
 }
 
 export interface ReportDraft {
@@ -110,10 +113,21 @@ export function draftFromReport(report: Report): ReportDraft {
   };
 }
 
+/** How a recipient is sent: a member by account, a shortened address by its key. */
+function recipientInput(recipient: {
+  userId?: string | undefined;
+  email: string;
+  key?: string | undefined;
+}): Recipient {
+  if (recipient.userId !== undefined) return { userId: recipient.userId };
+  return recipient.key === undefined ? { email: recipient.email } : { key: recipient.key };
+}
+
 /** A member who left has no address any more and is not kept in the draft. */
 function draftRecipient(recipient: RecipientView): DraftRecipient[] {
   if (recipient.email === null) return [];
-  return [{ userId: recipient.userId, email: recipient.email, name: recipient.name }];
+  const { userId, email, name, key } = recipient;
+  return [{ userId, email, name, key }];
 }
 
 export function scheduleOf(draft: ReportDraft): Schedule {
@@ -154,9 +168,7 @@ export function inputOf(
           .filter((part) => part !== "")
       : value;
   }
-  const recipients: Recipient[] = draft.recipients.map((recipient) =>
-    recipient.userId === undefined ? { email: recipient.email } : { userId: recipient.userId },
-  );
+  const recipients = draft.recipients.map(recipientInput);
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
@@ -416,12 +428,10 @@ export function storedInput(report: Report): ReportInput {
     timeZone: report.timeZone,
     formats: report.formats,
     language: report.language,
-    recipients: report.recipients.flatMap((recipient): Recipient[] =>
-      recipient.userId !== undefined
-        ? [{ userId: recipient.userId }]
-        : recipient.email === null
-          ? []
-          : [{ email: recipient.email }],
+    recipients: report.recipients.flatMap(({ userId, email, key }): Recipient[] =>
+      userId === undefined && email === null
+        ? []
+        : [recipientInput({ userId, email: email ?? "", key })],
     ),
     paused: report.paused,
   };

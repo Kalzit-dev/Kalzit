@@ -195,7 +195,7 @@ async fn test_app(setup: Setup) -> TestApp {
         config.smtp.from_address = "kalzit@example.com".into();
         config.file_keys.insert("smtp.host".into());
     }
-    let pool = kalzit::db::connect(&config.database_url(), 4).await.unwrap();
+    let pool = common::one_connection(&config.database_url()).await;
     let clock = Arc::new(ManualClock::new(1_800_000_000_000));
     let state = AppState::new(config, pool, clock.clone(), Some(SETUP_CODE.into())).await.unwrap();
     let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
@@ -232,6 +232,7 @@ impl TestApp {
         .unwrap();
         let peer: SocketAddr = peer.parse().unwrap();
         req.extensions_mut().insert(axum::extract::ConnectInfo(peer));
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         let status = res.status();
         let headers = res.headers().clone();
@@ -585,6 +586,7 @@ impl TestApp {
             .header(header::CONTENT_TYPE, "application/scim+json")
             .body(Body::from(body.to_string()))
             .unwrap();
+        common::cold_settings(&self.state);
         let res = self.app.clone().oneshot(req).await.unwrap();
         assert_eq!(res.status(), StatusCode::CREATED);
         let bytes = res.into_body().collect().await.unwrap().to_bytes();
@@ -1097,6 +1099,11 @@ async fn settings_from_the_page_are_checked_before_they_are_saved() {
     let stored: Vec<(String,)> =
         sqlx::query_as("SELECT ciphertext FROM server_secrets").fetch_all(&app.state.db).await.unwrap();
     assert!(stored.is_empty());
+    // A version that was never given out is a conflict, the largest number too.
+    let last = json!({ "settings": null, "version": i64::MAX });
+    let r = app.send(Method::PUT, "/api/admin/mail", Some(last), Some(&owner)).await;
+    let code = r.body["error"]["code"].as_str();
+    assert_eq!((r.status, code), (StatusCode::CONFLICT, Some("version_conflict")), "{}", r.body);
     // A plain relay (no encryption) can be set on the page too; the save checks it and the audit
     // entry says the connection is unencrypted.
     let plain = json!({ "settings": settings("none"), "version": 0 });
