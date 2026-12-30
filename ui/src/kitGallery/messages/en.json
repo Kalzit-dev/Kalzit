@@ -209,6 +209,7 @@
   "kitGallery.barActions": "Actions of a page",
   "kitGallery.silence": "Silence",
   "kitGallery.barNew": "Save, new item",
+  "kitGallery.listEntries": "Entries of a list",
   "kitGallery.color": "Color",
   "kitGallery.steps": "Steps",
   "kitGallery.blueLight": "Light blue",
@@ -259,5 +260,7 @@
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
   "kitGallery.typesHint": "A node with any of the types is found.",
+  "kitGallery.cutLines": "Cut lines",
+  "kitGallery.aLongError": "The address cannot be reached: the server did not answer within the time limit.",
   "kitGallery.valuesAndSorting": "Values and sorting"
 }

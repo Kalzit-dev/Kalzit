@@ -944,13 +944,20 @@
    * The four tabs stay on one line beside the waterfall: their row is as wide as the tabs, and
    * the detail at least as wide as that row, taking the difference from the waterfall. Over a
    * dashboard panel's waterfall and as a sheet over a narrow one (below) the detail keeps its
-   * width and the tabs do what the kit's tabs do there.
+   * width and the tabs do what the kit's tabs do there. A row that did not fit stands in the kit's
+   * cell with its select (`tabs-fit`): that cell is as wide as the row too, so the detail grows
+   * and the tabs come back.
    */
   .span-detail:not(.span-detail--overlay) {
     min-width: min-content;
   }
 
-  .span-detail:not(.span-detail--overlay) > .tabs {
+  .span-detail:not(.span-detail--overlay) > .tabs-fit {
+    min-width: max-content;
+  }
+
+  .span-detail:not(.span-detail--overlay) > .tabs,
+  .span-detail:not(.span-detail--overlay) > .tabs-fit > .tabs {
     width: max-content;
   }
 
@@ -959,7 +966,12 @@
       min-width: 0;
     }
 
-    .span-detail:not(.span-detail--overlay) > .tabs {
+    .span-detail:not(.span-detail--overlay) > .tabs-fit {
+      min-width: 0;
+    }
+
+    .span-detail:not(.span-detail--overlay) > .tabs,
+    .span-detail:not(.span-detail--overlay) > .tabs-fit > .tabs {
       width: auto;
     }
   }
@@ -1123,8 +1135,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
 }

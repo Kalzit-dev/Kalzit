@@ -209,6 +209,7 @@
   "kitGallery.barActions": "Aktionen einer Seite",
   "kitGallery.silence": "Stummschalten",
   "kitGallery.barNew": "Speichern, neuer Eintrag",
+  "kitGallery.listEntries": "Einträge einer Liste",
   "kitGallery.color": "Farbe",
   "kitGallery.steps": "Stufen",
   "kitGallery.blueLight": "Hellblau",
@@ -259,5 +260,7 @@
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
   "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
+  "kitGallery.cutLines": "Gekürzte Zeilen",
+  "kitGallery.aLongError": "Die Adresse ist nicht erreichbar: Der Server hat nicht rechtzeitig geantwortet.",
   "kitGallery.valuesAndSorting": "Werte und Sortierung"
 }
