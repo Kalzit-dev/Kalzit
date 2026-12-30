@@ -77,6 +77,7 @@ export function Toggles() {
       <Case name="Breadcrumbs: a mark after the last level; too long, the middle is cut first">
         <div className="kit-gallery__fill">
           <Breadcrumbs
+            label={g("kitGallery.checkout")}
             crumbs={[
               { label: g("kitGallery.explore"), link: { to: "/" } },
               { label: g("kitGallery.operations"), link: { to: "/" } },
@@ -86,6 +87,7 @@ export function Toggles() {
         </div>
         <div className="kit-gallery__trail">
           <Breadcrumbs
+            label={g("kitGallery.aLongNameThat")}
             crumbs={[
               { label: g("kitGallery.explore"), link: { to: "/" } },
               { label: g("kitGallery.aLongNameThat"), link: { to: "/" } },
