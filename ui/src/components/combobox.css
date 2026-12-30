@@ -155,11 +155,19 @@
     }
   }
 
+  /* So it is on a tablet. */
+  @media (pointer: coarse) {
+    .combobox-list__option {
+      min-height: var(--size-tap);
+    }
+  }
+
   @media (forced-colors: active) {
-    .combobox-list__option[aria-selected="true"] {
+    /* What stands in the entry too: muted lines have a color of their own. */
+    .combobox-list__option[aria-selected="true"],
+    .combobox-list__option[aria-selected="true"] * {
       background: Highlight;
       color: HighlightText;
-      forced-color-adjust: none;
     }
   }
 }

@@ -27,7 +27,7 @@ function Cities({
 }: {
   onChoose?: (key: string) => void;
   grouped?: boolean;
-} & Partial<Pick<ComboboxSettings<City>, "open" | "onOpen" | "onEscape" | "selected">>) {
+} & Partial<Pick<ComboboxSettings<City>, "open" | "onOpen" | "onEscape" | "selected" | "start" | "waiting">>) {
   const [text, setText] = useState("");
   const found = CITIES.filter((city) => city.name.toLowerCase().includes(text.toLowerCase()));
   const combobox = useCombobox({
@@ -157,6 +157,52 @@ describe("a combobox with its list", () => {
     expect(onChoose).toHaveBeenLastCalledWith("wien/1");
   });
 
+  it("marks the entry it is told to start at, or none, until the keys move the mark", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    const { rerender } = render(<Cities start="graz" onChoose={onChoose} />);
+    await user.click(field());
+    expect(activeName()).toBe("Graz");
+    await user.keyboard("{ArrowDown}");
+    expect(activeName()).toBe("Wien");
+    expect(onChoose).not.toHaveBeenCalled();
+    rerender(<Cities key="none" start={null} onChoose={onChoose} />);
+    await user.click(field());
+    expect(field().hasAttribute("aria-activedescendant")).toBe(false);
+    await user.keyboard("{Enter}");
+    expect(onChoose).not.toHaveBeenCalled();
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith("berlin");
+  });
+
+  it("leaves Enter without an effect while the entries belong to the search before", async () => {
+    const user = userEvent.setup();
+    const onChoose = vi.fn();
+    const submit = vi.fn((event: Event) => event.preventDefault());
+    const form = (waiting: boolean) => (
+      <form onSubmit={(event) => submit(event.nativeEvent)}>
+        <Cities waiting={waiting} onChoose={onChoose} />
+      </form>
+    );
+    const { rerender } = render(form(true));
+    await user.click(field());
+    await user.keyboard("{Enter}");
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+    rerender(form(false));
+    await user.keyboard("{Enter}");
+    expect(onChoose).toHaveBeenCalledExactlyOnceWith("berlin");
+  });
+
+  it("reads out how many were found, in a region that is there from the start", () => {
+    const { rerender } = render(<Counted status="" />);
+    const region = screen.getByRole("status");
+    expect(region.textContent).toBe("");
+    rerender(<Counted status="3 cities found" />);
+    expect(screen.getByRole("status")).toBe(region);
+    expect(region.textContent).toBe("3 cities found");
+  });
+
   it("has its own id and name inside a field", () => {
     render(
       <Field label="Place" error="Missing">
@@ -166,6 +212,23 @@ describe("a combobox with its list", () => {
     expect(field().hasAttribute("aria-invalid")).toBe(false);
   });
 });
+
+function Counted({ status }: { status: string }) {
+  const combobox = useCombobox<City>({
+    groups: [{ key: "all", options: CITIES }],
+    onChoose: () => undefined,
+    search: "",
+  });
+  return (
+    <ComboboxField
+      combobox={combobox}
+      label="Find a city"
+      value=""
+      onValueChange={() => undefined}
+      status={status}
+    />
+  );
+}
 
 function Popup() {
   const [open, setOpen] = useState(false);

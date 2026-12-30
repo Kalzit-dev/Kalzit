@@ -12,9 +12,11 @@ export interface ComboboxOption {
 }
 
 export interface ComboboxGroup<T extends ComboboxOption> {
+  /** Tells the groups of one list apart. */
   key: string;
   /** Names the group above its entries; a list without groups has one group and no heading. */
   heading?: string | undefined;
+  /** Its entries in their order; a group without any is left out. */
   options: readonly T[];
 }
 
@@ -40,20 +42,37 @@ export interface ComboboxSettings<T extends ComboboxOption> {
    * and the pointer chooses with a click only.
    */
   selected?: string | null | undefined;
+  /**
+   * Where the mark stands until a key or the pointer moves it: the key of an entry, or null for no
+   * mark. Left out it is the first entry, the best hit.
+   */
+  start?: string | null | undefined;
+  /**
+   * The entries still belong to the search before (the answer to the new one is on its way):
+   * Enter does nothing until they fit what was typed.
+   */
+  waiting?: boolean | undefined;
 }
 
+/** What `ComboboxField` and `ComboboxList` need; a place reads `active` and little else. */
 export interface ComboboxState<T extends ComboboxOption> {
+  /** The entries as they were given. */
   groups: readonly ComboboxGroup<T>[];
+  /** Whether the list shows. */
   open: boolean;
   /** Whether the active entry is the chosen one (`selected`). */
   selects: boolean;
   /** The entry Enter chooses. */
   active: T | undefined;
+  /** The id of the list, which the field points at. */
   listId: string;
+  /** The id of an entry, for `aria-activedescendant`. */
   optionId: (option: T) => string;
+  /** Chooses an entry, unless it is disabled. */
   choose: (option: T) => void;
   /** The pointer is over an entry. */
   point: (option: T) => void;
+  /** The keys of the list, for the field. */
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
 
@@ -70,6 +89,8 @@ export function useCombobox<T extends ComboboxOption>({
   onOpen,
   onEscape,
   selected,
+  start,
+  waiting = false,
 }: ComboboxSettings<T>): ComboboxState<T> {
   const id = useId();
   // The active entry belongs to one search; after another one the list starts at its best hit.
@@ -78,7 +99,9 @@ export function useCombobox<T extends ComboboxOption>({
   const selects = selected !== undefined;
   const wanted = selects ? selected : moved?.search === search ? moved.key : null;
   const found = options.find((option) => option.key === wanted);
-  const active = selects ? found : (found ?? options[0]);
+  const first =
+    start === undefined ? options[0] : options.find((option) => option.key === start);
+  const active = selects ? found : (found ?? first);
   const optionId = (option: T) => `${id}-${encodeURIComponent(option.key)}`;
 
   function choose(option: T) {
@@ -123,7 +146,9 @@ export function useCombobox<T extends ComboboxOption>({
     } else if (event.key === "Enter") {
       if (open && active !== undefined) {
         event.preventDefault();
-        choose(active);
+        if (!waiting) {
+          choose(active);
+        }
       }
     } else if (event.key === "Escape" && onEscape !== undefined) {
       event.preventDefault();

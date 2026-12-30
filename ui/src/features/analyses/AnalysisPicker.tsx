@@ -90,6 +90,12 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
   const sources = useQuery(datasourcesQuery(orgId));
   const items = list.data?.items ?? [];
   const failure = loadFailure(list);
+  const countText = t(
+    items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany",
+    { count: items.length },
+  );
+  // The list still shows the search before.
+  const waiting = text.trim() !== q || list.isPlaceholderData;
   const selectable = items.filter((item) => blockedReason(t, item) === null);
   const current = items.find((item) => item.id === chosen) ?? selectable[0];
   const sourceOf = (analysis: Analysis) =>
@@ -130,6 +136,7 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
             label={t("analyses.list.search")}
             value={text}
             onValueChange={setText}
+            status={waiting || !list.isSuccess ? "" : countText}
           />
           <div className="analysis-picker__scope">
             <SegmentedControl
@@ -170,10 +177,9 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
           />
         )}
         {failure === null ? (
-          <p className="analysis-picker__count">
-            {t(items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany", {
-              count: items.length,
-            })}
+          // The search field reads it out.
+          <p className="analysis-picker__count" aria-hidden="true">
+            {countText}
           </p>
         ) : null}
       </div>

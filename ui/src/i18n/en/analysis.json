@@ -327,6 +327,8 @@
   "analysis.catalog.otherShape": "{count} matches for {shape}: {names}.",
   "analysis.catalog.switchShape": "Show steps for {shape}",
   "analysis.catalog.clear": "Clear search",
+  "analysis.catalog.foundOne": "{count} step found",
+  "analysis.catalog.foundMany": "{count} steps found",
   "analysis.catalog.beforeData": "Before (your data)",
   "analysis.catalog.afterData": "After (example)",
   "analysis.catalog.previewNote": "The preview takes the first rows of your result.",
