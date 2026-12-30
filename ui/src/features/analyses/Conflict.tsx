@@ -202,6 +202,7 @@ export function ConflictDialog({
         />
       </div>
       <FieldHint>{t("analyses.conflict.kept", { version })}</FieldHint>
+      {copyBlocked === undefined ? null : <FieldHint>{copyBlocked}</FieldHint>}
     </Dialog>
   );
 }

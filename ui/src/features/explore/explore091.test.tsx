@@ -406,6 +406,7 @@ describe("an analysis with more than one query", () => {
     await user.click(screen.getByRole("button", { name: "More save options" }));
     const saveAs = screen.getByRole("menuitem", { name: /^Save as/ });
     expect(saveAs.getAttribute("aria-disabled")).toBe("true");
+    expect(saveAs.textContent).toContain(BLOCKED);
     await user.click(saveAs);
     expect(screen.queryByRole("dialog", { name: "Save as" })).toBeNull();
     await user.keyboard("{Escape}");

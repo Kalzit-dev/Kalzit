@@ -113,6 +113,7 @@ export function saveEntries(
       icon: "copy",
       shortcut: "explore.saveAs",
       reason: copyBlocked,
+      description: copyBlocked,
       onSelect: actions.saveAs,
     },
     {
