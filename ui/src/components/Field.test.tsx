@@ -195,6 +195,22 @@ describe("FieldGroup", () => {
 });
 
 describe("FieldHint and FieldError", () => {
+  it("draws a hint inside a line of text as a span, in the same look", () => {
+    render(
+      <output>
+        1.000{" "}
+        <FieldHint as="span" id="unit">
+          Zeilen
+        </FieldHint>
+      </output>,
+    );
+    const hint = screen.getByText("Zeilen");
+    expect(hint.tagName).toBe("SPAN");
+    expect(hint.className).toBe("field__hint");
+    expect(hint.id).toBe("unit");
+    expect(screen.getByRole("status").contains(hint)).toBe(true);
+  });
+
   it("draw a hint and an error line in the field's look, the error announced unless told not to", () => {
     render(
       <>

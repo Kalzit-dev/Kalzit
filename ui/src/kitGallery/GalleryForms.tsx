@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { DisclosureSection } from "../components/Disclosure";
-import { Field, FieldPart, Input } from "../components/Field";
+import { Field, FieldHint, FieldPart, Input } from "../components/Field";
 import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { Form, FormActions } from "../components/Form";
 import { Notice } from "../components/Notice";
@@ -117,6 +117,11 @@ export function Forms() {
         >
           {g("kitGallery.teamOps")}
         </Tag>
+      </Case>
+      <Case name="FieldHint: in a line of text">
+        <output>
+          {g("kitGallery.rows1200")} <FieldHint as="span">{g("kitGallery.typesHint")}</FieldHint>
+        </output>
       </Case>
       <Case name="Checkbox: error">
         <Checkbox
