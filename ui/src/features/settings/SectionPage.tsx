@@ -8,7 +8,6 @@ import { type FileValue, FileValuesCard } from "../../components/FileValuesCard"
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { useI18n } from "../../i18n/i18n";
-import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
@@ -39,6 +38,7 @@ import { AboutSection } from "./AboutSection";
 import { AcmeSection } from "./AcmeSection";
 import { AppearanceSection } from "./AppearanceSection";
 import { resetSetting } from "./api";
+import { environmentName } from "./environment";
 import { findFrameSection, levelAt, mayOpen } from "./frame";
 import { MailSection } from "./MailSection";
 import { usePasswordOffWarning } from "./PasswordOffWarning";
@@ -245,22 +245,21 @@ function SectionBody({ section }: { section: SectionDef }) {
           <OrgSettings section={section} />
         )
       ) : section.id === "datasources" ? (
-        <>
-          <ServerSettings section={section} />
-          <QueryCacheCard />
-        </>
+        <ServerSettings section={section} between={<QueryCacheCard />} />
       ) : (
         <ServerSettings section={section} />
       );
     case "network":
       return (
-        <>
-          <ServerSettings section={section} />
-          <AfterServerSettings>
-            <OutboundLink />
-            <AcmeSection />
-          </AfterServerSettings>
-        </>
+        <ServerSettings
+          section={section}
+          between={
+            <>
+              <OutboundLink />
+              <AcmeSection />
+            </>
+          }
+        />
       );
     case "outbound":
       return <LazySection source={OUTBOUND_SECTION} />;
@@ -435,15 +434,19 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
 }
 
 /**
- * Cards below the server's settings: they come once those are there, not to be pushed down. Not
- * `Held`: a choice in them measures its room and would do so while hidden.
+ * The server's settings of a section: one card, `after` still inside it, then `between` (the
+ * section's further cards), and last the values that only the file sets (board
+ * SettingsRedesign2, D5).
  */
-function AfterServerSettings({ children }: { children: ReactNode }) {
-  const settings = useQuery({ queryKey: adminKeys.serverSettings, queryFn: listServerSettings });
-  return awaitsFirstAnswer(settings) ? null : children;
-}
-
-function ServerSettings({ section, after }: { section: SectionDef; after?: ReactNode }) {
+function ServerSettings({
+  section,
+  after,
+  between,
+}: {
+  section: SectionDef;
+  after?: ReactNode;
+  between?: ReactNode;
+}) {
   const queryKey = adminKeys.serverSettings;
   const settings = useQuery({ queryKey, queryFn: listServerSettings });
   const queryClient = useQueryClient();
@@ -481,6 +484,7 @@ function ServerSettings({ section, after }: { section: SectionDef; after?: React
         before={confirmed.dialog}
         after={after}
       />
+      {between}
       <FileValues section={section} settings={settings.data} />
     </>
   );
@@ -507,7 +511,8 @@ function FileValues({ section, settings }: { section: SectionDef; settings: read
         value: unset ? null : shownValue(t, key, value, { language, timeZone }),
         // Words ("On", a choice) stay in the text font.
         mono: typeof value === "string" || typeof value === "number" || Array.isArray(value),
-        source: setting.source === "env" ? `KALZIT_${key.toUpperCase().replaceAll(".", "_")}` : key,
+        source: setting.source === "env" ? environmentName(key) : key,
+        isDefault: setting.source === "default",
         found: found === id,
       },
     ];

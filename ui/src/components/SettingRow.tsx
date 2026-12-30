@@ -19,12 +19,16 @@ export type SettingState =
   | { kind: "changed"; defaultText: string; onReset?: (() => void) | undefined }
   /** The value comes from the level above; `value` is what applies there. */
   | { kind: "inherited"; value: string }
+  /** The level above sets the most that is allowed here; `max` with its unit, as text. */
+  | { kind: "limited"; max: string }
+  /** It has no effect while the server has it off; `link` leads to the server's page. */
+  | { kind: "serverOff"; link?: ReactNode }
   /** The environment or the file holds the value, so it cannot be changed here. */
   | { kind: "overridden"; source: string }
   /** The change applies with the next restart; `active` is what applies until then. */
   | { kind: "restart"; active: string };
 
-/** The props for a control that does not read a field itself, such as a `SegmentedControl`. */
+/** The props for a control that does not read a field itself, such as a `fieldset` of checks. */
 export interface SettingControlProps {
   "aria-labelledby": string;
   "aria-describedby"?: string | undefined;
@@ -39,13 +43,19 @@ export interface SettingRowProps {
   help?: ReactNode;
   /** A line under the help that is no part of the setting, such as whom it does not reach. */
   note?: ReactNode;
-  state?: SettingState | undefined;
+  /**
+   * What applies right now. A row that says "Saving…" and "Saved" gets `null` before that, not
+   * nothing: a live region is read out only when it was there before its text.
+   */
+  state?: SettingState | null | undefined;
   /** Why the value was refused; marks the control invalid. */
   error?: ReactNode;
   /** Off for a check that runs while someone types; a refusal by the server is said at once. */
   announceError?: boolean;
   /** With `error`: the value that still applies, when the control shows another one. */
   inEffect?: string | undefined;
+  /** With `inEffect`: puts the control back to the value that applies ("Discard"). */
+  onDiscard?: (() => void) | undefined;
   /**
    * `beside` puts the control right of the text; a control with a `width` goes below the text
    * where the card is narrow, a switch or a button stays beside it. `stacked` always puts it
@@ -62,8 +72,8 @@ export interface SettingRowProps {
   /** Reached through a search or a link: a quiet tint for a moment, never a frame. */
   found?: boolean;
   /**
-   * One control that reads a field (`Input`, `Textarea`, `Select`, `NativeSelect`, `Switch`), or a
-   * function that gets the row's name and texts for any other.
+   * One control that reads a field (`Input`, `Textarea`, `Select`, `NativeSelect`, `Switch`,
+   * `SegmentedControl`), or a function that gets the row's name and texts for any other.
    */
   children: ReactNode | ((control: SettingControlProps) => ReactNode);
 }
@@ -80,6 +90,7 @@ export function SettingRow({
   error,
   announceError = true,
   inEffect,
+  onDiscard,
   layout = "beside",
   width,
   id,
@@ -91,9 +102,10 @@ export function SettingRow({
   const labelId = `${base}-label`;
   const description = [
     given(error) ? `${base}-error` : null,
+    given(error) && inEffect !== undefined ? `${base}-effect` : null,
     given(help) ? `${base}-help` : null,
     given(note) ? `${base}-note` : null,
-    state === undefined ? null : `${base}-state`,
+    state === undefined || state === null ? null : `${base}-state`,
   ]
     .filter((part) => part !== null)
     .join(" ");
@@ -101,7 +113,7 @@ export function SettingRow({
     "aria-describedby": description === "" ? undefined : description,
     "aria-invalid": given(error) ? (true as const) : undefined,
   };
-  const field: FieldControlProps = { id: `${base}-control`, ...shared };
+  const field: FieldControlProps = { id: `${base}-control`, labelId, ...shared };
   const own = typeof children === "function";
   const classes = [
     "setting-row",
@@ -127,16 +139,31 @@ export function SettingRow({
             {note}
           </div>
         ) : null}
-        {state === undefined ? null : (
+        {state === undefined ? null : <SavedLine state={state} id={`${base}-state`} />}
+        {state === undefined || state === null ? null : (
           <StateLine state={state} id={`${base}-state`} labelId={labelId} />
         )}
         {given(error) ? (
-          <div className="setting-row__error" id={`${base}-error`}>
-            <FieldError announce={announceError}>{error}</FieldError>
+          <div className="setting-row__error">
+            <div id={`${base}-error`}>
+              <FieldError announce={announceError}>{error}</FieldError>
+            </div>
             {inEffect === undefined ? null : (
-              <p className="setting-row__state">
-                {t("common.setting.inEffect", { value: inEffect })}
-              </p>
+              <div className="setting-row__state">
+                <span id={`${base}-effect`}>
+                  {t("common.setting.inEffect", { value: inEffect })}
+                </span>
+                {onDiscard === undefined ? null : (
+                  <Button
+                    variant="link"
+                    id={`${base}-discard`}
+                    aria-labelledby={`${base}-discard ${labelId}`}
+                    onClick={onDiscard}
+                  >
+                    {t("common.setting.discard")}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         ) : null}
@@ -152,16 +179,24 @@ export function SettingRow({
   );
 }
 
+/** The line that is read out: there and empty while nothing is being saved. */
+function SavedLine({ state, id }: { state: SettingState | null; id: string }) {
+  const { t } = useI18n();
+  const kind = state?.kind;
+  const says = kind === "saving" || kind === "saved";
+  return (
+    <p className="setting-row__state setting-row__saved" id={says ? id : undefined} role="status">
+      {says ? t(kind === "saving" ? "common.setting.saving" : "common.setting.saved") : null}
+    </p>
+  );
+}
+
 function StateLine({ state, id, labelId }: { state: SettingState; id: string; labelId: string }) {
   const { t } = useI18n();
   switch (state.kind) {
     case "saving":
     case "saved":
-      return (
-        <p className="setting-row__state" id={id} role="status">
-          {t(state.kind === "saving" ? "common.setting.saving" : "common.setting.saved")}
-        </p>
-      );
+      return null;
     case "changed":
       return (
         <div className="setting-row__state">
@@ -182,6 +217,19 @@ function StateLine({ state, id, labelId }: { state: SettingState; id: string; la
       return (
         <p className="setting-row__state" id={id}>
           {t("common.setting.inherited", { value: state.value })}
+        </p>
+      );
+    case "limited":
+      return (
+        <p className="setting-row__state" id={id}>
+          {t("common.setting.limited", { value: state.max })}
+        </p>
+      );
+    case "serverOff":
+      return (
+        <p className="setting-row__state">
+          <span id={id}>{t("common.setting.serverOff")}</span>
+          {state.link}
         </p>
       );
     case "overridden":

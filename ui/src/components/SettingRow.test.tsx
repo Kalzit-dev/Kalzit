@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { stubPhone } from "../test/matchMedia";
 import { Input, Textarea } from "./Field";
+import { SegmentedControl } from "./SegmentedControl";
 import { SettingCard, SettingRow, SettingRows } from "./SettingRow";
 import { Switch } from "./Switch";
 
@@ -43,7 +45,8 @@ describe("SettingRow", () => {
   });
 
   it.each([
-    [{ kind: "inherited", value: "30" }, "Like the server: 30"],
+    [{ kind: "inherited", value: "30" }, "Like the server (30)"],
+    [{ kind: "limited", max: "500" }, "up to 500 (server)"],
     [
       { kind: "overridden", source: "KALZIT_SERVER_PORT" },
       "Set by KALZIT_SERVER_PORT. Change it there.",
@@ -67,24 +70,45 @@ describe("SettingRow", () => {
         <Input defaultValue="Shop" />
       </SettingRow>
     );
-    const { rerender } = render(row("saving"));
+    const { rerender } = render(
+      <SettingRow label="Name" state={null}>
+        <Input defaultValue="Shop" />
+      </SettingRow>,
+    );
     const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+    expect(screen.getByRole("textbox").hasAttribute("aria-describedby")).toBe(false);
+    rerender(row("saving"));
     expect(status.textContent).toBe("Saving…");
+    expect(descriptionOf(screen.getByRole("textbox"))).toEqual(["Saving…"]);
     rerender(row("saved"));
     // The same live region: a new one would not be read out.
     expect(screen.getByRole("status")).toBe(status);
     expect(status.textContent).toBe("Saved");
   });
 
-  it("marks a refused value, reads the reason first and names the value in effect", () => {
+  it("marks a refused value, reads the reason first and names the value in effect", async () => {
+    const onDiscard = vi.fn();
     render(
-      <SettingRow label="Port" help="The port it listens on." error="Too high." inEffect="3000">
+      <SettingRow
+        label="Port"
+        help="The port it listens on."
+        error="Too high."
+        inEffect="3000"
+        onDiscard={onDiscard}
+      >
         <Input defaultValue="99999" />
       </SettingRow>,
     );
     const input = screen.getByRole("textbox", { name: "Port" });
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(descriptionOf(input)).toEqual(["Too high.In effect: 3000", "The port it listens on."]);
+    expect(descriptionOf(input)).toEqual([
+      "Too high.",
+      "In effect: 3000",
+      "The port it listens on.",
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Discard Port" }));
+    expect(onDiscard).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert").textContent).toBe("Too high.");
   });
 
@@ -96,6 +120,70 @@ describe("SettingRow", () => {
     );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByText("No number.")).toBeTruthy();
+  });
+
+  it("says that the server has it off and leads there", () => {
+    render(
+      <SettingRow
+        label="Public links"
+        state={{ kind: "serverOff", link: <a href="/admin/server/sharing">Open sharing</a> }}
+      >
+        <Switch checked={false} disabled onChange={() => undefined} />
+      </SettingRow>,
+    );
+    expect(descriptionOf(screen.getByRole("switch"))).toEqual(["turned off on the server"]);
+    expect(screen.getByRole("link", { name: "Open sharing" })).toBeTruthy();
+  });
+
+  it.each([false, true])(
+    "names and describes a segmented control, refused too (its select on a phone: %s)",
+    (phone) => {
+      if (phone) {
+        stubPhone();
+        // A row of parts that is wider than its cell becomes the select.
+        vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+          width: 400,
+        } as DOMRect);
+      }
+      render(
+        <SettingRow
+          label="Density"
+          help="For everyone."
+          state={{ kind: "inherited", value: "Compact" }}
+          error="Not allowed."
+        >
+          <SegmentedControl
+            value="compact"
+            options={[
+              { value: "compact", label: "Compact" },
+              { value: "wide", label: "Wide" },
+            ]}
+            onChange={() => undefined}
+            aria-describedby="own"
+          />
+        </SettingRow>,
+      );
+      const control = phone
+        ? screen.getByRole("combobox", { name: "Density" })
+        : screen.getByRole("radiogroup", { name: "Density" });
+      expect(descriptionOf(control)).toEqual([
+        "Not allowed.",
+        "For everyone.",
+        "Like the server (Compact)",
+        "missing own",
+      ]);
+      expect(control.getAttribute("aria-invalid")).toBe("true");
+      vi.restoreAllMocks();
+    },
+  );
+
+  it("joins a switch's own description with the row's", () => {
+    render(
+      <SettingRow label="HSTS" help="For browsers.">
+        <Switch checked onChange={() => undefined} aria-describedby="own" />
+      </SettingRow>,
+    );
+    expect(descriptionOf(screen.getByRole("switch"))).toEqual(["For browsers.", "missing own"]);
   });
 
   it("hands its name to a control that reads no field", () => {

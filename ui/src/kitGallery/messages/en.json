@@ -279,5 +279,7 @@
   "kitGallery.role": "Role",
   "kitGallery.invitations": "Invitations",
   "kitGallery.twelveEntries": "12 members",
-  "kitGallery.findAPerson": "Find a person"
+  "kitGallery.findAPerson": "Find a person",
+  "kitGallery.snapshots": "Snapshots",
+  "kitGallery.openTheServers": "Open the server's page"
 }

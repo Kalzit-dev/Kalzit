@@ -206,8 +206,14 @@ describe("ListToolbar with filters, a result and tabs", () => {
     const sheet = within(screen.getByRole("dialog", { name: "Filter" }));
     await userEvent.click(sheet.getByRole("combobox", { name: "Rolle" }));
     await userEvent.click(screen.getByRole("option", { name: "Bearbeiter" }));
-    await userEvent.click(sheet.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
+    // The button says which filter is set and has the focus again, before and after clearing it.
+    const button = screen.getByRole("button", { name: "Filter: Bearbeiter" });
+    expect(document.activeElement).toBe(button);
+    await userEvent.click(button);
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Filter" }));
   });
 });

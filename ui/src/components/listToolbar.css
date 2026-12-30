@@ -44,16 +44,17 @@
     gap: var(--space-3);
   }
 
-  /* How many entries there are: at the end of the row, before the list's own actions. */
+  /*
+   * How many entries there are: at the end of the row, before the list's own actions. While the
+   * list loads it is empty and keeps its line: a live region that is not drawn is read by no
+   * screen reader, and the row must not grow when the number comes.
+   */
   .list-toolbar__result {
+    min-height: 1lh;
     margin: 0;
     margin-inline-start: auto;
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-  }
-
-  .list-toolbar__result:empty {
-    display: none;
   }
 
   .list-toolbar__end {
@@ -144,7 +145,7 @@
   }
 
   /* The number of entries already took the free room of the row. */
-  .list-toolbar__result:not(:empty) + .list-toolbar__end {
+  .list-toolbar__result + .list-toolbar__end {
     margin-inline-start: 0;
   }
 
