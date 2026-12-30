@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../../components/Button";
+import { Calendar, type Day, dayText } from "../../components/Calendar";
 import { Field, FieldHint, Input } from "../../components/Field";
 import { returnWhenClosed } from "../../components/focusReturn";
 import { IconButton } from "../../components/IconButton";
