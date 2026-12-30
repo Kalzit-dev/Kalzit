@@ -97,6 +97,12 @@
     min-width: 0;
   }
 
+  /* "Reset" and "Discard" are controls, not words in a text: a full target on touch. */
+  .setting-row__text .link-button {
+    min-width: var(--size-tap);
+    min-height: var(--size-tap);
+  }
+
   .setting-row__error {
     display: grid;
     gap: var(--space-1);
