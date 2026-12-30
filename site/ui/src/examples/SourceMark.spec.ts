@@ -1,15 +1,26 @@
 import { attrs, oneOf, WORDS } from "./options";
 import type { ExampleSpec } from "./types";
 
-/** Types whose marks the example shows side by side; the last one is no built-in type. */
-export const SOURCE_TYPES = ["postgres", "mongodb", "neo4j", "prometheus", "weather"] as const;
+/** Built-in types with their names, side by side. */
+export const SOURCES = [
+  { type: "postgres", name: "PostgreSQL" },
+  { type: "mongodb", name: "MongoDB" },
+  { type: "neo4j", name: "Neo4j" },
+  { type: "prometheus", name: "Prometheus" },
+] as const;
 
-export const SOURCE_TEXT = { en: { plugin: "Weather" }, de: { plugin: "Wetter" } };
+/** A plugin's type has a dot in its id. */
+export const PLUGIN = { type: "example.weather", en: "Weather", de: "Wetter" };
 
 export const spec: ExampleSpec = {
   height: 100,
   options: [oneOf("size", WORDS.size, "medium", "small")],
   imports: { SourceMark: ["SourceMark"] },
-  code: (values) =>
-    `<SourceMark${attrs({ type: "postgres", size: values.size === "small" ? "small" : null, label: "PostgreSQL" })} />`,
+  code: (values, locale) => {
+    const size = values.size === "small" ? "small" : null;
+    return [
+      `<SourceMark${attrs({ type: "postgres", size, label: "PostgreSQL" })} />`,
+      `<SourceMark${attrs({ type: PLUGIN.type, size, label: PLUGIN[locale] })} />`,
+    ].join("\n");
+  },
 };
