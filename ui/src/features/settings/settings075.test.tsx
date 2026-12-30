@@ -215,8 +215,10 @@ describe("Verwaltung > CORS", () => {
     expect(
       screen.getByRole("checkbox", { name: "GET" }).closest("fieldset[disabled]"),
     ).not.toBeNull();
-    expect(screen.getAllByText("locked").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/kalzit\.toml/)).toBeTruthy();
+    expect(screen.getByText("Set by kalzit.toml. Change it there.")).toBeTruthy();
+    expect(
+      screen.getByText("Set by KALZIT_SETTING_CORS_ALLOWED_METHODS. Change it there."),
+    ).toBeTruthy();
   });
 
   it("checks an origin against the settings without asking the server", async () => {

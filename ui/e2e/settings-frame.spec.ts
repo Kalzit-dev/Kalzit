@@ -224,13 +224,13 @@ for (const width of [900, 1280, 1500]) {
 
     // The selects of a card beside their text start on one edge.
     await page.goto("/admin/org/general");
-    await expect(page.locator(".settings-row .settings-select").first()).toBeVisible();
+    await expect(page.locator(".setting-row--field .select, .setting-row--field select").first()).toBeVisible();
     // The rows of one card share a parent; per card, the left edges of its selects.
-    const edges = await page.locator(".settings-row").evaluateAll((rows) => {
+    const edges = await page.locator(".setting-row--field").evaluateAll((rows) => {
       const cards = new Map<Element | null, number[]>();
       for (const row of rows) {
-        const text = row.querySelector(".settings-row__text")?.getBoundingClientRect();
-        const select = row.querySelector(".settings-select")?.getBoundingClientRect();
+        const text = row.querySelector(".setting-row__text")?.getBoundingClientRect();
+        const select = row.querySelector(".setting-row__control")?.getBoundingClientRect();
         // Beside the text: the select starts right of it, not under it.
         if (text === undefined || select === undefined || select.left < text.right) continue;
         const card = cards.get(row.parentElement) ?? [];

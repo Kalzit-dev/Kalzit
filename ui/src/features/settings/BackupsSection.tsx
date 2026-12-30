@@ -6,6 +6,7 @@ import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { Icon } from "../../components/Icon";
+import { SettingCard } from "../../components/SettingRow";
 import { Switch } from "../../components/Switch";
 import { STACK_ROLES } from "../../components/stackTable";
 import { HandbookLink } from "../../help/handbook";
@@ -219,7 +220,7 @@ function Backups({ view }: { view: BackupsView }) {
         </Card>
       ) : null}
       {settings.data === undefined ? null : (
-        <Card>
+        <SettingCard>
           <PlainRow setting={byKey.get("backups.schedule_enabled")} changes={changes} />
           <PlainRow setting={byKey.get("backups.interval_hours")} changes={changes} />
           <PlainRow setting={byKey.get("backups.keep_count")} changes={changes} />
@@ -230,7 +231,7 @@ function Backups({ view }: { view: BackupsView }) {
           />
           <PlainRow setting={byKey.get("backups.allowed_dirs")} changes={changes} />
           <RowsConflict changes={changes} />
-        </Card>
+        </SettingCard>
       )}
       {view.databaseIncluded ? null : (
         <p className="notice">

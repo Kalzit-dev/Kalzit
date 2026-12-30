@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { brandingQuery } from "../../appearance/api";
 import { LogoImage } from "../../appearance/BrandMark";
@@ -9,10 +9,10 @@ import { isAccentName } from "../../appearance/contrast";
 import { LimitedMarkdown } from "../../appearance/LimitedMarkdown";
 import { applyLook, lookFrom } from "../../appearance/look";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Dialog } from "../../components/Dialog";
 import { Field, FieldError, Textarea } from "../../components/Field";
 import { Notice } from "../../components/Notice";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
 import { preferencesQuery } from "../../preferences/preferences";
@@ -30,7 +30,7 @@ import {
   undoChange,
   uploadLogo,
 } from "./api";
-import { type Changes, contrastText, lockHint, RowFrame, SettingRow } from "./rows";
+import { type Changes, contrastText, lockHint, RegistrySettingRow, settingState } from "./rows";
 import { useFoundRow } from "./SectionPage";
 import { APPEARANCE_ROWS, LOGO_ROW, SIGN_IN_ROW } from "./sections";
 import "../../appearance/appearance.css";
@@ -57,7 +57,7 @@ export function AppearanceSection({
     // The frame is the container the layout below asks for its width.
     <div className="settings-appearance-frame">
       <div className="settings-appearance">
-        <Card>
+        <SettingCard>
           {APPEARANCE_ROWS.map((row) => {
             if (row === LOGO_ROW) {
               return <LogoRow key={row} found={found === row} />;
@@ -66,12 +66,18 @@ export function AppearanceSection({
               const welcome = byKey.get("signin.welcome");
               const notice = byKey.get("signin.notice");
               return welcome === undefined || notice === undefined ? null : (
-                <SignInRow key={row} welcome={welcome} notice={notice} found={found === row} />
+                <SignInRow
+                  key={row}
+                  welcome={welcome}
+                  notice={notice}
+                  changes={changes}
+                  found={found === row}
+                />
               );
             }
             const setting = byKey.get(row);
             return setting === undefined ? null : (
-              <SettingRow
+              <RegistrySettingRow
                 key={row}
                 setting={setting}
                 note={row === "appearance.default_theme_dark" ? <OwnThemeNote /> : undefined}
@@ -88,7 +94,7 @@ export function AppearanceSection({
             onKeepStored={changes.keepStored}
             onOverwrite={changes.overwrite}
           />
-        </Card>
+        </SettingCard>
         <LookPreview
           accent={value("appearance.accent")}
           density={value("appearance.density")}
@@ -172,7 +178,6 @@ function LookPreview({
 
 function LogoRow({ found }: { found: boolean }) {
   const { t } = useI18n();
-  const titleId = useId();
   const queryClient = useQueryClient();
   const branding = useQuery(brandingQuery);
   const notice = useNotice();
@@ -230,58 +235,59 @@ function LogoRow({ found }: { found: boolean }) {
   }
 
   return (
-    <RowFrame
+    <SettingRow
       id={LOGO_ROW}
-      title={t("settings.logo.label")}
-      titleId={titleId}
-      description={t("settings.logo.description")}
+      label={t("settings.logo.label")}
+      help={t("settings.logo.description")}
       error={error}
       found={found}
     >
-      <div className="settings-logo">
-        {logo === null ? null : (
-          <span className="settings-logo__tile brand-tile">
-            <LogoImage src={withBase(logoUrlFor(logo.sha256))} alt={t("settings.logo.current")} />
-          </span>
-        )}
-        <input
-          ref={input}
-          type="file"
-          accept={LOGO_TYPES.join(",")}
-          hidden
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            if (file !== undefined) {
-              void choose(file);
-            }
-          }}
-        />
-        <Button
-          aria-disabled={busy}
-          onClick={() => {
-            if (!busy) {
-              input.current?.click();
-            }
-          }}
-        >
-          {t(logo === null ? "settings.logo.upload" : "settings.logo.replace")}
-        </Button>
-        {logo === null ? null : (
+      {() => (
+        <div className="settings-logo">
+          {logo === null ? null : (
+            <span className="settings-logo__tile brand-tile">
+              <LogoImage src={withBase(logoUrlFor(logo.sha256))} alt={t("settings.logo.current")} />
+            </span>
+          )}
+          <input
+            ref={input}
+            type="file"
+            accept={LOGO_TYPES.join(",")}
+            hidden
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file !== undefined) {
+                void choose(file);
+              }
+            }}
+          />
           <Button
-            variant="ghost"
             aria-disabled={busy}
             onClick={() => {
               if (!busy) {
-                void remove();
+                input.current?.click();
               }
             }}
           >
-            {t("settings.logo.remove")}
+            {t(logo === null ? "settings.logo.upload" : "settings.logo.replace")}
           </Button>
-        )}
-      </div>
-    </RowFrame>
+          {logo === null ? null : (
+            <Button
+              variant="ghost"
+              aria-disabled={busy}
+              onClick={() => {
+                if (!busy) {
+                  void remove();
+                }
+              }}
+            >
+              {t("settings.logo.remove")}
+            </Button>
+          )}
+        </div>
+      )}
+    </SettingRow>
   );
 }
 
@@ -289,42 +295,44 @@ function LogoRow({ found }: { found: boolean }) {
 function SignInRow({
   welcome,
   notice,
+  changes,
   found,
 }: {
   welcome: Setting;
   notice: Setting;
+  changes: Changes;
   found: boolean;
 }) {
   const { t } = useI18n();
-  const titleId = useId();
   const [open, setOpen] = useState(false);
-  const lock = lockHint(t, welcome) ?? lockHint(t, notice);
-  const locked = lock !== undefined;
+  const held = [welcome, notice].find((setting) => lockHint(t, setting) !== undefined);
   const summary = [welcome.value, notice.value].some((value) => String(value ?? "").trim() !== "")
     ? null
     : t("settings.signInPage.empty");
   return (
-    <RowFrame
+    <SettingRow
       id={SIGN_IN_ROW}
-      title={t("settings.signInPage.label")}
-      titleId={titleId}
-      description={summary ?? t("settings.signInPage.description")}
-      badge={locked ? t("settings.locked.short") : undefined}
-      lock={lock}
+      label={t("settings.signInPage.label")}
+      help={summary ?? t("settings.signInPage.description")}
+      state={held === undefined ? undefined : settingState(t, held, changes, String)}
       found={found}
     >
-      {/* Texts set in kalzit.toml or the environment keep the button, turned off. */}
-      <Button
-        aria-describedby={locked ? `${titleId} ${titleId}-lock` : titleId}
-        disabled={locked}
-        onClick={() => setOpen(true)}
-      >
-        {t("settings.signInPage.edit")}
-      </Button>
-      {open ? (
-        <SignInDialog welcome={welcome} notice={notice} onClose={() => setOpen(false)} />
-      ) : null}
-    </RowFrame>
+      {({ "aria-labelledby": name, "aria-describedby": texts }) => (
+        <>
+          {/* Texts set in kalzit.toml or the environment keep the button, turned off. */}
+          <Button
+            aria-describedby={texts === undefined ? name : `${name} ${texts}`}
+            disabled={held !== undefined}
+            onClick={() => setOpen(true)}
+          >
+            {t("settings.signInPage.edit")}
+          </Button>
+          {open ? (
+            <SignInDialog welcome={welcome} notice={notice} onClose={() => setOpen(false)} />
+          ) : null}
+        </>
+      )}
+    </SettingRow>
   );
 }
 

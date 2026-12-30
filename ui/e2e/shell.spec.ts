@@ -162,7 +162,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await signInOwner(page);
     await page.goto("/admin/server/appearance");
-    await expect(page.locator(".settings-row").first()).toBeVisible();
+    await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
     await scrollPage(page, 4000);
     const bar = await boxInView(page, ".top-bar");
     expect(bar.y).toBe(0);
@@ -174,7 +174,7 @@ test("the settings navigation stays in view while the section scrolls", async ({
   await signInOwner(page);
   await page.goto("/admin/server/appearance");
   await expect(page.getByRole("navigation", { name: t("settings.frame.adminNav") })).toBeVisible();
-  await expect(page.locator(".settings-row").first()).toBeVisible();
+  await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
   await scrollPage(page, 4000);
   const bar = await boxInView(page, ".top-bar");
   const nav = await boxInView(page, ".settings-nav");

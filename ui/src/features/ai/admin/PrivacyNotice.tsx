@@ -6,7 +6,7 @@ import { Field, FieldError, FieldHint, Textarea } from "../../../components/Fiel
 import { useI18n } from "../../../i18n/i18n";
 import type { Setting } from "../../admin/api";
 import { settingText } from "../../admin/catalog";
-import { type Changes, lockedBadge, lockHint, RowFrame } from "../../settings/rows";
+import { type Changes, lockHint, RowFrame } from "../../settings/rows";
 import "../../admin/admin.css";
 import "./ai-admin.css";
 import { TableScroll } from "../../../components/Table";
@@ -93,7 +93,6 @@ function NoticeTextRow({
   const current = typeof setting.value === "string" ? setting.value : "";
   const [draft, setDraft] = useState(current);
   const text = settingText(t, setting);
-  const badge = lockedBadge(t, setting, true);
   const lock = lockHint(t, setting);
   const error = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
   const tooLong = Array.from(draft).length > MAX_NOTICE_CHARS;
@@ -108,7 +107,7 @@ function NoticeTextRow({
       titleId={titleId}
       description={text.description}
       note={current === "" ? t("ai.admin.privacy.noAddition") : current}
-      badge={badge}
+      badge={lock === undefined ? undefined : t("settings.locked.short")}
       lock={lock}
       error={error}
       errorId={`${titleId}-error`}

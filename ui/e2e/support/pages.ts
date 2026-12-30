@@ -41,7 +41,7 @@ const heading =
 /** A settings section with its rows loaded. */
 async function settingsRows(page: Page): Promise<void> {
   await expect(page.locator("#settings-section-title")).toBeVisible();
-  await expect(page.locator(".settings-row").first()).toBeVisible();
+  await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
 }
 
 /** A settings section whose values stand only in the file. */

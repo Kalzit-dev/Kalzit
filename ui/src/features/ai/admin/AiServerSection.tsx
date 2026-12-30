@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import { buttonClass } from "../../../components/Button";
-import { Card } from "../../../components/Card";
 import { FieldError } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { SettingCard } from "../../../components/SettingRow";
 import { Switch } from "../../../components/Switch";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import {
@@ -19,7 +19,7 @@ import {
 import { LoadState } from "../../admin/components/Section";
 import { ConflictDialog, useSettingChanges } from "../../admin/components/Settings";
 import { resetSetting } from "../../settings/api";
-import { type Changes, type Choice, SettingRow } from "../../settings/rows";
+import { type Changes, type Choice, RegistrySettingRow } from "../../settings/rows";
 import { useFoundRow } from "../../settings/SectionPage";
 import { rowId, type SectionDef } from "../../settings/sections";
 import {
@@ -83,17 +83,8 @@ export function RowsCard({
   /** Shown below the rows (the organizations' list). */
   children?: ReactNode;
 }) {
-  const titleId = useId();
   return (
-    <Card {...(title === undefined ? {} : { "aria-labelledby": titleId })}>
-      {title === undefined ? null : (
-        <div className="ai-card__head">
-          <div className="ai-card__title">
-            <h3 id={titleId}>{title}</h3>
-            {lead === undefined ? null : <p className="settings-hint">{lead}</p>}
-          </div>
-        </div>
-      )}
+    <SettingCard title={title} titleAs="h3" lead={lead}>
       {keys.map((key) => {
         const setting = byKey.get(key);
         if (setting === undefined) {
@@ -101,7 +92,7 @@ export function RowsCard({
         }
         const id = rowId(section, key);
         return (
-          <SettingRow
+          <RegistrySettingRow
             key={key}
             setting={setting}
             rowId={id}
@@ -114,7 +105,7 @@ export function RowsCard({
         );
       })}
       {children}
-    </Card>
+    </SettingCard>
   );
 }
 
@@ -325,9 +316,9 @@ export function AiServerSection({ section }: { section: SectionDef }) {
           </div>
         </section>
       ) : (
-        <Card>
+        <SettingCard>
           {enabledSetting === undefined ? null : (
-            <SettingRow
+            <RegistrySettingRow
               setting={enabledSetting}
               rowId={rowId(section, "ai.enabled")}
               changes={changes}
@@ -348,7 +339,7 @@ export function AiServerSection({ section }: { section: SectionDef }) {
               </p>
             </div>
           ) : null}
-        </Card>
+        </SettingCard>
       )}
       <ProvidersCard scope={{ kind: "server" }} canWrite />
       <div className="ai-admin__pair">

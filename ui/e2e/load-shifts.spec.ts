@@ -373,7 +373,7 @@ const CASES: readonly Case[] = [
     path: () => "/admin/server/updates",
     ready: async (page) => {
       await expect(page.locator(".updates")).toBeVisible();
-      await expect(page.locator(".settings-row").first()).toBeVisible();
+      await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
     },
   },
   {

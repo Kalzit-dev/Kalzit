@@ -69,7 +69,7 @@
   "settings.section.transfer.keywords": "sicherung export import json datei kopieren",
   "settings.noAccess": "Diesen Bereich kannst du nicht öffnen.",
   "settings.locked.short": "gesperrt",
-  "settings.locked.noWrite": "nur lesen",
+  "settings.readOnly": "Du kannst diese Werte ansehen. Ändern können sie die Administratoren der Organisation.",
   "settings.lockHint.file": "In kalzit.toml festgelegt. Ändere den Wert dort, hier lässt er sich nicht ändern.",
   "settings.lockHint.env": "Über eine Umgebungsvariable (KALZIT_*) festgelegt. Ändere den Wert dort, hier lässt er sich nicht ändern.",
   "settings.lockHint.config": "Lässt sich nur in kalzit.toml oder über die Umgebung festlegen.",

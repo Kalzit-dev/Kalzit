@@ -1,10 +1,10 @@
 import { Fragment, useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
 import { Field, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { codeParts } from "../../lib/codeBreaks";
 import type { Setting } from "../admin/api";
@@ -18,7 +18,7 @@ import {
   originProblem,
   validHeaderName,
 } from "./corsCheck";
-import { type Changes, LockedControl, lockedBadge, lockHint, RowFrame } from "./rows";
+import { type Changes, LockedControl, lockHint, settingState } from "./rows";
 import { useFoundRow } from "./SectionPage";
 import { EntriesRow, PlainRow, RowsConflict, useServerRows } from "./serverRows";
 
@@ -61,7 +61,7 @@ export function CorsSection() {
   return (
     <div className="s75-wrap">
       <div className="s75-split">
-        <Card>
+        <SettingCard>
           <PlainRow setting={byKey.get("cors.enabled")} changes={changes} />
           <EntriesRow
             setting={byKey.get("cors.allowed_origins")}
@@ -87,7 +87,7 @@ export function CorsSection() {
           />
           <PlainRow setting={byKey.get("cors.max_age_secs")} changes={changes} />
           <RowsConflict changes={changes} />
-        </Card>
+        </SettingCard>
         <OriginCheck settings={current} />
       </div>
     </div>
@@ -97,48 +97,48 @@ export function CorsSection() {
 /** The methods as boxes: only the six the server knows can be chosen. */
 function MethodsRow({ setting, changes }: { setting: Setting | undefined; changes: Changes }) {
   const { t } = useI18n();
-  const titleId = useId();
   const found = useFoundRow();
   if (setting === undefined) {
     return null;
   }
   const chosen = strings(setting.value).map((method) => method.toUpperCase());
   const text = settingText(t, setting);
-  const lock = lockHint(t, setting);
-  const error = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
-  const boxes = (
-    <fieldset className="settings-checks" aria-labelledby={titleId}>
-      {CORS_METHODS.map((method) => (
-        <Checkbox
-          key={method}
-          label={method}
-          checked={chosen.includes(method)}
-          onChange={(event) =>
-            changes.apply(
-              setting,
-              CORS_METHODS.filter((name) =>
-                name === method ? event.currentTarget.checked : chosen.includes(name),
-              ),
-            )
-          }
-        />
-      ))}
-    </fieldset>
-  );
   return (
-    <RowFrame
+    <SettingRow
       id={setting.key}
-      title={text.label ?? setting.key}
-      titleId={titleId}
-      description={text.description}
-      badge={lockedBadge(t, setting, true)}
-      lock={lock}
-      error={error}
-      errorId={`${titleId}-error`}
+      label={text.label ?? setting.key}
+      help={text.description}
+      state={settingState(t, setting, changes, (value) => strings(value).join(", "))}
+      error={changes.rejected?.key === setting.key ? changes.rejected.message : undefined}
       found={found === setting.key}
     >
-      {lock === undefined ? boxes : <LockedControl>{boxes}</LockedControl>}
-    </RowFrame>
+      {({ "aria-invalid": _invalid, ...labelled }) => {
+        const boxes = (
+          <fieldset className="settings-checks" {...labelled}>
+            {CORS_METHODS.map((method) => (
+              <Checkbox
+                key={method}
+                label={method}
+                checked={chosen.includes(method)}
+                onChange={(event) =>
+                  changes.apply(
+                    setting,
+                    CORS_METHODS.filter((name) =>
+                      name === method ? event.currentTarget.checked : chosen.includes(name),
+                    ),
+                  )
+                }
+              />
+            ))}
+          </fieldset>
+        );
+        return lockHint(t, setting) === undefined ? (
+          boxes
+        ) : (
+          <LockedControl>{boxes}</LockedControl>
+        );
+      }}
+    </SettingRow>
   );
 }
 

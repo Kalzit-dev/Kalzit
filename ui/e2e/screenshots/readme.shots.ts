@@ -405,7 +405,7 @@ for (const colorScheme of ["dark", "light"] as const) {
     await expect(
       page.getByRole("heading", { name: t("settings.section.appearance.label") }),
     ).toBeVisible();
-    await expect(page.locator(".settings-row").first()).toBeVisible();
+    await expect(page.locator(":is(.settings-row, .setting-row)").first()).toBeVisible();
     await shoot(page, `settings-${colorScheme}`);
     await page.context().close();
   });

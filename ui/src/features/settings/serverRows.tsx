@@ -1,15 +1,23 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "../../components/Button";
-import { FieldError, Input } from "../../components/Field";
+import { Input } from "../../components/Field";
 import { IconButton } from "../../components/IconButton";
+import { SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { adminKeys, listServerSettings, type Setting, updateServerSetting } from "../admin/api";
 import { settingText } from "../admin/catalog";
 import { ConflictDialog, useSettingChanges } from "../admin/components/Settings";
 import { resetSetting } from "./api";
-import { type Changes, LockedControl, lockedBadge, lockHint, RowFrame, SettingRow } from "./rows";
+import {
+  type Changes,
+  LockedControl,
+  lockHint,
+  RegistrySettingRow,
+  settingState,
+  shownValue,
+} from "./rows";
 import { useFoundRow } from "./SectionPage";
 import "./settings.css";
 import "./settings075.css";
@@ -46,7 +54,7 @@ export function PlainRow({
     return null;
   }
   return (
-    <SettingRow
+    <RegistrySettingRow
       setting={setting}
       rowId={setting.key}
       changes={changes}
@@ -91,8 +99,7 @@ export function EntriesRow({
   normalize?: (entry: string) => string;
   note?: ReactNode;
 }) {
-  const { t } = useI18n();
-  const titleId = useId();
+  const { t, language, timeZone } = useI18n();
   const found = useFoundRow();
   const [draft, setDraft] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -101,11 +108,9 @@ export function EntriesRow({
   }
   const items = Array.isArray(setting.value) ? (setting.value as unknown[]).map(String) : [];
   const text = settingText(t, setting);
-  const lock = lockHint(t, setting);
-  const badge = lockedBadge(t, setting, true);
+  const locked = lockHint(t, setting) !== undefined;
   const rejected = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
   const error = problem ?? rejected;
-  const errorId = `${titleId}-error`;
   function add() {
     const entry = normalize(draft.trim());
     if (entry === "" || setting === undefined) {
@@ -121,74 +126,71 @@ export function EntriesRow({
     }
     setDraft("");
   }
-  const body = (
-    <div className="s75-entries">
-      {items.length === 0 ? null : (
-        <ul className="s75-entries__list" aria-labelledby={titleId}>
-          {items.map((item) => (
-            <li key={item} className="s75-entry">
-              <span className="s75-entry__text">{item}</span>
-              {lock !== undefined ? null : (
-                <IconButton
-                  icon="close"
-                  label={t("ai.chat.removeSource", { name: item })}
-                  disabled={changes.pending}
-                  onClick={() =>
-                    changes.apply(
-                      setting,
-                      items.filter((other) => other !== item),
-                    )
-                  }
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <span className="s75-entries__add">
-        <Input
-          mono
-          value={draft}
-          placeholder={placeholder}
-          spellCheck={false}
-          autoComplete="off"
-          aria-labelledby={titleId}
-          aria-describedby={error === undefined ? undefined : errorId}
-          aria-invalid={error === undefined ? undefined : true}
-          onChange={(event) => {
-            setDraft(event.currentTarget.value);
-            setProblem(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !isComposingKey(event)) {
-              event.preventDefault();
-              add();
-            }
-          }}
-        />
-        <Button disabled={draft.trim() === "" || changes.pending} onClick={add}>
-          {t("admin.members.addSubmit")}
-        </Button>
-      </span>
-      {/* The reason stands under the field it is about, not beside the row's title. */}
-      {error === undefined || lock !== undefined ? null : (
-        <FieldError id={errorId}>{error}</FieldError>
-      )}
-    </div>
-  );
   return (
-    <RowFrame
+    <SettingRow
       id={setting.key}
-      title={text.label ?? setting.key}
-      titleId={titleId}
-      description={text.description}
+      label={text.label ?? setting.key}
+      help={text.description}
       note={note}
-      badge={badge}
-      lock={lock}
-      errorId={errorId}
+      state={settingState(t, setting, changes, (value) =>
+        shownValue(t, setting.key, value, { language, timeZone }),
+      )}
+      error={locked ? undefined : error}
+      layout="stacked"
       found={found === setting.key}
     >
-      {lock === undefined ? body : <LockedControl>{body}</LockedControl>}
-    </RowFrame>
+      {(labelled) => {
+        const body = (
+          <div className="s75-entries">
+            {items.length === 0 ? null : (
+              <ul className="s75-entries__list" aria-labelledby={labelled["aria-labelledby"]}>
+                {items.map((item) => (
+                  <li key={item} className="s75-entry">
+                    <span className="s75-entry__text">{item}</span>
+                    {locked ? null : (
+                      <IconButton
+                        icon="close"
+                        label={t("ai.chat.removeSource", { name: item })}
+                        disabled={changes.pending}
+                        onClick={() =>
+                          changes.apply(
+                            setting,
+                            items.filter((other) => other !== item),
+                          )
+                        }
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <span className="s75-entries__add">
+              <Input
+                mono
+                value={draft}
+                placeholder={placeholder}
+                spellCheck={false}
+                autoComplete="off"
+                {...labelled}
+                onChange={(event) => {
+                  setDraft(event.currentTarget.value);
+                  setProblem(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !isComposingKey(event)) {
+                    event.preventDefault();
+                    add();
+                  }
+                }}
+              />
+              <Button disabled={draft.trim() === "" || changes.pending} onClick={add}>
+                {t("admin.members.addSubmit")}
+              </Button>
+            </span>
+          </div>
+        );
+        return locked ? <LockedControl>{body}</LockedControl> : body;
+      }}
+    </SettingRow>
   );
 }

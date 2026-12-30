@@ -7,6 +7,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { SettingCard } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { LanguageRegionCard } from "../../preferences/PreferencesSection";
@@ -43,7 +44,7 @@ import { findFrameSection, levelAt, mayOpen } from "./frame";
 import { MailSection } from "./MailSection";
 import { usePasswordOffWarning } from "./PasswordOffWarning";
 import { QueryCacheCard } from "./QueryCacheCard";
-import { type Changes, SettingRow, shownValue } from "./rows";
+import { type Changes, RegistrySettingRow, shownValue } from "./rows";
 import { SectionActionsSlot } from "./SectionActions";
 import { useSettingsAccess } from "./SettingsLayout";
 import { findSection, rowId, type SectionDef, UPDATES_PAGE_KEYS } from "./sections";
@@ -388,10 +389,11 @@ function SettingsCard({
   /** More of the same card under the rows (the second factor per organization). */
   after?: ReactNode;
 }) {
+  const { t } = useI18n();
   const found = useFoundRow();
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
   return (
-    <Card>
+    <SettingCard lead={canWrite ? undefined : t("settings.readOnly")}>
       {before}
       {(section.keys ?? []).map((key) => {
         const setting = byKey.get(key);
@@ -400,7 +402,7 @@ function SettingsCard({
         }
         const id = rowId(section, key);
         return (
-          <SettingRow
+          <RegistrySettingRow
             key={key}
             setting={setting}
             rowId={id}
@@ -420,7 +422,7 @@ function SettingsCard({
         onKeepStored={changes.keepStored}
         onOverwrite={changes.overwrite}
       />
-    </Card>
+    </SettingCard>
   );
 }
 

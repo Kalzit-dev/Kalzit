@@ -60,20 +60,7 @@
     font-size: var(--font-size-sm);
   }
 
-  /*
-   * A list of entries with one field to add another, in a settings row. The list stands under
-   * the row's text, on its left edge and at one width in every row: beside the text it would be
-   * as wide as its longest entry, and sit left in one row and right in the next.
-   */
-  .settings-row:has(> .settings-row__control .s75-entries) > .settings-row__text {
-    flex-basis: 100%;
-  }
-
-  .settings-row:has(> .settings-row__control .s75-entries) > .settings-row__control {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-  }
-
+  /* A list of entries with one field to add another, at one width in every row. */
   .s75-entries {
     display: grid;
     gap: var(--space-2);
@@ -119,11 +106,6 @@
   .s75-entries__add .input {
     flex: 1 1 0;
     min-width: 0;
-  }
-
-  .s75-entries .field__error {
-    justify-self: stretch;
-    margin: 0;
   }
 
   /* The answer of a check: a line that says it, then the headers in the code font. */
