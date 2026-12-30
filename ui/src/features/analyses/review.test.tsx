@@ -70,6 +70,22 @@ describe("viewers and saved analyses", () => {
     const edit = await screen.findByRole("link", { name: "Edit in Explore" });
     expect(edit.getAttribute("href")).toBe(`/explore?analysis=${stored.id}`);
   });
+
+  it("keep the time range, the run and the way to Explore beside the title, the history in the menu", async () => {
+    const server = setup();
+    const stored = customers(server);
+    const { user, location } = renderApp(`/explore/saved/${stored.id}`);
+    const edit = await screen.findByRole("link", { name: "Edit in Explore" });
+    const header = edit.closest<HTMLElement>('[data-layout="header"]');
+    expect(header).not.toBeNull();
+    const inHeader = within(header as HTMLElement);
+    expect(inHeader.getByRole("heading", { level: 1, name: "Customers" })).toBeTruthy();
+    expect(inHeader.getByRole("button", { name: "Run again" })).toBeTruthy();
+    expect(inHeader.getByRole("button", { name: /^Time range/ })).toBeTruthy();
+    await user.click(inHeader.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Versions and history" }));
+    await waitFor(() => expect(location().pathname).toBe(`/explore/saved/${stored.id}/versions`));
+  });
 });
 
 describe("saving guards", () => {

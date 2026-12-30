@@ -585,6 +585,16 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Where a saved analysis lies and what it asks: one quiet line under the page's title. */
+  .analysis-view__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
   /*
    * The result's column on a saved analysis takes the room left down to the page's bottom, as
    * in Explore (explore.css): a drawing fills it, a long table stops there and scrolls inside.

@@ -946,7 +946,8 @@
     gap: var(--space-2);
   }
 
-  .page__actions:empty {
+  /* Without an action, also while the content's place for its own (PageHeader) is still empty. */
+  .page__actions:not(:has(> :not(:empty))) {
     display: none;
   }
 

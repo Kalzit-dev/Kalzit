@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
@@ -137,9 +138,8 @@ export function RecipientsField({
         <label className="visually-hidden" htmlFor={id}>
           {t("reports.recipients.add")}
         </label>
-        <input
+        <Input
           id={id}
-          className="input"
           list={`${id}-members`}
           value={text}
           placeholder={t("reports.recipients.add")}
@@ -174,12 +174,7 @@ export function RecipientsField({
         </datalist>
         <Button onClick={submit}>{t("reports.recipients.addButton")}</Button>
       </div>
-      {shownError === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{shownError}</span>
-        </p>
-      )}
+      {shownError === undefined ? null : <FieldError id={`${id}-error`}>{shownError}</FieldError>}
     </div>
   );
 }

@@ -13,8 +13,10 @@ import { ApiError } from "../../api/client";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
-import { Icon } from "../../components/Icon";
+import { Field, FieldHint } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { PageHeader } from "../../components/PageHeader";
+import { TabPanel, Tabs } from "../../components/Tabs";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { useOrgPermissions } from "../../org/useOrg";
@@ -196,7 +198,6 @@ export function DashboardSettingsPage({
   });
   const [folder, setFolder] = useState(folderId);
   const navigate = useNavigate();
-  const refreshId = useId();
   const ids = useId();
   const [title, setTitle] = useState(model.title);
   const [refresh, setRefresh] = useState(model.refreshSeconds ?? 0);
@@ -406,7 +407,8 @@ export function DashboardSettingsPage({
   switch (section) {
     case "general":
       body = (
-        <div className="form">
+        // The section's body is the grid of fields already (dash-settings__body).
+        <>
           <TextField
             label={t("dashboards.settings.dashboardTitle")}
             value={title}
@@ -420,22 +422,15 @@ export function DashboardSettingsPage({
             onValueChange={changed(setTags)}
             autoComplete="off"
           />
-          <div className="field">
-            <label className="field__label" htmlFor={refreshId}>
-              {t("dashboards.settings.refresh")}
-            </label>
-            <Select
-              id={refreshId}
-              value={refresh}
-              onChange={(next) => changed(setRefresh)(Number(next))}
-            >
+          <Field label={t("dashboards.settings.refresh")}>
+            <Select value={refresh} onChange={(next) => changed(setRefresh)(Number(next))}>
               {intervalChoices.map((seconds) => (
                 <option key={seconds} value={seconds}>
                   {intervalLabel(t, seconds)}
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
           {folders.data === undefined ? null : (
             <FolderPicker
               folders={folders.data}
@@ -445,134 +440,106 @@ export function DashboardSettingsPage({
               topLevel={permissions.has("dashboards:write")}
             />
           )}
-        </div>
+        </>
       );
       break;
     case "variables":
       body = (
         <div className="settings__variables" ref={variablesRef}>
-          <div
-            className="tabs settings__variables-tabs"
-            role="tablist"
-            aria-label={t("dashboards.settingsPage.section.variables")}
-            onKeyDown={(event) => {
-              const keys: Record<string, "list" | "dependencies" | "other"> = {
-                ArrowLeft: "other",
-                ArrowRight: "other",
-                Home: "list",
-                End: "dependencies",
-              };
-              const to = keys[event.key];
-              if (to === undefined) return;
-              event.preventDefault();
-              const next =
-                to === "other" ? (variablesTab === "list" ? "dependencies" : "list") : to;
-              setVariablesTab(next);
-              document.getElementById(`${ids}-tab-${next}`)?.focus();
-            }}
-          >
-            {(["list", "dependencies"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                id={`${ids}-tab-${tab}`}
-                className="tabs__tab"
-                aria-selected={variablesTab === tab}
-                aria-controls={`${ids}-panel`}
-                tabIndex={variablesTab === tab ? 0 : -1}
-                onClick={() => setVariablesTab(tab)}
-              >
-                {t(`dashboards.variables.tab.${tab}`)}
-              </button>
-            ))}
+          <div className="settings__variables-tabs">
+            <Tabs
+              label={t("dashboards.settingsPage.section.variables")}
+              idBase={ids}
+              tabs={(["list", "dependencies"] as const).map((tab) => ({
+                key: tab,
+                label: t(`dashboards.variables.tab.${tab}`),
+              }))}
+              value={variablesTab}
+              onChange={setVariablesTab}
+            />
           </div>
-          <div
-            role="tabpanel"
-            id={`${ids}-panel`}
-            className="settings__variables-panel"
-            aria-labelledby={`${ids}-tab-${variablesTab}`}
-          >
-            {variablesTab === "dependencies" ? (
-              <LazyPiece
-                source={DEPENDENCIES}
-                props={{
-                  model: { ...model, variables, links, annotations },
-                  onRemove: canEdit
-                    ? (name: string) => {
-                        const index = variables.findIndex((v) => v.name === name);
-                        if (index === -1) return;
+          <TabPanel idBase={ids} value={variablesTab}>
+            <div className="settings__variables-panel">
+              {variablesTab === "dependencies" ? (
+                <LazyPiece
+                  source={DEPENDENCIES}
+                  props={{
+                    model: { ...model, variables, links, annotations },
+                    onRemove: canEdit
+                      ? (name: string) => {
+                          const index = variables.findIndex((v) => v.name === name);
+                          if (index === -1) return;
+                          setVariables((list) => list.filter((_, i) => i !== index));
+                          setKeys((list) => list.filter((_, i) => i !== index));
+                          setErrors({});
+                          setDirty(true);
+                        }
+                      : undefined,
+                    onCreate: canEdit
+                      ? (name: string) => {
+                          setVariables((list) => [...list, { name, type: "custom", options: [] }]);
+                          setKeys((list) => [...list, crypto.randomUUID()]);
+                          setDirty(true);
+                          setVariablesTab("list");
+                        }
+                      : undefined,
+                  }}
+                />
+              ) : (
+                <>
+                  <FieldHint>{t("dashboards.variables.hint")}</FieldHint>
+                  {variables.map((variable, index) => (
+                    <VariableEditor
+                      key={keys[index]}
+                      editorKey={keys[index] ?? ""}
+                      orgId={orgId}
+                      variable={variable}
+                      timeRange={model.timeRange}
+                      values={allWithoutQuery(initialVariables(variables), variables)}
+                      dashboardId={dashboardId}
+                      error={errors[index]}
+                      filterRoom={
+                        MAX_FILTERS -
+                        variables.reduce(
+                          (sum, v, i) =>
+                            i === index || v.type !== "adhoc"
+                              ? sum
+                              : sum + storedFilters(v.current).length,
+                          0,
+                        )
+                      }
+                      onChange={(patch) => update(index, patch)}
+                      onMoveUp={index === 0 ? undefined : () => moveVariable(index, -1)}
+                      onMoveDown={
+                        index === variables.length - 1 ? undefined : () => moveVariable(index, 1)
+                      }
+                      onDuplicate={() => duplicateVariable(index)}
+                      onRemove={() => {
                         setVariables((list) => list.filter((_, i) => i !== index));
                         setKeys((list) => list.filter((_, i) => i !== index));
                         setErrors({});
                         setDirty(true);
-                      }
-                    : undefined,
-                  onCreate: canEdit
-                    ? (name: string) => {
-                        setVariables((list) => [...list, { name, type: "custom", options: [] }]);
-                        setKeys((list) => [...list, crypto.randomUUID()]);
-                        setDirty(true);
-                        setVariablesTab("list");
-                      }
-                    : undefined,
-                }}
-              />
-            ) : (
-              <>
-                <p className="field__hint">{t("dashboards.variables.hint")}</p>
-                {variables.map((variable, index) => (
-                  <VariableEditor
-                    key={keys[index]}
-                    editorKey={keys[index] ?? ""}
-                    orgId={orgId}
-                    variable={variable}
-                    timeRange={model.timeRange}
-                    values={allWithoutQuery(initialVariables(variables), variables)}
-                    dashboardId={dashboardId}
-                    error={errors[index]}
-                    filterRoom={
-                      MAX_FILTERS -
-                      variables.reduce(
-                        (sum, v, i) =>
-                          i === index || v.type !== "adhoc"
-                            ? sum
-                            : sum + storedFilters(v.current).length,
-                        0,
-                      )
-                    }
-                    onChange={(patch) => update(index, patch)}
-                    onMoveUp={index === 0 ? undefined : () => moveVariable(index, -1)}
-                    onMoveDown={
-                      index === variables.length - 1 ? undefined : () => moveVariable(index, 1)
-                    }
-                    onDuplicate={() => duplicateVariable(index)}
-                    onRemove={() => {
-                      setVariables((list) => list.filter((_, i) => i !== index));
-                      setKeys((list) => list.filter((_, i) => i !== index));
-                      setErrors({});
+                      }}
+                    />
+                  ))}
+                  <Button
+                    className="dash-settings__add"
+                    icon="plus"
+                    onClick={() => {
+                      setVariables((list) => [
+                        ...list,
+                        { name: `var${list.length + 1}`, type: "custom", options: [] },
+                      ]);
+                      setKeys((list) => [...list, crypto.randomUUID()]);
                       setDirty(true);
                     }}
-                  />
-                ))}
-                <button
-                  type="button"
-                  className="button button--secondary dash-settings__add"
-                  onClick={() => {
-                    setVariables((list) => [
-                      ...list,
-                      { name: `var${list.length + 1}`, type: "custom", options: [] },
-                    ]);
-                    setKeys((list) => [...list, crypto.randomUUID()]);
-                    setDirty(true);
-                  }}
-                >
-                  <Icon name="plus" />
-                  {t("dashboards.variables.add")}
-                </button>
-              </>
-            )}
-          </div>
+                  >
+                    {t("dashboards.variables.add")}
+                  </Button>
+                </>
+              )}
+            </div>
+          </TabPanel>
         </div>
       );
       break;
@@ -585,9 +552,9 @@ export function DashboardSettingsPage({
             onChange={changed(setAnnotations)}
           />
           {checked && annotationsBad ? (
-            <p className="notice notice--danger" role="alert">
+            <Notice tone="danger" icon={null} role="alert">
               {t("annotations.queries.incomplete")}
-            </p>
+            </Notice>
           ) : null}
         </>
       );
@@ -611,14 +578,14 @@ export function DashboardSettingsPage({
       body = (
         <div className="dash-settings__plain">
           <p>{t("dashboards.settingsPage.accessText")}</p>
-          {access ?? <p className="field__hint">{t("dashboards.settingsPage.noAccess")}</p>}
+          {access ?? <FieldHint>{t("dashboards.settingsPage.noAccess")}</FieldHint>}
         </div>
       );
       break;
     case "versions":
       body = (
         <div className="dash-settings__versions">
-          <p className="field__hint">{t("dashboards.settingsPage.versionsText", { version })}</p>
+          <FieldHint>{t("dashboards.settingsPage.versionsText", { version })}</FieldHint>
           <LazyPiece
             source={VERSION_HISTORY}
             props={{ orgId, dashboardId, embedded: true, unsaved: dirty || unsaved }}
@@ -637,10 +604,9 @@ export function DashboardSettingsPage({
       body = (
         <div className="dash-settings__plain">
           <p>{t("dashboards.settingsPage.jsonText")}</p>
-          <button type="button" className="button button--secondary" onClick={openJson}>
-            <Icon name="code" />
+          <Button icon="code" onClick={openJson}>
             {t("dashboardTools.json.open")}
-          </button>
+          </Button>
         </div>
       );
       break;
@@ -691,8 +657,10 @@ export function DashboardSettingsPage({
         />
         <div className="dash-settings__layout">
           <nav className="dash-settings__nav" aria-label={t("dashboards.settingsPage.nav")}>
-            <label className="dash-settings__select field">
-              <span className="field__label">{t("dashboards.settingsPage.sectionSelect")}</span>
+            <Field
+              className="dash-settings__select"
+              label={t("dashboards.settingsPage.sectionSelect")}
+            >
               <Select value={section} onChange={(next) => goTo(next as SettingsSection)}>
                 {SETTINGS_SECTIONS.map((name) => (
                   <option key={name} value={name}>
@@ -700,7 +668,7 @@ export function DashboardSettingsPage({
                   </option>
                 ))}
               </Select>
-            </label>
+            </Field>
             <ul className="dash-settings__list" ref={listRef} onKeyDown={onListKey}>
               {SETTINGS_SECTIONS.map((name) => (
                 <li key={name}>
@@ -725,13 +693,12 @@ export function DashboardSettingsPage({
               {t(SECTION_LABEL[section])}
             </h2>
             {canEdit || !editable ? null : (
-              <p className="field__hint">{t("dashboards.settingsPage.readOnly")}</p>
+              <FieldHint>{t("dashboards.settingsPage.readOnly")}</FieldHint>
             )}
             {version === base || !dirty ? null : (
-              <p className="notice" role="status">
-                <Icon name="alert" />
-                <span>{t("dashboards.settingsPage.changedElsewhere")}</span>
-              </p>
+              <Notice icon="alert" role="status">
+                {t("dashboards.settingsPage.changedElsewhere")}
+              </Notice>
             )}
             {/* Inert as well: a query editor is no form field a fieldset could disable. */}
             <fieldset
@@ -746,11 +713,10 @@ export function DashboardSettingsPage({
                 <h3 className="dash-settings__subtitle">
                   {t("dashboards.settingsPage.deleteTitle")}
                 </h3>
-                <p className="field__hint">{t("dashboards.settingsPage.deleteText")}</p>
-                <button type="button" className="button button--danger" onClick={onDelete}>
-                  <Icon name="trash" />
+                <FieldHint>{t("dashboards.settingsPage.deleteText")}</FieldHint>
+                <Button variant="danger" icon="trash" onClick={onDelete}>
                   {t("dashboards.settingsPage.delete")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </section>
@@ -777,7 +743,6 @@ function ValuesFromEditor({
   onChange: (valuesFrom: ValuesFrom | undefined) => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const kinds = useQuery(kindsQuery(orgId));
   const shapes = kinds.data?.find((k) => k.kind === kind)?.shapes ?? [];
   const sources = VALUES_SOURCES.filter((source) =>
@@ -802,14 +767,12 @@ function ValuesFromEditor({
   const graph = valuesFrom !== undefined && valuesFrom.from !== "documents";
   return (
     <>
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {t("dashboards.variables.valuesFrom")}
-        </label>
+      <Field
+        label={t("dashboards.variables.valuesFrom")}
+        hint={t("dashboards.variables.valuesFromHint")}
+      >
         <Select
-          id={id}
           value={valuesFrom?.from ?? ""}
-          aria-describedby={`${id}-hint`}
           onChange={(next) => {
             const from = VALUES_SOURCES.find((s) => s === next);
             onChange(from === undefined ? undefined : { from });
@@ -822,10 +785,7 @@ function ValuesFromEditor({
             </option>
           ))}
         </Select>
-        <p className="field__hint" id={`${id}-hint`}>
-          {t("dashboards.variables.valuesFromHint")}
-        </p>
-      </div>
+      </Field>
       {graph ? (
         <TextField
           label={
@@ -914,7 +874,6 @@ function VariableEditor({
   onRemove: () => void;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const datasources = useQuery({ ...datasourcesQuery(orgId), enabled: variable.type === "query" });
   const datasource = datasources.data?.find((d) => d.id === variable.datasourceId);
   const [valuesText, setValuesText] = useState(optionValues(variable).join(", "));
@@ -939,12 +898,8 @@ function VariableEditor({
           onValueChange={(label) => onChange({ label })}
           autoComplete="off"
         />
-        <div className="field">
-          <label className="field__label" htmlFor={`${id}-type`}>
-            {t("dashboards.variables.type")}
-          </label>
+        <Field label={t("dashboards.variables.type")}>
           <Select
-            id={`${id}-type`}
             value={variable.type}
             onChange={(next) => {
               const type = next as VariableType;
@@ -977,14 +932,10 @@ function VariableEditor({
               </option>
             ))}
           </Select>
-        </div>
+        </Field>
         {variable.type === "constant" ? null : (
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-hide`}>
-              {t("dashboards.variables.hide")}
-            </label>
+          <Field label={t("dashboards.variables.hide")}>
             <Select
-              id={`${id}-hide`}
               value={variable.hide ?? ""}
               onChange={(next) => onChange({ hide: VARIABLE_HIDE.find((hide) => hide === next) })}
             >
@@ -992,7 +943,7 @@ function VariableEditor({
               <option value="label">{t("dashboards.variables.hide.label")}</option>
               <option value="variable">{t("dashboards.variables.hide.variable")}</option>
             </Select>
-          </div>
+          </Field>
         )}
       </div>
       {variable.type === "custom" || variable.type === "interval" ? (
@@ -1019,12 +970,8 @@ function VariableEditor({
       ) : null}
       {variable.type === "query" ? (
         <>
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-ds`}>
-              {t("dashboards.editor.datasource")}
-            </label>
+          <Field label={t("dashboards.editor.datasource")}>
             <Select
-              id={`${id}-ds`}
               value={variable.datasourceId ?? ""}
               onChange={(choice) => {
                 const next = datasources.data?.find((d) => d.id === choice);
@@ -1041,7 +988,7 @@ function VariableEditor({
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
           {datasource?.kind === "prometheus" ? (
             <PrometheusHelperForm
               query={variable.query}
@@ -1065,7 +1012,7 @@ function VariableEditor({
             />
           )}
           {variable.valuesFrom === undefined ? (
-            <p className="field__hint">{t("dashboards.variables.queryHint")}</p>
+            <FieldHint>{t("dashboards.variables.queryHint")}</FieldHint>
           ) : null}
           {datasource === undefined ? null : (
             <>
@@ -1173,38 +1120,36 @@ function VariableEditor({
         />
       )}
       <div className="variable-editor__actions">
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        <Button
+          variant="ghost"
+          size="small"
+          icon="arrowUp"
           // aria-disabled, not disabled: focus stays on the button after a move to the edge.
           aria-disabled={onMoveUp === undefined}
           data-move="up"
           onClick={onMoveUp}
           aria-label={t("dashboards.variables.moveUp", { name: variable.name })}
-        >
-          <Icon name="arrowUp" />
-        </button>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        />
+        <Button
+          variant="ghost"
+          size="small"
+          icon="arrowDown"
           aria-disabled={onMoveDown === undefined}
           data-move="down"
           onClick={onMoveDown}
           aria-label={t("dashboards.variables.moveDown", { name: variable.name })}
-        >
-          <Icon name="arrowDown" />
-        </button>
-        <button
-          type="button"
-          className="button button--ghost button--small"
+        />
+        <Button
+          variant="ghost"
+          size="small"
           onClick={onDuplicate}
           aria-label={t("dashboards.variables.duplicateNamed", { name: variable.name })}
         >
           {t("dashboards.editor.duplicate")}
-        </button>
-        <button type="button" className="button button--ghost" onClick={onRemove}>
+        </Button>
+        <Button variant="ghost" onClick={onRemove}>
           {t("dashboards.variables.remove", { name: variable.name })}
-        </button>
+        </Button>
       </div>
     </section>
   );
