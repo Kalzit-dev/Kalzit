@@ -79,6 +79,7 @@ jobs:
       devgen_proof: ${{ steps.areas.outputs.devgen_proof }}
       roadmap: ${{ steps.areas.outputs.roadmap }}
       sdk: ${{ steps.areas.outputs.sdk }}
+      site_ui: ${{ steps.areas.outputs.site_ui }}
     steps:
       # A pull request checks out its merge commit with main, whose first parent is main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -934,6 +935,43 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # The component docs site ui.kalzit.dev (site/ui): lint, types, unit tests, the static build
+  # (which fails on a component without a page, a dead link or anything loaded from outside) and
+  # its pages in Chromium. On Linux only, where the site is built and served.
+  site-ui:
+    name: site-ui
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.site_ui == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: site/ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: site/ui/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Install Chromium
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install chromium && exit 0
+            echo "::warning::installing the browser failed (attempt $attempt of 3)"
+          done
+          exit 1
+      - run: npm run e2e
+
   # The generators' proof (about 12 minutes; devgen-proof.yml): only for pull requests that
   # change what the scaffolds write into or read from, or the generators themselves (flag
   # `devgen_proof`), and weekly by its own schedule.
@@ -1664,6 +1702,7 @@ jobs:
           if [ -f ui/package-lock.json ]; then
             node .github/scripts/npm-audit.mjs ui
           fi
+          node .github/scripts/npm-audit.mjs site/ui
 
   # The required checks `server (<os>)`, `ui (<os>)` and `e2e (<os>)`. A matrix job skipped as a
   # whole reports one check without its matrix value, so these jobs carry the required names

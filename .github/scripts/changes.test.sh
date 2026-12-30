@@ -9,8 +9,8 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 
 flags() {
-  # The devgen, devkit, roadmap, sdk and upgrades flags have checks of their own (expect_flag), so the columns below stay as they are.
-  grep -v -e '^devgen' -e '^devkit' -e '^roadmap' -e '^sdk' -e '^upgrades' | cut -d= -f2 | tr '\n' ' ' | sed 's/ $//'
+  # The devgen, devkit, roadmap, sdk, upgrades and site_ui flags have checks of their own (expect_flag), so the columns below stay as they are.
+  grep -v -e '^devgen' -e '^devkit' -e '^roadmap' -e '^sdk' -e '^upgrades' -e '^site_ui' | cut -d= -f2 | tr '\n' ' ' | sed 's/ $//'
 }
 
 # expect_flag <flag> "<true|false>" path...
@@ -131,6 +131,22 @@ expect_flag roadmap true   ui/src/styles/tokens.css
 expect_flag roadmap true   .github/workflows/ci.yml
 expect_flag roadmap true
 expect_flag roadmap false  docs/PLAN.md server/src/main.rs ui/src/app.tsx
+# The docs site: its own job (and the audit for its lock file), nothing of the product's checks.
+expect "false false false false false false false false"  site/ui/src/pages/index.astro site/ui/README.md
+expect "false false false true false false false false"   site/ui/package-lock.json
+expect_flag site_ui true   site/ui/src/pages/index.astro
+expect_flag site_ui true   ui/src/components/Button.tsx
+expect_flag site_ui true   ui/src/styles/tokens.css
+expect_flag site_ui true   ui/src/i18n/de.ts
+expect_flag site_ui true   ui/src/assets/fonts/OFL-newsreader.txt
+expect_flag site_ui true   docs/releases/v0.9.0.md
+expect_flag site_ui true   docs/quality/ui/kit-gaps.md
+expect_flag site_ui true   tools/local-ci/run.sh
+expect_flag site_ui true
+expect_flag site_ui false  ui/src/app.tsx server/src/main.rs docs/PLAN.md
+expect_flag devkit false   site/ui/scripts/build.mjs
+expect_flag sdk false      site/ui/scripts/build.mjs
+expect_flag roadmap false  site/ui/scripts/build.mjs
 
 # From commits: a deletion and a move out of server/ into docs/ both count as server changes.
 repo="$work/repo"
