@@ -71,6 +71,7 @@ const isItem = (node: ReactNode): node is ReactElement<ToolbarItemProps> =>
   isValidElement(node) && node.type === ToolbarItem;
 
 const widthOf = (element: Element) => element.getBoundingClientRect().width;
+const spills = (element: Element) => element.scrollWidth > element.clientWidth + 1;
 
 /**
  * A row of controls that always stays one line (board Explore091, K2): where it gets narrow its
@@ -156,7 +157,8 @@ export function Toolbar({
     }
     if (needed > available + SLACK_PX) {
       bar.dataset.tight = "cut";
-      if (bar.scrollWidth > bar.clientWidth + 1) bar.dataset.tight = "wrap";
+      // A group with too little room spills over the next one without widening the row.
+      if ([bar, ...bar.children].some(spills)) bar.dataset.tight = "wrap";
     }
     keepFocus(bar);
   });

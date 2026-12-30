@@ -19,6 +19,11 @@
     gap: var(--space-1);
   }
 
+  /* A note or a second control beside a select or tabs stands a little off. */
+  .toolbar-row__group--start {
+    gap: var(--space-2);
+  }
+
   /* The free room of the row is before the first group of its end. */
   .toolbar-row__group--end:first-child,
   .toolbar-row__group--start + .toolbar-row__group--end {

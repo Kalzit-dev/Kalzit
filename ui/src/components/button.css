@@ -139,13 +139,27 @@
     font-weight: var(--font-weight-regular);
   }
 
-  /* Forced colors take fills away: the system's selection colors say it is on. */
+  /*
+   * Forced colors take fills away: the system's selection colors say it is on. They are kept as
+   * they are, or the browser would draw the text on a box in the color of the page.
+   */
   @media (forced-colors: active) {
     .button.button--pressed,
-    .button.button--pressed:hover,
-    .button--pressed > .button__count {
+    .button.button--pressed:hover {
+      forced-color-adjust: none;
+      border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+    }
+
+    .button.button--pressed:is(:disabled, [aria-disabled="true"]) {
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .button--pressed > .button__count {
+      color: inherit;
     }
   }
 
