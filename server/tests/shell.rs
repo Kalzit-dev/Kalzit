@@ -1,5 +1,5 @@
-//! Search, stars, recently viewed dashboards and personal preferences through the real router
-//! and database.
+//! Search, stars, recently viewed dashboards, personal preferences and the start page through the
+//! real router and database.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -318,6 +318,10 @@ macro_rules! on_both_databases {
         }
     };
 }
+
+// Below the macro it uses.
+#[path = "shell/start.rs"]
+mod start;
 
 on_both_databases! {
     search_names_only_what_the_caller_may_open;

@@ -371,6 +371,20 @@ fn organization() -> Vec<Row> {
         r("GET /orgs/{orgId}/pins", "member", 200),
         r("PUT /orgs/{orgId}/pins", "member", 200).body(r#"{"dashboardIds":[]}"#),
         r("GET /orgs/{orgId}/recents", "member", 200),
+        r("GET /orgs/{orgId}/start", "member", 200).people_only(),
+        r("POST /orgs/{orgId}/start/views", "member", 201).body(r#"{"name":"Neu","from":"default"}"#).people_only(),
+        r("GET /orgs/{orgId}/start/views/{viewId}", "holder", 200).people_only(),
+        r("PUT /orgs/{orgId}/start/views/{viewId}", "holder", 200)
+            .body(r#"{"version":1,"name":"Neu","doc":{"schema":1,"blocks":[]}}"#)
+            .people_only(),
+        // The owner has a second view; the last one stays (409).
+        r("DELETE /orgs/{orgId}/start/views/{viewId}", "holder", 204).people_only(),
+        r("POST /orgs/{orgId}/start/views/{viewId}/reset", "holder", 200).people_only(),
+        // Every view of the caller: the owner has some, nobody else.
+        r("PUT /orgs/{orgId}/start/order", "member", 200)
+            .body(r#"{"viewIds":[]}"#)
+            .but(Caller::Owner, 422)
+            .people_only(),
         r("GET /orgs/{orgId}/team-context", "member", 200),
         r("PUT /orgs/{orgId}/team-context", "member", 200).body(r#"{"teamId":null}"#),
     ]

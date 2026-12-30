@@ -39,6 +39,41 @@ const NEW: &[New] = &[
     New { form: "datasources/zabbix/trends.rs TrendValue", since: "0.9.0", before: "only in `ZabbixQuery.trend`" },
     New { form: "reports/model.rs Recipient.key", since: "0.9.0", before: "only in requests, never stored" },
     New { form: "reports/model.rs RunError.params", since: "0.9.0", before: "leaves it out: the form is not strict" },
+    New {
+        form: "start/document.rs StoredView",
+        since: "0.9.1",
+        before: "does not know the table `start_views` (an addition, `migrations/additions`) and leaves it as it is",
+    },
+    New { form: "start/document.rs StoredBlock", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/document.rs StartGrid", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs AttentionPart", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs AttentionSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs AlertRulesSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FavoritesPart", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FavoritesDisplay", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FavoritesOrder", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FavoritesSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs RecentsPart", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs RecentsSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FolderSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs OwnOrAll", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs AnalysesSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs PanelRange", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs PanelRefresh", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs PanelBlockSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs GraphBlockSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs SourcesSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs ActivityPeriod", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs ActivitySettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FromYouPart", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FromYouSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs ReportsSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs QuickAction", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs QuickActionsSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs NoteSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs LearnPart", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs LearnSettings", since: "0.9.1", before: "as `StoredView`" },
+    New { form: "start/settings.rs FirstStepsSettings", since: "0.9.1", before: "as `StoredView`" },
 ];
 
 /// Strict types that are never stored: a file, or one type of it.
@@ -56,6 +91,9 @@ const NOT_STORED: &[&str] = &[
     "graph_hold/rows.rs",
     "reports/model.rs ReportInput",
     "shapes.rs",
+    "start/document.rs SentBlock",
+    "start/document.rs SentGrid",
+    "start/document.rs SentView",
 ];
 
 /// Stored types that are not strict, or that belong to the API.
@@ -77,6 +115,7 @@ const ALSO_STORED: &[&str] = &[
     "routes/sso.rs Draft",
     // The results in snapshots.
     "shapes.rs QueryResult",
+    "start/document.rs StoredView",
     "sso/saml.rs Asserted",
 ];
 

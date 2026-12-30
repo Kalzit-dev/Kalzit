@@ -48,7 +48,7 @@ pub const TABLES: &[&str] = &[
     "datasource_secrets", "explore_history", "folders", "invitations", "role_permissions",
     "scim_group_members", "sso_group_mappings", "sso_identity_groups", "team_members", "team_roles",
     "analyses", "dashboards", "library_panels", "analysis_sources", "analysis_uses", "analysis_versions", "analysis_opens",
-    "analysis_stars",
+    "analysis_stars", "start_views",
     "exploration_notes", "exploration_snapshots", "exploration_links",
     "annotations", "dashboard_pins", "dashboard_stars", "dashboard_tags", "dashboard_versions",
     "dashboard_views", "library_panel_uses", "panel_view_state",
