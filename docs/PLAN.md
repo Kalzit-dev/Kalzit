@@ -682,8 +682,8 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      dem Beginn des Umzugs auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026;
      veröffentlicht), 0.9.0 mit Fehlern und Tempo (veröffentlicht), 0.9.1 als Patch
      für den Windows-Dienst (Entscheidung des Inhabers vom 30.12.2026), danach 0.9.2 und 0.9.3
-     (Baukasten mit neuem Start und neuer KI-Seite „Fragen“, dann drei Funktionen) und die KI für
-     Graphen mit 0.10 (Entscheidung des
+     (Baukasten mit neuem Start und neuer KI-Seite „Fragen“ und neu geordnetem Explore, dann drei
+     Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
      Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
@@ -1564,8 +1564,9 @@ folgenden Versionen rückten um eine Nummer weiter:
 - **0.9.2:** die ganze Oberfläche auf den eigenen Baukasten, bis keine Ausnahme mehr gezählt wird.
   Dazu (Entscheidung des Inhabers vom 30.12.2026) die anpassbare Startseite, vorgezogen aus 0.9.3
   (Board `Start089.dc.html`; sie verhält sich seit der Entscheidung vom 29.12.2026 wie die
-  Dashboards: volle Breite, dasselbe Raster), die Neugestaltung von „Fragen“ (KI-Chat, Board zuerst)
-  und eine Durchsicht der Gestaltung aller Bildschirme. Der Bauplan für Start steht in
+  Dashboards: volle Breite, dasselbe Raster), die Neugestaltung von „Fragen“ (KI-Chat, Board
+  `Ask091.dc.html`) und von Explore (das Ergebnis oben, Board `Explore091.dc.html`) und eine
+  Durchsicht der Gestaltung aller Bildschirme. Der Bauplan für Start steht in
   `docs/quality/scope-09.md`.
 - **0.9.3:** die drei übrigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
   `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`) und
