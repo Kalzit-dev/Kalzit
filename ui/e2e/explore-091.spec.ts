@@ -141,7 +141,7 @@ for (const variant of [
         // The way to a dashboard is a word at every width, with its whole name.
         const add = row.getByRole("button", { name: say("explore.addToDashboard"), exact: true });
         await expect(add).toBeVisible();
-        expect((await add.innerText()).trim(), `${width} px`).not.toBe("");
+        await expect(add, `${width} px`).toHaveText(/\S/);
         expect((await findOverflow(page)).offenders, `${width} px`).toEqual([]);
       }
     });
@@ -162,11 +162,13 @@ for (const variant of [
         const views = result.getByRole("combobox", { name: say("explore.result"), exact: true });
         await expect(views).toContainText("·");
         for (const row of [tools, page.locator(".result-phone")]) {
-          const middles = await row.locator("button").evaluateAll((all) =>
-            all
-              .map((one) => one.getBoundingClientRect())
-              .map((box) => Math.round(box.top + box.height / 2)),
-          );
+          const middles = await row
+            .locator("button")
+            .evaluateAll((all) =>
+              all
+                .map((one) => one.getBoundingClientRect())
+                .map((box) => Math.round(box.top + box.height / 2)),
+            );
           expect(Math.max(...middles) - Math.min(...middles), `${width} px`).toBeLessThanOrEqual(2);
         }
         expect((await findOverflow(page)).offenders, `${width} px`).toEqual([]);

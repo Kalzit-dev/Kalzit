@@ -53,8 +53,8 @@ export function Breadcrumbs({
           const last = index === crumbs.length - 1;
           return (
             // Labels repeat (two folders of one name), positions do not.
-            // biome-ignore lint/suspicious/noArrayIndexKey: the trail is rebuilt as a whole.
             <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: the trail is rebuilt as a whole.
               key={index}
               className={
                 crumb.keep === true

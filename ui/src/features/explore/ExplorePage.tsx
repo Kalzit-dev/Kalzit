@@ -1347,9 +1347,9 @@ function Explore({
   const copyBlocked =
     datasources.data !== undefined &&
     !permissions.has("datasources:query") &&
-    saved?.analysis.model.targets.slice(1).some(
-      (target) => !list.some((source) => source.id === target.datasourceId),
-    ) === true
+    saved?.analysis.model.targets
+      .slice(1)
+      .some((target) => !list.some((source) => source.id === target.datasourceId)) === true
       ? t("analyses.explore.copyBlocked")
       : undefined;
   /** Opens "Save as", or says why there is none (the shortcut, and Save where it means a copy). */

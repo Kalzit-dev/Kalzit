@@ -140,7 +140,7 @@ test.describe("Neo4j patterns", () => {
     await signInOwner(page);
     await openExplore(page, sourceId, sourceName);
     await page
-      .getByRole("button", { name: t("datasources.editor.pattern.pattern"), exact: true })
+      .getByRole("radio", { name: t("datasources.editor.pattern.pattern"), exact: true })
       .click();
 
     await test.step("the empty builder offers the labels of the source", async () => {
@@ -283,7 +283,7 @@ test("Memgraph: a pattern runs as Cypher and its plan reads as a tree", async ({
   await signInOwner(page);
   await openExplore(page, sourceId, name);
   await page
-    .getByRole("button", { name: t("datasources.editor.pattern.pattern"), exact: true })
+    .getByRole("radio", { name: t("datasources.editor.pattern.pattern"), exact: true })
     .click();
   await page
     .getByRole("list", { name: t("graphPatterns.empty.labels") })

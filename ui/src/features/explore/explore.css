@@ -284,7 +284,7 @@
 
     /* Room below a trace while a span's sheet is open: its last rows can scroll to above it too. */
     .explore__panel:has(.trace-body--sheet) {
-      margin-block-end: 60dvh;
+      margin-block-end: calc(60dvh + var(--space-4));
     }
   }
 

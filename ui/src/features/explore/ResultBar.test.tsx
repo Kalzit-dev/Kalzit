@@ -142,6 +142,7 @@ describe("the row above the result where it gets narrow", () => {
           report = callback;
         }
         observe() {}
+        unobserve() {}
         disconnect() {}
       },
     );

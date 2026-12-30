@@ -645,8 +645,8 @@ test.describe("a result sized by its content", () => {
       );
       await page.goto(`/explore?source=${sourceId}`, { timeout: STEP_MS });
       await page
-        .getByRole("group", { name: t("traces.query.mode") })
-        .getByRole("button", { name: t("traces.query.traceId"), exact: true })
+        .getByRole("radiogroup", { name: t("traces.query.mode") })
+        .getByRole("radio", { name: t("traces.query.traceId"), exact: true })
         .click();
       await page
         .getByRole("textbox", { name: t("traces.query.traceId"), exact: true })
@@ -717,8 +717,8 @@ test.describe("a result sized by its content", () => {
       );
       await page.goto(`/explore?source=${sourceId}`, { timeout: STEP_MS });
       await page
-        .getByRole("group", { name: t("traces.query.mode") })
-        .getByRole("button", { name: t("traces.query.traceId"), exact: true })
+        .getByRole("radiogroup", { name: t("traces.query.mode") })
+        .getByRole("radio", { name: t("traces.query.traceId"), exact: true })
         .click();
       await page
         .getByRole("textbox", { name: t("traces.query.traceId"), exact: true })

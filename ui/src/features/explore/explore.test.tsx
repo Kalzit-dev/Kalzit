@@ -29,7 +29,8 @@ describe("Explore", () => {
     open();
     const trail = await screen.findByRole("navigation", { name: "Breadcrumbs" });
     expect(within(trail).getByText("Explore")).toBeTruthy();
-    expect(within(trail).getByText("Untitled query").getAttribute("aria-current")).toBe("page");
+    const current = await within(trail).findByText("Untitled query");
+    expect(current.getAttribute("aria-current")).toBe("page");
   });
 
   it("hints how to run a typed query: with its keys on a keyboard, without them on touch", async () => {

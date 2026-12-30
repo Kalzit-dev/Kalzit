@@ -65,14 +65,14 @@ describe("the frame of Explore", () => {
       folderId: "f2",
     });
     const { user } = renderApp(`/explore?analysis=${stored.id}`);
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "Orders by day" }),
-    ).toHaveProperty("className", "visually-hidden");
+    expect(await screen.findByRole("heading", { level: 1, name: "Orders by day" })).toHaveProperty(
+      "className",
+      "visually-hidden",
+    );
     await waitFor(() =>
       expect(levels()).toEqual(["Explore", "Saved", "Operations", "Halls", "Orders by day"]),
     );
-    const href = (name: string) =>
-      within(trail()).getByRole("link", { name }).getAttribute("href");
+    const href = (name: string) => within(trail()).getByRole("link", { name }).getAttribute("href");
     expect(href("Saved")).toBe("/explore/saved");
     expect(href("Halls")).toBe("/explore/saved?folder=f2");
 
@@ -444,7 +444,8 @@ describe("an analysis with more than one query", () => {
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     const copy = () =>
       server.areas.analyses.analyses.find(
-        (one) => (one.versions[0]?.model as { title: string }).title === "Racks, my copy",
+        (one) =>
+          (one.versions[0]?.model as { title: string } | undefined)?.title === "Racks, my copy",
       );
     await waitFor(() => expect(copy()).toBeDefined());
     expect(targetsOf(copy())?.slice(1)).toEqual(
@@ -605,7 +606,8 @@ describe("the result and the cards beside it", () => {
     expect(row.getByRole("button", { name: "Add step" })).toBeTruthy();
     expect(named("Add to dashboard…").getAttribute("aria-disabled")).toBe("true");
     await runQuery();
-    const ran = within(await result());
+    // The table inside it is a region of the same name, to scroll with the keyboard.
+    const ran = within(screen.getAllByRole("region", { name: "Result" })[0] as HTMLElement);
     expect(ran.getAllByRole("tab").length).toBeGreaterThan(1);
     expect(ran.getByRole("combobox", { name: "Visualization" })).toBeTruthy();
     expect(ran.getByText(/^\d+ rows? · \d+ ms$/)).toBeTruthy();
@@ -660,7 +662,7 @@ describe("the result and the cards beside it", () => {
     expect(document.activeElement).toBe(toggle);
     expect(document.querySelector(".explore__body--whole")).not.toBeNull();
     expect(document.querySelector(".explore__rail")).toBeNull();
-    first.unmount();
+    first.view.unmount();
     renderApp("/explore");
     expect(
       await within(await bar()).findByRole("button", { name: "Schema", pressed: false }),
@@ -729,13 +731,7 @@ describe("the work bar", () => {
 
   it("leaves out what the person may not use", () => {
     render(
-      <WorkBar
-        {...ALL}
-        onOpen={undefined}
-        help={undefined}
-        schema={undefined}
-        save={undefined}
-      />,
+      <WorkBar {...ALL} onOpen={undefined} help={undefined} schema={undefined} save={undefined} />,
     );
     expect(names()).toEqual(["History", "Copy link", "Time range", "Live", "Run query"]);
   });
@@ -778,6 +774,7 @@ describe("the work bar where it gets narrow", () => {
           report = callback;
         }
         observe() {}
+        unobserve() {}
         disconnect() {}
       },
     );

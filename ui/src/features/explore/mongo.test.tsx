@@ -442,16 +442,11 @@ describe("projection steps the server accepts, in Explore", () => {
     expect(screen.getByLabelText("Field path of column 2").getAttribute("aria-invalid")).toBe(
       "true",
     );
-    expect(screen.getByRole("button", { name: "Add to dashboard…" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    const add = screen.getByRole("button", { name: "Add to dashboard…" });
+    expect(add.getAttribute("aria-disabled")).toBe("true");
     fireEvent.change(screen.getByLabelText("Name of column 2"), { target: { value: "Total 2" } });
     expect(screen.queryByText(/Another column is already named/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Add to dashboard…" })).toHaveProperty(
-      "disabled",
-      false,
-    );
+    expect(add.hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("stores the step without columns that have no path", async () => {
