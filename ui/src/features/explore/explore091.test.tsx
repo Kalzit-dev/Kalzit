@@ -1,0 +1,261 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { overrideSwitch } from "../../lib/switches";
+import { installFakeServer, TEST_USER } from "../../test/fakeServer";
+import { renderApp } from "../../test/renderApp";
+import { addAnalysis } from "../analyses/test/fakeAnalyses";
+import { addFolder } from "../dashboards/test/fakeDashboards";
+import { PG_ID } from "../datasources/test/fakeDatasources";
+import { WorkBar, type WorkBarProps } from "./WorkBar";
+
+/** The new frame of Explore (board Explore091, frames 2, 3, 11 and 12), behind its switch. */
+
+function setup() {
+  return installFakeServer({
+    signedIn: true,
+    user: { ...TEST_USER, isServerAdmin: false, orgs: [{ id: "o1", name: "Org", role: "editor" }] },
+  });
+}
+
+const bar = () => screen.findByRole("group", { name: "Query" });
+const trail = () => screen.getByRole("navigation", { name: "Breadcrumbs" });
+const levels = () =>
+  within(trail())
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+
+afterEach(() => window.localStorage.clear());
+
+describe("Explore with the switch off", () => {
+  it("is the page as it was", async () => {
+    setup();
+    renderApp("/explore");
+    const heading = await screen.findByRole("heading", { level: 1, name: "Explore" });
+    expect(heading.className).toBe("");
+    expect(await screen.findByRole("button", { name: "Share" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Query" })).toBeNull();
+    expect(document.querySelector(".explore__toolbar")).not.toBeNull();
+  });
+});
+
+describe("Explore with the switch on", () => {
+  beforeEach(() => overrideSwitch("explore_091", true));
+
+  it("names the page in the trail, with its heading for screen readers only", async () => {
+    setup();
+    renderApp("/explore");
+    await bar();
+    expect(levels()).toEqual(["Explore", "Untitled query"]);
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings.map((one) => [one.textContent, one.className])).toEqual([
+      ["Explore", "visually-hidden"],
+    ]);
+    expect(document.querySelector(".explore__toolbar")).toBeNull();
+  });
+
+  it("shows where a saved analysis lies, and Changed once it differs", async () => {
+    const server = setup();
+    addFolder(server.areas.dashboards, "f1", "Operations");
+    addFolder(server.areas.dashboards, "f2", "Halls", { parentId: "f1" });
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Orders by day",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT * FROM customers" },
+      folderId: "f2",
+    });
+    const { user } = renderApp(`/explore?analysis=${stored.id}`);
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Orders by day" }),
+    ).toHaveProperty("className", "visually-hidden");
+    await waitFor(() =>
+      expect(levels()).toEqual(["Explore", "Saved", "Operations", "Halls", "Orders by day"]),
+    );
+    const href = (name: string) =>
+      within(trail()).getByRole("link", { name }).getAttribute("href");
+    expect(href("Saved")).toBe("/explore/saved");
+    expect(href("Halls")).toBe("/explore/saved?folder=f2");
+
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT name FROM customers" },
+    });
+    const mark = await within(trail()).findByText("Changed");
+    expect(mark.title).toMatch(/^Unsaved changes · Saved /);
+    // Save's menu says when it was saved, and has the same six entries as before.
+    await user.click(screen.getByRole("button", { name: "More save options" }));
+    const menu = screen.getByRole("menu", { name: "More save options" });
+    expect(menu.textContent).toMatch(/^Saved /);
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(6);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(trail()).queryByText("Changed")).toBeNull());
+  });
+
+  it("runs, and opens the history and the cheat sheet from the bar", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    const tools = within(await bar());
+    expect(tools.getByRole("button", { name: "Run query" })).toHaveProperty("disabled", true);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT * FROM customers" },
+    });
+    await user.click(tools.getByRole("button", { name: "Run query" }));
+    expect(await screen.findByText("Grace")).toBeTruthy();
+    for (const name of ["History", "Cheat sheet"]) {
+      await user.click(tools.getByRole("button", { name }));
+      expect(tools.getByRole("button", { name, pressed: true })).toBeTruthy();
+    }
+  });
+});
+
+const none = () => undefined;
+const SOURCE = { id: "ds", name: "Site metrics", kind: "postgres", createdAt: 0 };
+const ACTIONS = {
+  save: vi.fn(),
+  saveAs: vi.fn(),
+  rename: vi.fn(),
+  move: vi.fn(),
+  versions: vi.fn(),
+  discard: vi.fn(),
+};
+const ALL: WorkBarProps = {
+  sources: [SOURCE],
+  source: SOURCE,
+  onSource: none,
+  saved: null,
+  meId: "me",
+  onOpen: none,
+  history: { on: false, toggle: none },
+  onCopyLink: none,
+  help: { on: false, toggle: none },
+  range: { from: "now-1h", to: "now" },
+  onRange: none,
+  live: { on: false, toggle: none },
+  save: { dirty: false, mayWrite: false, busy: false, actions: ACTIONS },
+  running: false,
+  runDisabled: false,
+  onRun: none,
+};
+const names = () =>
+  screen
+    .getAllByRole("button")
+    .map((one) => one.getAttribute("aria-label") ?? one.textContent)
+    .map((name) => (name?.startsWith("Time range") ? "Time range" : name));
+
+describe("the work bar", () => {
+  it("has its controls in the order they show, each a tab stop", async () => {
+    const user = userEvent.setup();
+    render(<WorkBar {...ALL} />);
+    const order = [
+      "Open",
+      "History",
+      "Copy link",
+      "Cheat sheet",
+      "Time range",
+      "Live",
+      "Save",
+      "Run query",
+    ];
+    expect(names()).toEqual(order);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Data source" }));
+    for (const one of screen.getAllByRole("button")) {
+      await user.tab();
+      expect(document.activeElement).toBe(one);
+    }
+  });
+
+  it("leaves out what the person may not use", () => {
+    render(<WorkBar {...ALL} onOpen={undefined} help={undefined} save={undefined} />);
+    expect(names()).toEqual(["History", "Copy link", "Time range", "Live", "Run query"]);
+  });
+
+  it("keeps the focus on Save while it saves, and saves once", async () => {
+    const user = userEvent.setup();
+    const save = { dirty: true, mayWrite: true, busy: false, actions: ACTIONS };
+    const view = render(<WorkBar {...ALL} save={save} />);
+    const button = screen.getByRole("button", { name: "Save" });
+    await user.click(button);
+    view.rerender(<WorkBar {...ALL} save={{ ...save, busy: true }} />);
+    await user.keyboard("{Enter}");
+    expect(ACTIONS.save).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(button);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("tells a run with the mouse from one with the keyboard", async () => {
+    const user = userEvent.setup();
+    const onRun = vi.fn();
+    render(<WorkBar {...ALL} onRun={onRun} />);
+    const run = screen.getByRole("button", { name: "Run query" });
+    await user.click(run);
+    run.focus();
+    await user.keyboard("{Enter}");
+    expect(onRun.mock.calls).toEqual([[true], [false]]);
+  });
+});
+
+describe("the work bar where it gets narrow", () => {
+  let report: () => void = none;
+  let room = 2000;
+
+  beforeEach(() => {
+    room = 2000;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => {
+      callback();
+      return 1;
+    });
+    // Every control is 100 px wide, without gaps; the row is as wide as the page gives it.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const needed = this.querySelectorAll(".toolbar-row__item").length * 100;
+      const row = this.matches(".toolbar-row");
+      const width = !row ? 0 : this.hasAttribute("data-measure") ? needed : room;
+      return new DOMRect(0, 0, width, 32);
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("folds the icons into More under their names, then shortens Save and Run", async () => {
+    const user = userEvent.setup();
+    const toggle = vi.fn();
+    render(<WorkBar {...ALL} history={{ on: true, toggle }} />);
+    // The source and its mark, four icons, the divider, and four controls after it.
+    act(() => {
+      room = 900;
+      report();
+    });
+    expect(names()).toEqual(["More", "Time range", "Live", "Save", "Run query"]);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const menu = screen.getByRole("menu", { name: "More" });
+    const history = within(menu).getByRole("menuitemcheckbox", { name: "History" });
+    expect(history.getAttribute("aria-checked")).toBe("true");
+    expect(within(menu).getByRole("menuitem", { name: /^Open/ })).toBeTruthy();
+    expect(within(menu).getByRole("menuitem", { name: "Copy link" })).toBeTruthy();
+    expect(within(menu).getByRole("menuitemcheckbox", { name: /^Cheat sheet/ })).toBeTruthy();
+    await user.click(history);
+    expect(toggle).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      room = 300;
+      report();
+    });
+    expect(screen.getByRole("button", { name: "Run query" }).textContent).toBe("Run");
+    expect(screen.getByRole("button", { name: "Save" }).textContent).toBe("");
+  });
+});

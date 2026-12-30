@@ -99,8 +99,8 @@ export function Toggles() {
             label={g("kitGallery.aLongNameThat")}
             crumbs={[
               { label: g("kitGallery.explore"), link: { to: "/" } },
+              { label: g("kitGallery.operations"), link: { to: "/" }, keep: true },
               { label: g("kitGallery.aLongNameThat"), link: { to: "/" } },
-              { label: g("kitGallery.operations"), link: { to: "/" } },
               { label: g("kitGallery.checkout"), mark: <Tag>{g("kitGallery.changed")}</Tag> },
             ]}
           />

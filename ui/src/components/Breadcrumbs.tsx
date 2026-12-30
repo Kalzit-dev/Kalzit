@@ -14,6 +14,11 @@ export interface Crumb {
    * stays on one line: where it is too long the levels in the middle are cut first.
    */
   mark?: ReactNode;
+  /**
+   * A level in the middle that is cut only after the others, as the first and the last are (the
+   * list a saved query is in, before its folders). It keeps the trail on one line as well.
+   */
+  keep?: boolean | undefined;
 }
 
 /**
@@ -37,7 +42,7 @@ export function Breadcrumbs({
   if (crumbs.length === 0) {
     return null;
   }
-  const marked = crumbs.some((crumb) => crumb.mark !== undefined);
+  const marked = crumbs.some((crumb) => crumb.mark !== undefined || crumb.keep === true);
   const nav = (
     <nav
       className={marked ? "breadcrumbs breadcrumbs--marked" : "breadcrumbs"}
@@ -49,7 +54,14 @@ export function Breadcrumbs({
           return (
             // Labels repeat (two folders of one name), positions do not.
             // biome-ignore lint/suspicious/noArrayIndexKey: the trail is rebuilt as a whole.
-            <li key={index} className="breadcrumbs__item">
+            <li
+              key={index}
+              className={
+                crumb.keep === true
+                  ? "breadcrumbs__item breadcrumbs__item--keep"
+                  : "breadcrumbs__item"
+              }
+            >
               {crumb.link === undefined || last ? (
                 <span
                   className="breadcrumbs__current truncate"

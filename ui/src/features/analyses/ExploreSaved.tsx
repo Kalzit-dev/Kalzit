@@ -3,8 +3,9 @@ import { useEffect, useEffectEvent } from "react";
 import { folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
+import type { MenuEntry } from "../../components/Menu";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
-import { useI18n } from "../../i18n/i18n";
+import { type Language, type Translate, useI18n } from "../../i18n/i18n";
 import { relativeTime } from "../../shell/startData";
 import { matchesShortcut, shortcutAria, shortcutText } from "../../shortcuts/registry";
 import type { Folder } from "../dashboards/api";
@@ -53,18 +54,24 @@ export function SavedHeading({
   );
 }
 
-/** "Saved 6 min ago by you", next to the save button. */
-export function SavedAgo({ analysis, meId }: { analysis: Analysis; meId: string }) {
-  const { t, language } = useI18n();
+/** "Saved 6 min ago by you". */
+export function savedAgoText(
+  t: Translate,
+  language: Language,
+  analysis: Analysis,
+  meId: string,
+): string {
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const when = relativeTime(relative, analysis.updatedAt, Date.now(), t("analyses.justNow"));
-  return (
-    <span className="explore-saved__ago">
-      {analysis.updatedBy === meId
-        ? t("analyses.explore.savedByYou", { when })
-        : t("analyses.explore.saved", { when })}
-    </span>
-  );
+  return analysis.updatedBy === meId
+    ? t("analyses.explore.savedByYou", { when })
+    : t("analyses.explore.saved", { when });
+}
+
+/** When the open analysis was saved, next to the save button. */
+export function SavedAgo({ analysis, meId }: { analysis: Analysis; meId: string }) {
+  const { t, language } = useI18n();
+  return <span className="explore-saved__ago">{savedAgoText(t, language, analysis, meId)}</span>;
 }
 
 export interface SaveActions {
@@ -74,6 +81,66 @@ export interface SaveActions {
   move: () => void;
   versions: () => void;
   discard: () => void;
+}
+
+/** What saving works on now, and what it can do. */
+export interface SaveState {
+  dirty: boolean;
+  mayWrite: boolean;
+  busy: boolean;
+  actions: SaveActions;
+}
+
+/** The menu beside Save, once the analysis is saved. */
+export function saveEntries(
+  t: Translate,
+  { dirty, mayWrite, busy, actions }: SaveState,
+): readonly MenuEntry[] {
+  return [
+    {
+      key: "save",
+      label: t("analyses.explore.save"),
+      icon: "save",
+      shortcut: "explore.save",
+      disabled: !mayWrite || busy,
+      onSelect: actions.save,
+    },
+    {
+      key: "saveAs",
+      label: t("analyses.menu.saveAs"),
+      icon: "copy",
+      shortcut: "explore.saveAs",
+      onSelect: actions.saveAs,
+    },
+    {
+      key: "rename",
+      label: t("analyses.menu.rename"),
+      icon: "edit",
+      disabled: !mayWrite,
+      onSelect: actions.rename,
+    },
+    {
+      key: "move",
+      label: t("analyses.menu.move"),
+      icon: "folder",
+      disabled: !mayWrite,
+      onSelect: actions.move,
+    },
+    {
+      key: "versions",
+      label: t("analyses.menu.versions"),
+      icon: "history",
+      onSelect: actions.versions,
+    },
+    { kind: "separator", key: "sep" },
+    {
+      key: "discard",
+      label: t("analyses.menu.discard"),
+      icon: "refresh",
+      disabled: !dirty,
+      onSelect: actions.discard,
+    },
+  ];
 }
 
 /**
@@ -87,13 +154,7 @@ export function SaveControls({
   mayWrite,
   busy,
   actions,
-}: {
-  saved: Analysis | null;
-  dirty: boolean;
-  mayWrite: boolean;
-  busy: boolean;
-  actions: SaveActions;
-}) {
+}: SaveState & { saved: Analysis | null }) {
   const { t } = useI18n();
   const button = (
     <Button
@@ -118,51 +179,7 @@ export function SaveControls({
         label={t("analyses.explore.more")}
         icon="chevronDown"
         className="explore-save__more"
-        entries={[
-          {
-            key: "save",
-            label: t("analyses.explore.save"),
-            icon: "save",
-            shortcut: "explore.save",
-            disabled: !mayWrite || busy,
-            onSelect: actions.save,
-          },
-          {
-            key: "saveAs",
-            label: t("analyses.menu.saveAs"),
-            icon: "copy",
-            shortcut: "explore.saveAs",
-            onSelect: actions.saveAs,
-          },
-          {
-            key: "rename",
-            label: t("analyses.menu.rename"),
-            icon: "edit",
-            disabled: !mayWrite,
-            onSelect: actions.rename,
-          },
-          {
-            key: "move",
-            label: t("analyses.menu.move"),
-            icon: "folder",
-            disabled: !mayWrite,
-            onSelect: actions.move,
-          },
-          {
-            key: "versions",
-            label: t("analyses.menu.versions"),
-            icon: "history",
-            onSelect: actions.versions,
-          },
-          { kind: "separator", key: "sep" },
-          {
-            key: "discard",
-            label: t("analyses.menu.discard"),
-            icon: "refresh",
-            disabled: !dirty,
-            onSelect: actions.discard,
-          },
-        ]}
+        entries={saveEntries(t, { dirty, mayWrite, busy, actions })}
       />
     </div>
   );

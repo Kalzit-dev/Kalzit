@@ -52,6 +52,7 @@ import { writeClipboard } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { readPreference, writePreference } from "../../lib/storage";
+import { switchOn } from "../../lib/switches";
 import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -158,6 +159,7 @@ import {
   snippetOfTopic,
   useExploreGuide,
 } from "./ExploreGuide";
+import { ExploreFrame, ExplorePlace } from "./ExploreTrail";
 import { HistoryPanel } from "./HistoryPanel";
 import { clearExploreHandoff, peekExploreHandoff } from "./handoff";
 import { HISTORY_KEY, type HistoryEntry } from "./history";
@@ -165,6 +167,7 @@ import { LAST_DATASOURCE_KEY } from "./lastSource";
 import { useLogsVolume } from "./logsVolume";
 import { decodeShare, encodeShare, MAX_SHARE_CHARS, type SharedExplore, shareUrl } from "./share";
 import { useSavedHere } from "./useSavedHere";
+import { WorkBar } from "./WorkBar";
 import "./explore.css";
 import { Button, buttonClass } from "../../components/Button";
 import { Notice } from "../../components/Notice";
@@ -299,6 +302,9 @@ export function ExplorePage() {
       </EmptyState>
     );
   }
+  if (switchOn("explore_091")) {
+    return <ExploreFrame>{body}</ExploreFrame>;
+  }
   return (
     <Page title={t("explore.title")} width="full">
       <ExploreCrumbs />
@@ -342,6 +348,8 @@ function Explore({
   share?: string | undefined;
 }) {
   const { dateLocale, t, language, timeZone } = useI18n();
+  // The new page frame and work bar (board Explore091, frames 2 and 3).
+  const redesigned = switchOn("explore_091");
   const navigate = useNavigate();
   const meId = appRoute.useRouteContext().me.id;
   const calendar = useAnalysisCalendar();
@@ -1544,9 +1552,70 @@ function Explore({
   const groups = placeGroups(t, allFolders, permissions.has("analyses:write"));
   const firstPlace = groups[0]?.places[0]?.id ?? null;
 
+  function chooseSource(next: string) {
+    setChosen(next);
+    setFilterError(null);
+    writePreference(LAST_DATASOURCE_KEY, next);
+  }
+  function chooseRange(next: TextRange) {
+    setRange(next);
+    if (submitted !== null) {
+      run(next);
+    }
+  }
+  function toggleHelp() {
+    setHelpFocus(undefined);
+    setHelpOpen((open) => !open);
+  }
+  function toggleLive() {
+    if (!liveOn) {
+      liveClient(orgId).restart();
+    }
+    setLiveOn(!liveOn);
+  }
+  const saveActions = {
+    save: () => saveCurrent(),
+    saveAs: () => {
+      persist.reset();
+      setSaveDialog("saveAs");
+    },
+    rename: () => {
+      persist.reset();
+      setSaveDialog("rename");
+    },
+    move: () => {
+      persist.reset();
+      setSaveDialog("move");
+    },
+    versions: () => {
+      if (saved !== null) {
+        void navigate({
+          to: "/explore/saved/$analysisId/versions",
+          params: { analysisId: saved.analysis.id },
+        });
+      }
+    },
+    discard: () => {
+      if (saved !== null) {
+        setConfirmLoad(saved.analysis);
+      }
+    },
+  };
+  const runDisabled = !hasQuery(query, datasource.kind) || queryBlocked;
+
   return (
     <div className="explore">
-      <SavedCrumb title={saved?.analysis.title} />
+      {redesigned ? (
+        <ExplorePlace
+          // Until the asked for analysis is there, the page has no name of its own.
+          analysis={saved?.analysis ?? (requested.isLoading ? undefined : null)}
+          folders={allFolders}
+          dirty={dirty}
+          meId={meId}
+        />
+      ) : (
+        <SavedCrumb title={saved?.analysis.title} />
+      )}
       <SaveShortcuts
         onSave={() => saveCurrent()}
         onSaveAs={() => {
@@ -1559,7 +1628,7 @@ function Explore({
         onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
       />
       <LeaveGuard dirty={dirty} title={saved?.analysis.title ?? ""} />
-      {saved === null ? null : (
+      {saved === null || redesigned ? null : (
         <SavedHeading analysis={saved.analysis} folders={allFolders} dirty={dirty} />
       )}
       {loadError === null ? null : <FormAlert>{loadError}</FormAlert>}
@@ -1578,165 +1647,148 @@ function Explore({
           onLoad={() => (dirty ? setConfirmLoad(newer) : load(newer))}
         />
       ) : null}
-      <div className="explore__toolbar">
-        {saved === null ? (
-          <span className="explore-saved__untitled">{t("analyses.explore.untitled")}</span>
-        ) : null}
-        <div className="preference">
-          <label htmlFor={datasourceId}>{t("explore.datasource")}</label>
-          <Select
-            id={datasourceId}
-            value={datasource.id}
-            onChange={(next) => {
-              setChosen(next);
-              setFilterError(null);
-              writePreference(LAST_DATASOURCE_KEY, next);
-            }}
-          >
-            {list.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="explore__run">
-          {saved === null ? null : <SavedAgo analysis={saved.analysis} meId={meId} />}
-          {/*
-            Open, History, Share and Cheat sheet keep their words where the row has room for
-            them; narrower, they are icon buttons, so the row stays one row. Their names stay
-            as labels and tooltips.
-          */}
-          {permissions.has("analyses:read") ? (
-            <WithTooltip label={t("analyses.explore.open")} shortcut="explore.open">
-              <Button
-                className="explore__tool"
-                aria-label={t("analyses.explore.open")}
-                onClick={() => setOpening(true)}
-                aria-keyshortcuts={shortcutAria("explore.open")}
-              >
-                <Icon name="folder" />
-                <span className="explore__tool-text">{t("analyses.explore.open")}</span>
-              </Button>
-            </WithTooltip>
+      {redesigned ? (
+        <WorkBar
+          sources={list}
+          source={datasource}
+          onSource={chooseSource}
+          saved={saved?.analysis ?? null}
+          meId={meId}
+          onOpen={permissions.has("analyses:read") ? () => setOpening(true) : undefined}
+          history={{ on: historyOpen, toggle: () => setHistoryOpen((open) => !open) }}
+          onCopyLink={shareCurrent}
+          help={guide.guide === undefined ? undefined : { on: helpOpen, toggle: toggleHelp }}
+          range={range}
+          onRange={chooseRange}
+          live={{ on: liveOn, toggle: toggleLive }}
+          save={
+            mayCreate || mayWrite
+              ? { dirty, mayWrite, busy: persist.isPending, actions: saveActions }
+              : undefined
+          }
+          running={result.isFetching}
+          runDisabled={runDisabled}
+          onRun={(withMouse) => {
+            if (withMouse) {
+              setRanWithMouse(true);
+            }
+            run();
+          }}
+        />
+      ) : (
+        <div className="explore__toolbar">
+          {saved === null ? (
+            <span className="explore-saved__untitled">{t("analyses.explore.untitled")}</span>
           ) : null}
-          <WithTooltip label={t("explore.history.button")}>
-            <Button
-              className="explore__tool"
-              aria-label={t("explore.history.button")}
-              aria-pressed={historyOpen}
-              onClick={() => setHistoryOpen((open) => !open)}
+          <div className="preference">
+            <label htmlFor={datasourceId}>{t("explore.datasource")}</label>
+            <Select
+              id={datasourceId}
+              value={datasource.id}
+              onChange={chooseSource}
             >
-              <Icon name="history" />
-              <span className="explore__tool-text">{t("explore.history.button")}</span>
-            </Button>
-          </WithTooltip>
-          <WithTooltip label={t("explore.share.hint")}>
-            <Button
-              className="explore__tool"
-              aria-label={t("explore.share.button")}
-              aria-describedby={`${tabsId}-share-hint`}
-              onClick={shareCurrent}
-            >
-              <Icon name="link" />
-              <span className="explore__tool-text">{t("explore.share.button")}</span>
-            </Button>
-          </WithTooltip>
-          <span className="visually-hidden" id={`${tabsId}-share-hint`}>
-            {t("explore.share.hint")}
-          </span>
-          {guide.guide === undefined ? null : (
-            <WithTooltip label={t("explore.guide.cheatSheet")} shortcut="explore.helpPanel">
+              {list.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="explore__run">
+            {saved === null ? null : <SavedAgo analysis={saved.analysis} meId={meId} />}
+            {/*
+              Open, History, Share and Cheat sheet keep their words where the row has room for
+              them; narrower, they are icon buttons, so the row stays one row. Their names stay
+              as labels and tooltips.
+            */}
+            {permissions.has("analyses:read") ? (
+              <WithTooltip label={t("analyses.explore.open")} shortcut="explore.open">
+                <Button
+                  className="explore__tool"
+                  aria-label={t("analyses.explore.open")}
+                  onClick={() => setOpening(true)}
+                  aria-keyshortcuts={shortcutAria("explore.open")}
+                >
+                  <Icon name="folder" />
+                  <span className="explore__tool-text">{t("analyses.explore.open")}</span>
+                </Button>
+              </WithTooltip>
+            ) : null}
+            <WithTooltip label={t("explore.history.button")}>
               <Button
                 className="explore__tool"
-                aria-label={t("explore.guide.cheatSheet")}
-                aria-pressed={helpOpen}
-                aria-keyshortcuts={shortcutAria("explore.helpPanel")}
-                onClick={() => {
-                  setHelpFocus(undefined);
-                  setHelpOpen((open) => !open);
-                }}
+                aria-label={t("explore.history.button")}
+                aria-pressed={historyOpen}
+                onClick={() => setHistoryOpen((open) => !open)}
               >
-                <Icon name="help" />
-                <span className="explore__tool-text">{t("explore.guide.cheatSheet")}</span>
+                <Icon name="history" />
+                <span className="explore__tool-text">{t("explore.history.button")}</span>
               </Button>
             </WithTooltip>
-          )}
-          <TimeRangePicker
-            value={range}
-            onChange={(next) => {
-              setRange(next);
-              if (submitted !== null) {
-                run(next);
-              }
-            }}
-          />
-          {mayCreate || mayWrite ? (
-            <SaveControls
-              saved={saved?.analysis ?? null}
-              dirty={dirty}
-              mayWrite={mayWrite}
-              busy={persist.isPending}
-              actions={{
-                save: () => saveCurrent(),
-                saveAs: () => {
-                  persist.reset();
-                  setSaveDialog("saveAs");
-                },
-                rename: () => {
-                  persist.reset();
-                  setSaveDialog("rename");
-                },
-                move: () => {
-                  persist.reset();
-                  setSaveDialog("move");
-                },
-                versions: () => {
-                  if (saved !== null) {
-                    void navigate({
-                      to: "/explore/saved/$analysisId/versions",
-                      params: { analysisId: saved.analysis.id },
-                    });
-                  }
-                },
-                discard: () => {
-                  if (saved !== null) {
-                    setConfirmLoad(saved.analysis);
-                  }
-                },
+            <WithTooltip label={t("explore.share.hint")}>
+              <Button
+                className="explore__tool"
+                aria-label={t("explore.share.button")}
+                aria-describedby={`${tabsId}-share-hint`}
+                onClick={shareCurrent}
+              >
+                <Icon name="link" />
+                <span className="explore__tool-text">{t("explore.share.button")}</span>
+              </Button>
+            </WithTooltip>
+            <span className="visually-hidden" id={`${tabsId}-share-hint`}>
+              {t("explore.share.hint")}
+            </span>
+            {guide.guide === undefined ? null : (
+              <WithTooltip label={t("explore.guide.cheatSheet")} shortcut="explore.helpPanel">
+                <Button
+                  className="explore__tool"
+                  aria-label={t("explore.guide.cheatSheet")}
+                  aria-pressed={helpOpen}
+                  aria-keyshortcuts={shortcutAria("explore.helpPanel")}
+                  onClick={toggleHelp}
+                >
+                  <Icon name="help" />
+                  <span className="explore__tool-text">{t("explore.guide.cheatSheet")}</span>
+                </Button>
+              </WithTooltip>
+            )}
+            <TimeRangePicker value={range} onChange={chooseRange} />
+            {mayCreate || mayWrite ? (
+              <SaveControls
+                saved={saved?.analysis ?? null}
+                dirty={dirty}
+                mayWrite={mayWrite}
+                busy={persist.isPending}
+                actions={saveActions}
+              />
+            ) : null}
+            <Button
+              aria-pressed={liveOn}
+              aria-describedby={`${tabsId}-live-hint`}
+              onClick={toggleLive}
+            >
+              {t("live.explore.toggle")}
+            </Button>
+            <span className="visually-hidden" id={`${tabsId}-live-hint`}>
+              {t("live.explore.hint")}
+            </span>
+            <Button
+              variant="primary"
+              onClick={(event) => {
+                // A click, not Enter or Space on the focused button: the shortcut is worth a tip.
+                if (event.detail > 0) {
+                  setRanWithMouse(true);
+                }
+                run();
               }}
-            />
-          ) : null}
-          <Button
-            aria-pressed={liveOn}
-            aria-describedby={`${tabsId}-live-hint`}
-            onClick={() => {
-              if (!liveOn) {
-                liveClient(orgId).restart();
-              }
-              setLiveOn(!liveOn);
-            }}
-          >
-            {t("live.explore.toggle")}
-          </Button>
-          <span className="visually-hidden" id={`${tabsId}-live-hint`}>
-            {t("live.explore.hint")}
-          </span>
-          <Button
-            variant="primary"
-            onClick={(event) => {
-              // A click, not Enter or Space on the focused button: the shortcut is worth a tip.
-              if (event.detail > 0) {
-                setRanWithMouse(true);
-              }
-              run();
-            }}
-            disabled={!hasQuery(query, datasource.kind) || queryBlocked}
-          >
-            {result.isFetching ? t("explore.running") : t("explore.run")}
-          </Button>
+              disabled={runDisabled}
+            >
+              {result.isFetching ? t("explore.running") : t("explore.run")}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
       <div className="explore__body">
         <div className="explore__main">
           {saved?.analysis.model.description === undefined ? null : (

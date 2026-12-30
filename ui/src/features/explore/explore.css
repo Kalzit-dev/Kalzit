@@ -42,6 +42,11 @@
       flex: 1 0 auto;
       grid-template-rows: auto 1fr;
     }
+
+    /* Without a visible heading (switch explore_091) the page is Explore's row alone. */
+    .shell__content > .page:has(> .page__top--bare + .explore) {
+      grid-template-rows: 1fr;
+    }
   }
 
   .explore__body {

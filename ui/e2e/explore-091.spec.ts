@@ -1,0 +1,80 @@
+import type { Page } from "@playwright/test";
+import { t } from "./support/i18n";
+import { findOverflow } from "./support/overflow";
+import { enableSwitches } from "./support/switches";
+import { expect, signInOwner, test } from "./support/test";
+
+/** The new frame of Explore behind its switch (board Explore091, frames 2 and 3). */
+
+const bar = (page: Page, language: "de" | "en") =>
+  page.getByRole("group", { name: t("explore.bar.label", {}, language), exact: true });
+
+for (const variant of [
+  { locale: "en-US", language: "en" },
+  { locale: "de-DE", language: "de" },
+] as const) {
+  test.describe(`the work bar of Explore, ${variant.language}`, () => {
+    test.use({ locale: variant.locale });
+
+    test("stays one row and folds into More as the window gets narrow", async ({ page, world }) => {
+      await enableSwitches(page, "explore_091");
+      await signInOwner(page, variant.language);
+      await page.goto(`/explore?source=${world.sourceId}`);
+      await expect(bar(page, variant.language)).toBeVisible();
+      const tools = bar(page, variant.language);
+      const named = (key: Parameters<typeof t>[0]) =>
+        tools.getByRole("button", { name: t(key, {}, variant.language), exact: true });
+      for (const width of [1440, 1280, 1024, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(named("explore.run")).toBeVisible();
+        // The row folds in the frame after the new width.
+        await expect
+          .poll(() => tools.evaluate((row) => row.scrollWidth <= row.clientWidth + 1))
+          .toBe(true);
+        const rows = await tools.locator("button").evaluateAll((all) => {
+          const middles = all
+            .map((one) => one.getBoundingClientRect())
+            .map((box) => Math.round(box.top + box.height / 2));
+          return Math.max(...middles) - Math.min(...middles);
+        });
+        expect(rows, `${width} px`).toBeLessThanOrEqual(2);
+        const overflow = await findOverflow(page);
+        expect(overflow.offenders, `${width} px`).toEqual([]);
+      }
+      // What is not in the row is in its menu, under the same name.
+      const more = named("explore.bar.more");
+      if (await more.isVisible()) {
+        await more.click();
+        await expect(
+          page.getByRole("menuitemcheckbox", {
+            name: t("explore.history.button", {}, variant.language),
+          }),
+        ).toBeVisible();
+      } else {
+        await expect(named("explore.history.button")).toBeVisible();
+      }
+    });
+
+    test("names the page in the top bar, and the editor starts near the top", async ({
+      page,
+      world,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await enableSwitches(page, "explore_091");
+      await signInOwner(page, variant.language);
+      await page.goto(`/explore?source=${world.sourceId}`);
+      await expect(bar(page, variant.language)).toBeVisible();
+      await expect(page.locator('.breadcrumbs [aria-current="page"]')).toHaveText(
+        t("analyses.explore.untitled", {}, variant.language),
+      );
+      const gap = await page.evaluate(() => {
+        const row = document.querySelector(".toolbar-row")?.getBoundingClientRect();
+        const header = document.querySelector(".shell__header")?.getBoundingClientRect();
+        return row === undefined || header === undefined ? Number.NaN : row.top - header.bottom;
+      });
+      // Only the page's own spacing between them, no room for a heading.
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(40);
+    });
+  });
+}

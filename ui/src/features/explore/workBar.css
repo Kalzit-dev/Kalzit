@@ -1,0 +1,19 @@
+@layer features {
+  /* Its name in full up to a field's width; a longer one is cut before anything folds for it. */
+  .work-bar__source {
+    max-width: var(--size-column);
+  }
+
+  /* Live, off: a ring; on: a dot. Drawn as a border, which forced colors keep. */
+  .work-bar__dot {
+    flex: none;
+    width: var(--size-status-dot);
+    height: var(--size-status-dot);
+    border: var(--border-width) solid currentcolor;
+    border-radius: var(--radius-pill);
+  }
+
+  .work-bar__dot--on {
+    border-width: calc(var(--size-status-dot) / 2);
+  }
+}
