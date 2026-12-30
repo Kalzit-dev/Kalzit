@@ -55,7 +55,7 @@
   "features/plugins/panel/types.tsx": 1,
   "features/reports/ReportEditorPage.tsx": 10,
   "features/security/SecuritySection.tsx": 1,
-  "features/settings/BackupsSection.tsx": 4,
+  "features/settings/BackupsSection.tsx": 1,
   "features/settings/rows.tsx": 1,
   "features/settings/SettingsLayout.tsx": 1,
   "features/sharing/ShareDialogs.tsx": 1,

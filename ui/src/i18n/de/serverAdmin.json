@@ -58,7 +58,6 @@
   "serverAdmin.reason.password_sign_in_off": "Die lokale Anmeldung ist aus.",
   "serverAdmin.reason.role_too_high": "Höchstens Bearbeiter.",
   "serverAdmin.signup.ok": "OK",
-  "serverAdmin.backup.guide": "Im Handbuch: Wiederherstellen",
   "serverAdmin.backup.running": "Wird gesichert…",
   "serverAdmin.backup.done": "Sicherung abgelegt.",
   "serverAdmin.backup.last": "Letzte Sicherung",

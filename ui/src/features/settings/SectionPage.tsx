@@ -7,7 +7,9 @@ import { EmptyState } from "../../components/EmptyState";
 import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { PageHeader } from "../../components/PageHeader";
 import { SettingCard } from "../../components/SettingRow";
+import { HandbookLink } from "../../help/handbook";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -170,19 +172,17 @@ export function SectionPage() {
   }
   return (
     <section className="settings-section" aria-labelledby="settings-section-title">
-      {/* data-layout: the layout rules of the e2e checks (e2e/support/layout-rules.ts). */}
-      <header className="settings-section__header" data-layout="header">
-        <div className="settings-section__heading" data-layout-part="title">
-          <h1 id="settings-section-title">{t(place.label)}</h1>
-          <p className="settings-section__lead">{t(section.lead)}</p>
-        </div>
-        <div
-          className="settings-section__actions"
-          ref={setActions}
-          data-layout="row"
-          data-layout-part="actions"
-        />
-      </header>
+      <PageHeader
+        title={t(place.label)}
+        titleId="settings-section-title"
+        lead={t(section.lead)}
+        help={
+          section.help === undefined ? undefined : (
+            <HandbookLink target={section.help.target}>{t(section.help.label)}</HandbookLink>
+          )
+        }
+        actionsRef={setActions}
+      />
       <SectionActionsSlot value={actions}>
         <SectionBody section={section} />
       </SectionActionsSlot>
@@ -396,8 +396,9 @@ function SettingsCard({
   const { t } = useI18n();
   const found = useFoundRow();
   const byKey = new Map(settings.map((setting) => [setting.key, setting]));
+  const hint = section.hint === undefined ? undefined : t(section.hint);
   return (
-    <SettingCard lead={canWrite ? undefined : t("settings.readOnly")}>
+    <SettingCard lead={canWrite ? hint : t("settings.readOnly")}>
       {before}
       {(section.keys ?? []).map((key) => {
         const setting = byKey.get(key);

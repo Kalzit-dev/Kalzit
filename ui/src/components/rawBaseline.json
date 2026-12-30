@@ -202,9 +202,6 @@
   "features/settings/AppearanceSection.tsx": {
     "input": 1
   },
-  "features/settings/BackupsSection.tsx": {
-    "button": 1
-  },
   "features/settings/rows.tsx": {
     "button": 1,
     "input": 1

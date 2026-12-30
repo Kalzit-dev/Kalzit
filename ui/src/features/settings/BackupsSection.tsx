@@ -14,7 +14,6 @@ import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { SettingCard } from "../../components/SettingRow";
 import { STACK_ROLES } from "../../components/stackTable";
-import { HandbookLink } from "../../help/handbook";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
@@ -131,27 +130,28 @@ function Backups({ view }: { view: BackupsView }) {
   const { target, schedule } = view;
   return (
     <div className="s75-wrap">
-      <SectionActions>
-        <HandbookLink
-          className="button button--secondary"
-          target={{ page: "backup", section: "restore-from-a-kalzit-backup" }}
-        >
-          {t("serverAdmin.backup.guide")}
-        </HandbookLink>
-        {target === null || editing ? null : (
-          <Button onClick={() => setEditing(true)}>{t("serverAdmin.backup.edit")}</Button>
-        )}
+      <SectionActions
+        menu={
+          target === null || editing
+            ? undefined
+            : [
+                {
+                  key: "target",
+                  label: t("serverAdmin.backup.edit"),
+                  icon: "edit",
+                  onSelect: () => setEditing(true),
+                },
+              ]
+        }
+      >
         {/* One filled button per view: while the target is set up or edited, that is its own. */}
-        <button
-          type="button"
-          className={
-            target === null || editing ? "button button--secondary" : "button button--primary"
-          }
+        <Button
+          variant={target === null || editing ? "secondary" : "primary"}
           disabled={target === null || now.isPending}
           onClick={() => now.mutate()}
         >
           {now.isPending ? t("serverAdmin.backup.running") : t("admin.updates.backups.now")}
-        </button>
+        </Button>
       </SectionActions>
       <ToastNotice notice={notice.notice} onDismiss={notice.clear} />
       <FigureTiles>

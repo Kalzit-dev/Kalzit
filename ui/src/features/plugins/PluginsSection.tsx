@@ -114,17 +114,18 @@ export function PluginsSection() {
   const list = plugins.data;
   return (
     <div className="plugins">
-      <SectionActions>
-        <Link
-          to="/admin/server/audit"
-          search={{ action: "plugins." }}
-          className={buttonClass({ variant: "ghost" })}
-        >
-          <Icon name="checklist" />
-          {t("plugins.log.link")}
-        </Link>
-        <Button variant="primary" onClick={() => setInstalling(true)}>
-          <Icon name="upload" />
+      <SectionActions
+        menu={[
+          {
+            key: "log",
+            label: t("plugins.log.link"),
+            icon: "checklist",
+            onSelect: () =>
+              void navigate({ to: "/admin/server/audit", search: { action: "plugins." } }),
+          },
+        ]}
+      >
+        <Button variant="primary" icon="upload" onClick={() => setInstalling(true)}>
           {t("plugins.install.open")}
         </Button>
       </SectionActions>
