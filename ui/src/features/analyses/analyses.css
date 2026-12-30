@@ -120,11 +120,6 @@
     align-items: center;
   }
 
-  .explore-save__main {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
-  }
-
   .explore-save .explore-save__more {
     border: var(--border-width) solid var(--border);
     border-inline-start: 0;
@@ -136,20 +131,6 @@
   /* Hovered, it shows the button's own hover (button.css). */
   .explore-save .explore-save__more:hover:not(:disabled, [aria-disabled="true"]) {
     background: revert-layer;
-  }
-
-  .analysis-conflict-notice {
-    flex-wrap: wrap;
-    align-items: center;
-    background: var(--warning-bg);
-  }
-
-  .analysis-conflict-notice .icon {
-    color: var(--warning-text);
-  }
-
-  .analysis-conflict-notice__text {
-    flex: 1 1 var(--size-column);
   }
 
   .analysis-conflict-notice__actions {

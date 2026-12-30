@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { forgetAccountData, logout, type Me, meQuery, ssoStartUrl } from "../api/auth";
 import { isApiError } from "../api/client";
 import { useBrand } from "../appearance/brand";
+import { Button, buttonClass, LinkButton } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
 import { isBuiltInRole, roleLabel } from "../features/admin/catalog";
@@ -91,7 +92,7 @@ export function InvitePage() {
             : t(`errors.${isApiError(info.error) ? info.error.code : "internal"}`)
         }
         action={
-          <Link to="/login" className="button button--secondary button--block">
+          <Link to="/login" className={buttonClass({ block: true })}>
             {t("access.invite.toSignIn")}
           </Link>
         }
@@ -114,7 +115,7 @@ function InvalidLink() {
       title={t("access.invite.invalidTitle")}
       text={t("access.invite.invalidText")}
       action={
-        <Link to="/login" className="button button--secondary button--block">
+        <Link to="/login" className={buttonClass({ block: true })}>
           {t("access.invite.toSignIn")}
         </Link>
       }
@@ -140,7 +141,7 @@ function Invitation({ token, info }: { token: string; info: InvitationInfo }) {
             : t("access.invite.expiredText", { date: until, name: info.inviterName })
         }
         action={
-          <Link to="/login" className="button button--secondary button--block">
+          <Link to="/login" className={buttonClass({ block: true })}>
             {t("access.invite.toSignIn")}
           </Link>
         }
@@ -154,7 +155,7 @@ function Invitation({ token, info }: { token: string; info: InvitationInfo }) {
         title={t("access.invite.usedTitle")}
         text={t("access.invite.usedText")}
         action={
-          <Link to="/login" className="button button--primary button--block">
+          <Link to="/login" className={buttonClass({ variant: "primary", block: true })}>
             {t("access.invite.toSignIn")}
           </Link>
         }
@@ -206,7 +207,7 @@ function Invitation({ token, info }: { token: string; info: InvitationInfo }) {
         <Link
           to="/login"
           search={{ redirect: "/invite" }}
-          className="button button--primary button--block access__submit"
+          className={buttonClass({ variant: "primary", block: true, className: "access__submit" })}
         >
           {t("access.invite.signInAndJoin")}
         </Link>
@@ -314,9 +315,10 @@ function Join({ token, head, facts }: { token: string; head: ReactNode; facts: R
           {failed === null ? null : <AccessNotice tone="danger" icon="alert" title={failed} />}
         </AccessAlert>
         {facts}
-        <button
-          type="button"
-          className="button button--primary button--block access__submit"
+        <Button
+          variant="primary"
+          block
+          className="access__submit"
           aria-disabled={join.isPending}
           onClick={() => {
             if (!join.isPending) join.mutate();
@@ -324,7 +326,7 @@ function Join({ token, head, facts }: { token: string; head: ReactNode; facts: R
         >
           {join.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
           {t("access.invite.join")}
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -352,19 +354,17 @@ function OtherAccount({ info }: { info: InvitationInfo }) {
       })}
       action={
         <>
-          <Link to="/" className="button button--secondary">
+          <Link to="/" className={buttonClass()}>
             {t("access.invite.cancel")}
           </Link>
-          <button
-            type="button"
-            className="button button--secondary"
+          <Button
             aria-disabled={signOut.isPending}
             onClick={() => {
               if (!signOut.isPending) signOut.mutate();
             }}
           >
             {t("access.invite.signOutAndAccept")}
-          </button>
+          </Button>
         </>
       }
     />
@@ -480,17 +480,16 @@ function NewAccount({
         {info.sso.length === 0 ? null : (
           <div className="access__sso">
             {info.sso.map((provider, index) => (
-              <a
+              <LinkButton
                 key={provider.id}
                 href={ssoStartUrl(provider.id, "/invite")}
-                className={
-                  index === 0 && !formShown
-                    ? "button button--primary button--block"
-                    : "button button--secondary button--block"
-                }
+                variant={index === 0 && !formShown ? "primary" : "secondary"}
+                block
+                // A long provider name wraps (auth.css): not held to one line.
+                data-layout={undefined}
               >
                 {t("access.invite.ssoContinue", { provider: provider.name })}
-              </a>
+              </LinkButton>
             ))}
           </div>
         )}
@@ -508,14 +507,14 @@ function NewAccount({
           <p className="access__or">{t("access.invite.orPassword")}</p>
         ) : null}
         {info.password && !formShown ? (
-          <button
-            type="button"
-            className="button button--secondary button--block access__submit"
+          <Button
+            block
+            className="access__submit"
             aria-expanded={false}
             onClick={() => setOpened(true)}
           >
             {t("access.invite.withPassword")}
-          </button>
+          </Button>
         ) : null}
         {formShown ? (
           <>
@@ -557,14 +556,16 @@ function NewAccount({
               }}
               error={fieldError("password")}
             />
-            <button
+            <Button
               type="submit"
-              className="button button--primary button--block access__submit"
+              variant="primary"
+              block
+              className="access__submit"
               aria-disabled={accept.isPending}
             >
               {accept.isPending ? <Icon name="refresh" className="icon--busy" /> : null}
               {t("access.invite.accept")}
-            </button>
+            </Button>
           </>
         ) : null}
       </form>

@@ -3,7 +3,8 @@ import { type ReactNode, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
-import { Icon } from "../../components/Icon";
+import { Input } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { Switch } from "../../components/Switch";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { forgetMapInfo } from "../../panels/map/source";
@@ -287,12 +288,9 @@ function MapCards({ view }: { view: MapAdminView }) {
           {header}
           <Outlines />
         </Card>
-        <p className="notice">
-          <Icon name="info" />
-          <span>
-            <b>{t("map.admin.whyOffTitle")}</b> {t("map.admin.whyOff")}
-          </span>
-        </p>
+        <Notice>
+          <b>{t("map.admin.whyOffTitle")}</b> {t("map.admin.whyOff")}
+        </Notice>
         <Way />
       </>
     );
@@ -317,8 +315,9 @@ function MapCards({ view }: { view: MapAdminView }) {
           error={errorFor("urlTemplate")}
         >
           {(labelled) => (
-            <input
-              className="input input--mono mail-field"
+            <Input
+              mono
+              className="mail-field"
               spellCheck={false}
               autoComplete="off"
               placeholder="https://karten.example.org/tiles/{z}/{x}/{y}.png"
@@ -335,8 +334,8 @@ function MapCards({ view }: { view: MapAdminView }) {
           error={errorFor("attribution")}
         >
           {(labelled) => (
-            <input
-              className="input mail-field"
+            <Input
+              className="mail-field"
               autoComplete="off"
               value={draft.attribution}
               {...labelled}
@@ -351,8 +350,9 @@ function MapCards({ view }: { view: MapAdminView }) {
           error={errorFor("maxZoom")}
         >
           {(labelled) => (
-            <input
-              className="input input--mono mail-port"
+            <Input
+              mono
+              className="mail-port"
               inputMode="numeric"
               autoComplete="off"
               value={draft.maxZoom}
@@ -368,8 +368,8 @@ function MapCards({ view }: { view: MapAdminView }) {
           error={errorFor("key")}
         >
           {(labelled) => (
-            <input
-              className="input mail-field"
+            <Input
+              className="mail-field"
               type="password"
               autoComplete="new-password"
               placeholder={view.hasKey ? "••••••••••••" : ""}
@@ -386,8 +386,9 @@ function MapCards({ view }: { view: MapAdminView }) {
           error={errorFor("cacheMaxMb")}
         >
           {(labelled) => (
-            <input
-              className="input input--mono mail-port"
+            <Input
+              mono
+              className="mail-port"
               inputMode="numeric"
               autoComplete="off"
               value={draft.cacheMaxMb}
@@ -403,8 +404,9 @@ function MapCards({ view }: { view: MapAdminView }) {
           error={errorFor("cacheTtlDays")}
         >
           {(labelled) => (
-            <input
-              className="input input--mono mail-port"
+            <Input
+              mono
+              className="mail-port"
               inputMode="numeric"
               autoComplete="off"
               value={draft.cacheTtlDays}
@@ -413,15 +415,12 @@ function MapCards({ view }: { view: MapAdminView }) {
             />
           )}
         </Field>
-        <p className="notice map-admin__note">
-          <Icon name="info" />
-          <span>
-            <b>{t("map.admin.proxyTitle")}</b>{" "}
-            {view.proxy === null
-              ? t("map.admin.proxyNone")
-              : t("map.admin.proxyUsed", { proxy: view.proxy })}
-          </span>
-        </p>
+        <Notice className="map-admin__note">
+          <b>{t("map.admin.proxyTitle")}</b>{" "}
+          {view.proxy === null
+            ? t("map.admin.proxyNone")
+            : t("map.admin.proxyUsed", { proxy: view.proxy })}
+        </Notice>
         <div className="s75-footer">
           <div className="s75-footer__result" role="status" aria-live="polite">
             {problem !== null && problem.field === undefined ? (
@@ -477,21 +476,18 @@ function MapCards({ view }: { view: MapAdminView }) {
             })}
           </p>
           {view.lastError === null ? null : (
-            <p className="notice map-admin__note">
-              <Icon name="alert" />
-              <span>
-                <b>
-                  {t("map.admin.lastError", {
-                    time: formatDateTime(view.lastError.at, dateLocale, timeZone),
-                  })}
-                </b>{" "}
-                {mapReasonText(t, {
-                  reason: view.lastError.reason,
-                  params: view.lastError.params,
-                  fallback: view.lastError.message,
-                }) ?? view.lastError.message}
-              </span>
-            </p>
+            <Notice className="map-admin__note" icon="alert">
+              <b>
+                {t("map.admin.lastError", {
+                  time: formatDateTime(view.lastError.at, dateLocale, timeZone),
+                })}
+              </b>{" "}
+              {mapReasonText(t, {
+                reason: view.lastError.reason,
+                params: view.lastError.params,
+                fallback: view.lastError.message,
+              }) ?? view.lastError.message}
+            </Notice>
           )}
         </Card>
       ) : null}

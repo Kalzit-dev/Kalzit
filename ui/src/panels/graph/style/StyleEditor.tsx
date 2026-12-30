@@ -9,12 +9,12 @@ import {
 } from "react";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Field, Input } from "../../../components/Field";
+import { ConfirmDialog } from "../../../components/Dialog";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { Select } from "../../../components/Select";
-import { ConfirmDialog } from "../../../features/dashboards/ui/Dialog";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
 import { matchesShortcut, shortcutProps } from "../../../shortcuts/registry";
@@ -65,6 +65,7 @@ import {
 } from "./schema";
 import type { StyleVocabulary } from "./useGraphStyle";
 import "../graph.css";
+import "../../../features/dashboards/ui/shared.css";
 import "./style.css";
 
 /**
@@ -121,7 +122,6 @@ export function StyleEditor({
     setConfirmCopy(null);
     say(t("graphStyle.copy.done", { title: source.title }));
   };
-  const copyId = useId();
   const listId = useId();
   const say = (text: string) => {
     setSaid(text);
@@ -201,12 +201,9 @@ export function StyleEditor({
       )}
       <Hint>{t("graphStyle.forGraphData")}</Hint>
       {sources.length > 0 ? (
-        <div className="graph-style-editor__copy">
-          <label className="field__label" htmlFor={copyId}>
-            {t("graphStyle.copy.label")}
-          </label>
+        <Field label={t("graphStyle.copy.label")}>
           <div className="graph-style-editor__row">
-            <Select id={copyId} value={copyFrom} onChange={setCopyFrom}>
+            <Select value={copyFrom} onChange={setCopyFrom}>
               <option value="">{t("graphStyle.copy.pick")}</option>
               {sources.map((source) => (
                 <option key={source.id} value={source.id}>
@@ -229,7 +226,7 @@ export function StyleEditor({
             </Button>
           </div>
           <Hint>{t("graphStyle.copy.hint")}</Hint>
-        </div>
+        </Field>
       ) : null}
       {basis === undefined ? null : (
         <dl className="graph-style-editor__basis">
@@ -517,7 +514,6 @@ function RuleForm({
   const { t } = useI18n();
   const scopeId = useId();
   const keysId = useId();
-  const targetId = useId();
   const when = rule.when;
   const scopeChoices =
     rule.scope === "" || scopes.includes(rule.scope) ? scopes : [...scopes, rule.scope];
@@ -652,25 +648,20 @@ function RuleForm({
           ))}
         {status ? <Hint role="note">{t("graphStyle.form.secondCue")}</Hint> : null}
         {free.length > 0 ? (
-          <div className="field">
-            <label className="visually-hidden" htmlFor={targetId}>
-              {t("graphStyle.form.addTarget")}
-            </label>
-            <Select
-              id={targetId}
-              value=""
-              onChange={(key) => {
-                if (key !== "") setTarget(key as TargetKey, defaultOf(key as TargetKey));
-              }}
-            >
-              <option value="">{t("graphStyle.form.addTarget")}</option>
-              {free.map((key) => (
-                <option key={key} value={key}>
-                  {t(`graphStyle.target.${key}` as MessageKey)}
-                </option>
-              ))}
-            </Select>
-          </div>
+          <Select
+            aria-label={t("graphStyle.form.addTarget")}
+            value=""
+            onChange={(key) => {
+              if (key !== "") setTarget(key as TargetKey, defaultOf(key as TargetKey));
+            }}
+          >
+            <option value="">{t("graphStyle.form.addTarget")}</option>
+            {free.map((key) => (
+              <option key={key} value={key}>
+                {t(`graphStyle.target.${key}` as MessageKey)}
+              </option>
+            ))}
+          </Select>
         ) : null}
       </fieldset>
       <div className="graph-style-form__actions">
@@ -760,17 +751,9 @@ function TextField({
     .filter(Boolean)
     .join(" ");
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {hint === undefined ? null : (
-        <p className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </p>
-      )}
+    <Field id={id} label={label}>
+      {hint === undefined ? null : <FieldHint id={`${id}-hint`}>{hint}</FieldHint>}
       <Input
-        id={id}
         mono={mono}
         value={text}
         list={list}
@@ -785,11 +768,11 @@ function TextField({
         }}
       />
       {error ? (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {error}
-        </p>
+        </FieldError>
       ) : null}
-    </div>
+    </Field>
   );
 }
 

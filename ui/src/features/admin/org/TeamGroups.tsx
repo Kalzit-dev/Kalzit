@@ -4,6 +4,7 @@ import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
 import { Button } from "../../../components/Button";
 import { Card, CardBody } from "../../../components/Card";
+import { Dialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
@@ -19,13 +20,13 @@ import {
   type TeamGroups,
   unlinkTeamGroup,
 } from "../api";
-import { Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { JUST_ASKED_MS } from "../components/lists";
 import type { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
 import { errorText } from "../errors";
 import { TEAM_ERRORS } from "../errorTexts";
+import "../admin.css";
 
 /** The sign-in groups of a team; the team's page asks for them too, to draw its cards at once. */
 export const teamGroupsQuery = (orgId: string, teamId: string) =>

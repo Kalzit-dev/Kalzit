@@ -1,13 +1,16 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { buttonClass } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
+import { FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { relativeTime } from "../../shell/startData";
-import { Dialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { ANALYSES_KEY, type Analysis, fetchAnalyses } from "./api";
+import "../dashboards/ui/shared.css";
 import "./analyses.css";
 
 const SEARCH_DELAY_MS = 150;
@@ -74,8 +77,13 @@ export function OpenDialog({
       title={t("analyses.open.title")}
       onClose={onClose}
       // A picker discards nothing: the X in the title line closes it, no Cancel at the bottom.
-      actions={
-        <Link to="/explore/saved" search={{}} className="button button--ghost" onClick={onClose}>
+      footer={
+        <Link
+          to="/explore/saved"
+          search={{}}
+          className={buttonClass({ variant: "ghost" })}
+          onClick={onClose}
+        >
           {t("analyses.open.all")}
         </Link>
       }
@@ -84,10 +92,9 @@ export function OpenDialog({
         <label className="visually-hidden" htmlFor={`${ids}-search`}>
           {t("analyses.list.search")}
         </label>
-        <input
+        <Input
           id={`${ids}-search`}
           type="search"
-          className="input"
           role="combobox"
           aria-expanded="true"
           aria-controls={`${ids}-list`}
@@ -135,9 +142,9 @@ export function OpenDialog({
           ))}
         </div>
         {list.isPending || items.length > 0 ? null : (
-          <p className="field__hint">
+          <FieldHint>
             {q === "" ? t("analyses.open.empty") : t("analyses.empty.search", { q })}
-          </p>
+          </FieldHint>
         )}
       </div>
     </Dialog>

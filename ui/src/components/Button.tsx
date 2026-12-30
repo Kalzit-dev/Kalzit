@@ -28,6 +28,8 @@ export interface ButtonLook {
   size?: ButtonSize | undefined;
   /** As wide as its container (the actions of the pages before the app, phone layouts). */
   block?: boolean | undefined;
+  /** Square corners at its end, where a menu button joins it into one control (Save and more). */
+  joinedEnd?: boolean | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
 }
@@ -40,6 +42,7 @@ export function buttonClass({
   variant = "secondary",
   size = "medium",
   block = false,
+  joinedEnd = false,
   className,
 }: ButtonLook = {}): string {
   const classes =
@@ -50,6 +53,7 @@ export function buttonClass({
           variant === "ghost-danger" ? "button--ghost button--ghost-danger" : `button--${variant}`,
           size === "small" ? "button--small" : null,
           block ? "button--block" : null,
+          joinedEnd ? "button--joined-end" : null,
         ];
   if (className !== undefined && className !== "") {
     classes.push(className);
@@ -105,6 +109,7 @@ export function Button({
   variant,
   size,
   block,
+  joinedEnd,
   className,
   icon,
   iconEnd,
@@ -120,7 +125,7 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, className })}
       // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
       data-layout="one-line"
       {...rest}
@@ -157,6 +162,7 @@ export function LinkButton({
   variant,
   size,
   block,
+  joinedEnd,
   className,
   icon,
   iconEnd,
@@ -168,7 +174,7 @@ export function LinkButton({
   return (
     <a
       ref={ref}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, className })}
       data-layout="one-line"
       {...rest}
     >

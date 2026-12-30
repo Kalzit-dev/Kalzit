@@ -9,16 +9,17 @@ import {
 } from "../../../auth/registrationApi";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
+import { ConfirmDialog } from "../../../components/Dialog";
 import { Select } from "../../../components/Select";
 import { TableScroll } from "../../../components/Table";
 import { hasMessage, useI18n } from "../../../i18n/i18n";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { adminKeys, listServerSettings } from "../api";
-import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { JUST_ASKED_MS } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
 import { errorText } from "../errors";
+import "../admin.css";
 import "./invitations.css";
 
 const ROLES = ["viewer", "editor"] as const;
@@ -177,7 +178,7 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
         onConfirm={() => {
           if (declining !== null) decline.mutate(declining);
         }}
-        onClose={() => setDeclining(null)}
+        onCancel={() => setDeclining(null)}
       >
         {t("serverAdmin.requests.declineText")}
       </ConfirmDialog>
