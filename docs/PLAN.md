@@ -681,7 +681,7 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
      dem Beginn des Umzugs auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026;
      veröffentlicht), 0.9.0 mit Fehlern und Tempo (veröffentlicht), danach 0.9.1 und 0.9.2
-     (Baukasten, vier Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
+     (Baukasten mit neuem Start und neuer KI-Seite „Fragen“, dann drei Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
      Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
@@ -1557,10 +1557,14 @@ Kleinigkeit, in drei Versionen:
   Telefon-Layout der Dashboard-Liste und der Dashboard-Ansicht (Befunde M-7 bis M-13, für 0.8.9
   freigegeben und nicht gebaut).
 - **0.9.1:** die ganze Oberfläche auf den eigenen Baukasten, bis keine Ausnahme mehr gezählt wird.
-- **0.9.2:** die vier einzigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
-  `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`), alle
-  Abfragen eines Berichts in einer CSV (Issue #677) und die anpassbare Startseite (Board
-  `Start089.dc.html`).
+  Dazu (Entscheidung des Inhabers vom 30.12.2026) die anpassbare Startseite, vorgezogen aus 0.9.2
+  (Board `Start089.dc.html`; sie verhält sich seit der Entscheidung vom 29.12.2026 wie die
+  Dashboards: volle Breite, dasselbe Raster), die Neugestaltung von „Fragen“ (KI-Chat, Board zuerst)
+  und eine Durchsicht der Gestaltung aller Bildschirme. Der Bauplan für Start steht in
+  `docs/quality/scope-09.md`.
+- **0.9.2:** die drei übrigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
+  `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`) und
+  alle Abfragen eines Berichts in einer CSV (Issue #677).
 
 Alle anderen neuen Funktionen kommen frühestens mit 0.10, darunter die KI für Graphen und die
 Quellen VictoriaLogs und VictoriaTraces. Die Arbeitsliste steht in `docs/quality/scope-09.md`.
