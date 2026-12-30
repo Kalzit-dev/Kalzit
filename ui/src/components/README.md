@@ -109,6 +109,8 @@ only, nothing that takes focus or a click of its own.
 | What was done, step by step                       | `StepList` with `Step`s (`status`, `meta`, details that fold open; `live` to announce them)                      | a list with icons by hand       |
 | Facts as terms and values                         | `FactList` (`columns="stacked"`, `size`)                                                                         | a `<dl>` with local classes     |
 | Loading                                           | `Skeleton`                                                                                                       | a spinner of its own            |
+| A table, chart or graph in running text           | `ResultFrame` (`label`, `views`, `onEnlarge`, `note`, `height`, `state`, `variant="pane"` beside it)             | a `Card` with its own head      |
+| The type of a data source                         | `SourceMark` (`label` where it stands alone)                                                                     | a logo or letters by hand       |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                 | a lone sentence                 |
 | Keys                                              | `Kbd`                                                                                                            | `<kbd>` with a local class      |
 | Running text, above all from a model              | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`)                           | a renderer of its own           |

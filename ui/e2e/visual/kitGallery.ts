@@ -35,6 +35,7 @@ export const GROUPS = [
   "data",
   "prose",
   "misc",
+  "results",
   "parts",
   "layout",
   "entries",

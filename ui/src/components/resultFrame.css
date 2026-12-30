@@ -1,0 +1,116 @@
+/* A result in running text (ResultFrame.tsx): its head, the result, a note. */
+@layer kit.composed {
+  .result-frame {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg-raised);
+  }
+
+  .result-frame--inline {
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Beside the text: as high as its place, the result scrolls in it. */
+  .result-frame--pane {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .result-frame__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .result-frame__legend {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    min-width: 0;
+    font-size: var(--font-size-xs);
+  }
+
+  /* The views and the button beside them stay together when the legend takes a line. */
+  .result-frame__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .result-frame__views {
+    min-width: 0;
+  }
+
+  .result-frame__body {
+    position: relative;
+    min-width: 0;
+  }
+
+  /* One frame around a table, not two. */
+  .result-frame__body .table {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .result-frame--pane > .result-frame__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .result-frame--inline.result-frame--chart > .result-frame__body {
+    block-size: var(--size-result-chart);
+  }
+
+  .result-frame--inline.result-frame--canvas > .result-frame__body {
+    block-size: var(--size-result-canvas);
+  }
+
+  @media (width < 48rem) {
+    .result-frame--inline.result-frame--canvas > .result-frame__body {
+      block-size: var(--size-result-canvas-phone);
+    }
+  }
+
+  .result-frame__loading {
+    display: grid;
+    block-size: 100%;
+    padding: var(--space-3);
+  }
+
+  .result-frame__message {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .result-frame__message--error {
+    color: var(--danger-text);
+  }
+
+  .result-frame__words {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .result-frame__note {
+    padding: var(--space-2) var(--space-3);
+    border-block-start: var(--border-width) solid var(--border);
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+}

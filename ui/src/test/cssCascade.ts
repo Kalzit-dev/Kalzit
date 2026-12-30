@@ -97,6 +97,7 @@ export const KIT_COMPOSED_SHEETS: ReadonlySet<string> = new Set([
   "components/pageHeader.css",
   "components/pagination.css",
   "components/queryPreview.css",
+  "components/resultFrame.css",
   "components/settingRow.css",
   "components/stepList.css",
   "components/tagInput.css",

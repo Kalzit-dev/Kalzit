@@ -64,6 +64,7 @@ import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Texts } from "./GalleryProse";
+import { Results } from "./GalleryResults";
 import { Rows } from "./GalleryRows";
 import { Settings } from "./GallerySettings";
 import { Steps } from "./GallerySteps";
@@ -944,6 +945,7 @@ export function Gallery() {
       <Data />
       <Texts />
       <Misc />
+      <Results />
       <Parts />
       <Layout />
       <Entries />
