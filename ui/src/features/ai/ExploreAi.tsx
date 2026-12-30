@@ -400,7 +400,9 @@ export function useExploreAiSummary(
     button,
     card,
     tool: {
-      button: <IconButton icon="sparkle" label={label} disabledReason={reason} onClick={summarize} />,
+      button: (
+        <IconButton icon="sparkle" label={label} disabledReason={reason} onClick={summarize} />
+      ),
       entry: { key: "summarize", label, icon: "sparkle", reason, onSelect: summarize },
       dialog: notice.dialog,
     },

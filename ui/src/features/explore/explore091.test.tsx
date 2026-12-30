@@ -352,14 +352,60 @@ describe("an analysis with more than one query", () => {
       const model = version.model as { targets: unknown[] };
       model.targets.push(...others.map((one) => ({ ...one, query: { expr: "up" } })));
     }
-    return analysis;
+    return { server, analysis };
+  }
+  /** B from a source the person may query, C from one they may not. */
+  const OTHERS = [
+    { refId: "B", datasourceId: PROM_ID },
+    { refId: "C", datasourceId: "ds-gone" },
+  ];
+  const targetsOf = (one: { versions: { version: number; model: unknown }[] } | undefined) => {
+    const versions = [...(one?.versions ?? [])].sort((a, b) => b.version - a.version);
+    return (versions[0]?.model as { targets: unknown[] } | undefined)?.targets;
+  };
+  const kept = OTHERS.map((one) => ({ ...one, query: { expr: "up" } }));
+  async function openChanged(id: string) {
+    const { user } = renderApp(`/explore?analysis=${id}`);
+    await screen.findByRole("region", { name: "Queries of this analysis" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT name FROM customers" },
+    });
+    return user;
   }
 
+  it("saves the first query and sends the others unchanged", async () => {
+    const { analysis } = stored(OTHERS);
+    const user = await openChanged(analysis.id);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(analysis.versions).toHaveLength(2));
+    expect(targetsOf(analysis)?.[0]).toMatchObject({
+      refId: "A",
+      query: { sql: "SELECT name FROM customers" },
+    });
+    expect(targetsOf(analysis)?.slice(1)).toEqual(kept);
+  });
+
+  it("takes the others unchanged into a copy", async () => {
+    const { server, analysis } = stored(OTHERS);
+    const user = await openChanged(analysis.id);
+    await user.click(screen.getByRole("button", { name: "More save options" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Save as/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Save as" });
+    const name = within(dialog).getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Racks, my copy");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    const copy = () =>
+      server.areas.analyses.analyses.find(
+        (one) => (one.versions[0]?.model as { title: string }).title === "Racks, my copy",
+      );
+    await waitFor(() => expect(copy()).toBeDefined());
+    expect(targetsOf(copy())?.slice(1)).toEqual(kept);
+    expect(analysis.versions).toHaveLength(1);
+  });
+
   it("names the others with their sources above the editor, and says that they stay", async () => {
-    const analysis = stored([
-      { refId: "B", datasourceId: PROM_ID },
-      { refId: "C", datasourceId: "ds-gone" },
-    ]);
+    const { analysis } = stored(OTHERS);
     renderApp(`/explore?analysis=${analysis.id}`);
     const note = await screen.findByRole("region", { name: "Queries of this analysis" });
     const items = within(note).getAllByRole("listitem");
@@ -374,7 +420,7 @@ describe("an analysis with more than one query", () => {
   });
 
   it("says nothing about an analysis with one query", async () => {
-    const analysis = stored([]);
+    const { analysis } = stored([]);
     renderApp(`/explore?analysis=${analysis.id}`);
     await screen.findByRole("heading", { level: 1, name: "Racks per hall" });
     expect(screen.queryByRole("region", { name: "Queries of this analysis" })).toBeNull();
