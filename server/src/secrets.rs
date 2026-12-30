@@ -416,6 +416,9 @@ impl KeyFile {
         let bytes = match std::fs::read(path) {
             Ok(b) => Zeroizing::new(b),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            #[cfg(windows)]
+            Err(e) => bail!("reading {}: {e}{}", path.display(), acl::denied_hint(path, &e)),
+            #[cfg(not(windows))]
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
         #[cfg(unix)]
@@ -534,8 +537,9 @@ fn sync_dir(file: &Path) -> std::io::Result<()> {
 }
 
 /// Writes through a temporary file and a rename, so a crash never leaves a half-written key. On
-/// Unix the file is created with mode 0600; on Windows it gets an ACL for SYSTEM, Administrators
-/// and its owner only (not inherited from the data directory), set when the file is created.
+/// Unix the file is created with mode 0600; on Windows it gets an ACL for SYSTEM, Administrators,
+/// its owner and the account the data directory belongs to (the service's, when an administrator
+/// runs `kalzit secrets rotate`), not inherited, set when the file is created.
 fn write_private_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let tmp = path.with_extension("tmp");
@@ -545,7 +549,10 @@ fn write_private_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
         Err(e) => return Err(e),
     }
     #[cfg(windows)]
-    let mut file = acl::create_file(&tmp, acl::FILE_SDDL)?;
+    let mut file = {
+        let folder = path.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
+        acl::create_file(&tmp, &acl::private_file_sddl(folder)?)?
+    };
     #[cfg(not(windows))]
     let mut file = {
         let mut options = std::fs::OpenOptions::new();
@@ -797,6 +804,12 @@ fn new_key_credential(credentials_dir: Option<&Path>) -> Result<Option<Zeroizing
 /// `update apply`): a running server holds the lock shared, so this fails while one runs, and no
 /// server starts while the returned file is open.
 pub fn hold_exclusive(data_dir: &Path) -> Result<std::fs::File> {
+    // Only when it is there: `open_lock` creates a missing one.
+    #[cfg(windows)]
+    if data_dir.is_dir() {
+        acl::create_as_folder_owner(data_dir)
+            .with_context(|| format!("preparing to write in the data directory {}", data_dir.display()))?;
+    }
     let lock = open_lock(data_dir)?;
     match lock.try_lock() {
         Ok(()) => Ok(lock),
@@ -1926,5 +1939,22 @@ mod tests {
         for broad in ["WD", "AU", "BU"] {
             assert!(!trustees.contains(&broad), "{broad} may not read the key: {sddl}");
         }
+    }
+
+    /// `kalzit secrets rotate` from an elevated prompt: the service still opens the key.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_key_rotated_by_an_administrator_stays_open_to_the_service() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let Some(sid) = acl::service_folder(&data) else { return };
+        let db = db_with_source(&["ds1"]).await;
+        let keyring = Keyring::load_from(None, None, None, &data, true).unwrap();
+        acl::assert_private_for(&data.join(DPAPI_KEY_FILE), &sid);
+        let before = keyring.current_id().to_string();
+        rotate_with(&db, keyring, &data, None).await.unwrap();
+        assert_ne!(Keyring::load_from(None, None, None, &data, false).unwrap().current_id(), before);
+        acl::assert_private_for(&data.join(DPAPI_KEY_FILE), &sid);
+        db.close().await;
     }
 }

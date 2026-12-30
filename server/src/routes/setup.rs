@@ -267,8 +267,8 @@ impl OpenGate {
 
 /// Creates the file so that only the server's own user can read it. On Unix it is created with
 /// mode 0600 (no window in which it is world-readable) and never through a pre-existing symlink.
-/// On Windows it inherits the data directory's ACL; the MSI package and `kalzit service install`
-/// restrict that directory to the service account and administrators.
+/// On Windows it gets its own ACL: SYSTEM, Administrators, its owner and the account the data
+/// directory belongs to.
 fn write_private(path: &Path, content: &str) -> std::io::Result<()> {
     use std::io::Write;
     if let Some(dir) = path.parent() {
@@ -278,7 +278,11 @@ fn write_private(path: &Path, content: &str) -> std::io::Result<()> {
     // Private from its first moment: mode 0600, or on Windows its own protected ACL instead of
     // whatever the folder passes on.
     #[cfg(windows)]
-    let mut file = crate::data_dir::acl::create_file(path, crate::data_dir::acl::FILE_SDDL)?;
+    let mut file = {
+        use crate::data_dir::acl;
+        let folder = path.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
+        acl::create_file(path, &acl::private_file_sddl(folder)?)?
+    };
     #[cfg(not(windows))]
     let mut file = {
         let mut options = std::fs::OpenOptions::new();
@@ -664,6 +668,9 @@ mod tests {
             let aces = crate::data_dir::acl::aces(&sddl);
             let mut trustees: Vec<&str> = aces.iter().map(|(_, _, t)| t.as_str()).collect();
             trustees.sort_unstable();
+            // And the account the folder belongs to, when it names one (a temporary folder does).
+            let account = crate::data_dir::acl::folder_account(dir.path()).unwrap();
+            trustees.retain(|t| Some(*t) != account.as_deref());
             assert_eq!(trustees, ["BA", "OW", "SY"], "{sddl}");
             assert!(aces.iter().all(|(flags, _, _)| flags.is_empty()), "explicit entries only: {sddl}");
         }

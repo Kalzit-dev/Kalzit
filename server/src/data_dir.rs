@@ -22,7 +22,7 @@ pub fn prepare(dir: &Path) -> Result<()> {
 /// `config_folder` is `%ProgramData%\Kalzit` on Windows: created with its own ACL when it is a
 /// missing parent of `dir`.
 fn prepare_with(dir: &Path, config_folder: Option<&Path>) -> Result<()> {
-    create(dir, config_folder).map_err(|e| {
+    create(dir, config_folder, None).map_err(|e| {
         let hint = creation_hint(dir, &e);
         anyhow::Error::new(e).context(format!("creating the data directory {}{hint}", dir.display()))
     })?;
@@ -40,6 +40,8 @@ fn prepare_with(dir: &Path, config_folder: Option<&Path>) -> Result<()> {
             acl::check_admin_only(folder)?;
         }
         acl::check(dir, acl::Others::NoAccess)?;
+        acl::create_as_folder_owner(dir)
+            .with_context(|| format!("preparing to write in the data directory {}", dir.display()))?;
         // Files keep the entries they were created with; one copied or moved in from elsewhere
         // may be open to others although the folder is not.
         for name in STATE_FILES {
@@ -83,9 +85,11 @@ fn prepare_with(dir: &Path, config_folder: Option<&Path>) -> Result<()> {
 pub use acl::check_admin_only;
 
 /// Creates `dir` and its missing parents; `dir` itself private like the data directory (mode
-/// 0700, or the protected ACL on Windows). An existing folder is left as it is.
-pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
-    create(dir, None)
+/// 0700, or the protected ACL on Windows, there also for the account that `data_dir` names: an
+/// administrator's command may create what the service must open). An existing folder is left as
+/// it is.
+pub fn create_private_dir(dir: &Path, data_dir: &Path) -> std::io::Result<()> {
+    create(dir, None, Some(data_dir))
 }
 
 /// What `prepare_plugins_dir` did with the plugins folder of the data directory.
@@ -114,7 +118,7 @@ pub fn prepare_plugins_dir(config: &crate::config::Config) -> Result<PluginsMove
     // Before anything moves: a link, a file or another program's folder is refused as it is.
     check_plugins_dir_own(&dir)?;
     let outcome = move_plugins(&old, &dir)?;
-    create_private_dir(&dir).map_err(|e| {
+    create_private_dir(&dir, &config.paths.data_dir).map_err(|e| {
         anyhow::Error::new(e).context(format!(
             "creating the plugin folder {} (paths.plugins_dir); create it for the account Kalzit runs as, \
              closed to everyone else",
@@ -353,8 +357,9 @@ fn creation_hint(dir: &Path, e: &std::io::Error) -> String {
 
 /// Creates the directory and missing parents. Only the directory itself (and on Windows
 /// `config_folder`) gets a private mode or ACL, set atomically at creation; an existing
-/// directory is never changed, only checked.
-fn create(dir: &Path, config_folder: Option<&Path>) -> std::io::Result<()> {
+/// directory is never changed, only checked. `data_dir` names the account that keeps its access
+/// to a folder made for it (Windows).
+fn create(dir: &Path, config_folder: Option<&Path>, data_dir: Option<&Path>) -> std::io::Result<()> {
     let mut missing = Vec::new();
     let mut current = Some(dir);
     while let Some(path) = current.filter(|p| !p.as_os_str().is_empty() && !p.exists()) {
@@ -363,7 +368,7 @@ fn create(dir: &Path, config_folder: Option<&Path>) -> std::io::Result<()> {
     }
     for path in missing.into_iter().rev() {
         let created = if path == dir {
-            create_private(path)
+            create_private(path, data_dir)
         } else if Some(path) == config_folder {
             create_config_folder(path)
         } else {
@@ -378,14 +383,15 @@ fn create(dir: &Path, config_folder: Option<&Path>) -> std::io::Result<()> {
 }
 
 #[cfg(unix)]
-fn create_private(dir: &Path) -> std::io::Result<()> {
+fn create_private(dir: &Path, _data_dir: Option<&Path>) -> std::io::Result<()> {
     use std::os::unix::fs::DirBuilderExt;
     std::fs::DirBuilder::new().mode(0o700).create(dir)
 }
 
 #[cfg(windows)]
-fn create_private(dir: &Path) -> std::io::Result<()> {
-    acl::create_dir(dir, acl::DIR_SDDL)
+fn create_private(dir: &Path, data_dir: Option<&Path>) -> std::io::Result<()> {
+    let sddl = data_dir.map_or_else(|| Ok(acl::DIR_SDDL.to_string()), acl::private_dir_sddl)?;
+    acl::create_dir(dir, &sddl)
 }
 
 #[cfg(windows)]
@@ -456,16 +462,19 @@ pub mod acl {
     use windows::Win32::Security::{
         ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, ACL_SIZE_INFORMATION, AclSizeInformation, DACL_SECURITY_INFORMATION,
         GetAce, GetAclInformation, GetSecurityDescriptorDacl, GetSecurityDescriptorOwner, GetTokenInformation,
-        OBJECT_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION,
-        PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER, TokenUser,
+        LookupAccountSidW, OBJECT_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
+        PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, SID_NAME_USE,
+        SetTokenInformation, SidTypeUser, TOKEN_ACCESS_MASK, TOKEN_ADJUST_DEFAULT, TOKEN_INFORMATION_CLASS,
+        TOKEN_OWNER, TOKEN_QUERY, TokenOwner, TokenUser,
     };
     use windows::Win32::Storage::FileSystem::{
         CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_MODE,
     };
     use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
-    use windows::core::{HSTRING, PWSTR};
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
 
-    /// A single file: full access for SYSTEM, Administrators and the owner.
+    /// A single file: full access for SYSTEM, Administrators and the owner. In the data directory
+    /// use `private_file_sddl`, or the service cannot open what an administrator's command wrote.
     pub const FILE_SDDL: &str = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;OW)";
     /// The data directory: the same entries, inherited by the files and folders created in it.
     pub const DIR_SDDL: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;OW)";
@@ -496,6 +505,8 @@ pub mod acl {
     pub const WRITE_OWNER: u32 = 0x8_0000;
     const SYNCHRONIZE: u32 = 0x10_0000;
     pub const GENERIC_ALL: u32 = 0x1000_0000;
+    /// Full access to a file or folder (`FA`).
+    const FULL: u32 = 0x1f_01ff;
     /// Read data or list, read extended attributes, generic read.
     pub const READ_MASK: u32 = 0x1 | 0x8 | 0x8000_0000;
     /// Write or append data (create files or folders), write extended attributes, delete
@@ -639,7 +650,11 @@ pub mod acl {
 
     /// Makes the Administrators group the owner of `path` (the service setup, run elevated).
     pub fn set_owner_administrators(path: &Path) -> std::io::Result<()> {
-        let sd = Descriptor::from_sddl("O:BA")?;
+        set_owner(path, ADMINISTRATORS)
+    }
+
+    pub(super) fn set_owner(path: &Path, sid: &str) -> std::io::Result<()> {
+        let sd = Descriptor::from_sddl(&format!("O:{sid}"))?;
         let mut owner = PSID::default();
         let mut defaulted = windows::core::BOOL::default();
         // SAFETY: `sd.0` is a valid descriptor; `owner` receives a pointer into it.
@@ -674,22 +689,165 @@ pub mod acl {
 
     /// The SID of the account this process runs as.
     pub fn current_user() -> std::io::Result<String> {
+        token_sid(TokenUser)
+    }
+
+    /// The SID that owns what this process creates: Administrators for an elevated one, else its
+    /// account.
+    pub(super) fn default_owner() -> std::io::Result<String> {
+        token_sid(TokenOwner)
+    }
+
+    /// Runs `f` with the token of this process.
+    fn with_token<T>(access: TOKEN_ACCESS_MASK, f: impl FnOnce(HANDLE) -> std::io::Result<T>) -> std::io::Result<T> {
         let mut token = HANDLE::default();
         // SAFETY: the pseudo handle of the own process; `token` receives a handle closed below.
-        unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.map_err(io_error)?;
-        let mut needed = 0u32;
-        // SAFETY: a size query with no buffer; it fails with "insufficient buffer" by design.
-        let _ = unsafe { GetTokenInformation(token, TokenUser, None, 0, &mut needed) };
-        // u64 elements keep the TOKEN_USER at the start suitably aligned.
-        let mut buffer = vec![0u64; (needed as usize).div_ceil(8)];
-        // SAFETY: `buffer` holds at least `needed` bytes.
-        let read =
-            unsafe { GetTokenInformation(token, TokenUser, Some(buffer.as_mut_ptr().cast()), needed, &mut needed) };
+        unsafe { OpenProcessToken(GetCurrentProcess(), access, &mut token) }.map_err(io_error)?;
+        let result = f(token);
         // SAFETY: `token` was opened above and is closed once.
         let _ = unsafe { CloseHandle(token) };
-        read.map_err(io_error)?;
-        // SAFETY: on success the buffer starts with a TOKEN_USER whose SID points into it.
-        unsafe { sid_string((*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid) }
+        result
+    }
+
+    /// `TokenUser` or `TokenOwner` of this process.
+    fn token_sid(class: TOKEN_INFORMATION_CLASS) -> std::io::Result<String> {
+        with_token(TOKEN_QUERY, |token| {
+            let mut needed = 0u32;
+            // SAFETY: a size query with no buffer; it fails with "insufficient buffer" by design.
+            let _ = unsafe { GetTokenInformation(token, class, None, 0, &mut needed) };
+            // u64 elements keep the structure at the start suitably aligned.
+            let mut buffer = vec![0u64; (needed as usize).div_ceil(8)];
+            // SAFETY: `buffer` holds at least `needed` bytes.
+            unsafe { GetTokenInformation(token, class, Some(buffer.as_mut_ptr().cast()), needed, &mut needed) }
+                .map_err(io_error)?;
+            // SAFETY: on success the buffer starts with a TOKEN_USER or a TOKEN_OWNER, which both
+            // start with the pointer to their SID, which points into the buffer.
+            unsafe { sid_string(*buffer.as_ptr().cast::<PSID>()) }
+        })
+    }
+
+    /// Makes `sid` the owner of what this process creates from now on. Windows allows the
+    /// process's own account always, Administrators only when elevated.
+    pub(super) fn set_default_owner(sid: &str) -> std::io::Result<()> {
+        let sd = Descriptor::from_sddl(&format!("O:{sid}"))?;
+        let mut owner = PSID::default();
+        let mut defaulted = windows::core::BOOL::default();
+        // SAFETY: `sd.0` is a valid descriptor; `owner` receives a pointer into it.
+        unsafe { GetSecurityDescriptorOwner(sd.0, &mut owner, &mut defaulted) }.map_err(io_error)?;
+        let info = TOKEN_OWNER { Owner: owner };
+        with_token(TOKEN_ADJUST_DEFAULT, |token| {
+            // SAFETY: `info` has the size passed; its SID points into `sd`, which outlives the call.
+            unsafe {
+                SetTokenInformation(
+                    token,
+                    TokenOwner,
+                    (&raw const info).cast(),
+                    std::mem::size_of::<TOKEN_OWNER>() as u32,
+                )
+            }
+            .map_err(io_error)
+        })
+    }
+
+    /// Before writing in the data directory: a person who runs Kalzit without elevation owns it
+    /// and what is in it. Started elevated by the same person, Kalzit would create files that
+    /// belong to Administrators, and the next start without elevation could not open them. So they
+    /// belong to the folder's owner, when that is the account of this process.
+    pub fn create_as_folder_owner(data_dir: &Path) -> std::io::Result<()> {
+        let (owner, _) = read(data_dir)?;
+        if owner == current_user()? && owner != default_owner()? { set_default_owner(&owner) } else { Ok(()) }
+    }
+
+    /// The one account besides SYSTEM and Administrators that `folder` (the data directory or a
+    /// folder in it) belongs to: the account Kalzit runs as, also when an administrator's command
+    /// asks. `None` when there is none, or when the folder is open to several accounts or to a
+    /// group, which a start refuses. The plugin sandbox's SIDs do not count.
+    pub fn folder_account(folder: &Path) -> std::io::Result<Option<String>> {
+        let (owner, dacl) = read(folder)?;
+        Ok(only_account(&owner, dacl.as_deref()).filter(|sid| is_single_account(sid)))
+    }
+
+    /// `folder_account` by the entries alone: the owner, or an entry with full access.
+    pub(super) fn only_account(owner: &str, dacl: Option<&[Entry]>) -> Option<String> {
+        let sandbox = |sid: &str| sid.starts_with("S-1-9-") || sid.starts_with("S-1-15-2-");
+        let known = |sid: &str| [SYSTEM, ADMINISTRATORS, OWNER_RIGHTS, CREATOR_OWNER].contains(&sid) || sandbox(sid);
+        let dacl = dacl?;
+        let mut accounts: Vec<&str> =
+            dacl.iter().filter(|e| e.mask & (READ_MASK | WRITE_MASK) != 0).map(|e| e.sid.as_str()).collect();
+        accounts.push(owner);
+        accounts.retain(|sid| !known(sid));
+        accounts.sort_unstable();
+        accounts.dedup();
+        let [account] = accounts[..] else { return None };
+        let full = |e: &Entry| e.sid == account && (e.mask & FULL == FULL || e.mask & GENERIC_ALL != 0);
+        (owner == account || dacl.iter().any(full)).then(|| account.to_string())
+    }
+
+    /// Whether `sid` is one account and not a group: a service, LocalService, NetworkService or a
+    /// user Windows can name.
+    fn is_single_account(sid: &str) -> bool {
+        /// `NT SERVICE\ALL SERVICES`.
+        const ALL_SERVICES: &str = "S-1-5-80-0";
+        if sid.starts_with("S-1-5-80-") {
+            return sid != ALL_SERVICES;
+        }
+        if ["S-1-5-19", "S-1-5-20"].contains(&sid) {
+            return true;
+        }
+        let lookup = || -> std::io::Result<SID_NAME_USE> {
+            let sd = Descriptor::from_sddl(&format!("O:{sid}"))?;
+            let mut psid = PSID::default();
+            let mut defaulted = windows::core::BOOL::default();
+            // SAFETY: `sd.0` is a valid descriptor; `psid` receives a pointer into it.
+            unsafe { GetSecurityDescriptorOwner(sd.0, &mut psid, &mut defaulted) }.map_err(io_error)?;
+            // Names are at most 256 characters and domains 255, each with its NUL.
+            let (mut name, mut domain) = ([0u16; 257], [0u16; 256]);
+            let (mut name_len, mut domain_len) = (name.len() as u32, domain.len() as u32);
+            let mut kind = SID_NAME_USE::default();
+            // SAFETY: the buffers are writable for the lengths passed; `psid` points into `sd`.
+            unsafe {
+                LookupAccountSidW(
+                    PCWSTR::null(),
+                    psid,
+                    Some(PWSTR(name.as_mut_ptr())),
+                    &mut name_len,
+                    Some(PWSTR(domain.as_mut_ptr())),
+                    &mut domain_len,
+                    &mut kind,
+                )
+            }
+            .map_err(io_error)?;
+            Ok(kind)
+        };
+        lookup().is_ok_and(|kind| kind == SidTypeUser)
+    }
+
+    /// `FILE_SDDL` for a file in `folder`, plus the account the folder belongs to: a file that an
+    /// administrator's command writes belongs to Administrators, and the service keeps its access.
+    pub fn private_file_sddl(folder: &Path) -> std::io::Result<String> {
+        let account = folder_account(folder)?;
+        Ok(account.map_or_else(|| FILE_SDDL.to_string(), |sid| format!("{FILE_SDDL}(A;;FA;;;{sid})")))
+    }
+
+    /// `DIR_SDDL` with the account `folder` belongs to, like `private_file_sddl`.
+    pub fn private_dir_sddl(folder: &Path) -> std::io::Result<String> {
+        let account = folder_account(folder)?;
+        Ok(account.map_or_else(|| DIR_SDDL.to_string(), |sid| format!("{DIR_SDDL}(A;OICI;FA;;;{sid})")))
+    }
+
+    /// What to do when Kalzit's own account may not open `path` in its data directory, as an
+    /// administrator's command of an earlier version left it; empty for other errors.
+    pub fn denied_hint(path: &Path, e: &std::io::Error) -> String {
+        if e.kind() != std::io::ErrorKind::PermissionDenied {
+            return String::new();
+        }
+        let Ok(me) = current_user() else { return String::new() };
+        let inherit = if path.is_dir() { "(OI)(CI)" } else { "" };
+        format!(
+            ". The account Kalzit runs as may not open it, probably because a command run as administrator created \
+             it. From an elevated prompt, run `icacls \"{}\" /grant \"*{me}:{inherit}F\"`, then start Kalzit again",
+            path.display()
+        )
     }
 
     /// An access entry of a DACL.
@@ -840,8 +998,11 @@ pub mod acl {
     }
 
     fn find_problem(path: &Path, me: &str, others: Others) -> Result<Option<String>> {
-        let (owner, dacl) =
-            read(path).map_err(|e| anyhow::anyhow!("reading the access list of {}: {e}", path.display()))?;
+        let (owner, dacl) = read(path).map_err(|e| {
+            // In the configuration folder the account may only read; no command to grant more.
+            let hint = if others == Others::NoAccess { denied_hint(path, &e) } else { String::new() };
+            anyhow::anyhow!("reading the access list of {}: {e}{hint}", path.display())
+        })?;
         Ok(problem(&owner, dacl.as_deref(), me, others))
     }
 
@@ -861,6 +1022,31 @@ pub mod acl {
              entries of the data directory again",
             p = path.display(),
         )
+    }
+
+    /// Tests: `dir` as the installer makes the data folder (Administrators and the service, owned
+    /// by Administrators), and the service's SID. `None` without elevation, which cannot give a
+    /// folder to Administrators.
+    #[cfg(test)]
+    pub fn service_folder(dir: &Path) -> Option<String> {
+        let sid = crate::service::service_sid(crate::service::SERVICE_NAME);
+        create_dir(dir, DIR_SDDL).unwrap();
+        set_owner_administrators(dir).ok()?;
+        restrict(dir, &format!("D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;{sid})")).unwrap();
+        Some(sid)
+    }
+
+    /// Tests: `path` is open to `sid` in full, and to nobody else but SYSTEM and Administrators.
+    #[cfg(test)]
+    pub fn assert_private_for(path: &Path, sid: &str) {
+        let (_, dacl) = read(path).unwrap();
+        let dacl = dacl.unwrap();
+        assert!(
+            dacl.contains(&Entry { sid: sid.into(), mask: FULL }),
+            "{} is closed to {sid}: {dacl:?}",
+            path.display()
+        );
+        assert_eq!(problem(ADMINISTRATORS, Some(&dacl), sid, Others::NoAccess), None, "{}", path.display());
     }
 
     /// The DACL of a file or directory as SDDL (tests check what was set).
@@ -1357,5 +1543,94 @@ mod tests {
         acl::restrict(&file, "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FW;;;BU)").unwrap();
         let text = format!("{:#}", check_admin_only(&file).unwrap_err());
         assert!(text.contains("S-1-5-32-545 may write") && text.contains("icacls"), "{text}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_account_of_a_folder_is_the_only_one_with_access() {
+        use acl::{Entry, only_account};
+        const SERVICE: &str = "S-1-5-80-1-2-3-4-5";
+        const PERSON: &str = "S-1-5-21-1-2-3-1001";
+        const FULL: u32 = 0x1f_01ff;
+        let e = |sid: &str, mask: u32| Entry { sid: sid.into(), mask };
+        let account = |owner: &str, dacl: &[Entry]| only_account(owner, Some(dacl));
+        let admins = [e(acl::SYSTEM, FULL), e(acl::ADMINISTRATORS, FULL), e(acl::OWNER_RIGHTS, FULL)];
+        // As the installer makes it, and as a first start does.
+        let installed = [e(acl::ADMINISTRATORS, FULL), e(SERVICE, FULL)];
+        assert_eq!(account(acl::ADMINISTRATORS, &installed).as_deref(), Some(SERVICE));
+        assert_eq!(account(PERSON, &admins).as_deref(), Some(PERSON));
+        assert_eq!(account(acl::ADMINISTRATORS, &admins), None);
+        // The sandbox's grants are nobody's account.
+        let plugin = [e(SERVICE, FULL), e("S-1-9-1-2-3-4", 0x1200a9), e("S-1-15-2-1", 0x1200a9)];
+        assert_eq!(account(acl::ADMINISTRATORS, &plugin).as_deref(), Some(SERVICE));
+        // Several accounts, one that may only read, no access list: none is Kalzit's.
+        assert_eq!(account(PERSON, &installed), None);
+        assert_eq!(account(acl::ADMINISTRATORS, &[e(SERVICE, FULL), e("S-1-5-32-545", 0x1200a9)]), None);
+        assert_eq!(account(acl::ADMINISTRATORS, &[e(SERVICE, 0x1200a9)]), None);
+        assert_eq!(only_account(PERSON, None), None);
+    }
+
+    /// A key, a setup code or a plugin folder that an administrator's command writes in the
+    /// service's data folder stays open to the service; a group never gets in that way.
+    #[cfg(windows)]
+    #[test]
+    fn what_an_administrator_writes_stays_open_to_the_service() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let Some(sid) = acl::service_folder(&data) else { return };
+        assert_eq!(acl::folder_account(&data).unwrap().as_deref(), Some(sid.as_str()));
+        let file = data.join("secret");
+        drop(acl::create_file(&file, &acl::private_file_sddl(&data).unwrap()).unwrap());
+        acl::assert_private_for(&file, &sid);
+        // Also a folder outside the data directory, and what is copied into it.
+        let plugins = root.path().join("plugins");
+        create_private_dir(&plugins, &data).unwrap();
+        std::fs::write(plugins.join("plugin.js"), "x").unwrap();
+        acl::assert_private_for(&plugins, &sid);
+        acl::assert_private_for(&plugins.join("plugin.js"), &sid);
+        for group in ["BU", "AU", "WD", "S-1-5-80-0"] {
+            acl::restrict(&data, &format!("D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;{group})")).unwrap();
+            assert_eq!(acl::folder_account(&data).unwrap(), None, "{group}");
+            assert_eq!(acl::private_file_sddl(&data).unwrap(), acl::FILE_SDDL);
+        }
+    }
+
+    /// Someone who runs Kalzit without elevation and once elevated can still open the files.
+    #[cfg(windows)]
+    #[test]
+    fn files_of_an_elevated_run_belong_to_the_folders_owner() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        prepare_with(&data, None).unwrap();
+        let me = acl::current_user().unwrap();
+        // Without elevation Windows refuses this, and the files belong to the account anyway.
+        if acl::set_default_owner(acl::ADMINISTRATORS).is_err() {
+            return;
+        }
+        acl::set_owner(&data, &me).unwrap();
+        acl::create_as_folder_owner(&data).unwrap();
+        assert_eq!(acl::default_owner().unwrap(), me);
+        std::fs::write(data.join("kalzit.db"), "x").unwrap();
+        assert_eq!(acl::read(&data.join("kalzit.db")).unwrap().0, me);
+        acl::set_default_owner(acl::ADMINISTRATORS).unwrap();
+        // A folder of Administrators (the service's) changes nothing.
+        acl::set_owner_administrators(&data).unwrap();
+        acl::create_as_folder_owner(&data).unwrap();
+        assert_eq!(acl::default_owner().unwrap(), acl::ADMINISTRATORS);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_closed_to_kalzit_names_the_command_that_opens_it() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("secrets.key.dpapi");
+        std::fs::write(&file, "x").unwrap();
+        let me = acl::current_user().unwrap();
+        let denied = std::io::Error::from_raw_os_error(5);
+        let text = acl::denied_hint(&file, &denied);
+        assert!(text.contains(&format!("`icacls \"{}\" /grant \"*{me}:F\"`", file.display())), "{text}");
+        let text = acl::denied_hint(root.path(), &denied);
+        assert!(text.contains(&format!("/grant \"*{me}:(OI)(CI)F\"`")), "{text}");
+        assert_eq!(acl::denied_hint(&file, &std::io::Error::from_raw_os_error(2)), "");
     }
 }

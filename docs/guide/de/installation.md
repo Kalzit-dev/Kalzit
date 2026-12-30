@@ -704,6 +704,26 @@ ein `kalzit service install` mit `kalzit service uninstall`.
   Computer entschlüsseln kann: Sichere den Datenordner als Ganzes
   ([Sichern und wiederherstellen](backup.md)), und gib nach dem Wiederherstellen auf einem anderen
   Computer die Passwörter der Datenquellen erneut ein.
+- Um diesen Schlüssel zu ändern, etwa nachdem jemand anderes Zugriff auf den Computer hatte, führe
+  das in einer PowerShell mit Administratorrechten aus. Es legt einen neuen Schlüssel an und
+  verschlüsselt die gespeicherten Passwörter damit:
+
+  ```powershell
+  Stop-Service Kalzit
+  & "C:\Program Files\Kalzit\kalzit.exe" secrets rotate
+  Start-Service Kalzit
+  ```
+
+  Bis Version 0.9.0 konnte der Dienst die neue Schlüsseldatei nicht öffnen und startete nicht mehr
+  („reading the access list of ...\secrets.key.dpapi: Access is denied“). Ein neueres MSI-Paket
+  behebt das beim Installieren, oder dieser Befehl, nach dem du den Dienst startest:
+
+  ```powershell
+  icacls "$env:ProgramData\Kalzit\data\secrets.key.dpapi" /reset
+  ```
+
+  Dasselbe kann bis 0.9.0 nach `kalzit backup restore` mit dem Ordner `plugins` passieren; dort heißt
+  der Befehl `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`.
 
 ### Updates
 

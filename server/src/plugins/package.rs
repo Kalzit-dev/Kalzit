@@ -57,7 +57,7 @@ pub fn private_dir(dir: &Path, access: &PluginAccess) -> std::io::Result<()> {
     }
     #[cfg(windows)]
     {
-        crate::data_dir::acl::create_dir(dir, &access.sddl()?)?;
+        crate::data_dir::acl::create_dir(dir, &access.sddl(dir)?)?;
         // Plugins run at low integrity: they write only where the label says they may.
         if matches!(access, PluginAccess::Modify(_)) {
             super::sandbox::label_low(dir)?;
@@ -104,12 +104,15 @@ impl PluginAccess {
     /// SYSTEM, Administrators and Kalzit's account full, inherited, plus the plugin's or the
     /// start's SID. Kalzit's account is named by its SID, not as the owner: when Kalzit runs
     /// elevated, Administrators own what it creates, and the plugin's token holds Administrators
-    /// for deny only.
-    fn sddl(&self) -> std::io::Result<String> {
+    /// for deny only. The account the folder above `dir` belongs to keeps its access as well, when
+    /// an administrator runs Kalzit on the service's data.
+    fn sddl(&self, dir: &Path) -> std::io::Result<String> {
+        let private = crate::data_dir::acl::private_dir_sddl(dir.parent().ok_or(std::io::ErrorKind::InvalidInput)?)?;
         let user = crate::data_dir::acl::current_user()?;
-        let base = format!("D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;OW)(A;OICI;FA;;;{user})");
+        let named = format!("(A;OICI;FA;;;{user})");
+        let base = if private.contains(&named) { private.clone() } else { format!("{private}{named}") };
         Ok(match self {
-            PluginAccess::None => crate::data_dir::acl::DIR_SDDL.to_string(),
+            PluginAccess::None => private,
             // `AC` (all AppContainers) passes the AppContainer check of the plugin's token; the
             // plugin's or the start's SID still decides which plugin gets in.
             PluginAccess::ReadExecute(sid) => format!("{base}(A;OICI;0x1200a9;;;{sid})(A;OICI;0x1200a9;;;AC)"),

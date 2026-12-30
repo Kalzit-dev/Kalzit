@@ -1455,7 +1455,14 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   (`icacls "%ProgramData%\Kalzit\data" /remove <account>`).
 - `setup-token.txt` and the key files are created with their own file ACL (SYSTEM,
   Administrators, owner) on Windows and mode 0600 on Linux, through `data_dir::acl`, which also
-  serves `secrets.rs`. The ACL stays restrictive; instead `GET /api/setup` names the system family
+  serves `secrets.rs`. What an elevated command creates belongs to Administrators, so the ACL (and
+  that of a plugin folder) also names the account the data folder belongs to
+  (`acl::folder_account`: its only owner or entry besides SYSTEM and Administrators, never a
+  group); otherwise the service could not open the key after `kalzit secrets rotate`. Every other
+  file inherits the data folder's entries. When the folder belongs to the person who runs the
+  elevated command, its files do too (`acl::create_as_folder_owner`). A start that is denied such
+  a file names the `icacls ... /grant` command for its own account, and the installer gives every
+  file the service's entries again. The ACL stays restrictive; instead `GET /api/setup` names the system family
   (`os`) so the setup page shows the reading command (PowerShell as administrator, `sudo`), and
   `kalzit setup-code` explains a denied file. The MSI's finish page opens the setup page without
   the code: its UI runs unelevated and cannot read the file, and handing the code over from the

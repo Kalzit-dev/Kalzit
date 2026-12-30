@@ -4,7 +4,9 @@
   prepared are refused (a configuration folder open to Users, a program folder under C:\, a kept
   data folder with a file others may read), then service running as NT SERVICE\Kalzit with only
   SeChangeNotifyPrivilege, HTTP health, data and program folder access lists, firewall rule,
-  recovery actions, a graceful stop, an uninstallation that keeps the data, a reinstallation on the
+  recovery actions, a graceful stop, a start after the commands an administrator runs on the data
+  folder (secrets rotate, backup restore, serve) and after a key file they closed to the service,
+  an uninstallation that keeps the data, a reinstallation on the
   kept data with the German transform, an uninstallation that removes it, an upgrade of an
   English installation with a German one (one product left, the downgrade refused), and the same through `kalzit service install|uninstall`.
 
@@ -109,6 +111,31 @@ function Assert-PrivateDataDir([string] $Dir) {
     Write-Host "data folder access: Administrators and $sid only"
 }
 
+# Every file and folder in the data folder is open to the service: named with full access, or owned
+# by it with the owner's entry.
+function Assert-ServiceAccess([string] $Dir) {
+    $sid = Get-ServiceSid
+    $type = [System.Security.Principal.SecurityIdentifier]
+    foreach ($item in @(Get-Item $Dir) + @(Get-ChildItem $Dir -Recurse -Force)) {
+        $acl = Get-Acl $item.FullName
+        $full = @($acl.GetAccessRules($true, $true, $type) |
+            Where-Object { $_.FileSystemRights -eq 'FullControl' } | ForEach-Object { $_.IdentityReference.Value })
+        $owner = $acl.GetOwner($type).Value
+        if ($full -notcontains $sid -and -not ($owner -eq $sid -and $full -contains 'S-1-3-4')) {
+            Fail "$($item.FullName) is closed to the service: $($acl.Sddl)"
+        }
+    }
+    Write-Host "everything in $Dir is open to $sid"
+}
+
+# What an elevated command of Kalzit up to 0.9.0 left: the file or folder is Administrators' only.
+function Close-ToService([string] $Path) {
+    $flags = if (Test-Path $Path -PathType Container) { 'OICI' } else { '' }
+    $acl = Get-Acl $Path
+    $acl.SetSecurityDescriptorSddlForm("O:BAD:P(A;$flags;FA;;;SY)(A;$flags;FA;;;BA)(A;$flags;FA;;;OW)")
+    Set-Acl -Path $Path -AclObject $acl
+}
+
 # --- MSI ------------------------------------------------------------------------------------
 
 Step 'Refuse folders someone else prepared'
@@ -198,6 +225,68 @@ Assert-Running | Out-Null
 Wait-Ready "http://127.0.0.1:$Port/readyz"
 EndStep
 
+Step 'The service starts after the commands an administrator runs on its data folder'
+$keyFile = Join-Path $dataDir 'secrets.key.dpapi'
+Stop-Service Kalzit
+$keyBefore = (Get-FileHash $keyFile).Hash
+& $exeInstalled secrets rotate --config $configFile
+if ($LASTEXITCODE -ne 0) { Fail 'kalzit secrets rotate failed' }
+if ((Get-FileHash $keyFile).Hash -eq $keyBefore) { Fail 'kalzit secrets rotate kept the key file' }
+Assert-ServiceAccess $dataDir
+Start-Service Kalzit
+Wait-Ready "http://127.0.0.1:$Port/readyz"
+Stop-Service Kalzit
+# A backup with a plugin folder, which a restore makes with an access list of its own.
+$backup = Join-Path $Logs 'backup'
+New-Item -ItemType Directory -Force (Join-Path $backup 'plugins\packages') | Out-Null
+Set-Content (Join-Path $backup 'plugins\packages\note.txt') 'x'
+Copy-Item (Join-Path $dataDir 'kalzit.db') $backup
+$backupZip = Join-Path $Logs 'backup.zip'
+Compress-Archive -Path (Join-Path $backup '*') -DestinationPath $backupZip
+& $exeInstalled backup restore $backupZip --yes --config $configFile
+if ($LASTEXITCODE -ne 0) { Fail 'kalzit backup restore failed' }
+if (-not (Test-Path (Join-Path $dataDir 'plugins\packages\note.txt'))) { Fail 'the plugin folder was not restored' }
+Remove-Item -Recurse -Force $backup, $backupZip
+Assert-ServiceAccess $dataDir
+Start-Service Kalzit
+Wait-Ready "http://127.0.0.1:$Port/readyz"
+Stop-Service Kalzit
+# A start in the elevated prompt, which writes a new key and setup code.
+Remove-Item $keyFile, $token
+$own = Start-Process $exeInstalled -ArgumentList @('serve', '--config', "`"$configFile`"") -PassThru -NoNewWindow
+Wait-Ready "http://127.0.0.1:$Port/readyz"
+Stop-Process -Id $own.Id -Force
+$own.WaitForExit()
+if (-not (Test-Path $keyFile) -or -not (Test-Path $token)) { Fail 'the start as administrator wrote no key or setup code' }
+Assert-ServiceAccess $dataDir
+Start-Service Kalzit
+Assert-Running | Out-Null
+Wait-Ready "http://127.0.0.1:$Port/readyz"
+EndStep
+
+Step 'A key file closed to the service: the start names the command that opens it'
+Stop-Service Kalzit
+Close-ToService $keyFile
+$from = Get-Date
+try { Start-Service Kalzit -ErrorAction Stop } catch { Write-Host "the start failed as expected: $_" }
+$command = $null
+$until = (Get-Date).AddSeconds(30)
+while (-not $command -and (Get-Date) -lt $until) {
+    Start-Sleep -Seconds 1
+    $texts = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $from } -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProviderName -eq 'Kalzit' } | ForEach-Object { $_.Properties | ForEach-Object { "$($_.Value)" } }
+    $found = $texts | Select-String -Pattern '`(icacls [^`]+/grant [^`]+)`' | Select-Object -First 1
+    if ($found) { Write-Host $found.Line; $command = $found.Matches[0].Groups[1].Value }
+}
+if (-not $command) { Fail 'the event log does not name the icacls command' }
+if ($command -notlike "*$keyFile*") { Fail "the command is for another file: $command" }
+Invoke-Expression $command
+if ($LASTEXITCODE -ne 0) { Fail "the command failed: $command" }
+# The service manager may have started it again by itself in the meantime.
+Start-Service Kalzit
+Wait-Ready "http://127.0.0.1:$Port/readyz"
+EndStep
+
 Step 'Uninstall keeps the data'
 Invoke-Msi @('/x', $Msi) 'uninstall.log'
 if (Get-KalzitService) { Fail 'the service is still there' }
@@ -244,6 +333,12 @@ if ($UpgradeMsi) {
     Invoke-Msi @('/i', $Msi, "PORT=$Port") 'upgrade-from.log'
     Assert-Running | Out-Null
     $before = Get-KalzitProducts
+    # The installation opens again what an administrator's command closed to the service.
+    Stop-Service Kalzit
+    $plugins = Join-Path $dataDir 'plugins'
+    New-Item -ItemType Directory -Force (Join-Path $plugins 'packages') | Out-Null
+    Close-ToService $plugins
+    Close-ToService (Join-Path $dataDir 'secrets.key.dpapi')
     Invoke-Msi @('/i', $UpgradeMsi, 'TRANSFORMS=:1031') 'upgrade-to.log'
     $after = Get-KalzitProducts
     if ($after.Count -ne 1) { Fail "after the upgrade $($after.Count) Kalzit products are installed, expected 1" }
@@ -251,6 +346,7 @@ if ($UpgradeMsi) {
     if (@(Get-CimInstance Win32_Service -Filter "Name='Kalzit'").Count -ne 1) { Fail 'not exactly one Kalzit service' }
     Assert-Running | Out-Null
     Wait-Ready "http://127.0.0.1:$Port/readyz"
+    Assert-ServiceAccess $dataDir
     # The earlier English version over the German one is refused as a downgrade.
     $downgradeLog = Join-Path $Logs 'downgrade.log'
     $p = Start-Process msiexec.exe -ArgumentList @('/i', $Msi, '/qn', '/norestart', '/l*v', $downgradeLog) -Wait -PassThru

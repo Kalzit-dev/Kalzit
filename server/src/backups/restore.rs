@@ -398,7 +398,7 @@ async fn restore_in(
     }
     restored.kept = moved.iter().map(|(_, kept)| kept.clone()).collect();
     for (folder, to) in &folders {
-        if let Err(e) = place_folder(&staged.join(folder), to, *folder == "plugins") {
+        if let Err(e) = place_folder(&staged.join(folder), to, (*folder == "plugins").then_some(data_dir.as_path())) {
             let before = moved.iter().find(|(from, _)| from == to).map(|(_, kept)| kept);
             let hint = match before {
                 Some(kept) => format!("the previous folder is kept as {}", kept.display()),
@@ -462,15 +462,16 @@ fn half_copied(folder: &Path) -> PathBuf {
 }
 
 /// Copies a folder of the backup to `to`, which is free: first beside it, so `to` is never there in
-/// part, wherever a cut comes.
-fn place_folder(from: &Path, to: &Path, private: bool) -> Result<()> {
+/// part, wherever a cut comes. With `private`, the data directory, `to` gets private permissions of
+/// its own, for the account that directory belongs to.
+fn place_folder(from: &Path, to: &Path, private: Option<&Path>) -> Result<()> {
     let half = half_copied(to);
     if half.exists() {
         std::fs::remove_dir_all(&half).with_context(|| format!("removing {}", half.display()))?;
     }
-    let copied = if private {
+    let copied = if let Some(data_dir) = private {
         // Outside the data directory nothing private is inherited: the folder itself is.
-        crate::data_dir::create_private_dir(&half).with_context(|| format!("creating {}", half.display()))
+        crate::data_dir::create_private_dir(&half, data_dir).with_context(|| format!("creating {}", half.display()))
     } else {
         Ok(())
     }
@@ -688,14 +689,32 @@ mod tests {
         let from = dir.path().join("staged");
         std::fs::create_dir_all(from.join("deep")).unwrap();
         std::fs::write(from.join("deep/new.enc"), "whole").unwrap();
-        place_folder(&from, &acme, false).unwrap();
+        place_folder(&from, &acme, None).unwrap();
         assert_eq!(std::fs::read(acme.join("deep/new.enc")).unwrap(), b"whole");
         assert!(!acme.join("old.enc").exists() && !half.exists());
         assert!(left_aside(&config).is_empty());
         // One that fails leaves nothing under the name of the folder, nor beside it.
         std::fs::remove_dir_all(&acme).unwrap();
-        assert!(place_folder(&dir.path().join("none"), &acme, true).is_err());
+        assert!(place_folder(&dir.path().join("none"), &acme, Some(dir.path())).is_err());
         assert!(!acme.exists() && !half.exists());
+    }
+
+    /// `kalzit backup restore` from an elevated prompt: the service still opens the plugins.
+    #[cfg(windows)]
+    #[test]
+    fn plugins_restored_by_an_administrator_stay_open_to_the_service() {
+        use crate::data_dir::acl;
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let Some(sid) = acl::service_folder(&data) else { return };
+        let from = root.path().join("staged");
+        std::fs::create_dir_all(from.join("packages")).unwrap();
+        std::fs::write(from.join("packages/plugin.js"), "x").unwrap();
+        let plugins = data.join("plugins");
+        place_folder(&from, &plugins, Some(&data)).unwrap();
+        for path in [plugins.clone(), plugins.join("packages"), plugins.join("packages/plugin.js")] {
+            acl::assert_private_for(&path, &sid);
+        }
     }
 
     #[test]

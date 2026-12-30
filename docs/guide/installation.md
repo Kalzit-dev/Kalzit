@@ -671,6 +671,25 @@ Do not mix the two ways: uninstall an MSI installation in Settings, Apps, and a
 - The key for stored passwords is `secrets.key.dpapi` in the data folder, which only this
   computer can decrypt: back the data folder up as a whole ([Backup and restore](backup.md)),
   and after restoring it on another computer, enter the data source passwords again.
+- To change that key, for example after someone else had access to the computer, run this in an
+  elevated PowerShell. It makes a new key and encrypts the stored passwords with it:
+
+  ```powershell
+  Stop-Service Kalzit
+  & "C:\Program Files\Kalzit\kalzit.exe" secrets rotate
+  Start-Service Kalzit
+  ```
+
+  Up to version 0.9.0, the service could not open the new key file and did not start again
+  ("reading the access list of ...\secrets.key.dpapi: Access is denied"). Installing a newer MSI
+  package repairs that, or this command, after which you start the service:
+
+  ```powershell
+  icacls "$env:ProgramData\Kalzit\data\secrets.key.dpapi" /reset
+  ```
+
+  The same can happen up to 0.9.0 with the folder `plugins` after `kalzit backup restore`; there the
+  command is `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`.
 
 ### Updates
 
