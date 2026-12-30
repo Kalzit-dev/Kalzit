@@ -29,7 +29,12 @@ function Chat({ onBuild }: { onBuild: () => void }) {
             setOpen(docked);
           }}
           dockLabel={docked ? "Unpin" : "Pin"}
-          onClose={() => setOpen(false)}
+          onClose={(from) => {
+            setOpen(false);
+            if (from === "column") {
+              setDocked(false);
+            }
+          }}
         >
           Chats
         </Drawer>

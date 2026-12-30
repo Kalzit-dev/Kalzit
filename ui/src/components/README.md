@@ -130,8 +130,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
   typed input in a dialog and say so; Cancel discards it.
 - **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
   keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
-  (`open`), and then modal.
-- **FloatingAction**: when it leaves with the focus on it, the focus goes to `focusAfter`.
+  (`open`), and then modal. `onClose` says which one was closed: `column` clears `docked`, `modal`
+  only `open`, so closing it on a phone does not unpin it.
+- **FloatingAction**: when it leaves with a keyboard's focus on it, the focus goes to `focusAfter`.
 - **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
   click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and

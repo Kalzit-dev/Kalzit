@@ -59,9 +59,11 @@ export function Reading() {
         </Button>
       }
       footer={<Button variant="ghost">{g("kitGallery.allChats")}</Button>}
-      onClose={() => {
+      onClose={(from) => {
         setOpen(false);
-        setDocked(false);
+        if (from === "column") {
+          setDocked(false);
+        }
       }}
     >
       <p>{g("kitGallery.warmestRacks")}</p>

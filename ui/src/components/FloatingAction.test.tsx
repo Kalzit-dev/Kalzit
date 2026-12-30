@@ -49,9 +49,14 @@ describe("FloatingAction", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("hands the focus on when it leaves with it, and leaves it alone otherwise", () => {
+  it("hands a keyboard's focus on when it leaves with it, and leaves it alone otherwise", async () => {
+    const user = userEvent.setup();
     const { rerender } = render(<Action label="To the end" />);
-    screen.getByRole("button").focus();
+    const button = screen.getByRole("button");
+    await user.tab();
+    expect(document.activeElement).toBe(button);
+    // As the browser answers for a button that was reached with Tab.
+    vi.spyOn(button, "matches").mockReturnValue(true);
     rerender(<Action label="To the end" visible={false} />);
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Question" }));
     rerender(<Action label="To the end" />);
@@ -59,5 +64,15 @@ describe("FloatingAction", () => {
     other.focus();
     rerender(<Action label="To the end" visible={false} />);
     expect(document.activeElement).toBe(other);
+  });
+
+  it("does not move the focus after a click or a tap, which would open a phone's keyboard", () => {
+    const { rerender } = render(<Action label="To the end" />);
+    const button = screen.getByRole("button");
+    button.focus();
+    // As the browser answers for a button that was clicked.
+    vi.spyOn(button, "matches").mockReturnValue(false);
+    rerender(<Action label="To the end" visible={false} />);
+    expect(document.activeElement).toBe(document.body);
   });
 });

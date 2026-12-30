@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n/i18n";
 import { useEscapeLayer } from "../lib/layers";
@@ -12,13 +19,17 @@ import "./drawer.css";
 export interface DrawerProps {
   /** The heading in its title line, and its name. */
   title: string;
-  /** The X, and while it is modal Escape, the dimmed page and Back. */
-  onClose: () => void;
+  /**
+   * The X, and while it is modal Escape, the dimmed page and Back. `from` says which one was
+   * closed. For `modal` clear `open` and leave `docked` as it is: closing it on a phone does not
+   * unpin it for a wide window. For `column` clear `docked`, and `open` with it.
+   */
+  onClose: (from: "modal" | "column") => void;
   /**
    * Shown when true; a drawer that is only mounted while open leaves it out. With `docked` it is
    * about the modal drawer of a phone alone (off unless given): set it only when a person opens
-   * the drawer on a phone, so nothing covers the page by itself, not even in a window that gets
-   * narrow.
+   * the drawer on a phone, so nothing covers the page by itself. An `open` left over from before
+   * the window got narrow does not count: it has to go from false to true.
    */
   open?: boolean;
   /** Further classes on the drawer, for the content's own layout. */
@@ -76,12 +87,21 @@ export function Drawer({
   const ref = useRef<HTMLDivElement>(null);
   const pinRef = useRef<HTMLButtonElement>(null);
   const phone = usePhone();
-  const kind = docked && !phone ? "column" : open ? "modal" : "closed";
+  const column = docked && !phone;
+  // While it is a column `open` says nothing; what is left of it when the window gets narrow is
+  // no wish to see the drawer over the page.
+  const [stale, setStale] = useState(column);
+  const old = column || (stale && docked && open);
+  if (old !== stale) {
+    setStale(old);
+  }
+  const kind = column ? "column" : open && !old ? "modal" : "closed";
   const modal = kind === "modal";
 
-  useEscapeLayer(modal, onClose);
+  const close = () => onClose(modal ? "modal" : "column");
+  useEscapeLayer(modal, close);
   // Back closes the drawer, as Escape does, rather than leaving the page behind it.
-  useBackGuard(modal, { onClose, hasInput: () => false, onKept: () => {} });
+  useBackGuard(modal, { onClose: close, hasInput: () => false, onKept: () => {} });
 
   const lastKind = useRef<"closed" | "column" | "modal">("closed");
   const origin = useRef<FocusOrigin>({ element: null, around: [] });
@@ -156,7 +176,7 @@ export function Drawer({
           {onDock === undefined || dockLabel === undefined || phone ? null : (
             <IconButton ref={pinRef} icon="pin" label={dockLabel} onClick={onDock} />
           )}
-          <IconButton icon="close" label={t("common.dialog.close")} onClick={onClose} />
+          <IconButton icon="close" label={t("common.dialog.close")} onClick={close} />
         </div>
       </div>
       <div className="drawer__body">{children}</div>
@@ -182,7 +202,7 @@ export function Drawer({
   return createPortal(
     <>
       {/* The page behind is dimmed; a click on it closes the drawer, Escape does from the keyboard. */}
-      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
+      <div className="drawer-scrim" aria-hidden="true" onClick={close} />
       <div
         ref={ref}
         className={classes}
