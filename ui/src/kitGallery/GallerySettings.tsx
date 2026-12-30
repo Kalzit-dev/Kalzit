@@ -46,7 +46,7 @@ export function Settings() {
           />
         </div>
       </Case>
-      <Case name="SettingCard, SettingRow: switch, select, number, own control, stacked, button">
+      <Case name="SettingCard, SettingRow: switch, select, number, segmented control, off on the server, stacked">
         <div className="kit-gallery__fill">
           <SettingCard
             title={g("kitGallery.general")}
@@ -76,21 +76,32 @@ export function Settings() {
                 <option value="beta">{g("kitGallery.beta")}</option>
               </Select>
             </SettingRow>
-            <SettingRow label={g("kitGallery.retention")} width="number" found>
+            <SettingRow
+              label={g("kitGallery.retention")}
+              state={{ kind: "limited", max: "90" }}
+              width="number"
+              found
+            >
               <Input inputMode="numeric" defaultValue="30" />
             </SettingRow>
             <SettingRow label={g("kitGallery.fontSize")} help={g("kitGallery.languageHelp")}>
-              {(control) => (
-                <SegmentedControl
-                  labelledBy={control["aria-labelledby"]}
-                  value={size}
-                  onChange={setSize}
-                  options={[
-                    { value: "small", label: g("kitGallery.small") },
-                    { value: "large", label: g("kitGallery.large") },
-                  ]}
-                />
-              )}
+              <SegmentedControl
+                value={size}
+                onChange={setSize}
+                options={[
+                  { value: "small", label: g("kitGallery.small") },
+                  { value: "large", label: g("kitGallery.large") },
+                ]}
+              />
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.snapshots")}
+              state={{
+                kind: "serverOff",
+                link: <a href="#kit-settings">{g("kitGallery.openTheServers")}</a>,
+              }}
+            >
+              <Switch checked={false} disabled onChange={none} />
             </SettingRow>
             <SettingRow
               label={g("kitGallery.notes")}
@@ -130,6 +141,7 @@ export function Settings() {
               error={g("kitGallery.enterANumberBetween")}
               announceError={false}
               inEffect="3000"
+              onDiscard={none}
               width="number"
             >
               <Input inputMode="numeric" defaultValue="99999" />

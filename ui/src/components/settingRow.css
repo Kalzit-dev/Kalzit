@@ -82,6 +82,11 @@
     font-size: var(--font-size-xs);
   }
 
+  /* Empty it stays in the tree for screen readers and takes neither a line nor a gap. */
+  .setting-row__saved:empty {
+    position: absolute;
+  }
+
   .setting-row__state > .icon {
     flex: none;
     align-self: center;
