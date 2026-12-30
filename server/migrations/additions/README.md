@@ -3,7 +3,12 @@
 Migrations that only add tables of their own. They are counted apart from the ones in the folder
 above, in the table `_kalzit_additions`. The release before does not know that table and the new
 ones, and opens the database as if they were not there: an update that brings only additions goes
-back without a backup, and servers of both versions can use one PostgreSQL database.
+back without a backup, and servers of both versions can use one PostgreSQL database. New tables come
+this way since the owner's decision of 2026-12-30.
+
+**Never for blocks, revocations or limits**, or anything else the release before would have to respect.
+It does not read the table, so after going back a blocked person would get in and a revoked right would
+count again, without a word. Such a thing is a migration in the folder above.
 
 What an addition may do; a test holds the files to it (`server/src/db.rs`):
 
@@ -20,9 +25,7 @@ What an addition may do; a test holds the files to it (`server/src/db.rs`):
 
 What no test sees:
 
-- An addition holds nothing the release before would have to respect. It does not read the table, so a
-  block, a revoked right or a limit in there would silently not count after going back. Such a thing is
-  a migration in the folder above.
+- Whether the table holds something of the rule above. The review asks for it.
 - What the new tables hold is not shown while the release before runs, and is there again after the
   next update. `kalzit db copy` of the release before refuses a database with tables it does not know.
 
