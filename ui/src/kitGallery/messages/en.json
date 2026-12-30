@@ -260,12 +260,12 @@
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
   "kitGallery.typesHint": "A node with any of the types is found.",
+  "kitGallery.cutLines": "Cut lines",
+  "kitGallery.aLongError": "The address cannot be reached: the server did not answer within the time limit.",
   "kitGallery.settings": "Settings",
   "kitGallery.members": "Members",
   "kitGallery.membersLead": "Who works in this organization, and with which role.",
   "kitGallery.inTheHandbook": "In the handbook: Roles",
   "kitGallery.export": "Export",
-  "kitGallery.invite": "Invite…",
-  "kitGallery.cutLines": "Cut lines",
-  "kitGallery.aLongError": "The address cannot be reached: the server did not answer within the time limit."
+  "kitGallery.invite": "Invite…"
 }

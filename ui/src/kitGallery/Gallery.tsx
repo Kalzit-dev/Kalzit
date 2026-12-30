@@ -935,8 +935,8 @@ export function Gallery() {
       <Files />
       <Pickers />
       <Forms />
-      <Settings />
       <CutLines />
+      <Settings />
     </main>
   );
 }

@@ -38,8 +38,8 @@ export const GROUPS = [
   "files",
   "pickers",
   "forms",
-  "settings",
   "cut",
+  "settings",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
