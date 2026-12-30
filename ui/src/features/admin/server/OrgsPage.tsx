@@ -483,7 +483,13 @@ function CreateOrgDialog({
           }}
           error={nameError}
         />
-        <Field id={ownerId} label={t("admin.orgs.owner")} hint={t("admin.orgs.ownerHint")}>
+        <Field
+          id={ownerId}
+          label={t("admin.orgs.owner")}
+          hint={t("admin.orgs.ownerHint")}
+          // Nobody to choose: a word stands in place of the select, and the label names that.
+          readOnlyValue={noOwner}
+        >
           {noOwner ? (
             <p className="admin-error">{t("admin.orgs.noOwner")}</p>
           ) : (
