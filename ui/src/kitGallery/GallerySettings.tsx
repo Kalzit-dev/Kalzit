@@ -161,6 +161,7 @@ export function Settings() {
                 value: "0.0.0.0:3000",
                 mono: true,
                 source: "server.http_addr",
+                isDefault: true,
               },
               {
                 id: "kit-file-links",

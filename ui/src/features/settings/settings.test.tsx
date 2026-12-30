@@ -341,6 +341,33 @@ describe("server settings rows", () => {
     expect(folder.queryByText("locked")).toBeNull();
     const card = within(screen.getByRole("region", { name: "Set in the file" }));
     expect(card.queryByText("Data source trash (days)")).toBeNull();
+    expect(card.queryByText("default")).toBeNull();
+  });
+
+  it("says that a plugin folder nobody set is the default", async () => {
+    await openAdmin("/admin/server/storage", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push({
+          key: "paths.plugins_dir",
+          scope: "server",
+          value: "/var/lib/kalzit/plugins",
+          default: "",
+          source: "default",
+          editable: false,
+          version: 0,
+          description: "",
+          updatedAt: null,
+          updatedBy: null,
+        });
+      },
+    });
+    const folder = within(await row("paths.plugins_dir"));
+    expect(folder.getByText("/var/lib/kalzit/plugins").textContent).toBe(
+      "/var/lib/kalzit/plugins default",
+    );
+    const card = within(screen.getByRole("region", { name: "Set in the file" }));
+    expect(card.getByText(/can only be changed in kalzit.toml or the environment/)).toBeTruthy();
   });
 
   it("shows the updates and their remaining settings on one page", async () => {
