@@ -370,20 +370,6 @@
     color: var(--text-muted);
   }
 
-  /* A column heading of the legend table sorts by its column. */
-  .viz-legend__sort {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .viz-legend__sort:hover {
-    color: var(--text);
-  }
-
   /* Keyboard readout around discrete charts. */
 
   .readout {

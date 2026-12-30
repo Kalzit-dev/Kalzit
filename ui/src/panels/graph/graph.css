@@ -1164,6 +1164,10 @@
     font-weight: var(--font-weight-medium);
   }
 
+  .graph-table__table tbody th {
+    font-weight: var(--font-weight-regular);
+  }
+
   .graph-table__number {
     font-variant-numeric: tabular-nums;
   }
@@ -1178,33 +1182,9 @@
     color: var(--text-muted);
   }
 
-  .graph-table__select {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-regular);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .graph-table__select:hover {
-    text-decoration: underline;
-  }
-
-  .graph-table__select[aria-pressed="true"] {
-    font-weight: var(--font-weight-semibold);
-  }
-
   /* A selected row is tinted, quietly. */
-  .graph-table__table tr:has(.graph-table__select[aria-pressed="true"]) {
+  .graph-table__table tr:has([aria-pressed="true"]) {
     background: var(--bg-active);
-  }
-
-  .graph-table__select:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* Path panel: each path as node, edge, node. */

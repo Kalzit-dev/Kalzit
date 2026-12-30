@@ -30,9 +30,6 @@
   "features/admin/components/AuditExport.tsx": {
     "input": 2
   },
-  "features/admin/org/ServiceAccountsPage.tsx": {
-    "button": 1
-  },
   "features/admin/server/UpdatesPage.tsx": {
     "button": 2,
     "input": 2
@@ -328,18 +325,9 @@
   "panels/AnnotationMarks.tsx": {
     "button": 1
   },
-  "panels/document/index.tsx": {
-    "button": 1
-  },
-  "panels/fieldConfig/Legend.tsx": {
-    "button": 1
-  },
   "panels/fieldConfig/LegendValuesField.tsx": {
     "button": 2,
     "role=listbox": 1
-  },
-  "panels/graph/canvas/EdgeSheet.tsx": {
-    "button": 2
   },
   "panels/graph/canvas/QuickActions.tsx": {
     "button": 1
@@ -365,9 +353,6 @@
   },
   "panels/graph/GraphPanelParts.tsx": {
     "input": 1
-  },
-  "panels/graph/GraphTable.tsx": {
-    "button": 2
   },
   "panels/graph/GraphToolbar.tsx": {
     "button": 2
@@ -404,12 +389,6 @@
   },
   "panels/picker/PanelPicker.tsx": {
     "input": 1
-  },
-  "panels/table/index.tsx": {
-    "button": 2
-  },
-  "panels/trace/TraceList.tsx": {
-    "button": 2
   },
   "panels/trace/Waterfall.tsx": {
     "button": 2,

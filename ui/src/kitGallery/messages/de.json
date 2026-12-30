@@ -258,5 +258,6 @@
   "kitGallery.language": "Sprache",
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
-  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen."
+  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
+  "kitGallery.valuesAndSorting": "Werte und Sortierung"
 }

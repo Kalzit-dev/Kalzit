@@ -151,6 +151,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   Tag: ["tag"],
   Textarea: ["input"],
   ToolbarMenu: ["button", "icon-button", "toolbar-menu__button"],
+  ValueButton: ["value-button"],
 };
 
 /** The kit's components (components/*.tsx) that take a `className`, from their parameters. */

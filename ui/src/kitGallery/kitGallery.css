@@ -187,4 +187,9 @@
   .kit-gallery__chip--8 {
     background: var(--heat-8);
   }
+
+  /* A narrow place, where a long value or name is cut. */
+  .kit-gallery__narrow {
+    inline-size: var(--size-label);
+  }
 }

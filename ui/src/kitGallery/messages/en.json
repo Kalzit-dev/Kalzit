@@ -258,5 +258,6 @@
   "kitGallery.language": "Language",
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
-  "kitGallery.typesHint": "A node with any of the types is found."
+  "kitGallery.typesHint": "A node with any of the types is found.",
+  "kitGallery.valuesAndSorting": "Values and sorting"
 }

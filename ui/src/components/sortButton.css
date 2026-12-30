@@ -1,0 +1,58 @@
+/*
+ * The name of a column that sorts by it (SortButton.tsx): the quiet head's own color and font, the
+ * arrow after it shows the order; the text color on hover. No frame and no accent; the focus ring
+ * is the page's neutral one (base.css), only from the keyboard.
+ */
+@layer kit.parts {
+  .sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  .sort-button:hover {
+    color: var(--text);
+  }
+
+  /*
+   * The whole head cell of a data grid. Its height is the grid's measured row, which the place
+   * gives; the ring is drawn inside, as the cell is cut at its edges.
+   */
+  .sort-button--fill {
+    display: flex;
+    width: 100%;
+    height: var(--sort-button-height, var(--control-height));
+    padding: 0 var(--space-2);
+    color: var(--text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .sort-button--fill:hover {
+    background: var(--bg-hover);
+  }
+
+  .sort-button--fill:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .sort-button--end {
+    justify-content: flex-end;
+  }
+
+  .sort-button__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sort-button--fill > .sort-button__chevron {
+    color: var(--text-muted);
+  }
+}

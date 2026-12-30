@@ -527,28 +527,12 @@
   }
 
   .admin-table__pick {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
     margin-inline-end: var(--space-2);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-medium);
-    text-align: start;
-    cursor: pointer;
-    min-block-size: var(--size-target-min);
   }
 
   /* The chosen row: a neutral tint and weight, no frame. */
   .admin-table__row[data-selected="true"] {
     background: var(--bg-active);
-  }
-
-  .admin-table__row[data-selected="true"] .admin-table__pick {
-    font-weight: var(--font-weight-semibold);
   }
 
   .admin-table__row--ended {

@@ -62,6 +62,8 @@ const KIT_SHEETS = [
   "components/swatchGroup.css",
   "components/radio.css",
   "components/disclosure.css",
+  "components/valueButton.css",
+  "components/sortButton.css",
 ];
 
 function classesOf(selector: string): string[] {
