@@ -192,9 +192,14 @@
   }
 
   /* Tables inside a card: the card draws the frame. */
-  /* A row under a table is set apart like the rows under each other. */
-  .ai-table-wrap + .settings-row {
+  /* The administrators' own text under the table: set apart like the rows under each other. */
+  .ai-notice-text {
+    padding-inline: var(--space-4);
     border-top: var(--border-width) solid var(--border);
+  }
+
+  .ai-notice-text__field {
+    resize: vertical;
   }
 
   .ai-table {

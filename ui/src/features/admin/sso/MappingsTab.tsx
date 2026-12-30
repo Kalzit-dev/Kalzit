@@ -8,6 +8,7 @@ import { Field, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
 import { adminKeys, listOrgs, listUsers, MAX_PAGE_SIZE } from "../api";
 import { roleLabel } from "../catalog";
@@ -263,7 +264,6 @@ function UnmappedCard({ unmapped }: { unmapped: Unmapped }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const notice = useNotice();
-  const ids = useId();
   const orgs = usePagedList(
     [...adminKeys.orgs, "picker"],
     (cursor) => listOrgs(cursor, MAX_PAGE_SIZE),
@@ -304,74 +304,59 @@ function UnmappedCard({ unmapped }: { unmapped: Unmapped }) {
   }
 
   return (
-    <Card id="signin.unmapped">
-      <div className="settings-row">
-        <div className="settings-row__text">
-          <h3 className="settings-row__title" id={`${ids}-rule`}>
-            {t("sso.unmapped.title")}
-          </h3>
-          <p className="settings-row__description">{t("sso.unmapped.description")}</p>
-        </div>
-        <div className="settings-row__control">
-          <SegmentedControl
-            labelledBy={`${ids}-rule`}
-            value={unmapped.rule}
-            options={[
-              { value: "default", label: t("sso.unmapped.default") },
-              { value: "refuse", label: t("sso.unmapped.refuse") },
-            ]}
-            onChange={(value) => apply({ rule: value === "refuse" ? "refuse" : "default" })}
-          />
-        </div>
-      </div>
+    <SettingCard id="signin.unmapped">
+      <SettingRow label={t("sso.unmapped.title")} help={t("sso.unmapped.description")}>
+        <SegmentedControl
+          value={unmapped.rule}
+          options={[
+            { value: "default", label: t("sso.unmapped.default") },
+            { value: "refuse", label: t("sso.unmapped.refuse") },
+          ]}
+          onChange={(value) => apply({ rule: value === "refuse" ? "refuse" : "default" })}
+        />
+      </SettingRow>
       {unmapped.rule === "default" ? (
-        <div className="settings-row" id="signin.default_org">
-          <div className="settings-row__text">
-            <h3 className="settings-row__title">{t("sso.unmapped.defaultRole")}</h3>
-            <p className="settings-row__description">{t("sso.unmapped.defaultRoleHint")}</p>
-          </div>
-          <div className="settings-row__control">
-            <label className="visually-hidden" htmlFor={`${ids}-org`}>
-              {t("sso.unmapped.org")}
-            </label>
-            {orgs.items === undefined ? (
-              <LoadState error={orgs.query.error} onRetry={() => void orgs.query.refetch()} />
-            ) : (
+        <SettingRow
+          id="signin.default_org"
+          label={t("sso.unmapped.defaultRole")}
+          help={t("sso.unmapped.defaultRoleHint")}
+        >
+          {(control) => (
+            <>
+              {orgs.items === undefined ? (
+                <LoadState error={orgs.query.error} onRetry={() => void orgs.query.refetch()} />
+              ) : (
+                <Select
+                  aria-label={t("sso.unmapped.org")}
+                  aria-describedby={control["aria-describedby"]}
+                  value={unmapped.defaultOrgId ?? ""}
+                  onChange={(next) => apply({ defaultOrgId: next === "" ? null : next })}
+                >
+                  <option value="">{t("sso.unmapped.noOrg")}</option>
+                  {orgs.items.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Select
-                id={`${ids}-org`}
-                value={unmapped.defaultOrgId ?? ""}
-                onChange={(next) =>
-                  apply({
-                    defaultOrgId: next === "" ? null : next,
-                  })
-                }
+                aria-label={t("sso.unmapped.role")}
+                aria-describedby={control["aria-describedby"]}
+                value={unmapped.defaultRole}
+                onChange={(next) => apply({ defaultRole: next as DefaultRole })}
               >
-                <option value="">{t("sso.unmapped.noOrg")}</option>
-                {orgs.items.map((org) => (
-                  <option key={org.id} value={org.id}>
-                    {org.name}
+                {DEFAULT_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {roleLabel(t, role, undefined)}
                   </option>
                 ))}
               </Select>
-            )}
-            <label className="visually-hidden" htmlFor={`${ids}-role`}>
-              {t("sso.unmapped.role")}
-            </label>
-            <Select
-              id={`${ids}-role`}
-              value={unmapped.defaultRole}
-              onChange={(next) => apply({ defaultRole: next as DefaultRole })}
-            >
-              {DEFAULT_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {roleLabel(t, role, undefined)}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
+            </>
+          )}
+        </SettingRow>
       ) : null}
-    </Card>
+    </SettingCard>
   );
 }
 

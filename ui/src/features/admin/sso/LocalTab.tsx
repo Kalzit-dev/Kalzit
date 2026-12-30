@@ -1,11 +1,11 @@
 import { type UseQueryResult, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
 import { isApiError } from "../../../api/client";
 import { Card } from "../../../components/Card";
-import { FieldError } from "../../../components/Field";
+import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { Switch } from "../../../components/Switch";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { adminKeys, listUsers, MAX_PAGE_SIZE } from "../api";
@@ -20,7 +20,6 @@ import {
   ssoKeys,
 } from "./api";
 import { ssoErrorText } from "./texts";
-import "../../settings/settings.css";
 import "./sso.css";
 import { Select } from "../../../components/Select";
 
@@ -47,7 +46,6 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const notice = useNotice();
-  const ids = useId();
   const users = usePagedList([...adminKeys.users, "picker"], (cursor) =>
     listUsers(cursor, MAX_PAGE_SIZE),
   );
@@ -124,116 +122,72 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
             {t("sso.local.readOnly")}
           </Notice>
         ) : null}
-        <Card>
-          <div className="settings-row" id="signin.local_password" tabIndex={-1}>
-            <div className="settings-row__text">
-              <h3 className="settings-row__title" id={`${ids}-local`}>
-                {t("sso.local.title")}
-              </h3>
-              <p className="settings-row__description" id={`${ids}-local-description`}>
-                {t("sso.local.description")}
-              </p>
-              {blocked && !data.readOnly ? (
-                <p className="settings-row__note" id={`${ids}-local-blocked`}>
-                  {t("sso.local.blocked")}
-                </p>
-              ) : null}
-            </div>
-            <div className="settings-row__control">
-              <Switch
-                checked={data.localPassword === "on"}
-                aria-disabled={switchLocked ? true : undefined}
-                aria-labelledby={`${ids}-local`}
-                aria-describedby={
-                  blocked
-                    ? `${ids}-local-description ${ids}-local-blocked`
-                    : `${ids}-local-description`
+        <SettingCard>
+          <SettingRow
+            id="signin.local_password"
+            label={t("sso.local.title")}
+            help={t("sso.local.description")}
+            note={blocked && !data.readOnly ? t("sso.local.blocked") : undefined}
+          >
+            <Switch
+              checked={data.localPassword === "on"}
+              aria-disabled={switchLocked ? true : undefined}
+              onChange={(event) => {
+                if (!switchLocked) {
+                  apply({ localPassword: event.currentTarget.checked ? "on" : "off" });
                 }
-                onChange={(event) => {
-                  if (!switchLocked) {
-                    apply({ localPassword: event.currentTarget.checked ? "on" : "off" });
-                  }
-                }}
-              />
-              <span>{t(data.localPassword === "on" ? "sso.local.on" : "sso.local.off")}</span>
-            </div>
-          </div>
-          <div className="settings-row" id="signin.break_glass_user" tabIndex={-1}>
-            <div className="settings-row__text">
-              <h3 className="settings-row__title">
-                <label htmlFor={`${ids}-breakglass`}>{t("sso.local.breakGlass")}</label>
-              </h3>
-              <p className="settings-row__description" id={`${ids}-breakglass-description`}>
-                {t("sso.local.breakGlassHint")}
-              </p>
-              {breakGlassError === undefined ? null : (
-                <FieldError id={`${ids}-breakglass-error`} announce={false}>
-                  {breakGlassError}
-                </FieldError>
-              )}
-            </div>
-            <div className="settings-row__control">
-              {users.items === undefined ? (
-                <LoadState error={users.query.error} onRetry={() => void users.query.refetch()} />
-              ) : (
-                <Select
-                  id={`${ids}-breakglass`}
-                  className="settings-select"
-                  value={current.breakGlassUserId ?? ""}
-                  title={breakGlassTitle}
-                  disabled={data.readOnly}
-                  aria-invalid={breakGlassError === undefined ? undefined : true}
-                  aria-describedby={
-                    breakGlassError === undefined
-                      ? `${ids}-breakglass-description`
-                      : `${ids}-breakglass-error ${ids}-breakglass-description`
-                  }
-                  onChange={(next) =>
-                    apply({
-                      breakGlassUserId: next === "" ? null : next,
-                    })
-                  }
-                >
-                  <option value="">{t("sso.local.noBreakGlass")}</option>
-                  {data.breakGlass !== null &&
-                  !admins.some((user) => user.id === data.breakGlass?.userId) ? (
-                    <option value={data.breakGlass.userId}>{data.breakGlass.name}</option>
-                  ) : null}
-                  {admins.map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {t("admin.common.nameAndEmail", { name: user.name, email: user.email })}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </div>
-          </div>
-          <div className="settings-row" id="signin.password_form" tabIndex={-1}>
-            <div className="settings-row__text">
-              <h3 className="settings-row__title" id={`${ids}-form`}>
-                {t("sso.local.form")}
-              </h3>
-              <p className="settings-row__description">{t("sso.local.formHint")}</p>
-            </div>
-            <div className="settings-row__control">
-              <SegmentedControl<PasswordFormMode>
-                labelledBy={`${ids}-form`}
-                value={data.passwordForm}
-                options={(["expanded", "collapsed", "hidden"] as const).map((value) => ({
-                  value,
-                  label: t(FORM_LABEL[value]),
-                }))}
-                onChange={(value) => apply({ passwordForm: value })}
-              />
-            </div>
-          </div>
-        </Card>
+              }}
+            />
+            <span>{t(data.localPassword === "on" ? "sso.local.on" : "sso.local.off")}</span>
+          </SettingRow>
+          <SettingRow
+            id="signin.break_glass_user"
+            label={t("sso.local.breakGlass")}
+            help={t("sso.local.breakGlassHint")}
+            error={breakGlassError}
+            announceError={false}
+            width="field"
+          >
+            {users.items === undefined ? (
+              <LoadState error={users.query.error} onRetry={() => void users.query.refetch()} />
+            ) : (
+              <Select
+                value={current.breakGlassUserId ?? ""}
+                title={breakGlassTitle}
+                disabled={data.readOnly}
+                onChange={(next) => apply({ breakGlassUserId: next === "" ? null : next })}
+              >
+                <option value="">{t("sso.local.noBreakGlass")}</option>
+                {data.breakGlass !== null &&
+                !admins.some((user) => user.id === data.breakGlass?.userId) ? (
+                  <option value={data.breakGlass.userId}>{data.breakGlass.name}</option>
+                ) : null}
+                {admins.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {t("admin.common.nameAndEmail", { name: user.name, email: user.email })}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </SettingRow>
+          <SettingRow
+            id="signin.password_form"
+            label={t("sso.local.form")}
+            help={t("sso.local.formHint")}
+          >
+            <SegmentedControl<PasswordFormMode>
+              value={data.passwordForm}
+              options={(["expanded", "collapsed", "hidden"] as const).map((value) => ({
+                value,
+                label: t(FORM_LABEL[value]),
+              }))}
+              onChange={(value) => apply({ passwordForm: value })}
+            />
+          </SettingRow>
+        </SettingCard>
       </div>
-      <Card padded className="sso-checks" aria-labelledby={`${ids}-checks`}>
-        <h3 className="settings-row__title" id={`${ids}-checks`}>
-          {t("sso.checks.title")}
-        </h3>
-        <p className="settings-row__description">{t("sso.checks.lead")}</p>
+      <Card padded className="sso-checks" title={t("sso.checks.title")}>
+        <Hint>{t("sso.checks.lead")}</Hint>
         <ul className="sso-checks__list">
           <CheckLine
             ok={checks.providerReady.ok}
@@ -256,9 +210,7 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
             text={t(checks.selfViaProvider.ok ? "sso.checks.selfReady" : "sso.checks.selfMissing")}
           />
         </ul>
-        <p className="settings-hint">
-          {t("sso.checks.passwordOnly", { count: checks.passwordOnlyAccounts })}
-        </p>
+        <Hint>{t("sso.checks.passwordOnly", { count: checks.passwordOnlyAccounts })}</Hint>
       </Card>
     </div>
   );
