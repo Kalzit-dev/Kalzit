@@ -12,7 +12,7 @@ import { Tag } from "./Tag";
 async function trail(crumbs: readonly Crumb[]): Promise<HTMLElement> {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => <Breadcrumbs crumbs={crumbs} /> }),
-    history: createMemoryHistory({ initialEntries: ["/"] }),
+    history: createMemoryHistory({ initialEntries: ["/query"] }),
   });
   render(<RouterProvider router={router} />);
   return screen.findByRole("navigation");

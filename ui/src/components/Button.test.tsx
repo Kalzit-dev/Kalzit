@@ -4,6 +4,15 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button, buttonClass, LinkButton } from "./Button";
 
+function Toggle({ disabled = false }: { disabled?: boolean }) {
+  const [on, setOn] = useState(false);
+  return (
+    <Button pressed={on} disabled={disabled} onClick={() => setOn(!on)}>
+      Live
+    </Button>
+  );
+}
+
 describe("buttonClass", () => {
   it("names the look: secondary and medium unless asked otherwise", () => {
     expect(buttonClass()).toBe("button button--secondary");
@@ -124,14 +133,6 @@ describe("a button that is on or off", () => {
 
   it("is switched with Enter and Space, not while disabled", async () => {
     const user = userEvent.setup();
-    function Toggle({ disabled = false }: { disabled?: boolean }) {
-      const [on, setOn] = useState(false);
-      return (
-        <Button pressed={on} disabled={disabled} onClick={() => setOn(!on)}>
-          Live
-        </Button>
-      );
-    }
     const { rerender } = render(<Toggle />);
     const button = screen.getByRole("button", { name: "Live" });
     await user.tab();

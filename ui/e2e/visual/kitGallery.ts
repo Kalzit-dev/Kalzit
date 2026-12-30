@@ -302,7 +302,7 @@ export const STEPS: readonly Step[] = [
         .getByRole("button", { name: "Servers: server-01", exact: true })
         .click();
       await page.getByRole("menu").first().waitFor();
-      await page.getByRole("searchbox").fill("server-1");
+      await page.locator("[data-select-popup]").getByRole("searchbox").fill("server-1");
     },
   },
   {
@@ -314,7 +314,7 @@ export const STEPS: readonly Step[] = [
         .getByRole("button", { name: "Servers: server-01", exact: true })
         .click();
       await page.getByRole("menu").first().waitFor();
-      await page.getByRole("searchbox").fill("db");
+      await page.locator("[data-select-popup]").getByRole("searchbox").fill("db");
     },
   },
   {
