@@ -112,7 +112,9 @@ describe("Tabs", () => {
 
   it("is one select with the same name and choices where a toolbar asks for it", async () => {
     const chosen = vi.fn();
-    render(<Tabs label="Parts" idBase="parts" tabs={TABS} value="one" onChange={chosen} asSelect />);
+    render(
+      <Tabs label="Parts" idBase="parts" tabs={TABS} value="one" onChange={chosen} asSelect />,
+    );
     expect(screen.queryByRole("tab")).toBeNull();
     const select = screen.getByRole("combobox", { name: "Parts" });
     expect(select.textContent).toContain("One");
