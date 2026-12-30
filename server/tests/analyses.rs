@@ -1605,10 +1605,10 @@ async fn stars_are_personal_and_follow_access(t: TestApp) {
     assert!(starred(&t.owner).await.is_empty(), "stars are per user");
     assert_eq!(t.get(&format!("~/analyses/{open}"), &t.owner).await.body["starredAt"], Value::Null);
 
-    // One the viewer cannot read answers as one that does not exist, for both methods.
+    // One the viewer cannot read answers as one that does not exist; taking a star away says nothing.
     for id in [locked.as_str(), "no-such-analysis"] {
         assert_eq!(put(id, &vera).await.status, StatusCode::NOT_FOUND);
-        assert_eq!(t.delete(&star(id), &vera).await.status, StatusCode::NOT_FOUND);
+        assert_eq!(t.delete(&star(id), &vera).await.status, StatusCode::NO_CONTENT);
     }
     // With a grant it can be starred; without it the star shows nowhere, and is back with the next.
     t.grant("user", &vera_id, "analysis", &locked, "view").await;
@@ -1618,6 +1618,12 @@ async fn stars_are_personal_and_follow_access(t: TestApp) {
     assert_eq!(starred(&vera).await, ["Umsatz"]);
     t.grant("user", &vera_id, "analysis", &locked, "view").await;
     assert_eq!(starred(&vera).await, ["Bilanz", "Umsatz"]);
+    // Taken away without the right, it does not come back with it.
+    sqlx::query("DELETE FROM resource_grants WHERE resource_id = $1").bind(&locked).execute(&t.state.db).await.unwrap();
+    assert_eq!(t.delete(&star(&locked), &vera).await.status, StatusCode::NO_CONTENT);
+    t.grant("user", &vera_id, "analysis", &locked, "view").await;
+    assert_eq!(starred(&vera).await, ["Umsatz"]);
+    assert_eq!(put(&locked, &vera).await.status, StatusCode::NO_CONTENT);
 
     // Pages and the other filters go with it.
     let page = t.get("~/analyses?starred=true&limit=1", &vera).await;
@@ -1646,6 +1652,28 @@ async fn stars_are_personal_and_follow_access(t: TestApp) {
     let count = async || -> i64 {
         sqlx::query_scalar("SELECT COUNT(*) FROM analysis_stars").fetch_one(&t.state.db).await.unwrap()
     };
+    assert_eq!(count().await, 0);
+
+    // Starred while it is purged: before it, or 404; never a star of nothing.
+    for i in 0..5 {
+        let gone = id_of(t.create(&format!("Weg {i}"), &source, None, &t.owner).await);
+        let purge = async {
+            sqlx::query("DELETE FROM analyses WHERE id = $1").bind(&gone).execute(&t.state.db).await.unwrap();
+        };
+        let (starred, ()) = tokio::join!(put(&gone, &vera), purge);
+        assert!(
+            [StatusCode::NO_CONTENT, StatusCode::NOT_FOUND].contains(&starred.status),
+            "{} {}",
+            starred.status,
+            starred.body
+        );
+        assert_eq!(count().await, 0);
+    }
+
+    // Leaving the organization ends the stars there.
+    let (guest_id, guest) = t.member("Gast", "viewer").await;
+    assert_eq!(put(&plain, &guest).await.status, StatusCode::NO_CONTENT);
+    assert_eq!(t.delete(&format!("~/members/{guest_id}"), &t.owner).await.status, StatusCode::NO_CONTENT);
     assert_eq!(count().await, 0);
 
     // Another organization reaches neither the analysis nor its star.

@@ -27,7 +27,7 @@ pub struct State {
     pub rows: Tables,
     /// Migration number and checksum, as the release recorded them.
     pub migrations: Vec<(i64, Vec<u8>)>,
-    /// The same of its additions (`migrations/additions`), empty before 0.9.1.
+    /// The same of its additions (`migrations/additions`), empty before 0.9.2.
     pub additions: Vec<(i64, Vec<u8>)>,
     pub facts: Value,
 }
@@ -86,14 +86,12 @@ impl State {
             MIGRATIONS.iter().filter(|m| m.version <= schema).map(|m| (m.version, m.checksum.to_vec())).collect();
         assert_eq!(known, self.migrations, "{}: a migration changed after its release", self.version);
         let mut conn = sqlx::AnyConnection::connect(url).await.unwrap();
-        MIGRATIONS.run_to(schema, &mut conn).await.unwrap();
-        if let Some((last, _)) = self.additions.last() {
-            let additions = kalzit::db::additions();
-            let known: Vec<(i64, Vec<u8>)> =
-                additions.iter().filter(|m| m.version <= *last).map(|m| (m.version, m.checksum.to_vec())).collect();
-            assert_eq!(known, self.additions, "{}: an addition changed after its release", self.version);
-            additions.run_to(*last, &mut conn).await.unwrap();
-        }
+        let additions = kalzit::db::additions();
+        let last = self.additions.last().map_or(0, |(version, _)| *version);
+        let known: Vec<(i64, Vec<u8>)> =
+            additions.iter().filter(|m| m.version <= last).map(|m| (m.version, m.checksum.to_vec())).collect();
+        assert_eq!(known, self.additions, "{}: an addition changed after its release", self.version);
+        kalzit::db::migrate_to(&mut conn, &MIGRATIONS, additions, schema, last).await.unwrap();
         conn.close().await.unwrap();
 
         let mut db = Db::open(url).await;

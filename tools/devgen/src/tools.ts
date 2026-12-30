@@ -139,6 +139,12 @@ export const TOOLS: Tool[] = [
         description: "What the migration changes, for the header comment",
       },
       { name: "create", type: "boolean", description: "Create server/migrations/00NN_<name>.sql" },
+      {
+        name: "addition",
+        type: "boolean",
+        description:
+          "In server/migrations/additions instead, for a change that only adds tables (its README)",
+      },
     ],
     run(input, { root, forge }) {
       const result = nextMigration(
@@ -148,11 +154,12 @@ export const TOOLS: Tool[] = [
           name: str(input, "name"),
           description: str(input, "description"),
           create: bool(input, "create"),
+          addition: bool(input, "addition"),
         }),
       );
       const taken = result.newest.map((t) => `  ${t.file} (${t.where})`).join("\n");
       return {
-        text: `Next free migration: ${result.padded}${result.created === undefined ? "" : `\nCreated ${result.created}`}\nHighest in use:\n${taken}${warningsText(result.warnings)}`,
+        text: `Next free ${bool(input, "addition") === true ? "addition" : "migration"}: ${result.padded}${result.created === undefined ? "" : `\nCreated ${result.created}`}\nHighest in use:\n${taken}${warningsText(result.warnings)}`,
         data: result,
       };
     },

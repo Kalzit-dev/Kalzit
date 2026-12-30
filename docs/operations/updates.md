@@ -83,9 +83,9 @@ Automatic installation needs a restart Kalzit can do safely by itself:
   ./kalzit-<older>.deb --allow-downgrades`, `dnf downgrade ./kalzit-<older>.rpm`) with the backup
   taken before the update, since an older version cannot open a database a newer one migrated
   (docs/guide/installation.md, "Debian, Ubuntu, Fedora, RHEL"). A version that only adds tables of
-  its own (0.9.1: stars of analyses) does not count as one: 0.9.0 opens its database
-  as it is, does not show what is in the new tables, and leaves it there for the next update. Only
-  `kalzit db copy` of the older version refuses such a database; use the newer one for it.
+  its own (0.9.2: stars of analyses) does not count as one: 0.9.0 and 0.9.1 open its database as it
+  is, do not show what is in the new tables, and leave it there for the next update. Only `kalzit
+  db copy` of the older version refuses such a database; use the newer one for it.
 
 The Updates page says why a server does not install on its own (`mode`).
 
