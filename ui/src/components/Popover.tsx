@@ -113,8 +113,13 @@ export function Popover({
       below + height > window.innerHeight - EDGE
         ? Math.max(EDGE, at.top - height - EDGE / 2)
         : below;
-    box.style.left = `${left}px`;
-    box.style.top = `${top}px`;
+    // From the window's corner. In older browsers a size container around it is what a fixed box
+    // is placed in, so where the box starts by itself is measured and taken off.
+    box.style.left = "0px";
+    box.style.top = "0px";
+    const origin = box.getBoundingClientRect();
+    box.style.left = `${left - origin.left}px`;
+    box.style.top = `${top - origin.top}px`;
   });
 
   useLayoutEffect(() => {

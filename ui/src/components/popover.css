@@ -8,8 +8,7 @@
     position: fixed;
     inset-block-start: 0;
     inset-inline-start: 0;
-    /* As a select's list, which is drawn later: one opened in here lies over the box. */
-    z-index: var(--z-popover);
+    z-index: var(--z-popover-box);
     display: grid;
     width: min(var(--size-popover), calc(100vw - var(--space-4)));
     max-height: calc(100dvh - var(--space-4));
