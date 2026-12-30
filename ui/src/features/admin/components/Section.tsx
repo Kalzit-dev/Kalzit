@@ -2,6 +2,7 @@ import { type ReactNode, useId } from "react";
 import { Button } from "../../../components/Button";
 import { EmptyState } from "../../../components/EmptyState";
 import { Notice } from "../../../components/Notice";
+import { PageHeader } from "../../../components/PageHeader";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
 import { usePublishCrumbTitle } from "../../../shell/crumbTitle";
@@ -20,6 +21,7 @@ export function Section({
   back,
   lead,
   leadText,
+  help,
   tabs,
   actions,
   allowed,
@@ -33,6 +35,11 @@ export function Section({
   lead?: MessageKey;
   /** A lead line with values in it, in place of `lead`. */
   leadText?: ReactNode;
+  /**
+   * A `HandbookLink` at the end of the lead. A section with it has the kit's `PageHeader`; the
+   * other sections follow page by page, then the header written out below goes.
+   */
+  help?: ReactNode;
   /** Below the header, before the content: a page's tabs. */
   tabs?: ReactNode;
   actions?: ReactNode;
@@ -56,6 +63,7 @@ export function Section({
         ) : allowed === undefined ? null : (
           <>
             {back}
+            {help === undefined ? null : <p className="page__lead">{help}</p>}
             {actions === undefined ? null : (
               <div className="admin-section__actions" data-layout="row">
                 {actions}
@@ -81,6 +89,22 @@ export function Section({
             {t("admin.forbidden.section")}
           </EmptyState>
         ) : null}
+      </section>
+    );
+  }
+  if (help !== undefined) {
+    return (
+      <section className="admin-section" aria-labelledby={titleId}>
+        <PageHeader
+          title={heading ?? t(title)}
+          titleId={titleId}
+          lead={leadText ?? (lead === undefined ? undefined : t(lead))}
+          help={help}
+          back={back}
+          action={actions}
+        />
+        {tabs}
+        {children}
       </section>
     );
   }

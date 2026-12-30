@@ -4,6 +4,7 @@
   "common.cell.unread": "(nicht gelesen: {type})",
   "common.orgUnavailable.title": "Die Organisation antwortet gerade nicht",
   "common.orgUnavailable.text": "Kalzit konnte deine Rechte in {org} nicht laden. Versuche es gleich noch einmal.",
+  "common.pageHeader.more": "Weitere Aktionen",
   "common.pagination.label": "Seiten",
   "common.pagination.previous": "Vorherige Seite",
   "common.pagination.next": "Nächste Seite",

@@ -90,17 +90,17 @@ page says when to use which.
 
 ### Structure
 
-| Need                          | Use                                                                                                           | Not                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
-| A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
-| A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
-| Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
-| Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
-| Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
-| More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
-| Two resizable parts           | `Splitter`                                                                                                    | a local drag handle                                 |
-| Text that may be long         | `CutText`                                                                                                     | `text-overflow` in a local class                    |
+| Need                          | Use                                                                                                                                                                                      | Not                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| A page with title and actions | `Page` (`help`: a `HandbookLink` at the end of the lead; `action`: the one main action; `menu`: the rest behind "..."), `PageActions`, `Breadcrumbs`; `PageHeader` in a frame of its own | an own header row, a handbook button                |
+| A section with its own action | `Card` (header with the action), `CardGrid`                                                                                                                                              | a bare row under the title                          |
+| A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`                                                                              | `<ul>` with local rows                              |
+| Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                                                                                             | `<table>` with local classes                        |
+| Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)                                                                            | an own `role="tablist"`                             |
+| Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                                                                                                       | a `<nav>` of links with `tabs__tab` written by hand |
+| More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed                                                                                      | `<details>` or a hand-made `aria-expanded`          |
+| Two resizable parts           | `Splitter`                                                                                                                                                                               | a local drag handle                                 |
+| Text that may be long         | `CutText`                                                                                                                                                                                | `text-overflow` in a local class                    |
 
 ### Layers
 
