@@ -190,7 +190,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **DisclosureButton**: a button with `aria-expanded`, for a part laid out elsewhere (a grid, rows
   of a table).
 - A command palette: `ComboboxField look="line" type="text"` over `ComboboxList layout="commands"`;
-  `holds: "place"` with `rest()` on typing keeps the mark where it is while late results come in.
+  `holds: "place"`: a mark whose entry is gone stays on its position; `rest()` on typing.
 - **Combobox**: one tab stop, the field; the arrow keys move through the list and around its ends,
   Enter chooses, Escape does what `onEscape` says. Where the list shows what is chosen
   (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled

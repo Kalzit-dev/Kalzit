@@ -361,10 +361,12 @@ export function CommandPalette({
     }));
   } else {
     const options = items.map(toOption);
-    groups = [{ key: "results", options: more ? [...options, { key: "more", dim: true }] : options }];
+    // A key per page: once the next one is here, the mark takes the place the line had.
+    const next = { key: `more:${results.data?.pages.length ?? 0}`, dim: true };
+    groups = [{ key: "results", options: more ? [...options, next] : options }];
   }
   const entries = groups.flatMap((group) => group.options);
-  // The mark holds its place while late results come in, and goes back to the top with typing.
+  // A moved mark stays with its entry while late results come in, and goes back with typing.
   const combobox = useCombobox<PaletteOption>({
     groups,
     search: text,

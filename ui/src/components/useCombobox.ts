@@ -50,8 +50,9 @@ export interface ComboboxSettings<T extends ComboboxOption> {
    */
   start?: string | null | undefined;
   /**
-   * What the mark holds to when the entries of one search change under it (late results):
-   * `entry` (default) stays with the same entry, `place` with the same position in the list.
+   * Where a moved mark goes when its entry leaves the list of one search: `entry` (default) back
+   * to the first one, `place` to what now stands at that position. While the entry is listed the
+   * mark stays with it either way.
    */
   holds?: "entry" | "place" | undefined;
   /**
@@ -108,11 +109,11 @@ export function useCombobox<T extends ComboboxOption>({
   const options = groups.flatMap((group) => group.options);
   const selects = selected !== undefined;
   const wanted = selects ? selected : moved?.search === search ? moved.key : null;
-  const held =
+  const there =
     holds === "place" && !selects && moved?.search === search
       ? options[Math.min(moved.at, options.length - 1)]
       : undefined;
-  const found = held ?? options.find((option) => option.key === wanted);
+  const found = options.find((option) => option.key === wanted) ?? there;
   const first = start === undefined ? options[0] : options.find((option) => option.key === start);
   const active = selects ? found : (found ?? first);
   const optionId = (option: T) => `${id}-${encodeURIComponent(option.key)}`;

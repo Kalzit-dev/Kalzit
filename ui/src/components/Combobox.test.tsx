@@ -295,7 +295,7 @@ describe("a combobox with a popup", () => {
   });
 });
 
-function Commands({ late }: { late: boolean }) {
+function Commands({ late, gone = false }: { late: boolean; gone?: boolean }) {
   const [text, setText] = useState("");
   const combobox = useCombobox({
     groups: [
@@ -304,7 +304,7 @@ function Commands({ late }: { late: boolean }) {
         options: [
           ...(late ? [{ key: "late", name: "Late" }] : []),
           { key: "a", name: "Alpha", keyshortcuts: "g h" },
-          { key: "b", name: "Beta" },
+          ...(gone ? [] : [{ key: "b", name: "Beta" }]),
           { key: "c", name: "Gamma" },
         ],
       },
@@ -339,7 +339,7 @@ function Commands({ late }: { late: boolean }) {
 describe("a combobox of commands", () => {
   const selected = () => screen.getByRole("option", { selected: true }).textContent;
 
-  it("keeps the mark in its place for late entries and starts over with typing", async () => {
+  it("keeps a moved mark on its entry, then on its place, and starts over with typing", async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Commands late={false} />);
     const input = screen.getByRole("combobox", { name: "Command" });
@@ -349,9 +349,16 @@ describe("a combobox of commands", () => {
       "g h",
     );
     await user.click(input);
+    // Not moved yet: the mark is on the best hit, whatever arrives in front of it.
+    rerender(<Commands late />);
+    expect(selected()).toBe("Late");
+    rerender(<Commands late={false} />);
     await user.keyboard("{ArrowDown}");
     expect(selected()).toBe("Beta");
     rerender(<Commands late />);
+    expect(selected()).toBe("Beta");
+    // The entry is gone: the mark takes what stands where it was moved to.
+    rerender(<Commands late gone />);
     expect(selected()).toBe("Alpha");
     await user.keyboard("a");
     expect(selected()).toBe("Late");
