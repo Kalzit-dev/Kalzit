@@ -135,6 +135,7 @@ export const KIT_ROOTS: Readonly<Record<string, readonly string[]>> = {
   List: ["list"],
   ListToolbar: ["list-toolbar"],
   Menu: ["menu"],
+  MenuAnchor: ["menu-anchor"],
   MenuSheet: ["button", "icon-button"],
   MultiSelect: ["multi-select"],
   NativeSelect: ["select"],
