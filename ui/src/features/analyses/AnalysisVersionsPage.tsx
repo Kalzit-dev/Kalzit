@@ -47,20 +47,14 @@ export function AnalysisVersionsPage() {
       title={t("analyses.versions.title")}
       lead={t("analyses.versions.lead")}
       back={
-        // To where the analysis is worked on: Explore for who may query its source, its own page
-        // for everyone else. Until it is known, or when it is gone, the list.
+        // To the analysis's page, as the breadcrumbs. Until it is known, or when it is gone, the
+        // list.
         analysis.data === undefined ? (
           <BackLink link={{ to: "/explore/saved", search: {} }}>
             {t("analyses.trash.back")}
           </BackLink>
         ) : (
-          <BackLink
-            link={
-              analysis.data.mayQuery
-                ? { to: "/explore", search: { analysis: analysisId } }
-                : { to: "/explore/saved/$analysisId", params: { analysisId } }
-            }
-          >
+          <BackLink link={{ to: "/explore/saved/$analysisId", params: { analysisId } }}>
             {t("analyses.versions.back", { title: analysis.data.title })}
           </BackLink>
         )

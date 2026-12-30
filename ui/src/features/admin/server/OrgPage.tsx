@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useRouter } from "@tanstack/react-router";
+import { getRouteApi, useRouter } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useContext, useId, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
+import { BackLink } from "../../../components/BackLink";
 import { Button } from "../../../components/Button";
 import { ConfirmDialog } from "../../../components/Dialog";
-import { Icon } from "../../../components/Icon";
 import { List, Row } from "../../../components/List";
 import { TabPanel, Tabs } from "../../../components/Tabs";
 import { ToolbarMenu } from "../../../components/ToolbarMenu";
@@ -181,10 +181,7 @@ function OrgPage({ orgId, tab }: { orgId: string; tab: OrgTab }) {
 
   const inTrash = data?.deletedAt != null;
   const back = (
-    <Link to="/admin/server/organizations" className="back-link">
-      <Icon name="back" />
-      {t("admin.orgPage.back")}
-    </Link>
+    <BackLink link={{ to: "/admin/server/organizations" }}>{t("admin.orgPage.back")}</BackLink>
   );
   const lead =
     data === undefined
