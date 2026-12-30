@@ -470,6 +470,7 @@ export function AppShell() {
             userId={me.id}
             orgId={currentOrg.id}
             placement="sidebar"
+            quiet={pathname !== "/"}
             fitRef={navRef}
           />
         )}
