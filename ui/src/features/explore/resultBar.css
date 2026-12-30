@@ -1,0 +1,25 @@
+@layer features {
+  .result-bar__size,
+  .side-card__count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .side-card__count {
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .result-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--text-muted);
+  }
+
+  .side-card__end {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+}

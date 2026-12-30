@@ -119,5 +119,36 @@ for (const variant of [
       await expect.poll(lines).toBe(8);
       expect((await findOverflow(page)).offenders).toEqual([]);
     });
+
+    test("the row above the result stays one row and says everything at each width", async ({
+      page,
+      world,
+    }) => {
+      const say = (key: Parameters<typeof t>[0]) => t(key, {}, variant.language);
+      await enableSwitches(page, "explore_091");
+      await signInOwner(page, variant.language);
+      await page.goto(`/explore?source=${world.sourceId}`);
+      const row = page.locator(".explore__result .toolbar-row:not([data-measure])").first();
+      await expect(row).toBeVisible();
+      await expect(row.getByText(say("explore.result.notRun"), { exact: true })).toBeVisible();
+      await page
+        .getByRole("textbox", { name: say("datasources.editor.label"), exact: true })
+        .fill("SELECT 1 AS one");
+      await bar(page, variant.language)
+        .getByRole("button", { name: say("explore.run"), exact: true })
+        .click();
+      await expect(row.getByRole("tab").first()).toBeVisible();
+      for (const width of [1440, 1024, 768, 375]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect
+          .poll(() => row.evaluate((box) => box.scrollWidth <= box.clientWidth + 1))
+          .toBe(true);
+        // The way to a dashboard is a word at every width, with its whole name.
+        const add = row.getByRole("button", { name: say("explore.addToDashboard"), exact: true });
+        await expect(add).toBeVisible();
+        expect((await add.innerText()).trim(), `${width} px`).not.toBe("");
+        expect((await findOverflow(page)).offenders, `${width} px`).toEqual([]);
+      }
+    });
   });
 }

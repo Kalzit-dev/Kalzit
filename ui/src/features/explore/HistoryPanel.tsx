@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -61,6 +61,8 @@ export function HistoryPanel({
   onLoad,
   onRun,
   onClose,
+  id,
+  takesFocus = true,
 }: {
   orgId: string;
   /** The sources the caller may query, for the filter. */
@@ -68,6 +70,10 @@ export function HistoryPanel({
   onLoad: (entry: HistoryEntry) => void;
   onRun: (entry: HistoryEntry) => void;
   onClose: () => void;
+  /** For the button that opens it (`aria-controls`). */
+  id?: string | undefined;
+  /** Its heading takes the focus as it opens; without, the focus stays on the button. */
+  takesFocus?: boolean | undefined;
 }) {
   const { t, language } = useI18n();
   const client = useQueryClient();
@@ -105,9 +111,12 @@ export function HistoryPanel({
   const filtered = text.trim() !== "" || datasourceId !== "";
 
   // The panel opens with its heading focused, so a screen reader starts at its name.
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const onOpened = useEffectEvent(() => {
+    if (takesFocus) {
+      headingRef.current?.focus();
+    }
+  });
+  useEffect(() => onOpened(), []);
 
   useEffect(() => {
     if (focusAfter === null || entries.some((entry) => entry.id === focusAfter.removed)) {
@@ -133,7 +142,7 @@ export function HistoryPanel({
   const failedId = removeOne.isError ? removeOne.variables : undefined;
 
   return (
-    <aside className="explore-history" aria-labelledby={titleId}>
+    <aside id={id} className="explore-history" aria-labelledby={titleId}>
       <div className="explore-history__head">
         <h2 id={titleId} ref={headingRef} tabIndex={-1}>
           {t("explore.history.title")}

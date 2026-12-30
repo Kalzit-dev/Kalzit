@@ -133,7 +133,11 @@ function EditorText({ children }: { children: ReactNode }) {
         setWriting(false);
       }
     };
-    const down = () => {
+    const down = (event: MouseEvent) => {
+      // The right button may open the system's menu, and its release is then never told.
+      if (event.button > 0) {
+        return;
+      }
       pressed = true;
       window.clearTimeout(timer);
     };

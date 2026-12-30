@@ -123,6 +123,11 @@ interface StepsEditorProps {
   ruleShape?: "graph" | undefined;
   /** Steps the list may hold; `MAX_STEPS` when absent. */
   maxSteps?: number | undefined;
+  /** Without its heading and its introduction: the card around it has both. */
+  bare?: boolean | undefined;
+  /** Whether the list of steps to add is open, where a button elsewhere opens it too. */
+  adding?: boolean | undefined;
+  onAdding?: ((adding: boolean) => void) | undefined;
 }
 
 /** Graph steps the graph databases run themselves (server/src/analysis/pushdown.rs). */
@@ -338,6 +343,9 @@ export function StepsEditor({
   onUseResult,
   ruleShape,
   maxSteps = MAX_STEPS,
+  bare = false,
+  adding,
+  onAdding,
 }: StepsEditorProps) {
   const { t, language } = useI18n();
   // The algorithm steps' words and forms, a deferred area loaded once a graph is there.
@@ -695,16 +703,28 @@ export function StepsEditor({
     return frame === undefined ? { kind: "noData" } : { kind: "frame", frame };
   };
 
+  // Inside a card that names it, it is no section of its own.
+  const Box = bare ? "div" : "section";
   return (
-    <section className="steps" aria-labelledby={headingId} ref={sectionRef}>
+    <Box
+      className="steps"
+      {...(bare ? {} : { "aria-labelledby": headingId })}
+      ref={(box: HTMLElement | null) => {
+        sectionRef.current = box;
+      }}
+    >
       <p className="visually-hidden" aria-live="polite">
         <span key={announcement.count}>{announcement.text}</span>
       </p>
-      <h3 className="steps__heading" id={headingId}>
-        {t("analysis.steps.title")}
-      </h3>
-      <Hint>{t("analysis.steps.lead")}</Hint>
-      {steps.length === 0 ? <Hint>{t("analysis.steps.empty")}</Hint> : null}
+      {bare ? null : (
+        <>
+          <h3 className="steps__heading" id={headingId}>
+            {t("analysis.steps.title")}
+          </h3>
+          <Hint>{t("analysis.steps.lead")}</Hint>
+          {steps.length === 0 ? <Hint>{t("analysis.steps.empty")}</Hint> : null}
+        </>
+      )}
       <ol className="steps__list">
         {steps.map((step, index) => {
           const outcome = outcomeAt(index);
@@ -921,6 +941,8 @@ export function StepsEditor({
           sample={sampleFrames[0]?.frame}
           previewOf={previewOf}
           onAdd={add}
+          open={adding}
+          onOpenChange={onAdding}
         />
       ) : null}
       {steps.length > 0 && ruleShape === undefined ? (
@@ -936,7 +958,7 @@ export function StepsEditor({
           onShowInput={previewAt < 0 ? undefined : () => setPreviewAt(-1)}
         />
       ) : null}
-    </section>
+    </Box>
   );
 }
 

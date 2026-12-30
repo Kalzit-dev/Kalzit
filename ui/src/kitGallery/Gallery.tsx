@@ -428,6 +428,16 @@ function Navigation() {
           </TabPanel>
         </div>
       </Case>
+      <Case name="Tabs: as one select, in a toolbar without room for them">
+        <Tabs
+          label={g("kitGallery.panel")}
+          idBase="kit-tabs-select"
+          tabs={tabsOf(g)}
+          value={tab}
+          onChange={setTab}
+          asSelect
+        />
+      </Case>
       <Case name="Tabs: two groups with a divider">
         <div className="kit-gallery__fill">
           <Tabs

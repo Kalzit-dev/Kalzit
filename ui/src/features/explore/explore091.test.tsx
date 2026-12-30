@@ -243,6 +243,17 @@ describe("the editor in its frame", () => {
     await waitFor(() => expect(writing()).toBe(false));
   });
 
+  it("does not wait for the release of another button than the first", async () => {
+    setup();
+    renderApp("/explore");
+    const text = await editor();
+    fireEvent.mouseDown(text, { button: 2 });
+    act(() => text.focus());
+    await waitFor(() =>
+      expect(frame().querySelector(".query-editor__text--writing")).not.toBeNull(),
+    );
+  });
+
   it("keeps its height while another window is in front", async () => {
     setup();
     renderApp("/explore");
@@ -327,6 +338,92 @@ describe("the editor in its frame", () => {
   });
 });
 
+describe("the result and the cards beside it", () => {
+  beforeEach(() => overrideSwitch("explore_091", true));
+
+  const result = () => screen.findByRole("region", { name: "Result" });
+  const named = (name: string) => screen.getByRole("button", { name });
+  async function runQuery() {
+    fireEvent.change(await screen.findByRole("textbox", { name: "Query" }), {
+      target: { value: "SELECT * FROM customers" },
+    });
+    fireEvent.click(within(await bar()).getByRole("button", { name: "Run query" }));
+    await screen.findByText("Grace");
+  }
+
+  it("has its row before the first run, and the tabs, size and ways on after it", async () => {
+    setup();
+    renderApp("/explore");
+    const row = within(await result());
+    expect(row.getByText("Not run yet", { selector: "p" })).toBeTruthy();
+    expect(row.getByRole("button", { name: "Add step" })).toBeTruthy();
+    expect(named("Add to dashboard…").getAttribute("aria-disabled")).toBe("true");
+    await runQuery();
+    const ran = within(await result());
+    expect(ran.getAllByRole("tab").length).toBeGreaterThan(1);
+    expect(ran.getByRole("combobox", { name: "Visualization" })).toBeTruthy();
+    expect(ran.getByText(/^\d+ rows? · \d+ ms$/)).toBeTruthy();
+    expect(named("Add to dashboard…").hasAttribute("aria-disabled")).toBe(false);
+    // The panel is named by its tab, and the old places of the buttons are gone.
+    expect(ran.getByRole("tabpanel").getAttribute("aria-labelledby")).toMatch(/-tab$/);
+    expect(document.querySelector(".explore__aside-actions")).toBeNull();
+    expect(document.querySelector(".explore__result-bar")).toBeNull();
+  });
+
+  it("opens the steps with the list to add from, and closes them to their button", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    await runQuery();
+    expect(screen.queryByRole("heading", { level: 2, name: /^Steps/ })).toBeNull();
+    await user.click(named("Add step"));
+    const list = await screen.findByRole("dialog", { name: "Add step" });
+    await user.type(within(list).getByRole("searchbox"), "limit{Enter}");
+    const button = await screen.findByRole("button", { name: "Steps 1", pressed: true });
+    const card = document.getElementById(button.getAttribute("aria-controls") ?? "");
+    expect(within(card as HTMLElement).getByRole("heading", { level: 2 }).textContent).toBe(
+      "Steps 1",
+    );
+    await user.click(within(card as HTMLElement).getByRole("button", { name: "Close steps" }));
+    expect(screen.getByRole("button", { name: "Steps 1", pressed: false })).toBe(button);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("keeps the focus on the button that opens a card, and gives it back", async () => {
+    setup();
+    const { user } = renderApp("/explore");
+    const history = within(await bar()).getByRole("button", { name: "History" });
+    expect(history.hasAttribute("aria-controls")).toBe(false);
+    await user.click(history);
+    expect(document.activeElement).toBe(history);
+    const card = document.getElementById(history.getAttribute("aria-controls") ?? "");
+    expect(card).not.toBeNull();
+    await user.click(within(card as HTMLElement).getByRole("button", { name: "Close history" }));
+    expect(document.activeElement).toBe(history);
+    expect(history.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("remembers that the schema was closed, and gives the result the whole width", async () => {
+    setup();
+    const first = renderApp("/explore");
+    const toggle = await within(await bar()).findByRole("button", {
+      name: "Schema",
+      pressed: true,
+    });
+    const card = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    await first.user.click(
+      within(card as HTMLElement).getByRole("button", { name: "Close schema" }),
+    );
+    expect(document.activeElement).toBe(toggle);
+    expect(document.querySelector(".explore__body--whole")).not.toBeNull();
+    expect(document.querySelector(".explore__rail")).toBeNull();
+    first.unmount();
+    renderApp("/explore");
+    expect(
+      await within(await bar()).findByRole("button", { name: "Schema", pressed: false }),
+    ).toBeTruthy();
+  });
+});
+
 const none = () => undefined;
 const SOURCE = { id: "ds", name: "Site metrics", kind: "postgres", createdAt: 0 };
 const ACTIONS = {
@@ -347,6 +444,7 @@ const ALL: WorkBarProps = {
   history: { on: false, toggle: none },
   onCopyLink: none,
   help: { on: false, toggle: none },
+  schema: { on: false, toggle: none },
   range: { from: "now-1h", to: "now" },
   onRange: none,
   live: { on: false, toggle: none },
@@ -370,6 +468,7 @@ describe("the work bar", () => {
       "History",
       "Copy link",
       "Cheat sheet",
+      "Schema",
       "Time range",
       "Live",
       "Save",
@@ -385,7 +484,15 @@ describe("the work bar", () => {
   });
 
   it("leaves out what the person may not use", () => {
-    render(<WorkBar {...ALL} onOpen={undefined} help={undefined} save={undefined} />);
+    render(
+      <WorkBar
+        {...ALL}
+        onOpen={undefined}
+        help={undefined}
+        schema={undefined}
+        save={undefined}
+      />,
+    );
     expect(names()).toEqual(["History", "Copy link", "Time range", "Live", "Run query"]);
   });
 
@@ -454,7 +561,7 @@ describe("the work bar where it gets narrow", () => {
     const user = userEvent.setup();
     const toggle = vi.fn();
     render(<WorkBar {...ALL} history={{ on: true, toggle }} />);
-    // The source and its mark, four icons, the divider, and four controls after it.
+    // The source and its mark, five icons, the divider, and four controls after it.
     act(() => {
       room = 900;
       report();

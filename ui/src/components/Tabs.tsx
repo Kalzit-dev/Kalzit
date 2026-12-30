@@ -39,6 +39,7 @@ export function Tabs<K extends string>({
   onChange,
   size = "medium",
   panelIdOf,
+  asSelect = false,
 }: {
   /** The tab set's name for screen readers. */
   label: string;
@@ -55,6 +56,11 @@ export function Tabs<K extends string>({
    * the one `TabPanel`.
    */
   panelIdOf?: ((key: K) => string) | undefined;
+  /**
+   * One select instead of the row, also on a wide window: for tabs in a `Toolbar` at the step where
+   * it has no more room for them. The panels then need a name of their own (`aria-label`).
+   */
+  asSelect?: boolean | undefined;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const collapsed = useCollapseWhenCut(
@@ -138,10 +144,10 @@ export function Tabs<K extends string>({
       ])}
     </div>
   );
-  if (!collapsed) return row;
+  if (!collapsed && !asSelect) return row;
   return (
     <TabsFit>
-      {row}
+      {asSelect ? null : row}
       <TabsSelect
         label={label}
         value={value}

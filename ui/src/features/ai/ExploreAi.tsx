@@ -4,6 +4,8 @@ import type { TimeRange } from "../../api/generated/shapes";
 import { Button, buttonClass } from "../../components/Button";
 import { Textarea } from "../../components/Field";
 import { Icon } from "../../components/Icon";
+import { IconButton } from "../../components/IconButton";
+import type { MenuEntry } from "../../components/Menu";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { Keys } from "../../shortcuts/Keys";
@@ -331,7 +333,12 @@ export function useExploreAiSummary(
   source: AiSource,
   /** The query that gave the result shown, and its range. */
   run: { query: unknown; timeRange: TimeRange; intervalMs?: number } | null,
-): { button: ReactNode; card: ReactNode } {
+): {
+  button: ReactNode;
+  card: ReactNode;
+  /** For a toolbar: the button as an icon, its entry in "More", and the first-use notice. */
+  tool?: { button: ReactNode; entry: MenuEntry; dialog: ReactNode };
+} {
   const { t } = useI18n();
   const usable = featureUsable(useAiStatusFor(orgId).status, "summarize");
   const call = useAiCall(orgId);
@@ -388,7 +395,16 @@ export function useExploreAiSummary(
       followUp={{ source: source.id, q: t("ai.chat.followUpExplore", { name: source.name }) }}
     />
   );
-  return { button, card };
+  const label = t("ai.call.summarize");
+  return {
+    button,
+    card,
+    tool: {
+      button: <IconButton icon="sparkle" label={label} disabledReason={reason} onClick={summarize} />,
+      entry: { key: "summarize", label, icon: "sparkle", reason, onSelect: summarize },
+      dialog: notice.dialog,
+    },
+  };
 }
 
 /** What a summary sent, in one line: rows per query, cut or not, excluded values. */

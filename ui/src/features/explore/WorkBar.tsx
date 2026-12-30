@@ -19,6 +19,8 @@ import "./workBar.css";
 interface Toggle {
   on: boolean;
   toggle: () => void;
+  /** The id of what it opened, while that is there. */
+  controls?: string | undefined;
 }
 
 export interface WorkBarProps {
@@ -34,6 +36,8 @@ export interface WorkBarProps {
   onCopyLink: () => void;
   /** The cheat sheet; left out where the source's language has none. */
   help?: Toggle | undefined;
+  /** The list of what the source holds; left out where there is none. */
+  schema?: Toggle | undefined;
   range: TextRange;
   onRange: (range: TextRange) => void;
   live: Toggle;
@@ -61,6 +65,7 @@ export function WorkBar({
   history,
   onCopyLink,
   help,
+  schema,
   range,
   onRange,
   live,
@@ -137,6 +142,7 @@ export function WorkBar({
             icon="history"
             label={t("explore.history.button")}
             pressed={history.on}
+            aria-controls={history.controls}
             onClick={history.toggle}
           />
         </ToolbarItem>
@@ -174,7 +180,29 @@ export function WorkBar({
               label={t("explore.guide.cheatSheet")}
               shortcut="explore.helpPanel"
               pressed={help.on}
+              aria-controls={help.controls}
               onClick={help.toggle}
+            />
+          </ToolbarItem>
+        )}
+        {schema === undefined ? null : (
+          <ToolbarItem
+            fold={2}
+            menuEntry={{
+              kind: "checkbox",
+              key: "schema",
+              label: t("explore.schema.title"),
+              icon: "rows",
+              checked: schema.on,
+              onSelect: schema.toggle,
+            }}
+          >
+            <IconButton
+              icon="rows"
+              label={t("explore.schema.title")}
+              pressed={schema.on}
+              aria-controls={schema.controls}
+              onClick={schema.toggle}
             />
           </ToolbarItem>
         )}

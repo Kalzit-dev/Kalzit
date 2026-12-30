@@ -164,6 +164,11 @@
       align-self: stretch;
     }
 
+    /* Nothing is open beside the result: it has the whole width. */
+    .explore__body.explore__body--whole {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     /* Beside the start help nothing pushes the schema and the steps: they never wait for it. */
     .explore__rail-parts[hidden] {
       display: contents;
@@ -538,6 +543,12 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-surface);
+  }
+
+  .explore-schema__body {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .explore-schema__title {
