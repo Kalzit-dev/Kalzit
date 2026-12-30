@@ -39,15 +39,13 @@ fn prepare_with(dir: &Path, config_folder: Option<&Path>) -> Result<()> {
         {
             acl::check_admin_only(folder)?;
         }
-        acl::check(dir, acl::Others::NoAccess)?;
-        acl::create_as_folder_owner(dir)
-            .with_context(|| format!("preparing to write in the data directory {}", dir.display()))?;
+        acl::check(dir, acl::Others::NoAccess, Some(dir))?;
         // Files keep the entries they were created with; one copied or moved in from elsewhere
         // may be open to others although the folder is not.
         for name in STATE_FILES {
             let path = dir.join(name);
             if path.exists() {
-                acl::check_file(&path)?;
+                acl::check_file(&path, dir)?;
             }
         }
         // The folders of updates (backups, kept binaries), plugins, certificates and logs: each
@@ -63,7 +61,7 @@ fn prepare_with(dir: &Path, config_folder: Option<&Path>) -> Result<()> {
                             path.display()
                         );
                     }
-                    acl::check(&path, acl::Others::NoAccess)?;
+                    acl::check(&path, acl::Others::NoAccess, Some(dir))?;
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => bail!("reading {}: {e}", path.display()),
@@ -141,7 +139,7 @@ pub fn prepare_plugins_dir(config: &crate::config::Config) -> Result<PluginsMove
                 dir.display()
             );
         }
-        acl::check(&dir, acl::Others::NoAccess)?;
+        acl::check(&dir, acl::Others::NoAccess, None)?;
     }
     #[cfg(unix)]
     {
@@ -451,7 +449,7 @@ pub mod acl {
     //! Explicit, protected DACLs (not inherited from the parent), set when an object is created,
     //! and the check of an existing object's owner and DACL.
 
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use anyhow::{Result, bail};
     use windows::Win32::Foundation::{CloseHandle, GENERIC_WRITE, HANDLE, HLOCAL, LocalFree};
@@ -464,8 +462,7 @@ pub mod acl {
         GetAce, GetAclInformation, GetSecurityDescriptorDacl, GetSecurityDescriptorOwner, GetTokenInformation,
         LookupAccountSidW, OBJECT_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
         PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, SID_NAME_USE,
-        SetTokenInformation, SidTypeUser, TOKEN_ACCESS_MASK, TOKEN_ADJUST_DEFAULT, TOKEN_INFORMATION_CLASS,
-        TOKEN_OWNER, TOKEN_QUERY, TokenOwner, TokenUser,
+        SidTypeAlias, SidTypeGroup, SidTypeUser, SidTypeWellKnownGroup, TOKEN_QUERY, TOKEN_USER, TokenUser,
     };
     use windows::Win32::Storage::FileSystem::{
         CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_MODE,
@@ -689,137 +686,103 @@ pub mod acl {
 
     /// The SID of the account this process runs as.
     pub fn current_user() -> std::io::Result<String> {
-        token_sid(TokenUser)
-    }
-
-    /// The SID that owns what this process creates: Administrators for an elevated one, else its
-    /// account.
-    pub(super) fn default_owner() -> std::io::Result<String> {
-        token_sid(TokenOwner)
-    }
-
-    /// Runs `f` with the token of this process.
-    fn with_token<T>(access: TOKEN_ACCESS_MASK, f: impl FnOnce(HANDLE) -> std::io::Result<T>) -> std::io::Result<T> {
         let mut token = HANDLE::default();
         // SAFETY: the pseudo handle of the own process; `token` receives a handle closed below.
-        unsafe { OpenProcessToken(GetCurrentProcess(), access, &mut token) }.map_err(io_error)?;
-        let result = f(token);
+        unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.map_err(io_error)?;
+        let mut needed = 0u32;
+        // SAFETY: a size query with no buffer; it fails with "insufficient buffer" by design.
+        let _ = unsafe { GetTokenInformation(token, TokenUser, None, 0, &mut needed) };
+        // u64 elements keep the TOKEN_USER at the start suitably aligned.
+        let mut buffer = vec![0u64; (needed as usize).div_ceil(8)];
+        // SAFETY: `buffer` holds at least `needed` bytes.
+        let read =
+            unsafe { GetTokenInformation(token, TokenUser, Some(buffer.as_mut_ptr().cast()), needed, &mut needed) };
         // SAFETY: `token` was opened above and is closed once.
         let _ = unsafe { CloseHandle(token) };
-        result
+        read.map_err(io_error)?;
+        // SAFETY: on success the buffer starts with a TOKEN_USER whose SID points into it.
+        unsafe { sid_string((*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid) }
     }
 
-    /// `TokenUser` or `TokenOwner` of this process.
-    fn token_sid(class: TOKEN_INFORMATION_CLASS) -> std::io::Result<String> {
-        with_token(TOKEN_QUERY, |token| {
-            let mut needed = 0u32;
-            // SAFETY: a size query with no buffer; it fails with "insufficient buffer" by design.
-            let _ = unsafe { GetTokenInformation(token, class, None, 0, &mut needed) };
-            // u64 elements keep the structure at the start suitably aligned.
-            let mut buffer = vec![0u64; (needed as usize).div_ceil(8)];
-            // SAFETY: `buffer` holds at least `needed` bytes.
-            unsafe { GetTokenInformation(token, class, Some(buffer.as_mut_ptr().cast()), needed, &mut needed) }
-                .map_err(io_error)?;
-            // SAFETY: on success the buffer starts with a TOKEN_USER or a TOKEN_OWNER, which both
-            // start with the pointer to their SID, which points into the buffer.
-            unsafe { sid_string(*buffer.as_ptr().cast::<PSID>()) }
-        })
+    /// A service account by its SID: a service of its own (not `NT SERVICE\ALL SERVICES`),
+    /// LocalService or NetworkService.
+    fn is_service(sid: &str) -> bool {
+        (sid.starts_with("S-1-5-80-") && sid != "S-1-5-80-0") || ["S-1-5-19", "S-1-5-20"].contains(&sid)
     }
 
-    /// Makes `sid` the owner of what this process creates from now on. Windows allows the
-    /// process's own account always, Administrators only when elevated.
-    pub(super) fn set_default_owner(sid: &str) -> std::io::Result<()> {
-        let sd = Descriptor::from_sddl(&format!("O:{sid}"))?;
-        let mut owner = PSID::default();
-        let mut defaulted = windows::core::BOOL::default();
-        // SAFETY: `sd.0` is a valid descriptor; `owner` receives a pointer into it.
-        unsafe { GetSecurityDescriptorOwner(sd.0, &mut owner, &mut defaulted) }.map_err(io_error)?;
-        let info = TOKEN_OWNER { Owner: owner };
-        with_token(TOKEN_ADJUST_DEFAULT, |token| {
-            // SAFETY: `info` has the size passed; its SID points into `sd`, which outlives the call.
-            unsafe {
-                SetTokenInformation(
-                    token,
-                    TokenOwner,
-                    (&raw const info).cast(),
-                    std::mem::size_of::<TOKEN_OWNER>() as u32,
-                )
-            }
-            .map_err(io_error)
-        })
+    /// Read access to a file, or full access when `full`.
+    fn grants(e: &Entry, full: bool) -> bool {
+        e.mask & GENERIC_ALL != 0 || if full { e.mask & FULL == FULL } else { e.mask & (0x1 | 0x8000_0000) != 0 }
     }
 
-    /// Before writing in the data directory: a person who runs Kalzit without elevation owns it
-    /// and what is in it. Started elevated by the same person, Kalzit would create files that
-    /// belong to Administrators, and the next start without elevation could not open them. So they
-    /// belong to the folder's owner, when that is the account of this process.
-    pub fn create_as_folder_owner(data_dir: &Path) -> std::io::Result<()> {
-        let (owner, _) = read(data_dir)?;
-        if owner == current_user()? && owner != default_owner()? { set_default_owner(&owner) } else { Ok(()) }
+    /// Whether `sid` has read or full access by name, or as the owner with an owner entry.
+    fn has_access(owner: &str, dacl: &[Entry], sid: &str, full: bool) -> bool {
+        dacl.iter().any(|e| (e.sid == sid || (owner == sid && e.sid == OWNER_RIGHTS)) && grants(e, full))
     }
 
-    /// The one account besides SYSTEM and Administrators that `folder` (the data directory or a
-    /// folder in it) belongs to: the account Kalzit runs as, also when an administrator's command
-    /// asks. `None` when there is none, or when the folder is open to several accounts or to a
-    /// group, which a start refuses. The plugin sandbox's SIDs do not count.
-    pub fn folder_account(folder: &Path) -> std::io::Result<Option<String>> {
-        let (owner, dacl) = read(folder)?;
-        Ok(only_account(&owner, dacl.as_deref()).filter(|sid| is_single_account(sid)))
-    }
-
-    /// `folder_account` by the entries alone: the owner, or an entry with full access.
-    pub(super) fn only_account(owner: &str, dacl: Option<&[Entry]>) -> Option<String> {
+    /// The accounts other than SYSTEM, Administrators and the plugin sandbox's SIDs that own the
+    /// object or may read or write it.
+    fn accounts<'a>(owner: &'a str, dacl: &'a [Entry]) -> Vec<&'a str> {
         let sandbox = |sid: &str| sid.starts_with("S-1-9-") || sid.starts_with("S-1-15-2-");
-        let known = |sid: &str| [SYSTEM, ADMINISTRATORS, OWNER_RIGHTS, CREATOR_OWNER].contains(&sid) || sandbox(sid);
-        let dacl = dacl?;
         let mut accounts: Vec<&str> =
             dacl.iter().filter(|e| e.mask & (READ_MASK | WRITE_MASK) != 0).map(|e| e.sid.as_str()).collect();
         accounts.push(owner);
-        accounts.retain(|sid| !known(sid));
+        accounts.retain(|sid| ![SYSTEM, ADMINISTRATORS, OWNER_RIGHTS, CREATOR_OWNER].contains(sid) && !sandbox(sid));
         accounts.sort_unstable();
         accounts.dedup();
-        let [account] = accounts[..] else { return None };
-        let full = |e: &Entry| e.sid == account && (e.mask & FULL == FULL || e.mask & GENERIC_ALL != 0);
-        (owner == account || dacl.iter().any(full)).then(|| account.to_string())
+        accounts
     }
 
-    /// Whether `sid` is one account and not a group: a service, LocalService, NetworkService or a
-    /// user Windows can name.
-    fn is_single_account(sid: &str) -> bool {
-        /// `NT SERVICE\ALL SERVICES`.
-        const ALL_SERVICES: &str = "S-1-5-80-0";
-        if sid.starts_with("S-1-5-80-") {
-            return sid != ALL_SERVICES;
+    /// The one account besides SYSTEM and Administrators that `folder` (the data directory)
+    /// belongs to: the account Kalzit runs as, also when an administrator's command asks. A
+    /// service with full access, or the person who owns the folder. `None` when nobody is certain:
+    /// several accounts, a group, a person who only has an entry, a denying entry, or a name
+    /// Windows cannot look up now (`access_report` says so after a command).
+    pub fn folder_account(folder: &Path) -> std::io::Result<Option<String>> {
+        let (owner, dacl, denies) = read_entries(folder, true)?;
+        let account = if denies { None } else { only_account(&owner, dacl.as_deref()) };
+        Ok(account.filter(|sid| is_service(sid) || look_up(sid).is_ok_and(|(_, kind)| kind == SidTypeUser)))
+    }
+
+    /// `folder_account` by the entries alone.
+    pub(super) fn only_account(owner: &str, dacl: Option<&[Entry]>) -> Option<String> {
+        let dacl = dacl?;
+        let [account] = accounts(owner, dacl)[..] else { return None };
+        ((owner == account || is_service(account)) && has_access(owner, dacl, account, true))
+            .then(|| account.to_string())
+    }
+
+    /// The name (`DOMAIN\name`) and kind of the account `sid`.
+    fn look_up(sid: &str) -> std::io::Result<(String, SID_NAME_USE)> {
+        let sd = Descriptor::from_sddl(&format!("O:{sid}"))?;
+        let mut psid = PSID::default();
+        let mut defaulted = windows::core::BOOL::default();
+        // SAFETY: `sd.0` is a valid descriptor; `psid` receives a pointer into it.
+        unsafe { GetSecurityDescriptorOwner(sd.0, &mut psid, &mut defaulted) }.map_err(io_error)?;
+        // Names are at most 256 characters and domains 255, each with its NUL.
+        let (mut name, mut domain) = ([0u16; 257], [0u16; 256]);
+        let (mut name_len, mut domain_len) = (name.len() as u32, domain.len() as u32);
+        let mut kind = SID_NAME_USE::default();
+        // SAFETY: the buffers are writable for the lengths passed; `psid` points into `sd`.
+        unsafe {
+            LookupAccountSidW(
+                PCWSTR::null(),
+                psid,
+                Some(PWSTR(name.as_mut_ptr())),
+                &mut name_len,
+                Some(PWSTR(domain.as_mut_ptr())),
+                &mut domain_len,
+                &mut kind,
+            )
         }
-        if ["S-1-5-19", "S-1-5-20"].contains(&sid) {
-            return true;
-        }
-        let lookup = || -> std::io::Result<SID_NAME_USE> {
-            let sd = Descriptor::from_sddl(&format!("O:{sid}"))?;
-            let mut psid = PSID::default();
-            let mut defaulted = windows::core::BOOL::default();
-            // SAFETY: `sd.0` is a valid descriptor; `psid` receives a pointer into it.
-            unsafe { GetSecurityDescriptorOwner(sd.0, &mut psid, &mut defaulted) }.map_err(io_error)?;
-            // Names are at most 256 characters and domains 255, each with its NUL.
-            let (mut name, mut domain) = ([0u16; 257], [0u16; 256]);
-            let (mut name_len, mut domain_len) = (name.len() as u32, domain.len() as u32);
-            let mut kind = SID_NAME_USE::default();
-            // SAFETY: the buffers are writable for the lengths passed; `psid` points into `sd`.
-            unsafe {
-                LookupAccountSidW(
-                    PCWSTR::null(),
-                    psid,
-                    Some(PWSTR(name.as_mut_ptr())),
-                    &mut name_len,
-                    Some(PWSTR(domain.as_mut_ptr())),
-                    &mut domain_len,
-                    &mut kind,
-                )
-            }
-            .map_err(io_error)?;
-            Ok(kind)
-        };
-        lookup().is_ok_and(|kind| kind == SidTypeUser)
+        .map_err(io_error)?;
+        let text = |buffer: &[u16], len: u32| String::from_utf16_lossy(&buffer[..(len as usize).min(buffer.len())]);
+        Ok((format!("{}\\{}", text(&domain, domain_len), text(&name, name_len)), kind))
+    }
+
+    /// `sid` with its name, for messages.
+    fn account_name(sid: &str) -> String {
+        look_up(sid).map_or_else(|_| sid.to_string(), |(name, _)| format!("{name} ({sid})"))
     }
 
     /// `FILE_SDDL` for a file in `folder`, plus the account the folder belongs to: a file that an
@@ -835,19 +798,102 @@ pub mod acl {
         Ok(account.map_or_else(|| DIR_SDDL.to_string(), |sid| format!("{DIR_SDDL}(A;OICI;FA;;;{sid})")))
     }
 
-    /// What to do when Kalzit's own account may not open `path` in its data directory, as an
-    /// administrator's command of an earlier version left it; empty for other errors.
-    pub fn denied_hint(path: &Path, e: &std::io::Error) -> String {
+    /// The first object in `path` (itself included, links not followed) that `sid` may not read.
+    fn closed_to(path: &Path, sid: &str) -> std::io::Result<Option<PathBuf>> {
+        let (owner, dacl, denies) = read_entries(path, true)?;
+        if denies || dacl.is_some_and(|dacl| !has_access(&owner, &dacl, sid, false)) {
+            return Ok(Some(path.to_path_buf()));
+        }
+        let meta = std::fs::symlink_metadata(path)?;
+        if meta.is_dir() && !is_reparse_point(&meta) {
+            for entry in std::fs::read_dir(path)? {
+                if let Some(closed) = closed_to(&entry?.path(), sid)? {
+                    return Ok(Some(closed));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// After an administrator's command wrote `path`: for every account with full access to the
+    /// data directory, whether it can read what was written. One line each, for the command's output.
+    pub fn access_report(path: &Path, data_dir: &Path) -> Vec<String> {
+        let unread = |e: std::io::Error| {
+            vec![format!("warning: whether Kalzit's account can open {} could not be checked: {e}", path.display())]
+        };
+        let (owner, dacl, _) = match read_entries(data_dir, true) {
+            Ok(read) => read,
+            Err(e) => return unread(e),
+        };
+        let dacl = dacl.unwrap_or_default();
+        let mut lines = Vec::new();
+        for sid in accounts(&owner, &dacl).into_iter().filter(|sid| has_access(&owner, &dacl, sid, true)) {
+            let name = account_name(sid);
+            let closed = match closed_to(path, sid) {
+                Ok(Some(closed)) => closed,
+                Ok(None) => {
+                    lines.push(format!("{} is open to {name}, like the data directory", path.display()));
+                    continue;
+                }
+                Err(e) => return unread(e),
+            };
+            let group = !is_service(sid)
+                && look_up(sid)
+                    .is_ok_and(|(_, kind)| [SidTypeGroup, SidTypeAlias, SidTypeWellKnownGroup].contains(&kind));
+            lines.push(if group {
+                format!("warning: the data directory is open to the group {name}, {} is not", closed.display())
+            } else {
+                let inherit = if closed.is_dir() { "(OI)(CI)" } else { "" };
+                format!(
+                    "warning: {name} has access to the data directory, but not to {p}. If Kalzit runs as that \
+                     account, it cannot start: run `icacls \"{p}\" /grant \"*{sid}:{inherit}F\"` first",
+                    p = closed.display()
+                )
+            });
+        }
+        lines
+    }
+
+    /// What to say when the account Kalzit runs as may not open `path`; empty for other errors. A
+    /// command that opens it only when it is certain that this is Kalzit's own: an object in the
+    /// data directory of this very account (an administrator's command of an earlier version closed
+    /// it), without a link on the way.
+    pub fn denied_hint(path: &Path, data_dir: &Path, e: &std::io::Error) -> String {
         if e.kind() != std::io::ErrorKind::PermissionDenied {
             return String::new();
         }
         let Ok(me) = current_user() else { return String::new() };
-        let inherit = if path.is_dir() { "(OI)(CI)" } else { "" };
+        let own = folder_account(data_dir).is_ok_and(|account| account.as_deref() == Some(me.as_str()));
+        if !own {
+            return format!(
+                ". Kalzit was started as {}, and the data directory {} belongs to another account or to the Kalzit \
+                 service. Start that service instead, or set paths.data_dir to a folder of your own",
+                account_name(&me),
+                data_dir.display()
+            );
+        }
+        let Some(is_dir) = real_object_in(path, data_dir) else { return String::new() };
+        let inherit = if is_dir { "(OI)(CI)" } else { "" };
         format!(
             ". The account Kalzit runs as may not open it, probably because a command run as administrator created \
              it. From an elevated prompt, run `icacls \"{}\" /grant \"*{me}:{inherit}F\"`, then start Kalzit again",
             path.display()
         )
+    }
+
+    /// Whether `path`, inside `folder`, is a folder; `None` when it is not inside, or when it or a
+    /// folder on the way is a link or junction.
+    fn real_object_in(path: &Path, folder: &Path) -> Option<bool> {
+        let rest = path.strip_prefix(folder).ok()?;
+        let mut current = folder.to_path_buf();
+        let mut is_dir = None;
+        for part in rest.components() {
+            let std::path::Component::Normal(part) = part else { return None };
+            current.push(part);
+            let meta = std::fs::symlink_metadata(&current).ok().filter(|meta| !is_reparse_point(meta))?;
+            is_dir = Some(meta.is_dir());
+        }
+        is_dir
     }
 
     /// An access entry of a DACL.
@@ -860,13 +906,13 @@ pub mod acl {
     /// The owner and the allow entries of the DACL (`None`: no DACL, which allows everyone
     /// everything). Deny entries only take rights away and are left out.
     pub fn read(path: &Path) -> std::io::Result<(String, Option<Vec<Entry>>)> {
-        read_entries(path, false)
+        read_entries(path, false).map(|(owner, dacl, _)| (owner, dacl))
     }
 
     /// `read` without the inherit-only entries, which say what objects created inside get, not
     /// what the object itself allows.
     pub fn read_effective(path: &Path) -> std::io::Result<(String, Option<Vec<Entry>>)> {
-        read_entries(path, true)
+        read_entries(path, true).map(|(owner, dacl, _)| (owner, dacl))
     }
 
     /// Whether `meta` (from `symlink_metadata`) is a link, a junction or another reparse point.
@@ -876,7 +922,8 @@ pub mod acl {
         meta.file_attributes() & 0x400 != 0
     }
 
-    fn read_entries(path: &Path, skip_inherit_only: bool) -> std::io::Result<(String, Option<Vec<Entry>>)> {
+    /// The owner, the allow entries, and whether there is any deny entry.
+    fn read_entries(path: &Path, skip_inherit_only: bool) -> std::io::Result<(String, Option<Vec<Entry>>, bool)> {
         let mut owner = PSID::default();
         let mut dacl: *mut ACL = std::ptr::null_mut();
         let mut sd = PSECURITY_DESCRIPTOR::default();
@@ -902,7 +949,7 @@ pub mod acl {
         // SAFETY: `owner` points into the descriptor, alive until the guard drops.
         let owner = unsafe { sid_string(owner) }?;
         if dacl.is_null() {
-            return Ok((owner, None));
+            return Ok((owner, None, false));
         }
         let mut size = ACL_SIZE_INFORMATION::default();
         // SAFETY: `dacl` is a valid ACL; `size` has the size passed.
@@ -916,12 +963,17 @@ pub mod acl {
         }
         .map_err(io_error)?;
         let mut entries = Vec::new();
+        let mut denies = false;
         for index in 0..size.AceCount {
             let mut ace = std::ptr::null_mut();
             // SAFETY: `index` is below the ACE count; `ace` receives a pointer into the ACL.
             unsafe { GetAce(dacl, index, &mut ace) }.map_err(io_error)?;
             // SAFETY: every ACE starts with an ACE_HEADER.
             let header = unsafe { *ace.cast::<ACE_HEADER>() };
+            denies |= matches!(
+                header.AceType,
+                ACCESS_DENIED | ACCESS_DENIED_OBJECT | ACCESS_DENIED_CALLBACK | ACCESS_DENIED_CALLBACK_OBJECT
+            );
             // INHERIT_ONLY_ACE
             if skip_inherit_only && header.AceFlags & 0x08 != 0 {
                 continue;
@@ -940,7 +992,7 @@ pub mod acl {
                 other => entries.push(Entry { sid: format!("(ACE type {other})"), mask: u32::MAX }),
             }
         }
-        Ok((owner, Some(entries)))
+        Ok((owner, Some(entries), denies))
     }
 
     /// What is wrong with `owner` and `dacl`, or `None` when only SYSTEM, Administrators and
@@ -978,10 +1030,11 @@ pub mod acl {
     }
 
     /// Refuses an object that others own or may read or write (`Others::NoAccess`), or write
-    /// (`Others::ReadOnly`), with an `icacls` command that fixes it.
-    pub fn check(path: &Path, others: Others) -> Result<()> {
+    /// (`Others::ReadOnly`), with an `icacls` command that fixes it. `data_dir` is the data
+    /// directory when `path` is that or in it, for the message when `path` may not be opened.
+    pub fn check(path: &Path, others: Others, data_dir: Option<&Path>) -> Result<()> {
         let me = current_user().map_err(|e| anyhow::anyhow!("reading the account Kalzit runs as: {e}"))?;
-        let Some(problem) = find_problem(path, &me, others)? else { return Ok(()) };
+        let Some(problem) = find_problem(path, &me, others, data_dir)? else { return Ok(()) };
         let inherit = if path.is_dir() { "(OI)(CI)" } else { "" };
         let users = match others {
             Others::NoAccess => format!("*{me}:{inherit}F"),
@@ -997,10 +1050,9 @@ pub mod acl {
         )
     }
 
-    fn find_problem(path: &Path, me: &str, others: Others) -> Result<Option<String>> {
+    fn find_problem(path: &Path, me: &str, others: Others, data_dir: Option<&Path>) -> Result<Option<String>> {
         let (owner, dacl) = read(path).map_err(|e| {
-            // In the configuration folder the account may only read; no command to grant more.
-            let hint = if others == Others::NoAccess { denied_hint(path, &e) } else { String::new() };
+            let hint = data_dir.map(|data_dir| denied_hint(path, data_dir, &e)).unwrap_or_default();
             anyhow::anyhow!("reading the access list of {}: {e}{hint}", path.display())
         })?;
         Ok(problem(&owner, dacl.as_deref(), me, others))
@@ -1008,14 +1060,14 @@ pub mod acl {
 
     /// `%ProgramData%\Kalzit` and its `kalzit.toml`: others may read, only admins may write.
     pub fn check_admin_only(path: &Path) -> Result<()> {
-        check(path, Others::ReadOnly)
+        check(path, Others::ReadOnly, None)
     }
 
     /// A state file in the (already checked) data directory: nobody else may read or write it.
     /// The fix is to let it take the directory's entries again.
-    pub fn check_file(path: &Path) -> Result<()> {
+    pub fn check_file(path: &Path, data_dir: &Path) -> Result<()> {
         let me = current_user().map_err(|e| anyhow::anyhow!("reading the account Kalzit runs as: {e}"))?;
-        let Some(problem) = find_problem(path, &me, Others::NoAccess)? else { return Ok(()) };
+        let Some(problem) = find_problem(path, &me, Others::NoAccess, Some(data_dir))? else { return Ok(()) };
         bail!(
             "{p} is not private enough: {problem}. From an elevated prompt, run \
              `icacls \"{p}\" /setowner *{ADMINISTRATORS}` and `icacls \"{p}\" /reset`, so it takes the \
@@ -1534,7 +1586,7 @@ mod tests {
         assert_eq!(owner.len(), 1, "{sddl}");
         assert!(owner[0].0.is_empty() && owner[0].1 == "0x1200ad", "{sddl}");
         acl::check_admin_only(&folder).unwrap();
-        let text = format!("{:#}", acl::check(&folder, acl::Others::NoAccess).unwrap_err());
+        let text = format!("{:#}", acl::check(&folder, acl::Others::NoAccess, None).unwrap_err());
         assert!(text.contains("S-1-5-32-545"), "{text}");
         // A writable configuration file is refused. (It lives next to the folder: without an
         // elevated token, the creating account may not write files in the folder, by design.)
@@ -1563,10 +1615,13 @@ mod tests {
         // The sandbox's grants are nobody's account.
         let plugin = [e(SERVICE, FULL), e("S-1-9-1-2-3-4", 0x1200a9), e("S-1-15-2-1", 0x1200a9)];
         assert_eq!(account(acl::ADMINISTRATORS, &plugin).as_deref(), Some(SERVICE));
-        // Several accounts, one that may only read, no access list: none is Kalzit's.
+        // Several accounts, one that may only read, a person with only an entry, an owner without
+        // access, no access list: none is Kalzit's.
         assert_eq!(account(PERSON, &installed), None);
         assert_eq!(account(acl::ADMINISTRATORS, &[e(SERVICE, FULL), e("S-1-5-32-545", 0x1200a9)]), None);
         assert_eq!(account(acl::ADMINISTRATORS, &[e(SERVICE, 0x1200a9)]), None);
+        assert_eq!(account(acl::ADMINISTRATORS, &[e(PERSON, FULL)]), None);
+        assert_eq!(account(PERSON, &admins[..2]), None);
         assert_eq!(only_account(PERSON, None), None);
     }
 
@@ -1595,42 +1650,90 @@ mod tests {
         }
     }
 
-    /// Someone who runs Kalzit without elevation and once elevated can still open the files.
+    /// Nobody gets into a key by an entry that leaves it open whose the folder is.
     #[cfg(windows)]
     #[test]
-    fn files_of_an_elevated_run_belong_to_the_folders_owner() {
+    fn an_uncertain_account_is_not_named_but_reported() {
         let root = tempfile::tempdir().unwrap();
         let data = root.path().join("data");
-        prepare_with(&data, None).unwrap();
+        let Some(sid) = acl::service_folder(&data) else { return };
         let me = acl::current_user().unwrap();
-        // Without elevation Windows refuses this, and the files belong to the account anyway.
-        if acl::set_default_owner(acl::ADMINISTRATORS).is_err() {
-            return;
-        }
-        acl::set_owner(&data, &me).unwrap();
-        acl::create_as_folder_owner(&data).unwrap();
-        assert_eq!(acl::default_owner().unwrap(), me);
-        std::fs::write(data.join("kalzit.db"), "x").unwrap();
-        assert_eq!(acl::read(&data.join("kalzit.db")).unwrap().0, me);
-        acl::set_default_owner(acl::ADMINISTRATORS).unwrap();
-        // A folder of Administrators (the service's) changes nothing.
-        acl::set_owner_administrators(&data).unwrap();
-        acl::create_as_folder_owner(&data).unwrap();
-        assert_eq!(acl::default_owner().unwrap(), acl::ADMINISTRATORS);
+        let folder = |entries: &str| {
+            acl::restrict(&data, &format!("D:P{entries}(A;OICI;FA;;;BA)")).unwrap();
+            acl::folder_account(&data).unwrap()
+        };
+        // A person with full access in a folder of Administrators, as with Kalzit run as SYSTEM.
+        assert_eq!(folder(&format!("(A;OICI;FA;;;{me})")), None);
+        // A denying entry; full access only for what is created inside.
+        assert_eq!(folder(&format!("(D;;0x2;;;BU)(A;OICI;FA;;;{sid})")), None);
+        assert_eq!(folder(&format!("(A;OICIIO;FA;;;{sid})")), None);
+        // An account Windows does not know (its domain controller is away): a warning, no entry.
+        let stranger = "S-1-5-21-1-2-3-1001";
+        assert_eq!(folder(&format!("(A;OICI;FA;;;{stranger})")), None);
+        let key = data.join("key");
+        drop(acl::create_file(&key, &acl::private_file_sddl(&data).unwrap()).unwrap());
+        let [line] = &acl::access_report(&key, &data)[..] else { panic!("one line per account") };
+        let command = format!("`icacls \"{}\" /grant \"*{stranger}:F\"`", key.display());
+        assert!(line.starts_with("warning: ") && line.contains(&command), "{line}");
+        // The service: open, and closed again in one file of a folder.
+        acl::restrict(&data, &format!("D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;{sid})")).unwrap();
+        let plugins = data.join("plugins");
+        create_private_dir(&plugins, &data).unwrap();
+        std::fs::write(plugins.join("a.js"), "x").unwrap();
+        let [line] = &acl::access_report(&plugins, &data)[..] else { panic!("one line per account") };
+        assert!(line.contains(&sid) && !line.contains("warning"), "{line}");
+        acl::restrict(&plugins.join("a.js"), acl::FILE_SDDL).unwrap();
+        let [line] = &acl::access_report(&plugins, &data)[..] else { panic!("one line per account") };
+        assert!(line.starts_with("warning: ") && line.contains("a.js"), "{line}");
+        // A group gets no command.
+        acl::restrict(&data, "D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;BU)").unwrap();
+        let [line] = &acl::access_report(&key, &data)[..] else { panic!("one line per account") };
+        assert!(line.starts_with("warning: ") && !line.contains("icacls"), "{line}");
     }
 
     #[cfg(windows)]
     #[test]
     fn a_file_closed_to_kalzit_names_the_command_that_opens_it() {
         let root = tempfile::tempdir().unwrap();
-        let file = root.path().join("secrets.key.dpapi");
-        std::fs::write(&file, "x").unwrap();
+        let data = root.path().join("data");
+        prepare_with(&data, None).unwrap();
         let me = acl::current_user().unwrap();
+        acl::set_owner(&data, &me).unwrap();
+        let file = data.join("secrets.key.dpapi");
+        std::fs::write(&file, "x").unwrap();
+        std::fs::create_dir_all(data.join("plugins")).unwrap();
         let denied = std::io::Error::from_raw_os_error(5);
-        let text = acl::denied_hint(&file, &denied);
+        let text = acl::denied_hint(&file, &data, &denied);
         assert!(text.contains(&format!("`icacls \"{}\" /grant \"*{me}:F\"`", file.display())), "{text}");
-        let text = acl::denied_hint(root.path(), &denied);
+        let text = acl::denied_hint(&data.join("plugins"), &data, &denied);
         assert!(text.contains(&format!("/grant \"*{me}:(OI)(CI)F\"`")), "{text}");
-        assert_eq!(acl::denied_hint(&file, &std::io::Error::from_raw_os_error(2)), "");
+        assert_eq!(acl::denied_hint(&file, &data, &std::io::Error::from_raw_os_error(2)), "");
+        // Not for the folder itself, something outside, or through a junction.
+        let outside = root.path().join("outside");
+        std::fs::create_dir(&outside).unwrap();
+        std::fs::write(outside.join("file"), "x").unwrap();
+        let link = data.join("link");
+        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&outside).output();
+        assert!(made.unwrap().status.success());
+        for path in [&data, &outside, &link, &link.join("file")] {
+            let text = acl::denied_hint(path, &data, &denied);
+            assert!(!text.contains("icacls"), "{}: {text}", path.display());
+        }
+    }
+
+    /// `kalzit serve` typed by someone on a computer where Kalzit is a service: no command that
+    /// would open the service's folder to that person.
+    #[cfg(windows)]
+    #[test]
+    fn the_folder_of_another_account_names_no_command() {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("data");
+        let Some(_) = acl::service_folder(&data) else { return };
+        let file = data.join("secrets.key.dpapi");
+        std::fs::write(&file, "x").unwrap();
+        for path in [&data, &file] {
+            let text = acl::denied_hint(path, &data, &std::io::Error::from_raw_os_error(5));
+            assert!(text.contains("belongs to another account") && !text.contains("icacls"), "{text}");
+        }
     }
 }

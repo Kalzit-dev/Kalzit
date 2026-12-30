@@ -725,6 +725,10 @@ ein `kalzit service install` mit `kalzit service uninstall`.
   Dasselbe kann bis 0.9.0 nach `kalzit backup restore` mit dem Ordner `plugins` passieren; dort heißt
   der Befehl `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`.
 
+  Bekannte Grenze, wenn du Kalzit von Hand statt als Dienst startest: Dateien, die ein Start mit
+  Administratorrechten anlegt, gehören den Administratoren, und ein späterer Start ohne
+  Administratorrechte kann sie nicht öffnen. Starte Kalzit deshalb immer auf dieselbe Art.
+
 ### Updates
 
 - **Ein neueres MSI-Paket** (der Standardweg) installiert über das vorherige: Der Dienst stoppt,

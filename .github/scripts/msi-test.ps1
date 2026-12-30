@@ -229,8 +229,10 @@ Step 'The service starts after the commands an administrator runs on its data fo
 $keyFile = Join-Path $dataDir 'secrets.key.dpapi'
 Stop-Service Kalzit
 $keyBefore = (Get-FileHash $keyFile).Hash
-& $exeInstalled secrets rotate --config $configFile
+$said = & $exeInstalled secrets rotate --config $configFile | Out-String
+Write-Host $said
 if ($LASTEXITCODE -ne 0) { Fail 'kalzit secrets rotate failed' }
+if ($said -notlike '*is open to NT SERVICE\Kalzit*' -or $said -like '*warning:*') { Fail 'rotate does not confirm the access of the service' }
 if ((Get-FileHash $keyFile).Hash -eq $keyBefore) { Fail 'kalzit secrets rotate kept the key file' }
 Assert-ServiceAccess $dataDir
 Start-Service Kalzit
@@ -243,8 +245,10 @@ Set-Content (Join-Path $backup 'plugins\packages\note.txt') 'x'
 Copy-Item (Join-Path $dataDir 'kalzit.db') $backup
 $backupZip = Join-Path $Logs 'backup.zip'
 Compress-Archive -Path (Join-Path $backup '*') -DestinationPath $backupZip
-& $exeInstalled backup restore $backupZip --yes --config $configFile
+$said = & $exeInstalled backup restore $backupZip --yes --config $configFile | Out-String
+Write-Host $said
 if ($LASTEXITCODE -ne 0) { Fail 'kalzit backup restore failed' }
+if ($said -notlike '*is open to NT SERVICE\Kalzit*' -or $said -like '*warning:*') { Fail 'the restore does not confirm the access of the service' }
 if (-not (Test-Path (Join-Path $dataDir 'plugins\packages\note.txt'))) { Fail 'the plugin folder was not restored' }
 Remove-Item -Recurse -Force $backup, $backupZip
 Assert-ServiceAccess $dataDir

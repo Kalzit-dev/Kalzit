@@ -691,6 +691,10 @@ Do not mix the two ways: uninstall an MSI installation in Settings, Apps, and a
   The same can happen up to 0.9.0 with the folder `plugins` after `kalzit backup restore`; there the
   command is `icacls "$env:ProgramData\Kalzit\data\plugins" /reset`.
 
+  Known limit when you start Kalzit by hand instead of as the service: files that a run as
+  administrator creates belong to the Administrators, and a later run without administrator rights
+  cannot open them. Start it the same way every time.
+
 ### Updates
 
 - **A newer MSI package** (the default way) installs over the previous one: the service stops, the

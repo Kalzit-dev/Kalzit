@@ -417,7 +417,10 @@ impl KeyFile {
             Ok(b) => Zeroizing::new(b),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             #[cfg(windows)]
-            Err(e) => bail!("reading {}: {e}{}", path.display(), acl::denied_hint(path, &e)),
+            Err(e) => {
+                let hint = path.parent().map(|data_dir| acl::denied_hint(path, data_dir, &e)).unwrap_or_default();
+                bail!("reading {}: {e}{hint}", path.display())
+            }
             #[cfg(not(windows))]
             Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
         };
@@ -713,6 +716,8 @@ pub struct Rotation {
     pub source: KeySource,
     /// What the administrator still has to do.
     pub next_step: String,
+    /// Which account can open the new key file, and a warning when one cannot (Windows).
+    pub access: Vec<String>,
 }
 
 impl fmt::Display for Rotation {
@@ -724,7 +729,8 @@ impl fmt::Display for Rotation {
             self.key_id,
             left_out(self.links_left_out),
             self.next_step
-        )
+        )?;
+        self.access.iter().try_for_each(|line| write!(f, "\n{line}"))
     }
 }
 
@@ -804,12 +810,6 @@ fn new_key_credential(credentials_dir: Option<&Path>) -> Result<Option<Zeroizing
 /// `update apply`): a running server holds the lock shared, so this fails while one runs, and no
 /// server starts while the returned file is open.
 pub fn hold_exclusive(data_dir: &Path) -> Result<std::fs::File> {
-    // Only when it is there: `open_lock` creates a missing one.
-    #[cfg(windows)]
-    if data_dir.is_dir() {
-        acl::create_as_folder_owner(data_dir)
-            .with_context(|| format!("preparing to write in the data directory {}", data_dir.display()))?;
-    }
     let lock = open_lock(data_dir)?;
     match lock.try_lock() {
         Ok(()) => Ok(lock),
@@ -838,7 +838,8 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
         }
         let (reencrypted, links_left_out) = reencrypt_everything(db, data_dir, &keyring, &keyring.current).await?;
         let next_step = format!("{OLD_KEY_ENV} is no longer needed; remove it");
-        return Ok(Rotation { reencrypted, links_left_out, key_id: keyring.current.id.clone(), source, next_step });
+        let key_id = keyring.current.id.clone();
+        return Ok(Rotation { reencrypted, links_left_out, key_id, source, next_step, access: Vec::new() });
     }
     let new = match (&store, new_key) {
         (None, None) => unreachable!("handled above"),
@@ -875,7 +876,11 @@ async fn rotate_with(db: &sqlx::AnyPool, keyring: Keyring, data_dir: &Path, new_
              before starting the server"
         ),
     };
-    Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step })
+    #[cfg(windows)]
+    let access = store.as_ref().map(|store| acl::access_report(&store.path, data_dir)).unwrap_or_default();
+    #[cfg(not(windows))]
+    let access = Vec::new();
+    Ok(Rotation { reencrypted, links_left_out, key_id: new.id, source, next_step, access })
 }
 
 /// The database and the ACME files. The files are read first: one under a lost key stops the
@@ -1952,7 +1957,8 @@ mod tests {
         let keyring = Keyring::load_from(None, None, None, &data, true).unwrap();
         acl::assert_private_for(&data.join(DPAPI_KEY_FILE), &sid);
         let before = keyring.current_id().to_string();
-        rotate_with(&db, keyring, &data, None).await.unwrap();
+        let said = rotate_with(&db, keyring, &data, None).await.unwrap().to_string();
+        assert!(said.contains(&sid) && !said.contains("warning"), "{said}");
         assert_ne!(Keyring::load_from(None, None, None, &data, false).unwrap().current_id(), before);
         acl::assert_private_for(&data.join(DPAPI_KEY_FILE), &sid);
         db.close().await;

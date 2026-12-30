@@ -35,6 +35,8 @@ pub struct Restored {
     pub folders: Vec<String>,
     pub config_copy: Option<PathBuf>,
     pub kept: Vec<PathBuf>,
+    /// Which account can open the restored plugins, and a warning when one cannot (Windows).
+    pub access: Vec<String>,
 }
 
 impl std::fmt::Display for Restored {
@@ -63,6 +65,9 @@ impl std::fmt::Display for Restored {
         }
         if let Some(copy) = &self.config_copy {
             writeln!(f, "wrote the backup's configuration to {}; compare it with yours", copy.display())?;
+        }
+        for line in &self.access {
+            writeln!(f, "{line}")?;
         }
         write!(f, "start Kalzit again")
     }
@@ -174,7 +179,14 @@ async fn restore_plain(
         drop_kept(&kept_database);
         return Err(anyhow::Error::new(e).context("restoring the database"));
     }
-    Ok(Restored { database: true, kept_database, folders: Vec::new(), config_copy: None, kept: Vec::new() })
+    Ok(Restored {
+        database: true,
+        kept_database,
+        folders: Vec::new(),
+        config_copy: None,
+        kept: Vec::new(),
+        access: Vec::new(),
+    })
 }
 
 /// Refuses a database that is damaged, not Kalzit's or from a newer version, and one whose secrets
@@ -335,6 +347,7 @@ async fn restore_in(
         folders: Vec::new(),
         config_copy: None,
         kept: Vec::new(),
+        access: Vec::new(),
     };
     // Everything is unpacked into the work folder first, so a broken entry changes nothing.
     let staged = work.join("staged");
@@ -417,6 +430,10 @@ async fn restore_in(
             )));
         }
         restored.folders.push(folder.to_string());
+        #[cfg(windows)]
+        if *folder == "plugins" {
+            restored.access = crate::data_dir::acl::access_report(to, data_dir);
+        }
     }
     let toml = staged.join("kalzit.toml");
     if toml.is_file() {

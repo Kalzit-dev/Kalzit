@@ -1457,12 +1457,14 @@ query, summarize a result, the agent chat "Fragen"), which all go through it.
   Administrators, owner) on Windows and mode 0600 on Linux, through `data_dir::acl`, which also
   serves `secrets.rs`. What an elevated command creates belongs to Administrators, so the ACL of a
   key file and of a restored plugin folder also names the account the data folder belongs to
-  (`acl::folder_account`: its only owner or entry besides SYSTEM and Administrators, never a
-  group); otherwise the service could not open the key after `kalzit secrets rotate`. Every other
-  file inherits the data folder's entries. When the folder belongs to the person who runs the
-  elevated command, its files do too (`acl::create_as_folder_owner`). A start that is denied such
-  a file names the `icacls ... /grant` command for its own account, and the installer gives every
-  file the service's entries again. The ACL stays restrictive; instead `GET /api/setup` names the system family
+  (`acl::folder_account`: a service with full access or the person who owns the folder, when it is
+  the only account besides SYSTEM and Administrators; never a group, and nobody when a denying entry
+  or a failed name lookup leaves it open); otherwise the service could not open the key after
+  `kalzit secrets rotate`. Both commands then say who can open what they wrote, and warn when an
+  account of the data folder cannot (`acl::access_report`). Every other file inherits the data
+  folder's entries. A start that is denied such a file names the `icacls ... /grant` command, but
+  only for a file in a data folder that belongs to its own account and without a link on the way;
+  the installer gives every file the service's entries again. The ACL stays restrictive; instead `GET /api/setup` names the system family
   (`os`) so the setup page shows the reading command (PowerShell as administrator, `sudo`), and
   `kalzit setup-code` explains a denied file. The MSI's finish page opens the setup page without
   the code: its UI runs unelevated and cannot read the file, and handing the code over from the
