@@ -198,30 +198,32 @@ export default function HomeScreen({ locale }: ExampleProps) {
                     <Badge tone={TONES[source.state]}>{text.states[source.state]}</Badge>
                   </TableCell>
                   <TableCell actions>
-                    <div className="s-screen__actions"><ToolbarMenu
-                      icon="more"
-                      label={`${text.actions}: ${source.name}`}
-                      entries={[
-                        source.state === "connected"
-                          ? {
-                              key: "pause",
-                              label: text.pause,
-                              onSelect: () => change(source, "paused"),
-                            }
-                          : {
-                              key: "resume",
-                              label: text.resume,
-                              onSelect: () => change(source, "connected"),
-                            },
-                        {
-                          key: "delete",
-                          label: text.remove,
-                          icon: "trash",
-                          danger: true,
-                          onSelect: () => remove(source),
-                        },
-                      ]}
-                    /></div>
+                    <div className="s-screen__actions">
+                      <ToolbarMenu
+                        icon="more"
+                        label={`${text.actions}: ${source.name}`}
+                        entries={[
+                          source.state === "connected"
+                            ? {
+                                key: "pause",
+                                label: text.pause,
+                                onSelect: () => change(source, "paused"),
+                              }
+                            : {
+                                key: "resume",
+                                label: text.resume,
+                                onSelect: () => change(source, "connected"),
+                              },
+                          {
+                            key: "delete",
+                            label: text.remove,
+                            icon: "trash",
+                            danger: true,
+                            onSelect: () => remove(source),
+                          },
+                        ]}
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

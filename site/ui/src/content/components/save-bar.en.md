@@ -28,7 +28,8 @@ related:
     note: "a short form in a layer of its own"
   - file: Toaster
     note: "says that something applied, with Undo"
-  - label: "Patterns: forms"
+  - pattern: forms
+    note: "pattern"
 ---
 
 ## ActionBar

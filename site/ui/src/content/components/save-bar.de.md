@@ -28,7 +28,8 @@ related:
     note: "ein kurzes Formular in einer eigenen Ebene"
   - file: Toaster
     note: "sagt, dass etwas gilt, mit Rückgängig"
-  - label: "Muster: Formulare"
+  - pattern: forms
+    note: "Muster"
 ---
 
 ## ActionBar

@@ -83,17 +83,17 @@
     font-size: var(--s-text-md);
   }
 
-  .s-index .s-index__title a {
-    min-height: 0;
-    color: var(--s-text);
-  }
-
   .s-index a {
     display: inline-flex;
     align-items: center;
     min-height: 2rem;
     color: var(--s-text-muted);
     text-decoration-color: transparent;
+  }
+
+  .s-index .s-index__title a {
+    min-height: 0;
+    color: var(--s-text);
   }
 
   .s-index a:hover {

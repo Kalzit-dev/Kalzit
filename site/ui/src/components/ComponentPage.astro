@@ -228,11 +228,17 @@ const blockText = {
         {related.length > 0 && (
         <ul class="s-related" role="list">
           {related.map((entry) => {
-            const target = entry.file !== undefined && pages.includes(entry.file) ? entry.file : null;
-            const name = entry.file ?? entry.label ?? "";
+            const page: PageId | null =
+              entry.pattern !== undefined
+                ? `pattern:${entry.pattern}`
+                : entry.file !== undefined && pages.includes(entry.file)
+                  ? `component:${slugOf(entry.file)}`
+                  : null;
+            const name =
+              entry.pattern !== undefined ? text.patterns.pages[entry.pattern].title : (entry.file ?? entry.label ?? "");
             return (
               <li>
-                {target !== null ? <a href={pathFor(`component:${slugOf(target)}`, locale)}>{name}</a> : <span>{name}</span>}
+                {page !== null ? <a href={pathFor(page, locale)}>{name}</a> : <span>{name}</span>}
                 {entry.note !== undefined && <span class="s-related__note"> ({entry.note})</span>}
               </li>
             );

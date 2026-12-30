@@ -19,6 +19,7 @@
   .s-head__meta {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: var(--s-space-2) var(--s-space-4);
     color: var(--s-text-muted);
     font-size: var(--s-text-sm);

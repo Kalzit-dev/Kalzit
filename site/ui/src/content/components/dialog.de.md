@@ -30,7 +30,8 @@ related:
     note: "eine Fläche von der Seite, für längere Arbeit"
   - file: Popover
     note: "ein kleines Feld neben seinem Button"
-  - label: "Muster: Dialoge"
+  - pattern: dialogs
+    note: "Muster"
 ---
 
 ## DialogText

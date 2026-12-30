@@ -78,6 +78,11 @@
     overflow-wrap: anywhere;
   }
 
+  .s-links__parts {
+    display: block;
+    font-size: var(--s-text-sm);
+  }
+
   @media (min-width: 40rem) {
     .s-links li {
       grid-template-columns: minmax(10rem, 2fr) 5fr;
