@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { buttonClass } from "../../components/Button";
+import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { IconButton, WithTooltip } from "../../components/IconButton";
 import { useI18n } from "../../i18n/i18n";
@@ -117,13 +117,12 @@ export function TimeRangePicker({
   return (
     <>
       <WithTooltip label={t("dashboards.time.title")}>
-        <button
+        <Button
           ref={buttonRef}
-          type="button"
-          className={buttonClass({
-            variant: framed ? "secondary" : "ghost",
-            className: "time-picker__button",
-          })}
+          variant={framed ? "secondary" : "ghost"}
+          className="time-picker__button"
+          // On the narrowest phones the range takes two lines by design (toolbarFold.ts).
+          data-layout={phoneRow ? undefined : "one-line"}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? popoverId : undefined}
@@ -144,7 +143,7 @@ export function TimeRangePicker({
           {zone === "" ? null : " "}
           {zone === "" ? null : <span className="time-picker__zone-tag">{zone}</span>}
           {phoneRow ? null : <Icon name="chevronDown" className="time-picker__chevron" />}
-        </button>
+        </Button>
       </WithTooltip>
       {open && Popover !== null ? (
         <Popover

@@ -88,6 +88,12 @@ describe("raw elements", () => {
     expect(rawElementUses('<ul role="menu">')).toEqual({ "role=menu": 1 });
     expect(rawElementUses('<ul role={"listbox"}>')).toEqual({ "role=listbox": 1 });
     expect(rawElementUses('const props = { role: "menu" };')).toEqual({ "role=menu": 1 });
+    // A selector asks for a role and makes no element; an element next to it still counts.
+    expect(rawElementUses(`root.closest('[role="menu"], [role="dialog"]')`)).toEqual({});
+    expect(rawElementUses(`root.closest("button, [role='dialog']")`)).toEqual({});
+    expect(rawElementUses(`<ul role="menu" data-in={root.closest('[role="menu"]')}>`)).toEqual({
+      "role=menu": 1,
+    });
     // Kit components, menu items, other roles and prose do not count.
     expect(rawElementUses('<Button variant="primary">Speichern</Button>')).toEqual({});
     expect(rawElementUses('<li role="menuitem">')).toEqual({});
