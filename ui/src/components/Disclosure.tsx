@@ -110,3 +110,44 @@ export function DisclosureSection({
     </section>
   );
 }
+
+export interface DisclosureButtonProps {
+  /** Names the part; cut on one line, whole in its title. */
+  title: string;
+  /** How many are inside, quieter after the title. */
+  count?: number | undefined;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  /** The id of what it opens, where that stays in the page while closed. */
+  controls?: string | undefined;
+}
+
+/**
+ * The line that opens and closes a part of a page that is laid out elsewhere: a dashboard's row,
+ * whose panels stand in the grid under it and whose actions stand beside it. With its content in
+ * one block it is a `DisclosureSection`.
+ */
+export function DisclosureButton({
+  title,
+  count,
+  open,
+  onToggle,
+  controls,
+}: DisclosureButtonProps) {
+  return (
+    <button
+      type="button"
+      className="disclosure-button"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={() => onToggle(!open)}
+    >
+      <Icon name="chevron" className="disclosure-button__chevron" />
+      <span className="disclosure-button__title" title={title}>
+        {title}
+      </span>
+      {count === undefined ? null : " "}
+      {count === undefined ? null : <span className="disclosure-button__count">{count}</span>}
+    </button>
+  );
+}

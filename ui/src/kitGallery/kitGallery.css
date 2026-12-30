@@ -230,4 +230,9 @@
     border-radius: var(--radius-sm);
     background: var(--bg-active);
   }
+
+  /* A deeper step of a tree. */
+  .kit-gallery__deeper {
+    --row-button-indent: var(--space-4);
+  }
 }

@@ -385,19 +385,6 @@
     font-family: var(--font-sans);
   }
 
-  .logs__count {
-    flex: none;
-    min-height: var(--size-target-min);
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--bg-active);
-    color: var(--text);
-    font: inherit;
-    font-variant-ligatures: none;
-    cursor: pointer;
-  }
-
   .logs__more {
     display: flex;
     justify-content: center;

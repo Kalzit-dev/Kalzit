@@ -67,4 +67,51 @@
   .disclosure-section__body[hidden] {
     display: none;
   }
+
+  /* The line that opens a part laid out elsewhere (DisclosureButton): it takes the row's room. */
+  .disclosure-button {
+    display: inline-flex;
+    flex: 1 1 var(--size-field);
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .disclosure-button:hover {
+    background: var(--bg-hover);
+  }
+
+  .disclosure-button__chevron {
+    flex: none;
+    color: var(--text-muted);
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  .disclosure-button[aria-expanded="true"] > .disclosure-button__chevron {
+    rotate: 90deg;
+  }
+
+  .disclosure-button__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .disclosure-button__count {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
 }

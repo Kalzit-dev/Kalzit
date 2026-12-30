@@ -266,5 +266,7 @@
   "kitGallery.less": "Eins weniger",
   "kitGallery.oneMore": "Eins mehr",
   "kitGallery.choicesAsCards": "Auswahl als Karten und Kacheln",
-  "kitGallery.recommended": "empfohlen"
+  "kitGallery.recommended": "empfohlen",
+  "kitGallery.rowsAsButtons": "Zeilen und Marken als Schaltflächen",
+  "kitGallery.firing": "Feuert"
 }

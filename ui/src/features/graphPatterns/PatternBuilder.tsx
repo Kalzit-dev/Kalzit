@@ -7,6 +7,7 @@ import type {
   PatternParameter,
 } from "../../api/generated/shapes";
 import { Checkbox } from "../../components/Checkbox";
+import { RowButton } from "../../components/RowButton";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { useI18n } from "../../i18n/i18n";
@@ -686,10 +687,8 @@ export function PatternList({
               {onSelect === undefined ? (
                 <span className="pattern-list__row">{text}</span>
               ) : (
-                <button
-                  type="button"
-                  className="pattern-list__row"
-                  aria-pressed={selected}
+                <RowButton
+                  pressed={selected}
                   data-element={`${element.kind}:${element.id}`}
                   onClick={() => onSelect(element)}
                 >
@@ -701,7 +700,7 @@ export function PatternList({
                     )}
                   </span>{" "}
                   {text}
-                </button>
+                </RowButton>
               )}
             </li>
           );

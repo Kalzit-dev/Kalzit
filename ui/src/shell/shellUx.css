@@ -195,30 +195,8 @@
 
   /* "Pin dashboard": a quiet dashed frame, the way the blueprint marks a place to add to. */
   .shell__pin-add {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--nav-row-height);
     /* Its frame starts where the heading's text and the links' labels start. */
     margin-inline: var(--space-2);
-    padding: 0 var(--space-2);
-    border: var(--border-width) dashed var(--border-strong);
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .shell__pin-add:hover {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
-  .shell__pin-add:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .shell__pins-full {
@@ -2003,7 +1981,7 @@
       height: var(--size-touch-target);
     }
 
-    .shell__sidebar :is(.nav-link, .nav-sublink, .shell__pin-add) {
+    .shell__sidebar :is(.nav-link, .nav-sublink) {
       min-height: var(--size-touch-target);
     }
 

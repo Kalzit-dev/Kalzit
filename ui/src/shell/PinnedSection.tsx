@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AddPlace } from "../components/AddPlace";
 import { Button } from "../components/Button";
 import { Field, Input } from "../components/Field";
 import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusReturn";
@@ -135,10 +136,9 @@ export function PinnedSection({ orgId }: { orgId: string }) {
       {items.length >= MAX_PINS ? (
         <p className="shell__pins-full">{t("shell.pins.full", { count: MAX_PINS })}</p>
       ) : (
-        <button type="button" className="shell__pin-add" onClick={() => setPicking(true)}>
-          <Icon name="plus" />
-          <span>{t("shell.pins.add")}</span>
-        </button>
+        <AddPlace className="shell__pin-add" onClick={() => setPicking(true)}>
+          {t("shell.pins.add")}
+        </AddPlace>
       )}
       {picking ? (
         <PinPicker

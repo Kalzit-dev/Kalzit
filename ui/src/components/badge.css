@@ -59,4 +59,43 @@
     color: var(--text-muted);
     font-weight: var(--font-weight-regular);
   }
+
+  /*
+   * A badge that is a button (BadgeButton): one step darker than a badge that is text, so it also
+   * stands out on a row under the pointer; underlined on hover, its tint stays.
+   */
+  .badge.badge-button {
+    padding-block: 0;
+    border: 0;
+    font-family: inherit;
+    line-height: var(--line-height);
+    cursor: pointer;
+  }
+
+  .badge.badge-button:not(.badge--quiet, .badge--danger, .badge--warning) {
+    background: var(--bg-active);
+  }
+
+  .badge.badge-button:hover {
+    text-decoration: underline;
+  }
+
+  .badge.badge-button.badge--quiet {
+    padding-inline: var(--space-1);
+    background: transparent;
+  }
+
+  .badge.badge-button.badge--quiet:hover {
+    background: var(--bg-active);
+  }
+
+  .badge.badge-button--line {
+    min-height: var(--size-target-min);
+  }
+
+  @media (forced-colors: active) {
+    .badge.badge-button {
+      border: var(--border-width) solid ButtonText;
+    }
+  }
 }

@@ -104,6 +104,10 @@ page says when to use which.
 | Two to four ways to go on, a sentence each                | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                             | buttons with `role="radio"`                         |
 | A choice judged by its look (a theme)                     | `PictureTile` in a `RadioGroup`, whose `className` gives the columns                                            | a radio in a label with a picture                   |
 | Actions as tiles, icon over name                          | `ActionTile`                                                                                                    | a tile button by hand                               |
+| A row of a list that is a button as a whole               | `RowButton` (`pressed`, `layout="stack"` for several lines)                                                     | a full-width button by hand                         |
+| A badge that opens what it stands for                     | `BadgeButton`                                                                                                   | a pill button by hand                               |
+| The line that opens a part laid out elsewhere             | `DisclosureButton`; with its content in one block `DisclosureSection`                                           | a button with a chevron by hand                     |
+| The place where the next one would stand                  | `AddPlace`                                                                                                      | a dashed button by hand                             |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
 | Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |
 | More that is folded away      | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed           | `<details>` or a hand-made `aria-expanded`          |
@@ -155,6 +159,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **ValueButton**, **LegendKey**: buttons; `pressed` and `shown` are announced as pressed.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.
+- **RowButton**, **BadgeButton**, **AddPlace**: buttons; **DisclosureButton** says whether its part
+  is open (`aria-expanded`).
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the

@@ -60,6 +60,7 @@ import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { Rows } from "./GalleryRows";
 import { Values } from "./GalleryValues";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -939,6 +940,7 @@ export function Gallery() {
       <Values />
       <Legends />
       <Choices />
+      <Rows />
     </main>
   );
 }

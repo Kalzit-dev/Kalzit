@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
 import { Icon, type SmallIconName } from "./Icon";
 
 export type BadgeTone = "neutral" | "quiet" | "outlined" | "danger" | "warning";
@@ -16,6 +16,49 @@ interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, "className"> 
   icon?: SmallIconName | undefined;
   className?: string | undefined;
   children: ReactNode;
+}
+
+export interface BadgeButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "className"> {
+  /**
+   * As a `Badge`'s. `quiet` has no fill until it is pointed at: an icon alone, for a state that
+   * is as it should be.
+   */
+  tone?: Exclude<BadgeTone, "outlined">;
+  /**
+   * `line` (default): as high as the least pointer target. `pad`: a transparent rim that moves
+   * nothing, for a badge in a title line.
+   */
+  target?: "line" | "pad";
+  ref?: Ref<HTMLButtonElement>;
+  /** An icon, a word, or both. An icon alone needs an `aria-label`. */
+  children: ReactNode;
+}
+
+/**
+ * A badge that opens what it stands for: a panel's alert state with its rules, a number of equal
+ * lines that unfold. Give it `aria-haspopup` or `aria-expanded` for what a press does. A chip that
+ * filters or can be removed is a `Tag`.
+ */
+export function BadgeButton({
+  tone = "neutral",
+  target = "line",
+  ref,
+  children,
+  ...rest
+}: BadgeButtonProps) {
+  const classes = [
+    "badge badge-button",
+    tone === "neutral" ? null : `badge--${tone}`,
+    target === "pad" ? "target-pad" : "badge-button--line",
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
+  return (
+    <button ref={ref} type="button" className={classes} {...rest}>
+      {children}
+    </button>
+  );
 }
 
 /** Badges side by side that wrap, as a named list (a team's roles, say). */

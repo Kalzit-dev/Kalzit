@@ -266,5 +266,7 @@
   "kitGallery.less": "One less",
   "kitGallery.oneMore": "One more",
   "kitGallery.choicesAsCards": "Choices as cards and tiles",
-  "kitGallery.recommended": "recommended"
+  "kitGallery.recommended": "recommended",
+  "kitGallery.rowsAsButtons": "Rows and badges as buttons",
+  "kitGallery.firing": "Firing"
 }
