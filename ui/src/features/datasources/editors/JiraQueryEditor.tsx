@@ -201,181 +201,185 @@ export function JiraQueryEditor({
       hintId={`${id}-hint`}
       hint={
         <>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("jira.editor.hint")}
-        {schemaResult.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t("jira.editor.hint")}
+          {schemaResult.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
         </>
       }
     >
       {(plain) => (
-    <fieldset className="query-editor source-query">
-      <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
-      <div className="source-query__head">
-        <Field id={`${id}-result`} label={t("jira.editor.result")}>
-          <SegmentedControl
-            labelledBy={`${id}-result-label`}
-            value={value.result}
-            options={JIRA_RESULTS.map((result) => ({
-              value: result,
-              label: t(`jira.editor.result.${result}`),
-            }))}
-            onChange={(result) => update({ ...value, result })}
-          />
-        </Field>
-        <p className="source-query__shape">
-          {t("jira.editor.shape", { shape: isGraph ? "graph" : "frame" })}
-        </p>
-      </div>
-      {value.result === "sprints" ? (
-        <div className="source-query__head">
-          {schema === undefined || schema.boards.length === 0 ? (
-            <TextField
-              label={t("jira.editor.boardId")}
-              value={value.board === undefined ? "" : String(value.board)}
-              inputMode="numeric"
-              onValueChange={(text) => {
-                const n = Number(text.trim());
-                const { board: _, ...rest } = value;
-                update(Number.isInteger(n) && n > 0 ? { ...rest, board: n } : rest);
-              }}
-              hint={schema !== undefined ? t("jira.editor.noBoards") : undefined}
-            />
-          ) : (
-            <Field id={`${id}-board`} label={t("jira.editor.board")}>
-              <Select
-                value={value.board === undefined ? "" : String(value.board)}
-                onChange={(next) => {
-                  const { board: _, ...rest } = value;
-                  update(next === "" ? rest : { ...rest, board: Number(next) });
-                }}
-              >
-                <option value="">{t("jira.editor.chooseBoard")}</option>
-                {schema.boards.map((board) => (
-                  <option key={board.id} value={String(board.id)}>
-                    {board.name}
-                  </option>
-                ))}
-              </Select>
+        <fieldset className="query-editor source-query">
+          <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
+          <div className="source-query__head">
+            <Field id={`${id}-result`} label={t("jira.editor.result")}>
+              <SegmentedControl
+                labelledBy={`${id}-result-label`}
+                value={value.result}
+                options={JIRA_RESULTS.map((result) => ({
+                  value: result,
+                  label: t(`jira.editor.result.${result}`),
+                }))}
+                onChange={(result) => update({ ...value, result })}
+              />
             </Field>
-          )}
-          <Field id={`${id}-state`} label={t("jira.editor.sprintState")}>
-            <SegmentedControl
-              labelledBy={`${id}-state-label`}
-              value={value.sprintState ?? "all"}
-              options={JIRA_SPRINT_STATES.map((state) => ({
-                value: state,
-                label: t(`jira.editor.sprintState.${state}`),
-              }))}
-              onChange={(sprintState) => update({ ...value, sprintState })}
-            />
-          </Field>
-        </div>
-      ) : null}
-      <CodeEditor
-        language="sql"
-        label={t("jira.editor.jql")}
-        describedBy={`${id}-hint`}
-        rows={3}
-        value={value.jql}
-        onChange={(jql) => update({ ...value, jql })}
-        complete={(text, cursor, explicit) => jqlCompletions(text, cursor, schema, explicit)}
-        {...(onRun === undefined ? {} : { onRun })}
-      />
-      {plain.hint}
-      {value.result === "links" ? (
-        <fieldset className="source-query__choice">
-          <legend className="source-query__legend">{t("jira.editor.edges")}</legend>
-          {(["linkEdges", "hierarchy", "neighbours"] as const).map((key) => (
-            <Checkbox
-              key={key}
-              checked={value[key] !== false}
-              onChange={(event) => update({ ...value, [key]: event.currentTarget.checked })}
-              label={t(`jira.editor.edges.${key}`)}
-            />
-          ))}
-          <Hint>{t("jira.editor.edgesHint")}</Hint>
-        </fieldset>
-      ) : null}
-      {value.result === "issues" || value.result === "links" ? (
-        <fieldset className="source-query__choice">
-          <legend className="source-query__legend">{t("jira.editor.fields")}</legend>
-          <ul className="source-query__param-list" aria-label={t("jira.editor.fields")}>
-            {fields.map((fieldId) => (
-              <li key={fieldId} className="source-query__param">
-                <span title={fieldId}>{nameOf(fieldId)}</span>
-                <IconButton
-                  icon="close"
-                  label={t("jira.editor.removeField", { field: nameOf(fieldId) })}
-                  onClick={() => update({ ...value, fields: fields.filter((f) => f !== fieldId) })}
+            <p className="source-query__shape">
+              {t("jira.editor.shape", { shape: isGraph ? "graph" : "frame" })}
+            </p>
+          </div>
+          {value.result === "sprints" ? (
+            <div className="source-query__head">
+              {schema === undefined || schema.boards.length === 0 ? (
+                <TextField
+                  label={t("jira.editor.boardId")}
+                  value={value.board === undefined ? "" : String(value.board)}
+                  inputMode="numeric"
+                  onValueChange={(text) => {
+                    const n = Number(text.trim());
+                    const { board: _, ...rest } = value;
+                    update(Number.isInteger(n) && n > 0 ? { ...rest, board: n } : rest);
+                  }}
+                  hint={schema !== undefined ? t("jira.editor.noBoards") : undefined}
                 />
-              </li>
-            ))}
-          </ul>
-          {addable.length > 0 ? (
-            <Select
-              aria-label={t("jira.editor.addField")}
-              value=""
-              onChange={(next) => {
-                if (next !== "") {
-                  update({ ...value, fields: [...fields, next] });
-                }
-              }}
-            >
-              <option value="">{t("jira.editor.addField")}</option>
-              {addable.map((field) => (
-                <option key={field.id} value={field.id}>
-                  {field.name}
-                </option>
+              ) : (
+                <Field id={`${id}-board`} label={t("jira.editor.board")}>
+                  <Select
+                    value={value.board === undefined ? "" : String(value.board)}
+                    onChange={(next) => {
+                      const { board: _, ...rest } = value;
+                      update(next === "" ? rest : { ...rest, board: Number(next) });
+                    }}
+                  >
+                    <option value="">{t("jira.editor.chooseBoard")}</option>
+                    {schema.boards.map((board) => (
+                      <option key={board.id} value={String(board.id)}>
+                        {board.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+              <Field id={`${id}-state`} label={t("jira.editor.sprintState")}>
+                <SegmentedControl
+                  labelledBy={`${id}-state-label`}
+                  value={value.sprintState ?? "all"}
+                  options={JIRA_SPRINT_STATES.map((state) => ({
+                    value: state,
+                    label: t(`jira.editor.sprintState.${state}`),
+                  }))}
+                  onChange={(sprintState) => update({ ...value, sprintState })}
+                />
+              </Field>
+            </div>
+          ) : null}
+          <CodeEditor
+            language="sql"
+            label={t("jira.editor.jql")}
+            describedBy={`${id}-hint`}
+            rows={3}
+            value={value.jql}
+            onChange={(jql) => update({ ...value, jql })}
+            complete={(text, cursor, explicit) => jqlCompletions(text, cursor, schema, explicit)}
+            {...(onRun === undefined ? {} : { onRun })}
+          />
+          {plain.hint}
+          {value.result === "links" ? (
+            <fieldset className="source-query__choice">
+              <legend className="source-query__legend">{t("jira.editor.edges")}</legend>
+              {(["linkEdges", "hierarchy", "neighbours"] as const).map((key) => (
+                <Checkbox
+                  key={key}
+                  checked={value[key] !== false}
+                  onChange={(event) => update({ ...value, [key]: event.currentTarget.checked })}
+                  label={t(`jira.editor.edges.${key}`)}
+                />
               ))}
-            </Select>
+              <Hint>{t("jira.editor.edgesHint")}</Hint>
+            </fieldset>
+          ) : null}
+          {value.result === "issues" || value.result === "links" ? (
+            <fieldset className="source-query__choice">
+              <legend className="source-query__legend">{t("jira.editor.fields")}</legend>
+              <ul className="source-query__param-list" aria-label={t("jira.editor.fields")}>
+                {fields.map((fieldId) => (
+                  <li key={fieldId} className="source-query__param">
+                    <span title={fieldId}>{nameOf(fieldId)}</span>
+                    <IconButton
+                      icon="close"
+                      label={t("jira.editor.removeField", { field: nameOf(fieldId) })}
+                      onClick={() =>
+                        update({ ...value, fields: fields.filter((f) => f !== fieldId) })
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+              {addable.length > 0 ? (
+                <Select
+                  aria-label={t("jira.editor.addField")}
+                  value=""
+                  onChange={(next) => {
+                    if (next !== "") {
+                      update({ ...value, fields: [...fields, next] });
+                    }
+                  }}
+                >
+                  <option value="">{t("jira.editor.addField")}</option>
+                  {addable.map((field) => (
+                    <option key={field.id} value={field.id}>
+                      {field.name}
+                    </option>
+                  ))}
+                </Select>
+              ) : null}
+            </fieldset>
+          ) : null}
+          {value.result === "timeseries" ? (
+            <div className="source-query__head">
+              <fieldset className="source-query__choice">
+                <legend className="source-query__legend">{t("jira.editor.count")}</legend>
+                {JIRA_SERIES.map((one) => (
+                  <Checkbox
+                    key={one}
+                    checked={series.includes(one)}
+                    onChange={(event) => toggleSeries(one, event.currentTarget.checked)}
+                    label={t(`jira.editor.series.${one}`)}
+                  />
+                ))}
+              </fieldset>
+              <Field id={`${id}-interval`} label={t("jira.editor.interval")}>
+                <Select
+                  value={value.interval ?? "day"}
+                  onChange={(next) =>
+                    update({ ...value, interval: next as (typeof JIRA_INTERVALS)[number] })
+                  }
+                >
+                  {JIRA_INTERVALS.map((interval) => (
+                    <option key={interval} value={interval}>
+                      {t(`jira.editor.interval.${interval}`)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <p className="source-query__shape">{t("jira.editor.seriesHint")}</p>
+            </div>
+          ) : null}
+          {value.result === "issues" || value.result === "worklogs" || isGraph ? (
+            <TextField
+              label={t("jira.editor.limit")}
+              value={limitText}
+              inputMode="numeric"
+              placeholder={isGraph ? String(JIRA_MAX_LINK_ISSUES) : "1000"}
+              onValueChange={setLimit}
+              hint={
+                isGraph
+                  ? t("jira.editor.linkLimitHint", { max: JIRA_MAX_LINK_ISSUES })
+                  : t("jira.editor.limitHint", { max: JIRA_MAX_ISSUES })
+              }
+            />
           ) : null}
         </fieldset>
-      ) : null}
-      {value.result === "timeseries" ? (
-        <div className="source-query__head">
-          <fieldset className="source-query__choice">
-            <legend className="source-query__legend">{t("jira.editor.count")}</legend>
-            {JIRA_SERIES.map((one) => (
-              <Checkbox
-                key={one}
-                checked={series.includes(one)}
-                onChange={(event) => toggleSeries(one, event.currentTarget.checked)}
-                label={t(`jira.editor.series.${one}`)}
-              />
-            ))}
-          </fieldset>
-          <Field id={`${id}-interval`} label={t("jira.editor.interval")}>
-            <Select
-              value={value.interval ?? "day"}
-              onChange={(next) =>
-                update({ ...value, interval: next as (typeof JIRA_INTERVALS)[number] })
-              }
-            >
-              {JIRA_INTERVALS.map((interval) => (
-                <option key={interval} value={interval}>
-                  {t(`jira.editor.interval.${interval}`)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <p className="source-query__shape">{t("jira.editor.seriesHint")}</p>
-        </div>
-      ) : null}
-      {value.result === "issues" || value.result === "worklogs" || isGraph ? (
-        <TextField
-          label={t("jira.editor.limit")}
-          value={limitText}
-          inputMode="numeric"
-          placeholder={isGraph ? String(JIRA_MAX_LINK_ISSUES) : "1000"}
-          onValueChange={setLimit}
-          hint={
-            isGraph
-              ? t("jira.editor.linkLimitHint", { max: JIRA_MAX_LINK_ISSUES })
-              : t("jira.editor.limitHint", { max: JIRA_MAX_ISSUES })
-          }
-        />
-      ) : null}
-    </fieldset>
       )}
     </FormEditorShell>
   );

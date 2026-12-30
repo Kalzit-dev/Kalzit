@@ -8,8 +8,8 @@ import { Hint } from "../components/Hint";
 import { IconButton } from "../components/IconButton";
 import type { MenuEntry } from "../components/Menu";
 import { Page, PageActions } from "../components/Page";
-import { Select } from "../components/Select";
 import { SegmentedControl } from "../components/SegmentedControl";
+import { Select } from "../components/Select";
 import { SplitButton } from "../components/SplitButton";
 import { TabPanel, Tabs } from "../components/Tabs";
 import { Tag } from "../components/Tag";
@@ -129,7 +129,13 @@ const saveEntries = (g: GalleryText): readonly MenuEntry[] => [
   { key: "saveAs", label: g("kitGallery.saveAs"), icon: "copy", onSelect: none },
   { key: "rename", label: g("kitGallery.rename"), icon: "edit", onSelect: none },
   { kind: "separator", key: "rule" },
-  { key: "discard", label: g("kitGallery.discard"), icon: "refresh", disabled: true, onSelect: none },
+  {
+    key: "discard",
+    label: g("kitGallery.discard"),
+    icon: "refresh",
+    disabled: true,
+    onSelect: none,
+  },
 ];
 
 /** The work bar of Explore: what folds, in three steps. */

@@ -64,119 +64,116 @@ export function ZabbixQueryEditor({ query, onChange, label }: QueryEditorProps) 
     onChange(cleanZabbixQuery(next, nextBy));
 
   return (
-    <FormEditorShell
-      look="hint"
-      hint={t("datasources.editor.zabbix.hint")}
-    >
+    <FormEditorShell look="hint" hint={t("datasources.editor.zabbix.hint")}>
       {(plain) => (
-    <fieldset className="query-editor source-query">
-      <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
-      <Field id={`${id}-by`} label={t("datasources.editor.zabbix.findBy")}>
-        <Select value={by} onChange={(next) => update(value, next as FindBy)}>
-          <option value="key">{t("datasources.editor.zabbix.byKey")}</option>
-          <option value="itemid">{t("datasources.editor.zabbix.byItemid")}</option>
-        </Select>
-      </Field>
-      {by === "key" ? (
-        <>
-          <TextField
-            label={t("datasources.editor.zabbix.key")}
-            value={value.key ?? ""}
-            onValueChange={(key) => update({ ...value, key })}
-            hint={t("datasources.editor.zabbix.keyHint")}
-            placeholder="system.cpu.load[all,avg1]"
-            autoComplete="off"
-            spellCheck={false}
-            mono
+        <fieldset className="query-editor source-query">
+          <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
+          <Field id={`${id}-by`} label={t("datasources.editor.zabbix.findBy")}>
+            <Select value={by} onChange={(next) => update(value, next as FindBy)}>
+              <option value="key">{t("datasources.editor.zabbix.byKey")}</option>
+              <option value="itemid">{t("datasources.editor.zabbix.byItemid")}</option>
+            </Select>
+          </Field>
+          {by === "key" ? (
+            <>
+              <TextField
+                label={t("datasources.editor.zabbix.key")}
+                value={value.key ?? ""}
+                onValueChange={(key) => update({ ...value, key })}
+                hint={t("datasources.editor.zabbix.keyHint")}
+                placeholder="system.cpu.load[all,avg1]"
+                autoComplete="off"
+                spellCheck={false}
+                mono
+              />
+              <TextField
+                label={t("datasources.editor.zabbix.host")}
+                value={value.host ?? ""}
+                onValueChange={(host) => update({ ...value, host })}
+                hint={t("datasources.editor.zabbix.hostHint")}
+                autoComplete="off"
+                spellCheck={false}
+                mono
+              />
+            </>
+          ) : (
+            <TextField
+              label={t("datasources.editor.zabbix.itemid")}
+              value={value.itemid ?? ""}
+              onValueChange={(itemid) => update({ ...value, itemid })}
+              hint={t("datasources.editor.zabbix.itemidHint")}
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
+              mono
+            />
+          )}
+          <Field id={`${id}-history`} label={t("datasources.editor.zabbix.history")}>
+            <Select
+              value={value.history === undefined ? "" : String(value.history)}
+              onChange={(next) => {
+                const { history: _, ...rest } = value;
+                update(next === "" ? rest : { ...rest, history: Number(next) });
+              }}
+            >
+              <option value="">{t("datasources.editor.zabbix.historyAuto")}</option>
+              {ZABBIX_HISTORY_TYPES.map((type) => (
+                <option key={type} value={String(type)}>
+                  {t(`datasources.editor.zabbix.historyType.${type}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {value.latest === true ? null : (
+            <Field
+              id={`${id}-values`}
+              label={t("datasources.editor.zabbix.values")}
+              hint={t("datasources.editor.zabbix.valuesHint")}
+            >
+              <Select
+                value={value.values ?? ""}
+                onChange={(next) => {
+                  const { values: _, ...rest } = value;
+                  const values = ZABBIX_VALUES.find((v) => v === next);
+                  update(values === undefined ? rest : { ...rest, values });
+                }}
+              >
+                <option value="">{t("datasources.editor.zabbix.values.auto")}</option>
+                {ZABBIX_VALUES.map((values) => (
+                  <option key={values} value={values}>
+                    {t(`datasources.editor.zabbix.values.${values}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {value.latest === true || value.values === "history" ? null : (
+            <Field id={`${id}-trend`} label={t("datasources.editor.zabbix.trend")}>
+              <Select
+                value={value.trend ?? ""}
+                onChange={(next) => {
+                  const { trend: _, ...rest } = value;
+                  const trend = ZABBIX_TREND_VALUES.find((v) => v === next);
+                  update(trend === undefined ? rest : { ...rest, trend });
+                }}
+              >
+                <option value="">{t("datasources.editor.zabbix.trend.avg")}</option>
+                {ZABBIX_TREND_VALUES.map((trend) => (
+                  <option key={trend} value={trend}>
+                    {t(`datasources.editor.zabbix.trend.${trend}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          <Checkbox
+            checked={value.latest === true}
+            onChange={(event) => update({ ...value, latest: event.currentTarget.checked })}
+            label={t("datasources.editor.zabbix.latest")}
+            description={t("datasources.editor.zabbix.latestHint")}
           />
-          <TextField
-            label={t("datasources.editor.zabbix.host")}
-            value={value.host ?? ""}
-            onValueChange={(host) => update({ ...value, host })}
-            hint={t("datasources.editor.zabbix.hostHint")}
-            autoComplete="off"
-            spellCheck={false}
-            mono
-          />
-        </>
-      ) : (
-        <TextField
-          label={t("datasources.editor.zabbix.itemid")}
-          value={value.itemid ?? ""}
-          onValueChange={(itemid) => update({ ...value, itemid })}
-          hint={t("datasources.editor.zabbix.itemidHint")}
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-          mono
-        />
-      )}
-      <Field id={`${id}-history`} label={t("datasources.editor.zabbix.history")}>
-        <Select
-          value={value.history === undefined ? "" : String(value.history)}
-          onChange={(next) => {
-            const { history: _, ...rest } = value;
-            update(next === "" ? rest : { ...rest, history: Number(next) });
-          }}
-        >
-          <option value="">{t("datasources.editor.zabbix.historyAuto")}</option>
-          {ZABBIX_HISTORY_TYPES.map((type) => (
-            <option key={type} value={String(type)}>
-              {t(`datasources.editor.zabbix.historyType.${type}`)}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      {value.latest === true ? null : (
-        <Field
-          id={`${id}-values`}
-          label={t("datasources.editor.zabbix.values")}
-          hint={t("datasources.editor.zabbix.valuesHint")}
-        >
-          <Select
-            value={value.values ?? ""}
-            onChange={(next) => {
-              const { values: _, ...rest } = value;
-              const values = ZABBIX_VALUES.find((v) => v === next);
-              update(values === undefined ? rest : { ...rest, values });
-            }}
-          >
-            <option value="">{t("datasources.editor.zabbix.values.auto")}</option>
-            {ZABBIX_VALUES.map((values) => (
-              <option key={values} value={values}>
-                {t(`datasources.editor.zabbix.values.${values}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
-      {value.latest === true || value.values === "history" ? null : (
-        <Field id={`${id}-trend`} label={t("datasources.editor.zabbix.trend")}>
-          <Select
-            value={value.trend ?? ""}
-            onChange={(next) => {
-              const { trend: _, ...rest } = value;
-              const trend = ZABBIX_TREND_VALUES.find((v) => v === next);
-              update(trend === undefined ? rest : { ...rest, trend });
-            }}
-          >
-            <option value="">{t("datasources.editor.zabbix.trend.avg")}</option>
-            {ZABBIX_TREND_VALUES.map((trend) => (
-              <option key={trend} value={trend}>
-                {t(`datasources.editor.zabbix.trend.${trend}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
-      <Checkbox
-        checked={value.latest === true}
-        onChange={(event) => update({ ...value, latest: event.currentTarget.checked })}
-        label={t("datasources.editor.zabbix.latest")}
-        description={t("datasources.editor.zabbix.latestHint")}
-      />
-      {plain.hint}
-    </fieldset>
+          {plain.hint}
+        </fieldset>
       )}
     </FormEditorShell>
   );

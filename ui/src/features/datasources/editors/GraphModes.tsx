@@ -157,89 +157,87 @@ export function GraphModes({
   useLayoutEffect(() => {
     if (refocus.current && !switchRef.current?.contains(document.activeElement)) {
       switchRef.current
-        ?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], select, [role="combobox"]')
+        ?.querySelector<HTMLElement>(
+          '[role="radio"][aria-checked="true"], select, [role="combobox"]',
+        )
         ?.focus();
     }
     refocus.current = false;
   }, [patternTab]);
   const builder =
     pattern === undefined ? null : (
-        <LazyPiece
-          source={BUILDER}
-          props={{
-            orgId: props.orgId,
-            datasource: props.datasource,
-            pattern,
-            onChange: (next) => props.onChange({ pattern: next }),
-            onRun: props.onRun,
-            samples: props.samples,
-            onSamples: props.onSamples,
-            onPendingText: props.onPendingText,
-            // In a frame the foot has it.
-            onSaveTemplate: framed ? undefined : props.onSaveTemplate,
-            onEditAsText: (generated, params) => {
-              setDrawn({ pattern, text: generated });
-              setSwitched(true);
-              props.onPendingText?.(false);
-              props.onChange(textQuery(generated, params));
-            },
-          }}
-          pending={<p className="loading">{t("common.loading")}</p>}
-        />
+      <LazyPiece
+        source={BUILDER}
+        props={{
+          orgId: props.orgId,
+          datasource: props.datasource,
+          pattern,
+          onChange: (next) => props.onChange({ pattern: next }),
+          onRun: props.onRun,
+          samples: props.samples,
+          onSamples: props.onSamples,
+          onPendingText: props.onPendingText,
+          // In a frame the foot has it.
+          onSaveTemplate: framed ? undefined : props.onSaveTemplate,
+          onEditAsText: (generated, params) => {
+            setDrawn({ pattern, text: generated });
+            setSwitched(true);
+            props.onPendingText?.(false);
+            props.onChange(textQuery(generated, params));
+          },
+        }}
+        pending={<p className="loading">{t("common.loading")}</p>}
+      />
     );
   const stale = (
-        <div className="graph-modes__note" role="note">
-          <LazyPiece
-            source={NOTE}
-            props={
-              drawn === null
-                ? { kind: "textOnly" }
-                : {
-                    kind: "stale",
-                    pattern: drawn.pattern,
-                    onRestore: () => {
-                      setStaleShown(false);
-                      props.onChange({ pattern: drawn.pattern });
-                    },
-                  }
-            }
-          />
-          <div className="graph-modes__actions">
-            <Button
-              size="small"
-              disabled={back?.state === "busy"}
-              onClick={() => void openAsPattern()}
-            >
-              {t("datasources.editor.pattern.open")}
-            </Button>
-          </div>
-          <BackResult back={back} />
-        </div>
+    <div className="graph-modes__note" role="note">
+      <LazyPiece
+        source={NOTE}
+        props={
+          drawn === null
+            ? { kind: "textOnly" }
+            : {
+                kind: "stale",
+                pattern: drawn.pattern,
+                onRestore: () => {
+                  setStaleShown(false);
+                  props.onChange({ pattern: drawn.pattern });
+                },
+              }
+        }
+      />
+      <div className="graph-modes__actions">
+        <Button size="small" disabled={back?.state === "busy"} onClick={() => void openAsPattern()}>
+          {t("datasources.editor.pattern.open")}
+        </Button>
+      </div>
+      <BackResult back={back} />
+    </div>
   );
   const switchedNote =
     switched && !textChanged ? (
-            <div className="graph-modes__note" role="note">
-              <LazyPiece
-                source={NOTE}
-                props={{ kind: "switched", onDismiss: () => setSwitched(false) }}
-              />
-            </div>
+      <div className="graph-modes__note" role="note">
+        <LazyPiece
+          source={NOTE}
+          props={{ kind: "switched", onDismiss: () => setSwitched(false) }}
+        />
+      </div>
     ) : null;
   const mayDraw = drawable && text.trim() !== "";
   const openButton = (
-              <Button
-                variant="ghost"
-                size="small"
-                disabled={back?.state === "busy"}
-                onClick={() => void openAsPattern()}
-              >
-                {t("datasources.editor.pattern.open")}
-              </Button>
+    <Button
+      variant="ghost"
+      size="small"
+      disabled={back?.state === "busy"}
+      onClick={() => void openAsPattern()}
+    >
+      {t("datasources.editor.pattern.open")}
+    </Button>
   );
 
   if (framed) {
     const head = drawable ? (
-<div ref={switchRef}>
+      <div ref={switchRef}>
         <SegmentedControl
           size="small"
           label={t("datasources.editor.pattern.mode")}
@@ -254,7 +252,7 @@ export function GraphModes({
             else chooseText();
           }}
         />
-</div>
+      </div>
     ) : undefined;
     if (patternTab) {
       return (

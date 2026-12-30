@@ -158,8 +158,10 @@ function JsonQueryEditor({ query, onChange, onRun, label }: QueryEditorProps) {
       hintId={hintId}
       hint={
         <>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.plugin.hint")}
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t("datasources.editor.plugin.hint")}
         </>
       }
     >
@@ -208,9 +210,11 @@ function SqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
       hintId={hintId}
       hint={
         <>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.sqlHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t("datasources.editor.sqlHint")}
+          {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
         </>
       }
       macros={{
@@ -264,9 +268,11 @@ function CypherTextEditor({ orgId, datasource, query, onChange, onRun, label }: 
       hintId={hintId}
       hint={
         <>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.cypherHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t("datasources.editor.cypherHint")}
+          {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
         </>
       }
       macros={{ macros: CYPHER_MACROS, lead: "datasources.editor.cypherMacrosLead" }}
@@ -312,8 +318,10 @@ function TextLanguageQueryEditor({
       hintId={hintId}
       hint={
         <>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t(TEXT_LANGUAGE_HINTS[language])}
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t(TEXT_LANGUAGE_HINTS[language])}
         </>
       }
     >
@@ -362,43 +370,45 @@ function PromqlQueryEditor({ orgId, datasource, query, onChange, onRun, label }:
       hintId={hintId}
       hint={
         <>
-        <span className="keyboard-only">{t("datasources.editor.shortcuts", editorHintKeys())}</span>{" "}
-        {t("datasources.editor.promHint")}
-        {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+          <span className="keyboard-only">
+            {t("datasources.editor.shortcuts", editorHintKeys())}
+          </span>{" "}
+          {t("datasources.editor.promHint")}
+          {failed ? ` ${t("datasources.editor.schemaFailed")}` : ""}
         </>
       }
       macros={{ macros: PROMQL_MACROS, lead: "datasources.editor.promMacrosLead" }}
       options={
-      <div className="query-editor__options">
-        <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
-          <Input
-            inputMode="decimal"
-            value={step}
-            aria-invalid={stepValid ? undefined : true}
-            aria-describedby={stepValid ? undefined : `${stepId}-error`}
-            onChange={(event) => {
-              const text = event.currentTarget.value;
-              setStep(text);
-              if (text.trim() === "") {
-                update({ minStepMs: 0 });
-              } else if (/^\d+(\.\d+)?$/.test(text.trim())) {
-                update({ minStepMs: Math.round(Number(text) * 1000) });
-              }
-            }}
+        <div className="query-editor__options">
+          <Field id={stepId} label={t("datasources.editor.minStep")} className="query-editor__step">
+            <Input
+              inputMode="decimal"
+              value={step}
+              aria-invalid={stepValid ? undefined : true}
+              aria-describedby={stepValid ? undefined : `${stepId}-error`}
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setStep(text);
+                if (text.trim() === "") {
+                  update({ minStepMs: 0 });
+                } else if (/^\d+(\.\d+)?$/.test(text.trim())) {
+                  update({ minStepMs: Math.round(Number(text) * 1000) });
+                }
+              }}
+            />
+            {stepValid ? null : (
+              <FieldError id={`${stepId}-error`} announce={false}>
+                {t("datasources.editor.minStepInvalid")}
+              </FieldError>
+            )}
+          </Field>
+          <Checkbox
+            id={instantId}
+            checked={value.instant === true}
+            onChange={(event) => update({ instant: event.currentTarget.checked })}
+            label={t("datasources.editor.instant")}
           />
-          {stepValid ? null : (
-            <FieldError id={`${stepId}-error`} announce={false}>
-              {t("datasources.editor.minStepInvalid")}
-            </FieldError>
-          )}
-        </Field>
-        <Checkbox
-          id={instantId}
-          checked={value.instant === true}
-          onChange={(event) => update({ instant: event.currentTarget.checked })}
-          label={t("datasources.editor.instant")}
-        />
-      </div>
+        </div>
       }
     >
       <CodeEditor

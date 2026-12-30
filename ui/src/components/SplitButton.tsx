@@ -43,11 +43,7 @@ export function SplitButton({
       size={size}
       joinedEnd={joined}
       className={
-        !iconOnly
-          ? undefined
-          : size === "small"
-            ? "icon-button icon-button--small"
-            : "icon-button"
+        !iconOnly ? undefined : size === "small" ? "icon-button icon-button--small" : "icon-button"
       }
       {...rest}
     >

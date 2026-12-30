@@ -228,7 +228,7 @@
   ],
   "features/datasources/editors/JiraAnnotationEditor.tsx": ["core", "datasources", "jira"],
   "features/datasources/editors/JiraQueryEditor.tsx": ["core", "datasources", "jira"],
-  "features/datasources/editors/TraceQueryEditor.tsx": ["datasources", "traces"],
+  "features/datasources/editors/TraceQueryEditor.tsx": ["core", "datasources", "traces"],
   "features/explore/ExplorePage.tsx": [
     "ai",
     "alerting",
