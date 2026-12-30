@@ -1,4 +1,6 @@
-import { Icon } from "../../components/Icon";
+import { Button } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n/i18n";
 import { type DependencyReport, dependencies, type VariableUse } from "./dependencies";
 import type { DashboardModel } from "./model";
@@ -33,41 +35,36 @@ export function VariableDependencies({
   const { t } = useI18n();
   const report = dependencies(model);
   if (model.variables.length === 0 && report.unknown.length === 0) {
-    return <p className="field__hint">{t("dependencies.empty")}</p>;
+    return <FieldHint>{t("dependencies.empty")}</FieldHint>;
   }
   const placesOf = (uses: readonly VariableUse[]) => usesText(t, uses);
   return (
     <div className="dependencies">
       <DependencyGraph report={report} />
       {report.cycles.map((cycle) => (
-        <p key={cycle.join(" ")} className="notice notice--danger" role="alert">
-          <Icon name="alert" />
-          <span>
-            {t("dependencies.cycle", {
-              names: [...cycle, cycle[0]].map((n) => `$${n}`).join(" → "),
-            })}
-          </span>
-        </p>
+        <Notice key={cycle.join(" ")} tone="danger" role="alert">
+          {t("dependencies.cycle", {
+            names: [...cycle, cycle[0]].map((n) => `$${n}`).join(" → "),
+          })}
+        </Notice>
       ))}
       {report.unknown.map((entry) => (
-        <div key={entry.name} className="notice dependencies__unknown">
-          <Icon name="info" />
-          <span>
-            {t("dependencies.unknown", {
-              places: placesOf(entry.usedBy),
-              name: `$${entry.name}`,
-            })}
-          </span>
-          {onCreate === undefined || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.name) ? null : (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={() => onCreate(entry.name)}
-            >
-              {t("dependencies.create", { name: entry.name })}
-            </button>
-          )}
-        </div>
+        <Notice
+          key={entry.name}
+          className="dependencies__unknown"
+          actions={
+            onCreate === undefined || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.name) ? undefined : (
+              <Button size="small" onClick={() => onCreate(entry.name)}>
+                {t("dependencies.create", { name: entry.name })}
+              </Button>
+            )
+          }
+        >
+          {t("dependencies.unknown", {
+            places: placesOf(entry.usedBy),
+            name: `$${entry.name}`,
+          })}
+        </Notice>
       ))}
       <div className="dependencies__wrap">
         <table className="dependencies__table">
@@ -95,13 +92,13 @@ export function VariableDependencies({
                     <span className="dependencies__unused">
                       <span className="dependencies__muted">{t("dependencies.nowhere")}</span>
                       {onRemove === undefined ? null : (
-                        <button
-                          type="button"
-                          className="button button--ghost button--small"
+                        <Button
+                          variant="ghost"
+                          size="small"
                           onClick={() => onRemove(variable.name)}
                         >
                           {t("dashboards.variables.remove", { name: variable.name })}
-                        </button>
+                        </Button>
                       )}
                     </span>
                   )}
