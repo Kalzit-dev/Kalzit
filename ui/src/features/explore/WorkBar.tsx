@@ -177,9 +177,7 @@ export function WorkBar({
         <ToolbarItem>
           <KindMark kind={source.kind} small />
         </ToolbarItem>
-        <ToolbarItem shrink>
-          {pickSource}
-        </ToolbarItem>
+        <ToolbarItem shrink>{pickSource}</ToolbarItem>
         {savedAgo === undefined ? null : (
           <ToolbarItem fold={1}>
             <Hint>{savedAgo}</Hint>

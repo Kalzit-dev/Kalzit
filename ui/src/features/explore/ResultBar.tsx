@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Hint } from "../../components/Hint";
@@ -9,6 +9,7 @@ import { Select } from "../../components/Select";
 import { type TabItem, Tabs } from "../../components/Tabs";
 import { Toolbar, ToolbarGroup, ToolbarItem } from "../../components/Toolbar";
 import { useI18n } from "../../i18n/i18n";
+import { useBackGuard } from "../../lib/useBackGuard";
 import "./resultBar.css";
 
 /** The step from which size, time and the live state stand at the foot of the result. */
@@ -223,6 +224,13 @@ export interface PhoneResultBarProps<K extends string> {
   entries: readonly MenuEntry[];
 }
 
+/** A sheet has no tooltip to say why an entry does nothing: the reason stands under its words. */
+function explained(entry: MenuEntry): MenuEntry {
+  return (entry.kind === undefined || entry.kind === "action") && entry.reason !== undefined
+    ? { ...entry, description: entry.reason }
+    : entry;
+}
+
 /**
  * The row above the result on a phone (board Explore091, frame 14): one select for the views, the
  * schema and the steps, one for what the result is drawn as, and a menu with the ways on.
@@ -239,9 +247,63 @@ export function PhoneResultBar<K extends string>({ views, look, entries }: Phone
           <LookSelect look={look} />
         </div>
       )}
-      <MenuSheet icon="more" label={t("explore.result.actions")} entries={entries} />
+      <MenuSheet
+        icon="more"
+        label={t("explore.result.actions")}
+        entries={entries.map(explained)}
+      />
     </div>
   );
+}
+
+/**
+ * The card that stands in the result's place on a phone. Back closes it, as it closes a dialog.
+ * What opened or closed it may be gone with it (a button of the start help, an entry of the
+ * history): then the focus goes to the card's heading, and afterwards to the select of the views.
+ */
+export function PhoneCard({
+  name,
+  startAt,
+  onClose,
+  children,
+}: {
+  name: string;
+  /** What takes the focus in place of the heading, as a selector. */
+  startAt?: string | undefined;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const card = useRef<HTMLDivElement>(null);
+  useBackGuard(true, { onClose, hasInput: () => false, onKept: () => undefined });
+  const onShown = useEffectEvent(() => {
+    if (focusLost() && startAt !== undefined) {
+      card.current?.querySelector<HTMLElement>(startAt)?.focus();
+    }
+    const heading = card.current?.querySelector<HTMLElement>("h2");
+    if (focusLost() && heading != null) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another card in the same place
+  useEffect(() => onShown(), [name]);
+  useEffect(
+    () => () => {
+      if (focusLost()) {
+        document.querySelector<HTMLElement>(".result-phone__view button")?.focus();
+      }
+    },
+    [],
+  );
+  return (
+    <div className="result-phone-card" ref={card}>
+      {children}
+    </div>
+  );
+}
+
+function focusLost(): boolean {
+  return document.activeElement === null || document.activeElement === document.body;
 }
 
 function LookSelect({ look }: { look: NonNullable<ResultBarProps<string>["look"]> }) {

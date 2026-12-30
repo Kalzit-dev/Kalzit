@@ -379,7 +379,11 @@ export function useExploreAiSummary(
   button: ReactNode;
   card: ReactNode;
   /** For a toolbar: the button as an icon, its entry in "More", and the first-use notice. */
-  tool?: { button: ReactNode; entry: MenuEntry; dialog: ReactNode };
+  tool?: {
+    button: ReactNode;
+    entry: Extract<MenuEntry, { kind?: "action" }>;
+    dialog: ReactNode;
+  };
 } {
   const { t } = useI18n();
   const usable = featureUsable(useAiStatusFor(orgId).status, "summarize");
