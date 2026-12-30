@@ -38,19 +38,21 @@
     background: var(--bg-active);
   }
 
-  @media (forced-colors: active) {
-    .icon-button[aria-pressed="true"] {
-      background: Highlight;
-      color: HighlightText;
-    }
-  }
-
   /* Under the pointer an open or pressed button shows the button's own hover (button.css). */
   .icon-button:is([aria-expanded="true"], [aria-pressed="true"]):hover:not(
     :disabled,
     [aria-disabled="true"]
   ) {
     background: revert-layer;
+  }
+
+  /* Both system colors together, under the pointer too: one alone would hide the icon. */
+  @media (forced-colors: active) {
+    .icon-button[aria-pressed="true"],
+    .icon-button[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"]) {
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 
   /* Split controls: a main button and the menu beside it, close together as one control. */
