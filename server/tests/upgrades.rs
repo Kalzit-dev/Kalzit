@@ -35,7 +35,7 @@ use old_state::{KEY, MIGRATIONS, State, data_dir, load, stored, text};
 const HOUR_MS: i64 = 3_600_000;
 
 /// Releases whose state must be there.
-const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9", "0.9.0"];
+const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9", "0.9.0", "0.9.1"];
 
 /// Migrations newer than the newest state that were agreed on, each named in the release notes. With
 /// one of them the release before no longer opens the database, so an update only goes back by
