@@ -254,6 +254,19 @@ describe("the list of saved analyses", () => {
     expect(screen.getByText("2 analyses in All analyses")).toBeTruthy();
   });
 
+  it("names the place over the list only for a folder", async () => {
+    const server = setup();
+    addFolder(server.areas.dashboards, "f-sales", "Sales");
+    const all = renderApp("/explore/saved");
+    const heading = await screen.findByRole("heading", { level: 2, name: "All analyses" });
+    expect(heading.className).toBe("visually-hidden");
+    expect(screen.getByRole("region", { name: "All analyses" })).toBeTruthy();
+    all.view.unmount();
+    renderApp("/explore/saved?folder=f-sales");
+    const folder = await screen.findByRole("heading", { level: 2, name: "Sales" });
+    expect(folder.className).toBe("section-title");
+  });
+
   it("reads on past a page with nothing in it but a cursor, instead of saying it is empty", async () => {
     const server = setup();
     addAnalysis(server.areas.analyses, {
@@ -569,6 +582,24 @@ describe("the list of saved analyses", () => {
       ).toBe("/explore/saved");
       view.unmount();
     }
+  });
+
+  it("leads from the versions back to the analysis's page, with and without the query right", async () => {
+    const server = setup();
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Customers",
+      datasourceId: PG_ID,
+      query: {},
+    });
+    const first = renderApp(`/explore/saved/${stored.id}/versions`);
+    const edit = await screen.findByRole("link", { name: "Back to Customers" });
+    expect(edit.getAttribute("href")).toBe(`/explore/saved/${stored.id}`);
+    first.view.unmount();
+
+    server.areas.analyses.noQuery.add(stored.id);
+    renderApp(`/explore/saved/${stored.id}/versions`);
+    const read = await screen.findByRole("link", { name: "Back to Customers" });
+    expect(read.getAttribute("href")).toBe(`/explore/saved/${stored.id}`);
   });
 });
 

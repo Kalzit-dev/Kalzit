@@ -203,6 +203,7 @@ function DashboardBrowser({
   // A view (favorites, recently opened) stands instead of a folder.
   const view = search.view;
   const folder = view === undefined ? allFolders.find((f) => f.id === search.folder) : undefined;
+  const all = view === undefined && search.folder === undefined;
   const folderId = view === undefined ? search.folder : undefined;
   const sort = search.sort ?? defaultSort(view);
   // Creating a dashboard in the selected folder follows that folder's `access.write` (a grant on
@@ -530,10 +531,15 @@ function DashboardBrowser({
               </>
             ) : null}
             <div className="browser__header">
-              {/* On a phone the select names a view; a folder's name stands here in full, with its
-                  team and whether it is restricted. */}
+              {/* "All dashboards" says no more than the page's title and the marked entry beside
+                  it, so it is there for screen readers only. On a phone the select names a view;
+                  a folder's name stands here in full, with its team and whether it is
+                  restricted. Its row is there before its name is, so nothing moves when it
+                  arrives. */}
               <h2
-                className={phone && folder === undefined ? "visually-hidden" : "section-title"}
+                className={
+                  folder === undefined && (phone || all) ? "visually-hidden" : "section-title"
+                }
                 id={`${searchId}-title`}
               >
                 {where}

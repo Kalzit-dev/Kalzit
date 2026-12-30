@@ -1680,7 +1680,7 @@ describe("JSON, import and export", () => {
     expect(await within(dialog).findByText(/model.bogus: unknown field/)).toBeTruthy();
     await replace(user, text, JSON.stringify(next));
     await user.click(within(dialog).getByRole("button", { name: "Check and apply" }));
-    await user.click(await screen.findByRole("button", { name: "Back to the dashboard" }));
+    await user.click(await screen.findByRole("link", { name: "Back to the dashboard" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Main renamed" })).toBeTruthy();
     await saveDashboard(user);
     await waitFor(() => expect(latest(stored).model.title).toBe("Main renamed"));

@@ -440,7 +440,7 @@
     position: absolute;
   }
 
-  /* A view is named by the select alone: its hidden heading leaves no empty row above the list. */
+  /* A heading for screen readers alone (all dashboards, a view on a phone) leaves no empty row. */
   .dashboards-browser .browser__header:has(> h2.visually-hidden):has(> .form-alert:empty) {
     position: absolute;
   }

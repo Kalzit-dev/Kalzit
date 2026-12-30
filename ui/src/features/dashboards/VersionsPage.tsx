@@ -1,14 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -38,21 +38,32 @@ export function VersionsPage() {
   const { t } = useI18n();
   useDocumentTitle("dashboards.history.title");
   const org = useCurrentOrg();
+  const { dashboardId } = versionsRoute.useParams();
+  const dashboard = useQuery({
+    ...dashboardQuery(org?.id ?? "", dashboardId),
+    enabled: org !== undefined,
+  });
+  const title = dashboard.data?.title ?? "";
   return (
-    <Page title={t("dashboards.history.title")} lead={t("dashboards.history.lead")}>
-      {org === undefined ? null : <RoutedVersions orgId={org.id} />}
+    <Page
+      title={t("dashboards.history.title")}
+      lead={t("dashboards.history.lead")}
+      back={
+        <BackLink link={{ to: "/dashboards/$dashboardId", params: { dashboardId }, search: {} }}>
+          {title === ""
+            ? t("dashboards.settingsPage.back")
+            : t("dashboards.history.back", { title })}
+        </BackLink>
+      }
+    >
+      {org === undefined ? null : <VersionHistory orgId={org.id} dashboardId={dashboardId} />}
     </Page>
   );
 }
 
-function RoutedVersions({ orgId }: { orgId: string }) {
-  const { dashboardId } = versionsRoute.useParams();
-  return <VersionHistory orgId={orgId} dashboardId={dashboardId} />;
-}
-
 /**
  * Every saved version of a dashboard with compare and restore: the history page, and inline in
- * the dashboard's settings (`embedded`, without the page's way back).
+ * the dashboard's settings (`embedded`, without the page's breadcrumbs).
  */
 export function VersionHistory({
   orgId,
@@ -133,17 +144,6 @@ export function VersionHistory({
             { label: t("dashboards.history.title") },
           ]}
         />
-      )}
-      {embedded ? null : (
-        <Link
-          to="/dashboards/$dashboardId"
-          params={{ dashboardId }}
-          search={{}}
-          className="back-link"
-        >
-          <Icon name="back" />
-          {t("dashboards.history.back", { title: dashboard.data?.title ?? "" })}
-        </Link>
       )}
       {items.length === 0 ? (
         <EmptyState icon="history" title={t("dashboards.history.empty")}>

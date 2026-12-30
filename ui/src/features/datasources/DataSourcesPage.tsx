@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
@@ -123,6 +124,13 @@ export function DataSourcesPage() {
     <Page
       title={trash === true ? t("datasources.trash.title") : t("datasources.title")}
       lead={trash === true ? t("datasources.trash.lead") : t("datasources.lead")}
+      back={
+        trash === true ? (
+          <BackLink link={{ to: "/data-sources", search: {} }}>
+            {t("datasources.trash.back")}
+          </BackLink>
+        ) : undefined
+      }
     >
       <Breadcrumbs
         crumbs={
@@ -189,14 +197,7 @@ function DataSourceList({
     ...zoneOption(timeZone),
   });
 
-  const toolbar = trash ? (
-    <div className="toolbar">
-      <Link to="/data-sources" search={{}} className="back-link">
-        <Icon name="back" />
-        {t("datasources.trash.back")}
-      </Link>
-    </div>
-  ) : canCreate || canSeeTrash ? (
+  const toolbar = trash ? null : canCreate || canSeeTrash ? (
     <div className="toolbar ds-actions">
       {/* The main action last, on the right, as on the blueprint; one row on phones too. */}
       <Link

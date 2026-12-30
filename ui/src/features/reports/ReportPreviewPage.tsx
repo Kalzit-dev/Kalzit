@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { saveFile } from "../../analysis/api";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
@@ -96,13 +97,7 @@ export function NewReportPreviewPage() {
         { label: t("reports.new"), link: { to: "/reports/new" } },
         { label: title },
       ]}
-      actions={
-        <span className="report-preview-page__back">
-          <Link to="/reports/new" className={buttonClass({})}>
-            {t("reports.previewPage.back")}
-          </Link>
-        </span>
-      }
+      back={<BackLink link={{ to: "/reports/new" }}>{t("reports.previewPage.back")}</BackLink>}
     >
       {kept === undefined ? (
         <EmptyState icon="report" title={t("reports.previewPage.nothing")}>

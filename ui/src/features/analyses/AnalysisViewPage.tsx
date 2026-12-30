@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { type ComponentProps, useEffect, useState } from "react";
 import { isRecord } from "../../api/client";
 import type { Pattern } from "../../api/generated/shapes";
@@ -8,7 +8,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
-import { Page } from "../../components/Page";
+import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -77,6 +77,7 @@ export function AnalysisViewPage() {
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const { analysisId } = viewRoute.useParams();
+  const navigate = useNavigate();
   const analysis = useQuery({
     ...analysisQuery(org?.id ?? "", analysisId),
     enabled: org !== undefined && permissions.has("analyses:read"),
@@ -143,6 +144,33 @@ export function AnalysisViewPage() {
       {...(analysis.data?.model?.description === undefined
         ? {}
         : { lead: analysis.data.model.description })}
+      menu={
+        shown
+          ? [
+              {
+                key: "versions",
+                label: t("analyses.menu.versions"),
+                icon: "history",
+                onSelect: () =>
+                  void navigate({
+                    to: "/explore/saved/$analysisId/versions",
+                    params: { analysisId },
+                  }),
+              },
+            ]
+          : undefined
+      }
+      action={
+        shown && analysis.data?.mayQuery === true ? (
+          <Link
+            to="/explore"
+            search={{ analysis: analysisId }}
+            className={buttonClass({ variant: "primary" })}
+          >
+            {t("analyses.linked.edit")}
+          </Link>
+        ) : undefined
+      }
     >
       {shown ? null : (
         <Breadcrumbs
@@ -258,49 +286,31 @@ function AnalysisView({
           { label: analysis.title },
         ]}
       />
-      <div className="explore__toolbar">
-        <span className="explore-saved__ago">
+      <PageActions>
+        <TimeRangePicker value={range} onChange={apply} framed />
+        <Button
+          icon="refresh"
+          aria-busy={result.isFetching || undefined}
+          onClick={() => apply(range)}
+          disabled={result.isFetching}
+        >
+          {t("analyses.view.run")}
+        </Button>
+      </PageActions>
+      <p className="analysis-view__meta">
+        {/* The dot keeps to the place before it: where the line breaks, the source goes to the
+            next one whole, never the dot alone. */}
+        <span>
           {t("analyses.view.place", { place })}
-          {/* The dot keeps to the place before it; a line may break only after it, so the
-              source goes to the next line whole, never the dot alone. */}
-          {source === undefined ? null : (
-            <>
-              {"\u00a0· "}
-              <span className="analysis-save__source">
-                <KindMark kind={source.kind} small />
-                {source.name}
-              </span>
-            </>
-          )}
+          {source === undefined ? null : "\u00a0·"}
         </span>
-        <div className="explore__run">
-          <TimeRangePicker value={range} onChange={apply} framed />
-          <Button
-            icon="refresh"
-            aria-busy={result.isFetching || undefined}
-            onClick={() => apply(range)}
-            disabled={result.isFetching}
-          >
-            {t("analyses.view.run")}
-          </Button>
-          <Link
-            to="/explore/saved/$analysisId/versions"
-            params={{ analysisId: analysis.id }}
-            className={buttonClass()}
-          >
-            {t("analyses.menu.versions")}
-          </Link>
-          {analysis.mayQuery ? (
-            <Link
-              to="/explore"
-              search={{ analysis: analysis.id }}
-              className={buttonClass({ variant: "primary" })}
-            >
-              {t("analyses.linked.edit")}
-            </Link>
-          ) : null}
-        </div>
-      </div>
+        {source === undefined ? null : (
+          <span className="analysis-save__source">
+            <KindMark kind={source.kind} small />
+            {source.name}
+          </span>
+        )}
+      </p>
       {resolved.ok ? null : <FormAlert>{t(`dashboards.time.error.${resolved.error}`)}</FormAlert>}
       {analysis.mayQuery ? null : <p className="explore__hint">{t("analyses.view.readOnly")}</p>}
       {template ? (

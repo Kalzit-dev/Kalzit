@@ -72,6 +72,21 @@ describe("the dashboard settings page", () => {
     expect(stored.versions).toHaveLength(1);
   });
 
+  it("asks before the way back over the title too, and Cancel keeps what was typed", async () => {
+    setup("editor");
+    const { user, location } = renderApp("/dashboards/d-main/settings");
+    await user.type(await title(), " 2");
+    await user.click(screen.getByRole("link", { name: "Back to the dashboard" }));
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(location().pathname).toBe("/dashboards/d-main/settings");
+    expect(await title()).toHaveProperty("value", "Main 2");
+    // Discard leaves without asking again.
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Main" })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Leave without saving?" })).toBeNull();
+  });
+
   it("saves from view mode with a message and returns to the dashboard", async () => {
     const { stored } = setup("editor");
     const { user, location } = renderApp("/dashboards/d-main/settings");
