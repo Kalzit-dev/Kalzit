@@ -43,6 +43,11 @@ export interface PopoverProps {
    * box (a filter's chip). It still names the box and takes focus.
    */
   hideTitle?: boolean;
+  /**
+   * A control inside that takes the focus on opening in place of the heading: for a box opened to
+   * change one value (a filter's chip), where the control's label says what it is.
+   */
+  initialFocus?: RefObject<HTMLElement | null> | undefined;
   children: ReactNode;
 }
 
@@ -63,6 +68,7 @@ export function Popover({
   align = "end",
   size = "medium",
   hideTitle = false,
+  initialFocus,
   children,
 }: PopoverProps) {
   const generated = useId();
@@ -78,9 +84,9 @@ export function Popover({
 
   useEffect(() => {
     if (open) {
-      titleRef.current?.focus();
+      (initialFocus?.current ?? titleRef.current)?.focus();
     }
-  }, [open]);
+  }, [open, initialFocus]);
 
   // Closed by something inside it (a choice, a button that opens a dialog), the focus goes back
   // to its button too, instead of leaving with the popover. A focus that moved on stays there, and

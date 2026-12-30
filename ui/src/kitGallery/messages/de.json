@@ -281,5 +281,22 @@
   "kitGallery.noRegionFound": "Keine Region gefunden.",
   "kitGallery.twoServers": "2 Server",
   "kitGallery.notYours": "Du darfst sie nicht abfragen.",
-  "kitGallery.doesNotFit": "Passt noch nicht zu deinen Daten."
+  "kitGallery.doesNotFit": "Passt noch nicht zu deinen Daten.",
+  "kitGallery.severalFreeValues": "Mehrere freie Werte, aktive Filter",
+  "kitGallery.hiddenFields": "Verborgene Felder",
+  "kitGallery.enterAddsAName": "Die Eingabetaste fügt einen Namen hinzu.",
+  "kitGallery.addAName": "Namen hinzufügen",
+  "kitGallery.sendTo": "Senden an",
+  "kitGallery.oneAddressIsRefused": "Eine Adresse ist nicht erlaubt.",
+  "kitGallery.refused": "nicht erlaubt",
+  "kitGallery.beingSaved": "Wird gespeichert",
+  "kitGallery.onlyToRead": "Nur zum Lesen",
+  "kitGallery.noFieldsHere": "Hier keine Felder",
+  "kitGallery.none": "Keine",
+  "kitGallery.filtersThatApply": "Aktive Filter",
+  "kitGallery.isEqualTo": "ist gleich",
+  "kitGallery.addAFilter": "Filter hinzufügen",
+  "kitGallery.changeTheFilter": "Filter ändern",
+  "kitGallery.filterValue": "Wert des Filters",
+  "kitGallery.remove": "Entfernen"
 }

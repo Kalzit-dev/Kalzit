@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
-import { FieldError, FieldHint } from "../../../components/Field";
+import { Field, FieldError } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
-import { Tag } from "../../../components/Tag";
+import { TagInput } from "../../../components/TagInput";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { errorText } from "../../admin/errors";
@@ -121,11 +121,7 @@ export function AiAccessSection({
     save.mutate({ ...next, previous: current, undoable: true });
   }
 
-  function add() {
-    const name = draft.trim();
-    if (name === "") {
-      return;
-    }
+  function add(name: string) {
     if (fieldProblem(name)) {
       setFieldError(t("ai.source.fieldInvalid", { max: MAX_EXCLUDED_FIELD_CHARS }));
       return;
@@ -141,10 +137,6 @@ export function AiAccessSection({
     }
     apply({ readable: current.readable, excludedFields: [...current.excludedFields, name] });
   }
-
-  const describedBy = [fieldError === undefined ? null : `${ids}-error`, `${ids}-fields-hint`]
-    .filter((part) => part !== null)
-    .join(" ");
 
   return (
     <section id="ai" className="ds-card" aria-labelledby={titleId} tabIndex={-1}>
@@ -202,80 +194,47 @@ export function AiAccessSection({
             </span>
           </p>
         ) : null}
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-field`} id={`${ids}-fields`}>
-            {t("ai.source.excluded")}
-          </label>
-          <div className="ai-chips">
-            <ul className="ai-chips__list" aria-labelledby={`${ids}-fields`}>
-              {current.excludedFields.map((field) => (
-                <li key={field}>
-                  <Tag
-                    {...(canWrite
-                      ? {
-                          removeLabel: t("ai.source.removeFieldNamed", { name: field }),
-                          removeTitle: busy ? t("ai.admin.dialog.saving") : undefined,
-                          removeDisabled: busy,
-                          onRemove: () =>
-                            apply({
-                              readable: current.readable,
-                              excludedFields: current.excludedFields.filter((f) => f !== field),
-                            }),
-                        }
-                      : {})}
-                  >
-                    <span className="ai-mono ai-field-name" translate="no">
-                      {field}
-                    </span>
-                  </Tag>
-                </li>
-              ))}
-            </ul>
-            {canWrite ? (
-              <input
-                ref={inputRef}
-                id={`${ids}-field`}
-                className="ai-chips__input"
-                value={draft}
-                placeholder={t("ai.source.addField")}
-                spellCheck={false}
-                autoComplete="off"
-                aria-invalid={fieldError === undefined ? undefined : true}
-                aria-describedby={describedBy}
-                onChange={(event) => {
-                  setDraft(event.currentTarget.value);
-                  setFieldError(undefined);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    add();
-                  } else if (
-                    event.key === "Backspace" &&
-                    draft === "" &&
-                    current.excludedFields.length > 0 &&
-                    !busy
-                  ) {
-                    apply({
-                      readable: current.readable,
-                      excludedFields: current.excludedFields.slice(0, -1),
-                    });
-                  }
-                }}
-              />
-            ) : current.excludedFields.length === 0 ? (
-              <span className="ai-muted">{t("ai.source.noFields")}</span>
-            ) : null}
-          </div>
-          {fieldError === undefined ? null : (
-            <FieldError id={`${ids}-error`}>{fieldError}</FieldError>
-          )}
-          <FieldHint id={`${ids}-fields-hint`}>
-            {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
-            {/* A Jira schema lists projects and boards; an issue's key begins with its project's. */}
-            {kind === "jira" ? ` ${t("ai.source.jiraHint")}` : null}
-          </FieldHint>
-        </div>
+        <Field
+          label={t("ai.source.excluded")}
+          hint={
+            <>
+              {t("ai.source.excludedHint", { max: MAX_EXCLUDED_FIELDS })}
+              {/* A Jira schema lists projects and boards; an issue's key begins with its project's. */}
+              {kind === "jira" ? ` ${t("ai.source.jiraHint")}` : null}
+            </>
+          }
+          error={fieldError}
+          // Also the server's answer, which comes while the focus may be on a tag.
+          announceError
+          readOnlyValue={!canWrite}
+        >
+          <TagInput
+            ref={inputRef}
+            label={t("ai.source.excluded")}
+            tags={current.excludedFields.map((name) => ({
+              key: name,
+              text: name,
+              removeLabel: t("ai.source.removeFieldNamed", { name }),
+            }))}
+            mono
+            value={draft}
+            onValueChange={(value) => {
+              setDraft(value);
+              setFieldError(undefined);
+            }}
+            onAdd={add}
+            onRemove={(name) =>
+              apply({
+                readable: current.readable,
+                excludedFields: current.excludedFields.filter((field) => field !== name),
+              })
+            }
+            busy={busy ? t("ai.admin.dialog.saving") : undefined}
+            readOnly={!canWrite}
+            empty={t("ai.source.noFields")}
+            placeholder={t("ai.source.addField")}
+          />
+        </Field>
       </div>
     </section>
   );

@@ -1,0 +1,137 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { Field } from "./Field";
+import { TagInput, type TagInputProps } from "./TagInput";
+
+function Fields({
+  start = ["iban", "email", "phone"],
+  onAdd,
+  onRemove,
+  error,
+  ...props
+}: {
+  start?: string[];
+  onAdd?: (text: string) => void;
+  onRemove?: (key: string) => void;
+  error?: string;
+} & Partial<Pick<TagInputProps, "busy" | "readOnly" | "empty" | "suggestions">>) {
+  const [names, setNames] = useState(start);
+  const [text, setText] = useState("");
+  return (
+    <Field label="Excluded fields" hint="One name each." error={error}>
+      <TagInput
+        label="Excluded"
+        tags={names.map((name) => ({ key: name, text: name, removeLabel: `Remove ${name}` }))}
+        value={text}
+        onValueChange={setText}
+        onAdd={(value) => {
+          onAdd?.(value);
+          setNames([...names, value]);
+          setText("");
+        }}
+        onRemove={(key) => {
+          onRemove?.(key);
+          setNames(names.filter((name) => name !== key));
+        }}
+        {...props}
+      />
+    </Field>
+  );
+}
+
+const input = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Excluded fields" });
+const shown = () =>
+  within(screen.getByRole("list", { name: "Excluded" }))
+    .queryAllByRole("listitem")
+    .map((item) => item.textContent);
+const remove = (name: string) => screen.getByRole("button", { name: `Remove ${name}` });
+
+describe("TagInput", () => {
+  it("takes the field's name, hint and error to the input", () => {
+    render(<Fields error="Not a name." />);
+    expect(input().getAttribute("aria-invalid")).toBe("true");
+    const described = (input().getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["Not a name.", "One name each."]);
+    expect(shown()).toEqual(["iban", "email", "phone"]);
+  });
+
+  it("adds what is typed with Enter, trimmed, and never sends the form around it", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    const submit = vi.fn((event: Event) => event.preventDefault());
+    render(
+      <form onSubmit={(event) => submit(event.nativeEvent)}>
+        <Fields onAdd={onAdd} />
+      </form>,
+    );
+    await user.type(input(), "  name {Enter}{Enter}");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith("name");
+    expect(shown()).toEqual(["iban", "email", "phone", "name"]);
+    expect(input().value).toBe("");
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.change(input(), { target: { value: "ka" } });
+    fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the last tag away with Backspace in the empty input only", async () => {
+    const user = userEvent.setup();
+    render(<Fields />);
+    await user.type(input(), "a{Backspace}");
+    expect(shown()).toHaveLength(3);
+    await user.keyboard("{Backspace}");
+    expect(shown()).toEqual(["iban", "email"]);
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("keeps the keyboard's place when a tag is removed: the next one, at last the input", async () => {
+    const user = userEvent.setup();
+    render(<Fields />);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(remove("email"));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(remove("phone"));
+    await user.keyboard(" ");
+    expect(document.activeElement).toBe(remove("iban"));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("removes nothing while a change is saved, and says why", async () => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(<Fields busy="Saving…" onRemove={onRemove} />);
+    expect(remove("iban").getAttribute("aria-disabled")).toBe("true");
+    expect(remove("iban").title).toBe("Saving…");
+    await user.click(remove("iban"));
+    await user.type(input(), "{Backspace}");
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("adds a suggestion picked from the browser's list at once", () => {
+    const onAdd = vi.fn();
+    render(
+      <Fields onAdd={onAdd} suggestions={[{ value: "ada@example.org", label: "Ada Example" }]} />,
+    );
+    const field = screen.getByLabelText<HTMLInputElement>("Excluded fields");
+    expect(document.getElementById(field.getAttribute("list") ?? "")?.tagName).toBe("DATALIST");
+    fireEvent.change(field, { target: { value: "ada" } });
+    expect(onAdd).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: "ada@example.org" } });
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith("ada@example.org");
+  });
+
+  it("shows the tags alone when read only, or that there are none", () => {
+    const { rerender } = render(<Fields readOnly />);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(shown()).toEqual(["iban", "email", "phone"]);
+    rerender(<Fields key="none" readOnly start={[]} empty="No fields." />);
+    expect(screen.getByText("No fields.")).toBeTruthy();
+  });
+});

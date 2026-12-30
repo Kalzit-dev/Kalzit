@@ -1,0 +1,89 @@
+/* Several free values in one field (TagInput.tsx): the tags and the input in one frame. */
+@layer kit.composed {
+  .tag-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    min-height: max(var(--control-height), var(--size-tap));
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+  }
+
+  /* Keyboard focus rings the field, tags included; the input inside draws no ring. */
+  .tag-input:has(> .tag-input__input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .tag-input__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
+  }
+
+  .tag-input__tags {
+    display: contents;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-input__tags > li {
+    display: flex;
+    max-width: 100%;
+  }
+
+  .tag-input__tags .tag {
+    min-width: 0;
+    font-size: var(--font-size-sm);
+  }
+
+  /* A long value ends in an ellipsis before its remove button; its tooltip has all of it. */
+  .tag-input__text {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text);
+    text-overflow: ellipsis;
+  }
+
+  .tag-input__lead {
+    flex: none;
+    font-size: var(--font-size-2xs);
+  }
+
+  /* The one the server refused: a quiet fill in the error's tone, no frame of its own. */
+  .tag-input__tags > li[data-refused] .tag {
+    background: var(--danger-bg);
+  }
+
+  .tag-input__input {
+    flex: 1;
+    min-width: min(100%, var(--size-tag-input));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+  }
+
+  .tag-input__input::placeholder {
+    color: var(--text-placeholder);
+    opacity: 1;
+  }
+
+  .tag-input__empty {
+    color: var(--text-muted);
+  }
+
+  /* On touch the input fills the field's height, so a tap lands in it. */
+  @media (pointer: coarse) {
+    .tag-input__input {
+      min-height: var(--size-touch-target);
+      margin-block: calc(-1 * var(--space-1));
+    }
+  }
+}

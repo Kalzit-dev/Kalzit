@@ -629,7 +629,10 @@
     --size-ai-request: 18rem;
     --size-ai-tile: 12rem;
     --size-ai-label: 10rem;
-    --size-ai-chip-input: 8rem;
+    /* Tags and filter chips: the least room to type beside the tags (TagInput), and where a
+       filter's text ends in an ellipsis (FilterChip). */
+    --size-tag-input: 8rem;
+    --size-applied-filter: 20rem;
     /* The kit's check box: the system's own size, fixed so its description lines up. */
     --size-checkbox: 0.8125rem;
     /* A check box's description starts under its label's text. */

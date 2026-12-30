@@ -281,5 +281,22 @@
   "kitGallery.noRegionFound": "No region found.",
   "kitGallery.twoServers": "2 servers",
   "kitGallery.notYours": "You may not query it.",
-  "kitGallery.doesNotFit": "Does not fit your data yet."
+  "kitGallery.doesNotFit": "Does not fit your data yet.",
+  "kitGallery.severalFreeValues": "Several free values, filters that apply",
+  "kitGallery.hiddenFields": "Hidden fields",
+  "kitGallery.enterAddsAName": "Enter adds a name.",
+  "kitGallery.addAName": "Add a name",
+  "kitGallery.sendTo": "Send to",
+  "kitGallery.oneAddressIsRefused": "One address is not allowed.",
+  "kitGallery.refused": "not allowed",
+  "kitGallery.beingSaved": "Being saved",
+  "kitGallery.onlyToRead": "Only to read",
+  "kitGallery.noFieldsHere": "No fields here",
+  "kitGallery.none": "None",
+  "kitGallery.filtersThatApply": "Filters that apply",
+  "kitGallery.isEqualTo": "is equal to",
+  "kitGallery.addAFilter": "Add a filter",
+  "kitGallery.changeTheFilter": "Change the filter",
+  "kitGallery.filterValue": "Value of the filter",
+  "kitGallery.remove": "Remove"
 }

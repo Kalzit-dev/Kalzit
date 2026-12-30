@@ -76,6 +76,8 @@ page says when to use which.
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
 | A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField` and `ComboboxList`; `Combobox` and `ComboboxPopup` for a list over the page | an input with an own `role="listbox"`                |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
+| Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `busy`, `readOnly`)                                    | chips and an input in a local frame                  |
+| The filters that apply, each changed in a popup                                     | `FilterChips` with `FilterChip` and `FilterChipPart`; the popup is a `Popover` with `align="start"`, `hideTitle` and `initialFocus` | a local chip with buttons in it |
 | A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
 ### Showing state and facts
@@ -116,7 +118,7 @@ page says when to use which.
 | A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`) | a `Dialog` with a hand-built form and footer |
 | A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                     | `role="dialog"` on a `div`                   |
 | Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                     | a fixed panel of its own                     |
-| Facts or a few controls next to a button              | `Popover` (`align`, `size="wide"`, `hideTitle` where the button already names it)           | a local popup                                |
+| Facts or a few controls next to a button              | `Popover` (`align`, `size="wide"`, `hideTitle` where the button already names it, `initialFocus`)           | a local popup                                |
 | A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                   | `title` alone                                |
 | A text of a few lines about something (a description) | `Toggletip`                                                                                 | an own `role="tooltip"`                      |
 | A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                               | a banner of its own                          |
@@ -131,7 +133,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Dialogs, drawers**: focus moves in on open (the first field, or `data-autofocus`), Tab stays
   inside, Escape closes only the topmost layer, focus returns to the opener. Escape and Back keep
   typed input in a dialog and say so; Cancel discards it.
-- **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
+- **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to the button, a
   click outside or Tab out closes it.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
@@ -161,6 +163,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.
 - **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
   remove button.
+- **TagInput**: Enter adds, Backspace in the empty input takes the last tag away; every tag's remove
+  button is a tab stop. After a removal the focus goes to the next one, at last to the input.
+- **FilterChips**: every part and every remove button is a tab stop; after a removal the focus goes
+  to the next chip, at last to `afterLast`.
 - **Toggletip**: the text is the button's description at all times; it shows on hover and focus,
   stays open after a press, and closes on the next press, Escape or blur.
 

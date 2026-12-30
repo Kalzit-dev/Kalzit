@@ -39,6 +39,7 @@ export const GROUPS = [
   "forms",
   "inputs",
   "combobox",
+  "tag-inputs",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -350,6 +351,23 @@ export const STEPS: readonly Step[] = [
       await field.scrollIntoViewIfNeeded();
       await field.fill("t");
       await page.getByRole("listbox", { name: "Found regions" }).waitFor();
+    },
+  },
+  {
+    group: "tag-inputs",
+    name: "input focus",
+    run: async (page) => {
+      await toTop(page, "tag-inputs");
+      await focusByKey(page, inGroup(page, "tag-inputs").getByLabel("Hidden fields").last());
+    },
+  },
+  {
+    group: "tag-inputs",
+    name: "filter popup open",
+    run: async (page) => {
+      await toTop(page, "tag-inputs");
+      await inGroup(page, "tag-inputs").getByRole("button", { name: "eu", exact: true }).click();
+      await page.getByRole("dialog", { name: "Change the filter" }).waitFor();
     },
   },
 ];

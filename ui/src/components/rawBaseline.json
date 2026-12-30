@@ -54,9 +54,6 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/ai/source/AiAccessSection.tsx": {
-    "input": 1
-  },
   "features/alerting/PanelAlerts.tsx": {
     "button": 1
   },
