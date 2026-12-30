@@ -113,6 +113,11 @@
   @media (pointer: coarse) {
     .tag-input__input {
       min-height: var(--size-touch-target);
+    }
+  }
+
+  @media (pointer: coarse) and (width >= 48rem) {
+    .tag-input__input {
       margin-block: calc(-1 * var(--space-1));
     }
   }
