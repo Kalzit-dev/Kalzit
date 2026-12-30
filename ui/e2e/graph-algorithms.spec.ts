@@ -117,7 +117,7 @@ async function addPageRank(page: Page, steps: Locator) {
   ).toBeVisible({ timeout: STEP_MS });
   expect(await seriousViolations(page)).toEqual([]);
   await catalog
-    .getByRole("searchbox", { name: t("analysis.catalog.search") })
+    .getByRole("combobox", { name: t("analysis.catalog.search") })
     .fill(t("graphSteps.kind.centrality.pageRank"));
   await page.keyboard.press("Enter");
   await expect(catalog).toHaveCount(0);

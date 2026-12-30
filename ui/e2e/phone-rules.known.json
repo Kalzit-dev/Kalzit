@@ -114,13 +114,6 @@
   {
     "page": "explore",
     "width": 360,
-    "rule": "tap-target",
-    "element": "input.step-catalog__input",
-    "reason": "seed 2026-12-18 (M-19); 244 px x 23 px (\"Find a step\"), under 44 x 44 px (light, opened \"Add step\")"
-  },
-  {
-    "page": "explore",
-    "width": 360,
     "rule": "tap-target-tiny",
     "element": "div.help-start__footer > a",
     "reason": "seed 2026-12-18 (M-20); 225 px x 20 px (\"In the handbook: SQLite for be\"), under 24 x 24 px (light)"

@@ -271,5 +271,15 @@
   "kitGallery.currentPassword": "Current password",
   "kitGallery.resetIt": "Reset it",
   "kitGallery.skipToTheTarget": "Skip to the target",
-  "kitGallery.theTarget": "The target of the skip link."
+  "kitGallery.theTarget": "The target of the skip link.",
+  "kitGallery.searchWithItsList": "A search with its list",
+  "kitGallery.findARegion": "Find a region",
+  "kitGallery.chooseTheRegion": "Choose the region",
+  "kitGallery.theRegions": "The regions",
+  "kitGallery.searchTheRegions": "Search the regions",
+  "kitGallery.foundRegions": "Found regions",
+  "kitGallery.noRegionFound": "No region found.",
+  "kitGallery.twoServers": "2 servers",
+  "kitGallery.notYours": "You may not query it.",
+  "kitGallery.doesNotFit": "Does not fit your data yet."
 }

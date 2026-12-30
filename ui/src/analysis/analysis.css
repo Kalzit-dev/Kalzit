@@ -278,35 +278,6 @@
     }
   }
 
-  .step-catalog__search {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-height);
-    padding: 0 var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--bg-surface);
-    color: var(--text-muted);
-  }
-
-  .step-catalog__search:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .step-catalog__input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    /* The base ring is pushed out and clipped; the field around it shows the focus instead. */
-    outline-offset: var(--space-16);
-  }
-
   .step-catalog__bar {
     display: flex;
     flex-wrap: wrap;
@@ -343,16 +314,6 @@
     min-width: 0;
   }
 
-  .step-catalog__list,
-  .step-catalog__group {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .step-catalog__list {
-    gap: var(--space-3);
-  }
-
   .step-catalog__heading {
     color: var(--text-muted);
     font-size: var(--font-size-xs);
@@ -361,41 +322,19 @@
     text-transform: uppercase;
   }
 
-  .step-catalog__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-dialog-sm) / 2), 1fr));
-    gap: var(--space-1);
-  }
-
-  .step-catalog__option {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-half) var(--space-2);
-    padding: var(--space-2);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-  }
-
-  .step-catalog__option[aria-selected="true"] {
-    background: var(--bg-hover);
+  /* A step's name, and where it runs at the end of the line. */
+  .step-catalog__title {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 
   .step-catalog__name {
     font-weight: var(--font-weight-medium);
   }
 
-  .step-catalog__option[data-dim="true"] .step-catalog__name,
-  .step-catalog__option[aria-disabled="true"] .step-catalog__name {
-    color: var(--text-muted);
-  }
-
-  .step-catalog__option[aria-disabled="true"] {
-    cursor: default;
-  }
-
   .step-catalog__about,
   .step-catalog__reason {
-    grid-column: 1 / -1;
     color: var(--text-muted);
     font-size: var(--font-size-xs);
   }

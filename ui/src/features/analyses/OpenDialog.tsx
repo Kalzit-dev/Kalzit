@@ -1,12 +1,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { buttonClass } from "../../components/Button";
+import { ComboboxField, ComboboxList } from "../../components/Combobox";
 import { Dialog } from "../../components/Dialog";
-import { FieldHint, Input } from "../../components/Field";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { relativeTime } from "../../shell/startData";
 import { errorMessage } from "../dashboards/ui/errors";
 import { ANALYSES_KEY, type Analysis, fetchAnalyses } from "./api";
@@ -31,10 +32,8 @@ export function OpenDialog({
   onClose: () => void;
 }) {
   const { t, language } = useI18n();
-  const ids = useId();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
-  const [active, setActive] = useState(0);
   useEffect(() => {
     const timer = window.setTimeout(() => setQ(text.trim()), SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
@@ -46,31 +45,19 @@ export function OpenDialog({
     placeholderData: keepPreviousData,
   });
   const items = list.data?.items ?? [];
-  const current = Math.min(active, Math.max(items.length - 1, 0));
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const now = Date.now();
 
-  function open(item: Analysis | undefined) {
-    if (item?.mayQuery === true) {
-      onOpen(item);
-    }
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (isComposingKey(event)) {
-      return;
-    }
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      setActive(Math.min(current + 1, items.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActive(Math.max(current - 1, 0));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      open(items[current]);
-    }
-  }
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "analyses",
+        options: items.map((item) => ({ key: item.id, item, disabled: !item.mayQuery })),
+      },
+    ],
+    onChoose: ({ item }) => onOpen(item),
+    search: text,
+  });
 
   return (
     <Dialog
@@ -89,58 +76,31 @@ export function OpenDialog({
       }
     >
       <div className="analysis-open">
-        <label className="visually-hidden" htmlFor={`${ids}-search`}>
-          {t("analyses.list.search")}
-        </label>
-        <Input
-          id={`${ids}-search`}
-          type="search"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={`${ids}-list`}
-          aria-activedescendant={items.length === 0 ? undefined : `${ids}-${current}`}
-          placeholder={t("analyses.list.search")}
+        <ComboboxField
+          combobox={combobox}
+          label={t("analyses.list.search")}
           value={text}
-          onChange={(event) => {
-            setText(event.currentTarget.value);
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          autoComplete="off"
+          onValueChange={setText}
           data-autofocus
         />
         {list.isError ? <FormAlert>{errorMessage(t, list.error)}</FormAlert> : null}
-        <div
-          id={`${ids}-list`}
-          className="analysis-picker__options analysis-open__list"
-          role="listbox"
-          aria-label={t("analyses.open.options")}
-        >
-          {items.map((item, index) => (
-            // biome-ignore lint/a11y/useFocusableInteractive: the search field keeps focus (aria-activedescendant).
-            // biome-ignore lint/a11y/useKeyWithClickEvents: Enter in the search field opens the active option.
-            <div
-              key={item.id}
-              id={`${ids}-${index}`}
-              role="option"
-              className="analysis-picker__option"
-              aria-selected={index === current}
-              aria-disabled={item.mayQuery ? undefined : true}
-              onClick={() => open(item)}
-            >
-              <span className="analysis-row__title">
-                <span className="truncate" title={item.title}>
-                  {item.title}
-                </span>
-                <span className="analysis-row__detail">
-                  {item.mayQuery
-                    ? relativeTime(relative, item.updatedAt, now, t("analyses.justNow"))
-                    : t("analyses.picker.noQueryRight")}
-                </span>
+        <ComboboxList
+          combobox={combobox}
+          label={t("analyses.open.options")}
+          scroll
+          renderOption={({ item }) => (
+            <span className="analysis-row__title">
+              <span className="truncate" title={item.title}>
+                {item.title}
               </span>
-            </div>
-          ))}
-        </div>
+              <span className="analysis-row__detail">
+                {item.mayQuery
+                  ? relativeTime(relative, item.updatedAt, now, t("analyses.justNow"))
+                  : t("analyses.picker.noQueryRight")}
+              </span>
+            </span>
+          )}
+        />
         {list.isPending || items.length > 0 ? null : (
           <FieldHint>
             {q === "" ? t("analyses.open.empty") : t("analyses.empty.search", { q })}

@@ -74,6 +74,7 @@ page says when to use which.
 | Any color                                                                           | `ColorInput` (picker and hex field)                                                            | `<input type="color">`                               |
 | A file, from a button in a row or form                                              | `FileButton`                                                                                   | a hidden file input and a button                     |
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                            | a local drop area                                    |
+| A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField` and `ComboboxList`; `Combobox` and `ComboboxPopup` for a list over the page | an input with an own `role="listbox"`                |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                           | a local chip class                                   |
 | A value that can be taken away (a label, a filter)                                  | `Tag` with `onRemove` and `removeLabel`                                                        | a chip with its own close button                     |
 
@@ -145,6 +146,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
   later page.
 - **RadioGroup**: one tab stop; the arrow keys move and choose, also past other controls between
   the radios.
+- **Combobox**: one tab stop, the field; the arrow keys move through the list and around its ends,
+  Enter chooses, Escape does what `onEscape` says. Where the list shows what is chosen
+  (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled
+  entry is read out with its reason.
 - **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
   same, `aria-pressed` says whether it is on.
 - **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to

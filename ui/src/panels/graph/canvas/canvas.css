@@ -181,24 +181,6 @@
 
   .graph-search__input {
     flex: 1;
-    min-width: 0;
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-  }
-
-  .graph-search__input:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .graph-search__input::placeholder {
-    color: var(--text-placeholder);
-    opacity: 1;
   }
 
   /* The line below the field; without a number it takes no height. */
@@ -216,68 +198,9 @@
     gap: var(--space-1);
   }
 
-  .graph-search__chip {
-    padding: var(--space-half) var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-  }
-
-  .graph-search__chip:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-search__chip[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .graph-search__chip:focus-visible,
-  .graph-search__hit:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-offset));
-  }
-
-  .graph-search__hits {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .graph-search__hit {
-    display: grid;
-    width: 100%;
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .graph-search__hit:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-search__hit[aria-current="true"] {
-    background: var(--bg-active);
-  }
-
   .graph-search__name {
     font-size: var(--font-size-sm);
     overflow-wrap: anywhere;
-  }
-
-  .graph-search__hit[aria-current="true"] .graph-search__name {
-    font-weight: var(--font-weight-semibold);
   }
 
   .graph-search__where,

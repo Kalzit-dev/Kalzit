@@ -85,6 +85,11 @@
     margin: 0;
   }
 
+  /* The place an open popup covers, so it does not lie over the next group. */
+  .kit-gallery__popup-room {
+    block-size: calc(var(--space-16) * 3);
+  }
+
   .kit-gallery__cell {
     min-width: 0;
   }

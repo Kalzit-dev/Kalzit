@@ -38,6 +38,7 @@ export const GROUPS = [
   "pickers",
   "forms",
   "inputs",
+  "combobox",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -328,6 +329,27 @@ export const STEPS: readonly Step[] = [
     run: async (page) => {
       await toTop(page, "inputs");
       await focusByKey(page, page.getByRole("button", { name: "Skip to the target" }));
+    },
+  },
+  {
+    group: "combobox",
+    name: "arrow keys",
+    run: async (page) => {
+      await toTop(page, "combobox");
+      const field = inGroup(page, "combobox").getByRole("combobox", { name: "Find a region" });
+      await focusByKey(page, field);
+      await field.press("ArrowDown");
+      await field.press("ArrowDown");
+    },
+  },
+  {
+    group: "combobox",
+    name: "popup open",
+    run: async (page) => {
+      const field = inGroup(page, "combobox").getByRole("combobox", { name: "Search the regions" });
+      await field.scrollIntoViewIfNeeded();
+      await field.fill("t");
+      await page.getByRole("listbox", { name: "Found regions" }).waitFor();
     },
   },
 ];

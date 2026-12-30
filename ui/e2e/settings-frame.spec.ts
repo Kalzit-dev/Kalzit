@@ -176,7 +176,7 @@ for (const width of [900, 1280, 1500]) {
       await page.goto(path);
       await expect(page.locator("#settings-section-title")).toBeVisible();
       const nav = await boxes(page, ".settings-nav");
-      const search = await boxes(page, ".settings-search__field");
+      const search = await boxes(page, ".settings-search .combobox-field");
       expectInside(search.box, nav.box, `${path}: the search field in its card`);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
