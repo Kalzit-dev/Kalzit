@@ -30,6 +30,12 @@ export interface ButtonLook {
   block?: boolean | undefined;
   /** Square corners at its end, where a menu button joins it into one control (Save and more). */
   joinedEnd?: boolean | undefined;
+  /**
+   * Shown as on: a quiet fill and more weight, never a color or a frame. `Button` and `IconButton`
+   * set it from their own `pressed`, which also says it to screen readers. For quiet and framed
+   * buttons (`ghost`, `secondary`).
+   */
+  pressed?: boolean | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
 }
@@ -43,6 +49,7 @@ export function buttonClass({
   size = "medium",
   block = false,
   joinedEnd = false,
+  pressed = false,
   className,
 }: ButtonLook = {}): string {
   const classes =
@@ -54,6 +61,7 @@ export function buttonClass({
           size === "small" ? "button--small" : null,
           block ? "button--block" : null,
           joinedEnd ? "button--joined-end" : null,
+          pressed ? "button--pressed" : null,
         ];
   if (className !== undefined && className !== "") {
     classes.push(className);
@@ -76,21 +84,29 @@ function Content({
   iconEnd,
   playIcon = false,
   children,
+  count,
   loading,
-}: ContentProps & { loading: boolean }) {
+}: ContentProps & { count?: number | undefined; loading: boolean }) {
   // While busy the leading icon turns into the refresh icon, which spins (components.css).
   const lead = loading ? "refresh" : icon;
   return (
     <>
       {lead === undefined ? null : <Icon name={lead} play={playIcon && !loading} />}
       {children}
+      {/* The space keeps text and count apart in the name ("Steps 2"); the gap draws it. */}
+      {count === undefined ? null : (
+        <>
+          {" "}
+          <span className="button__count">{count}</span>
+        </>
+      )}
       {iconEnd === undefined ? null : <Icon name={iconEnd} />}
     </>
   );
 }
 
 export interface ButtonProps
-  extends ButtonLook,
+  extends Omit<ButtonLook, "pressed">,
     ContentProps,
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
   /**
@@ -98,6 +114,13 @@ export interface ButtonProps
    * nothing until it is done. The leading icon spins in the meantime.
    */
   loading?: boolean | undefined;
+  /**
+   * A button that is on or off (Live, a card it opens beside the page): announced as pressed or
+   * not, shown with a quiet fill and more weight. Its words stay the same in both states.
+   */
+  pressed?: boolean | undefined;
+  /** How many there are of what it names, quieter after the text ("Steps 2"); part of its name. */
+  count?: number | undefined;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -115,6 +138,8 @@ export function Button({
   iconEnd,
   playIcon,
   loading = false,
+  pressed,
+  count,
   children,
   type = "button",
   onClick,
@@ -125,9 +150,10 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={buttonClass({ variant, size, block, joinedEnd, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, pressed, className })}
       // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
       data-layout="one-line"
+      {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -139,7 +165,7 @@ export function Button({
         onClick?.(event);
       }}
     >
-      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} loading={loading}>
+      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} count={count} loading={loading}>
         {children}
       </Content>
     </button>
@@ -147,7 +173,7 @@ export function Button({
 }
 
 export interface LinkButtonProps
-  extends ButtonLook,
+  extends Omit<ButtonLook, "pressed">,
     ContentProps,
     Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children"> {
   href: string;

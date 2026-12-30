@@ -107,6 +107,41 @@
     border-end-end-radius: 0;
   }
 
+  /*
+   * On (`pressed` of Button and IconButton): a quiet fill and more weight, in the text and in the
+   * icon's line, never a color or a frame. Under the pointer it shows its look's own hover.
+   */
+  .button--pressed,
+  .button--pressed:is(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-active);
+  }
+
+  .button--pressed {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .button--pressed > .icon {
+    stroke-width: var(--icon-stroke-small);
+  }
+
+  /* How many there are of what the button names, after its text. */
+  .button__count {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-regular);
+  }
+
+  /* Forced colors take fills away: the system's selection colors say it is on. */
+  @media (forced-colors: active) {
+    .button.button--pressed,
+    .button.button--pressed:hover,
+    .button--pressed > .button__count {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
   /* The smaller size for rows, cards and toolbars; on touch still the touch target (--size-tap). */
   .button--small {
     min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));

@@ -33,23 +33,13 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .icon-button[aria-expanded="true"],
-  .icon-button[aria-pressed="true"] {
+  /* Pressed (on) is the button's own look, `.button--pressed` in button.css. */
+  .icon-button[aria-expanded="true"] {
     background: var(--bg-active);
   }
 
-  @media (forced-colors: active) {
-    .icon-button[aria-pressed="true"] {
-      background: Highlight;
-      color: HighlightText;
-    }
-  }
-
-  /* Under the pointer an open or pressed button shows the button's own hover (button.css). */
-  .icon-button:is([aria-expanded="true"], [aria-pressed="true"]):hover:not(
-    :disabled,
-    [aria-disabled="true"]
-  ) {
+  /* Under the pointer an open button shows the button's own hover (button.css). */
+  .icon-button[aria-expanded="true"]:hover:not(:disabled, [aria-disabled="true"]) {
     background: revert-layer;
   }
 
@@ -97,11 +87,6 @@
 
   .toolbar-menu__button > .icon {
     color: var(--text-muted);
-  }
-
-  /* On is said by the fill and by the drawing's weight, never by a color of its own. */
-  .icon-button[aria-pressed="true"] > .icon {
-    stroke-width: var(--icon-stroke-small);
   }
 
   /* The items of a toolbar menu are the kit's menu items (menu.css). */

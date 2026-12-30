@@ -269,5 +269,10 @@
   "kitGallery.language": "Sprache",
   "kitGallery.nodeType": "Knotentyp",
   "kitGallery.addAnother": "Weiteren Typ hinzufügen",
-  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen."
+  "kitGallery.typesHint": "Gefunden wird ein Knoten mit einem der Typen.",
+  "kitGallery.togglesAndNames": "Umschalter, Marken und ein unsichtbarer Seitenname",
+  "kitGallery.live": "Live",
+  "kitGallery.liveOn": "Live, an",
+  "kitGallery.explore": "Explore",
+  "kitGallery.changed": "Geändert"
 }

@@ -9,6 +9,11 @@ export interface Crumb {
   label: string;
   /** Where the crumb leads; the last crumb is the current page and has none. */
   link?: LinkProps | undefined;
+  /**
+   * A short mark after the crumb's name, a kit `Tag` as a rule ("Changed"). A trail with a mark
+   * stays on one line: where it is too long the levels in the middle are cut first.
+   */
+  mark?: ReactNode;
 }
 
 /**
@@ -29,8 +34,12 @@ export function Breadcrumbs({
   if (crumbs.length === 0) {
     return null;
   }
+  const marked = crumbs.some((crumb) => crumb.mark !== undefined);
   const nav = (
-    <nav className="breadcrumbs" aria-label={t("shell.breadcrumbs")}>
+    <nav
+      className={marked ? "breadcrumbs breadcrumbs--marked" : "breadcrumbs"}
+      aria-label={t("shell.breadcrumbs")}
+    >
       <ol className="breadcrumbs__list">
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;
@@ -57,6 +66,9 @@ export function Breadcrumbs({
                 >
                   {crumb.label}
                 </Link>
+              )}
+              {crumb.mark === undefined ? null : (
+                <span className="breadcrumbs__mark">{crumb.mark}</span>
               )}
             </li>
           );

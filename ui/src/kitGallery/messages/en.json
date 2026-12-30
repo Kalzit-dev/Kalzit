@@ -269,5 +269,10 @@
   "kitGallery.language": "Language",
   "kitGallery.nodeType": "Node type",
   "kitGallery.addAnother": "Add another type",
-  "kitGallery.typesHint": "A node with any of the types is found."
+  "kitGallery.typesHint": "A node with any of the types is found.",
+  "kitGallery.togglesAndNames": "Toggles, marks and a hidden page name",
+  "kitGallery.live": "Live",
+  "kitGallery.liveOn": "Live, on",
+  "kitGallery.explore": "Explore",
+  "kitGallery.changed": "Changed"
 }

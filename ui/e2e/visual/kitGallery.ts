@@ -38,6 +38,7 @@ export const GROUPS = [
   "files",
   "pickers",
   "forms",
+  "toggles",
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
@@ -313,6 +314,25 @@ export const STEPS: readonly Step[] = [
         .click();
       await page.getByRole("menu").first().waitFor();
       await page.getByRole("searchbox").fill("db");
+    },
+  },
+  {
+    group: "toggles",
+    name: "pressed, hover",
+    run: async (page) => {
+      await toTop(page, "toggles");
+      await inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }).hover();
+    },
+  },
+  {
+    group: "toggles",
+    name: "pressed, focus",
+    run: async (page) => {
+      await toTop(page, "toggles");
+      await focusByKey(
+        page,
+        inGroup(page, "toggles").getByRole("button", { name: "Live, on", exact: true }),
+      );
     },
   },
 ];

@@ -126,10 +126,12 @@ export function IconButton({
   ref,
   onClick,
   "aria-describedby": describedBy,
+  "aria-pressed": ariaPressed,
   ...rest
 }: IconButtonProps) {
   const { language } = useI18n();
   const detailId = useId();
+  const on = pressed ?? ariaPressed;
   const blocked = disabledReason !== undefined;
   const sentence = disabledReason ?? detail;
   const classes = [
@@ -148,11 +150,12 @@ export function IconButton({
         className={buttonClass({
           variant,
           size: size === "small" ? "small" : "medium",
+          pressed: on === true || on === "true",
           className: classes,
         })}
         aria-label={shortcut === undefined ? label : nameWithShortcut(label, shortcut, language)}
         {...(shortcut === undefined ? {} : shortcutProps(shortcut))}
-        {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
+        {...(on === undefined ? {} : { "aria-pressed": on })}
         {...rest}
         {...(blocked ? { "aria-disabled": true } : {})}
         aria-describedby={
