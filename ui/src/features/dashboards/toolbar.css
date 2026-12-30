@@ -506,37 +506,12 @@
 
   .time-picker__presets {
     display: grid;
+    font-size: var(--font-size-sm);
     max-height: var(--size-result);
     margin: 0;
     padding: 0;
     overflow-y: auto;
     list-style: none;
-  }
-
-  .time-picker__preset {
-    width: 100%;
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    text-align: start;
-  }
-
-  .time-picker__preset:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The current quick range: a quiet tint and weight, never a frame. */
-  .time-picker__preset[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .time-picker__preset:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .time-picker__empty {

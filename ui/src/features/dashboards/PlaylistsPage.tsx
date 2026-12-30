@@ -7,6 +7,7 @@ import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog, Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { Field, FieldHint } from "../../components/Field";
+import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
@@ -273,12 +274,9 @@ function PlaylistDialog({
         </>
       }
     >
-      <form
+      <Form
         id={formId}
-        className="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           if (name.trim() === "") {
             setNameError(t("playlists.nameRequired"));
             return;
@@ -396,7 +394,7 @@ function PlaylistDialog({
             </Button>
           </div>
         </section>
-      </form>
+      </Form>
     </Dialog>
   );
 }
