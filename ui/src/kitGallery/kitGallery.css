@@ -80,6 +80,11 @@
     min-width: 0;
   }
 
+  /* As wide as in its popover. */
+  .kit-gallery__calendar {
+    width: min(100%, var(--size-popover));
+  }
+
   /* A line of running text around an inline part (the link button). */
   .kit-gallery__text {
     margin: 0;
@@ -297,5 +302,12 @@
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text);
+  }
+
+  /* A row of a tree grid: its chevron and its name. */
+  .kit-gallery__tree-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
 }

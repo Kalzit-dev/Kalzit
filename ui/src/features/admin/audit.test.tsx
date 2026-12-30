@@ -177,17 +177,17 @@ describe("audit log", () => {
     const pick = within(filters).getByRole("button", { name: "Pick the start date on a calendar" });
     expect(pick.getAttribute("aria-expanded")).toBe("true");
     await user.click(pick);
-    expect(within(filters).queryByRole("table")).toBeNull();
+    expect(within(filters).queryByRole("grid")).toBeNull();
     // Escape closes the calendar, not the filter around it.
     await user.click(pick);
     await user.keyboard("{Escape}");
-    expect(within(filters).queryByRole("table")).toBeNull();
+    expect(within(filters).queryByRole("grid")).toBeNull();
     expect(document.activeElement).toBe(pick);
     await user.click(pick);
-    const grid = within(filters).getByRole("table", { name: /^Pick the start date on a calendar/ });
+    const grid = within(filters).getByRole("grid", { name: /^Pick the start date on a calendar/ });
     await user.click(within(grid).getByRole("button", { name: / 15,/ }));
     expect((from as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-15$/);
-    expect(within(filters).queryByRole("table")).toBeNull();
+    expect(within(filters).queryByRole("grid")).toBeNull();
     await waitFor(() =>
       expect(auditCalls(server, "/api/orgs/o1/audit").at(-1)).toMatch(/\?from=\d+$/),
     );

@@ -144,6 +144,7 @@ export function ComboboxList<T extends ComboboxOption>({
   renderOption,
   layout = "rows",
   scroll = false,
+  multiple = false,
 }: {
   /** What `useCombobox` returned. */
   combobox: ComboboxState<T>;
@@ -159,6 +160,11 @@ export function ComboboxList<T extends ComboboxOption>({
   layout?: "rows" | "grid" | "commands" | undefined;
   /** The list scrolls on its own from a set height on; in a popup it always does. */
   scroll?: boolean | undefined;
+  /**
+   * Several entries can be chosen: the `chosen` ones have a check mark and are announced as
+   * selected, the active entry keeps the tint, and the list stays open.
+   */
+  multiple?: boolean | undefined;
 }) {
   const { groups, active, selects, listId, optionId, choose, point } = combobox;
   const classes = [
@@ -167,6 +173,7 @@ export function ComboboxList<T extends ComboboxOption>({
     layout === "commands" ? "combobox-list--commands" : null,
     scroll ? "combobox-list--scroll" : null,
     selects ? "combobox-list--selects" : null,
+    multiple ? "combobox-list--multiple" : null,
   ]
     .filter((name) => name !== null)
     .join(" ");
@@ -178,14 +185,24 @@ export function ComboboxList<T extends ComboboxOption>({
       role="option"
       tabIndex={-1}
       className="combobox-list__option"
-      aria-selected={option.key === active?.key}
+      aria-selected={multiple ? option.chosen === true : option.key === active?.key}
       aria-disabled={option.disabled === true ? true : undefined}
       aria-keyshortcuts={option.keyshortcuts}
+      data-active={option.key === active?.key ? "true" : undefined}
       data-dim={option.dim === true ? "true" : undefined}
       onPointerMove={() => point(option)}
       onClick={() => choose(option)}
     >
-      {renderOption(option)}
+      {multiple ? (
+        <>
+          <span className="combobox-list__check" aria-hidden="true">
+            {option.chosen === true ? <Icon name="check" /> : null}
+          </span>
+          <span className="combobox-list__content">{renderOption(option)}</span>
+        </>
+      ) : (
+        renderOption(option)
+      )}
     </div>
   );
   return (
@@ -195,6 +212,7 @@ export function ComboboxList<T extends ComboboxOption>({
       // A box that scrolls would be a tab stop of its own; the field leads the list.
       tabIndex={-1}
       aria-label={label}
+      aria-multiselectable={multiple ? true : undefined}
       className={classes}
       // A click chooses; the focus stays in the field.
       onMouseDown={(event) => event.preventDefault()}

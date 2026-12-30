@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { DisclosureSection } from "../components/Disclosure";
-import { Field, FieldPart, Input } from "../components/Field";
+import { Field, FieldHint, FieldPart, Input } from "../components/Field";
 import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { Form, FormActions } from "../components/Form";
 import { Notice } from "../components/Notice";
@@ -118,6 +118,11 @@ export function Forms() {
           {g("kitGallery.teamOps")}
         </Tag>
       </Case>
+      <Case name="FieldHint: in a line of text">
+        <output>
+          {g("kitGallery.rows1200")} <FieldHint as="span">{g("kitGallery.typesHint")}</FieldHint>
+        </output>
+      </Case>
       <Case name="Checkbox: error">
         <Checkbox
           label={g("kitGallery.tableHint")}
@@ -138,6 +143,28 @@ export function Forms() {
               key={part}
               title={g(`kitGallery.${part}`)}
               summary={<Tag mono>{g("kitGallery.host01")}</Tag>}
+              open={section === part}
+              onToggle={(open) => setSection(open ? part : null)}
+            >
+              <Field label={g("kitGallery.name")}>
+                <Input defaultValue={g("kitGallery.production")} />
+              </Field>
+            </DisclosureSection>
+          ))}
+        </div>
+      </Case>
+      <Case name="DisclosureSection: small, in a narrow pane">
+        <div className="kit-gallery__fill">
+          {(["alpha", "beta"] as const).map((part) => (
+            <DisclosureSection
+              key={part}
+              size="small"
+              title={g(`kitGallery.${part}`)}
+              summary={
+                <span className="truncate" title={g("kitGallery.host01")}>
+                  {g("kitGallery.host01")}
+                </span>
+              }
               open={section === part}
               onToggle={(open) => setSection(open ? part : null)}
             >

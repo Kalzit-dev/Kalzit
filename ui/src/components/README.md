@@ -94,9 +94,11 @@ only, nothing that takes focus or a click of its own.
 | A choice from a list the server hands out in pages                                  | `PagedSelect` (loading, error with Retry, "Show more"; `label` in the frame above a list)                                      | a `Select` with a button next to it                          |
 | One color out of a few                                                              | `SwatchGroup` (`hideLabel`; `action` for an "Own color…" button that opens a dialog)                                           | radio inputs and labels by hand                              |
 | Any color                                                                           | `ColorInput` (picker and hex field)                                                                                            | `<input type="color">`                                       |
+| A day picked from a month                                                           | `Calendar` (`min`, `max`; one day or a range) in a `Popover`, or in the flow of a dialog                                       | `<input type="date">`, whose look differs per browser        |
 | A file, from a button in a row or form                                              | `FileButton`                                                                                                                   | a hidden file input and a button                             |
 | A file, dropped or chosen                                                           | `FileDrop` (`size="large"`, `tile`)                                                                                            | a local drop area                                            |
 | A search with its list of hits (a step, an analysis, a setting)                     | `useCombobox` with `ComboboxField`, `ComboboxList` (`ComboboxPopup` for one over the page)                                     | an input with an own `role="listbox"`                        |
+| Several out of a searched list, each with a line about it                           | the same with `multiple` on the `ComboboxList` and `chosen` on the entries                                                     | a list of check boxes under a search                         |
 | A value that can be chosen among several (a filter, a suggestion)                   | `Tag` with `selected` and `onToggle`                                                                                           | a local chip class                                           |
 | Several free values in one field (names, addresses)                                 | `TagInput` in a `Field` (`suggestions`, `separators`, `busy`, `readOnly`)                                                      | chips and an input in a local frame                          |
 | The filters that apply, each changed in a popup                                     | `FilterChips`, `FilterChip`, `FilterChipPart`; the popup is a `Popover` (`initialFocus`)                                       | a local chip with buttons in it                              |
@@ -144,32 +146,34 @@ only, nothing that takes focus or a click of its own.
 | Two to four ways to go on, a sentence each                              | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                                                                                                                                                                                                                   | buttons with `role="radio"`                                                  |
 | A choice judged by its look (a theme)                                   | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                                                                                                                                                                                                        | a radio in a label with a picture                                            |
 | Actions as tiles, icon over name                                        | `ActionTile`                                                                                                                                                                                                                                                                                          | a tile button by hand                                                        |
-| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines)                                                                                                                                                                                                                                           | a full-width button by hand                                                  |
+| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines, `tone="danger"`)                                                                                                                                                                                                                          | a full-width button by hand                                                  |
 | A badge that opens what it stands for                                   | `BadgeButton` (`target` for where it stands, `bare` for a calm note in a header)                                                                                                                                                                                                                      | a pill button by hand                                                        |
 | The line that opens a part laid out elsewhere (a grid, rows of a table) | `DisclosureButton`; where the part unfolds right below, in one block, `Disclosure` or `DisclosureSection`                                                                                                                                                                                             | a button with a chevron by hand                                              |
+| The chevron of a tree's row (a tree grid, rows of a fixed height)       | `TreeToggle`, and `TreeLeaf` in a row with nothing under it                                                                                                                                                                                                                                           | a button with a chevron by hand                                              |
 | The place where the next one would stand                                | `AddPlace` (`size="area"` at the end of a canvas)                                                                                                                                                                                                                                                     | a dashed button by hand                                                      |
 | One of a few ways to go on after something is done                      | `NextStepButton`; `NextStepContent` in a `Link` with `nextStepClass`                                                                                                                                                                                                                                  | a button with an icon and two lines by hand                                  |
 | Views of one thing                                                      | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes)                                                                                                                                                                                         | an own `role="tablist"`                                                      |
 | Pages of one area as tabs                                               | `TabLinks` (links with their own address, the current page marked)                                                                                                                                                                                                                                    | a `<nav>` of links with `tabs__tab` written by hand                          |
-| More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed                                                                                                                                                                                                   | `<details>` or a hand-made `aria-expanded`                                   |
+| More that is folded away                                                | `Disclosure`; `DisclosureSection` for a part of a form under a heading, with a summary while closed (`size="small"` in a pane)                                                                                                                                                                        | `<details>` or a hand-made `aria-expanded`                                   |
 | A line that unfolds                                                     | `Disclosure` with `variant="line"` (`meta`, `warning`, `status="running"`, `open`)                                                                                                                                                                                                                    | a text button and a hidden box                                               |
 | Two resizable parts                                                     | `Splitter`                                                                                                                                                                                                                                                                                            | a local drag handle                                                          |
 | Text that may be long                                                   | `CutText`                                                                                                                                                                                                                                                                                             | `text-overflow` in a local class                                             |
 
 ### Layers
 
-| Need                                                  | Use                                                                                                                           | Not                                          |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                                                           | a `Dialog` with its own buttons              |
-| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`)                                   | a `Dialog` with a hand-built form and footer |
-| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                                                       | `role="dialog"` on a `div`                   |
-| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                                                       | a fixed panel of its own                     |
-| Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                                                   | a column of its own                          |
-| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page` (`focusAfter`)                                                             | a fixed button of its own                    |
-| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it; `sheet` for a tall one on a phone) | a local popup                                |
-| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                                                     | `title` alone                                |
-| A text of a few lines about something (a description) | `Toggletip`                                                                                                                   | an own `role="tooltip"`                      |
-| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                                                                 | a banner of its own                          |
+| Need                                                  | Use                                                                                                                                                                | Not                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| A question before something that cannot be undone     | `ConfirmDialog` (focus starts on Cancel; `alert` for what is final)                                                                                                | a `Dialog` with its own buttons              |
+| A form in a dialog                                    | `FormDialog` (fields, Cancel, one submit with the action's word; `busy`, `error`, `danger`)                                                                        | a `Dialog` with a hand-built form and footer |
+| A dialog of its own (a workspace, steps)              | `Dialog` (`size`, `footer`, `onSubmit`, `initialFocus`)                                                                                                            | `role="dialog"` on a `div`                   |
+| Details beside the page (a sheet)                     | `Drawer` (`edge="bottom"`: a sheet from below, for a result on a phone)                                                                                            | a fixed panel of its own                     |
+| Details that stay beside the page                     | `Drawer` with `docked` and `onDock` (`headerEnd`, `footer`)                                                                                                        | a column of its own                          |
+| One action over the text it belongs to                | `FloatingAction` in the footer of a reading `Page` (`focusAfter`)                                                                                                  | a fixed button of its own                    |
+| Facts or a few controls next to a button              | `Popover` (`align`, `size`, `initialFocus`; `hideTitle` where the button already names it; `sheet` for a tall one on a phone, `detached` where the place clips it) | a local popup                                |
+| Facts that open while the pointer rests on a button   | `Popover` with `takesFocus={false}` until the button is pressed, `detached`, `closesOnMove`                                                                        | a box that takes the focus away on hover     |
+| A control's name on hover and focus                   | `IconButton`'s tooltip, or `WithTooltip` around a control                                                                                                          | `title` alone                                |
+| A text of a few lines about something (a description) | `Toggletip`                                                                                                                                                        | an own `role="tooltip"`                      |
+| A note that something happened                        | `showToast` / `showErrorToast` (`lib/toasts`)                                                                                                                      | a banner of its own                          |
 
 `FloatingTooltip` is the placement engine for tooltips and chart readouts; screens do not use it
 directly except for chart overlays (the time series tooltip).
@@ -200,6 +204,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **FloatingAction**: when it leaves with a keyboard's focus on it, the focus goes to `focusAfter`.
 - **Popover**: a non-modal dialog; focus to its heading; Escape returns focus to the button, a
   click outside or Tab out closes it.
+  the button, a click outside or Tab out closes it. `detached`: Tab past either end closes it and
+  goes back to the button. `takesFocus={false}`: the focus stays, and Escape closes it all the same.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
 - **MenuTrigger**: a click opens and closes; Arrow down and Arrow up open on the first and the last
@@ -222,6 +228,16 @@ Each component brings its keyboard handling; a screen adds none of its own.
   later page.
 - **RadioGroup**: one tab stop; the arrow keys move and choose, also past other controls between
   the radios.
+- **Combobox**: one tab stop, the field; the arrow keys move through the list and around its ends,
+  Enter chooses, Escape does what `onEscape` says. Where the list shows what is chosen
+  (`selected`), the arrow keys choose at once and pass over disabled entries; elsewhere a disabled
+  entry is read out with its reason. `start` says where the mark stands first, `waiting` holds Enter
+  back while the entries belong to the search before, and the field's `status` reads out the count.
+  With `multiple` the chosen entries are announced as selected and choosing one again takes it out.
+- **InputWithButton**: two tab stops, the input and then its button; the button's name stays the
+  same, `aria-pressed` says whether it is on.
+- **SkipLink**: the first tab stop, out of sight until it has the focus; Enter moves the focus to
+  its `target`.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
 - **RangeSlider**: two tab stops, each with the keys of a `Slider`; each handle stops at the other.
@@ -232,6 +248,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.
 - **RowButton**, **BadgeButton**, **AddPlace**, **NextStepButton**: buttons.
+- **TreeToggle**: no tab stop; the row it stands in has the focus, and the tree opens and closes it
+  with the arrow keys.
 - **DisclosureButton**: a button with `aria-expanded`, for a part laid out elsewhere (a grid, rows
   of a table).
 - A command palette: `ComboboxField look="line" type="text"` over `ComboboxList layout="commands"`;
@@ -247,6 +265,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
   its `target`.
 - **Form**: Enter in a field sends it, only with `onSubmit`. Give `onSubmit` from the start or
   never: when it comes or goes the fields are built anew and lose what was typed.
+- **Calendar**: a `grid` of buttons with one tab stop. The arrow keys move by a day or a week, Page Up
+  and Page Down by a month and with Shift by a year, Home and End to the ends of the week; Enter or
+  Space picks. Each day is read out with its weekday and whole date, today and the chosen days as
+  such; nothing moves past `min` and `max`.
 - **SwatchGroup**: radio buttons, one tab stop; the arrow keys move and choose. **ColorInput**: the
   browser's picker, then the hex field; its line is announced politely.
 - **FileDrop**: a file input, so Enter and Space open the picker; `busy` keeps the focus on it.

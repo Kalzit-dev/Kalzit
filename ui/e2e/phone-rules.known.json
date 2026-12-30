@@ -143,20 +143,6 @@
     "page": "new panel",
     "width": 360,
     "rule": "tap-target",
-    "element": "button.option-group__toggle",
-    "reason": "seed 2026-12-18 (M-19); 302 px x 24 px (\"Query options Points: Auto (1,\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "new panel",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.options-pane__view",
-    "reason": "seed 2026-12-18 (M-19); 97 px x 28 px (\"All\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "new panel",
-    "width": 360,
-    "rule": "tap-target",
     "element": "summary.viz-editor__summary.disclosure",
     "reason": "seed 2026-12-18 (M-19); 292 px x 36 px (\"Tooltip\"), under 44 x 44 px (light)"
   },
@@ -222,20 +208,6 @@
     "rule": "tap-target",
     "element": "button.sort-button.target-pad",
     "reason": "seed 2026-12-18 (M-19); 77 px x 26 px (\"Duration\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.trace-seg__option",
-    "reason": "seed 2026-12-18 (M-19); 32 px x 24 px (\"All\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "trace dashboard",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "input.trace-search__input",
-    "reason": "seed 2026-12-18 (M-19); 176 px x 30 px (\"Find in spans\"), under 44 x 44 px (light)"
   },
   {
     "page": "trace panel editor",

@@ -1,30 +1,19 @@
 // The time picker's popover: quick ranges with a search, recently used ranges, an absolute range
 // typed or picked on a calendar, copy and paste. Its own chunk, fetched in the background once a
 // picker shows (TimeRangePicker.tsx), so a page with a picker does not wait for it.
-import {
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { createPortal } from "react-dom";
+import { type RefObject, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
+import { Calendar, type Day, dayText } from "../../components/Calendar";
 import { Field, FieldHint, Input } from "../../components/Field";
-import { returnWhenClosed } from "../../components/focusReturn";
 import { Form } from "../../components/Form";
 import { IconButton } from "../../components/IconButton";
 import { ListSearch } from "../../components/ListToolbar";
+import { Popover } from "../../components/Popover";
 import { RowButton } from "../../components/RowButton";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
-import { useEscapeLayer } from "../../lib/layers";
 import { type TimeSettings, useTimeSettings, zoneOption } from "../../lib/timeSettings";
 import { wallOf } from "../../lib/zonedTime";
-import { Calendar, type Day, dayText } from "./Calendar";
-import { placePopover } from "./popoverPlacement";
 import { useRangeClipboard } from "./rangeClipboard";
 import { presetLabel, rangeLabel, zoneOffset } from "./rangeLabel";
 import { readRecentRanges } from "./recentRanges";
@@ -93,7 +82,6 @@ export function RangePopover({
 }) {
   const { dateLocale, t } = useI18n();
   const settings = useTimeSettings();
-  const ref = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const fromId = useId();
@@ -128,96 +116,9 @@ export function RangePopover({
       `${preset.from} ${preset.to}`.toLowerCase().includes(needle),
   );
 
-  useEscapeLayer(true, () => onClose(true));
-
-  // Placed as it opens, and again when only the window's height changes (see below).
-  useLayoutEffect(() => {
-    placePopover(anchor.current, ref.current);
-  }, [anchor]);
-
-  // The search takes focus, except on a touch screen, where it would open the soft keyboard over
-  // the list the person came for.
-  useLayoutEffect(() => {
-    if (window.matchMedia?.("(pointer: coarse)").matches !== true) {
-      searchRef.current?.focus();
-    }
-  }, []);
-
-  // Closed by itself (the window's width changed), it leaves the focus on its button.
-  useLayoutEffect(() => {
-    const button = anchor.current;
-    return button === null ? undefined : returnWhenClosed(ref.current, button);
-  }, [anchor]);
-
-  // A click outside closes it, and the focus goes where the click puts it; a change of the window's
-  // width closes it too.
-  // A change of its height alone (a phone's soft keyboard) leaves it open and places it again, so
-  // it neither runs past the lower edge nor, opened above its button, grows over it. The page may
-  // move the button only after the resize (a header that gets compact in a low window), and a
-  // scroll outside the popover can move it too: it is placed again over the next two frames.
-  useEffect(() => {
-    let frame = 0;
-    const place = () => placePopover(anchor.current, ref.current);
-    const follow = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        place();
-        frame = requestAnimationFrame(place);
-      });
-    };
-    function onPointerDown(event: PointerEvent) {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        ref.current?.contains(target) !== true &&
-        anchor.current?.contains(target) !== true
-      ) {
-        onClose(false);
-      }
-    }
-    let width = window.innerWidth;
-    const onResize = () => {
-      if (window.innerWidth !== width) {
-        width = window.innerWidth;
-        onClose(false);
-      } else {
-        place();
-        follow();
-      }
-    };
-    // Scrolling in the popover's own lists moves nothing outside it.
-    const onScroll = (event: Event) => {
-      if (!(event.target instanceof Node && ref.current?.contains(event.target) === true)) {
-        follow();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("resize", onResize);
-    document.addEventListener("scroll", onScroll, true);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("scroll", onScroll, true);
-    };
-  }, [anchor, onClose]);
-
-  // Tab past the last control (or before the first) leaves the popover and closes it.
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Tab") {
-      return;
-    }
-    const items = Array.from(
-      ref.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]):not([tabindex="-1"]), input, [tabindex="0"]',
-      ) ?? [],
-    );
-    const edge = event.shiftKey ? items[0] : items.at(-1);
-    if (document.activeElement === edge) {
-      event.preventDefault();
-      onClose(true);
-    }
-  }
+  // The search takes the focus, except on a touch screen, where it would open the soft keyboard
+  // over the list the person came for: there it stays on the button.
+  const [touch] = useState(() => window.matchMedia?.("(pointer: coarse)").matches === true);
 
   function applyTyped() {
     setSubmitted(true);
@@ -257,179 +158,179 @@ export function RangePopover({
     const w = wallOf(ms, settings.timeZone);
     return { year: w.year, month: w.month, day: w.day };
   };
-  const firstDay = settings.weekStart === "sunday" ? 0 : settings.weekStart === "saturday" ? 6 : 1;
 
-  return createPortal(
-    <div
-      ref={ref}
+  return (
+    <Popover
+      open
       id={id}
-      className="time-picker"
-      role="dialog"
-      aria-labelledby={titleId}
-      onKeyDown={onKeyDown}
+      anchorRef={anchor}
+      onClose={onClose}
+      title={t("dashboards.time.title")}
+      headingLevel={2}
+      hideTitle
+      size="large"
+      detached
+      initialFocus={touch ? anchor : searchRef}
     >
-      <h2 className="visually-hidden" id={titleId}>
-        {t("dashboards.time.title")}
-      </h2>
-      <div className="time-picker__body">
-        <section className="time-picker__quick" aria-label={t("dashboards.time.presets")}>
-          <ListSearch
-            ref={searchRef}
-            id={searchId}
-            label={t("toolbar.time.search")}
-            value={query}
-            onChange={setQuery}
-            onKeyDown={(event) => {
-              // Enter takes the first match.
-              const first = presets[0];
-              if (event.key === "Enter" && first !== undefined && !isComposingKey(event)) {
-                event.preventDefault();
-                onApply({ from: first.from, to: first.to });
-              }
-            }}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <div className="live-region" role="status">
-            {presets.length === 0 ? (
-              <p className="time-picker__empty">{t("toolbar.time.noMatch")}</p>
-            ) : null}
-          </div>
-          {presets.length === 0 ? null : (
-            <ul className="time-picker__presets" data-scroll-nested={PRESETS_NESTED}>
-              {presets.map((preset) => (
-                <li key={`${preset.from}|${preset.to}`}>
-                  <RowButton
-                    pressed={preset === current}
-                    onClick={() => onApply({ from: preset.from, to: preset.to })}
-                  >
-                    {presetLabel(t, preset)}
-                  </RowButton>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section className="time-picker__absolute" aria-labelledby={`${titleId}-absolute`}>
-          <h3 className="time-picker__heading" id={`${titleId}-absolute`}>
-            {t("toolbar.time.absolute")}
-          </h3>
-          <Form id={formId} className="time-picker__form" onSubmit={applyTyped}>
-            <FieldHint id={hintId}>{t("dashboards.time.hint")}</FieldHint>
-            <Field label={t("dashboards.time.from")} id={fromId}>
-              <div className="time-picker__end">
-                <Input
-                  mono
-                  value={from}
-                  onChange={(event) => setFrom(event.currentTarget.value)}
-                  aria-describedby={hintId}
-                  aria-invalid={
-                    submitted && !resolved.ok && resolved.error !== "invalidTo" ? true : undefined
-                  }
-                  spellCheck={false}
-                  autoComplete="off"
-                />
-                <IconButton
-                  icon="calendar"
-                  label={t("toolbar.calendar.pickStart")}
-                  aria-pressed={calendar === "from"}
-                  onClick={() => setCalendar((c) => (c === "from" ? null : "from"))}
-                />
-              </div>
-            </Field>
-            <Field label={t("dashboards.time.to")} id={toId}>
-              <div className="time-picker__end">
-                <Input
-                  mono
-                  value={to}
-                  onChange={(event) => setTo(event.currentTarget.value)}
-                  aria-describedby={hintId}
-                  aria-invalid={
-                    submitted && !resolved.ok && resolved.error === "invalidTo" ? true : undefined
-                  }
-                  spellCheck={false}
-                  autoComplete="off"
-                />
-                <IconButton
-                  icon="calendar"
-                  label={t("toolbar.calendar.pickEnd")}
-                  aria-pressed={calendar === "to"}
-                  onClick={() => setCalendar((c) => (c === "to" ? null : "to"))}
-                />
-              </div>
-            </Field>
-            {calendar === null ? null : (
-              <Calendar
-                key={calendar}
-                start={dayOf(fromTime)}
-                end={dayOf(toTime)}
-                today={{ year: today.year, month: today.month, day: today.day }}
-                firstDay={firstDay}
-                label={
-                  calendar === "from"
-                    ? t("toolbar.calendar.pickStart")
-                    : t("toolbar.calendar.pickEnd")
+      <div className="time-picker">
+        <div className="time-picker__body">
+          <section className="time-picker__quick" aria-label={t("dashboards.time.presets")}>
+            <ListSearch
+              ref={searchRef}
+              id={searchId}
+              label={t("toolbar.time.search")}
+              value={query}
+              onChange={setQuery}
+              onKeyDown={(event) => {
+                // Enter takes the first match.
+                const first = presets[0];
+                if (event.key === "Enter" && first !== undefined && !isComposingKey(event)) {
+                  event.preventDefault();
+                  onApply({ from: first.from, to: first.to });
                 }
-                onPick={pick}
-              />
-            )}
-            <p className="time-dialog__resolved" role="status">
-              {resolved.ok
-                ? t("dashboards.time.resolved", {
-                    from: format.format(resolved.range.from),
-                    to: format.format(resolved.range.to),
-                  })
-                : submitted
-                  ? problem
-                  : ""}
-            </p>
-          </Form>
-          {/* Beside the form, not in it, so toolbar.css can hold it at the picker's lower edge. */}
-          <div className="time-picker__actions">
-            <Button variant="primary" type="submit" form={formId}>
-              {t("dashboards.time.apply")}
-            </Button>
-            <IconButton
-              icon="copy"
-              label={t("toolbar.time.copy")}
-              shortcut="time.copy"
-              onClick={() => void copy()}
+              }}
+              autoComplete="off"
+              spellCheck={false}
             />
-            <IconButton
-              icon="paste"
-              label={t("toolbar.time.paste")}
-              shortcut="time.paste"
-              onClick={() => void paste()}
-            />
-          </div>
-          {recent.length === 0 ? null : (
-            <div className="time-picker__recent">
-              <h3 className="time-picker__heading" id={`${titleId}-recent`}>
-                {t("toolbar.time.recent")}
-              </h3>
-              <ul
-                className="time-picker__presets"
-                aria-labelledby={`${titleId}-recent`}
-                data-scroll-nested={PRESETS_NESTED}
-              >
-                {recent.map((range) => (
-                  <li key={`${range.from}|${range.to}`}>
-                    <RowButton onClick={() => onApply(range)}>
-                      {rangeLabel(t, dateLocale, range, settings.timeZone)}
+            <div className="live-region" role="status">
+              {presets.length === 0 ? (
+                <p className="time-picker__empty">{t("toolbar.time.noMatch")}</p>
+              ) : null}
+            </div>
+            {presets.length === 0 ? null : (
+              <ul className="time-picker__presets" data-scroll-nested={PRESETS_NESTED}>
+                {presets.map((preset) => (
+                  <li key={`${preset.from}|${preset.to}`}>
+                    <RowButton
+                      pressed={preset === current}
+                      onClick={() => onApply({ from: preset.from, to: preset.to })}
+                    >
+                      {presetLabel(t, preset)}
                     </RowButton>
                   </li>
                 ))}
               </ul>
+            )}
+          </section>
+          <section className="time-picker__absolute" aria-labelledby={`${titleId}-absolute`}>
+            <h3 className="time-picker__heading" id={`${titleId}-absolute`}>
+              {t("toolbar.time.absolute")}
+            </h3>
+            <Form id={formId} className="time-picker__form" onSubmit={applyTyped}>
+              <FieldHint id={hintId}>{t("dashboards.time.hint")}</FieldHint>
+              <Field label={t("dashboards.time.from")} id={fromId}>
+                <div className="time-picker__end">
+                  <Input
+                    mono
+                    value={from}
+                    onChange={(event) => setFrom(event.currentTarget.value)}
+                    aria-describedby={hintId}
+                    aria-invalid={
+                      submitted && !resolved.ok && resolved.error !== "invalidTo" ? true : undefined
+                    }
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  <IconButton
+                    icon="calendar"
+                    label={t("toolbar.calendar.pickStart")}
+                    aria-pressed={calendar === "from"}
+                    onClick={() => setCalendar((c) => (c === "from" ? null : "from"))}
+                  />
+                </div>
+              </Field>
+              <Field label={t("dashboards.time.to")} id={toId}>
+                <div className="time-picker__end">
+                  <Input
+                    mono
+                    value={to}
+                    onChange={(event) => setTo(event.currentTarget.value)}
+                    aria-describedby={hintId}
+                    aria-invalid={
+                      submitted && !resolved.ok && resolved.error === "invalidTo" ? true : undefined
+                    }
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  <IconButton
+                    icon="calendar"
+                    label={t("toolbar.calendar.pickEnd")}
+                    aria-pressed={calendar === "to"}
+                    onClick={() => setCalendar((c) => (c === "to" ? null : "to"))}
+                  />
+                </div>
+              </Field>
+              {calendar === null ? null : (
+                <Calendar
+                  key={calendar}
+                  start={dayOf(fromTime)}
+                  end={dayOf(toTime)}
+                  today={{ year: today.year, month: today.month, day: today.day }}
+                  label={
+                    calendar === "from"
+                      ? t("toolbar.calendar.pickStart")
+                      : t("toolbar.calendar.pickEnd")
+                  }
+                  onPick={pick}
+                />
+              )}
+              <p className="time-dialog__resolved" role="status">
+                {resolved.ok
+                  ? t("dashboards.time.resolved", {
+                      from: format.format(resolved.range.from),
+                      to: format.format(resolved.range.to),
+                    })
+                  : submitted
+                    ? problem
+                    : ""}
+              </p>
+            </Form>
+            {/* Beside the form, so toolbar.css can hold it at the picker's lower edge. */}
+            <div className="time-picker__actions">
+              <Button variant="primary" type="submit" form={formId}>
+                {t("dashboards.time.apply")}
+              </Button>
+              <IconButton
+                icon="copy"
+                label={t("toolbar.time.copy")}
+                shortcut="time.copy"
+                onClick={() => void copy()}
+              />
+              <IconButton
+                icon="paste"
+                label={t("toolbar.time.paste")}
+                shortcut="time.paste"
+                onClick={() => void paste()}
+              />
             </div>
-          )}
-        </section>
+            {recent.length === 0 ? null : (
+              <div className="time-picker__recent">
+                <h3 className="time-picker__heading" id={`${titleId}-recent`}>
+                  {t("toolbar.time.recent")}
+                </h3>
+                <ul
+                  className="time-picker__presets"
+                  aria-labelledby={`${titleId}-recent`}
+                  data-scroll-nested={PRESETS_NESTED}
+                >
+                  {recent.map((range) => (
+                    <li key={`${range.from}|${range.to}`}>
+                      <RowButton onClick={() => onApply(range)}>
+                        {rangeLabel(t, dateLocale, range, settings.timeZone)}
+                      </RowButton>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+        <p className="time-picker__zone">
+          {t(dashboardZone ? "toolbar.time.zoneDashboard" : "toolbar.time.zone", {
+            zone: zoneText(dateLocale, settings.timeZone),
+          })}
+        </p>
       </div>
-      <p className="time-picker__zone">
-        {t(dashboardZone ? "toolbar.time.zoneDashboard" : "toolbar.time.zone", {
-          zone: zoneText(dateLocale, settings.timeZone),
-        })}
-      </p>
-    </div>,
-    document.body,
+    </Popover>
   );
 }

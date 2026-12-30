@@ -54,6 +54,7 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
+import { Calendars } from "./GalleryCalendar";
 import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Writings } from "./GalleryComposer";
@@ -64,6 +65,7 @@ import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
+import { Popovers } from "./GalleryPopovers";
 import { Texts } from "./GalleryProse";
 import { Reading } from "./GalleryReading";
 import { Results } from "./GalleryResults";
@@ -969,6 +971,8 @@ export function Gallery() {
       <Toggles />
       <Toolbars />
       <EditorFrames />
+      <Calendars />
+      <Popovers />
     </main>
   );
 }

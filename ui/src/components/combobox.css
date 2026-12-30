@@ -99,13 +99,32 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
-  /* The active or chosen one: a neutral tint, no frame. */
-  .combobox-list__option[aria-selected="true"] {
+  /* The active one: a neutral tint, no frame. */
+  .combobox-list__option[data-active="true"] {
     background: var(--bg-active);
   }
 
-  .combobox-list--selects .combobox-list__option[aria-selected="true"] {
+  /* Chosen, where the list shows it: the weight, and with several a check mark before it. */
+  .combobox-list--selects .combobox-list__option[aria-selected="true"],
+  .combobox-list--multiple .combobox-list__option[aria-selected="true"] {
     font-weight: var(--font-weight-medium);
+  }
+
+  .combobox-list--multiple .combobox-list__option {
+    grid-template-columns: var(--icon-size) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-2);
+  }
+
+  .combobox-list__check {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .combobox-list__content {
+    display: grid;
+    gap: var(--space-half);
+    min-width: 0;
   }
 
   .combobox-list__option[data-dim="true"],
@@ -246,8 +265,8 @@
 
   @media (forced-colors: active) {
     /* What stands in the entry too: muted lines have a color of their own. */
-    .combobox-list__option[aria-selected="true"],
-    .combobox-list__option[aria-selected="true"] * {
+    .combobox-list__option[data-active="true"],
+    .combobox-list__option[data-active="true"] * {
       background: Highlight;
       color: HighlightText;
     }

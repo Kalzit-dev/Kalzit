@@ -11,6 +11,8 @@ export interface ComboboxOption {
   dim?: boolean | undefined;
   /** The keys that do the same, as the entry's `aria-keyshortcuts`. */
   keyshortcuts?: string | undefined;
+  /** In a list with `multiple`: one of those that are chosen now; choosing it again takes it out. */
+  chosen?: boolean | undefined;
 }
 
 export interface ComboboxGroup<T extends ComboboxOption> {

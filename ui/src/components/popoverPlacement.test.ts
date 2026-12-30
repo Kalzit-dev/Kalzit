@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { keepInArea, placePopover } from "./popoverPlacement";
+
+describe("keepInArea", () => {
+  it("moves a popover off the sidebar into the main area", () => {
+    // 1280 px window, sidebar 240 px: the picker of 704 px would start at 66 px.
+    expect(keepInArea(66, 704, { left: 240 }, 1280, 16)).toBe(256);
+  });
+
+  it("leaves a popover that already starts in the main area", () => {
+    expect(keepInArea(400, 704, { left: 240 }, 1280, 16)).toBe(400);
+  });
+
+  it("leaves it where the room right of the sidebar is too narrow, and without an area", () => {
+    expect(keepInArea(16, 900, { left: 240 }, 1024, 16)).toBe(16);
+    expect(keepInArea(16, 704, null, 1280, 16)).toBe(16);
+  });
+});
+
+describe("placePopover", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("lines up with the button's start on request, and stays in the window", () => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(800);
+    const button = document.createElement("button");
+    const popover = document.createElement("div");
+    const at = vi.spyOn(button, "getBoundingClientRect");
+    at.mockReturnValue(new DOMRect(300, 40, 80, 24));
+    vi.spyOn(popover, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 350, 200));
+    placePopover(button, popover, "start");
+    expect(popover.style.getPropertyValue("--popover-left")).toBe("300px");
+    expect(popover.style.getPropertyValue("--popover-top")).toBe("64px");
+    placePopover(button, popover);
+    expect(popover.style.getPropertyValue("--popover-left")).toBe("30px");
+    at.mockReturnValue(new DOMRect(900, 40, 80, 24));
+    placePopover(button, popover, "start");
+    expect(popover.style.getPropertyValue("--popover-left")).toBe("650px");
+  });
+});

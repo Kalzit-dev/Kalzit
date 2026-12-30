@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { Icon } from "../../components/Icon";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { matchesShortcut, shortcutProps } from "../../shortcuts/registry";
@@ -172,19 +173,17 @@ export function MapPanel({
         <p className="map-panel__status" role="status">
           {counts} <span className="map-panel__notes">{notes.join(" · ")}</span>
         </p>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add a frame and legend to two buttons */}
-        <div className="map-panel__switch" role="group" aria-label={t("map.view.label")}>
-          {(["map", "table"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="map-panel__segment"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-            >
-              {t(value === "map" ? "map.view.map" : "map.view.table")}
-            </button>
-          ))}
+        <div className="map-panel__switch">
+          <SegmentedControl
+            size="small"
+            label={t("map.view.label")}
+            value={mode}
+            options={[
+              { value: "map", label: t("map.view.map") },
+              { value: "table", label: t("map.view.table") },
+            ]}
+            onChange={setMode}
+          />
         </div>
       </div>
       <CodeHints layers={layers} options={options} />
@@ -1293,15 +1292,14 @@ function MapCanvas({
       </div>
       <div className="map__corner">
         {missing.length === 0 ? null : (
-          <button
-            type="button"
-            className="map__missing"
+          <Button
+            size="small"
             aria-expanded={listOpen}
             aria-controls={listId}
             onClick={() => setListOpen((open) => !open)}
           >
             {t("map.missing.strip", { count: number.format(missingRows(layers)) })}
-          </button>
+          </Button>
         )}
         {tilesOn ? (
           <Attribution text={info.attribution} short={t("map.tiles.short")} />

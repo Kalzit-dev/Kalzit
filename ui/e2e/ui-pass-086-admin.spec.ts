@@ -95,7 +95,7 @@ test("the Audit-Log names what changed and takes days in the app's own field", a
   const from = filters.getByLabel(t("admin.audit.from"), { exact: true });
   await expect(from).not.toHaveAttribute("type", "date");
   await filters.getByRole("button", { name: t("serverAdmin.audit.pickFrom") }).click();
-  const calendar = filters.getByRole("table", {
+  const calendar = filters.getByRole("grid", {
     name: new RegExp(`^${t("serverAdmin.audit.pickFrom")}`),
   });
   await expect(calendar).toBeVisible();

@@ -33,6 +33,7 @@ export function Comboboxes() {
   const g = useGalleryText();
   const [text, setText] = useState("");
   const [picked, setPicked] = useState("south");
+  const [several, setSeveral] = useState<readonly string[]>(["north", "south"]);
   const [search, setSearch] = useState("");
   const regions: Region[] = [
     { key: "north", name: g("kitGallery.north"), about: g("kitGallery.twoServers") },
@@ -62,6 +63,19 @@ export function Comboboxes() {
     onChoose: (region) => setPicked(region.key),
     search: "",
     selected: picked,
+  });
+  const many = useCombobox<Region>({
+    groups: [
+      {
+        key: "regions",
+        heading: g("kitGallery.regions"),
+        options: regions.map((region) => ({ ...region, chosen: several.includes(region.key) })),
+      },
+    ],
+    onChoose: ({ key }) =>
+      setSeveral(several.includes(key) ? several.filter((k) => k !== key) : [...several, key]),
+    search: "",
+    start: "south",
   });
   const open = search.trim() !== "";
   const found = matches(search);
@@ -106,6 +120,23 @@ export function Comboboxes() {
           <ComboboxList
             combobox={choice}
             label={g("kitGallery.theRegions")}
+            scroll
+            renderOption={(region) => <Entry name={region.name} about={region.about} />}
+          />
+        </div>
+      </Case>
+      <Case name="ComboboxList: several chosen">
+        <div className="kit-gallery__fill">
+          <ComboboxField
+            combobox={many}
+            label={g("kitGallery.chooseTheRegion")}
+            value=""
+            onValueChange={none}
+          />
+          <ComboboxList
+            combobox={many}
+            label={g("kitGallery.theRegions")}
+            multiple
             scroll
             renderOption={(region) => <Entry name={region.name} about={region.about} />}
           />

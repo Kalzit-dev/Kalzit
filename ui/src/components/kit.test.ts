@@ -95,6 +95,8 @@ const KIT_SHEETS = [
   "components/toolbar.css",
   "components/editorFrame.css",
   "components/dialogSearchHead.css",
+  "components/calendar.css",
+  "components/treeToggle.css",
 ];
 
 function classesOf(selector: string): string[] {

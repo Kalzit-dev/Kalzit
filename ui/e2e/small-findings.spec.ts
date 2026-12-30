@@ -161,7 +161,7 @@ test("the panel editor's query options never widen the list of queries (UT-2, UT
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/dashboards/${world.dashboardId}/panels/p1/edit`);
     const toggle = page
-      .locator(".option-group__toggle")
+      .locator(".disclosure-section__toggle")
       .filter({ hasText: t("dashboards.queryOptions.title") });
     await expect(toggle).toBeVisible();
     const past = await toggle.evaluate((element) => {

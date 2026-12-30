@@ -140,7 +140,7 @@ test("in the narrow options pane every visualization is a row with its whole des
   await page.goto(`/dashboards/${dashboardId}/panels/readings/edit`);
   // The visualization group is folded to the panel's type; the first toggle of that name.
   await page
-    .locator(".option-group__toggle", { hasText: t("dashboards.editor.visualization") })
+    .locator(".disclosure-section__toggle", { hasText: t("dashboards.editor.visualization") })
     .first()
     .click();
   const cards = page.locator(".options-pane .picker__card");

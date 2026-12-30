@@ -38,24 +38,6 @@
   "features/dashboards/AddPopover.tsx": {
     "role=dialog": 1
   },
-  "features/dashboards/Calendar.tsx": {
-    "button": 1
-  },
-  "features/dashboards/PanelEditor.tsx": {
-    "button": 2
-  },
-  "features/dashboards/PanelInspector.tsx": {
-    "button": 6
-  },
-  "features/dashboards/PanelProblem.tsx": {
-    "role=dialog": 1
-  },
-  "features/dashboards/QueryOptions.tsx": {
-    "button": 1
-  },
-  "features/dashboards/RangePopover.tsx": {
-    "role=dialog": 1
-  },
   "features/datasources/DataSourceForm.tsx": {
     "button": 1
   },
@@ -118,27 +100,13 @@
   "panels/AnnotationMarks.tsx": {
     "button": 1
   },
-  "panels/fieldConfig/LegendValuesField.tsx": {
-    "button": 2,
-    "role=listbox": 1
-  },
   "panels/graph/layouts/LayoutMenu.tsx": {
     "role=menu": 1
   },
   "panels/graph/NodeSheet.tsx": {
     "button": 3
   },
-  "panels/interplay/InterplayChip.tsx": {
-    "button": 1
-  },
-  "panels/map/MapPanel.tsx": {
-    "button": 2
-  },
   "panels/picker/PanelPicker.tsx": {
-    "input": 1
-  },
-  "panels/trace/Waterfall.tsx": {
-    "button": 2,
     "input": 1
   },
   "shell/CommandPalette.tsx": {

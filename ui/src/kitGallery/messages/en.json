@@ -490,5 +490,14 @@
   "kitGallery.assistText": "What a button of the head opens stands here.",
   "kitGallery.editorError": "This text cannot be read.",
   "kitGallery.timeRange": "Time range",
-  "kitGallery.lastSevenDays": "Last 7 days"
+  "kitGallery.lastSevenDays": "Last 7 days",
+  "kitGallery.calendar": "Calendar",
+  "kitGallery.popovers": "Popovers at the end of the page",
+  "kitGallery.openLargePopover": "Open the large popover",
+  "kitGallery.largePopover": "Large popover",
+  "kitGallery.restHere": "Rest the pointer here",
+  "kitGallery.openedByHover": "Opened by the pointer",
+  "kitGallery.theFocusStays": "The focus stays where it is until you press the button.",
+  "kitGallery.openTheRow": "Open the row",
+  "kitGallery.closeTheRow": "Close the row"
 }

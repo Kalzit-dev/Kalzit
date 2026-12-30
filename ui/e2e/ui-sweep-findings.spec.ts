@@ -73,7 +73,7 @@ for (const path of ["/admin/org/audit", "/admin/server/audit"]) {
         for (const block of ["start", "end"] as const) {
           await button.evaluate((element, at) => element.scrollIntoView({ block: at }), block);
           await button.click();
-          const calendar = filters.getByRole("table", { name: new RegExp(`^${t(label)}`) });
+          const calendar = filters.getByRole("grid", { name: new RegExp(`^${t(label)}`) });
           await expect(calendar).toBeVisible();
           await expect
             .poll(() => misplaced(page, calendar), { message: `${width} px, ${label}, ${block}` })
@@ -107,7 +107,7 @@ test("the calendar keeps its size and its place from month to month", {
   const label = t("serverAdmin.audit.pickFrom");
   await filters.getByRole("button", { name: label, exact: true }).click();
   const popover = filters.locator(".admin-date-field__calendar");
-  const next = popover.getByRole("button", { name: t("toolbar.calendar.nextMonth") });
+  const next = popover.getByRole("button", { name: t("common.calendar.nextMonth") });
   const place = async () => ({ box: await popover.boundingBox(), next: await next.boundingBox() });
   const first = await place();
   // From July 2026: five weeks, six in August, four in February 2027 (weeks from Monday on).
