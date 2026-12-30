@@ -127,7 +127,7 @@ describe("a context menu", () => {
     expect(document.activeElement).toBe(thing());
   });
 
-  it("closes on a click elsewhere without pulling the focus back, and ignores a right click in itself", () => {
+  it("closes on a click elsewhere, and ignores a right click in itself", () => {
     render(<Thing />);
     fireEvent.contextMenu(screen.getByText("Some text"), { clientX: 4, clientY: 4 });
     const menu = menuOf() as HTMLElement;
@@ -135,6 +135,43 @@ describe("a context menu", () => {
     expect(menuOf()).not.toBeNull();
     fireEvent.pointerDown(document.body);
     expect(menuOf()).toBeNull();
+  });
+
+  it("gives the focus back when a resize, a scroll or a press elsewhere closes it", () => {
+    render(<Thing />);
+    const open = () => {
+      fireEvent.contextMenu(screen.getByText("Some text"), { clientX: 4, clientY: 4 });
+      expect(menuOf()?.contains(document.activeElement)).toBe(true);
+    };
+    open();
+    fireEvent(window, new Event("resize"));
+    expect(menuOf()).toBeNull();
+    expect(document.activeElement).toBe(thing());
+
+    open();
+    vi.spyOn(thing(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, -200, 10, 10));
+    fireEvent.scroll(document);
+    expect(menuOf()).toBeNull();
+    expect(document.activeElement).toBe(thing());
+
+    open();
+    fireEvent.pointerDown(document.body);
+    expect(menuOf()).toBeNull();
+    expect(document.activeElement).toBe(thing());
+  });
+
+  it("leaves the focus where a click elsewhere puts it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Thing />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    fireEvent.contextMenu(screen.getByText("Some text"), { clientX: 4, clientY: 4 });
+    await user.click(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(menuOf()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Elsewhere" }));
   });
 
   it("leaves Shift, fields, images, widgets with keys of their own and selected text to the browser", () => {

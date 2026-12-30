@@ -746,7 +746,7 @@ pub async fn run(state: &AppState, kind: &'static str, by: Option<&str>, address
         }
         Err((reason, detail)) => {
             tracing::warn!("the backup {id} failed: {detail}");
-            let detail: String = detail.chars().take(MAX_TEXT).collect();
+            let detail: String = crate::text::without_nul(detail).chars().take(MAX_TEXT).collect();
             sqlx::query(
                 "UPDATE backup_runs SET status = 'failed', reason = $1, detail = $2, finished_at = $3 WHERE id = $4",
             )

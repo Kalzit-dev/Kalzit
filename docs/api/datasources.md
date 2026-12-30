@@ -133,8 +133,8 @@ translates those, and the English `message` is only the fallback. See [Reasons](
   `cacheTtlSecs` (1 to 86,400, default 60): the [query cache](#query-cache) of this source. The
   default of `cacheEnabled` depends on the kind and is in the kind list: on for `postgres`,
   `mysql`, `sqlite`, `mssql`, `oracle`, `bigquery`, `snowflake`, `databricks` (each run costs money
-  there), `elasticsearch`, `neo4j`, `memgraph`, `tigergraph`, `arangodb`, `gremlin` and `couchbase`;
-  off for
+  there), `elasticsearch`, `neo4j`, `memgraph`, `tigergraph`, `arangodb`, `gremlin`, `couchbase`
+  and `jira`; off for
   `prometheus`, `mongodb`, `file`, `http_json`, `zabbix` and plugin kinds, whose values are often live.
 
 Fields per kind (common fields omitted):
@@ -496,6 +496,14 @@ on every connect.
   redirect to another origin drops the `Authorization` header and every other credential header
   (the HTTP JSON API key). A 307 or 308 redirect repeats a search with its body; any other
   redirect continues as a GET without body.
+- Data sources over HTTP, except those on the server's own computer (`localhost`, `127.0.0.1`), are
+  asked for gzip (`Accept-Encoding: gzip`) and unpacked while they are
+  read. The response size limit and the server's memory for answers count unpacked bytes, so a
+  small answer that unpacks to a huge one ends at the limit (`http.too_large`); one that takes far
+  more bytes than it unpacks to ends as well (`http.failed`). An answer marked
+  `Content-Encoding: gzip` that is not gzip (it does not begin with the bytes 1f 8b) is read as it
+  is; gzip that ends too early or is followed by something else is an error. Webhooks, updates, the
+  plugin catalog, sign-in, backups and AI providers are not asked for it.
 - The samples directory `<data folder>/samples` is the one place in Kalzit's data folder
   a SQLite source may open, also when `datasources.sqlite_dirs` is empty. It is decided by the
   canonical path: a symlink or junction in it that leads to Kalzit's own database or elsewhere in
@@ -565,7 +573,8 @@ Body: none or `{}`. Always `200`, also when the source fails:
   the database's collections; a login that may do more than read answers `ok: false` with
   `mongodb.login_not_read_only` or `mongodb.access_control_off`.
 - `code` (only when `ok` is false) is `datasource_error`, `datasource_target_blocked` or
-  `query_timeout`, with the failure's reason.
+  `query_timeout`, with the failure's reason; or `busy` (`query.queued`, `query.queued_server`)
+  when no query slot was free within 30 seconds: the test did not run and is not kept.
 - Messages and params never contain secrets.
 
 ## Testing before saving: `POST /orgs/{orgId}/datasources/test`
@@ -656,6 +665,8 @@ HTTP JSON answer the sampled document schema of the first 1,000 documents (see
 MongoDB lists the database's collections (up to 1,000, by name, without `system.*`). The first
 100 also get their indexes (keys in index order) and the field paths of a random sample of up to
 100 documents (`$sample`, 2 seconds each; `sampled` is 0 where the sample did not run or failed).
+Couchbase samples 20 documents each of its first 50 collections, 2 seconds each and 15 in all;
+the server's log names the collections whose sample took too long.
 `fields` has the form of the result schema (see [The documents shape](#the-documents-shape)).
 
 ```json
@@ -695,7 +706,8 @@ the queries whose info is readable, by query name, in their order, each `{ "name
 the type as GSQL writes it (`INT`, `STRING`, `SET<INT>`, `VERTEX<Person>`, `VERTEX`):
 `"queryParams": { "nachbarn": [{ "name": "p", "type": "VERTEX<Person>" }, { "name": "tiefe", "type": "INT" }] }`.
 
-Errors: `502 datasource_error`, `422 datasource_target_blocked`, `504 query_timeout`.
+Errors: `502 datasource_error`, `422 datasource_target_blocked`, `504 query_timeout`, `503 busy`
+(no query slot was free in time, `query.queued`).
 
 ## Graph schema: `GET /orgs/{orgId}/datasources/{datasourceId}/graph-schema`
 
@@ -1016,8 +1028,20 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   the server's `lc_monetary`, asked per query),
   `date` (a day without time or zone, `DATE`, as the Unix ms of its midnight UTC; the UI shows it
   as that day in every zone and draws it at that day's midnight on the viewer's clock), `string`,
-  `bool`, `json`; missing values are `null`. A decimal that is not a number (PostgreSQL's `NaN`,
-  infinities) is `null`. Exact means: tables, stats showing the last, smallest or largest value,
+  `bool`, `json` (an integer beyond 2^53 inside is `{"$type": "int64", "value"}`; tables, CSV and
+  Excel files and reports show it as the number); missing values are `null`. A value Kalzit does not
+  read is no missing one: a `string` cell then holds `(binary, 12 B)`, with the value's length in
+  bytes, or `(not read: GEOMETRY)`, with its type, always in English. The UI, CSV and Excel files and
+  reports show it in the reader's language, query variables do not offer it, and an alert rule
+  ignores it as a label and ends in `alerting.unread` when it reduces it. Two such cells with the same text need not hold the same
+  value: joins, comparisons and pattern mappings never match them, a click sets no variable from
+  them, and only grouping puts them together under their text. Among numbers or times
+  (SQLite and Redis type a column by its values) such a value stays `null`, with the notice. A decimal that is not a number
+  (PostgreSQL's `NaN`,
+  infinities) is `null`, and so is a PostgreSQL date or time that is `infinity`, `-infinity` or
+  outside the calendar (years after 262142); one `frame.time_out_of_range` notice per column says
+  how many. A `TIME` is a `string`, also beyond a day where the source has such values
+  (`24:00:00` in PostgreSQL, `-01:30:00` or `838:59:59` in MySQL/MariaDB). Exact means: tables, stats showing the last, smallest or largest value,
   CSV and JSON exports and Excel cells (up to 15 significant digits; longer decimals are text
   cells) keep every digit. Sums, means and other calculations, charts and calculated fields work
   with the nearest floating point number. The UI leaves out the zeros at the end of a decimal
@@ -1044,7 +1068,8 @@ limit). SQL and Prometheus results are frames, MongoDB results are documents (se
   mismatch.
 - SQLite reads the file's current schema on every query, so a table recreated with other column
   types answers with its new types at once.
-- `meta.executedQuery` is the statement as sent, with placeholders instead of values.
+- `meta.executedQuery` is the statement as sent, with placeholders instead of values and, for
+  SQL, spaces instead of comments.
 - Hitting the row limit (`datasources.max_rows`, the source's `maxRows`, the query's `limit`) or the
   response memory limit (`datasources.max_response_bytes`, default 128 MiB, shared by all queries
   of the request and counted as the results hold them in memory: 32 bytes per value plus string
@@ -1065,7 +1090,17 @@ such as WAL switches, statistics resets, replication slots, backups, advisory lo
 sequences, ...), also when used as a table in `FROM`. PostgreSQL Unicode-escaped names and strings
 (`U&"..."`, `U&'...'`) are refused. SQL Server table hints other than `NOLOCK` and
 `READUNCOMMITTED` (on tables, joins and CTE references, also in the old `t (HINT)` form) and query
-hints (`OPTION (...)`) are refused. MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
+hints (`OPTION (...)`) are refused, and so are SQL Server table names with more than three parts:
+write `database.schema.table`, and add another server as a data source of its own. Comments are not
+sent: spaces take their place and line breaks stay, so positions in the database's errors stay right. Only hints (`/*+ INDEX(t) */`) go to
+the engines that read them: PostgreSQL (pg_hint_plan), MySQL/MariaDB, Oracle and Databricks.
+Strings are `'...'`, and with a prefix directly before the quote only what the engine has: `N'...'`
+(PostgreSQL, MySQL/MariaDB, SQL Server, Oracle), `E'...'` (PostgreSQL, InfluxDB 3),
+`X'1F'` with hexadecimal digits (all but SQL Server, Oracle and BigQuery), `B'01'` with binary digits
+(PostgreSQL, MySQL/MariaDB), and BigQuery's `b'...'` and `r'...'` without a backslash. `$$...$$` and `$tag$...$tag$` are PostgreSQL's only. Refused are other forms
+(`sql.quote_form`), a string that goes on in the next line after `E'...'` (`sql.quote_continued`),
+and a doubled quote in BigQuery text (`'a''b'`), in an Oracle name and as `]]` in a SQLite name
+(`sql.quote_doubled`). MySQL/MariaDB: `--` starts a comment only before a space or control character, as on the
 server. PostgreSQL and MySQL/MariaDB run in a read-only transaction; SQLite opens the file
 read-only; every transaction is rolled back. PostgreSQL queries run with
 `standard_conforming_strings = on`; MySQL/MariaDB sessions run with `sql_mode =
@@ -1151,7 +1186,7 @@ Times are compared in UTC (`TimeZone`/`time_zone` are set to UTC for the query).
 A range query by default (step: the interval, at least `minStepMs`, and at most 11,000 points per
 series), an instant query at `timeRange.to` with `"instant": true`. The frame has a `time` field and
 one `number` field per series, named like `up{job="api"}` with the series' `labels`. Warnings from
-the server become notices.
+the server become notices. Prometheus gets the query's time limit plus one second as `timeout`.
 
 Macros: `$__interval`, `$__interval_ms`, `$__rate_interval` (four intervals, at least `1m`); the
 interval is the step actually asked for (the panel's interval raised to `minStepMs` and to the point
@@ -1242,10 +1277,15 @@ rolled back after, so Oracle refuses a change itself (ORA-01456, answered as
 run SQL given as text, named anywhere in a dotted name (`UTL_HTTP`, `UTL_TCP`, `UTL_SMTP`,
 `UTL_FILE`, `UTL_INADDR`, `DBMS_LDAP`, `DBMS_XMLGEN`, `DBMS_SQL`, `DBMS_JAVA`, `DBMS_SCHEDULER`,
 `DBMS_PIPE`, `DBMS_LOCK`, `HTTPURITYPE`, `BFILENAME`, ...). `$` and `#` inside names
-(`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits and `BINARY_FLOAT`,
-`BINARY_DOUBLE` `number`, other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
-with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`; CLOB
-values sent inline are text, larger ones empty with an `oracle.lob_skipped` notice. The driver is
+(`v$version`) are part of the name. Types: `NUMBER(p)` with up to 15 digits `number`,
+other `NUMBER`s `decimal`, `DATE` and `TIMESTAMP` `time` (read as UTC;
+with a zone, converted to UTC), `BOOLEAN` `bool`, `JSON` `json`, everything else `string`. The
+driver does not decode `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL`, `ROWID` and `UROWID`: a result with
+such a column is refused (`oracle.float_unsupported` for the first two, else
+`oracle.column_unsupported`), and converted in the query it is read (`CAST(col AS NUMBER)`,
+`TO_CHAR(col)`, `ROWIDTOCHAR(col)`). `NUMBER` holds no Infinity, no NaN and a smaller range, so such
+values need `TO_CHAR(col)`. CLOB values sent inline are text, larger ones say `(not read: CLOB)`, with an
+`oracle.lob_skipped` notice. The driver is
 pure Rust: no Oracle Client is installed or loaded. It speaks TNS directly and does not follow a
 listener's redirect (`oracle.redirect_refused`) or support Oracle native network encryption
 (`oracle.encryption_required`); use TLS (TCPS) for an encrypted connection, which is recommended:
@@ -1297,7 +1337,8 @@ is only a variable with a list value becomes one argument per value (`MGET $keys
 name never comes from a variable (`redis.variable_in_command`); inside single quotes `$` is text.
 
 The result follows from the command: a `value` column for one value or a list
-(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one); `key`/`field`/`member` and
+(`GET`, `LRANGE`, `SMEMBERS`, ...; numbers when every value is one, `int64` when all are integers
+and one is beyond 2^53); `key`/`field`/`member` and
 `value` for `MGET`, `HMGET`, `SMISMEMBER`, `ZMSCORE` and `GEOPOS`; `field` and `value` for
 `HGETALL` and the info commands; `member` and `score` with `WITHSCORES`; `key` (or
 `field`/`member` and their values) for the `SCAN` family, with a `redis.scan_more` notice naming
@@ -1306,8 +1347,9 @@ the next cursor; `section`, `key` and `value` for `INFO`; `time` and the key's v
 `TS.MRANGE`; `key`, `time` and `value` for `TS.MGET`. Documents: stream entries (`_id`, `_time`
 from the id, then the fields), `JSON.GET` (a JSONPath answer `$...` gives one document per match;
 `JSON.MGET` adds `_key`), `FT.SEARCH` hits (`_id`, `_score` with `WITHSCORES`, the fields, a JSON
-index's `$` merged in; a `redis.search_total` notice) and `FT.AGGREGATE` rows. Binary values that
-are not UTF-8 are empty with a `frame.binary_hidden` notice. The answer is read whole within the
+index's `$` merged in; a `redis.search_total` notice; integers beyond 2^53 in JSON are typed
+`int64` values) and `FT.AGGREGATE` rows. Binary values that
+are not UTF-8 are `(binary, 12 B)` with a `frame.binary_hidden` notice. The answer is read whole within the
 response size limit (`redis.reply_too_large` beyond it).
 
 ### BigQuery, Snowflake and Databricks SQL: `{"sql": "..."}`
@@ -1365,7 +1407,8 @@ over time (Flux tables with `_time` and `_value`, InfluxQL series starting with 
 `time` field and one value field per series, named like `cpu.usage {host="a"}` with the series'
 group key or tags as `labels`; other answers (`SHOW ...`, Flux tables without `_time`) are a table
 of their columns. SQL answers are read as JSON lines; columns named `time` and RFC 3339 texts
-become `time`.
+become `time`. Flux's `long` and `unsignedLong` are `int64`. InfluxQL and SQL answers name no
+types: numbers are `number`, and a column of whole numbers with one beyond 2^53 is `int64`.
 
 - Flux is sent to `POST /api/v2/query?org=<organization>`. Macros: `v.timeRangeStart`,
   `v.timeRangeStop` (RFC 3339 times), `v.windowPeriod` (the interval as a duration),
@@ -1403,8 +1446,10 @@ lines; `direction` is `backward` (newest first, default) or `forward`.
 
 - Log queries answer `documents`, one per line, newest first (oldest first going forward):
   `{"time": {"$type": "date", "value": "<ms>"}, "timestampNs": "<ns>", "line": "...", "labels":
-  {...}}`, with `metadata` where Loki has structured metadata for the line. When Loki answered
-  exactly `limit` lines, `truncated` is set with `documents.limit`: there may be more in the range.
+  {...}}`, with `metadata` where Loki has structured metadata for the line. When the
+  range holds more than `limit` lines, `truncated` is set with `documents.limit`; Kalzit asks Loki for
+  one line more to tell. At 5,000 lines, or when Loki itself allows no more than `limit`
+  (`max_entries_limit_per_query`), it cannot ask for more, and exactly `limit` lines set it too.
 - Metric queries (`rate(...)`, `count_over_time(...)`) answer a frame as Prometheus does.
 
 Macros and variables as for Prometheus (`$__interval`, `$__rate_interval`, `$__range`, ...);
@@ -1550,7 +1595,7 @@ are read in name order.
 | `date_histogram`, `auto_date_histogram` | the aggregation's name: the bucket key, `time` (Unix ms) |
 | `composite` | `name.source` per source of the key |
 | keyed buckets (`filters`, `keyed: true`) | the name: the bucket's name, `string` |
-| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number, otherwise `string` |
+| other bucket aggregations (`terms`, `histogram`, `range`, ...) | the name: `key_as_string` when sent, otherwise `key`; `number` when every key is a number (`int64` when all are integers and one is beyond 2^53), otherwise `string` |
 | single-bucket aggregations (`filter`, `nested`, `reverse_nested`, `global`, `missing`, `sampler`, `children`, `parent`) | none; they only narrow the documents |
 | the deepest bucket | `doc_count` (`number`) |
 | metrics with `value` (`avg`, `sum`, `min`, `max`, `cardinality`, `value_count`, pipelines) | the name (`number`) |
@@ -2123,8 +2168,21 @@ The query has one result kind (`result`) and so one shape: `frame`, except `link
 - `timeseries`: `time` and one number per series of `series` (`created`, `resolved`, `open`;
   default the first two) per `interval` (`hour`, `day`, `week`) in the Jira account's time
   zone. Kalzit reads only `created` and `resolutiondate` of the issues created or resolved in
-  the range and counts on the server; more than 10,000 matches stop the query
-  (`jira.series_too_many`). `open` goes on from the issues open at the range's start.
+  the range and counts them (`jira.counted`). Jira counts them instead (`jira.counted_by_jira`),
+  one request per interval and for each of `created` and `resolved` the series need, when more than
+  10,000 match, or when that takes fewer requests than reading the remaining pages: on Data Center
+  with any number of issues, since its counts are exact (`total` of a search with `maxResults: 0`),
+  on Cloud above about 3,000, since its counts are estimates (`POST /search/approximate-count`; the
+  answer then carries `values.approximate`, which the UI shows on the panel). The issues of a minute
+  that the range cuts are read, so its ends stay exact. Counting takes at most 200 requests, four
+  at a time, and is left out where an interval starts at a time the clock shows twice; more than
+  10,000 matches then stop the query (`jira.series_too_many`, `jira.series_clock_change`). `open` goes
+  on from the issues open at the range's start; on Cloud that number is an estimate too, so its answer
+  carries `values.approximate` also when the issues are read. When a Cloud account may not count, the
+  issues are read, and more than 10,000 stop the query (`jira.series_uncounted`). Alert rules (and
+  their preview) never take Cloud's estimates for `created` and `resolved`: the issues are read, and
+  more than 10,000 are the error `jira.series_estimated_only`; Data Center's counts are exact and used
+  there too.
 - `sprints`: one row per sprint of `board` in `sprintState` (`all`, `active`, `closed`,
   `future`), newest first, at most 100, with the number of issues and of done issues (of the
   JQL's issues when it is set).
@@ -2166,7 +2224,7 @@ query's time and tries again. The schema is `jira`: the fields (`id`, `name`, `t
 
 The history of items through Zabbix's JSON-RPC API (`POST <url>/api_jsonrpc.php`). Kalzit calls
 only the reading methods `apiinfo.version` (the connection test, sent without the token, followed
-by one `item.get` with it), `item.get` and `history.get`; any other method is refused in the
+by one `item.get` with it), `item.get`, `history.get` and `trend.get`; any other method is refused in the
 server before a request is sent (`zabbix.method_refused`), and the query form has no method field.
 A redirect is never followed (`zabbix.redirect_refused`).
 
@@ -2174,15 +2232,43 @@ The query names its items by `key` (the item key exactly as in Zabbix, with an o
 the technical host name; without it every host with that key) or by `itemid`; one of the two.
 `history` (0 float, 1 character, 2 log, 3 unsigned, 4 text) overrides the item's own type;
 binary items (type 5) are skipped with a notice. `latest: true` reads only the newest value of
-each item, whatever the time range (`history.get` sorted by `clock`, newest first, limit 1);
-otherwise `history.get` reads the time range in Unix seconds, at most the row limit. At most 100
-items are read (`zabbix.items_capped`).
+each item, whatever the time range: from `item.get` (`lastvalue`, `lastclock`, `lastns`), one
+request for all items; an item without a value in the last day, for which Zabbix names none there,
+or read in another history type costs one `history.get` (newest first, limit 1). At most 100 items
+are read (`zabbix.items_capped`).
+
+`values` chooses what a time range reads, `trend` (`avg` by default, `min`, `max`) which value of
+the hour a trend gives:
+
+- `history`: raw values (`history.get` in Unix seconds). Beyond the row limit the newest rows stay
+  (`zabbix.newest_rows`).
+- `trends`: Zabbix's hourly values (`trend.get`) for numeric items read in their own type whose
+  trends are on; the other items stay raw (`zabbix.no_trends`).
+- `auto` (default): raw values, and trends in two cases. An item takes them when its own `history`
+  setting says that Zabbix no longer keeps the raw values of the range (all of it, or its beginning
+  for a range of 24 hours or more; `zabbix.trends_age`). All items that can take them when a range
+  of 24 hours or more holds more raw values than the row limit (`zabbix.trends_rows`): Zabbix
+  counts them first (`history.get` with `countOutput`) when the items' intervals say that they may
+  not fit. A setting written as a user macro is not known to Kalzit and counts as neither. An item
+  without a trend yet stays raw, and when the token's role does not allow `trend.get`, every item
+  does (`zabbix.trends_refused`).
+
+An item is read one way or the other, never both. Items read as trends carry the label `trend`,
+and the answer the notice `values.hourly_avg`, `values.hourly_min` or `values.hourly_max`, which
+the UI shows on the panel. A trend's time is the start of its hour; hours that the range cuts at its
+start or end and the running hour are left out. A range starting up to an hour before what the item's
+setting keeps still counts as kept.
+
+Alert rules (and their preview) read raw values with `auto`: too many are `alerting.truncated`, and
+raw values that are gone stay a gap. Only `values: trends` gives a rule hourly values. A limit:
+items that stay raw next to hourly ones (text, no trends) share the row limit with them, so many of
+their values can leave out older hours; the answer then says so (`zabbix.newest_rows`).
 
 The frame has a `time` field (`clock` plus `ns`, in milliseconds) and one field per item, named by
 the item, with `host`, `key`, `itemid` and the item's `unit` as `labels`. Numeric items are
 `number` fields (unsigned values beyond 2^53 make the field `int64` text); the other types are
 `string` fields. The row limit counts points: rows times items. The executed query lists the
-`item.get` and `history.get` requests (without the token).
+`item.get`, `history.get` and `trend.get` requests (without the token).
 
 Variables: `$name` and `${name}` in `key`, `host` and `itemid`. A field that is one variable alone
 may take a list (several keys or item IDs); inside other text a variable takes one value
@@ -2377,6 +2463,10 @@ Values JSON has no type for keep their BSON type as `{"$type", "value"}`:
 | MinKey, MaxKey, undefined | `{"$type": "minKey", "value": ""}`, `maxKey`, `undefined` |
 | DBPointer | `{"$type": "dbPointer", "value": null}` |
 
+Elasticsearch and OpenSearch hits, JSON and NDJSON files and HTTP JSON answers keep their JSON
+values, with one exception: an integer beyond 2^53 (up to 64 bits) is `{"$type": "int64", "value"}`,
+so no digit is lost.
+
 A stored document with its own `$type` key is wrapped as `{"$type": "document", "value": {...}}`,
 so it cannot be mistaken for a typed value.
 
@@ -2418,7 +2508,7 @@ a path with several types in one document counts for each, so shares may add up 
 MongoDB names types by their alias, as `$type` queries do (`double`, `string`, `object`, `array`,
 `binData`, `objectId`, `bool`, `date`, `null`, `regex`, `javascript`, `int`, `long`, `decimal`,
 `timestamp`, ...); the JSON sources by the JSON type (`string`, `number`, `bool`, `null`,
-`object`, `array`). The schema counts against the response size limit like the documents: the
+`object`, `array`; an `int64` is a `number`). The schema counts against the response size limit like the documents: the
 paths that no longer fit are left out, with the notice `documents.schema_cut`.
 
 `distributable: true` (omitted when false) says the source computes field distributions over the
@@ -2718,8 +2808,8 @@ Saving checks only queries that are new or changed against the stored version, s
 edit a dashboard can rename or rearrange it without rights on its sources. Any change to a
 variable definition (type, `current`, `options`, query) counts as a change of every stored query,
 since variables shape what the queries read; a new or changed query
-on a source the saver may not query answers `403 forbidden` naming the source, and an id that
-names no data source of the organization `422 validation` (`field: model`).
+on a source the saver sees but may not query answers `403 forbidden` naming the source, and an id
+that names no data source they can see `422 validation` (`field: model`).
 
 A dashboard the
 caller cannot read (another organization, a restricted folder without a grant, unknown or in the
@@ -2947,6 +3037,16 @@ schema never use it. AI calls that run queries use it with their AI data rules i
   administrator changing a user, disabling or removing a plugin ends all answers), and when the
   TTL ends. A folder's new name changes nothing. An answer read while such a change happened is
   not kept. Least recently used answers go first when memory runs short.
+- **Equal queries at the same time run once.** A query that equals one of the same person still
+  running waits for that run's answer instead of asking the source again (two panels with the same
+  query, two tabs), also when the source or the server keeps no answers. "Equal" is everything the
+  key holds; without the cache the time range is compared as asked. `refresh` always starts its own
+  run. Someone who leaves does not stop the run for the others. Those who waited get its error
+  too, unless it may come from what else its request held in memory: then one of them runs the
+  query again in the same slot, and when their time is up they get the error of the last run.
+  Usage counts every such query, like a hit, with the time its caller waited; the
+  metric `kalzit_query_duration_seconds` counts the run once. For plugin kinds `refId` is part of
+  what must be equal, here and in the key.
 - **Hits cost like answers.** A hit waits for a query slot like any query and counts against the
   request's response memory (`datasources.max_response_bytes`) and the server's
   (`datasources.max_inflight_bytes`) with what it held when it was read from its source, at
@@ -3245,6 +3345,11 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 
 ### Queries (`query_rejected` unless noted)
 
+After `busy` with `query.queued`, `query.queued_shared` or `query.queued_server` a client should
+wait several seconds before it asks again, and longer each time, also where the answer's
+`Retry-After` says 1: the query has waited `seconds` already, and asking again at once only puts it
+at the end of the queue.
+
 | Reason | Params | When |
 |---|---|---|
 | `query.invalid_form` | `detail` | the query object does not fit the kind (`{"sql"}`, `{"expr", ...}`, `{"lucene"}` or `{"dsl"}`, `{}` for files, `{"path", "params", "documentsPath"}`) |
@@ -3255,7 +3360,10 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `query.interval_out_of_range` | | `422 validation`: `intervalMs` outside 1 ms to one year |
 | `query.time_out_of_range` | `time` | a bound time the database cannot hold |
 | `query.write_refused` | `detail` | the database refused a write (read-only transaction) |
-| `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit |
+| `query.timeout` | `seconds` | `query_timeout`: the query ran past its time limit; the time it waited for a slot does not count |
+| `query.queued` | `seconds`, `running` | `busy`: the query waited `seconds` (the server's `datasources.query_timeout_secs`) for one of the caller's query slots and was not started: `running` (8) queries of the caller were running or waiting for a slot of the server |
+| `query.queued_server` | `seconds` | `busy`: the same for the server's slots (`datasources.max_parallel_queries`) |
+| `query.queued_shared` | `seconds` | `busy`: the same for the slots shared by what runs for the organization rather than for one person (its live panels, its alert rules) |
 | `query.cursor_invalid` | | the `cursor` was not made by this server for this caller and query (see "Load more") |
 | `query.statement_timeout` | | `datasource_error`: PostgreSQL cancelled it at its statement timeout |
 | `query.stopped` | | `datasource_error`: SQLite stopped the statement |
@@ -3268,10 +3376,19 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.sequence` | | `NEXT VALUE FOR` (SQL Server) |
 | `sql.table_hint` | `hint` | a SQL Server table hint other than `NOLOCK`/`READUNCOMMITTED` |
 | `sql.legacy_table_hint` | `alias` | the old `t (HINT)` form |
+| `sql.reserved_alias` | `name` | a reserved word of SQL Server used as a name without quotes (write `[name]`) |
+| `sql.not_tsql` | `name` | a clause, operator or value SQL Server does not have in a `SELECT` (such as `LIMIT`) |
+| `sql.table_name_parts` | `name` | a SQL Server table name with more than three parts; write `database.schema.table`, and add another server as a data source of its own |
 | `sql.query_hint` | | `OPTION (...)` |
 | `sql.executable_comment` | | MySQL `/*! ... */` |
-| `sql.unicode_escape` | | PostgreSQL `U&"..."`, `U&'...'` |
+| `sql.unicode_escape` | | PostgreSQL, InfluxDB 3: `U&"..."`, `U&'...'` |
+| `sql.quote_form` | | a string or quoted name in a form the engine does not have or Kalzit does not read (see [SQL kinds](#sql-kinds-sql-)) |
 | `sql.dash_comment_space` | | MySQL `--` followed by a non-ASCII space |
+| `sql.line_end` | | a carriage return without a line feed outside strings, quoted names and block comments; another line-end character in a comment that goes to the end of its line (`--`, `#` on MySQL and BigQuery, `//` on Snowflake); or on Databricks a `--` comment that ends in a backslash |
+| `sql.hint_content` | | Databricks: a hint (`/*+ ... */`) with a sign other than letters, digits, `_`, `.`, `,`, `=`, parentheses and whitespace |
+| `sql.hint_signs` | | MySQL/MariaDB, Oracle (also `--+`): the same, where `@`, `$` and `#` are allowed too |
+| `sql.hint_comment` | | PostgreSQL: a hint with another `/*`, a `/` at its end or line-end characters other than an ordinary line break |
+| `sql.nested_comment` | | Databricks: another `/*` inside a comment |
 | `sql.placeholder` | | hand-written `$1`, `?`, `@P1`, `:name` |
 | `sql.parse_error` | `detail` | the statement cannot be parsed for the check |
 | `sql.unclosed_quote`, `sql.unclosed_bracket`, `sql.unclosed_comment`, `sql.unclosed_dollar_quote`, `sql.unclosed_variable`, `sql.unclosed_time_filter` | | an unclosed string, `[...]`, comment, `$tag$`, `${...}` or `$__timeFilter(` |
@@ -3312,15 +3429,17 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `sql.nul_character` | | the query contains a NUL character |
 | `sql.identifier_backslash` | | ClickHouse, BigQuery, Databricks: a backslash inside a quoted name, which the engine would read as an escape |
 | `sql.hash_comment` | | ClickHouse, Snowflake: `#` outside strings; write comments with `--` |
-| `sql.dollar_in_name` | | ClickHouse, BigQuery, Snowflake, Databricks: `$` directly after a name character (`a$b`, Snowflake's `SYSTEM$...` functions) |
-| `sql.dollar_quote` | | ClickHouse, BigQuery, Snowflake, Databricks: a `$` other than in `$name`, `${name}` and `$__` macros, such as here-doc and dollar-quoted strings (`$$...$$`, `$tag$...$tag$`) or Snowflake's `$1` |
+| `sql.dollar_in_name` | | PostgreSQL, InfluxDB 3, ClickHouse, BigQuery, Snowflake, Databricks: `$` directly after a name character (`a$b`, Snowflake's `SYSTEM$...` functions) |
+| `sql.dollar_quote` | | ClickHouse, BigQuery, Snowflake, Databricks: a `$` other than in `$name`, `${name}` and `$__` macros, such as here-doc and dollar-quoted strings (`$$...$$`, `$tag$...$tag$`) or Snowflake's `$1`; InfluxDB 3: `$$`; MySQL/MariaDB: the same at the start of a word (`$$...$$`) |
 | `sql.identifier_characters` | `name` | an identifier variable's value with a NUL; in ClickHouse with a backtick, double quote or backslash; in BigQuery with a backtick or backslash; in Databricks with a backslash |
 | `sql.raw_string` | | BigQuery, Databricks: a raw string (`r'...'`) with a backslash, or a raw triple-quoted string |
 | `sql.stage_reference` | | Snowflake: a stage (`@name`), which reads files |
 | `sql.path_table` | `name` | Databricks: a table named by a file format and path (``parquet.`/data` ``), which reads files |
 | `bigquery.not_select` | `type` | BigQuery's dry run reads the statement as `type` (such as `SCRIPT` or `INSERT`), not `SELECT` |
 | `bigquery.bytes_limit` | `bytes`, `limit` (from the dry run), or `detail` (from BigQuery) | the query would read more bytes than the source's `maximumBytesBilled` |
-| `sql.check_mismatch` | | ClickHouse: the checked statement and the statement to send do not match |
+| `sql.quote_doubled` | | a doubled quote where the engine does not read it as one: BigQuery strings, digits in `X'...'` and `B'...'`, Oracle names, `]]` in SQLite names |
+| `sql.quote_continued` | | PostgreSQL, InfluxDB 3: a string directly after `E'...'`, `B'...'` or `X'...'` |
+| `sql.check_mismatch` | | the statement could not be checked as the engine would read it: its comments, strings or quoted names are read differently by the check (ClickHouse also: the checked statement and the statement to send do not match) |
 | `sql.database_link` | | Oracle: a database link (`table@link`) |
 | `sql.quote_delimited_string` | | Oracle: a `q'...'` string |
 | `graphite.empty` | | the target is empty |
@@ -3535,7 +3654,10 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `jira.mapping_field` | `field` | a mapping names something that is no field id, or a version time other than `releaseDate` or `startDate` |
 | `jira.mapping_time` | `field` | the time or end of an `events` mapping is no date or time field |
 | `jira.jql_invalid` | `detail` | Jira refused the JQL (`400`); `detail` is Jira's text |
-| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues |
+| `jira.series_too_many` | `max`, `total` | a time series matches more than `max` issues, and Jira cannot count that many intervals |
+| `jira.series_clock_change` | `max`, `total` | the same, and an interval or the range's end lies in the hour that a clock change shows twice |
+| `jira.series_estimated_only` | `max`, `total` | the same for an alert rule on Cloud, which does not go by estimated counts |
+| `jira.series_uncounted` | `max`, `total` | the same, and Jira did not count (the account may not, or the range lies within a minute) |
 | `jira.redirect_refused` | `path` | Jira answered with a redirect, which Kalzit does not follow |
 
 ### Graph patterns, schema and plans
@@ -3586,6 +3708,8 @@ Every reason here has the param `field` (the setting's name, or `settings`/`secr
 | `variables.value_type` | `name` | not a value or a list of values |
 | `variables.list_too_long` | `name`, `max` | a list of more than `max` values (1,000); give "All" a custom value |
 | `variables.all_options_failed` | `name`, `detail` | a shared, saved or sent "All" (`$__all`) of a query variable without a custom value needed its options query, and that failed; the code is the query's (`datasource_error`, `query_timeout`, ...), `detail` its message (no `field`) |
+| `variables.no_options` | `name` | an AI tool ran a panel that needs a variable without a saved value and with nothing to choose from (its options query found nothing), also when only another variable's options query needs it |
+| `variables.options_failed` | `name`, `detail` | that options query failed; code and `detail` as for `variables.all_options_failed` |
 | `variables.all_unresolved` | `name` | the preview got "All" (`$__all`) for a variable that the saved dashboard named by `dashboardId` cannot fill in (none named, or not a saved variable offering "All") |
 | `variables.self_dependency` | `name` | the options request sends the variable's own value |
 | `variables.invalid` | `detail` | the preview's `variable` breaks the model's rules (`field: variable`) |
@@ -3740,7 +3864,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `source.connect_timeout` | `address`, `seconds` | no connection to `address` within `seconds` (the server does not answer) |
 | `source.pool_timeout` | `seconds` | the server takes connections, but none of the source's pool was free within `seconds` (every connection busy, or logging in takes that long); a refused connection setup answers its own reason instead |
 | `source.connect_failed` | `address`, `detail` | the connection to `address` failed for another reason; `detail` is the system's text |
-| `source.auth_failed` | `detail` | the server refused the login (wrong user name, password or token, or a login that may not sign in), told by the server's error code: PostgreSQL SQLSTATE `28P01`/`28000`, MySQL and MariaDB 1045/1698, SQL Server 18456, ClickHouse 516/192/193/194, Neo4j `Neo.ClientError.Security.Unauthorized`, MongoDB `AuthenticationFailed`, and HTTP `401` from Prometheus, Loki, InfluxDB, Elasticsearch, OpenSearch and HTTP JSON; a token request BigQuery or Databricks refuses, and a JWT Snowflake refuses (`390144` and related); `detail` is the server's text without secrets, shown only as the secondary detail |
+| `source.auth_failed` | `detail` | the server refused the login (wrong user name, password or token, or a login that may not sign in), told by the server's error code: PostgreSQL SQLSTATE `28P01`/`28000`, MySQL and MariaDB 1045/1698, SQL Server 18456, ClickHouse 516/192/193/194, Neo4j `Neo.ClientError.Security.Unauthorized` and `AuthenticationRateLimit` (locked for a while after several wrong passwords), Memgraph `Memgraph.ClientError.Security.Unauthenticated`, MongoDB `AuthenticationFailed`, and HTTP `401` from Prometheus, Loki, InfluxDB, Elasticsearch, OpenSearch and HTTP JSON; a token request BigQuery or Databricks refuses, and a JWT Snowflake refuses (`390144` and related); `detail` is the server's text without secrets, shown only as the secondary detail |
 | `source.protocol_error` | `detail` | the database or its driver could not read a value of the query or of its answer (PostgreSQL SQLSTATE `08P01`/`22P03`, such as "insufficient data left in message", and driver decoding errors), most often a variable whose value does not fit the type the query expects there; `detail` is the technical text, shown only as the secondary detail |
 | `source.connection_lost` | `detail` | the connection broke while in use (closed or reset by the server, for example after a restart); `detail` is the driver's text (such as `early eof`), shown only as the secondary detail. A read-only query on a pooled connection that breaks before any result arrived is run once more on a fresh connection first |
 | `sqlite.open_failed` | `detail` | the SQLite file cannot be opened |
@@ -3783,7 +3907,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `oracle.definition_changed` | `code`, `detail` | ORA-01466: the table was created or changed just before the read; trying again in a moment helps |
 | `oracle.listener_refused` | `detail` | the listener refused the connection (an unknown service name, say) |
 | `oracle.redirect_refused` | | the listener redirected the connection, which Kalzit does not follow |
-| `oracle.statement_failed` | | Oracle refused the statement and closed the session without its error (Oracle Free does so for a table or view that does not exist, a change in a read-only transaction, missing privileges, or a table changed a moment ago) |
+| `oracle.statement_failed` | | Oracle refused the statement and closed the session without its error (Oracle Free does so for a table or view that does not exist, a change in a read-only transaction, missing privileges, a table changed a moment ago, or a conversion of a value the type cannot hold) |
 | `oracle.encryption_required` | | the server requires native network encryption, which Kalzit does not speak; use TLS |
 | `bigquery.key_missing` | | no service account key is stored |
 | `bigquery.key_invalid` | `detail` | the service account key is no JSON key file of a service account, or its private key cannot be read (`detail: encrypted` for an encrypted key) |
@@ -3859,7 +3983,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `http.timeout` | | the HTTP request timed out |
 | `http.too_large` | `bytes` | the answer exceeded `bytes` |
 | `http.failed` | `detail` | the HTTP request failed |
-| `secrets.unreadable` | | the source's secrets cannot be read |
+| `secrets.unreadable` | | Kalzit could not read the source's secrets from its own database; entering them again does not help |
 | `secrets.undecryptable` | `field` | a stored secret cannot be decrypted (key changed) |
 | `settings.stored_invalid` | | the stored settings no longer fit the kind |
 | `server.shutting_down` | | the server is shutting down |
@@ -3892,6 +4016,7 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `frame.binary_hidden` | `column` (SQLite) | notice: binary values are not shown |
 | `frame.type_unsupported` | `column`, `type` | notice: a column type the server cannot show |
 | `frame.value_mismatch` | `column`, `count` | notice: `count` SQLite values of `column` do not fit its type and are empty |
+| `frame.time_out_of_range` | `column`, `count` | notice: `count` dates or times of a PostgreSQL `column` are infinite or outside the calendar and are empty |
 | `frame.fill_no_time` | | notice: `$__timeGroup(..., fill)` found no time column, so no gaps were filled |
 | `frame.fill_order` | `column` | notice: the times in `column` do not rise from row to row (one row per bucket, ordered), so no gaps were filled |
 | `frame.fill_row_limit` | `rows` | notice: filling the gaps would take more than `rows` rows, so none were filled |
@@ -3904,10 +4029,21 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `zabbix.no_items` | | notice: no item matched the query |
 | `zabbix.items_capped` | `items` | notice: more items matched; only the first `items` are read |
 | `zabbix.binary_skipped` | `items` | notice: items of the binary type are not read (their IDs) |
+| `zabbix.newest_rows` | `rows` | notice: the row limit cut the answer; the newest `rows` rows are shown |
+| `zabbix.trends_items` | `items`, `total` | notice: `items` of the query's `total` items are read from Zabbix's trends |
+| `zabbix.trends_age` | | notice: trends are read because Zabbix no longer keeps the raw values of the whole range |
+| `zabbix.trends_rows` | `rows` | notice: trends are read because the range holds more raw values than the row limit `rows` |
+| `zabbix.trends_refused` | `detail` | notice: Zabbix refused `trend.get`; raw values are shown as far as they go |
+| `zabbix.no_trends` | `items` | notice: items without trends show their raw values (their IDs) |
+| `values.hourly_avg` | | notice, shown on the panel and on public pages: the values are averages per hour, not raw ones |
+| `values.hourly_min` | | notice, shown on the panel and on public pages: the values are minimums per hour, not raw ones |
+| `values.hourly_max` | | notice, shown on the panel and on public pages: the values are maximums per hour, not raw ones |
 | `redis.search_total` | `total` | notice: how many documents match an `FT.SEARCH` |
 | `redis.scan_more` | `cursor` | notice: a `SCAN` family command has more entries; run it again with this cursor |
-| `oracle.lob_skipped` | | notice: CLOB or BLOB values too large to come inline are shown empty |
-| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are shown empty |
+| `oracle.lob_skipped` | | notice: CLOB or BLOB values that did not come inline are not shown |
+| `oracle.column_unsupported` | `column`, `type`, `conversion` | the result has a column of a type the driver does not decode; `conversion` is what to write in the query |
+| `oracle.float_unsupported` | `column`, `type`, `conversion` | the same for `BINARY_FLOAT` and `BINARY_DOUBLE`, whose values may not fit the `NUMBER` of `conversion`; `TO_CHAR` reads those |
+| `oracle.type_unsupported` | | notice: values of object, cursor and vector types are not shown |
 | `loki.warning` | `detail` | notice: a warning from Loki |
 | `elasticsearch.aggregation_skipped` | `name` | notice: an aggregation answers no numbers and is left out |
 | `elasticsearch.timed_out` | | notice: the search timed out on the server; the result may be incomplete |
@@ -3952,6 +4088,8 @@ The browser shows these at the step; the export routes answer them as `422 valid
 | `jira.no_issues` | | notice: the JQL is valid but matches no issue |
 | `jira.field_unknown` | `field` | notice: Jira knows no field with this id |
 | `jira.counted` | `issues`, `interval`, `timeZone` | notice: how a time series was counted |
+| `jira.counted_by_jira` | `interval`, `timeZone` | notice: Jira counted a time series itself, one request per interval |
+| `values.approximate` | | notice, shown on the panel and on public pages: the source estimates the counts, and the newest changes may be missing |
 | `jira.no_sprints` | | notice: the board has no sprint in these states |
 | `jira.link_issue_limit` | `limit`, `max`, `total` (when known) | notice: the graph holds only the first `limit` issues of the JQL |
 | `jira.no_links` | `issues` | notice: the issues match, none is linked to another |

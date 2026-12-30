@@ -1,5 +1,5 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: link placeholders such as ${__value} are typed by users, not template literals
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Field } from "../../api/generated/shapes";
 import {
   cellLink,
@@ -22,9 +22,9 @@ import { legacyUnit, upgradePanel } from "./upgrade";
 const NBSP = "\u00a0";
 
 // re2js loads on first use; these tests use patterns right away.
-beforeAll(async () => {
-  await loadPatternEngine();
-});
+// Loaded with the file, not in a hook: a cold import waits for other files' modules, longer than
+// a hook's limit (viz.test.tsx).
+await loadPatternEngine();
 const shown = (value: number, unit: string, language: string, decimals?: number) =>
   joinFormatted(formatUnit(value, unit, decimals, language));
 
@@ -218,6 +218,16 @@ describe("thresholds and mappings", () => {
     expect(findMapping("error: disk", mappings)?.text).toBe("Error");
     expect(findMapping("ok", mappings)).toBeUndefined();
     expect(findMapping(null, mappings)).toBeUndefined();
+  });
+
+  it("maps a value that was not read by its exact text, never by a pattern", () => {
+    const mappings = [
+      { type: "value" as const, value: "(binary, 2 B)", text: "Short" },
+      { type: "regex" as const, pattern: ".", text: "OK" },
+    ];
+    expect(findMapping("a", mappings)?.text).toBe("OK");
+    expect(findMapping("(binary, 9 B)", mappings)).toBeUndefined();
+    expect(findMapping("(binary, 2 B)", mappings)?.text).toBe("Short");
   });
 
   it("formats a value through mappings, unit, decimals and thresholds", () => {

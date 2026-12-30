@@ -16,9 +16,11 @@ use crate::analysis::steps::{self, Control, Input, NamedFrame};
 use crate::app::AppState;
 use crate::authz::OrgCtx;
 use crate::dashboards::model::{DashboardModel, Panel, VariableType};
+use crate::dashboards::variables::saved_value;
 use crate::error::{ApiError, ApiResult};
 use crate::routes::query::{
-    AllRights, check_variables, expand_all, panel_uses, readable_model, resolve_variables, stored_items, without_all,
+    AllRights, Opened, check_variables, expand_all, fill_open, needed_variables, opening_values, panel_uses,
+    readable_model, resolve_variables, stored_items, without_all,
 };
 use crate::shapes::{DocumentSet, FieldType, GraphSet, QueryOutcome, QueryResult, TimeRange, TraceSet};
 
@@ -36,6 +38,8 @@ pub struct Gathered {
     pub zone: Tz,
     /// The variable values the queries ran with, for the cover.
     pub variables: BTreeMap<String, Value>,
+    /// The dashboard's constants, which nobody picks: not on the cover, but text panels name them.
+    pub constants: BTreeMap<String, Value>,
     pub panels: Vec<PanelOut>,
 }
 
@@ -72,21 +76,44 @@ pub struct Results {
     /// A target ran on a picked data source without the dashboard's ad hoc filters, which belong
     /// to the variable's default source (`query::PanelRun::unfiltered`); the report says so.
     pub filters_not_applied: bool,
+    /// What the sources said about values that are not raw or exact (`shapes::VALUE_NOTICES`).
+    pub value_notes: Vec<&'static str>,
 }
 
 pub enum Content {
     Results(Results),
     /// A text panel's text.
     Text(String),
-    /// Why the panel shows nothing: a stable code and an English message.
+    /// Why the panel shows nothing: a stable code, an English message and what a translation of it
+    /// names (`reasons`).
     Unavailable {
         code: String,
         message: String,
+        params: BTreeMap<String, String>,
     },
 }
 
 fn unavailable(code: impl Into<String>, message: impl Into<String>) -> Content {
-    Content::Unavailable { code: code.into(), message: message.into() }
+    Content::Unavailable { code: code.into(), message: message.into(), params: BTreeMap::new() }
+}
+
+/// Why a panel has no value for a variable it uses. The options query's own words stay in the
+/// server log, as for a panel's query: recipients and the run history need no rights on its source.
+fn variable_gap(e: ApiError) -> Content {
+    let code = reason_of(&e).to_string();
+    let mut params = e.reason.as_ref().map(|r| r.params.clone()).unwrap_or_default();
+    params.remove("detail");
+    let message = match code.as_str() {
+        "variables.all_options_failed" | "variables.options_failed" => {
+            let e = crate::routes::query::withheld_api_error(e);
+            let id = e.request_id.as_deref().unwrap_or_default().to_string();
+            let message = format!("{}; the server log names the cause under {id}", e.message);
+            params.insert("id".into(), id);
+            message
+        }
+        _ => e.message,
+    };
+    Content::Unavailable { code, message, params }
 }
 
 /// What a report asks for.
@@ -114,26 +141,13 @@ pub fn ordered(model: &DashboardModel) -> Vec<&Panel> {
     out
 }
 
-/// The report's values, and for the variables it leaves open the dashboard's saved ones. Saved
-/// values the dashboard would no longer accept are left out, the report's own never. An "All"
-/// (`$__all`) stays as it is: each run fills it in with the creator's rights (`gather`).
+/// The report's values, and for the variables it leaves open those the dashboard opens with
+/// (`query::opening_values`). An "All" (`$__all`) stays as it is, and a query variable without a
+/// saved value stays open: each run fills them in with the creator's rights (`gather`).
 pub fn variables(model: &DashboardModel, fixed: &BTreeMap<String, Value>) -> ApiResult<BTreeMap<String, Value>> {
     check_variables(fixed)?;
     resolve_variables(model, &without_all(model, fixed))?;
-    let mut merged = fixed.clone();
-    for v in &model.variables {
-        if v.kind == VariableType::Constant || merged.contains_key(&v.name) {
-            continue;
-        }
-        if let Some(value) = crate::dashboards::variables::saved_value(v) {
-            let mut tried = merged.clone();
-            tried.insert(v.name.clone(), value);
-            if resolve_variables(model, &without_all(model, &tried)).is_ok() {
-                merged = tried;
-            }
-        }
-    }
-    Ok(merged)
+    Ok(opening_values(model, fixed))
 }
 
 /// The report's range at `now`: its own, else the dashboard's.
@@ -155,6 +169,9 @@ pub async fn gather(state: &AppState, ctx: &OrgCtx, spec: &Spec<'_>, now: i64, b
         .and_then(|v| v.as_u64())
         .unwrap_or(DEFAULT_TIMEOUT_SECS);
     let model = &model;
+    // What a query variable without a saved value opens with is read anew at every run, once for
+    // the whole report and over its range, as the dashboard's bar does.
+    let opened = open_values(state, ctx, model, spec.panel_ids, &variables, range).await;
     let all = ordered(model);
     let mut chosen: Vec<Result<&Panel, String>> = match spec.panel_ids {
         None => all.iter().copied().map(Ok).collect(),
@@ -169,9 +186,8 @@ pub async fn gather(state: &AppState, ctx: &OrgCtx, spec: &Spec<'_>, now: i64, b
     let mut outs: Vec<PanelOut> = Vec::with_capacity(chosen.len());
     let mut used: u64 = 0;
     for batch in chosen.chunks(PANELS_AT_ONCE) {
-        let runs = batch
-            .iter()
-            .map(|panel| panel_or_gap(state, ctx, model, panel, &variables, range, spec.zone, now, timeout));
+        let runs =
+            batch.iter().map(|panel| panel_or_gap(state, ctx, model, panel, &opened, range, spec.zone, now, timeout));
         for mut out in futures_util::future::join_all(runs).await {
             if budget.pdf_only {
                 trim(&mut out);
@@ -183,7 +199,39 @@ pub async fn gather(state: &AppState, ctx: &OrgCtx, spec: &Spec<'_>, now: i64, b
             outs.push(out);
         }
     }
-    Ok(Gathered { dashboard_title: model.title.clone(), range, zone: spec.zone, variables, panels: outs })
+    let variables = opened.values;
+    let constants = model.variables.iter().filter(|v| v.kind == VariableType::Constant);
+    let constants = constants.filter_map(|v| Some((v.name.clone(), saved_value(v)?))).collect();
+    Ok(Gathered { dashboard_title: model.title.clone(), range, zone: spec.zone, variables, constants, panels: outs })
+}
+
+/// `values` with those of the query variables they leave open, as far as the chosen panels use
+/// them (`query::fill_open`).
+async fn open_values(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    panel_ids: Option<&[String]>,
+    values: &BTreeMap<String, Value>,
+    range: TimeRange,
+) -> Opened {
+    if !model.variables.iter().any(|v| v.kind == VariableType::Query && !values.contains_key(&v.name)) {
+        return Opened { values: values.clone(), failed: BTreeMap::new() };
+    }
+    let mut uses = Vec::new();
+    for panel in model.panels.iter().filter(|p| panel_ids.is_none_or(|ids| ids.contains(&p.id))) {
+        // A linked panel that cannot be read says so itself (`panel_out`).
+        let linked = crate::dashboards::linked_content(&state.db, &ctx.org_id, panel).await.ok().flatten();
+        let panel = linked.as_ref().unwrap_or(panel);
+        uses.push(panel_uses(panel));
+        if panel.kind == "text"
+            && let Some(text) = panel.options.get("content").and_then(Value::as_str)
+        {
+            // A text panel names variables in its text, as `[[name]]` too.
+            uses.push(Value::String(text.replace("[[", "$")));
+        }
+    }
+    fill_open(state, ctx, model, values, range, &Value::Array(uses), AllRights::Query).await
 }
 
 #[expect(clippy::too_many_arguments, reason = "the parts of one panel's run, passed through")]
@@ -192,7 +240,7 @@ async fn panel_or_gap(
     ctx: &OrgCtx,
     model: &DashboardModel,
     panel: &Result<&Panel, String>,
-    variables: &BTreeMap<String, Value>,
+    opened: &Opened,
     range: TimeRange,
     zone: Tz,
     now: i64,
@@ -208,7 +256,7 @@ async fn panel_or_gap(
             unit: None,
             content: unavailable("reports.panel_removed", "this panel is no longer on the dashboard"),
         },
-        Ok(panel) => panel_out(state, ctx, model, panel, variables, range, zone, now, timeout).await,
+        Ok(panel) => panel_out(state, ctx, model, panel, opened, range, zone, now, timeout).await,
     }
 }
 
@@ -218,7 +266,7 @@ async fn panel_out(
     ctx: &OrgCtx,
     model: &DashboardModel,
     panel: &Panel,
-    variables: &BTreeMap<String, Value>,
+    opened: &Opened,
     range: TimeRange,
     zone: Tz,
     now: i64,
@@ -242,7 +290,7 @@ async fn panel_out(
     };
     let shown = linked.as_ref().unwrap_or(panel);
     let title = if panel.title.trim().is_empty() { shown.title.clone() } else { panel.title.clone() };
-    let content = content_of(state, ctx, model, shown, variables, range, zone, now, timeout).await;
+    let content = content_of(state, ctx, model, shown, opened, range, zone, now, timeout).await;
     let unit = shown
         .options
         .get("unit")
@@ -267,7 +315,7 @@ async fn content_of(
     ctx: &OrgCtx,
     model: &DashboardModel,
     panel: &Panel,
-    variables: &BTreeMap<String, Value>,
+    opened: &Opened,
     range: TimeRange,
     zone: Tz,
     now: i64,
@@ -293,18 +341,16 @@ async fn content_of(
     }
     // An "All" the panel uses is filled in as the creator, over the panel's range; failing, the
     // panel says why instead of running with an empty list.
-    let variables = match expand_all(state, ctx, model, variables, range, &panel_uses(panel), AllRights::Query).await {
-        Ok(variables) => variables,
-        // The failed options query's own words stay in the server log, as for a panel's query.
-        Err(e) if reason_of(&e) == "variables.all_options_failed" => {
-            let e = crate::routes::query::withheld_api_error(e);
-            let id = e.request_id.as_deref().unwrap_or_default();
-            return unavailable(
-                "variables.all_options_failed",
-                format!("{}; the server log names the cause under {id}", e.message),
-            );
+    let uses = panel_uses(panel);
+    if !opened.failed.is_empty() {
+        let needed = needed_variables(model, &uses);
+        if let Some((_, e)) = opened.failed.iter().find(|(name, _)| needed.contains(*name)) {
+            return variable_gap(e.clone());
         }
-        Err(e) => return unavailable(reason_of(&e).to_string(), e.message),
+    }
+    let variables = match expand_all(state, ctx, model, &opened.values, range, &uses, AllRights::Query).await {
+        Ok(variables) => variables,
+        Err(e) => return variable_gap(e),
     };
     let run = match stored_items(state, ctx, model, panel, &variables, None, &BTreeMap::new()).await {
         Ok(run) => run,
@@ -337,11 +383,13 @@ async fn content_of(
     )
     .await;
     let mut inputs = Vec::new();
+    let mut value_notes = Vec::new();
     let mut done = BTreeSet::new();
     for ref_id in &order {
         match response.results.remove(ref_id) {
             Some(QueryOutcome::Ok { result, steps: ran, .. }) => {
                 done.extend(ran.into_iter().flatten().filter(|p| p.error.is_none()).map(|p| p.id));
+                super::value_notes::collect(&result, &mut value_notes);
                 let input = match result {
                     QueryResult::Frame { frame } => Input::Frame(frame),
                     QueryResult::Documents { documents } => Input::Documents(documents),
@@ -368,12 +416,17 @@ async fn content_of(
             graphs: out.graphs,
             traces: out.traces,
             filters_not_applied,
+            value_notes,
             ..Default::default()
         }),
         Ok(Err(failure)) => {
             unavailable(failure.detail.reason, format!("step {}: {}", failure.index + 1, failure.detail.message))
         }
-        Err(e) => unavailable("reports.internal", format!("the steps stopped: {e}")),
+        // What stopped them is in the server log only.
+        Err(e) => {
+            tracing::error!("report steps: {e}");
+            unavailable("reports.internal", "the steps stopped unexpectedly".to_string())
+        }
     }
 }
 

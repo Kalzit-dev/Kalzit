@@ -626,8 +626,9 @@ The options as they were put to the owner:
 
 ## Fix plan
 
-The open PRs #602 and #604 change `graphCanvas.json`, `sharing.json` and `start/datasources.json`
-(both languages); the settings builder `ux/settings-frame` works on Verwaltung and Konto
+The PRs #602 and #604, open when this was written and merged since, change `graphCanvas.json`,
+`sharing.json` and `start/datasources.json` (both languages); the settings builder
+`ux/settings-frame` works on Verwaltung and Konto
 (`admin.json`, `start/admin.json`, `serverAdmin.json`, `settings.json`, `shell.json`). Catalogs are
 JSON with one key per line, so a text change next to a new key merges cleanly in most cases, but a
 change of the same key conflicts.
@@ -642,7 +643,7 @@ change of the same key conflicts.
    `datasources.json`, `graphPatterns`, `graphSteps`, `graphStyle`, `graph`, `map`, `interplay`,
    `handbook`, `dependencies`, `reports`, `sso`, `core`, `access`, `security`, `traces`, `apps`,
    `ai`, `logs`, `explore`, `plugins`. Can run in parallel with step 3.
-5. **UI catalogs B, after #602 and #604 merge:** `graphCanvas.json`, `sharing.json`,
+5. **UI catalogs B, after #602 and #604 (both merged):** `graphCanvas.json`, `sharing.json`,
    `start/datasources.json` (the "Rechnet im Server" reasons, the Jira and proxy reasons).
 6. **UI catalogs C, after `ux/settings-frame` merges:** `admin.json`, `start/admin.json`,
    `serverAdmin.json`, `settings.json`, `shell.json`, `start/shell.json` (limit labels with "je",

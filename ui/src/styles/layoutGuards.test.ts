@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readSheets, restylesEverything, splitList } from "../test/cssCascade";
 import { parseCss, type StyleRule } from "../test/cssParse";
 
 /**
@@ -89,6 +90,12 @@ describe("layout guards", () => {
     }
   });
 
+  it("gives the data source list the whole width while its side panel is open", () => {
+    // Final UI run FR-1: pages are capped, but table and panel side by side need more room.
+    const open = ".page:has(.ds-list .ds-layout--drawer)";
+    expect(value("features/datasources/datasources.css", open, "max-width")).toEqual(["none"]);
+  });
+
   it("fits Ask to the window on desktop, so the composer stays in view", () => {
     expect(
       value(
@@ -106,14 +113,22 @@ describe("layout guards", () => {
         /not \(max-width: 64rem\)/,
       ),
     ).toContain("auto");
-    // The main area does not scroll behind the panes where the page fits (GS-13), and the page
-    // keeps a least height, below which a short window scrolls it again.
-    expect(
-      value("features/ai/chat/chat.css", ".shell__main:has(.ask)", "overflow", /min-height: 32rem/),
-    ).toContain("hidden");
+    // The page keeps a least height, below which a short window scrolls it.
     expect(
       value("features/ai/chat/chat.css", ".ask", "min-height", /not \(max-width: 64rem\)/),
     ).toContain("var(--size-result)");
+    // The side pane grows with its content and the page scrolls it (final UI run FR-57, which
+    // replaces GS-13's main area without a scroll); the conversation holds below the top bar,
+    // a window high, so the composer stays in view while the page scrolls.
+    for (const property of ["overflow", "overflow-y"]) {
+      expect(value("features/ai/chat/chat.css", ".shell__main:has(.ask)", property)).toEqual([]);
+      expect(value("features/ai/chat/chat.css", ".ask-context", property)).toEqual([]);
+    }
+    const main = (property: string) =>
+      value("features/ai/chat/chat.css", ".ask__main", property, /not \(max-width: 64rem\)/);
+    expect(main("position")).toContain("sticky");
+    expect(main("height").join(" ")).toContain("100dvh");
+    expect(main("overflow-y")).toContain("auto");
   });
 
   it("keeps ids and keys in the plugin table on one line instead of crushing the name column", () => {
@@ -159,5 +174,71 @@ describe("layout guards", () => {
     expect(
       value("features/plugins/catalog.css", ".catalog-status__sep", "display", /@container/),
     ).toContain("none");
+  });
+});
+
+describe("style work while a page is used", () => {
+  it("names what a :has() restyles, never everything inside", () => {
+    const found = readSheets(SRC_DIR).flatMap(({ file, rules: sheet }) =>
+      sheet.flatMap((rule) =>
+        splitList(rule.selector)
+          .filter(restylesEverything)
+          .map((selector) => `${file}:${rule.line} ${selector}`),
+      ),
+    );
+    expect(found, "Give the subject a class, or the outer element a class or attribute").toEqual(
+      [],
+    );
+  });
+
+  it("reads every rule: none is nested in another, where this guard would not see it", () => {
+    const nested = readSheets(SRC_DIR).flatMap(({ file, rules: sheet }) =>
+      sheet
+        .filter((rule) => rule.declarations.some(({ property }) => property.includes("{")))
+        .map((rule) => `${file}:${rule.line} ${rule.selector}`),
+    );
+    expect(nested).toEqual([]);
+    const [outer] = parseCss(".a:has(.b) { color: red; & > * { flex: none } }");
+    expect(outer?.declarations.some(({ property }) => property.includes("{"))).toBe(true);
+  });
+
+  it("catches a bare subject after a :has(), and no other", () => {
+    for (const selector of [
+      ".a:has(> :nth-child(2)) > *",
+      ".a:has(.b) > :not(.c)",
+      ".a:has(.b) .d > :first-child",
+      ".a:not(:has(.b)) *",
+      ".a:has(.b) > :is(*)",
+      ".a:has(.b) > :where(.c, *)",
+      ":is(.a:has(.b) > *)",
+      ":where(.a:has(.b) > *) .c",
+      ".a:has(.b) > :hover",
+      ".a:has(.b) > :empty",
+      ".a:has(.b) div",
+    ]) {
+      expect(restylesEverything(selector), selector).toBe(true);
+    }
+    for (const selector of [
+      ".a:has(.b)",
+      ".a:has(.b) > .c",
+      ".a:has(.b) > .c:hover",
+      ".a:has(.b) div.c",
+      ".a:has(.b) > :is(.c, .d)",
+      ".a:has(.b) :is(tbody, tr, td)",
+      ":is(.a:has(.b), .c)",
+      ".a:has(.b) > [data-c]",
+      ".a > *",
+      ".a > :not(:has(.b))",
+    ]) {
+      expect(restylesEverything(selector), selector).toBe(false);
+    }
+  });
+
+  it("keeps a panel's cell on the card, so a new one does not restyle its content", () => {
+    for (const name of ["--col", "--row", "--w", "--h"]) {
+      expect(value("features/dashboards/dashboards.css", `@property ${name}`, "inherits")).toEqual([
+        "false",
+      ]);
+    }
   });
 });

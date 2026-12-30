@@ -169,8 +169,38 @@ export function useConfirmedCalls() {
     }
   }
 
+  // Without the factors there is nothing to confirm with: the failure shows in the dialog's place,
+  // from the first one until an answer arrives, and closing it ends the waiting call.
+  const failed = status.data === undefined && (status.isError || status.errorUpdateCount > 0);
   const dialog =
-    waiting === null || status.data === undefined ? null : (
+    waiting === null ? null : status.data === undefined ? (
+      failed ? (
+        <Dialog
+          open
+          title={t("security.dialog.confirmTitle")}
+          onClose={() => {
+            waiting.reject(waiting.error);
+            setWaiting(null);
+          }}
+        >
+          {status.error === null ? (
+            <DialogText>{t("common.loading")}</DialogText>
+          ) : (
+            <Notice
+              tone="danger"
+              role="alert"
+              actions={
+                <Button size="small" onClick={() => void status.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+            >
+              {errorText(t, status.error)}
+            </Notice>
+          )}
+        </Dialog>
+      ) : null
+    ) : (
       <ConfirmFactorDialog
         open
         title={t("security.dialog.confirmTitle")}

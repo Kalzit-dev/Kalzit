@@ -19,7 +19,8 @@ export const CHECKS = [
   "focus",
   "state-frame",
 ] as const;
-export type Check = (typeof CHECKS)[number] | "console" | "open";
+/** The list's checks, and what the sweep adds: texts (text-rules.ts), axe, console, opening. */
+export type Check = (typeof CHECKS)[number] | "text" | "axe" | "console" | "open";
 
 /** broken: content lost or unusable; off: clearly wrong to the eye or a rule; polish: finish. */
 export type Severity = "broken" | "off" | "polish";
@@ -901,16 +902,20 @@ function auditInPage(input: AuditInput & { phase: "layout" | "focus" }): RawFind
       ) {
         continue;
       }
-      // The ring may sit on the control, on a frame around it or on the tile of a hidden input.
+      // The ring may sit on the control, on a frame around it, on the tile of a hidden input or
+      // on the row the control stands for (the dashboard list rings the whole row).
       const around = [
         element,
         element.parentElement,
         element.parentElement?.parentElement,
+        element.closest("tr, li"),
         element.nextElementSibling,
         ...(isChoice(element) ? [...(element.labels ?? [])] : []),
       ].filter((e): e is Element => e !== null && e !== undefined);
       // Without the focus of the control before: a frame both share would hide the change.
       if (document.activeElement instanceof HTMLElement) {
+        // The check lets go of the focus, not the app (glitches.ts, focus-lost).
+        document.dispatchEvent(new Event("kalzit-test-lets-go"));
         document.activeElement.blur();
       }
       const before = around.map(snapshot);
@@ -975,6 +980,7 @@ function auditInPage(input: AuditInput & { phase: "layout" | "focus" }): RawFind
       }
     }
     if (document.activeElement instanceof HTMLElement) {
+      document.dispatchEvent(new Event("kalzit-test-lets-go"));
       document.activeElement.blur();
     }
   }

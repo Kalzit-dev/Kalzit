@@ -157,3 +157,9 @@ export function layerText(t: Translate, layer: string): string {
   const key = `plugins.layer.${layer}`;
   return hasMessage(key) ? t(key as MessageKey) : layer;
 }
+
+/** A result shape in the UI's words ("Table"); an unknown one as the server names it. */
+export function shapeText(t: Translate, shape: string): string {
+  const key = `plugins.shape.${shape}`;
+  return hasMessage(key) ? t(key as MessageKey) : shape;
+}

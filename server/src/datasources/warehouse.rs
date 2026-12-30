@@ -206,10 +206,9 @@ impl Drop for CancelGuard {
 
 // ---- requests ----
 
-/// One answer: its status, headers and body.
+/// One answer: its status and body.
 pub struct Answer {
     pub status: reqwest::StatusCode,
-    pub headers: HeaderMap,
     pub body: Vec<u8>,
 }
 
@@ -243,9 +242,8 @@ pub async fn send(
     headers.insert(reqwest::header::ACCEPT, HeaderValue::from_static("application/json"));
     let response = http.send_once(method, url, headers, body).await.map_err(|e| http_source::failed(e, scrubber))?;
     let status = response.status();
-    let headers = response.headers().clone();
     let body = crate::http::read_limited(response, max).await.map_err(|e| http_source::failed(e, scrubber))?;
-    Ok(Answer { status, headers, body })
+    Ok(Answer { status, body })
 }
 
 /// A JSON request body.

@@ -126,4 +126,44 @@ describe("CodeMirror query editor", () => {
     expect(completionStatus(view.state)).toBeNull();
     await waitFor(() => expect(screen.queryByRole("option", { name: /amount/ })).toBeNull());
   });
+
+  it("closes the suggestions when the page scrolls the editor away, not for other scrolls", async () => {
+    const schema = {
+      kind: "tables" as const,
+      tables: [{ name: "orders", columns: [{ name: "amount", type: "numeric" }] }],
+    };
+    render(
+      <>
+        <CodeMirrorEditor
+          language="sql"
+          label="Query"
+          value="SELECT am FROM orders"
+          onChange={() => undefined}
+          complete={(text, cursor, explicit) => sqlCompletions(text, cursor, schema, explicit)}
+        />
+        <div data-testid="other" />
+      </>,
+    );
+    const view = viewOf(await screen.findByRole("textbox", { name: "Query" }));
+    const { completionStatus, startCompletion } = await import("@codemirror/autocomplete");
+    const frames = () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))),
+      );
+    view.dispatch({ selection: { anchor: 9 } });
+    startCompletion(view);
+    const option = await screen.findByRole("option", { name: /amount/ });
+    // The scroll that keeps the caret in view after typing comes right after the change.
+    view.dispatch({ selection: { anchor: 8 } });
+    view.dispatch({ selection: { anchor: 9 } });
+    startCompletion(view);
+    fireEvent.scroll(document);
+    expect(completionStatus(view.state)).not.toBeNull();
+    await frames();
+    fireEvent.scroll(screen.getByTestId("other"));
+    fireEvent.scroll(option.parentElement ?? option);
+    expect(completionStatus(view.state)).not.toBeNull();
+    fireEvent.scroll(document);
+    expect(completionStatus(view.state)).toBeNull();
+  });
 });

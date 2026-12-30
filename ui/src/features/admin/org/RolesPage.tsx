@@ -130,7 +130,7 @@ export function RolesPage() {
                 },
               )}
               actions={
-                <>
+                <span className="admin-role-end">
                   <ManagedBadge record={managed.get(role.id)} name={role.name} compact />
                   {role.builtin ? (
                     <Badge>{t("admin.roles.builtin")}</Badge>
@@ -141,7 +141,7 @@ export function RolesPage() {
                       entries={entriesOf(role)}
                     />
                   ) : null}
-                </>
+                </span>
               }
             />
           ))}

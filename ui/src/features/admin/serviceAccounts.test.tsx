@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { holdBack } from "../../test/holdBack";
 import { checkAllowList, validAccountName, validIpEntry } from "./org/serviceAccountRules";
 import { openAdmin, sent } from "./test/openAdmin";
 
@@ -24,6 +25,23 @@ describe("service accounts", () => {
     // Owner is never offered for a service account.
     const role = within(detail).getByRole("combobox", { name: "Role of export-nightly" });
     expect(within(role).queryByRole("option", { name: "Owner" })).toBeNull();
+  });
+
+  it.each([
+    ["list", /\/service-accounts(\?|$)/],
+    ["SCIM state", /\/scim(\?|$)/],
+  ])("draws the SCIM card once, below the list, when the %s is there", async (_, address) => {
+    let part = { answer: (_status?: number) => {} };
+    await openAdmin("/admin/org/service-accounts", {
+      setup: () => {
+        part = holdBack(address);
+      },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Service accounts" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.queryByRole("region", { name: "SCIM provisioning" })).toBeNull();
+    part.answer(500);
+    expect(await screen.findByRole("region", { name: "SCIM provisioning" })).toBeTruthy();
   });
 
   it("creates an account and checks its name first", async () => {
@@ -69,7 +87,9 @@ describe("service accounts", () => {
     const table = await accountsTable();
     await user.click(within(table).getByRole("button", { name: "export-nightly" }));
     const detail = await screen.findByRole("region", { name: "export-nightly" });
-    await user.click(await within(detail).findByRole("button", { name: "Create token" }));
+    await user.click(
+      await within(detail).findByRole("button", { name: "Create token: export-nightly" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Token for export-nightly" });
     await user.type(within(dialog).getByRole("textbox", { name: "Token name" }), "old");
     await user.click(within(dialog).getByRole("radio", { name: "Date…" }));
@@ -88,7 +108,9 @@ describe("service accounts", () => {
     const table = await accountsTable();
     await user.click(within(table).getByRole("button", { name: "export-nightly" }));
     const detail = await screen.findByRole("region", { name: "export-nightly" });
-    await user.click(await within(detail).findByRole("button", { name: "Create token" }));
+    await user.click(
+      await within(detail).findByRole("button", { name: "Create token: export-nightly" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Token for export-nightly" });
     await user.type(within(dialog).getByRole("textbox", { name: "Token name" }), "backup02");
     expect(
@@ -139,7 +161,9 @@ describe("service accounts", () => {
   it("creates the SCIM token and replaces it only after asking", async () => {
     const { user, server } = await openAdmin("/admin/org/service-accounts");
     const card = await screen.findByRole("region", { name: "SCIM provisioning" });
-    await user.click(await within(card).findByRole("button", { name: "Create token" }));
+    await user.click(
+      await within(card).findByRole("button", { name: "Create token: SCIM provisioning" }),
+    );
     const shown = await screen.findByRole("dialog", { name: "Token created" });
     expect(within(shown).getByText(/^kz_scim_/)).toBeTruthy();
     await user.click(within(shown).getByRole("checkbox", { name: "I have saved the token" }));

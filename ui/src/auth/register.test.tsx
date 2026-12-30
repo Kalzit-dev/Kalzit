@@ -40,8 +40,8 @@ describe("self-registration for visitors", () => {
           node.textContent === "With an address of example.com or partner.example.",
       ),
     ).toBeTruthy();
-    // Each domain is one word: a line never breaks at its hyphen.
-    expect(screen.getByText("partner.example").className).toBe("no-break");
+    // Each domain is one word: a line does not break at its hyphen.
+    expect(screen.getByText("partner.example").className).toBe("access__address");
   });
 
   it("asks for a link with the address alone and says the same for every address", async () => {
@@ -61,7 +61,7 @@ describe("self-registration for visitors", () => {
           /^If jonas@example.com may create an account/.test(node.textContent ?? ""),
       ),
     ).toBeTruthy();
-    expect(screen.getByText("jonas@example.com").className).toBe("no-break");
+    expect(screen.getByText("jonas@example.com").className).toBe("access__address");
     expect(posted(server, "/api/auth/registration")[0]?.body).toEqual({
       email: "jonas@example.com",
       language: "en",

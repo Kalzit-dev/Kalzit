@@ -9,7 +9,7 @@ rules and no reports, so alerting and reports were seen with their empty states 
 | UW-M1 | major | open |
 | UW-M2 | minor | open |
 | UW-M3 | minor | open; owner decision 2026-11-24: lists stop at the content width token |
-| UW-M4 | polish | open; owner decision 2026-11-24: reading-width pages centred on wide screens |
+| UW-M4 | polish | replaced by the owner decision of 2026-12-21: pages and the settings column on the main area's starting edge, capped, not centred (final UI run FR-1, FR-2, FR-5) |
 
 Checked without findings: the Verwaltung overview (cards of a fixed size, eight in a row at 3840,
 wrapping cleanly), the settings navigation and its sections (they keep the reading width as the
@@ -85,6 +85,8 @@ in the window), and the command palette (centred, fixed width).
 - **Root cause (confirmed):** tables are `width: 100%` and share the slack among all columns; this
   follows the documented "lists use the whole width".
 - **Owner decision (2026-11-24):** lists stop at the content width token.
+- **Addition (owner decision of 2026-12-29):** cards are no list: the dashboards page shown as
+  cards uses the whole width of the main area.
 - **Fix:** give list pages (members, teams, roles, service accounts, shares, audit logs, users,
   organizations, data sources, dashboards and saved analyses, alert rules, contact points,
   silences, history, reports) `max-width: var(--content-max-width)` (72rem) for the page header,
@@ -112,6 +114,10 @@ in the window), and the command palette (centred, fixed width).
 - **Root cause (confirmed):** deliberate left alignment of reading-width content.
 - **Owner decision (2026-11-24):** reading-width pages are centred in the main area on wide
   screens.
+- **Replaced (owner decision of 2026-12-21, final UI run FR-5):** on ultrawide screens the
+  section column of Konto and Verwaltung sits right next to the section list, capped in width,
+  with no band between them; other pages keep header and body in one capped column on the main
+  area's starting edge (FR-1, FR-2). The centring below is no longer the plan.
 - **Fix:** centre the reading-width block in the main area (`margin-inline: auto` on `.ds-edit`,
   the settings layout `settings.css:17` with its navigation, `.admin-list:has(> .admin-row--setting)`
   and the other `--content-max-width` pages, the alert rule and report editors of UW-M1 and, per

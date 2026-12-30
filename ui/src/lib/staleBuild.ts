@@ -38,13 +38,79 @@ export function isStaleBuildError(error: unknown): boolean {
   return false;
 }
 
+/** The mark the router's lazy pages set before they reload for a failed import, per message. */
+const ROUTER_MARK = "tanstack_router_reload:";
+
+/** Set while the browser leaves the page for another address (watchLeaving). */
+let leaving = false;
+/** The router's marks set to hold its reloads back while the page is left. */
+const heldMarks = new Set<string>();
+
+function releaseMarks(): void {
+  for (const mark of heldMarks) {
+    try {
+      sessionStore()?.removeItem(mark);
+    } catch {
+      // Storage switched off meanwhile: nothing was kept.
+    }
+  }
+  heldMarks.clear();
+}
+
+/** Whether the browser is on its way to another address (the address bar, a bookmark, a link). */
+export function isLeaving(): boolean {
+  return leaving;
+}
+
+/**
+ * Follows whether the page is being left. Firefox and Safari stop the page's own loads when the
+ * person goes to another address, and code that was still on its way then fails like a file of an
+ * older build. A reload for it would call off the way out and bring the old page back, so while
+ * the page is being left nothing reloads by itself. The person may still stay (they stopped the
+ * load, the address was a download): the next way inside the app ends it (the function returned).
+ */
+export function watchLeaving(target: Pick<Window, "addEventListener"> = window): () => void {
+  const stay = () => {
+    leaving = false;
+    releaseMarks();
+  };
+  target.addEventListener("beforeunload", () => {
+    leaving = true;
+  });
+  // The marks are the next page's, too, when it is one of Kalzit's: none stays behind.
+  target.addEventListener("pagehide", releaseMarks);
+  // Back from the browser's page cache.
+  target.addEventListener("pageshow", (event) => {
+    if ((event as PageTransitionEvent).persisted) stay();
+  });
+  return stay;
+}
+
+/**
+ * Keeps the router's lazy pages from reloading for this failed import while the page is left:
+ * they do so once by themselves, unless their mark is there already.
+ */
+function holdRouterReload(error: unknown): void {
+  const message = (error as { message?: unknown } | undefined)?.message;
+  const storage = sessionStore();
+  if (typeof message !== "string" || storage === undefined) return;
+  const mark = `${ROUTER_MARK}${message}`;
+  try {
+    if (storage.getItem(mark) !== null) return;
+    storage.setItem(mark, "1");
+    heldMarks.add(mark);
+  } catch {
+    // Without storage the router does not reload either.
+  }
+}
+
 export interface ReloadDeps {
   storage?: Pick<Storage, "getItem" | "setItem"> | undefined;
   reload?: () => void;
   now?: () => number;
 }
 
-function sessionStore(): Pick<Storage, "getItem" | "setItem"> | undefined {
+function sessionStore(): Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined {
   try {
     return typeof sessionStorage === "undefined" ? undefined : sessionStorage;
   } catch {
@@ -55,14 +121,15 @@ function sessionStore(): Pick<Storage, "getItem" | "setItem"> | undefined {
 
 /**
  * Loads the page anew for a new version, unless that was just done in this tab. Answers whether
- * it reloads; without storage for the guard it never does. The router's own lazy pages reload
- * once by themselves for a failed import: their mark counts as a reload just done.
+ * it reloads; without storage for the guard, or while the page is being left, it never does. The
+ * router's own lazy pages reload once by themselves for a failed import: their mark counts as a
+ * reload just done.
  */
 export function reloadForNewBuild(error?: unknown, deps: ReloadDeps = {}): boolean {
   const storage = "storage" in deps ? deps.storage : sessionStore();
   const reload = deps.reload ?? (() => window.location.reload());
   const now = (deps.now ?? Date.now)();
-  if (storage === undefined) {
+  if (storage === undefined || leaving) {
     return false;
   }
   try {
@@ -71,7 +138,7 @@ export function reloadForNewBuild(error?: unknown, deps: ReloadDeps = {}): boole
       return false;
     }
     const message = (error as { message?: unknown } | undefined)?.message;
-    if (typeof message === "string" && storage.getItem(`tanstack_router_reload:${message}`)) {
+    if (typeof message === "string" && storage.getItem(`${ROUTER_MARK}${message}`)) {
       return false;
     }
     storage.setItem(RELOAD_MARK, String(now));
@@ -112,7 +179,8 @@ export function hasUnsavedChanges(history: GuardedHistory): boolean {
  * the page notices. A preload on hover, or a piece of a page (a dialog), does not reload under
  * the person's pointer: its import fails as usual, the navigation that follows asks again and
  * reloads then, and a piece offers to try again. When the guard holds the reload back, the
- * import fails and the error page shows (pages/StatusPages.tsx).
+ * import fails and the error page shows (pages/StatusPages.tsx). While the page is being left
+ * nothing reloads (watchLeaving).
  */
 export function installStaleBuildReload(
   /** A navigation waits for the page, and nothing on the current page is unsaved. */
@@ -121,10 +189,14 @@ export function installStaleBuildReload(
   deps: ReloadDeps = {},
 ): void {
   target.addEventListener("vite:preloadError", (event) => {
+    const payload = (event as Event & { payload?: unknown }).payload;
+    if (leaving) {
+      holdRouterReload(payload);
+      return;
+    }
     if (!isNavigating()) {
       return;
     }
-    const payload = (event as Event & { payload?: unknown }).payload;
     if (reloadForNewBuild(payload, deps)) {
       event.preventDefault();
     }
