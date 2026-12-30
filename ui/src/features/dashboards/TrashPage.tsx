@@ -1,10 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import {
   Table,
@@ -54,7 +53,13 @@ export function TrashPage() {
     );
   }
   return (
-    <Page title={t("dashboards.trash.title")} lead={t("dashboards.trash.lead")}>
+    <Page
+      title={t("dashboards.trash.title")}
+      lead={t("dashboards.trash.lead")}
+      back={
+        <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
+      }
+    >
       <Breadcrumbs
         crumbs={[
           { label: t("dashboards.title"), link: { to: "/dashboards", search: {} } },
@@ -153,26 +158,16 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
         deletedAt: d.deletedAt,
       })),
   ];
-  const back = (
-    <Link to="/dashboards" className="back-link">
-      <Icon name="back" />
-      {t("dashboards.backToList")}
-    </Link>
-  );
   if (items.length === 0) {
     return (
-      <>
-        {back}
-        <EmptyState icon="trash" title={t("dashboards.trash.empty")}>
-          {t("dashboards.trash.emptyText")}
-        </EmptyState>
-      </>
+      <EmptyState icon="trash" title={t("dashboards.trash.empty")}>
+        {t("dashboards.trash.emptyText")}
+      </EmptyState>
     );
   }
   const failed = restore.error ?? purge.error;
   return (
     <div className="versions">
-      {back}
       <FormAlert>{failed === null ? null : errorMessage(t, failed)}</FormAlert>
       <Table stack>
         <TableHead>

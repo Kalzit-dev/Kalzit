@@ -21,13 +21,6 @@
     "reason": "seed 2026-12-18 (M-4); 497 px wide in a 326 px frame, not marked as a data grid (light)"
   },
   {
-    "page": "analyses trash",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.back-link.active",
-    "reason": "seed 2026-12-18 (M-20); 178 px x 20 px (\"Back to the saved analyses\"), under 24 x 24 px (light)"
-  },
-  {
     "page": "ask",
     "width": 360,
     "rule": "tap-target",
@@ -203,13 +196,6 @@
     "reason": "seed 2026-12-18 (M-20); 184 px x 21 px (\"Open outbound connections\"), under 24 x 24 px (light)"
   },
   {
-    "page": "new data source form",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.back-link.ds-new__change",
-    "reason": "seed 2026-12-18 (M-20); 96 px x 20 px (\"Change kind\"), under 24 x 24 px (light)"
-  },
-  {
     "page": "new panel",
     "width": 360,
     "rule": "tap-target",
@@ -271,13 +257,6 @@
     "rule": "tap-target",
     "element": "button.vt__sort",
     "reason": "seed 2026-12-18 (M-19); 147 px x 32 px (\"region\"), under 44 x 44 px (light)"
-  },
-  {
-    "page": "saved analysis history",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.back-link",
-    "reason": "seed 2026-12-18 (M-20); 170 px x 20 px (\"Back to Umsatz je Region\"), under 24 x 24 px (light)"
   },
   {
     "page": "settings: /account/security",

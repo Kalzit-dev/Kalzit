@@ -1,3 +1,4 @@
+import { BackLink } from "../components/BackLink";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { Case, Group } from "./GalleryParts";
@@ -29,10 +30,10 @@ export function Settings() {
           />
         </div>
       </Case>
-      <Case name="PageHeader: the way back, no action">
+      <Case name="PageHeader: BackLink over the title, no action">
         <div className="kit-gallery__fill kit-gallery__page">
           <PageHeader
-            back={<a href="#kit-settings">{g("kitGallery.members")}</a>}
+            back={<BackLink link={{ to: "/" }}>{g("kitGallery.members")}</BackLink>}
             title={g("kitGallery.ada")}
             lead={g("kitGallery.membersLead")}
           />

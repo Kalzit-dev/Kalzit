@@ -20,6 +20,7 @@ export function Page({
   help,
   action,
   menu,
+  back,
   width = "content",
   children,
 }: {
@@ -31,6 +32,8 @@ export function Page({
   action?: ReactNode;
   /** The page's other actions, behind "...". */
   menu?: readonly MenuEntry[] | undefined;
+  /** A `BackLink` to the page above, over the title. */
+  back?: ReactNode;
   width?: "content" | "full";
   children: ReactNode;
 }) {
@@ -44,6 +47,7 @@ export function Page({
         help={help}
         action={action}
         menu={menu}
+        back={back}
         actionsRef={setSlot}
       />
       <ActionsSlotContext value={slot}>{children}</ActionsSlotContext>

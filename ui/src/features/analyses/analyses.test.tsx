@@ -570,6 +570,24 @@ describe("the list of saved analyses", () => {
       view.unmount();
     }
   });
+
+  it("leads from the versions back to Explore, and to the analysis's page for its readers", async () => {
+    const server = setup();
+    const stored = addAnalysis(server.areas.analyses, {
+      title: "Customers",
+      datasourceId: PG_ID,
+      query: {},
+    });
+    const first = renderApp(`/explore/saved/${stored.id}/versions`);
+    const edit = await screen.findByRole("link", { name: "Back to Customers" });
+    expect(edit.getAttribute("href")).toBe(`/explore?analysis=${stored.id}`);
+    first.view.unmount();
+
+    server.areas.analyses.noQuery.add(stored.id);
+    renderApp(`/explore/saved/${stored.id}/versions`);
+    const read = await screen.findByRole("link", { name: "Back to Customers" });
+    expect(read.getAttribute("href")).toBe(`/explore/saved/${stored.id}`);
+  });
 });
 
 describe("a panel from a saved analysis", () => {

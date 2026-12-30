@@ -833,14 +833,15 @@
   }
 
   /*
-   * One way back to a parent list: a quiet link with a back mark, in muted text, underlined on
-   * hover. Pages use it above their content (a trash, a history, a team, a role).
+   * One way back to the page above (BackLink.tsx): a quiet link with a back mark, in muted text,
+   * underlined on hover, over the page's title. On touch it is a target of full height.
    */
   .back-link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
     justify-self: start;
+    min-height: var(--size-tap);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
     text-decoration: none;

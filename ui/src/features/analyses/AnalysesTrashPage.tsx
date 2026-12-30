@@ -1,12 +1,11 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -40,7 +39,13 @@ export function AnalysesTrashPage() {
     );
   }
   return (
-    <Page title={t("analyses.trash.title")} lead={t("analyses.trash.lead")}>
+    <Page
+      title={t("analyses.trash.title")}
+      lead={t("analyses.trash.lead")}
+      back={
+        <BackLink link={{ to: "/explore/saved", search: {} }}>{t("analyses.trash.back")}</BackLink>
+      }
+    >
       <Breadcrumbs
         crumbs={[
           { label: t("analyses.list.title"), link: { to: "/explore/saved", search: {} } },
@@ -84,12 +89,6 @@ function TrashList({ orgId }: { orgId: string }) {
     timeStyle: "short",
     ...zoneOption(timeZone),
   });
-  const back = (
-    <Link to="/explore/saved" search={{}} className="back-link">
-      <Icon name="back" />
-      {t("analyses.trash.back")}
-    </Link>
-  );
 
   if (list.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
@@ -100,17 +99,13 @@ function TrashList({ orgId }: { orgId: string }) {
   const items = list.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
     return (
-      <>
-        {back}
-        <EmptyState icon="trash" title={t("analyses.trash.empty")}>
-          {t("analyses.trash.emptyText")}
-        </EmptyState>
-      </>
+      <EmptyState icon="trash" title={t("analyses.trash.empty")}>
+        {t("analyses.trash.emptyText")}
+      </EmptyState>
     );
   }
   return (
     <div className="versions">
-      {back}
       <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
       <table className="data-table data-table--stack" {...STACK_ROLES.table}>
         <thead {...STACK_ROLES.rowgroup}>

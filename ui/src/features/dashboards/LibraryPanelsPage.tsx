@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { isApiError } from "../../api/client";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
@@ -40,7 +40,13 @@ export function LibraryPanelsPage() {
   useDocumentTitle("libraryPanels.title");
   const org = useCurrentOrg();
   return (
-    <Page title={t("libraryPanels.title")} lead={t("libraryPanels.lead")}>
+    <Page
+      title={t("libraryPanels.title")}
+      lead={t("libraryPanels.lead")}
+      back={
+        <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
+      }
+    >
       <Breadcrumbs
         crumbs={[
           { label: t("dashboards.title"), link: { to: "/dashboards", search: {} } },
@@ -84,12 +90,6 @@ function LibraryList({ orgId }: { orgId: string }) {
       : (folders.data?.find((f) => f.id === id)?.name ?? id);
   return (
     <>
-      <div className="browser__header">
-        <Link to="/dashboards" className="back-link">
-          <Icon name="back" />
-          {t("dashboards.backToList")}
-        </Link>
-      </div>
       {/* The page's one control, in the title row: labelled for screen readers. */}
       <PageActions>
         <div className="browser__search">

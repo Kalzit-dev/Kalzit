@@ -16,7 +16,7 @@ export interface PageHeaderProps {
    * end of the lead as quiet text, never as a button.
    */
   help?: ReactNode;
-  /** A link back to the list above this page, on a line of its own over the title. */
+  /** A `BackLink` to the page above this one, on a line of its own over the title. */
   back?: ReactNode;
   /** What one mostly comes for: one primary `Button` or `LinkButton`. */
   action?: ReactNode;
