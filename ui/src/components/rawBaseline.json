@@ -187,9 +187,7 @@
     "input": 1
   },
   "shell/CommandPalette.tsx": {
-    "input": 1,
-    "role=dialog": 1,
-    "role=listbox": 1
+    "role=dialog": 1
   },
   "shell/SetupChecklist.tsx": {
     "button": 1

@@ -9,6 +9,8 @@ export interface ComboboxOption {
   disabled?: boolean | undefined;
   /** Can be chosen, but does not fit now: its name is muted. */
   dim?: boolean | undefined;
+  /** The keys that do the same, as the entry's `aria-keyshortcuts`. */
+  keyshortcuts?: string | undefined;
 }
 
 export interface ComboboxGroup<T extends ComboboxOption> {
@@ -48,6 +50,12 @@ export interface ComboboxSettings<T extends ComboboxOption> {
    */
   start?: string | null | undefined;
   /**
+   * Where a moved mark goes when its entry leaves the list of one search: `entry` (default) back
+   * to the first one, `place` to what now stands at that position. While the entry is listed the
+   * mark stays with it either way.
+   */
+  holds?: "entry" | "place" | undefined;
+  /**
    * The entries still belong to the search before (the answer to the new one is on its way):
    * Enter does nothing until they fit what was typed.
    */
@@ -72,6 +80,8 @@ export interface ComboboxState<T extends ComboboxOption> {
   choose: (option: T) => void;
   /** The pointer is over an entry. */
   point: (option: T) => void;
+  /** The mark goes back to where it starts: for a place whose every keystroke begins anew. */
+  rest: () => void;
   /** The keys of the list, for the field. */
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
@@ -90,15 +100,20 @@ export function useCombobox<T extends ComboboxOption>({
   onEscape,
   selected,
   start,
+  holds = "entry",
   waiting = false,
 }: ComboboxSettings<T>): ComboboxState<T> {
   const id = useId();
   // The active entry belongs to one search; after another one the list starts at its best hit.
-  const [moved, setMoved] = useState<{ key: string; search: string } | null>(null);
+  const [moved, setMoved] = useState<{ key: string; at: number; search: string } | null>(null);
   const options = groups.flatMap((group) => group.options);
   const selects = selected !== undefined;
   const wanted = selects ? selected : moved?.search === search ? moved.key : null;
-  const found = options.find((option) => option.key === wanted);
+  const there =
+    holds === "place" && !selects && moved?.search === search
+      ? options[Math.min(moved.at, options.length - 1)]
+      : undefined;
+  const found = options.find((option) => option.key === wanted) ?? there;
   const first = start === undefined ? options[0] : options.find((option) => option.key === start);
   const active = selects ? found : (found ?? first);
   const optionId = (option: T) => `${id}-${encodeURIComponent(option.key)}`;
@@ -123,7 +138,7 @@ export function useCombobox<T extends ComboboxOption>({
     if (selects) {
       onChoose(next);
     } else {
-      setMoved({ key: next.key, search });
+      setMoved({ key: next.key, at: options.indexOf(next), search });
     }
     // The focus stays in the field, so the list follows the active entry itself.
     document.getElementById(optionId(next))?.scrollIntoView?.({ block: "nearest" });
@@ -166,9 +181,10 @@ export function useCombobox<T extends ComboboxOption>({
     choose,
     point: (option) => {
       if (!selects && option !== active) {
-        setMoved({ key: option.key, search });
+        setMoved({ key: option.key, at: options.indexOf(option), search });
       }
     },
+    rest: () => setMoved(null),
     onKeyDown,
   };
 }

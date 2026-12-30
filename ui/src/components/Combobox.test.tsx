@@ -294,3 +294,75 @@ describe("a combobox with a popup", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
+
+function Commands({ late, gone = false }: { late: boolean; gone?: boolean }) {
+  const [text, setText] = useState("");
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "all",
+        options: [
+          ...(late ? [{ key: "late", name: "Late" }] : []),
+          { key: "a", name: "Alpha", keyshortcuts: "g h" },
+          ...(gone ? [] : [{ key: "b", name: "Beta" }]),
+          { key: "c", name: "Gamma" },
+        ],
+      },
+    ],
+    onChoose: () => undefined,
+    search: text,
+    holds: "place",
+  });
+  return (
+    <>
+      <ComboboxField
+        combobox={combobox}
+        look="line"
+        type="text"
+        label="Command"
+        value={text}
+        onValueChange={(value) => {
+          setText(value);
+          combobox.rest();
+        }}
+      />
+      <ComboboxList
+        combobox={combobox}
+        layout="commands"
+        label="Commands"
+        renderOption={(command) => command.name}
+      />
+    </>
+  );
+}
+
+describe("a combobox of commands", () => {
+  const selected = () => screen.getByRole("option", { selected: true }).textContent;
+
+  it("keeps a moved mark on its entry, then on its place, and starts over with typing", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Commands late={false} />);
+    const input = screen.getByRole("combobox", { name: "Command" });
+    expect(input.getAttribute("type")).toBe("text");
+    expect(input.parentElement?.className).toBe("combobox-field combobox-field--line");
+    expect(screen.getByRole("option", { name: "Alpha" }).getAttribute("aria-keyshortcuts")).toBe(
+      "g h",
+    );
+    await user.click(input);
+    // Not moved yet: the mark is on the best hit, whatever arrives in front of it.
+    rerender(<Commands late />);
+    expect(selected()).toBe("Late");
+    rerender(<Commands late={false} />);
+    await user.keyboard("{ArrowDown}");
+    expect(selected()).toBe("Beta");
+    rerender(<Commands late />);
+    expect(selected()).toBe("Beta");
+    // The entry is gone: the mark takes what stands where it was moved to.
+    rerender(<Commands late gone />);
+    expect(selected()).toBe("Alpha");
+    await user.keyboard("a");
+    expect(selected()).toBe("Late");
+    await user.keyboard("{Backspace}");
+    expect(selected()).toBe("Late");
+  });
+});
