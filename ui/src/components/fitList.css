@@ -25,14 +25,14 @@
     margin: 0;
   }
 
-  /* Rows side by side have no line between them, so none has one. */
-  .fit-list__rows .list__row + .list__row {
-    border-block-start: 0;
-  }
-
   /* One line per row, however narrow the block: a second line would cost a row its place. */
   .fit-list__rows .list__row {
     flex-wrap: nowrap;
+  }
+
+  /* Rows side by side have no line between them, so none has one. */
+  .fit-list__rows .list__row + .list__row {
+    border-block-start: 0;
   }
 
   .fit-list__rows .list__main {
@@ -64,7 +64,7 @@
     position: absolute;
     display: flex;
     align-items: center;
-    height: var(--size-row);
+    height: max(var(--size-row), var(--size-tap));
     padding-inline: var(--space-2);
     visibility: hidden;
   }

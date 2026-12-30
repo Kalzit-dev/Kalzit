@@ -10,12 +10,12 @@
     min-height: 0;
   }
 
-  /* One line, whatever the title: a long one ends in an ellipsis. */
+  /* One line, whatever the title: a long one ends in an ellipsis. On touch, room for a target. */
   .start-block__head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: var(--size-panel-header);
+    height: max(var(--size-panel-header), var(--size-tap));
     padding-inline: var(--space-4) var(--space-2);
   }
 
