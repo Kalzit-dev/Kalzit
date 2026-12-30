@@ -209,6 +209,7 @@
   "kitGallery.barActions": "Actions of a page",
   "kitGallery.silence": "Silence",
   "kitGallery.barNew": "Save, new item",
+  "kitGallery.listEntries": "Entries of a list",
   "kitGallery.color": "Color",
   "kitGallery.steps": "Steps",
   "kitGallery.blueLight": "Light blue",
@@ -264,5 +265,7 @@
   "kitGallery.membersLead": "Who works in this organization, and with which role.",
   "kitGallery.inTheHandbook": "In the handbook: Roles",
   "kitGallery.export": "Export",
-  "kitGallery.invite": "Invite…"
+  "kitGallery.invite": "Invite…",
+  "kitGallery.cutLines": "Cut lines",
+  "kitGallery.aLongError": "The address cannot be reached: the server did not answer within the time limit."
 }

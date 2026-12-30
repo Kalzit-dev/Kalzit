@@ -209,6 +209,7 @@
   "kitGallery.barActions": "Aktionen einer Seite",
   "kitGallery.silence": "Stummschalten",
   "kitGallery.barNew": "Speichern, neuer Eintrag",
+  "kitGallery.listEntries": "Einträge einer Liste",
   "kitGallery.color": "Farbe",
   "kitGallery.steps": "Stufen",
   "kitGallery.blueLight": "Hellblau",
@@ -264,5 +265,7 @@
   "kitGallery.membersLead": "Wer in dieser Organisation arbeitet und mit welcher Rolle.",
   "kitGallery.inTheHandbook": "Im Handbuch: Rollen",
   "kitGallery.export": "Exportieren",
-  "kitGallery.invite": "Einladen…"
+  "kitGallery.invite": "Einladen…",
+  "kitGallery.cutLines": "Gekürzte Zeilen",
+  "kitGallery.aLongError": "Die Adresse ist nicht erreichbar: Der Server hat nicht rechtzeitig geantwortet."
 }
