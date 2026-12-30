@@ -4,11 +4,13 @@ import { IconButton } from "./IconButton";
 import "./dialogSearchHead.css";
 
 export interface DialogSearchHeadProps {
+  /** The dialog's name, its heading. */
   title: string;
   /** The id of the title, which names the dialog. */
   titleId: string;
   /** The name of the close button. */
   closeLabel: string;
+  /** The X: closes the dialog. */
   onClose: () => void;
   /** The `DialogSearchField` and what is only read out with it. */
   children: ReactNode;
@@ -41,8 +43,11 @@ export function DialogSearchHead({
 export interface DialogSearchFieldProps {
   /** Names the field; also its placeholder. */
   label: string;
+  /** What stands in the field. */
   value: string;
+  /** Called with the text at every change. */
   onValueChange: (value: string) => void;
+  /** The keys that move through the hits under the head. */
   onKeyDown?: KeyboardEventHandler<HTMLInputElement> | undefined;
   /** At the end of the field, for the eye only ("3 found"): announce it in a status of its own. */
   count?: string | undefined;

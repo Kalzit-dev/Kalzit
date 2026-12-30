@@ -99,7 +99,12 @@ describe("the props of the kit", () => {
     expect(doc("Notice", "Notice")?.inherits).toEqual({ element: "div", omitted: ["className"] });
     expect(doc("Progress", "Progress")?.inherits).toBeNull();
     // Several components in one file, in the order of the file.
-    expect(props.Badge?.map((entry) => entry.name)).toEqual(["BadgeList", "BadgeItem", "Badge"]);
+    expect(props.Badge?.map((entry) => entry.name)).toEqual([
+      "BadgeButton",
+      "BadgeList",
+      "BadgeItem",
+      "Badge",
+    ]);
   });
 
   it("let the props without a comment only get fewer", () => {

@@ -33,6 +33,7 @@ export type ButtonSize = "medium" | "small";
 
 export interface ButtonLook {
   variant?: ButtonVariant | undefined;
+  /** `medium` (default), or `small` in rows and toolbars. */
   size?: ButtonSize | undefined;
   /** As wide as its container (the actions of the pages before the app, phone layouts). */
   block?: boolean | undefined;

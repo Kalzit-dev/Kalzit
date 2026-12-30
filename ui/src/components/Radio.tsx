@@ -18,6 +18,7 @@ export interface RadioGroupProps<Value extends string> {
    * shows none as chosen: say so with `error`.
    */
   value: Value | null;
+  /** Called with the value of the radio that was chosen. */
   onChange: (value: Value) => void;
   /** Shown under the group, before any error; both are read with the group. */
   hint?: ReactNode;

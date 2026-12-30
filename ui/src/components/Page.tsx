@@ -16,7 +16,10 @@ interface PageBase {
   menu?: readonly MenuEntry[] | undefined;
   /** A `BackLink` to the page above, over the title. */
   back?: ReactNode;
-  /** How wide the page is; see `Page`. */
+  /**
+   * The column of content (default), the whole window for a canvas or a gallery of cards (`full`),
+   * or one column of running text in the middle (`reading`).
+   */
   width?: "content" | "full" | "reading";
   /** Stays at the lower edge while the text scrolls: where a person writes. */
   footer?: ReactNode;
@@ -29,6 +32,7 @@ interface PageBase {
 }
 
 interface PageHeading {
+  /** The title is only read out: the top bar shows it already. */
   titleHidden?: false;
   /** A sentence under the title: what the page is for. */
   lead?: string;

@@ -101,6 +101,7 @@ export function Toolbar({
   onLevelChange,
   children,
 }: {
+  /** Names the group, where its controls belong together. */
   label?: string | undefined;
   /** The name of the menu that takes the folded items. */
   moreLabel: string;

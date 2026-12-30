@@ -7,6 +7,7 @@ export interface ActionTileProps
     ButtonHTMLAttributes<HTMLButtonElement>,
     "type" | "className" | "children" | "title"
   > {
+  /** The drawing over the name. */
   icon: IconName;
   /** What it starts; cut in a narrow tile, whole in its title. */
   label: string;

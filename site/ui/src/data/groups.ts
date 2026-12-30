@@ -15,7 +15,19 @@ export const GROUPS: readonly Group[] = [
   {
     id: "buttons",
     title: { en: "Buttons and links", de: "Schaltflächen und Links" },
-    files: ["Button", "IconButton", "ToolbarMenu"],
+    files: [
+      "Button",
+      "IconButton",
+      "ToolbarMenu",
+      "SplitButton",
+      "FileButton",
+      "DialogTrigger",
+      "ValueButton",
+      "ActionTile",
+      "AddPlace",
+      "NextStep",
+      "FloatingAction",
+    ],
   },
   {
     id: "fields",
@@ -30,12 +42,12 @@ export const GROUPS: readonly Group[] = [
   {
     id: "menus",
     title: { en: "Menus", de: "Menüs" },
-    files: ["Menu", "ContextMenu", "MenuSheet"],
+    files: ["Menu", "MenuAnchor", "ContextMenu", "MenuSheet"],
   },
   {
     id: "navigation",
     title: { en: "Navigation", de: "Navigation" },
-    files: ["Tabs", "Breadcrumbs", "Pagination"],
+    files: ["Tabs", "Breadcrumbs", "BackLink", "Pagination", "NavToggle", "SkipLink"],
   },
   {
     id: "overlays",
@@ -50,7 +62,17 @@ export const GROUPS: readonly Group[] = [
   {
     id: "data",
     title: { en: "Data and lists", de: "Daten und Listen" },
-    files: ["Table", "List", "ListToolbar", "FigureTile", "StateStrip", "QueryPreview"],
+    files: [
+      "Table",
+      "SortButton",
+      "TreeToggle",
+      "List",
+      "RowButton",
+      "ListToolbar",
+      "FigureTile",
+      "StateStrip",
+      "QueryPreview",
+    ],
   },
   {
     id: "details",

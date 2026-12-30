@@ -5,11 +5,15 @@ import { IconButton } from "./IconButton";
 import "./numberStepper.css";
 
 export interface NumberInputProps {
+  /** The number that counts now. */
   value: number;
   /** Called with a whole number within the limits, and only when it is another one. */
   onChange: (value: number) => void;
+  /** The smallest number it takes. */
   min: number;
+  /** The largest number it takes; none when left out. */
   max?: number | undefined;
+  /** It cannot be changed now. */
   disabled?: boolean;
   /** For a label outside a `Field`; inside one the control takes the field's id. */
   id?: string | undefined;
@@ -82,6 +86,7 @@ export function NumberInput({
 export interface NumberStepperProps extends NumberInputProps {
   /** What the buttons do, with the field's name: "Height: less". */
   lessLabel: string;
+  /** The name of the button that adds one. */
   moreLabel: string;
 }
 

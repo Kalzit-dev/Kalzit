@@ -29,6 +29,7 @@ export interface PagedSelectProps {
   label?: string | undefined;
   /** The chosen option's id; "" for the first option of `anyLabel`, or nothing chosen yet. */
   value: string;
+  /** Called with the id of the option that was chosen. */
   onChange: (value: string) => void;
   /** The pages loaded so far; undefined while the first one loads or after it failed. */
   options: readonly PagedSelectOption[] | undefined;
@@ -41,12 +42,15 @@ export interface PagedSelectProps {
   error?: ReactNode;
   /** Loads the first page again. */
   onRetry: () => void;
+  /** The server has more pages; the list ends with "Show more". */
   hasMore: boolean;
   /** Loads the next page, also again after it failed. */
   onMore: () => void;
+  /** The next page is on its way. */
   loadingMore: boolean;
   /** An empty first option ("Anyone"), for filters. */
   anyLabel?: string | undefined;
+  /** It cannot be opened now. */
   disabled?: boolean;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;

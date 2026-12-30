@@ -1,6 +1,13 @@
 ---
 lead: "A label, its control, a hint and an error, wired together. Put one control inside; the field names and describes it."
 example: field
+variantNotes:
+  - name: FieldLabel
+    since: "0.9.2"
+    text: "The name of a group with a layout of its own, see below."
+  - name: FieldPart
+    since: "0.9.2"
+    text: "A second control in one field, see below."
 accessibility:
   - term: "Name"
     text: "The label names the control inside. The control reads the field through `useFieldControl`, so no `id` has to be passed by hand."
@@ -55,3 +62,11 @@ A text input over several lines in the kit’s look.
 ## NativeSelect
 
 The browser’s own select in the kit’s look, for short fixed lists, such as a page size. Longer or searchable lists use `Select`.
+
+## FieldLabel
+
+The name of a group with a layout of its own, in the look of a field’s label: a `legend` in a fieldset, or a `span` for `aria-labelledby`.
+
+## FieldPart
+
+A second control in one `Field`, such as “Add another” under a select. It has an id and a name of its own, so the field’s label stays with the first.

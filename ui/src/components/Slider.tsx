@@ -8,10 +8,15 @@ export interface SliderProps
     InputHTMLAttributes<HTMLInputElement>,
     "type" | "id" | "className" | "value" | "min" | "max" | "step" | "onChange" | "aria-valuetext"
   > {
+  /** The number the handle stands on. */
   value: number;
+  /** Where the track begins. */
   min: number;
+  /** Where the track ends. */
   max: number;
+  /** How far the handle moves at once; 1 when left out. */
   step?: number;
+  /** Called with the new number while the handle moves. */
   onChange: (value: number) => void;
   /**
    * The value in words where the number alone says nothing (a date): shown and read out. Without

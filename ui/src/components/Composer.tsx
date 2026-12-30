@@ -33,8 +33,9 @@ export interface ComposerProps {
   submitLabel: string;
   /** Its name and tooltip while it stops a running answer ("Stop"). */
   stopLabel: string;
-  /** Shown in the tooltips and announced; the keys are those the field answers to anyway. */
+  /** Send's keys, in its tooltip and announced; the field answers to them anyway. */
   submitShortcut?: ShortcutKeys | undefined;
+  /** Stop's keys, as `submitShortcut`. */
   stopShortcut?: ShortcutKeys | undefined;
   /** A sentence in Send's tooltip, read with the field too ("Shift+Enter starts a new line"). */
   submitDetail?: string | undefined;
@@ -44,6 +45,7 @@ export interface ComposerProps {
   maxLength?: number | undefined;
   /** Quiet lines under the box: at its start (rights) and at its end (where the data goes). */
   footerStart?: ReactNode;
+  /** At the end of the line under the field, across from `footerStart`. */
   footerEnd?: ReactNode;
   /** The field, to move the focus to it. */
   fieldRef?: Ref<HTMLTextAreaElement> | undefined;

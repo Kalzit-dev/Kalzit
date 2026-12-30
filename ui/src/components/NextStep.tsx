@@ -3,7 +3,9 @@ import { Icon, type IconName } from "./Icon";
 import "./nextStep.css";
 
 export interface NextStepProps {
+  /** The drawing before the two lines. */
   icon: IconName;
+  /** What the step is, in a few words. */
   title: string;
   /** What it brings, on a line under the title. */
   text: string;
