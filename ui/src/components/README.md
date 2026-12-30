@@ -39,14 +39,14 @@ page says when to use which.
 
 ### Actions
 
-| Need                                   | Use                                                                                                                                                      | Not                                     |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| An action in words                     | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs) | a styled `<button>` or `<a>`            |
-| A link that looks like a button        | `LinkButton`                                                                                                                                             | `buttonClass()` on an `<a>` in a screen |
-| An action as an icon | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys; `variant`, `shape="round"` for the main action of a box; `pressed` for on and off; `disabledReason` says why it does nothing) | an icon in a raw button |
-| A few actions behind one button        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                           | an own `role="menu"` list               |
-| Actions on a right click or long press | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                | an own `onContextMenu`                  |
-| A menu's entries                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                   | hand-built `menu__item` rows            |
+| Need                                   | Use                                                                                                                                                                                                             | Not                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| An action in words                     | `Button` (`primary` once per view, `secondary`, `ghost`, `danger`, `ghost-danger`, `link`; `size="small"` in rows and toolbars; `loading` while it runs)                                                        | a styled `<button>` or `<a>`            |
+| A link that looks like a button        | `LinkButton`                                                                                                                                                                                                    | `buttonClass()` on an `<a>` in a screen |
+| An action as an icon                   | `IconButton` (its `label` is the name and the tooltip; `shortcut` shows the keys; `variant`, `shape="round"` for the main action of a box; `pressed` for on and off; `disabledReason` says why it does nothing) | an icon in a raw button                 |
+| A few actions behind one button        | `ToolbarMenu` (`appearance="button"` with words, else an icon)                                                                                                                                                  | an own `role="menu"` list               |
+| Actions on a right click or long press | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                                                                       | an own `onContextMenu`                  |
+| A menu's entries                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                                                                          | hand-built `menu__item` rows            |
 
 ### Choices and input
 

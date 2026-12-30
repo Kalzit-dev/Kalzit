@@ -22,9 +22,19 @@ export function IconButtons() {
         <IconButton icon="copy" label={g("kitGallery.ghost")} size="small" />
         <IconButton icon="copy" label={g("kitGallery.ghost")} />
         <IconButton icon="copy" label={g("kitGallery.ghost")} size="large" />
-        <IconButton icon="copy" label={g("kitGallery.secondary")} variant="secondary" size="small" />
+        <IconButton
+          icon="copy"
+          label={g("kitGallery.secondary")}
+          variant="secondary"
+          size="small"
+        />
         <IconButton icon="copy" label={g("kitGallery.secondary")} variant="secondary" />
-        <IconButton icon="copy" label={g("kitGallery.secondary")} variant="secondary" size="large" />
+        <IconButton
+          icon="copy"
+          label={g("kitGallery.secondary")}
+          variant="secondary"
+          size="large"
+        />
         <IconButton icon="plus" label={g("kitGallery.primary")} variant="primary" size="small" />
         <IconButton icon="plus" label={g("kitGallery.primary")} variant="primary" />
         <IconButton icon="plus" label={g("kitGallery.primary")} variant="primary" size="large" />
