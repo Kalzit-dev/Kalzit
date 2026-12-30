@@ -2596,7 +2596,7 @@ function Explore({
                 <SideCard
                   id={cardId("steps")}
                   title={t("analysis.steps.title")}
-                  count={steps.length === 0 ? undefined : steps.length}
+                  count={steps.length}
                   help={
                     <Toggletip label={t("explore.steps.help")} icon="help" align="end">
                       {t("analysis.steps.lead")}
