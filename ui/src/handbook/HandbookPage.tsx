@@ -2,6 +2,7 @@ import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-rou
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Breadcrumbs } from "../components/Breadcrumbs";
 import { Button, buttonClass } from "../components/Button";
+import { DisclosureButton } from "../components/Disclosure";
 import { Icon } from "../components/Icon";
 import { useHandbookEnabled } from "../help/handbook";
 import { type Language, useI18n } from "../i18n/i18n";
@@ -217,20 +218,17 @@ function Handbook() {
             data-open={tocOpen || undefined}
             data-waiting={loaded === undefined || undefined}
           >
-            <button
-              type="button"
-              className="hb-toc__toggle"
-              aria-expanded={tocOpen}
-              onClick={() => setTocOpen(!tocOpen)}
-            >
-              <span>{t("handbook.onThisPage")}</span>
-              <span className="hb-toc__count">
-                {t(`handbook.sections.${headings.length === 1 ? "one" : "other"}`, {
+            <div className="hb-toc__toggle">
+              <DisclosureButton
+                look="bar"
+                title={t("handbook.onThisPage")}
+                count={t(`handbook.sections.${headings.length === 1 ? "one" : "other"}`, {
                   count: headings.length,
                 })}
-              </span>
-              <Icon name="chevronDown" />
-            </button>
+                open={tocOpen}
+                onToggle={setTocOpen}
+              />
+            </div>
             <p className="hb-toc__title">{t("handbook.onThisPage")}</p>
             <ul className="hb-toc__list" ref={tocListRef}>
               {headings.map((heading) => (

@@ -111,7 +111,7 @@ const MAX_FIELD_RINGS = REPORTING ? 10_000 : 300;
 const DIALOG_OPEN_MS = 5_000;
 
 /** What a dialog button may open: a dialog, or the kit's drawer (a sheet from below on a phone). */
-const DIALOGS = ".dialog-backdrop, .drawer";
+const DIALOGS = ".dialog-backdrop, .drawer, .palette__backdrop";
 /** Settled: two measurements, a frame apart, find the same. At most this many tries. */
 const SETTLE_TRIES = 10;
 /**
@@ -119,9 +119,14 @@ const SETTLE_TRIES = 10;
  * shares, has seen and closed before (help/tips.ts), so the same page differs from run to run.
  */
 const VOLATILE = ".help-tip";
-/** What opens something: a menu, a listbox, a dialog, a disclosure. */
+/**
+ * What opens something: a menu, a listbox, a dialog, a disclosure. Not the top bar's search
+ * opener, which stands on every page: the command palette it opens is a state of its own
+ * ("command palette" in glitch-states.ts, at every width), and left open it would cover the
+ * triggers after it.
+ */
 const TRIGGER =
-  'button[aria-haspopup]:not([aria-haspopup="false"]):not([disabled]), button[aria-expanded="false"]:not([disabled])';
+  'button[aria-haspopup]:not([aria-haspopup="false"]):not([disabled]):not(.top-bar__search), button[aria-expanded="false"]:not([disabled])';
 
 // A state that does not exist at a width (a button only on wide screens) fails fast, not at the
 // test's timeout.

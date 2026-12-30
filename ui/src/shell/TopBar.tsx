@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { BrandMark } from "../appearance/BrandMark";
+import { DialogTrigger } from "../components/DialogTrigger";
 import { Icon, type IconName } from "../components/Icon";
 import { NavToggle } from "../components/NavToggle";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
@@ -182,18 +183,17 @@ export function TopBar({
         {lead}
         {/* No tooltip: the button already shows its name and keys; a tip below it only
             covered the page's toolbar. The second key ("/") stays in aria-keyshortcuts. */}
-        <button
-          type="button"
+        <DialogTrigger
           className="top-bar__search"
           aria-keyshortcuts={shortcutAria("palette.open")}
-          onClick={() => setOverlay("palette")}
+          onOpen={() => setOverlay("palette")}
         >
           <Icon name="search" />
           <span className="top-bar__search-label">{t("shell.top.searchPlaceholder")}</span>
           <span className="top-bar__search-key keyboard-only" aria-hidden="true">
             <Keys id="palette.key" />
           </span>
-        </button>
+        </DialogTrigger>
         {/* "New" stays on the pages on a narrow screen, Help moves to the account menu. */}
         {!wide || create.length === 0 ? null : (
           <ToolbarMenu

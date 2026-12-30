@@ -1,0 +1,65 @@
+/*
+ * The head of a searched dialog (DialogSearchHead.tsx): the title with Close and the search field,
+ * over a hairline. The field frames its bare input and takes the focus ring for it.
+ */
+@layer kit.composed {
+  .dialog-search-head {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .dialog-search-head__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .dialog-search-head__title {
+    margin: 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .dialog-search-head__search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: calc(var(--control-height) + var(--space-1));
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text-muted);
+  }
+
+  .dialog-search-head__search:has(:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .dialog-search-head__input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    /* The ring is pushed out of the field and clipped by it; the field rings instead. */
+    outline: var(--focus-outline);
+    outline-offset: var(--space-16);
+  }
+
+  .dialog-search-head__input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .dialog-search-head__count {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+  }
+}

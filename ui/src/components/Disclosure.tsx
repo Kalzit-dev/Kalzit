@@ -249,6 +249,11 @@ export interface DisclosureButtonProps {
   controls?: string | undefined;
   /** The line's context menu is open: it keeps the hover tint. */
   menuOpen?: boolean | undefined;
+  /**
+   * `row` (default): the chevron before the title, as a row of a dashboard. `bar`: a framed line
+   * over a part that folds on a narrow window, the chevron at its end, which does not turn.
+   */
+  look?: "row" | "bar" | undefined;
   /** To bring the focus back to it, after its menu. */
   ref?: Ref<HTMLButtonElement> | undefined;
 }
@@ -265,23 +270,27 @@ export function DisclosureButton({
   onToggle,
   controls,
   menuOpen = false,
+  look = "row",
   ref,
 }: DisclosureButtonProps) {
+  const bar = look === "bar";
+  const base = bar ? "disclosure-button disclosure-button--bar" : "disclosure-button";
   return (
     <button
       ref={ref}
       type="button"
-      className={menuOpen ? "disclosure-button disclosure-button--menu" : "disclosure-button"}
+      className={menuOpen ? `${base} disclosure-button--menu` : base}
       aria-expanded={open}
       aria-controls={controls}
       onClick={() => onToggle(!open)}
     >
-      <Icon name="chevron" className="disclosure-button__chevron" />
-      <span className="disclosure-button__title" title={title}>
+      {bar ? null : <Icon name="chevron" className="disclosure-button__chevron" />}
+      <span className="disclosure-button__title" title={bar ? undefined : title}>
         {title}
       </span>
       {count === undefined ? null : " "}
       {count === undefined ? null : <span className="disclosure-button__count">{count}</span>}
+      {bar ? <Icon name="chevronDown" className="disclosure-button__end" /> : null}
     </button>
   );
 }

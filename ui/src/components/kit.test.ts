@@ -94,6 +94,7 @@ const KIT_SHEETS = [
   "components/splitButton.css",
   "components/toolbar.css",
   "components/editorFrame.css",
+  "components/dialogSearchHead.css",
 ];
 
 function classesOf(selector: string): string[] {

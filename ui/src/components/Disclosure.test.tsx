@@ -184,4 +184,20 @@ describe("DisclosureButton", () => {
     expect(shown).toBe(ref.current);
     expect(shown.className).toBe("disclosure-button disclosure-button--menu");
   });
+
+  it("as a bar puts its chevron at the end and shows no tooltip", () => {
+    render(
+      <DisclosureButton
+        look="bar"
+        title="On this page"
+        count="3 sections"
+        open={false}
+        onToggle={() => undefined}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "On this page 3 sections" });
+    expect(button.className).toBe("disclosure-button disclosure-button--bar");
+    expect(button.lastElementChild?.getAttribute("class")).toContain("disclosure-button__end");
+    expect(screen.getByText("On this page").hasAttribute("title")).toBe(false);
+  });
 });
