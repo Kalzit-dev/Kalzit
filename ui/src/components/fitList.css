@@ -1,0 +1,70 @@
+/*
+ * A list that shows as many rows as fit (FitList.tsx). The rows that do not fit keep their place
+ * below the window's edge and are hidden, never removed, so the measurement stays the same.
+ */
+@layer kit.composed {
+  .fit-list {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+    min-height: 0;
+    container: fit-list / inline-size;
+  }
+
+  .fit-list__window {
+    min-height: 0;
+    overflow: clip;
+  }
+
+  /* The rows are measured against the list. */
+  .fit-list__rows {
+    position: relative;
+    align-content: start;
+    margin: 0;
+  }
+
+  /* Rows side by side have no line between them, so none has one. */
+  .fit-list__rows .list__row + .list__row {
+    border-block-start: 0;
+  }
+
+  .fit-list__rows .list__row[data-unfit] {
+    visibility: hidden;
+  }
+
+  @container fit-list (width >= 40rem) {
+    .fit-list__rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container fit-list (width >= 72rem) {
+    .fit-list__rows {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Always there, so its height is known; it takes room only while it names the rest. */
+  .fit-list__foot {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    height: var(--size-row);
+    padding-inline: var(--space-2);
+    visibility: hidden;
+  }
+
+  .fit-list__foot[data-shown] {
+    position: static;
+    visibility: visible;
+  }
+
+  .fit-list__rest {
+    padding-inline: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+}

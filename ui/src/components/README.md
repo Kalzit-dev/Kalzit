@@ -72,6 +72,7 @@ page says when to use which.
 | An error that belongs to no field                 | `FormAlert`                                                                                                     | a red paragraph                 |
 | A quiet hint under a control                      | `Hint`                                                                                                          | muted text in a local class     |
 | A number of a summary                             | `FigureTile` in `FigureTiles`                                                                                   | a local tile                    |
+| A state at the start of a row                     | `StatusDot` (`danger`, `warning`, `success`, `muted`, `none`), beside the word that says it                     | a local `*__dot` class          |
 | Progress                                          | `Progress`                                                                                                      | a local bar                     |
 | Loading                                           | `Skeleton`                                                                                                      | a spinner of its own            |
 | Nothing here yet                                  | `EmptyState` with its one action                                                                                | a lone sentence                 |
@@ -85,6 +86,8 @@ page says when to use which.
 | A page with title and actions | `Page`, `PageActions`, `Breadcrumbs`                                                                          | an own header row                                   |
 | A section with its own action | `Card` (header with the action), `CardGrid`                                                                   | a bare row under the title                          |
 | A list of things              | `List` and `Row`, with `ListToolbar`, `ListSearch`, `Pagination`; on a phone the filters in a `FilterSheet`   | `<ul>` with local rows                              |
+| A block of the Start page     | `StartBlock` (`count`, `entries`, `state`: loading, empty, error, missing, offline)                           | a `Card` with states of its own                     |
+| Only as many rows as fit      | `FitList` with `Row`s, in a place with a height (`total`, `link`, `linkLabel`)                                | a scrolling list, a fixed number of rows            |
 | Rows and columns              | `Table` and its parts (sortable, compact, stacked on phones)                                                  | `<table>` with local classes                        |
 | Views of one thing            | `Tabs` and `TabPanel` (`count` for a number, `disabled` for a tab not available now, `size="small"` in panes) | an own `role="tablist"`                             |
 | Pages of one area as tabs     | `TabLinks` (links with their own address, the current page marked)                                            | a `<nav>` of links with `tabs__tab` written by hand |

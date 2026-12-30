@@ -55,6 +55,9 @@ const KIT_SHEETS = [
   "components/toggletip.css",
   "components/saveBar.css",
   "components/stateStrip.css",
+  "components/statusDot.css",
+  "components/fitList.css",
+  "components/startBlock.css",
 ];
 
 function classesOf(selector: string): string[] {

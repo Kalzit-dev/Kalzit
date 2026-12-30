@@ -55,6 +55,7 @@ import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
 import { Layout, Parts } from "./GalleryParts";
+import { Start } from "./GalleryStart";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -923,6 +924,7 @@ export function Gallery() {
       <Misc />
       <Parts />
       <Layout />
+      <Start />
     </main>
   );
 }
