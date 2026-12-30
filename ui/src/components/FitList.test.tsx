@@ -12,37 +12,37 @@ const laidOut = (count: number, columns = 1) =>
     return { top, bottom: top + 36 };
   });
 
-const fit = (options: Partial<Parameters<typeof fitRows>[0]>) =>
+const rowsIn = (options: Partial<Parameters<typeof fitRows>[0]>) =>
   fitRows({ room: 0, foot: 36, rows: [], hasHead: true, named: false, ...options });
 
 describe("which rows fit", () => {
   it("shows every row in enough room, and nothing about a rest", () => {
-    expect(fit({ room: 180, rows: laidOut(5) })).toEqual({ shown: 5, all: 5, rest: "none" });
+    expect(rowsIn({ room: 180, rows: laidOut(5) })).toEqual({ shown: 5, all: 5, rest: "none" });
   });
 
   it("gives the last line to the rest while three lines stay above it", () => {
-    expect(fit({ room: 179, rows: laidOut(5) })).toEqual({ shown: 3, all: 5, rest: "foot" });
+    expect(rowsIn({ room: 179, rows: laidOut(5) })).toEqual({ shown: 3, all: 5, rest: "foot" });
   });
 
   it("puts the rest into the title line where a line below would leave fewer than three", () => {
-    expect(fit({ room: 80, rows: laidOut(5) })).toEqual({ shown: 2, all: 5, rest: "head" });
+    expect(rowsIn({ room: 80, rows: laidOut(5) })).toEqual({ shown: 2, all: 5, rest: "head" });
   });
 
   it("keeps the line below without a title line to use, and always the first row", () => {
-    expect(fit({ room: 80, rows: laidOut(5), hasHead: false })).toEqual({
+    expect(rowsIn({ room: 80, rows: laidOut(5), hasHead: false })).toEqual({
       shown: 1,
       all: 5,
       rest: "foot",
     });
-    expect(fit({ room: 20, rows: laidOut(5) })).toEqual({ shown: 1, all: 5, rest: "head" });
+    expect(rowsIn({ room: 20, rows: laidOut(5) })).toEqual({ shown: 1, all: 5, rest: "head" });
   });
 
   it("counts lines, not rows, where rows stand side by side", () => {
-    expect(fit({ room: 80, rows: laidOut(9, 3) })).toEqual({ shown: 6, all: 9, rest: "head" });
+    expect(rowsIn({ room: 80, rows: laidOut(9, 3) })).toEqual({ shown: 6, all: 9, rest: "head" });
   });
 
   it("names rows that were never given", () => {
-    expect(fit({ room: 400, rows: laidOut(5), total: 12 })).toEqual({
+    expect(rowsIn({ room: 400, rows: laidOut(5), total: 12 })).toEqual({
       shown: 5,
       all: 12,
       rest: "foot",
@@ -50,13 +50,13 @@ describe("which rows fit", () => {
   });
 
   it("shows a link of its own words where everything fits: below, else in the title line", () => {
-    expect(fit({ room: 216, rows: laidOut(5), named: true }).rest).toBe("foot");
-    expect(fit({ room: 200, rows: laidOut(5), named: true }).rest).toBe("head");
-    expect(fit({ room: 200, rows: laidOut(5), named: true, hasHead: false }).rest).toBe("none");
+    expect(rowsIn({ room: 216, rows: laidOut(5), named: true }).rest).toBe("foot");
+    expect(rowsIn({ room: 200, rows: laidOut(5), named: true }).rest).toBe("head");
+    expect(rowsIn({ room: 200, rows: laidOut(5), named: true, hasHead: false }).rest).toBe("none");
   });
 
   it("shows every row before anything has a size", () => {
-    expect(fit({ rows: laidOut(5) })).toEqual({ shown: 5, all: 5, rest: "none" });
+    expect(rowsIn({ rows: laidOut(5) })).toEqual({ shown: 5, all: 5, rest: "none" });
   });
 });
 
@@ -68,7 +68,8 @@ describe("FitList", () => {
   /** jsdom lays nothing out: rows of 36 px one below the other, in a place of `room` pixels. */
   beforeEach(() => {
     setLanguage("en");
-    const indexOf = (row: HTMLElement) => Array.from(row.parentElement?.children ?? []).indexOf(row);
+    const indexOf = (row: HTMLElement) =>
+      Array.from(row.parentElement?.children ?? []).indexOf(row);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -101,7 +102,9 @@ describe("FitList", () => {
       },
     );
     frames = [];
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
     vi.stubGlobal("cancelAnimationFrame", () => undefined);
   });
 
@@ -112,7 +115,9 @@ describe("FitList", () => {
   });
 
   const link: LinkLook = (look) => <a href="/dashboards" {...look} />;
-  const rows = ["One", "Two", "Three", "Four", "Five"].map((name) => <Row key={name} title={name} />);
+  const rows = ["One", "Two", "Three", "Four", "Five"].map((name) => (
+    <Row key={name} title={name} />
+  ));
   const visible = () =>
     screen
       .getAllByRole("listitem")

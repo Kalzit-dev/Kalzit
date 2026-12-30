@@ -17,7 +17,12 @@ export type StartBlockState =
   /** One sentence that says how something gets here, and at most one link. */
   | { kind: "empty"; text: string; link?: { label: string; draw: LinkLook } | undefined }
   /** The reason in plain words; `retrying` while it is asked again. */
-  | { kind: "error"; text: string; onRetry?: (() => void) | undefined; retrying?: boolean | undefined }
+  | {
+      kind: "error";
+      text: string;
+      onRetry?: (() => void) | undefined;
+      retrying?: boolean | undefined;
+    }
   /**
    * What the block shows is gone or closed to the person. The kit's own sentence names neither
    * title nor source nor reason, and the caller gives the block's own name as its title.
@@ -59,7 +64,6 @@ export function StartBlock({
   state,
   padded = false,
   className,
-  ref,
   children,
   ...rest
 }: StartBlockProps) {
@@ -69,7 +73,6 @@ export function StartBlock({
   const replaced = state !== undefined && state.kind !== "offline";
   return (
     <Card
-      ref={ref}
       className={className === undefined ? "start-block" : `start-block ${className}`}
       aria-labelledby={titleId}
       aria-busy={state?.kind === "loading" || undefined}

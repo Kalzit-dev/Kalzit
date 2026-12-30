@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { Row } from "../components/List";
 import { StartBlock } from "../components/StartBlock";
 import { StatusDot } from "../components/StatusDot";
-import { type GalleryKey, useGalleryText } from "./messages";
+import { useGalleryText } from "./messages";
 import "./kitGallery.css";
 
 /*
@@ -22,26 +22,25 @@ function Case({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-const FAVORITES: readonly { name: GalleryKey; place: GalleryKey }[] = [
-  { name: "kitGallery.dailyBusiness", place: "kitGallery.sales" },
-  { name: "kitGallery.supplyChain", place: "kitGallery.logistics" },
-  { name: "kitGallery.rawOrders", place: "kitGallery.analysis" },
-  { name: "kitGallery.stock", place: "kitGallery.logistics" },
-  { name: "kitGallery.checkoutTraces", place: "kitGallery.technology" },
-];
-
 const toDashboards: LinkLook = (look) => <a href="#kit-start" {...look} />;
 
 function Favorites({ named = false }: { named?: boolean }) {
   const g = useGalleryText();
+  const favorites = [
+    { name: g("kitGallery.dailyBusiness"), place: g("kitGallery.sales") },
+    { name: g("kitGallery.supplyChain"), place: g("kitGallery.logistics") },
+    { name: g("kitGallery.rawOrders"), place: g("kitGallery.analysis") },
+    { name: g("kitGallery.stock"), place: g("kitGallery.logistics") },
+    { name: g("kitGallery.checkoutTraces"), place: g("kitGallery.technology") },
+  ];
   return (
     <FitList link={toDashboards} linkLabel={named ? g("kitGallery.allDashboards") : undefined}>
-      {FAVORITES.map((item) => (
+      {favorites.map((item) => (
         <Row
           key={item.name}
           leading={<Icon name="star" />}
-          title={g(item.name)}
-          actions={<span className="kit-gallery__caption">{g(item.place)}</span>}
+          title={item.name}
+          actions={<span className="kit-gallery__caption">{item.place}</span>}
         />
       ))}
     </FitList>

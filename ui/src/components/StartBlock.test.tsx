@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setLanguage } from "../i18n/i18n";
@@ -68,7 +68,9 @@ describe("StartBlock", () => {
     rerender(<StartBlock title="Favorites" state={{ ...error, retrying: true }} />);
     expect(screen.getByText("The source did not answer.")).toBeTruthy();
     rerender(<StartBlock title="Favorites">Content</StartBlock>);
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Favorites" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Favorites" })),
+    );
   });
 
   it("says that it is no longer available, and offers to take it away", async () => {

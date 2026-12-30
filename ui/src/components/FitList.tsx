@@ -16,7 +16,7 @@ interface FitListProps {
   total?: number | undefined;
   /** Where the rest is: `link: (look) => <Link to="/dashboards" {...look} />`. */
   link?: LinkLook | undefined;
-  /** The link's words while every row fits ("All dashboards"); without them there is no link then. */
+  /** Its words while every row fits ("All dashboards"); without them there is no link then. */
   linkLabel?: string | undefined;
   className?: string | undefined;
   /** The `Row`s, the most important first. */
