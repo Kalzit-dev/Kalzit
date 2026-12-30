@@ -5,7 +5,7 @@ same height). Every member may build up to eight views of their own per organiza
 none follows the default. Today that is Kalzit's own one; the defaults of an organization and of a
 team are not there yet. Implemented in `server/src/start/` and `server/src/routes/start.rs`, stored
 in `start_views` (`server/migrations/additions/0002_start_views.sql`; docs/operations/updates.md
-says what that means for going back to 0.9.0). The conventions of `docs/api/access.md`
+says what that means for going back to 0.9.1). The conventions of `docs/api/access.md`
 ("Conventions") apply: paths under `/api`, `422 validation` with `field`, unknown fields refused.
 
 ## Who may do what

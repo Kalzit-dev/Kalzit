@@ -11,6 +11,9 @@
 - **0.9.2** the other three features: chart picker, more freedom for the sign-in page, all queries of
   a report in one CSV (#677).
 
+On 2026-12-30 a patch for Windows took the number 0.9.1. Where this file says 0.9.1, the work ships
+in 0.9.2, and where it says 0.9.2, in 0.9.3. The database schema of 0.9.1 is that of 0.9.0.
+
 AI for graphs (#616) and the VictoriaLogs and VictoriaTraces sources move to 0.10.
 
 Checked against `origin/main` at `ebe316015` by reading code; nothing was run. "Checked: no" means
