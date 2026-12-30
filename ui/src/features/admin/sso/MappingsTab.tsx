@@ -5,6 +5,7 @@ import { Button } from "../../../components/Button";
 import { Card, CardBody } from "../../../components/Card";
 import { Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SegmentedControl } from "../../../components/SegmentedControl";
@@ -559,14 +560,7 @@ function MappingDialog({
         </>
       }
     >
-      <form
-        className="form sso-form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <Form onSubmit={submit}>
         <div role="alert" aria-atomic="true">
           {formError === undefined ? null : (
             <p className="sso-alarm">
@@ -637,13 +631,15 @@ function MappingDialog({
             ))}
           </Select>
         </Field>
-        <div className="field">
-          <span className="field__label" id={`${ids}-decides`}>
-            {t("sso.mappings.decides")}
-          </span>
+        <Field
+          readOnlyValue
+          id={`${ids}-decides`}
+          label={t("sso.mappings.decides")}
+          hint={t(idpDecides ? "sso.mappings.idpDecidesHint" : "sso.mappings.kalzitAddsHint")}
+        >
           <div>
             <SegmentedControl
-              labelledBy={`${ids}-decides`}
+              labelledBy={`${ids}-decides-label`}
               value={idpDecides ? "idp" : "kalzit"}
               options={[
                 { value: "kalzit", label: t("sso.mappings.kalzitAdds") },
@@ -652,11 +648,8 @@ function MappingDialog({
               onChange={(value) => setIdpDecides(value === "idp")}
             />
           </div>
-          <Hint>
-            {t(idpDecides ? "sso.mappings.idpDecidesHint" : "sso.mappings.kalzitAddsHint")}
-          </Hint>
-        </div>
-      </form>
+        </Field>
+      </Form>
     </Dialog>
   );
 }

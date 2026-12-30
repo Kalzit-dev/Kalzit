@@ -69,11 +69,14 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* Relative: the select's visually hidden name stays in this box, not against the page. */
   .settings-nav__pick {
-    position: relative;
     display: none;
     min-width: 0;
+  }
+
+  /* As wide as the row beside the search, not the width of a list's filter. */
+  .settings-nav__select {
+    max-width: none;
   }
 
   .settings-nav__list,
@@ -272,119 +275,22 @@
     max-width: 100%;
   }
 
-  .settings-swatch:disabled {
-    cursor: not-allowed;
-  }
-
-  /*
-   * Accent swatches: each draws its own accent (data-accent); the chosen one shows a check. A
-   * swatch is a control's full height with its circle in the middle, so the circle has a full
-   * pointer target; the circle is larger than a small button, so the swatches set the row's
-   * height and "Eigene…" (a small button) stands centred beside them. The swatches start at the
-   * row's start like every other control, also under their label, and "Eigene…" follows them on
-   * the same line while there is room.
-   */
-  .settings-accent,
-  .settings-swatches {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-2);
-  }
-
-  /*
-   * The circles keep their distance: the room around each one is part of the gap. The first
-   * circle, not the room around it, starts on the row's edge.
-   */
-  .settings-swatches {
-    gap: var(--space-swatch-gap);
-    margin-inline-start: var(--space-swatch-pull);
-  }
-
-  .settings-swatch {
-    display: grid;
-    width: var(--control-height);
-    height: var(--control-height);
-    margin-inline: var(--space-swatch-squeeze);
-    padding: 0;
-    place-items: center;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--on-accent);
-    cursor: pointer;
-  }
-
-  .settings-swatch::before {
-    content: "";
-    grid-area: 1 / 1;
-    width: var(--size-swatch);
-    height: var(--size-swatch);
+  /* What an accent swatch shows: the accent itself (data-accent); "Like the server" is empty. */
+  .settings-accent-chip {
+    display: block;
     border-radius: var(--radius-pill);
     background: var(--accent);
   }
 
-  .settings-swatch > .icon {
-    grid-area: 1 / 1;
-  }
-
-  .settings-swatch--inherit {
-    color: var(--text);
-  }
-
-  .settings-swatch--inherit::before {
+  .settings-accent-chip--inherit {
     border: var(--border-width) dashed var(--border-strong);
     background: var(--bg-raised);
   }
 
-  .settings-swatch:focus-visible,
-  .settings-custom-color:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  /* The ring keeps its distance to the circle, not to the room around it. */
-  .settings-swatch:focus-visible {
-    outline-offset: calc(var(--focus-ring-offset) - var(--space-swatch-pad));
-  }
-
-  .settings-custom-color {
-    gap: var(--space-2);
-    margin-inline-start: var(--space-swatch-pad);
-  }
-
-  .settings-custom-color[aria-checked="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-medium);
-  }
-
-  /* Hovered, it shows the button's own hover (button.css). */
-  .settings-custom-color[aria-checked="true"]:hover:not(:disabled, [aria-disabled="true"]) {
-    background: revert-layer;
-  }
-
-  .settings-custom-color__chip {
+  /* The own colour, on its button. */
+  .settings-accent-chip--small {
     width: var(--icon-size);
     height: var(--icon-size);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-  }
-
-  .settings-custom {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-    margin-block: var(--space-3);
-  }
-
-  .settings-color-input {
-    width: var(--size-logo-tile);
-    height: var(--control-height);
-    padding: 0;
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
   }
 
   /* Logo row: the current logo on a tile, then upload and remove. */
@@ -944,5 +850,70 @@
     .settings-nav__pick {
       display: grid;
     }
+  }
+
+  /*
+   * On a phone the list and the section are two pages (board frame 13). The list: the switch and
+   * the search across the width, then a card per group whose rows lead on. The section: a bar
+   * that leads back to the list, right under the shell's top bar, which names the section.
+   */
+  @media (width < 48rem) {
+    .settings-nav--page .settings-nav__top {
+      display: grid;
+    }
+
+    .settings-nav--page .settings-nav__levels .segmented-control {
+      width: 100%;
+    }
+
+    .settings-nav--page .settings-nav__list {
+      display: flex;
+      gap: var(--space-2);
+      overflow: visible;
+    }
+
+    .settings-nav--page .settings-nav__list ul {
+      gap: 0;
+      overflow: hidden;
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+    }
+
+    .settings-nav--page .settings-nav__list ul > li + li {
+      border-block-start: var(--border-width) solid var(--border);
+    }
+
+    .settings-nav--page .settings-nav__link {
+      justify-content: space-between;
+      gap: var(--space-2);
+      min-height: var(--size-touch-target);
+      border-radius: 0;
+      color: var(--text);
+    }
+
+    .settings-nav--page .settings-nav__link > svg {
+      flex: none;
+      color: var(--text-muted);
+    }
+  }
+
+  .settings-back {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--size-touch-target);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+  }
+
+  .settings-back:hover {
+    color: var(--text);
+  }
+
+  /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */
+  .settings-actions-place {
+    display: contents;
   }
 }

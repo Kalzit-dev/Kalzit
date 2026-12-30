@@ -763,7 +763,7 @@ describe("server settings rows", () => {
         } as (typeof admin.serverSettings)[number]);
       },
     });
-    await user.click(await screen.findByRole("radio", { name: "Custom…" }));
+    await user.click(await screen.findByRole("button", { name: "Custom…" }));
     const dialog = await screen.findByRole("dialog", { name: "Custom accent color" });
     const hex = within(dialog).getByRole("textbox", { name: "Color code" });
     await user.clear(hex);
@@ -774,6 +774,28 @@ describe("server settings rows", () => {
     await user.clear(hex);
     await user.type(hex, "#2563eb");
     await user.click(within(dialog).getByRole("button", { name: "Use color" }));
+    await waitFor(() =>
+      expect(sent(server, "PATCH")).toEqual(["/api/admin/settings/appearance.accent"]),
+    );
+  });
+
+  it("shows an own accent on its button and leaves it for a swatch", async () => {
+    const { user, server } = await openAdmin("/admin/server/appearance", {
+      isServerAdmin: true,
+      setup: (admin) => {
+        admin.serverSettings.push({
+          ...structuredClone(admin.serverSettings[2]),
+          key: "appearance.accent",
+          value: "#2563eb",
+          default: "copper",
+        } as (typeof admin.serverSettings)[number]);
+      },
+    });
+    const own = await screen.findByRole("button", { name: "#2563eb" });
+    expect(own.getAttribute("aria-pressed")).toBe("true");
+    const accents = screen.getByRole("group", { name: "Accent color" });
+    expect(within(accents).queryByRole("radio", { checked: true })).toBeNull();
+    await user.click(within(accents).getByRole("radio", { name: "Teal" }));
     await waitFor(() =>
       expect(sent(server, "PATCH")).toEqual(["/api/admin/settings/appearance.accent"]),
     );

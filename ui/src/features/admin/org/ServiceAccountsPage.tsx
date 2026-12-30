@@ -6,7 +6,7 @@ import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
-import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
+import { Field, FieldError, FieldHint, FieldLabel, Textarea } from "../../../components/Field";
 import { FigureTile, FigureTiles } from "../../../components/FigureTile";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
@@ -824,9 +824,7 @@ function CreateTokenDialog({
         error={nameError}
       />
       <fieldset className="admin-sa-expiry">
-        <legend className="field__label" id={expiryId}>
-          {t("admin.serviceAccounts.expiresAfter")}
-        </legend>
+        <FieldLabel id={expiryId}>{t("admin.serviceAccounts.expiresAfter")}</FieldLabel>
         <div>
           <SegmentedControl
             labelledBy={expiryId}

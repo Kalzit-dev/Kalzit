@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { OrgPermissions } from "../../org/useOrg";
+import { stubPhone } from "../../test/matchMedia";
 import { openAdmin } from "../admin/test/openAdmin";
 import { FRAME_SECTIONS, findFrameSection, framePath, frameSectionAt, type Level } from "./frame";
 import { legacyAddress, SETTINGS_ADDRESSES } from "./legacy";
@@ -293,5 +294,65 @@ describe("the frame", () => {
     again.view.unmount();
     const last = await openAdmin("/admin", { isServerAdmin: true });
     await waitFor(() => expect(last.location().pathname).toBe("/admin/server/cors"));
+  });
+});
+
+describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", () => {
+  it("starts with the list as a page and opens a section alone, with a way back", async () => {
+    stubPhone();
+    const { user, location } = await openAdmin("/admin", { isServerAdmin: true });
+    expect(await screen.findByRole("heading", { level: 1, name: "Administration" })).toBeTruthy();
+    expect(document.title).toBe("Administration – Kalzit");
+    expect(location().pathname).toBe("/admin");
+    const nav = screen.getByRole("navigation", { name: "Administration sections" });
+    expect(within(nav).queryByRole("combobox", { name: "Section" })).toBeNull();
+
+    // The switch shows the other level's list, not one of its sections.
+    await user.click(within(nav).getByRole("radio", { name: "Server" }));
+    await waitFor(() => expect(location().pathname).toBe("/admin/server"));
+    await user.click(await screen.findByRole("link", { name: "Network and HTTPS" }));
+
+    const title = await screen.findByRole("heading", { level: 1, name: "Network and HTTPS" });
+    expect(screen.queryByRole("navigation", { name: "Administration sections" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    // The top bar: the place and the level above the section's name.
+    const trail = screen.getByRole("navigation", { name: "Breadcrumbs" });
+    expect(within(trail).getByRole("link", { name: "Administration · Server" })).toBeTruthy();
+
+    await user.click(screen.getByRole("link", { name: "Back to Server" }));
+    const entry = await screen.findByRole("link", { name: "Network and HTTPS" });
+    expect(location().pathname).toBe("/admin/server");
+    await waitFor(() => expect(document.activeElement).toBe(entry));
+    cleanup();
+
+    // The next visit starts on the level used last.
+    await openAdmin("/admin", { isServerAdmin: true });
+    expect(await screen.findByRole("link", { name: "Network and HTTPS" })).toBeTruthy();
+  });
+
+  it("lists the account's sections, and leads back to them", async () => {
+    stubPhone();
+    const { user, location } = await openAdmin("/account", {
+      isServerAdmin: false,
+      permissions: [],
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeTruthy();
+    expect(location().pathname).toBe("/account");
+    const nav = screen.getByRole("navigation", { name: "Account sections" });
+    await user.click(within(nav).getByRole("link", { name: "Profile and language" }));
+    expect(await screen.findByRole("link", { name: "Back to Account" })).toBeTruthy();
+  });
+
+  it("keeps a page's actions in a bar, and a page below a section its own way back", async () => {
+    stubPhone();
+    await openAdmin("/admin/org/teams", { isServerAdmin: true });
+    const bar = await screen.findByRole("region", { name: "Actions of this page" });
+    expect((await within(bar).findAllByRole("button")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Back to Analytical Engines" })).toBeTruthy();
+    cleanup();
+
+    await openAdmin("/admin/org/teams/t1", { isServerAdmin: true });
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Back to Analytical Engines" })).toBeNull();
   });
 });

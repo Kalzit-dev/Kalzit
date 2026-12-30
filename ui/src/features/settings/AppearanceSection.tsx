@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { isApiError } from "../../api/client";
 import { brandingQuery } from "../../appearance/api";
 import { LogoImage } from "../../appearance/BrandMark";
@@ -11,6 +11,7 @@ import { applyLook, lookFrom } from "../../appearance/look";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Field, FieldError, Textarea } from "../../components/Field";
+import { FileButton } from "../../components/FileButton";
 import { Notice } from "../../components/Notice";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
@@ -181,7 +182,6 @@ function LogoRow({ found }: { found: boolean }) {
   const queryClient = useQueryClient();
   const branding = useQuery(brandingQuery);
   const notice = useNotice();
-  const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const logo = branding.data?.logo ?? null;
@@ -249,29 +249,13 @@ function LogoRow({ found }: { found: boolean }) {
               <LogoImage src={withBase(logoUrlFor(logo.sha256))} alt={t("settings.logo.current")} />
             </span>
           )}
-          <input
-            ref={input}
-            type="file"
+          <FileButton
             accept={LOGO_TYPES.join(",")}
-            hidden
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file !== undefined) {
-                void choose(file);
-              }
-            }}
-          />
-          <Button
             aria-disabled={busy}
-            onClick={() => {
-              if (!busy) {
-                input.current?.click();
-              }
-            }}
+            onFile={(file) => void choose(file)}
           >
             {t(logo === null ? "settings.logo.upload" : "settings.logo.replace")}
-          </Button>
+          </FileButton>
           {logo === null ? null : (
             <Button
               variant="ghost"

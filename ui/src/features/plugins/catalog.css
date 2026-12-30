@@ -124,33 +124,6 @@
     min-width: 0;
   }
 
-  .catalog-search {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-height);
-    padding: 0 var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text-muted);
-  }
-
-  .catalog-search .icon {
-    flex: none;
-  }
-
-  .catalog-search__input {
-    min-height: var(--size-tap);
-    flex: 1 1 auto;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-  }
-
   .catalog-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(var(--size-ai-request), 100%), 1fr));

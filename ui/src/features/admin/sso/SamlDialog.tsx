@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  type ChangeEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button, LinkButton } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ConfirmDialog, Dialog } from "../../../components/Dialog";
-import { FieldError, Input, Field as KitField, Textarea } from "../../../components/Field";
+import {
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  Input,
+  Field as KitField,
+  Textarea,
+} from "../../../components/Field";
+import { FileButton } from "../../../components/FileButton";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
@@ -194,7 +195,6 @@ function SamlForm({
   const [test, setTest] = useState<TestSignInStart | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [copied, setCopied] = useState<"entity" | "acs" | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const refs = {
     name: useRef<HTMLInputElement>(null),
     slug: useRef<HTMLInputElement>(null),
@@ -467,12 +467,7 @@ function SamlForm({
     }
   }
 
-  async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (file === undefined) {
-      return;
-    }
+  async function onFile(file: File) {
     clearError("metadataXml");
     if (file.size > MAX_METADATA_BYTES) {
       markFields({ metadataXml: t("sso.saml.fileTooLarge") });
@@ -607,14 +602,7 @@ function SamlForm({
           </div>
         }
       >
-        <form
-          className="form sso-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSave();
-          }}
-        >
+        <Form onSubmit={() => void onSave()}>
           <div role="alert" aria-atomic="true">
             {formError === undefined ? null : (
               <p className="sso-alarm">
@@ -665,26 +653,18 @@ function SamlForm({
             placeholder: "https://idp.example.com/saml/metadata",
             hint: t("sso.saml.metadataUrlHint"),
           })}
-          <div className="field">
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".xml,application/xml,text/xml,application/samlmetadata+xml"
-              className="visually-hidden"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => void onFile(event)}
-            />
+          <div className="sso-file">
             <div className="sso-copy">
-              <Button
+              <FileButton
                 size="small"
                 ref={refs.metadataXml}
+                accept=".xml,application/xml,text/xml,application/samlmetadata+xml"
                 aria-describedby={describedBy(`${ids}-metadataXml`, true, xmlError)}
-                onClick={() => fileRef.current?.click()}
+                onFile={(file) => void onFile(file)}
               >
                 <Icon name="upload" />
                 {t("sso.saml.upload")}
-              </Button>
+              </FileButton>
               {fileName === null ? null : (
                 <Button
                   variant="ghost"
@@ -852,7 +832,7 @@ function SamlForm({
             )}
           </div>
           {canSave ? null : <Hint id={`${ids}-save-hint`}>{t("sso.saml.saveNeedsCheck")}</Hint>}
-        </form>
+        </Form>
       </Dialog>
       {confirmed.dialog}
     </>
@@ -888,14 +868,12 @@ function SwitchRow({
 }) {
   return (
     <div className="sso-switch-row">
-      <span className="sso-switch-row__text">
-        <span className="field__label" id={id}>
+      <div className="sso-switch-row__text">
+        <FieldLabel as="span" id={id}>
           {label}
-        </span>
-        <span className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </span>
-      </span>
+        </FieldLabel>
+        <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
+      </div>
       <span className="sso-switch-row__control">
         <Switch
           checked={checked}

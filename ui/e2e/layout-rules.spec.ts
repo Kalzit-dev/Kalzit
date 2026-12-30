@@ -240,7 +240,9 @@ function layoutTest(main: MainPage, widths: readonly number[]): void {
  * organization page has the same header (the admin Section); with its "Open" button hidden, the
  * "..." menu stands alone among the actions as it did there. With today's style the menu stays
  * beside the title and the rule reports nothing; with the heading's style from before the fix
- * (no flex basis: `0 1 auto`) it wraps under the title and the rule has to report it.
+ * (no flex basis: `0 1 auto`) it wraps under the title and the rule has to report it. On a phone
+ * the administration keeps its actions in a bar at the lower edge now, so the header is measured
+ * in a wide window, held to the width it had at 360 px.
  */
 test("header rule: catches the actions wrapped under the title (the bug of #511) @smoke", async ({
   page,
@@ -251,11 +253,15 @@ test("header rule: catches the actions wrapped under the title (the bug of #511)
     /admin\/server\/organizations\/:id section\.admin-section/,
     "the test puts the header's style from before #511 back itself, which moves the page",
   );
-  await page.setViewportSize({ width: 360, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await signInGuard(page);
   await page.goto(`/admin/server/organizations/${ownOrgId}`);
   const actions = page.locator('[data-layout-part="actions"]');
   await expect(actions.locator('[aria-haspopup="menu"]')).toBeVisible();
+  // 360 px without the phone's gutters.
+  await page.locator('[data-layout="header"]').evaluate((element: HTMLElement) => {
+    element.style.width = "328px";
+  });
   // Writes through the CSSOM, which the page's CSP allows.
   await actions.locator(":scope > :not(.menu-anchor)").evaluateAll((others: HTMLElement[]) => {
     for (const other of others) {

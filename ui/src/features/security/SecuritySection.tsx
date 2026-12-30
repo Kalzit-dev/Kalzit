@@ -8,6 +8,7 @@ import { PasswordField } from "../../auth/PasswordField";
 import { Badge } from "../../components/Badge";
 import { Card } from "../../components/Card";
 import { Dialog, DialogText } from "../../components/Dialog";
+import { Form } from "../../components/Form";
 import { Icon } from "../../components/Icon";
 import { List, Row } from "../../components/List";
 import { Notice as KitNotice } from "../../components/Notice";
@@ -764,8 +765,7 @@ function ConfirmPasswordFirst({ onConfirmed }: { onConfirmed: () => void }) {
   const [busy, setBusy] = useState(false);
   const fieldRef = useRef<HTMLInputElement>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit() {
     if (busy) {
       return;
     }
@@ -792,7 +792,7 @@ function ConfirmPasswordFirst({ onConfirmed }: { onConfirmed: () => void }) {
   }
 
   return (
-    <form className="form" noValidate onSubmit={(event) => void submit(event)}>
+    <Form onSubmit={() => void submit()}>
       <DialogText>{t("security.dialog.passwordFirst")}</DialogText>
       <PasswordField
         ref={fieldRef}
@@ -812,7 +812,7 @@ function ConfirmPasswordFirst({ onConfirmed }: { onConfirmed: () => void }) {
           {t("security.factor.confirm")}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }
 

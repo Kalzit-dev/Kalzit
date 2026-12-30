@@ -1,12 +1,4 @@
 {
-  "features/admin/access/AccessDialog.tsx": 1,
-  "features/admin/org/RoleEditorPage.tsx": 3,
-  "features/admin/org/ServiceAccountsPage.tsx": 1,
-  "features/admin/sso/LdapDialog.tsx": 5,
-  "features/admin/sso/MappingsTab.tsx": 3,
-  "features/admin/sso/ProviderDialog.tsx": 3,
-  "features/admin/sso/SamlDialog.tsx": 4,
-  "features/ai/admin/ProviderDialog.tsx": 3,
   "features/dashboards/DashboardToolbar.tsx": 1,
   "features/datasources/editors/GsqlQueryEditor.tsx": 1,
   "features/datasources/editors/HttpJsonQueryEditor.tsx": 3,
@@ -16,13 +8,6 @@
   "features/explore/AddToDashboardDialog.tsx": 5,
   "features/explore/ExplorePage.tsx": 1,
   "features/explore/HistoryPanel.tsx": 1,
-  "features/plugins/panel/types.tsx": 1,
-  "features/security/SecuritySection.tsx": 1,
-  "features/settings/BackupsSection.tsx": 1,
-  "features/settings/rows.tsx": 1,
-  "features/settings/SettingsLayout.tsx": 1,
   "panels/graph/layouts/LayoutMenu.tsx": 2,
-  "preferences/PreferencesSection.tsx": 1,
-  "preferences/ThemeChoice.tsx": 1,
   "shell/PinnedSection.tsx": 1
 }

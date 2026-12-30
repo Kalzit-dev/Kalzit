@@ -4,7 +4,8 @@ import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Dialog } from "../../../components/Dialog";
-import { FieldError, Input, Field as KitField, Textarea } from "../../../components/Field";
+import { FieldLabel, Input, Field as KitField, Textarea } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SegmentedControl } from "../../../components/SegmentedControl";
@@ -26,7 +27,7 @@ import {
   ssoKeys,
   updateLdap,
 } from "./api";
-import { describedBy, slugFrom } from "./ProviderDialog";
+import { slugFrom } from "./ProviderDialog";
 import { outcomeText, ssoErrorText } from "./texts";
 import "../admin.css";
 import "../../settings/settings.css";
@@ -447,19 +448,14 @@ function LdapForm({
     const id = `${ids}-${field ?? label}`;
     const error = field === null ? undefined : fieldErrors[field];
     return (
-      <div
-        className="field"
-        ref={field === null ? undefined : (refs[field] as RefObject<HTMLDivElement>)}
-      >
-        <span className="field__label" id={`${id}-label`}>
-          {label}
-        </span>
+      <KitField readOnlyValue id={id} label={label} hint={hint} error={error}>
         <div
+          ref={field === null ? undefined : (refs[field] as RefObject<HTMLDivElement>)}
           className={error === undefined ? "sso-segment" : "sso-segment sso-segment--invalid"}
-          aria-describedby={describedBy(id, hint !== undefined, error)}
         >
           <SegmentedControl<T>
             labelledBy={`${id}-label`}
+            aria-invalid={error === undefined ? undefined : true}
             value={value}
             options={options}
             onChange={(next) => {
@@ -470,13 +466,7 @@ function LdapForm({
             }}
           />
         </div>
-        {hint === undefined ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-        {error === undefined ? null : (
-          <FieldError id={`${id}-error`} announce={false}>
-            {error}
-          </FieldError>
-        )}
-      </div>
+      </KitField>
     );
   }
 
@@ -555,14 +545,7 @@ function LdapForm({
           </div>
         }
       >
-        <form
-          className="form sso-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSave();
-          }}
-        >
+        <Form onSubmit={() => void onSave()}>
           <div role="alert" aria-atomic="true">
             {formError === undefined ? null : (
               <p className="sso-alarm">
@@ -679,7 +662,7 @@ function LdapForm({
             onChange={(event) => setCreateAccounts(event.currentTarget.checked)}
           />
           <fieldset className="sso-fieldset">
-            <legend className="field__label">{t("sso.ldap.sync")}</legend>
+            <FieldLabel>{t("sso.ldap.sync")}</FieldLabel>
             <div className="sso-form__pair">
               {select(
                 "syncSchedule",
@@ -773,7 +756,7 @@ function LdapForm({
             </div>
           </div>
           <fieldset className="sso-fieldset">
-            <legend className="field__label">{t("sso.ldap.test")}</legend>
+            <FieldLabel>{t("sso.ldap.test")}</FieldLabel>
             <Hint>{t("sso.ldap.testHint")}</Hint>
             <div className="sso-form__pair">
               {textInput("testLogin", testLogin, setTestLogin, {
@@ -790,7 +773,7 @@ function LdapForm({
             {checkCurrent && checked !== null ? <CheckResult t={t} check={checked.check} /> : null}
           </div>
           {canSave ? null : <Hint id={`${ids}-save-hint`}>{t("sso.form.saveNeedsCheck")}</Hint>}
-        </form>
+        </Form>
       </Dialog>
       {confirmed.dialog}
     </>

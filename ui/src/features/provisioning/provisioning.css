@@ -506,36 +506,6 @@
     font-size: var(--font-size-sm);
   }
 
-  .prov-drop {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-    padding: var(--space-8) var(--space-4);
-    border: var(--border-width) dashed var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--bg-surface);
-    color: var(--text);
-    font: inherit;
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .prov-drop:hover,
-  .prov-drop[data-over] {
-    background: var(--bg-hover);
-  }
-
-  .prov-drop__file {
-    display: grid;
-    gap: var(--space-half);
-  }
-
-  .prov-drop__file span,
-  .prov-drop__hint {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
   .prov-json {
     min-height: var(--size-preview-height);
     resize: vertical;
@@ -552,7 +522,6 @@
     display: grid;
     gap: var(--space-2);
     max-width: var(--size-settings-main);
-    margin: 0;
     padding: var(--space-3) var(--space-4);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
@@ -560,7 +529,8 @@
   }
 
   .prov-again__title {
-    padding: 0;
+    margin: 0;
+    font-size: var(--font-size-md);
     font-weight: var(--font-weight-medium);
   }
 
@@ -568,12 +538,6 @@
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-  }
-
-  .prov-again__choice {
-    display: flex;
-    gap: var(--space-2);
-    align-items: baseline;
   }
 
   .prov-found__title {

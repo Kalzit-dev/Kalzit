@@ -9,7 +9,6 @@ import { Field, FieldError, Input } from "../../components/Field";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { FormCard } from "../../components/FormCard";
 import { Hint } from "../../components/Hint";
-import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { SettingCard } from "../../components/SettingRow";
@@ -238,12 +237,7 @@ function Backups({ view }: { view: BackupsView }) {
           <RowsConflict changes={changes} />
         </SettingCard>
       )}
-      {view.databaseIncluded ? null : (
-        <p className="notice">
-          <Icon name="info" />
-          <span>{t("serverAdmin.backup.postgres")}</span>
-        </p>
-      )}
+      {view.databaseIncluded ? null : <Notice>{t("serverAdmin.backup.postgres")}</Notice>}
       <Card aria-labelledby="backup-runs">
         <div className="s75-card-head">
           <h3 className="s75-title" id="backup-runs">

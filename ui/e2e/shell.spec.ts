@@ -263,7 +263,7 @@ test("a click into the plugin drop zone draws no focus ring, the keyboard does",
   await page.goto("/admin/server/plugins");
   await page.getByRole("button", { name: t("plugins.install.open") }).click();
   const dialog = page.getByRole("dialog", { name: t("plugins.install.title") });
-  const drop = dialog.locator(".plugin-drop");
+  const drop = dialog.locator(".file-drop__box");
   const input = dialog.getByLabel(t("plugins.install.drop"));
   const outline = () => drop.evaluate((element) => getComputedStyle(element).outlineStyle);
   const chooser = page.waitForEvent("filechooser");

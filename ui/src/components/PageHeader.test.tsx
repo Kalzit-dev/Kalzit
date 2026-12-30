@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { Page, PageActions } from "./Page";
+import { PageFrameContext } from "./pageFrame";
 import { PageHeader } from "./PageHeader";
 
 describe("PageHeader", () => {
@@ -56,6 +57,43 @@ describe("PageHeader", () => {
     const heading = screen.getByRole("heading", { level: 1 });
     expect(back.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(container.querySelector(".page__top")?.contains(back)).toBe(false);
+  });
+});
+
+describe("PageHeader in a frame that names the page", () => {
+  function framed(header: ReactNode) {
+    return render(
+      <PageFrameContext
+        value={{ placeActions: (actions) => <section aria-label="Bar">{actions}</section> }}
+      >
+        {header}
+      </PageFrameContext>,
+    );
+  }
+
+  it("leaves the title to screen readers and hands the actions to the frame", () => {
+    const { container } = framed(
+      <PageHeader
+        title="Members"
+        lead="Who belongs to it."
+        action={<Button variant="primary">Invite</Button>}
+        menu={[{ key: "export", label: "Export", onSelect: () => undefined }]}
+      />,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Members" });
+    expect(heading.className).toBe("visually-hidden");
+    expect(screen.getByText("Who belongs to it.")).toBeTruthy();
+    const bar = screen.getByRole("region", { name: "Bar" });
+    // The main action first, "..." beside it.
+    expect(within(bar).getAllByRole("button").at(0)?.textContent).toBe("Invite");
+    expect(within(bar).getByRole("button", { name: "More actions" })).toBeTruthy();
+    expect(container.querySelector(".page__actions")).toBeNull();
+  });
+
+  it("keeps the title of a page with a way back, and no bar without actions", () => {
+    framed(<PageHeader title="Ops" back={<a href="/teams">Teams</a>} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Ops" }).className).toBe("");
+    expect(screen.queryByRole("region", { name: "Bar" })).toBeNull();
   });
 });
 
