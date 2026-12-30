@@ -15,13 +15,11 @@ import { Checkbox } from "../../../components/Checkbox";
 import { Input } from "../../../components/Field";
 import { FilterChip, FilterChipPart, FilterChips } from "../../../components/FilterChip";
 import { Icon } from "../../../components/Icon";
-import { placeMenu } from "../../../components/menuPlacement";
+import { Popover } from "../../../components/Popover";
 import { RangeSlider } from "../../../components/RangeSlider";
 import { SegmentedControl } from "../../../components/SegmentedControl";
-import { isInsideSelectPopup } from "../../../components/Select";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
-import { useEscapeLayer } from "../../../lib/layers";
 import { matchesShortcut } from "../../../shortcuts/registry";
 import type { GraphModel } from "../model";
 import { parseConditionNumber } from "../style/evaluate";
@@ -195,6 +193,8 @@ export function FilterBar({
 
   function remove(id: string) {
     const index = set.filters.findIndex((f) => f.id === id);
+    const inCard =
+      open?.kind === "card" && open.id === id && document.activeElement !== chipRefs.current.get(id);
     if (open?.kind === "card" && open.id === id) {
       setOpen(null);
       setAnchor(null);
@@ -208,10 +208,11 @@ export function FilterBar({
     );
     announce(t("graphCanvas.filter.announceRemoved", { name }));
     // On a chip FilterChips moves the focus on. Removed in its card or by "Remove the last filter"
-    // the focus may be lost with the button: then it goes to the next chip, or "+ Filter".
+    // the focus leaves with the button: then it goes to the next chip, or "+ Filter".
     const next = set.filters[index + 1] ?? set.filters[index - 1];
     requestAnimationFrame(() => {
-      if (document.activeElement === null || document.activeElement === document.body) {
+      const active = document.activeElement;
+      if (inCard || active === null || active === document.body) {
         ((next === undefined ? null : chipRefs.current.get(next.id)) ?? addRef.current)?.focus();
       }
     });
@@ -437,15 +438,6 @@ function suggest(catalog: readonly CatalogEntry[]): CatalogEntry[] {
   return out.slice(0, SUGGESTIONS);
 }
 
-/** Elements that take the focus inside a popup, in order. */
-function focusable(root: HTMLElement): HTMLElement[] {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]',
-    ),
-  );
-}
-
 /**
  * A card or the property list, drawn in the window under its chip (a sheet from the bottom on a
  * phone): Escape and a click outside close it, Tab past its end goes back to the bar.
@@ -459,62 +451,39 @@ export function FilterPopup({
 }: {
   anchor: HTMLElement;
   label: string;
+  /** Another card is another box: placed anew, its first control takes the focus. */
   version: string;
   onClose: (returnFocus: boolean) => void;
   children: ReactNode;
 }) {
-  const popupRef = useRef<HTMLDivElement>(null);
-  const host = anchor.closest("main") ?? document.body;
-  useEscapeLayer(true, () => onClose(true));
-
-  // Placed when it opens and when it shows another card; the first control takes the focus.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new card has another size
-  useLayoutEffect(() => {
-    const popup = popupRef.current;
-    if (popup === null) return;
-    placeMenu(anchor, popup);
-    (popup.querySelector<HTMLElement>("[data-autofocus]") ?? focusable(popup)[0])?.focus();
-  }, [anchor, version]);
-
-  const outside = useEffectEvent((event: PointerEvent) => {
-    const target = event.target;
-    if (
-      target instanceof Node &&
-      !anchor.contains(target) &&
-      popupRef.current?.contains(target) !== true &&
-      !isInsideSelectPopup(target)
-    ) {
-      onClose(false);
-    }
-  });
-  useEffect(() => {
-    const pointer = (event: PointerEvent) => outside(event);
-    document.addEventListener("pointerdown", pointer);
-    return () => document.removeEventListener("pointerdown", pointer);
-  }, []);
+  const anchorRef = useMemo(() => ({ current: anchor }), [anchor]);
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
-    const popup = popupRef.current;
-    if (popup === null || event.key !== "Tab") return;
-    const stops = focusable(popup).filter((element) => element.tabIndex >= 0);
-    const edge = event.shiftKey ? stops[0] : stops.at(-1);
-    if (document.activeElement === edge) {
+    if (event.key !== "Tab") return;
+    const stops = focusables(event.currentTarget);
+    if (document.activeElement === (event.shiftKey ? stops[0] : stops.at(-1))) {
       event.preventDefault();
       onClose(true);
     }
   }
 
   return createPortal(
-    <div
-      ref={popupRef}
-      role="dialog"
-      aria-label={label}
-      className="menu toolbar-menu__list graph-filterbar__popup"
-      onKeyDown={onKey}
+    <Popover
+      key={version}
+      open
+      onClose={onClose}
+      anchorRef={anchorRef}
+      title={label}
+      hideTitle
+      initialFocus="control"
+      sheet
     >
-      {children}
-    </div>,
-    host,
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: Tab past the end goes back to the bar */}
+      <div className="graph-filterbar__popup" onKeyDown={onKey}>
+        {children}
+      </div>
+    </Popover>,
+    anchor.closest("main") ?? document.body,
   );
 }
 

@@ -401,26 +401,14 @@
 
   .graph-style-icons__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--size-target-min), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--control-height), 1fr));
+    justify-items: center;
     gap: var(--space-half);
     max-height: var(--size-menu-max);
     overflow-y: auto;
   }
 
-  .graph-style-icons__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--size-target-min);
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .graph-style-icons__icon svg {
+  .graph-style-icons__drawing {
     width: var(--icon-size);
     height: var(--icon-size);
     fill: none;
@@ -428,20 +416,6 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 2;
-  }
-
-  .graph-style-icons__icon:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The chosen icon: a quiet neutral tint, no accent. */
-  .graph-style-icons__icon[aria-pressed="true"] {
-    background: var(--bg-active);
-  }
-
-  .graph-style-icons__icon:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* A cell of a table made from a graph. */

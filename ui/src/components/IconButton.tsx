@@ -1,4 +1,11 @@
-import { type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type Ref, useId } from "react";
+import {
+  type ButtonHTMLAttributes,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  useId,
+} from "react";
 import { useI18n } from "../i18n/i18n";
 import { type TooltipAnchor, visibleBox } from "../lib/tooltipPlace";
 import { Keys } from "../shortcuts/Keys";
@@ -67,7 +74,8 @@ export function WithTooltip({ label, shortcut, detail, children, align = "end" }
 }
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
-  icon: IconName;
+  /** A kit icon, or a drawing of another set (the icons of a graph's nodes), hidden from screen readers. */
+  icon: IconName | ReactElement;
   /** The accessible name, also the tooltip. */
   label: string;
   /**
@@ -171,7 +179,7 @@ export function IconButton({
           onClick?.(event);
         }}
       >
-        <Icon name={icon} play={playIcon} />
+        {typeof icon === "string" ? <Icon name={icon} play={playIcon} /> : icon}
         {text === undefined ? null : <span className="icon-button__text">{text}</span>}
       </button>
       {sentence === undefined ? null : (

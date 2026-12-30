@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { FieldLabel, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
+import { IconButton } from "../../../components/IconButton";
 import { useI18n } from "../../../i18n/i18n";
 import { useIcons } from "./icons/load";
 import "./style.css";
@@ -64,19 +65,23 @@ export function IconPicker({
           const icon = set.iconOf(name);
           if (icon === undefined) return null;
           return (
-            <button
+            <IconButton
               key={name}
-              type="button"
-              className="graph-style-icons__icon"
-              aria-pressed={value === name}
-              title={name}
+              size="small"
+              label={name}
+              pressed={value === name}
+              icon={
+                <svg
+                  className="graph-style-icons__drawing"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d={icon.d} />
+                </svg>
+              }
               onClick={() => onChange(name)}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d={icon.d} />
-              </svg>
-              <span className="visually-hidden">{name}</span>
-            </button>
+            />
           );
         })}
       </div>

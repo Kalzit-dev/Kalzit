@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button } from "../../../components/Button";
-import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
 import { Menu, MenuHeading, MenuItem } from "../../../components/Menu";
 import { MenuAnchor } from "../../../components/MenuAnchor";
@@ -331,14 +329,13 @@ function HistoryButton({
           }
         }}
       />
-      <Button
-        variant="ghost"
-        className="icon-button graph-tools__history-open"
+      <IconButton
+        icon="chevronDown"
+        label={t("graphCanvas.history.open")}
         ref={buttonRef}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={t("graphCanvas.history.open")}
         disabled={disabled || empty}
         onClick={(event) => openList(event.currentTarget)}
         onKeyDown={(event) => {
@@ -346,9 +343,7 @@ function HistoryButton({
           setOpenedAt(Date.now());
           menu.onButtonKeyDown(event);
         }}
-      >
-        <Icon name="chevronDown" />
-      </Button>
+      />
       {open
         ? createPortal(
             <Menu
