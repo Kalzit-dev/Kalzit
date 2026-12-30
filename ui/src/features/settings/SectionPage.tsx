@@ -254,12 +254,12 @@ function SectionBody({ section }: { section: SectionDef }) {
       return (
         <ServerSettings
           section={section}
-          between={
+          between={(fileValues) => (
             <>
               <OutboundLink />
-              <AcmeSection />
+              <AcmeSection after={fileValues} />
             </>
-          }
+          )}
         />
       );
     case "outbound":
@@ -438,7 +438,8 @@ export function refreshLook<T>(queryClient: QueryClient, saved: T): T {
 /**
  * The server's settings of a section: one card, `after` still inside it, then `between` (the
  * section's further cards), and last the values that only the file sets (board
- * SettingsRedesign2, D5).
+ * SettingsRedesign2, D5). Cards in `between` that wait for an answer of their own take those
+ * values as an argument and show them once they are there, so nothing is pushed down.
  */
 function ServerSettings({
   section,
@@ -447,7 +448,7 @@ function ServerSettings({
 }: {
   section: SectionDef;
   after?: ReactNode;
-  between?: ReactNode;
+  between?: ReactNode | ((fileValues: ReactNode) => ReactNode);
 }) {
   const queryKey = adminKeys.serverSettings;
   const settings = useQuery({ queryKey, queryFn: listServerSettings });
@@ -470,6 +471,7 @@ function ServerSettings({
   if (section.kind === "appearance") {
     return <AppearanceSection settings={settings.data} changes={changes} />;
   }
+  const fileValues = <FileValues section={section} settings={settings.data} />;
   const fileKeys = section.fileKeys ?? [];
   const keys = (section.keys ?? []).filter((key) => !fileKeys.includes(key));
   return (
@@ -486,8 +488,14 @@ function ServerSettings({
           after={after}
         />
       )}
-      {between}
-      <FileValues section={section} settings={settings.data} />
+      {typeof between === "function" ? (
+        between(fileValues)
+      ) : (
+        <>
+          {between}
+          {fileValues}
+        </>
+      )}
     </>
   );
 }
