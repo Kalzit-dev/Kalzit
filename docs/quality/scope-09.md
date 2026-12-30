@@ -96,9 +96,9 @@ Effort as above: S up to half a day, M one or two days, L more. Lines are estima
 | 9b | Blocks Activity, From you, Your data | `features/start/blocks/` | unit tests; e2e as viewer and editor | 5, 9a | M, 600 |
 | 10 | Several views: tabs, menu, new view, delete and reset with undo, `view=`; `Tabs` with a menu per tab, room for "+" and reordering | `features/start/views/`, `components/Tabs.tsx`, `shell/CommandPalette.tsx` | eight views, last view cannot go, Back and Forward, view remembered per device | 4, #792 merged | L, 900 |
 | 11 | Default of the organization: routes, Administration > Start, "View as", number of followers, audit | `server/src/routes/start.rs`, `features/admin/routes.tsx` and `nav.ts`, `features/start/admin/` | `org:write` on every route, GET included; standard roles; audit without content; followers as numbers only; e2e for following and for an own copy | 5 | L, 1,300 |
-| 12 | Default of a team | team routes in `server/src/routes/start.rs`, a section in `features/admin/org/TeamPage.tsx` | `teams:write` or Team-Admin, 403 and 404 like the other team routes; order person, team, organization, Kalzit | 11, #785 merged | M, 600 |
+| 12 | Default of a team | team routes in `server/src/routes/start.rs`, a section in `features/admin/org/TeamPage.tsx` | `teams:write` or Team-Admin, 403 and 404 like the other team routes; order person, team, organization, Kalzit | 11, #785, #790 and #781 merged | M, 600 |
 | 13 | Blocks Learn and First steps, the empty states; the card in the sidebar goes (behind the switch) | `features/start/blocks/`, kit part `StepList`, `shell/SetupChecklist.tsx`, `setupSteps.ts` | new installation, member without rights, emptied view; tips switched off | 5 | M, 600 |
-| 14 | Phone: customise as a list, its own order; pictures per theme and width | `features/start/phone/`, `e2e/visual/screens.ts` | `phone-rules`, `phone-touch`, 44 px targets, nothing scrolls sideways; pictures at 360, 800, 1280, 1920 and 3440 px | 5, 10 | M, 700 |
+| 14 | Phone: customise as a list, its own order; pictures per theme and width | `features/start/phone/`, `e2e/visual/screens.ts` | `e2e/glitch-rules.spec.ts` with `e2e/phone-rules.known.json`, `phone-touch`, 44 px targets, nothing scrolls sideways; pictures at 360, 800, 1280, 1920 and 3440 px | 5, 10 | M, 700 |
 | 15 | Switch on: switch and old Start removed, handbook page, shortcuts help, README pictures, release note | delete `pages/HomePage.tsx`, `shell/StartCards.tsx`, the `.start*` rules of `shellUx.css` and unused texts and queries of `startData.ts`; handbook; `docs/glossary.md` | complete suite; page guards over every Start state; first page load smaller than before | all | M, mostly removals |
 
 Routes, all under `/api/orgs/{orgId}` (details in frames 18 and 19 of the board):
@@ -132,7 +132,7 @@ What happens with the kit move:
   and the setup card) goes with step 13 and 15.
 - **#796** (dashboard view) merges before 2c, because both change `DashboardGrid.tsx` and `PanelCard.tsx`;
   **#772** before the star button of 8a (`AnalysesPage.tsx`), **#792** before 10
-  (`Tabs.tsx`) and **#785** before 12 (`TeamPage.tsx`). **#781** is wanted before 5.
+  (`Tabs.tsx`) and **#785**, **#790** and **#781** before 12 (all three change `TeamPage.tsx`). **#781** is wanted before 5.
 - **K-15** (both baselines at zero) needs step 15.
 
 ## Data source tests
