@@ -705,6 +705,7 @@
   "alerting.policies.noOwnContacts": "None of its own",
   "alerting.policies.groupBy": "Group by",
   "alerting.policies.groupByLabels": "Labels to group by",
+  "alerting.policies.groupMode": "Kind of grouping",
   "alerting.policies.groupHint": "Instances with the same values of these labels come in one message, from different rules too.",
   "alerting.policies.groupInherit": "Inherited: {value}.",
   "alerting.policies.groupExplain": "A group sends its changes at most once per interval; unchanged, it is repeated as a reminder.",

@@ -15,9 +15,6 @@
   "auth/PasswordField.tsx": {
     "button": 1
   },
-  "auth/RegisterPage.tsx": {
-    "button": 5
-  },
   "auth/SetupCode.tsx": {
     "button": 1
   },
@@ -27,15 +24,8 @@
   "auth/SetupPage.tsx": {
     "input": 1
   },
-  "features/admin/components/AuditExport.tsx": {
-    "input": 2
-  },
   "features/admin/org/ServiceAccountsPage.tsx": {
     "button": 1
-  },
-  "features/admin/server/UpdatesPage.tsx": {
-    "button": 2,
-    "input": 2
   },
   "features/admin/sso/KindDialog.tsx": {
     "button": 1

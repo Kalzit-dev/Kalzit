@@ -209,15 +209,19 @@ export function PolicyTreeRow(props: PolicyTreeRowProps) {
             └
           </span>
         )}
-        {node.children.length === 0 ? null : (
-          <IconButton
-            icon={props.open ? "chevronDown" : "chevron"}
-            tabIndex={-1}
-            label={t("alerting.policies.toggle", { name: policy.name })}
-            aria-expanded={props.open}
-            onClick={props.onToggle}
-          />
-        )}
+        {/* Every row keeps the toggle's room, so a policy's name stands one step right of its
+            parent's, with or without policies below it. */}
+        <span className="policy-tree__toggle">
+          {node.children.length === 0 ? null : (
+            <IconButton
+              icon={props.open ? "chevronDown" : "chevron"}
+              tabIndex={-1}
+              label={t("alerting.policies.toggle", { name: policy.name })}
+              aria-expanded={props.open}
+              onClick={props.onToggle}
+            />
+          )}
+        </span>
         <span className="policy-tree__body">
           <span className="policy-tree__title">
             <Link
