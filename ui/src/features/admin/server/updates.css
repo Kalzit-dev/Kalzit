@@ -380,7 +380,6 @@
   /* The drop target fills the column beside the three steps. */
   .updates-offline__drop {
     flex: 1;
-    grid-template-rows: minmax(0, 1fr);
   }
 
   .updates-drop__pick {

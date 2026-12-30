@@ -438,9 +438,9 @@ describe("updates page", () => {
         "The signature does not match the release files. Nothing was installed.",
       ),
     ).toBeTruthy();
-    await user.click(within(history).getByRole("button", { name: "Offline" }));
+    await user.click(within(history).getByRole("radio", { name: "Offline" }));
     expect(within(history).getAllByRole("row")).toHaveLength(2);
-    await user.click(within(history).getByRole("button", { name: "All" }));
+    await user.click(within(history).getByRole("radio", { name: "All" }));
     await user.click(within(history).getByRole("button", { name: "Return to this version" }));
     const dialog = screen.getByRole("dialog", { name: "Return to 0.0.9?" });
     expect(within(dialog).getByText(/everything changed since then is lost/)).toBeTruthy();
@@ -616,7 +616,7 @@ describe("updates page", () => {
     );
     expect(reason).toHaveLength(3);
     expect(channel.disabled).toBe(true);
-    expect(channel.getAttribute("aria-describedby")).toBe(reason[0]?.id);
+    expect(channel.getAttribute("aria-describedby")).toBe(reason[0]?.closest("p")?.id);
   });
 
   it("opens at the setting a settings search found", async () => {

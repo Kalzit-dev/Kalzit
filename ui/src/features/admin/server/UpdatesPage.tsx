@@ -1051,7 +1051,9 @@ function OfflineUpload({
           hint={
             <>
               <span className="updates-mono">.kalzit-update</span> ·{" "}
-              {t("admin.updates.offline.max", { size: formatBytes(data.maxPackageBytes, language) })}
+              {t("admin.updates.offline.max", {
+                size: formatBytes(data.maxPackageBytes, language),
+              })}
             </>
           }
         />
