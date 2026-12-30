@@ -511,12 +511,7 @@ export function LibraryPickerDialog({
       footer={
         <>
           <Button onClick={onClose}>{t("dashboards.dialog.cancel")}</Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            disabled={picked === null}
-          >
+          <Button type="submit" form={formId} variant="primary" disabled={picked === null}>
             {t("libraryPanels.pickSubmit")}
           </Button>
         </>
