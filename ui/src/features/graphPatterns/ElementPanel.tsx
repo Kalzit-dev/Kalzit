@@ -14,14 +14,7 @@ import type {
   PatternNode,
 } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldHint,
-  FieldPart,
-  Input,
-} from "../../components/Field";
+import { Field, FieldError, FieldGroup, FieldHint, FieldPart, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Radio, RadioGroup } from "../../components/Radio";
 import { Select } from "../../components/Select";
