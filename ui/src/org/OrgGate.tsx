@@ -23,7 +23,10 @@ export { isOrgGateCode, type OrgGateCode };
 const OPEN_PATHS = ["/account/profile", "/account/security", "/account/shortcuts"];
 
 export function isOpenWhileGated(pathname: string): boolean {
-  return pathname === "/account" || OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return (
+    pathname === "/account" ||
+    OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
+  );
 }
 
 /** The rule of the current organization that refuses this session, if any. */

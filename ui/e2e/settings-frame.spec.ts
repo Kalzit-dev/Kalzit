@@ -342,3 +342,39 @@ test("the current entry in view, and the column beside the list on a wide screen
   expect(gap, "the column starts right after the list").toBeGreaterThanOrEqual(0);
   expect(gap, "no band between the list and the column").toBeLessThanOrEqual(48);
 });
+
+// Board frame 13: on a phone the list and the section are two pages.
+test("on a phone the list is a page, and a section leads back to it", { tag: "@smoke" }, async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await signInOwner(page);
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: t("settings.frame.adminNav") });
+  await nav.getByRole("radio", { name: t("settings.frame.level.server") }).click();
+  await expect(page).toHaveURL(/\/admin\/server$/);
+  const entry = nav.getByRole("link", { name: t("settings.section.network.label"), exact: true });
+  expect((await entry.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await entry.click();
+  await expect(page).toHaveURL(/\/admin\/server\/network$/);
+  await expect(nav).toHaveCount(0);
+  const back = page.getByRole("link", {
+    name: t("settings.frame.back", { name: t("settings.frame.level.server") }),
+  });
+  expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await back.click();
+  // Back at the entry one came from, not at the top of the list.
+  await expect(entry).toBeFocused();
+  await expect(entry).toBeInViewport({ ratio: 1 });
+
+  // A page's actions stay at the lower edge of the window, whole and in reach.
+  await page.goto("/admin/org/teams");
+  const bar = page.getByRole("region", { name: t("settings.frame.actions") });
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const box = await bar.boundingBox();
+  expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(780);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    "no sideways scrolling",
+  ).toBeLessThanOrEqual(360);
+});
