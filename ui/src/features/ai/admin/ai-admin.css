@@ -198,10 +198,6 @@
     border-top: var(--border-width) solid var(--border);
   }
 
-  .ai-notice-text__field {
-    resize: vertical;
-  }
-
   .ai-table {
     width: 100%;
     border-collapse: collapse;

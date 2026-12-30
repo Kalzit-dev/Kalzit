@@ -7,7 +7,6 @@ import type { Permission } from "../../../api/generated/shapes";
 import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
 import { ConfirmDialog } from "../../../components/Dialog";
 import { Input } from "../../../components/Field";
 import { Form } from "../../../components/Form";

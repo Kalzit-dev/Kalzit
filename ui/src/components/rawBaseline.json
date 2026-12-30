@@ -213,9 +213,6 @@
     "input": 1,
     "role=listbox": 1
   },
-  "features/settings/TransferSection.tsx": {
-    "input": 1
-  },
   "features/sharing/PublicPages.tsx": {
     "button": 1,
     "role=dialog": 1

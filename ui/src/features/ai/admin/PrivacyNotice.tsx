@@ -158,7 +158,6 @@ function NoticeTextRow({
       >
         <Field id={fieldId} label={text.label ?? setting.key}>
           <Textarea
-            className="ai-notice-text__field"
             rows={6}
             value={draft}
             aria-invalid={tooLong ? true : undefined}
