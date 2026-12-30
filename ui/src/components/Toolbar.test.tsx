@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
@@ -70,7 +70,7 @@ function WorkBar({ onLevelChange }: { onLevelChange?: (level: number) => void })
         </ToolbarItem>
       </ToolbarGroup>
       <ToolbarGroup align="end">
-        <>
+        <Fragment key="icons">
           <ToolbarItem fold={2} menuEntry={{ key: "open", label: "Open", onSelect: onOpen }}>
             <IconButton icon="folder" label="Open" onClick={onOpen} />
           </ToolbarItem>
@@ -86,7 +86,7 @@ function WorkBar({ onLevelChange }: { onLevelChange?: (level: number) => void })
           >
             <IconButton icon="history" label="History" pressed={history} onClick={toggle} />
           </ToolbarItem>
-        </>
+        </Fragment>
         <ToolbarItem shortFrom={3}>
           {(short) => (
             <Button aria-label="Run query" data-short={short ? "" : undefined}>
@@ -193,12 +193,20 @@ describe("nextLevel", () => {
     expect(at(1, 300, 400)).toBe(0);
   });
 
-  it("takes a wider word along to the other steps", () => {
-    const known: [number, number][] = [
+  it("forgets the other steps when a word got wider, and settles again", () => {
+    // The real widths of the steps now; the first one was 450 before.
+    const widths = [470, 330];
+    const known = new Map([
       [0, 450],
       [1, 300],
-    ];
-    expect(at(1, 330, 460, known)).toBe(1);
-    expect(at(1, 280, 440, known)).toBe(0);
+    ]);
+    const path = [1];
+    for (let i = 0; i < 6; i++) {
+      const level = path.at(-1) ?? 0;
+      const needed = widths[level] ?? 0;
+      path.push(nextLevel({ available: 460, needed, level, last: 1, known }));
+    }
+    // One look at the step before, then it stays.
+    expect(path).toEqual([1, 0, 1, 1, 1, 1, 1]);
   });
 });

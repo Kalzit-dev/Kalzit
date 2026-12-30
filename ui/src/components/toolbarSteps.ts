@@ -16,13 +16,14 @@ export const SLACK_PX = 0.5;
 
 /**
  * The step to go to next, one up or down or the same: up while the row is too wide, down as soon
- * as the step before is known to fit, or not known yet. What changed in the controls that show
- * (a longer word, a count) is taken to change every step alike, until a step is seen again.
+ * as the step before is known to fit, or not known yet. When the controls that show changed (a
+ * longer word, a count, a font that arrived), the other steps are forgotten and seen again: a
+ * guess for them could send the row up and down without end.
  */
 export function nextLevel({ available, needed, level, last, known }: FoldState): number {
   const before = known.get(level);
   if (before !== undefined && before !== needed) {
-    for (const [step, width] of known) known.set(step, width + needed - before);
+    known.clear();
   }
   known.set(level, needed);
   if (needed > available + SLACK_PX) {
