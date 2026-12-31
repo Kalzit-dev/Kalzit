@@ -1,7 +1,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type BrowserContext, type Page, type Route, test } from "@playwright/test";
+import type { QueryResponse } from "../../src/api/generated/shapes";
 import { Api, baseUrl, fixturesDir, OWNER_DE, unique } from "../support/api";
+import { fulfillStream } from "../support/graphStream";
 import { crowded, empty, TYPES, typical, WIDGETS_NOW, type WidgetCase, withUnits } from "./data";
 
 /**
@@ -283,8 +285,14 @@ const QUERY_ERROR = {
 /** Answers every panel's query with the tile's fixed answer; a loading tile never gets one. */
 async function fixedAnswers(context: BrowserContext, board: Board, answers: Answers) {
   const tiles = new Map(board.tiles.map((tile) => [tile.id, tile]));
-  await context.route(/\/panels\/[^/]+\/query(\?|$)/, async (route: Route) => {
-    const id = /\/panels\/([^/]+)\/query/.exec(new URL(route.request().url()).pathname)?.[1] ?? "";
+  // Graph panels read their answer as a stream (support/graphStream.ts), the others in one piece.
+  await context.route(/\/panels\/[^/]+\/query(\/stream)?(\?|$)/, async (route: Route) => {
+    const path = new URL(route.request().url()).pathname;
+    const id = /\/panels\/([^/]+)\/query/.exec(path)?.[1] ?? "";
+    const give = (results: Record<string, unknown>) =>
+      path.endsWith("/stream")
+        ? fulfillStream(route, { results } as QueryResponse)
+        : route.fulfill({ json: { results } });
     const tile = tiles.get(id);
     if (tile === undefined) {
       return route.fallback();
@@ -302,15 +310,11 @@ async function fixedAnswers(context: BrowserContext, board: Board, answers: Answ
       });
     }
     if (answer.kind === "queryError") {
-      return route.fulfill({
-        json: {
-          results: Object.fromEntries(
-            tile.widget.refIds.map((refId) => [refId, { error: QUERY_ERROR }]),
-          ),
-        },
-      });
+      return give(
+        Object.fromEntries(tile.widget.refIds.map((refId) => [refId, { error: QUERY_ERROR }])),
+      );
     }
-    return route.fulfill({ json: { results: answer.results } });
+    return give(answer.results);
   });
   // The map draws its offline outlines; no tile server is asked.
   await context.route(/\/api\/map(\?|$)/, (route) => route.fulfill({ json: { tiles: false } }));
