@@ -18,6 +18,7 @@ import { ErrorPage, NotFoundPage } from "../pages/StatusPages";
 import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
+import { painted } from "../lib/painted";
 import { freshRights, pagePrimed } from "./primePage";
 
 export interface RouterContext {
@@ -306,6 +307,8 @@ export const appRoute = createRoute({
     const known = preload ? undefined : samePageUser(context.queryClient, location);
     if (known !== undefined) {
       checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
+      // The choice itself first (its list closes), then the page draws what follows from it.
+      await painted();
       return { me: known };
     }
     // The person's permissions and the page's first data are on their way beside this check
