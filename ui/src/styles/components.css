@@ -420,6 +420,8 @@
   }
 
   .shell__nav {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-x: hidden;

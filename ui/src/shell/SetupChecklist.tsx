@@ -101,7 +101,6 @@ export function SetupChecklist({
           variant="ghost"
           className="setup__unfold"
           icon="checklist"
-          iconEnd="chevronUp"
           aria-expanded={false}
           aria-describedby={`${titleId}-progress`}
           ref={toggleRef}
