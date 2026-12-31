@@ -27,7 +27,7 @@ export async function emptyDashboard(title: string): Promise<string> {
 /** Changes the title in the dashboard's settings and applies it: an unsaved draft. */
 export async function retitle(page: Page, title: string): Promise<void> {
   await page
-    .getByRole("button", { name: t("dashboards.edit") })
+    .getByRole("button", { name: t("dashboards.edit"), exact: true })
     .first()
     .click();
   await page.getByRole("button", { name: t("dashboards.settings"), exact: true }).click();

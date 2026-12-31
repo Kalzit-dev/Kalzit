@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { unique } from "../support/api";
+import { OWNER, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { expect, signInByRequest, test } from "../support/test";
 import { emptyDashboard, person } from "./shell-kit";
@@ -11,6 +11,10 @@ async function open(page: Page) {
   const id = await emptyDashboard(unique("Zeit"));
   const me = await person("editor");
   await signInByRequest(page, me.email, me.password);
+  const zone = await page.request.patch("/api/me/preferences", {
+    data: { timeZone: "Europe/Berlin" },
+  });
+  expect(zone.ok(), await zone.text()).toBe(true);
   await page.goto(`/dashboards/${id}`);
   await picker(page);
 }
@@ -122,4 +126,20 @@ test("SHELL-20 odd ranges: reversed, future, very long", async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath("long.png") });
   const bad = await page.getByText(/could not load$/).isVisible();
   expect({ bad, shown, url: new URL(page.url()).search }).toMatchObject({ bad: false });
+});
+
+test("SHELL-23 the calendar of a date field shows the month of the typed day", async ({ page }) => {
+  await signInByRequest(page, OWNER.email, OWNER.password);
+  await page.goto("/admin/org/audit");
+  const field = page.getByLabel(t("admin.audit.from"), { exact: true });
+  await expect(field).toBeVisible();
+  await page.getByRole("button", { name: t("serverAdmin.audit.pickFrom") }).click();
+  await expect(page.locator(".admin-date-field__calendar")).toBeVisible();
+  // Typing keeps the calendar open: the field is part of it.
+  await field.fill("2026-03-15");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: test.info().outputPath("field.png") });
+  await expect(page.locator(".admin-date-field__calendar")).toContainText("March 2026", {
+    timeout: 2_000,
+  });
 });

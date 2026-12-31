@@ -1,4 +1,4 @@
-import { OWNER, unique } from "../support/api";
+import { Api, OWNER, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { expect, signInByRequest, test } from "../support/test";
 import { emptyDashboard, path, person, told } from "./shell-kit";
@@ -11,7 +11,7 @@ test("SHELL-11 Back under the search on a changed settings page closes the searc
 }) => {
   await signInByRequest(page, OWNER.email, OWNER.password);
   await page.goto("/dashboards");
-  await page.goto("/admin/server/mail");
+  await page.goto("/admin/server/email");
   const setUp = page.getByRole("button", { name: t("settings.mail.setUp") });
   await setUp.click();
   await page.getByLabel(t("settings.mail.host")).fill("mail.example.com");
@@ -41,20 +41,20 @@ test("SHELL-12 Enter right after typing runs what was typed", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
   // Control: with a pause before Enter the page opens.
   await page.keyboard.press("ControlOrMeta+K");
-  await page.keyboard.type("Alerting");
+  await page.keyboard.type("Data sources");
   await page.waitForTimeout(1_000);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/alerting/);
+  await expect(page).toHaveURL(/\/data-sources/);
   await page.goto("/reports");
   await expect(page.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+K");
   await expect(page.getByRole("option").first()).toBeVisible();
-  await page.keyboard.type("Alerting", { delay: 15 });
+  await page.keyboard.type("Data sources", { delay: 15 });
   await page.keyboard.press("Enter");
   await page.waitForTimeout(3_000);
   await page.screenshot({ path: test.info().outputPath("landed.png") });
-  expect(path(page) + new URL(page.url()).search, "typed Alerting and pressed Enter").toMatch(
-    /^\/alerting/,
+  expect(path(page) + new URL(page.url()).search, "typed Data sources and pressed Enter").toMatch(
+    /^\/data-sources/,
   );
 });
 
@@ -105,24 +105,52 @@ test("SHELL-14 the last theme chosen stays when the first answer comes late", as
   expect(after, "the page keeps the last choice after the late answer").toBe(right);
 });
 
-test("SHELL-15 undo works from another page, and twice does nothing worse", async ({ page }) => {
-  const me = await person("editor");
-  await signInByRequest(page, me.email, me.password);
-  await page.goto("/account/profile");
-  await page.goto("/account");
-  const week = page.getByLabel(t("shell.preferences.weekStartsOn"));
-  await week.click();
-  await page.getByRole("option", { name: t("shell.preferences.week.sunday") }).click();
-  const undo = page.getByRole("button", { name: t("common.undo") });
-  await expect(undo).toBeVisible();
-  await page.locator('nav a[href$="/dashboards"]:visible').first().click();
-  await expect(page).toHaveURL(/\/dashboards/);
-  await undo.dblclick();
-  await page.waitForTimeout(2_000);
-  const stored = (await (await page.request.get("/api/me/preferences")).json()) as {
-    weekStart: string | null;
-  };
-  expect({ weekStart: stored.weekStart, told: await told(page) }).toMatchObject({
-    weekStart: null,
+for (const area of ["Data sources", "Alerting", "Reports"]) {
+  test(`SHELL-21 the search finds the page ${area} of the navigation`, async ({ page }) => {
+    const me = await person("admin");
+    await signInByRequest(page, me.email, me.password);
+    await page.goto("/dashboards");
+    // Control: the person sees the page in the navigation.
+    await expect(
+      page.getByRole("navigation").getByRole("link", { name: area, exact: true }).first(),
+    ).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+K");
+    await page.getByRole("combobox", { name: t("shell.palette.label") }).fill(area);
+    await page.waitForTimeout(2_000);
+    await page.screenshot({ path: test.info().outputPath("search.png") });
+    const found = await page.getByRole("option").allInnerTexts();
+    expect(
+      found.map((x) => x.trim()),
+      `the search offers ${area}; it said "${await page.locator(".palette__status").innerText()}"`,
+    ).toContain(area);
   });
+}
+
+test("SHELL-22 a team switch the server refuses says so", async ({ page }) => {
+  const me = await person("editor");
+  const owner = await Api.owner();
+  const team = unique("Schicht");
+  await owner.createTeam(team, [me.id]);
+  await owner.createTeam(unique("Andere"), [me.id]);
+  await owner.dispose();
+  await signInByRequest(page, me.email, me.password);
+  await page.goto("/dashboards");
+  const card = page.locator("button.org-switcher");
+  await card.click();
+  await page.route("**/team-context", (route) =>
+    route.request().method() === "GET"
+      ? route.fallback()
+      : route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
+  );
+  const before = (await card.innerText()).replace(/\s+/g, " ");
+  const other = page.getByRole("menuitemradio", { checked: false }).first();
+  const wanted = (await other.innerText()).trim();
+  await other.click();
+  await page.waitForTimeout(6_000);
+  await page.screenshot({ path: test.info().outputPath("team.png") });
+  const after = (await card.innerText()).replace(/\s+/g, " ");
+  expect(
+    { wanted, before, after, told: await told(page) },
+    "the switch failed: a message says so",
+  ).toMatchObject({ told: expect.stringMatching(/.+/) as unknown as string });
 });

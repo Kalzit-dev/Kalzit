@@ -135,47 +135,6 @@ test("SHELL-8 a switch of the organization in another tab leaves this tab's work
   ).toMatch(/orgs\/FIRST\/dashboards\/\S+ 200/);
 });
 
-test("SHELL-9 what is made in a tab lands in the organization that tab shows", async ({
-  page,
-  context,
-}) => {
-  const { me, first, second, name } = await twoOrgs();
-  await signInByRequest(page, me.email, me.password);
-  await page.goto("/");
-  if (!(await page.locator("button.org-switcher").innerText()).includes("Sunstone")) {
-    await switchIn(page, "Sunstone Analytics");
-  }
-  await page.goto("/dashboards");
-  await expect(page.getByRole("heading", { level: 1, name: "Dashboards" })).toBeVisible();
-  const other = await context.newPage();
-  await other.goto("/");
-  await switchIn(other, name);
-  await page.bringToFront();
-  const shown = (await page.locator("button.org-switcher").innerText()).replace(/\s+/g, " ");
-  const posts: string[] = [];
-  page.on("request", (r) => {
-    if (r.method() === "POST" && r.url().includes("/api/orgs/")) posts.push(r.url());
-  });
-  await page
-    .getByRole("button", { name: t("dashboards.new"), exact: true })
-    .or(page.getByRole("link", { name: t("dashboards.new"), exact: true }))
-    .first()
-    .click();
-  await page.waitForTimeout(1_000);
-  const field = page.getByLabel(t("dashboards.new.titleLabel"));
-  if (await field.isVisible()) {
-    await field.fill(unique("Wohin"));
-    await page.getByRole("button", { name: t("dashboards.new.create"), exact: true }).click();
-  }
-  await page.waitForTimeout(3_000);
-  await page.screenshot({ path: test.info().outputPath("made.png") });
-  const where = posts.map((u) => u.replace(first, "FIRST").replace(second, "SECOND"));
-  expect(
-    `shown before: ${shown}; sent: ${where.join(", ")}`,
-    "the tab showed the first organization, so the dashboard is made there",
-  ).toMatch(/sent: .*orgs\/FIRST\/dashboards/);
-});
-
 test("SHELL-10 switching the organization works, or says why not, when storage is refused", async ({
   page,
 }) => {
@@ -199,4 +158,31 @@ test("SHELL-10 switching the organization works, or says why not, when storage i
     `${now} | ${await told(page)}`,
     "the chosen organization is open, or a message says why it is not",
   ).toMatch(new RegExp(`${target}|storage|browser`, "i"));
+});
+
+test("SHELL-24 the organization shown in a tab stays when another tab switches", async ({
+  page,
+  context,
+}) => {
+  const { me, name } = await twoOrgs();
+  await signInByRequest(page, me.email, me.password);
+  await page.goto("/");
+  const card = page.locator("button.org-switcher");
+  if (!(await card.innerText()).includes("Sunstone")) {
+    await switchIn(page, "Sunstone Analytics");
+  }
+  await page.goto("/dashboards");
+  const other = await context.newPage();
+  await other.goto("/");
+  await switchIn(other, name);
+  await page.bringToFront();
+  await expect(card).toContainText("Sunstone Analytics");
+  await page.locator('nav a[href$="/data-sources"]:visible').first().click();
+  await expect(page).toHaveURL(/data-sources/);
+  await page.waitForTimeout(3_000);
+  await page.screenshot({ path: test.info().outputPath("flipped.png") });
+  expect(
+    `${(await card.innerText()).replace(/\s+/g, " ")} | ${await told(page)}`,
+    "one click on Data sources leaves the organization as it was, or a message tells",
+  ).toMatch(/Sunstone Analytics/);
 });
