@@ -3,7 +3,7 @@ import { ENTRIES } from "./entries";
 import { factsOf } from "./facts";
 import { unfitReason } from "./needs";
 import { acyclic, MAX_SUGGESTIONS, suggestionsFor } from "./suggest";
-import { factsFor, frames, RESULTS, timed, TREE } from "./test/results";
+import { factsFor, frames, RESULTS, TREE, timed } from "./test/results";
 
 const types = (name: keyof typeof RESULTS) => suggestionsFor(factsFor(name)).map((s) => s.type);
 
@@ -53,7 +53,10 @@ describe("suggestions for a result", () => {
       expect(found.length).toBeLessThanOrEqual(MAX_SUGGESTIONS);
       for (const type of found) {
         const needs = ENTRIES.find((entry) => entry.type === type)?.needs;
-        expect(needs === undefined ? type : unfitReason(needs, facts), `${name}: ${type}`).toBeNull();
+        expect(
+          needs === undefined ? type : unfitReason(needs, facts),
+          `${name}: ${type}`,
+        ).toBeNull();
       }
     }
   });

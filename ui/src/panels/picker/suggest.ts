@@ -130,7 +130,8 @@ function forGraph({ graph }: Facts["graphs"][number]): Rule[] {
       ? { type: "network", why: "picker.why.graph" }
       : { type: "network", why: "picker.why.nodes", params: { count } };
   const paths = graph.paths?.length ?? 0;
-  if (paths > 0) return [{ type: "path", why: "picker.why.paths", params: { count: paths } }, network];
+  if (paths > 0)
+    return [{ type: "path", why: "picker.why.paths", params: { count: paths } }, network];
   return [
     network,
     ...(!held && acyclic(graph) ? [{ type: "hierarchy", why: "picker.why.acyclic" } as const] : []),
@@ -174,7 +175,11 @@ function forDocuments({ documents }: Facts["documents"][number]): Rule[] {
   const has = (...words: string[]) => names.some((name) => words.some((w) => name.endsWith(w)));
   const placed = has("coordinates") || (has("lat", "latitude") && has("lon", "lng", "longitude"));
   return [
-    { type: "documents", why: "picker.why.documents", params: { count: documents.documents.length } },
+    {
+      type: "documents",
+      why: "picker.why.documents",
+      params: { count: documents.documents.length },
+    },
     { type: "schema", why: "picker.why.schema", params: { count: documents.schema.length } },
     { type: "distribution", why: "picker.why.distribution" },
     ...(placed ? [{ type: "map", why: "picker.why.places" } as const] : []),

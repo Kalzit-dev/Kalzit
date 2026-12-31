@@ -30,6 +30,7 @@ export default defineConfig({
         map: fileURLToPath(new URL("map/index.html", import.meta.url)),
         graph: fileURLToPath(new URL("graph/index.html", import.meta.url)),
         draw: fileURLToPath(new URL("draw/index.html", import.meta.url)),
+        picker: fileURLToPath(new URL("picker/index.html", import.meta.url)),
       },
     },
   },

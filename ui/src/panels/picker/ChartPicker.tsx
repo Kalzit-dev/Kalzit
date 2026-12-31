@@ -11,6 +11,7 @@ import { ListSearch } from "../../components/ListToolbar";
 import { RadioGroup } from "../../components/Radio";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { isComposingKey } from "../../lib/ime";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
 import { parseFieldConfig } from "../fieldConfig/fieldConfig";
@@ -212,6 +213,7 @@ export function ChartPicker({
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (isComposingKey(event)) return;
     const target = event.target as HTMLElement;
     const typing = target === searchField.current;
     const { key } = event;
@@ -250,9 +252,7 @@ export function ChartPicker({
     const step = unfit?.step;
     const about = () => {
       if (unfit !== null) {
-        return unfit.have === undefined
-          ? t(unfit.need)
-          : `${t(unfit.need)} ${t(unfit.have)}`;
+        return unfit.have === undefined ? t(unfit.need) : `${t(unfit.need)} ${t(unfit.have)}`;
       }
       if (suggestion === undefined) return panelDescription(t, panel);
       const { count } = suggestion.params ?? {};
@@ -327,7 +327,7 @@ export function ChartPicker({
           title={t(GROUP_NAMES[group])}
           summaryStays
           summary={
-            <span className="truncate">
+            <span>
               {t("picker.groupFit", { fit: number.format(fit), count: number.format(own.length) })}
             </span>
           }
@@ -365,8 +365,7 @@ export function ChartPicker({
       : null;
   };
   const shownNote = note();
-  const found =
-    matches === null ? "" : t("picker.found", { count: number.format(matches.length) });
+  const found = matches === null ? "" : t("picker.found", { count: number.format(matches.length) });
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the controls inside it, which bubble here

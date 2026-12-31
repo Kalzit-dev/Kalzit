@@ -98,7 +98,7 @@ Im Bearbeitungsmodus bietet **Hinzufügen** (Suche mit „Was möchtest du hinzu
 
 | Eintrag | Was es hinzufügt |
 |---|---|
-| Visualisierung | Ein neues Panel; eine Auswahl zeigt jede Art mit einer Zeichnung und bietet die passenden Arten zuerst an |
+| Visualisierung | Ein neues Panel; eine Auswahl zeichnet die passenden Arten mit deinen eigenen Daten |
 | Zeile | Gruppiert Panels, lässt sich einklappen und wiederholen |
 | Text | Markdown, Hinweise, Links |
 | Bibliothekspanel | Ein geteiltes Panel, überall gleich |

@@ -1,5 +1,5 @@
-import type { MiniInput, PickerEntry } from "../picker/entry";
 import { Colored } from "../picker/draw";
+import type { MiniInput, PickerEntry } from "../picker/entry";
 import { fraction } from "../reduce";
 import type { Reducer } from "../stat/reduce";
 import { arcPath, itemColor } from ".";

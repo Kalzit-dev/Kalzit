@@ -1,4 +1,4 @@
-import { BOX, Bar } from "../picker/draw";
+import { Bar, BOX } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 
 const ROWS = 6;

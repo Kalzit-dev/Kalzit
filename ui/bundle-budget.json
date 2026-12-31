@@ -48,6 +48,7 @@
     "Raised with #891 (2026-12-28): the catalogs i18n-de-ai to 9,700 and i18n-en-ai to 8,600 bytes, by the rule above (measured 9,165 and 8,158). The note at a Jira source on what excluding the project from AI leaves came on top of catalogs that stood at their limits; it loads with the area ai only.",
     "Raised with #790 (2026-12-30): the catalogs i18n-de-core to 1,800 and i18n-en-core to 1,600 bytes, by the rule above (measured 1,453 and 1,265, and at least 300 more). The texts of the picker of several values moved here from the area dashboards, and those of the paged list, the drop target and the color field are new; they are texts of kit parts that dashboards, the administration and the panel editor share, so they load with the area core, not with the start and not with one page.",
     "Raised with #1002 (2026-12-30): the catalogs i18n-de-core to 2,400 and i18n-en-core to 2,100 bytes, by the rule above (measured 2,050 and 1,780, and at least 300 more). The texts of the kit's new shared parts: the steps, the result frame, the composer, code and running text, the calendar and the names of the page header and the file card. The start page and the total keep their limits.",
+    "The catalogs i18n-de-picker (1,600) and i18n-en-picker (1,500 bytes) are new with the chart picker (2026-12-31), by the rule above (measured 1,220 and 1,100, and at least 300 more). They load with the open picker only; the total is unchanged.",
     "Raise a limit only in the pull request that needs it, and say why there."
   ],
   "start": 295000,
@@ -85,6 +86,7 @@
     "i18n-de-panelPlugins": 1100,
     "i18n-de-panelSave": 700,
     "i18n-de-panels": 9500,
+    "i18n-de-picker": 1600,
     "i18n-de-playlists": 1200,
     "i18n-de-plugins": 8900,
     "i18n-de-provisioning": 10100,
@@ -130,6 +132,7 @@
     "i18n-en-panelPlugins": 1000,
     "i18n-en-panelSave": 700,
     "i18n-en-panels": 8600,
+    "i18n-en-picker": 1500,
     "i18n-en-playlists": 1100,
     "i18n-en-plugins": 7800,
     "i18n-en-provisioning": 8900,

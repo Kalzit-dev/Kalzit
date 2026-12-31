@@ -23,7 +23,7 @@
   "picker.addStep": "Schritt „{step}“ hinzufügen",
   "picker.fromQuery": "aus Abfrage {query}",
   "picker.note.noResult": "Noch kein Ergebnis. Die Bilder zeigen Beispiele; mit dem ersten Lauf zeigen sie deine Daten.",
-  "picker.note.running": "Läuft … die Bilder zeigen den Stand von {time}.",
+  "picker.note.running": "Die Abfrage läuft. Die Bilder zeigen den Stand von {time}.",
   "picker.note.failed": "Die Abfrage ist gescheitert; die Bilder zeigen Beispiele. Der Fehler steht an der Abfrage.",
   "picker.note.empty": "Die Abfrage liefert keine Zeilen. Die Bilder zeigen Beispiele.",
   "picker.note.sample": "Die Bilder zeigen eine Stichprobe aus {total} Zeilen.",

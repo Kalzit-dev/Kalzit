@@ -20,7 +20,11 @@ export const frames = (...list: Frame[]) =>
 export function timed(rows: number, series = 1, step = DAY): Frame {
   return {
     fields: [
-      { name: "day", type: "time", values: Array.from({ length: rows }, (_, i) => START + i * step) },
+      {
+        name: "day",
+        type: "time",
+        values: Array.from({ length: rows }, (_, i) => START + i * step),
+      },
       ...Array.from({ length: series }, (_, s) => ({
         name: `value ${s + 1}`,
         type: "number" as const,
@@ -89,7 +93,7 @@ const DOCUMENTS = [
   { _id: "1", name: "Pumpe", price: 12, maker: { city: "Ulm" } },
   { _id: "2", name: "Ventil", price: 7, maker: { city: "Bonn" } },
 ];
-export const DOCUMENT_SET: DocumentSet = { documents: DOCUMENTS, schema: sampleSchema(DOCUMENTS) };
+export const DOCUMENT_SET: DocumentSet = { documents: DOCUMENTS, schema: sampleSchema(DOCUMENTS), notices: [] };
 
 export const GRAPH: GraphSet = generateGraph(120, 200);
 
@@ -109,7 +113,10 @@ export const TREE: GraphSet = {
   schema: { labels: ["Part"], edgeTypes: ["HAS"], propertyKeys: { Part: ["name"] } },
 };
 
-export const PATHS: GraphSet = { ...TREE, paths: [{ nodes: ["a", "b", "d"], edges: ["ab", "bd"] }] };
+export const PATHS: GraphSet = {
+  ...TREE,
+  paths: [{ nodes: ["a", "b", "d"], edges: ["ab", "bd"] }],
+};
 
 export const RESULTS = {
   time: frames(timed(90, 3)),

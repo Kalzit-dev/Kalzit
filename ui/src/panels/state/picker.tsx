@@ -1,4 +1,4 @@
-import { BOX, Bar, Colored } from "../picker/draw";
+import { Bar, BOX, Colored } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 import type { StateOptions } from ".";
 import { columns, type StateValue, segments, stateData } from "./stateData";

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { FreeColorGroup } from "../fieldConfig/FreeColor";
-import type { ColorLook } from "../fieldConfig/seriesColor";
 import { valueExtent } from "../timeseries/series";
 import "./chartPicker.css";
 
@@ -41,8 +40,14 @@ export function extentWithZero(values: readonly (readonly (number | null)[])[]) 
   return extent === null ? null : { min: Math.min(0, extent.min), max: Math.max(0, extent.max) };
 }
 
+/** How a series is coloured, as `ColorLook` and the panels' own series say it. */
+export interface Look {
+  colorClass: string;
+  freeColor: string | null;
+}
+
 /** Everything of one series: its colour class, and a free colour as a custom property. */
-export function Colored({ look, children }: { look: ColorLook; children: ReactNode }) {
+export function Colored({ look, children }: { look: Look; children: ReactNode }) {
   return (
     <FreeColorGroup className={look.colorClass} freeColor={look.freeColor}>
       {children}

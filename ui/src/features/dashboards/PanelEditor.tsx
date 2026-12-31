@@ -45,6 +45,7 @@ import { ProjectionEditor } from "../../documents/ProjectionEditor";
 import {
   type FrameProjection,
   hasProjectionProblems,
+  parseProjection,
   projectionApplies,
   projectionFor,
   projectionPaths,
@@ -826,9 +827,11 @@ export function PanelEditor({
   // every other step, in the query's own projection.
   const addOfferedStep = useCallback(
     (step: StepKind) => {
-      if (step.type === "toFrame" && step.rows === undefined) {
-        const { frame, columns } = step;
-        setSteps((current) => withProjection(current, frame, { columns }));
+      const projection =
+        step.type === "toFrame" && step.rows === undefined ? parseProjection(step) : undefined;
+      if (step.type === "toFrame" && projection !== undefined) {
+        const { frame } = step;
+        setSteps((current) => withProjection(current, frame, projection));
         setTab("queries");
         return;
       }
@@ -1930,24 +1933,24 @@ function OptionsPane({
         aria-label={t(OPTION_VIEW_LABELS[view])}
       >
         <PickerOpenContext value={picking ? closePicker : null}>
-        <OptionFilterContext value={filter}>
-          <OptionGroups
-            titleId={titleId}
-            look={look}
-            plugin={plugin}
-            rows={rows}
-            variables={variables}
-            libraryName={libraryName}
-            seriesNames={seriesNames}
-            graphLabels={graphLabels}
-            interplayKeys={interplayKeys}
-            fields={fields}
-            tableColumns={tableColumns}
-            sliceNames={sliceNames}
-            onLook={onLook}
-            onMakeLibrary={onMakeLibrary}
-          />
-        </OptionFilterContext>
+          <OptionFilterContext value={filter}>
+            <OptionGroups
+              titleId={titleId}
+              look={look}
+              plugin={plugin}
+              rows={rows}
+              variables={variables}
+              libraryName={libraryName}
+              seriesNames={seriesNames}
+              graphLabels={graphLabels}
+              interplayKeys={interplayKeys}
+              fields={fields}
+              tableColumns={tableColumns}
+              sliceNames={sliceNames}
+              onLook={onLook}
+              onMakeLibrary={onMakeLibrary}
+            />
+          </OptionFilterContext>
         </PickerOpenContext>
         <p className="options-pane__none">
           {view === "overrides" && !plugin?.fieldOptions?.includes("overrides")

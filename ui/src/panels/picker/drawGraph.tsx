@@ -66,8 +66,7 @@ export function layerPlaces({ nodes, edges }: GraphSample): Places {
     ids.forEach((id, i) => {
       places.set(id, {
         x: BOX.left + ((i + 0.5) / ids.length) * BOX.width,
-        y:
-          BOX.top + 4 + (depths.length < 2 ? 0.5 : index / (depths.length - 1)) * (BOX.height - 8),
+        y: BOX.top + 4 + (depths.length < 2 ? 0.5 : index / (depths.length - 1)) * (BOX.height - 8),
       });
     });
   });

@@ -1,5 +1,5 @@
 import { toNumber } from "../frame";
-import { BOX, Bar } from "../picker/draw";
+import { Bar, BOX } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 import { spanEnd, spanRows } from "./model";
 

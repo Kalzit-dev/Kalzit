@@ -14,8 +14,10 @@ describe("chart picker entries", () => {
     "%s needs the shapes its panel draws",
     (type, panel) => {
       const entry = ENTRIES.find((one) => one.type === type);
+      // Trace also lists traces that came as a table (summariesOfFrame), without a shape of it.
+      const shapes = type === "trace" ? ["frame", ...panel.shapes] : [...panel.shapes];
       expect(entry === undefined ? [] : [...neededShapes(entry.needs)].sort()).toEqual(
-        panel.standalone === true ? [] : [...panel.shapes].sort(),
+        panel.standalone === true ? [] : shapes.sort(),
       );
     },
   );

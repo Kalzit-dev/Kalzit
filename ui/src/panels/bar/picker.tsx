@@ -1,4 +1,4 @@
-import { BOX, Bar, Colored, extentWithZero, placeIn } from "../picker/draw";
+import { Bar, BOX, Colored, extentWithZero, placeIn } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 import { type BarOptions, barColors, barData, barSegments, barSlots } from ".";
 

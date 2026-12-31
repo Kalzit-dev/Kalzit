@@ -90,7 +90,7 @@ In edit mode **Add** offers (search with "What do you want to add?"):
 
 | Entry | What it adds |
 |---|---|
-| Visualization | A new panel; a picker shows each type with a drawing and offers the types that fit first |
+| Visualization | A new panel; a picker draws the types that fit with your own data |
 | Row | Groups panels, can be folded and repeated |
 | Text | Markdown, notes, links |
 | Library panel | A shared panel, the same everywhere |

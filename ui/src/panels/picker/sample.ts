@@ -1,4 +1,13 @@
-import type { Edge, Field, FieldSchema, Frame, GraphPath, GraphSet, Node, Span } from "../../api/generated/shapes";
+import type {
+  Edge,
+  Field,
+  FieldSchema,
+  Frame,
+  GraphPath,
+  GraphSet,
+  Node,
+  Span,
+} from "../../api/generated/shapes";
 import type { DateLocale } from "../../lib/regionalFormat";
 import type { FieldConfig } from "../fieldConfig/fieldConfig";
 import { frameName, isNumeric, isTimeType, nameFrame, rowCount, toNumber } from "../frame";
@@ -158,7 +167,8 @@ function graphSample({ nodes, edges, schema, paths = [] }: GraphSet): GraphSampl
   }
   const shownPaths = paths.slice(0, 3);
   const onPath = new Set(shownPaths.flatMap((path) => path.nodes));
-  const rank = (node: Node) => (onPath.has(node.id) ? edges.length + 1 : (degree.get(node.id) ?? 0));
+  const rank = (node: Node) =>
+    onPath.has(node.id) ? edges.length + 1 : (degree.get(node.id) ?? 0);
   const kept =
     nodes.length <= MAX_SAMPLE_NODES
       ? nodes

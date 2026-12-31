@@ -1,6 +1,6 @@
 import { distribution } from "../../documents/distribution";
 import { NUMERIC_TYPES } from "../../documents/values";
-import { BOX, Bar } from "../picker/draw";
+import { Bar, BOX } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 import type { DistributionOptions } from ".";
 

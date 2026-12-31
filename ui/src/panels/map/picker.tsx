@@ -29,7 +29,8 @@ function placesOf(sample: Sample): World[] {
   const read = (value: unknown, depth = 0) => {
     if (!isRecord(value)) return;
     const { coordinates } = value;
-    if (value.type === "Point" && Array.isArray(coordinates)) return add(coordinates[1], coordinates[0]);
+    if (value.type === "Point" && Array.isArray(coordinates))
+      return add(coordinates[1], coordinates[0]);
     if (value.$type === "point") return add(value.y, value.x);
     const keys = findLatLonKeys(Object.keys(value));
     if (keys !== null) return add(value[keys.lat], value[keys.lon]);

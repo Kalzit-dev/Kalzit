@@ -1,9 +1,9 @@
 import { EMPTY_FIELD_CONFIG } from "../fieldConfig/fieldConfig";
-import { BOX, Bar, Colored } from "../picker/draw";
+import { itemColor } from "../gauge";
+import { Bar, BOX, Colored } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 import { fraction } from "../reduce";
 import type { Reducer } from "../stat/reduce";
-import { itemColor } from "../gauge";
 import { gaugeItems } from ".";
 
 const MAX_ROWS = 5;

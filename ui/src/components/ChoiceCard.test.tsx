@@ -109,9 +109,9 @@ describe("PictureTile", () => {
     const network = radio("Network");
     expect(network.disabled).toBe(false);
     expect(network.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(network.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "Needs a graph.",
-    );
+    expect(
+      document.getElementById(network.getAttribute("aria-describedby") ?? "")?.textContent,
+    ).toBe("Needs a graph.");
     await user.click(screen.getByText("Network"));
     expect(onChange).not.toHaveBeenCalled();
     expect(network.checked).toBe(false);

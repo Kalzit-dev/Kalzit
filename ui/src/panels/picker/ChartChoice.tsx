@@ -67,7 +67,7 @@ export function ChartChoice({
     />
   ) : null;
   return (
-    <section className="chart-choice option-group" aria-labelledby={titleId}>
+    <section className="chart-choice" aria-labelledby={titleId}>
       <h3 className="chart-choice__title" id={titleId}>
         {title}
       </h3>

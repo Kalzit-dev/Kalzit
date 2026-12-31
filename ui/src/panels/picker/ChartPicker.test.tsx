@@ -46,13 +46,19 @@ describe("the open chart picker", () => {
 
   it("draws the types in view from the result", async () => {
     const { container } = show();
-    await waitFor(() => expect(container.querySelectorAll("[data-live]").length).toBeGreaterThan(2));
+    await waitFor(() =>
+      expect(container.querySelectorAll("[data-live]").length).toBeGreaterThan(2),
+    );
   });
 
   it("groups every type and says how many fit", async () => {
     const { user } = show();
     await user.click(screen.getByRole("radio", { name: "All types" }));
-    expect(screen.getByRole("button", { name: /Change over time 4 of 5 fit|Change over time 5 of 5 fit/ })).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: /Change over time 4 of 5 fit|Change over time 5 of 5 fit/,
+      }),
+    ).toBeTruthy();
     // Groups where nothing fits come last and are folded.
     const graph = screen.getByRole("button", { name: /^Graph 0 of 3 fit/ });
     expect(graph.getAttribute("aria-expanded")).toBe("false");

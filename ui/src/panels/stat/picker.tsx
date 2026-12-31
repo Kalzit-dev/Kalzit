@@ -13,7 +13,8 @@ function mini({ sample, options, config }: MiniInput<StatOptions>) {
   if (item === undefined) return null;
   const text = displayText(item.display);
   const look = displayColor(item.display) ?? colorLook(item.options.color, item.index);
-  const series = options.graphMode === "none" ? undefined : buildSeries(sample.points, "", config)[0];
+  const series =
+    options.graphMode === "none" ? undefined : buildSeries(sample.points, "", config)[0];
   const extent = series === undefined ? null : valueExtent([series]);
   const first = series?.times[0];
   const last = series?.times.at(-1);
@@ -33,7 +34,9 @@ function mini({ sample, options, config }: MiniInput<StatOptions>) {
     <Colored look={look}>
       {spark === null ? null : <path className="mini__line" d={spark} />}
       <text
-        className={options.colorMode === "none" ? "mini__number" : "mini__number mini__number--color"}
+        className={
+          options.colorMode === "none" ? "mini__number" : "mini__number mini__number--color"
+        }
         x={MINI_WIDTH / 2}
         y={spark === null ? 42 : 30}
         textAnchor="middle"

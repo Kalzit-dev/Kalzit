@@ -1,5 +1,5 @@
 import { seriesColor } from "../fieldConfig/seriesColor";
-import { BOX, Bar, Colored } from "../picker/draw";
+import { Bar, BOX, Colored } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
 import { type HistogramOptions, histogram } from ".";
 

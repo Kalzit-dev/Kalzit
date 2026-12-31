@@ -1,9 +1,9 @@
-import { chartData } from "../timeseries/align";
-import type { MiniInput, PickerEntry } from "../picker/entry";
 import { BOX, Colored, placeIn } from "../picker/draw";
+import type { MiniInput, PickerEntry } from "../picker/entry";
+import { chartData } from "../timeseries/align";
 import type { TimeSeriesOptions } from ".";
-import { buildSeries, linePath, valueExtent } from "./series";
 import { areaPath } from "./SvgTimeSeriesChart";
+import { buildSeries, linePath, valueExtent } from "./series";
 import { resolveStyles } from "./styles";
 
 /** The widest a line or a point of the picture gets: the panel's own width, on a tenth of its size. */

@@ -1,6 +1,6 @@
-import { valueExtent } from "../timeseries/series";
 import { BOX, Colored, placeIn } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
+import { valueExtent } from "../timeseries/series";
 import type { XYOptions } from ".";
 import { buildXY, MAX_XY_SERIES, sampleEvenly } from "./xyData";
 
@@ -43,6 +43,7 @@ export const xyEntry: PickerEntry = {
   type: "xy",
   group: "spread",
   needs: { frame: { numbers: 2 } },
-  words: "xy streudiagramm scatter punkte points zusammenhang korrelation correlation blasen bubble",
+  words:
+    "xy streudiagramm scatter punkte points zusammenhang korrelation correlation blasen bubble",
   mini,
 };

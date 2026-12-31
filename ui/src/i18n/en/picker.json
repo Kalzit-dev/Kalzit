@@ -23,7 +23,7 @@
   "picker.addStep": "Add the step “{step}”",
   "picker.fromQuery": "from query {query}",
   "picker.note.noResult": "No result yet. The pictures show examples; after the first run they show your data.",
-  "picker.note.running": "Running … the pictures show the result of {time}.",
+  "picker.note.running": "The query is running. The pictures show the result of {time}.",
   "picker.note.failed": "The query failed; the pictures show examples. The error is shown at the query.",
   "picker.note.empty": "The query returns no rows. The pictures show examples.",
   "picker.note.sample": "The pictures show a sample of {total} rows.",

@@ -88,7 +88,9 @@ describe("the reason, and the step that helps", () => {
   it("offers to count where there is only text", () => {
     expect(reason("piechart", "words")).toMatchObject({
       need: "picker.need.number",
-      step: { kind: { type: "group", by: ["city"], aggregations: [{ field: "city", op: "count" }] } },
+      step: {
+        kind: { type: "group", by: ["city"], aggregations: [{ field: "city", op: "count" }] },
+      },
     });
   });
 
