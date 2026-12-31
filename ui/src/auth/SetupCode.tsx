@@ -137,16 +137,19 @@ export function CodeWhere({
       <h2 id={`${id}-title`} className="access__subhead">
         {t("access.setup.where.title")}
       </h2>
-      <SegmentedControl
-        labelledBy={`${id}-title`}
-        value={way}
-        options={WAYS.map((candidate) => ({
-          value: candidate.way,
-          label: t(candidate.label),
-          icon: candidate.icon,
-        }))}
-        onChange={setWay}
-      />
+      {/* A cell of its own: the control measures the room it has here. */}
+      <div>
+        <SegmentedControl
+          labelledBy={`${id}-title`}
+          value={way}
+          options={WAYS.map((candidate) => ({
+            value: candidate.way,
+            label: t(candidate.label),
+            icon: candidate.icon,
+          }))}
+          onChange={setWay}
+        />
+      </div>
       <div className="code-where__panel">{body}</div>
     </section>
   );

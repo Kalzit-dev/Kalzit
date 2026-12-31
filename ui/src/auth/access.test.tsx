@@ -334,7 +334,9 @@ describe("setup, step 1: the setup code", () => {
 
     const docker = screen.getByRole("radio", { name: /Docker/ });
     expect(docker.getAttribute("aria-checked")).toBe("true");
-    expect(within((document.querySelector(".code-where__panel") as HTMLElement)).getByText(DOCKER_COMMAND)).toBeTruthy();
+    expect(
+      within(document.querySelector(".code-where__panel") as HTMLElement).getByText(DOCKER_COMMAND),
+    ).toBeTruthy();
   });
 
   it("shows only the default paths per system, and moves between the ways with arrow keys", async () => {
@@ -342,7 +344,7 @@ describe("setup, step 1: the setup code", () => {
     const { user } = renderApp("/setup");
     const file = await screen.findByRole("radio", { name: /File/ });
     expect(file.getAttribute("aria-checked")).toBe("true");
-    const panel = (document.querySelector(".code-where__panel") as HTMLElement);
+    const panel = document.querySelector(".code-where__panel") as HTMLElement;
     expect(within(panel).getByText(CODE_PATHS.windows)).toBeTruthy();
     expect(within(panel).getByText(CODE_PATHS.linux)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: `Copy ${CODE_PATHS.linux}` })).toBeTruthy();
@@ -364,7 +366,7 @@ describe("setup, step 1: the setup code", () => {
     installFakeServer({ setupNeeded: true, setupOs: "windows" });
     renderApp("/setup");
     await screen.findByRole("radio", { name: /File/ });
-    const panel = (document.querySelector(".code-where__panel") as HTMLElement);
+    const panel = document.querySelector(".code-where__panel") as HTMLElement;
     expect(panel.textContent).toContain("Open PowerShell as administrator");
     const command = 'Get-Content "C:\\ProgramData\\Kalzit\\data\\setup-token.txt"';
     expect(READ_COMMANDS.windows.file).toBe(command);
@@ -380,7 +382,7 @@ describe("setup, step 1: the setup code", () => {
     installFakeServer({ setupNeeded: true, setupOs: "linux" });
     renderApp("/setup");
     await screen.findByRole("radio", { name: /File/ });
-    const panel = (document.querySelector(".code-where__panel") as HTMLElement);
+    const panel = document.querySelector(".code-where__panel") as HTMLElement;
     expect(panel.textContent).toContain("only root and the kalzit user can read it");
     expect(within(panel).getByText("sudo cat /var/lib/kalzit/setup-token.txt")).toBeTruthy();
     expect(within(panel).getByText("sudo kalzit setup-code")).toBeTruthy();
