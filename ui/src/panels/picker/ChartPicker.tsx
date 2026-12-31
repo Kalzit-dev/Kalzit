@@ -235,8 +235,8 @@ export function ChartPicker({
       else find("");
       return;
     }
-    const find = (event.ctrlKey || event.metaKey) && key.toLowerCase() === "f";
-    if (find || (key === "/" && !typing)) {
+    const toSearch = (event.ctrlKey || event.metaKey) && key.toLowerCase() === "f";
+    if (toSearch || (key === "/" && !typing)) {
       event.preventDefault();
       searchField.current?.focus();
       return;
@@ -293,25 +293,23 @@ export function ChartPicker({
               ),
             }
           : {})}
-        {...(step === undefined || onAddStep === undefined
-          ? { action: null }
-          : {
-              action: (
-                <Button
-                  size="small"
-                  icon="plus"
-                  onClick={(event) => {
-                    // The button goes once the type fits: the focus goes on to the type.
-                    const card = event.currentTarget.closest(".choice-card-with-action");
-                    card?.querySelector("input")?.focus();
-                    onAddStep(step.kind);
-                    setSaid(t("picker.stepAdded", { step: t(step.name) }));
-                  }}
-                >
-                  {t("picker.addStep", { step: t(step.name) })}
-                </Button>
-              ),
-            })}
+        action={
+          step === undefined || onAddStep === undefined ? null : (
+            <Button
+              size="small"
+              icon="plus"
+              onClick={(event) => {
+                // The button goes once the type fits: the focus goes on to the type.
+                const card = event.currentTarget.closest(".choice-card-with-action");
+                card?.querySelector("input")?.focus();
+                onAddStep(step.kind);
+                setSaid(t("picker.stepAdded", { step: t(step.name) }));
+              }}
+            >
+              {t("picker.addStep", { step: t(step.name) })}
+            </Button>
+          )
+        }
         picture={
           <LivePicture
             entry={entry}
@@ -452,9 +450,7 @@ export function ChartPicker({
             <div className="chart-picker__tiles">{matches.map((choice) => tile(choice))}</div>
           )
         ) : view === "suggested" ? (
-          <div className="chart-picker__tiles">
-            {suggested}
-          </div>
+          <div className="chart-picker__tiles">{suggested}</div>
         ) : (
           allGroups
         )}

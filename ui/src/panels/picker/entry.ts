@@ -59,6 +59,9 @@ export interface MiniInput<Options = unknown> {
   config: FieldConfig;
 }
 
+// biome-ignore lint/suspicious/noExplicitAny: each entry reads its own panel's options, the list erases them
+export type Mini = (input: MiniInput<any>) => ReactNode;
+
 export interface PickerEntry {
   type: string;
   group: PickerGroup;
@@ -71,8 +74,12 @@ export interface PickerEntry {
    * it is timed and may fail on its own; null where the sample has nothing to draw. Left out for
    * a type whose picture is always the fixed drawing (text).
    */
-  // biome-ignore lint/suspicious/noExplicitAny: each entry reads its own panel's options, the list erases them
-  mini?: (input: MiniInput<any>) => ReactNode;
+  mini?: Mini;
+  /**
+   * The live picture of a shape few results have: its code loads with the first such result, so
+   * the picker opens without it for all others.
+   */
+  loadMini?: () => Promise<Mini>;
 }
 
 /** The shapes an entry's needs name. */

@@ -5,13 +5,7 @@ import { projectionPaths } from "../../documents/projection";
 import { schemaOf } from "../../documents/schema";
 import type { MessageKey } from "../../i18n/i18n";
 import { toNumber } from "../frame";
-import {
-  CODE_NAMES,
-  findLatLonKeys,
-  GEOHASH_NAMES,
-  named,
-  POINT_NAMES,
-} from "../map/suggest";
+import { CODE_NAMES, findLatLonKeys, GEOHASH_NAMES, named, POINT_NAMES } from "../map/suggest";
 import { fixStep, trendIssue, trendX } from "../trend/trendData";
 import type { FrameNeeds, Needs } from "./entry";
 import { type Facts, type FrameFacts, factsOf } from "./facts";
@@ -62,7 +56,10 @@ function hasPlace(value: unknown, depth = 0): boolean {
 /** The first value of every field, as one record. */
 const firstRow = ({ frame }: FrameFacts) =>
   Object.fromEntries(
-    frame.fields.map(({ name, values }) => [name, values.find((v) => v !== null && v !== undefined)]),
+    frame.fields.map(({ name, values }) => [
+      name,
+      values.find((v) => v !== null && v !== undefined),
+    ]),
   );
 
 function frameFits(needs: FrameNeeds, frame: FrameFacts): boolean {

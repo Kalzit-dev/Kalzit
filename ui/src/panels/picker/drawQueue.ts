@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { FieldConfig } from "../fieldConfig/fieldConfig";
-import type { PickerEntry } from "./entry";
+import type { Mini } from "./entry";
 import type { Sample } from "./sample";
 
 /**
@@ -62,7 +62,7 @@ export class LiveSlots {
 
 /** The picture of a type for a sample; null where the fixed drawing stands in. */
 export function livePicture(
-  entry: PickerEntry,
+  mini: Mini,
   sample: Sample,
   options: unknown,
   config: FieldConfig,
@@ -70,7 +70,7 @@ export function livePicture(
 ): ReactNode {
   const start = now();
   try {
-    const picture = entry.mini?.({ sample, options, config }) ?? null;
+    const picture = mini({ sample, options, config });
     return now() - start > MAX_DRAW_MS ? null : picture;
   } catch {
     // A type that cannot draw this result shows its fixed drawing; choosing it says why.

@@ -1,11 +1,13 @@
 import type { Edge, Node } from "../../api/generated/shapes";
 import { type GraphPanelOptions, LABEL_TONES } from "../graph/options";
-import { at, BOX } from "./draw";
+import { at, BOX, Bar } from "./draw";
+import type { MiniInput } from "./entry";
 import type { GraphSample } from "./sample";
 
 /**
  * Small graphs of the chart picker. The panels lay out with ELK or a force simulation in a
  * worker, which takes far longer than a picture may; these place at most 40 nodes in one pass.
+ * They load with the first graph (`loadMini`), not with every opened picker.
  */
 
 export type Places = ReadonlyMap<string, { x: number; y: number }>;
@@ -74,7 +76,7 @@ export function layerPlaces({ nodes, edges }: GraphSample): Places {
 }
 
 /** The class of a node's colour: its label's place in the palette, or the colour set for it. */
-export function nodeClass(
+function nodeClass(
   node: Node,
   labels: readonly string[],
   options: Pick<GraphPanelOptions, "labelColors">,
@@ -87,7 +89,7 @@ export function nodeClass(
   return `series-${(Math.max(labels.indexOf(label), 0) % LABEL_TONES.length) + 1}`;
 }
 
-export function graphMini(
+function graphMini(
   sample: GraphSample,
   places: Places,
   options: Pick<GraphPanelOptions, "labelColors">,
@@ -112,4 +114,49 @@ export function graphMini(
       })}
     </>
   );
+}
+
+export function networkMini({ sample: { graph }, options }: MiniInput<GraphPanelOptions>) {
+  return graph === null ? null : graphMini(graph, ringPlaces(graph), options);
+}
+
+export function hierarchyMini({ sample: { graph }, options }: MiniInput<GraphPanelOptions>) {
+  return graph === null ? null : graphMini(graph, layerPlaces(graph), options);
+}
+
+const ROWS = 3;
+const STEPS = 5;
+
+/** The first paths, each a row of its nodes. */
+export function pathMini({ sample: { graph } }: MiniInput) {
+  if (graph === null || graph.paths.length === 0) return null;
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const height = BOX.height / ROWS;
+  return graph.paths.slice(0, ROWS).map((path, row) => {
+    const ids = path.nodes.slice(0, STEPS);
+    const step = BOX.width / Math.max(ids.length, 2);
+    const y = BOX.top + row * height + height / 2;
+    return (
+      // biome-ignore lint/suspicious/noArrayIndexKey: paths keep their order
+      <g key={row}>
+        <path className="mini__edge" d={`M${BOX.left} ${y}H${BOX.left + step * ids.length - 6}`} />
+        {ids.map((id, index) => {
+          const node = byId.get(id);
+          return (
+            <g
+              // biome-ignore lint/suspicious/noArrayIndexKey: a path may pass a node twice
+              key={index}
+              className={
+                node === undefined
+                  ? "tone--neutral"
+                  : nodeClass(node, graph.labels, { labelColors: {} })
+              }
+            >
+              <Bar x={BOX.left + index * step} y={y - 5} width={step - 8} height={10} />
+            </g>
+          );
+        })}
+      </g>
+    );
+  });
 }

@@ -76,13 +76,14 @@ describe("the pictures", () => {
     .flatMap((name) =>
       ENTRIES.filter(
         (entry) =>
-          entry.mini !== undefined && unfitReason(entry.needs, factsOf(RESULTS[name], [])) === null,
+          entry.type !== "text" && unfitReason(entry.needs, factsOf(RESULTS[name], [])) === null,
       ).map((entry) => [name, entry.type, entry] as const),
     );
 
-  it.each(cases)("%s as %s has only finite coordinates", (name, type, entry) => {
+  it.each(cases)("%s as %s has only finite coordinates", async (name, type, entry) => {
     const sample = sampleOf(RESULTS[name], context);
-    const picture = entry.mini?.({
+    const mini = entry.mini ?? (await entry.loadMini?.());
+    const picture = mini?.({
       sample,
       options: getPanel(type)?.options({}),
       config: EMPTY_FIELD_CONFIG,
@@ -90,7 +91,7 @@ describe("the pictures", () => {
     const { container } = render(<svg aria-hidden="true">{picture}</svg>);
     expect(container.innerHTML).not.toMatch(/NaN|Infinity|undefined/);
     // Places read from a code or a name need the panel's country list; the drawing stands in.
-    if (type !== "map" || name === "places") {
+    if (type !== "map" || name === "places" || name === "cities") {
       expect(container.querySelectorAll("path, rect, circle, text").length).toBeGreaterThan(0);
     }
   });

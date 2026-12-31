@@ -2,7 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from "rea
 import type { FieldConfig } from "../fieldConfig/fieldConfig";
 import { MINI_HEIGHT, MINI_WIDTH } from "./draw";
 import { inOwnFrame, type LiveSlots, livePicture } from "./drawQueue";
-import type { PickerEntry } from "./entry";
+import type { Mini, PickerEntry } from "./entry";
 import type { Sample } from "./sample";
 
 /** Whether the element is in view; true where the browser cannot tell. */
@@ -45,12 +45,21 @@ export function LivePicture({
   const inView = useInView(box);
   const [picture, setPicture] = useState<ReactNode>(null);
   useEffect(() => {
-    if (!inView || sample === null || entry.mini === undefined) return;
+    const { mini, loadMini } = entry;
+    if (!inView || sample === null || (mini ?? loadMini) === undefined) return;
+    let gone = false;
     let takeBack = () => {};
+    const draw = (own: Mini) => {
+      if (gone) return;
+      takeBack = inOwnFrame(() => setPicture(livePicture(own, sample, options, config)));
+    };
     const leave = slots.claim(() => {
-      takeBack = inOwnFrame(() => setPicture(livePicture(entry, sample, options, config)));
+      if (mini !== undefined) draw(mini);
+      // Code that does not arrive leaves the fixed drawing in its place.
+      else loadMini?.().then(draw, () => undefined);
     });
     return () => {
+      gone = true;
       takeBack();
       leave();
     };

@@ -1,20 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FIELD_CONFIG } from "../fieldConfig/fieldConfig";
 import { inOwnFrame, LiveSlots, livePicture, MAX_DRAW_MS } from "./drawQueue";
-import type { PickerEntry } from "./entry";
 import type { Sample } from "./sample";
 
 afterEach(() => vi.unstubAllGlobals());
 
 const newSample = () => ({}) as Sample;
-const entry = (mini: PickerEntry["mini"]): PickerEntry => ({
-  type: "bar",
-  group: "compare",
-  needs: {},
-  words: "",
-  ...(mini === undefined ? {} : { mini }),
-});
-
 it("draws one picture per animation frame, and none that was taken back", () => {
   const frames: (() => void)[] = [];
   vi.stubGlobal("requestAnimationFrame", (job: () => void) => frames.push(job));
@@ -44,15 +35,15 @@ it("gives a place back to the first that waits", () => {
 
 describe("a live picture", () => {
   it("gives way to the fixed drawing when it fails or takes too long", () => {
-    const failing = entry(() => {
+    const failing = () => {
       throw new Error("no");
-    });
+    };
+    const picture = () => "picture";
     expect(livePicture(failing, newSample(), {}, EMPTY_FIELD_CONFIG)).toBeNull();
-    expect(livePicture(entry(() => "picture"), newSample(), {}, EMPTY_FIELD_CONFIG)).toBe("picture");
+    expect(livePicture(picture, newSample(), {}, EMPTY_FIELD_CONFIG)).toBe("picture");
     const times = [0, MAX_DRAW_MS + 1];
-    const slow = entry(() => "picture");
     expect(
-      livePicture(slow, newSample(), {}, EMPTY_FIELD_CONFIG, () => times.shift() ?? 0),
+      livePicture(picture, newSample(), {}, EMPTY_FIELD_CONFIG, () => times.shift() ?? 0),
     ).toBeNull();
   });
 });
