@@ -1625,16 +1625,32 @@ pub(crate) async fn panel_run(
     let linked = crate::dashboards::linked_content(&state.db, &ctx.org_id, panel).await?;
     let panel = linked.as_ref().unwrap_or(panel);
     let mut run = stored_items(state, ctx, &model, panel, variables, limit, &BTreeMap::new()).await?;
+    let plan = selected(state, ctx, &model, asked, panel, &mut run, range).await?;
+    Ok((run, plan))
+}
+
+/// Puts what a selection's `asked` filters do into the queries of `run`, those of `panel` of
+/// `model`: for the routes that run a panel's queries themselves. `None` while there is nothing
+/// to note on the answers.
+pub(crate) async fn selected(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    asked: &Asked<'_>,
+    panel: &model::Panel,
+    run: &mut PanelRun,
+    range: TimeRange,
+) -> ApiResult<Option<selection::Plan>> {
     if !run.items.is_empty() {
         check_items(&run.items)?;
     }
     asked.check()?;
     let Some(following) = selection::settings::following(state, &ctx.org_id, asked, panel).await? else {
-        return Ok((run, None));
+        return Ok(None);
     };
-    let lists = selection::settings::parameters(&model);
+    let lists = selection::settings::parameters(model);
     let plan = selection::plan(state, ctx, asked, &following, &mut run.items, &run.variables, &lists, range).await?;
-    Ok((run, Some(plan)))
+    Ok(Some(plan))
 }
 
 /// Runs the stored queries of `panel` in `model` (a dashboard's, or a saved analysis as a

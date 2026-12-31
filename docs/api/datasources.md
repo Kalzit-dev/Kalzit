@@ -2925,8 +2925,11 @@ snapshot or a report with one in `variables` (`variables.filter_list_kept`), are
 While `cross_filter.enabled` (server) and `cross_filter.org_enabled` (organization) are on, a
 panel's run takes `filters` of its own: what someone marked in another panel. The queries stay
 the stored ones; reading the dashboard is enough, as for the run itself. The panel route below
-and the live connection (docs/api/live.md) take them; public links, snapshots, exports and the
-graph stream refuse the field.
+its export, its AI summary and the live connection (docs/api/live.md) take them; public links,
+snapshots and the graph stream refuse the field. A file names in its notices each filter that did not
+narrow it (`selection.filter_not_applied`), and its audit entry lists the queries concerned
+(`filtersNotApplied`). A summary whose selection names a field excluded from AI is refused
+(`ai.query_names_excluded_field`), whether the query would take the filter or not.
 
 `filters` are ad hoc filters as above, whose `key` is a field **of the query's own result**, before
 the panel's transformations: a column's name, a document's path, or a label of a series. They

@@ -232,6 +232,7 @@ async fn summarize(
         steps: Vec::new(),
         hidden: BTreeSet::new(),
         unfiltered: BTreeSet::new(),
+        selection: None,
     };
     summarize_run(&state, &ctx, &caller, request).await
 }
@@ -246,6 +247,9 @@ struct PanelSummarizeBody {
     max_data_points: Option<u32>,
     #[serde(default)]
     variables: BTreeMap<String, Value>,
+    /// The filters of a selection, as the panel runs with them.
+    #[serde(default)]
+    filters: Vec<crate::shapes::AdhocFilter>,
     #[serde(default)]
     language: Language,
 }
@@ -267,7 +271,11 @@ async fn summarize_panel(
     let title = panel.title.clone();
     let linked = crate::dashboards::linked_content(&state.db, &ctx.org_id, panel).await?;
     let panel = linked.as_ref().unwrap_or(panel);
-    let run = super::query::stored_items(&state, &ctx, &model, panel, &body.variables, None, &BTreeMap::new()).await?;
+    let mut run =
+        super::query::stored_items(&state, &ctx, &model, panel, &body.variables, None, &BTreeMap::new()).await?;
+    let asked =
+        crate::selection::Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters: body.filters.clone() };
+    let selection = super::query::selected(&state, &ctx, &model, &asked, panel, &mut run, body.time_range).await?;
     if run.items.is_empty() {
         return Err(ApiError::validation("the panel has no query to summarize").because("ai.query_empty"));
     }
@@ -291,6 +299,7 @@ async fn summarize_panel(
         steps: steps.into_iter().filter(|s| !s.disabled).collect(),
         hidden,
         unfiltered: run.unfiltered,
+        selection: selection.map(|plan| (plan, asked.filters)),
     };
     summarize_run(&state, &ctx, &caller, request).await
 }
@@ -318,6 +327,8 @@ struct SummaryRun {
     /// Queries that ran on a picked source without the dashboard's ad hoc filters
     /// (`query::PanelRun::unfiltered`); the summary is told so.
     unfiltered: BTreeSet<String>,
+    /// The selection made in the panel's dashboard, and what its queries do with it.
+    selection: Option<(crate::selection::Plan, Vec<crate::shapes::AdhocFilter>)>,
 }
 
 /// Refuses a source closed to AI. Its name and id are said only to someone who may read the
@@ -363,8 +374,12 @@ async fn summarize_run(state: &AppState, ctx: &OrgCtx, caller: &Caller, run: Sum
     }
     // Results are redacted by field name; an ad hoc filter on an excluded field would still tell
     // its values through which rows are kept, so such a run is refused as a query naming it.
+    let selected = run.selection.as_ref().map_or(&[][..], |(_, filters)| filters);
     for item in &run.items {
-        if let Some(field) = crate::ai::tools::filters_name_excluded(&policies[&item.datasource_id], &item.filters) {
+        let policy = &policies[&item.datasource_id];
+        let named = crate::ai::tools::filters_name_excluded(policy, &item.filters)
+            .or_else(|| crate::ai::tools::filters_name_excluded(policy, selected));
+        if let Some(field) = named {
             return Err(ApiError::new(
                 axum::http::StatusCode::CONFLICT,
                 "ai_unavailable",
@@ -380,17 +395,26 @@ async fn summarize_run(state: &AppState, ctx: &OrgCtx, caller: &Caller, run: Sum
         run.items.iter().map(|i| (i.ref_id.clone(), (i.datasource_id.clone(), i.query.clone()))).collect();
     let sources: BTreeMap<String, String> =
         run.items.iter().map(|i| (i.ref_id.clone(), i.datasource_id.clone())).collect();
-    let mut response = run_queries_with(
-        state,
-        ctx,
-        run.items,
-        run.range,
-        run.interval_ms,
-        run.max_data_points,
-        &run.variables,
-        run.identifiers.as_ref(),
-    )
-    .await;
+    let (range, interval_ms, points) = (run.range, run.interval_ms, run.max_data_points);
+    let query = |items, variables: BTreeMap<String, Value>, identifiers: Option<BTreeSet<String>>| async move {
+        let ids = identifiers.as_ref();
+        run_queries_with(state, ctx, items, range, interval_ms, points, &variables, ids).await
+    };
+    let mut response = match (run.selection, run.identifiers) {
+        (Some((plan, _)), Some(identifiers)) => {
+            let withheld = super::query::unreadable_refs(state, ctx, &run.items).await?;
+            let query = |items, variables, identifiers| query(items, variables, Some(identifiers));
+            plan.run(state, run.items, &run.variables, &identifiers, &withheld, query).await
+        }
+        (_, identifiers) => query(run.items, run.variables, identifiers).await,
+    };
+    // Said to the model per query; a filter's name is the reader's text, so it stays out.
+    let not_narrowed: Vec<String> = response
+        .results
+        .iter()
+        .filter(|(_, outcome)| crate::selection::not_narrowed(outcome).next().is_some())
+        .map(|(ref_id, _)| prompts::identifier(ref_id))
+        .collect();
     // A panel's reader may not read every source: a failure keeps the source's own words only for
     // people who may read or query it, as on the panel route (`query::for_reader`).
     super::query::withhold_unreadable(state, ctx, &mut response, &sources).await?;
@@ -490,9 +514,15 @@ async fn summarize_run(state: &AppState, ctx: &OrgCtx, caller: &Caller, run: Sum
             names.join(", ")
         ));
     }
+    if !not_narrowed.is_empty() {
+        message.push_str(&format!(
+            "\n\nNote: a selection made in the dashboard could not narrow the results of {}; they hold all rows.",
+            not_narrowed.join(", ")
+        ));
+    }
     let request = prompts::SUMMARIZE.request(run.language, message);
     let meta = json!({ "provider": provider_meta(&row), "results": sent, "title": run.title.is_some(),
-                       "filtersNotApplied": !run.unfiltered.is_empty() });
+                       "filtersNotApplied": !run.unfiltered.is_empty() || !not_narrowed.is_empty() });
     respond(state, caller, &request, meta, Finish::Text).await
 }
 

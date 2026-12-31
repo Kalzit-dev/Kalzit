@@ -536,6 +536,32 @@ impl Plan {
     }
 }
 
+/// The filters that did not narrow `outcome`.
+pub fn not_narrowed(outcome: &QueryOutcome) -> impl Iterator<Item = &FilterOutcome> {
+    let selection = match outcome {
+        QueryOutcome::Ok { selection, .. } => selection.as_ref(),
+        QueryOutcome::Err { .. } => None,
+    };
+    selection.into_iter().flat_map(|s| &s.filters).filter(|f| f.status == FilterStatus::NotApplied)
+}
+
+/// Says in the notices of each result which filters did not narrow it, for a file that leaves
+/// Kalzit; answers the results concerned.
+pub fn note_not_narrowed(response: &mut QueryResponse) -> BTreeSet<String> {
+    let mut concerned = BTreeSet::new();
+    for (ref_id, outcome) in &mut response.results {
+        let keys: Vec<String> = not_narrowed(outcome).map(|f| f.key.clone()).collect();
+        let QueryOutcome::Ok { result, .. } = outcome else { continue };
+        for key in keys {
+            let message = format!("the filter on {key} does not narrow this result");
+            let detail = datasources::Detail::new("selection.filter_not_applied", message).with("key", key);
+            result.add_notice(detail.notice(crate::shapes::NoticeSeverity::Warning));
+            concerned.insert(ref_id.clone());
+        }
+    }
+    concerned
+}
+
 /// What a filter answers whose query the source refused.
 fn refused_at_source(key: &str, error: &ErrorBody, own: bool, readable: bool) -> FilterOutcome {
     match &error.reason {

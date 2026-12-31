@@ -163,6 +163,7 @@
   "datasources.reason.query.filter_or": "Eine Auswahl mit Alternativen (Vergleiche, die durch „oder“ verbunden sind) kann keine Ad-hoc-Filter aufnehmen.",
   "datasources.reason.query.filter_comment": "Eine Auswahl mit einem Kommentar in ihren Klammern kann keine Ad-hoc-Filter aufnehmen.",
   "datasources.reason.query.filters_not_applied": "Die Ad-hoc-Filter gehören zu einer anderen Datenquelle als der gewählten und engen diese Abfrage nicht ein.",
+  "datasources.reason.selection.filter_not_applied": "Der Filter auf „{key}“ grenzt dieses Ergebnis nicht ein.",
   "datasources.reason.mongodb.filter_not_plain": "Die Abfrage reicht dieses Feld nicht unverändert weiter.",
   "datasources.reason.mongodb.filter_key": "„{key}“ ist kein Feld, nach dem diese Datenquelle filtern kann.",
   "datasources.reason.cypher.filter_parameter": "Die Abfrage liest keinen Parameter ${name} als Werte.",

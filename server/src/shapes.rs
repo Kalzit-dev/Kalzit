@@ -1411,6 +1411,11 @@ pub struct PanelExportRequest {
     #[serde(default)]
     #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
     pub variables: BTreeMap<String, Value>,
+    /// The filters of a selection, as in `PanelQueryRequest::filters`. The file says which of
+    /// them did not narrow it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(type = "AdhocFilter[]", optional))]
+    pub filters: Vec<AdhocFilter>,
     pub format: ExportFormat,
     pub language: ExportLanguage,
     /// The result to export, by `refId`, as for the free export.
