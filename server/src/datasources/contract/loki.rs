@@ -280,7 +280,7 @@ impl Endpoint for Server {
         let asked =
             |stages: &str| self.asked(&format!("{}{stages}", self.lines.selector("orte")), (start, start + STEP_MS));
         let own = format!("orte_{}", self.lines.suffix);
-        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
         vec![
             Selected {
                 asked: asked(""),

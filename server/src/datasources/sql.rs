@@ -3523,7 +3523,8 @@ mod tests {
             c.filters = &filters;
             prepare("SELECT land FROM verkauf WHERE $__filter", engine, &c)
         };
-        let list = |key: &str, op: &str, values: Value| json!({ "key": key, "operator": op, "values": values });
+        let list =
+            |key: &str, op: &str, values: Value| json!({ "key": key, "operator": op, "value": "", "values": values });
         let sql = |filter: Value| {
             let p = run(Engine::Postgres, filter).unwrap();
             (p.sql.trim_start_matches("SELECT land FROM verkauf WHERE ").to_string(), p.binds)

@@ -1335,7 +1335,7 @@ mod tests {
             let filters: Vec<crate::shapes::AdhocFilter> = serde_json::from_value(json!([filter])).unwrap();
             inject_filters("up", &filters, true)
         };
-        let list = |op: &str, values: Value| json!({ "key": "job", "operator": op, "values": values });
+        let list = |op: &str, values: Value| json!({ "key": "job", "operator": op, "value": "", "values": values });
         assert_eq!(run(list("in", json!(["a.b", "c|d"]))).unwrap(), r#"up{job=~"a\\.b|c\\|d"}"#);
         assert_eq!(run(list("not_in", json!(["x\"} or up{a=\""]))).unwrap(), r#"up{job!~"x\"\\} or up\\{a=\""}"#);
         assert_eq!(run(list("in", json!([null, "a"]))).unwrap(), r#"up{job=~"|a"}"#);
