@@ -38,7 +38,7 @@ export function oddDatabase(): string {
     }
     const nano = db.prepare("INSERT INTO nanos VALUES (?, ?)");
     nano.run(sqlTime(now - 2 * HOUR), 1.7e18);
-    nano.run(sqlTime(now - HOUR), 1.7e18 + 512);
+    nano.run(sqlTime(now - HOUR), 1.7e18 + 256);
     const kind = db.prepare("INSERT INTO kinds VALUES (?, ?, ?, ?, ?, ?, ?)");
     kind.run("2026-03-01 10:00:00", "alpha", 1234.5, 0.0000001, -5, 1, null);
     kind.run("2026-04-02 11:30:00", "beta", 2.5, 0.25, 0, 0, "");

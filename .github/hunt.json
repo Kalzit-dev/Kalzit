@@ -1,2 +1,3 @@
 [{ "name": "forms", "args": "hunt/panels-forms --repeat-each 2", "services": false },
+ { "name": "data", "args": "hunt/panels-data", "services": true },
  { "name": "sweep", "args": "hunt/panels-sweep", "services": false }]

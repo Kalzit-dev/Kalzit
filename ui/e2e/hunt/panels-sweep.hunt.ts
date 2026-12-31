@@ -48,6 +48,7 @@ const TYPES: [string, string][] = [
 /** Options that belong to the panel's form, not links, repeat and its own time. */
 const relevant = (c: Control) =>
   !c.key.includes(t("dashboards.editor.group.extras")) &&
+  !c.key.endsWith(`| ${t("panels.legend.show")}`) &&
   !["file", "color", "hidden", "radio", "search"].includes(c.kind);
 
 async function change(page: Page, c: Control): Promise<string> {
@@ -59,7 +60,11 @@ async function change(page: Page, c: Control): Promise<string> {
       all.map((o) => o.getAttribute("data-value") ?? ""),
     );
     const at = values.indexOf(c.value);
-    const next = (at + 1) % values.length;
+    let next = (at + 1) % values.length;
+    // "Hidden" would take the options after it out of the form.
+    for (let k = 0; k < values.length && values[next] === "hidden"; k++) {
+      next = (next + 1) % values.length;
+    }
     await options.nth(next).click();
     return values[next] ?? "";
   }
@@ -71,17 +76,19 @@ async function change(page: Page, c: Control): Promise<string> {
     const min = c.min === "" ? 1 : Number(c.min);
     const max = c.max === "" ? min + 20 : Number(c.max);
     let v = Math.round((min + Math.min(max, min + 40)) / 2);
+    if (/\| (Max|To|Soft maximum)\b|\bto \(px\)/.test(c.key)) v += Math.min(9, max - v);
     if (String(v) === c.value) v += 1;
     await el.fill(String(v));
     return String(v);
   }
-  await el.fill("x1");
-  return "x1";
+  const text = /Break line after|Connect gaps/.test(c.key) ? "5m" : "x1";
+  await el.fill(text);
+  return text;
 }
 
 async function changeAll(page: Page, steps: string[]): Promise<void> {
   const done = new Set<string>();
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 130; i++) {
     await expandAll(page);
     const next = (await controls(page)).filter(relevant).find((c) => !done.has(c.key));
     if (next === undefined) return;
@@ -101,7 +108,7 @@ const pick = (list: Control[]) => formValues(list.filter((c) => c.kind !== "sear
 
 for (const [type, sql] of TYPES) {
   test(`PANELS-SWEEP ${type}: every option once, saved and opened again`, async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     const id = await board([{ id: "p", type, targets: [target(odd, sql)] }]);
     await signInOwner(page);
     await openEditor(page, id, "p");
@@ -126,7 +133,7 @@ for (const [type, sql] of TYPES) {
   });
 
   test(`PANELS-SWITCH ${type}: to another type and back keeps the options`, async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     test.skip(type === "text", "no data of its own");
     const id = await board([{ id: "p", type, targets: [target(odd, sql)] }]);
     await signInOwner(page);

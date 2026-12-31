@@ -1,3 +1,4 @@
+import { OWNER, OWNER_DE } from "../support/api";
 import { t } from "../support/i18n";
 import { expect, signInOwner, test } from "../support/test";
 import {
@@ -183,50 +184,58 @@ test("PANELS-4 the largest point size leaves the smallest alone", async ({ page 
   ).toEqual({ min: 3, max: 12 });
 });
 
-test("PANELS-5 a time series over rows in falling time order draws like the rising one", async ({
+test("PANELS-5 a time series over rows in falling time order reads out like the rising one", async ({
   page,
 }) => {
+  const LAST = { legend: { mode: "table", placement: "bottom", values: ["last"] } };
   const q = (order: string) => `SELECT ts AS time, a FROM waves ORDER BY ts ${order}`;
   const id = await board([
-    { id: "asc", type: "timeseries", targets: [target(odd, q("ASC"))] },
-    { id: "desc", type: "timeseries", targets: [target(odd, q("DESC"))] },
+    { id: "asc", type: "timeseries", options: LAST, targets: [target(odd, q("ASC"))] },
+    { id: "desc", type: "timeseries", options: LAST, targets: [target(odd, q("DESC"))] },
   ]);
   await signInOwner(page);
   await page.goto(`/dashboards/${id}`);
-  const seen: Record<string, string[]> = {};
-  const ink: Record<string, number> = {};
+  const keys: Record<string, string[]> = {};
+  const pointer: Record<string, string[]> = {};
   for (const name of ["asc", "desc"]) {
     const chart = page.getByRole("group", { name, exact: true });
     await expect(chart.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(500);
-    ink[name] = await chart.locator("canvas").first().evaluate((c) => {
-      const canvas = c as HTMLCanvasElement;
-      const d = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
-      let n = 0;
-      for (let i = 0; d !== undefined && i < d.length; i += 4) {
-        const [r, g, b, a] = [d[i] ?? 0, d[i + 1] ?? 0, d[i + 2] ?? 0, d[i + 3] ?? 0];
-        if (a > 80 && Math.max(r, g, b) - Math.min(r, g, b) > 40) n += 1;
-      }
-      return n;
-    });
+    const box = await chart.boundingBox();
+    if (box === null) throw new Error("no chart");
+    pointer[name] = [];
+    for (const share of [0.35, 0.6]) {
+      await page.mouse.move(box.x + box.width * share, box.y + box.height * 0.8);
+      const tip = page.locator(".ts__tooltip");
+      await expect(tip).toBeVisible();
+      await page.waitForTimeout(150);
+      pointer[name].push((await tip.locator(".ts__tooltip-value").first().innerText()).trim());
+    }
+    await page.mouse.move(5, 5);
+    const value = async () =>
+      /a: (\S+)/.exec((await chart.getByRole("status").textContent()) ?? "")?.[1] ?? "";
     await chart.focus();
     await page.keyboard.press("Home");
-    const first = await chart.getByRole("status").textContent();
+    await page.waitForTimeout(100);
+    const first = await value();
     await page.keyboard.press("End");
     await page.waitForTimeout(100);
-    seen[name] = [first ?? "", (await chart.getByRole("status").textContent()) ?? ""];
+    keys[name] = [first, await value()];
   }
-  console.log("HUNT desc", JSON.stringify({ seen, ink }));
-  expect(ink.asc, "the rising one is drawn").toBeGreaterThan(200);
-  expect.soft(seen.desc, "first and last value read out").toEqual(seen.asc);
-  expect((ink.desc ?? 0) / (ink.asc ?? 1), "coloured pixels, falling against rising").toBeGreaterThan(0.7);
+  console.log("HUNT desc", JSON.stringify({ keys, pointer }));
+  expect(keys.asc, "the rising one runs from 10 to 69").toEqual(["10", "69"]);
+  const legends = await page.locator(".viz-legend__table tbody td").allTextContents();
+  console.log("HUNT legend last", JSON.stringify(legends));
+  expect.soft(legends[1], "Last in the legend").toBe(legends[0]);
+  expect.soft(pointer.desc, "tooltip at the same two places").toEqual(pointer.asc);
+  expect(keys.desc, "first and last value read out").toEqual(keys.asc);
 });
 
 for (const [lang, typed] of [
   ["en", "en-US"],
   ["de", "de-DE"],
 ] as const) {
-  test(`PANELS-6 a column filter finds the text the cell shows (${lang})`, async ({ page }) => {
+  test(`PANELS-6 a column filter finds the text the cell shows (${lang})`, async ({ pageAs }) => {
     const id = await board([
       {
         id: "p",
@@ -235,9 +244,13 @@ for (const [lang, typed] of [
         options: { columnFilters: true },
       },
     ]);
-    await signInOwner(page, lang);
+    const who = lang === "de" ? OWNER_DE : OWNER;
+    const page = await pageAs(who.email, who.password, {
+      locale: typed,
+      viewport: { width: 1600, height: 1000 },
+    });
     await page.goto(`/dashboards/${id}`);
-    const rows = page.locator("tbody tr").filter({ has: page.locator("td") });
+    const rows = page.locator("tbody tr.vt__row");
     await expect(rows).toHaveCount(3);
     const cells = await rows.first().locator("td").allTextContents();
     console.log("HUNT cells", typed, JSON.stringify(cells));
@@ -314,6 +327,29 @@ test("PANELS-8 a time series of very large, close numbers does not freeze the pa
   });
 });
 
+for (const type of ["xy", "bar"] as const) {
+  test(`PANELS-8b very large, close numbers in the ${type} chart do not freeze the page`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const sql =
+      type === "xy"
+        ? "SELECT rowid AS n, v FROM nanos"
+        : "SELECT rowid || '' AS name, v FROM nanos";
+    const id = await board([
+      { id: "p", type, targets: [target(odd, sql)] },
+    ]);
+    await signInOwner(page);
+    await page.goto(`/dashboards/${id}`, { waitUntil: "commit" });
+    await page.waitForTimeout(8_000);
+    const alive = await Promise.race([
+      page.evaluate(() => document.querySelectorAll("article").length).catch(() => -1),
+      new Promise<number>((done) => setTimeout(() => done(-2), 15_000)),
+    ]);
+    expect(alive, "-2: the page did not answer within 15 s, -1: it crashed").toBe(1);
+  });
+}
+
 test("PANELS-9 a very small number is not shown as 0", async ({ page }) => {
   const id = await board([
     { id: "p", type: "table", targets: [target(odd, "SELECT name, small FROM kinds ORDER BY name")] },
@@ -367,5 +403,27 @@ test("PANELS-11 an override's date unit shows on a time column", async ({ page }
   ]);
   await signInOwner(page);
   await page.goto(`/dashboards/${id}`);
-  await expect(page.locator("tbody tr").first().locator("td").first()).toContainText("2026-03-01");
+  await expect(page.locator("tbody tr.vt__row").first().locator("td").first()).toContainText("2026-03-01");
+});
+
+test("PANELS-19 a numbered list with blank lines between its points counts on", async ({ page }) => {
+  const id = await board([
+    {
+      id: "p",
+      type: "text",
+      targets: [],
+      options: { mode: "markdown", content: "1. one\n\n2. two\n\n3. three" },
+    },
+  ]);
+  await signInOwner(page);
+  await page.goto(`/dashboards/${id}`);
+  const text = page.locator(".text-panel");
+  await expect(text.locator("li")).toHaveCount(3);
+  const numbers = await text.locator("li").evaluateAll((all) =>
+    all.map((li) => {
+      const list = li.parentElement as HTMLOListElement;
+      return list.start + [...list.children].indexOf(li);
+    }),
+  );
+  expect(numbers, "the numbers shown").toEqual([1, 2, 3]);
 });
