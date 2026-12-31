@@ -59,7 +59,7 @@ test("DATA-C8 control: a file source from the form to a result, a wrong path, tr
   await expect(h1(page, `${mine} two`)).toBeVisible();
   await page.goto(`/explore?source=${id}`);
   await runButton(page).click();
-  await expect(result(page)).toContainText("amount");
+  await expect(result(page).first()).toContainText("amount");
   await page.goto(`/data-sources/${id}`);
   await trashAndUndo(page);
   await expect
