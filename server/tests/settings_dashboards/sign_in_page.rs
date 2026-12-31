@@ -359,6 +359,15 @@ async fn methods_keep_their_order_and_never_leave_the_page_without_a_way_in(t: T
     assert_eq!((&before["arranged"], before["providers"][0]["slug"].as_str()), (&json!(false), Some("oidc")));
     let r = t.put(path, hide(&["oidc"], "hidden", &json!(0)), &t.owner).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    // Undone: no choice again, and the providers back in the order they had.
+    let mut undo = hide(&[], "collapsed", &r.body["version"]);
+    undo["methods"] = json!([{ "id": "oidc" }, { "id": "saml" }, { "id": "passkey" }, { "id": "password" }]);
+    undo["arranged"] = json!(false);
+    let r = t.put(path, undo, &t.owner).await;
+    assert_eq!((r.status, &r.body["arranged"]), (StatusCode::OK, &json!(false)), "{}", r.body);
+    assert_eq!(t.public_methods("").await["providers"], before["providers"]);
+    let r = t.put(path, hide(&["oidc"], "hidden", &r.body["version"]), &t.owner).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let version = r.body["version"].clone();
     let page = t.public_methods("").await;
     assert_eq!((&page["arranged"], kinds(&page)[0].as_str()), (&json!(true), "saml"), "{page}");
