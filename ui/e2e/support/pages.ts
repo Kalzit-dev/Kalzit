@@ -455,6 +455,11 @@ export const MAIN_PAGES: readonly MainPage[] = [
     ready: settingsRows,
   },
   {
+    name: "sign-in page settings",
+    path: () => "/admin/server/signin-page",
+    ready: settingsRows,
+  },
+  {
     name: "settings search",
     path: () => "/admin/server/datasources",
     perWidth: true,
