@@ -99,7 +99,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       }
     }
     // The option the keys are on, in the list of a select.
-    await page.getByRole("combobox").and(page.locator("button:enabled")).first().click();
+    const select = page.getByRole("combobox").and(page.locator("button:enabled")).first();
+    // The page scrolls to it first: a list closes when the page scrolls under it.
+    await select.evaluate(
+      (button) =>
+        new Promise<void>((resolve) => {
+          button.scrollIntoView({ block: "center" });
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    await select.click();
     const option = page.locator(".select-option--active");
     await expect(option).toHaveCount(1);
     expect(

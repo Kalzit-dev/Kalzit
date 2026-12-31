@@ -13,9 +13,6 @@
   "features/ai/chat/ResultView.tsx": {
     "button": 1
   },
-  "features/dashboards/AddPopover.tsx": {
-    "role=dialog": 1
-  },
   "features/datasources/editors/GsqlQueryEditor.tsx": {
     "input": 2
   },

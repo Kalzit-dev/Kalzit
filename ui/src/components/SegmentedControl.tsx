@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, use, useLayoutEffect, useRef, useState } from "react";
 import { PHONE_QUERY } from "../styles/breakpoints";
 import { describedBy, FieldContext } from "./Field";
+import { Icon, type IconName } from "./Icon";
 import { WithTooltip } from "./IconButton";
 import { Select, textOf } from "./Select";
 import "./segmented.css";
@@ -8,6 +9,8 @@ import "./segmented.css";
 export interface SegmentedOption<V extends string> {
   value: V;
   label: ReactNode;
+  /** An icon before the words; a part of an icon alone has it as its `label`, with a `name`. */
+  icon?: IconName | undefined;
   /** One part that cannot be chosen; the others still can. */
   disabled?: boolean | undefined;
   /**
@@ -145,6 +148,7 @@ export function SegmentedControl<V extends string>({
             }}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
+            {option.icon === undefined ? null : <Icon name={option.icon} />}
             {typeof option.label === "string" ? (
               <span className="segmented-control__text" data-text={option.label}>
                 {option.label}

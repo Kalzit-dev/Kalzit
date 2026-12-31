@@ -14,10 +14,18 @@ export default function RowButtonExample({ locale, values }: ExampleProps) {
   if (values.layout === "entry") {
     return (
       <>
-        <RowButton layout="entry" disabled={off} onClick={none}>
-          <Icon name="table" />
-          <span>{text.first}</span>
-        </RowButton>
+        {(["first", "second"] as const).map((key) => (
+          <RowButton
+            key={key}
+            layout="entry"
+            detail={text.count[key]}
+            disabled={off && key === "first"}
+            pressed={chosen === key}
+            onClick={() => setChosen(key)}
+          >
+            {text[key]}
+          </RowButton>
+        ))}
         <RowButton layout="entry" tone="danger" onClick={none}>
           <Icon name="trash" />
           <span>{text.remove}</span>

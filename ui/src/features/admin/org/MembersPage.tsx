@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { meQuery } from "../../../api/auth";
 import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
@@ -11,12 +11,11 @@ import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
 import { CutText } from "../../../components/CutText";
-import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { ConfirmDialog, FormDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
 import { LabelledSelect, ListToolbar } from "../../../components/ListToolbar";
-import { Notice as KitNotice } from "../../../components/Notice";
 import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
 import { TabPanel, Tabs } from "../../../components/Tabs";
@@ -927,11 +926,7 @@ function AddMemberDialog({
     },
   });
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (add.isPending) {
-      return;
-    }
+  function onSubmit() {
     if (!email.includes("@")) {
       setEmailError(t("validation.emailInvalid"));
       emailRef.current?.focus();
@@ -946,20 +941,14 @@ function AddMemberDialog({
       : errorText(t, add.error, ADD_MEMBER_ERRORS);
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.members.addTitle")}
       onClose={onClose}
       initialFocus={emailRef}
       onSubmit={onSubmit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={add.isPending}>
-            {t("admin.members.addSubmit")}
-          </Button>
-        </>
-      }
+      submitLabel={t("admin.members.addSubmit")}
+      busy={add.isPending}
+      error={formError}
     >
       <TextField
         ref={emailRef}
@@ -985,11 +974,6 @@ function AddMemberDialog({
       <Field label={t("admin.members.role")}>
         <RoleSelect value={role} roles={roles.data} access={access} onChange={setRole} />
       </Field>
-      {formError === null ? null : (
-        <KitNotice tone="danger" role="alert">
-          {formError}
-        </KitNotice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }

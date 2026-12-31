@@ -33,15 +33,24 @@
     display: inline-grid;
   }
 
-  /* Not seen, but as large as its swatch: the radio is a target of the same size as its label. */
+  /* Draws nothing, but is as large as its swatch: the radio is a target of the same size as its label. */
   .swatch-group__input {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     margin: 0;
-    opacity: 0;
+    border: 0;
+    background: transparent;
+    appearance: none;
     cursor: pointer;
+  }
+
+  /* The ring is the swatch's, below. */
+  .swatch-group__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   /* A 24 px target (WCAG 2.5.8), 44 px on touch; the chip inside it carries the colour. */

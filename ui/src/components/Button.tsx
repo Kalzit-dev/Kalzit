@@ -1,5 +1,4 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
-import { CutText } from "./CutText";
 import { Icon, type IconName } from "./Icon";
 
 /**
@@ -14,9 +13,6 @@ import { Icon, type IconName } from "./Icon";
  *   text, underlined only under the pointer.
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
- * - `entry`: one entry of a list in a popover (a property to filter by, a time source): as wide as
- *   the list, its name at the start, cut with an ellipsis where it is too long, and a quieter
- *   fact at the end (`detail`); chosen (`aria-pressed`) it has a quiet fill.
  */
 export type ButtonVariant =
   | "primary"
@@ -26,8 +22,7 @@ export type ButtonVariant =
   | "ghost-danger"
   | "link"
   | "link-muted"
-  | "bar"
-  | "entry";
+  | "bar";
 
 export type ButtonSize = "medium" | "small";
 
@@ -99,24 +94,16 @@ function Content({
   children,
   detail,
   loading,
-  entry = false,
-}: ContentProps & { detail?: ReactNode; loading: boolean; entry?: boolean }) {
+}: ContentProps & { detail?: ReactNode; loading: boolean }) {
   // While busy the leading icon turns into the refresh icon, which spins (components.css).
   const lead = loading ? "refresh" : icon;
   return (
     <>
       {lead === undefined ? null : <Icon name={lead} play={playIcon && !loading} />}
-      {!entry ? (
-        children
-      ) : typeof children === "string" ? (
-        <CutText className="button__name" text={children} />
-      ) : (
-        <span className="button__name">{children}</span>
-      )}
+      {children}
       {detail === undefined || detail === null ? null : (
         <>
-          {/* Keeps text and detail apart in the name ("Steps 2"); the gap draws it. */}
-          {entry ? null : " "}
+          {/* The space keeps text and detail apart in the name ("Steps 2"). */}{" "}
           <span className="button__detail">{detail}</span>
         </>
       )}
@@ -174,9 +161,8 @@ export function Button({
       ref={ref}
       type={type}
       className={buttonClass({ variant, size, block, joinedEnd, pressed, className })}
-      // The label stays on one line and inside the button (e2e/support/layout-rules.ts). An entry
-      // cuts a long name itself, whole in the name's title.
-      data-layout={variant === "entry" ? undefined : "one-line"}
+      // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
+      data-layout="one-line"
       {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
@@ -189,14 +175,7 @@ export function Button({
         onClick?.(event);
       }}
     >
-      <Content
-        icon={icon}
-        iconEnd={iconEnd}
-        playIcon={playIcon}
-        detail={detail}
-        loading={loading}
-        entry={variant === "entry"}
-      >
+      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} detail={detail} loading={loading}>
         {children}
       </Content>
     </button>

@@ -124,7 +124,7 @@
     color: var(--text-muted);
   }
 
-  .help-query[open] summary {
+  .help-query > [open] > summary {
     margin-block-end: var(--space-2);
   }
 

@@ -27,6 +27,7 @@ import {
   ListToolbarEnd,
 } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
+import { RowButton } from "../../components/RowButton";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
 import { TextField } from "../../components/TextField";
@@ -299,24 +300,8 @@ function DashboardBrowser({
           label={t("dashboards.display.label")}
           value={display}
           options={[
-            {
-              value: "list",
-              label: (
-                <>
-                  <Icon name="rows" />
-                  {t("dashboards.display.list")}
-                </>
-              ),
-            },
-            {
-              value: "tiles",
-              label: (
-                <>
-                  <Icon name="dashboards" />
-                  {t("dashboards.display.tiles")}
-                </>
-              ),
-            },
+            { value: "list", icon: "rows", label: t("dashboards.display.list") },
+            { value: "tiles", icon: "dashboards", label: t("dashboards.display.tiles") },
           ]}
           onChange={chooseDisplay}
         />
@@ -446,26 +431,14 @@ function DashboardBrowser({
                 />
               )}
               {mayCreateSpace ? (
-                <Button
-                  variant="ghost"
-                  size="small"
-                  icon="members"
-                  className="dashboards-side__action"
-                  onClick={() => setCreating("space")}
-                >
+                <RowButton icon="members" onClick={() => setCreating("space")}>
                   {t("dashboards.team.newSpace")}
-                </Button>
+                </RowButton>
               ) : null}
               {permissions.has("folders:write") ? (
-                <Button
-                  variant="ghost"
-                  size="small"
-                  icon="plus"
-                  className="dashboards-side__action"
-                  onClick={() => setCreating("folder")}
-                >
+                <RowButton icon="plus" onClick={() => setCreating("folder")}>
                   {t("dashboards.folders.new")}
-                </Button>
+                </RowButton>
               ) : null}
               <hr className="dashboards-side__separator" />
               <nav className="dashboards-side__group" aria-label={t("dashboards.more.label")}>

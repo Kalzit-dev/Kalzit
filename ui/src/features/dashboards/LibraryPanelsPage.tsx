@@ -6,6 +6,7 @@ import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
+import { Disclosure } from "../../components/Disclosure";
 import { EmptyState } from "../../components/EmptyState";
 import { FieldHint, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
@@ -192,8 +193,7 @@ function Uses({ orgId, panel }: { orgId: string; panel: LibraryPanel }) {
     return null;
   }
   return (
-    <details className="tool-uses" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{t("libraryPanels.showUses")}</summary>
+    <Disclosure className="tool-uses" summary={t("libraryPanels.showUses")} onToggle={setOpen}>
       {failure === null ? null : (
         <LoadFailedNotice text={t("libraryPanels.usesFailed")} failure={failure} />
       )}
@@ -206,6 +206,6 @@ function Uses({ orgId, panel }: { orgId: string; panel: LibraryPanel }) {
           </li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }

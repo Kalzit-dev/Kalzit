@@ -5,7 +5,7 @@ accessibility:
   - term: "Rolle und Name"
     text: "Ein nicht modaler `dialog`, benannt durch seine Überschrift. Der Button, der ihn öffnet, trägt `aria-expanded` und `aria-controls`."
   - term: "Fokus"
-    text: "Geht beim Öffnen auf seine Überschrift. Esc schließt ihn und gibt den Fokus an den Button zurück."
+    text: "Geht beim Öffnen auf seine Überschrift. Esc schließt ihn und gibt den Fokus an den Button zurück, mit `returnsToOpener` an das andere Element, das ihn geöffnet hat."
   - term: "Schließen"
     text: "Ein Klick daneben und ein Fokus, der weitergeht, schließen ihn auch; der Fokus bleibt dann, wo er ist. Schließt ihn eine Wahl im Inhalt, geht der Fokus an den Button zurück."
   - term: "Platz"

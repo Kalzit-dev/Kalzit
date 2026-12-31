@@ -5,7 +5,7 @@ import { isApiError } from "../../../api/client";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { ConfirmDialog, Dialog, FormDialog } from "../../../components/Dialog";
 import { Field, FieldError, FieldHint, FieldLabel, Textarea } from "../../../components/Field";
 import { FigureTile, FigureTiles } from "../../../components/FigureTile";
 import { Hint } from "../../../components/Hint";
@@ -625,11 +625,7 @@ function CreateAccountDialog({
     },
   });
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (create.isPending) {
-      return;
-    }
+  function onSubmit() {
     if (!validAccountName(name.trim())) {
       setNameError(t("admin.serviceAccounts.nameRule", { max: MAX_ACCOUNT_NAME }));
       nameRef.current?.focus();
@@ -644,20 +640,14 @@ function CreateAccountDialog({
       : errorMessage(t, create.error);
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.serviceAccounts.create")}
       onClose={onClose}
       initialFocus={nameRef}
       onSubmit={onSubmit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={create.isPending}>
-            {t("admin.serviceAccounts.createSubmit")}
-          </Button>
-        </>
-      }
+      submitLabel={t("admin.serviceAccounts.createSubmit")}
+      busy={create.isPending}
+      error={formError}
     >
       <TextField
         ref={nameRef}
@@ -690,12 +680,7 @@ function CreateAccountDialog({
           onChange={setRole}
         />
       </Field>
-      {formError === null ? null : (
-        <Notice tone="danger" role="alert">
-          {formError}
-        </Notice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }
 
