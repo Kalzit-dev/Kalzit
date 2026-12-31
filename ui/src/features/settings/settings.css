@@ -846,6 +846,11 @@
       display: grid;
     }
 
+    /* Scrolled into view, the search stays clear of the shell's top bar, its ring included. */
+    .settings-nav--page .settings-search input {
+      scroll-margin-block-start: calc(var(--top-bar-height, 0px) + var(--space-2));
+    }
+
     .settings-nav--page .settings-nav__levels .segmented-control {
       width: 100%;
     }
@@ -887,18 +892,11 @@
     }
   }
 
+  /* The kit's back link as the pages of one record have it: its line, then the page. */
   .settings-back {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--size-touch-target);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    text-decoration: none;
-  }
-
-  .settings-back:hover {
-    color: var(--text);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-end: var(--space-1);
   }
 
   /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */

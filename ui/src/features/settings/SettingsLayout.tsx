@@ -18,6 +18,7 @@ import {
 import { createPortal } from "react-dom";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { Combobox, ComboboxField, ComboboxList, ComboboxPopup } from "../../components/Combobox";
+import { BackLink } from "../../components/BackLink";
 import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
@@ -281,15 +282,15 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
       />
       <div className="settings-frame">
         {backTo === undefined ? null : (
-          <Link
-            to={(backTo === "account" ? "/account" : `/admin/${backTo}`) as "/"}
-            className="settings-back"
-            aria-label={t("settings.frame.back", { name: levelName(t, backTo, org?.name) })}
-            onClick={onBack}
-          >
-            <Icon name="back" />
-            <CutText className="truncate" text={levelName(t, backTo, org?.name)} />
-          </Link>
+          <div className="settings-back">
+            <BackLink
+              link={{ to: (backTo === "account" ? "/account" : `/admin/${backTo}`) as "/" }}
+              label={t("settings.frame.back", { name: levelName(t, backTo, org?.name) })}
+              onClick={onBack}
+            >
+              <CutText className="truncate" text={levelName(t, backTo, org?.name)} />
+            </BackLink>
+          </div>
         )}
         <div className="settings" data-nav={sections.length === 0 || phone ? "none" : undefined}>
           {list ? <StartHeading place={place} /> : null}

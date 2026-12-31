@@ -268,7 +268,8 @@ async function secondFactorsToLookAt(page: Page): Promise<void> {
         index % 2 === 0
           ? { methods: [], required: true, lockedUntil: null }
           : { methods: ["totp"], required: true, lockedUntil: NOW + HOUR };
-      return { ...user, secondFactor };
+      // A fixed time, so the pictures do not show the clock of the run.
+      return { ...user, secondFactor, lastActiveAt: NOW };
     });
     return route.fulfill({ response, json: { ...body, items } });
   });
