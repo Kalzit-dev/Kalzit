@@ -146,6 +146,7 @@ test("DATA-3 'take into the query' after switching the source does not put the o
         {
           id: "s1",
           type: "group",
+          frame: "A",
           by: ["region"],
           aggregations: [{ field: "amount", op: "sum" }],
         },

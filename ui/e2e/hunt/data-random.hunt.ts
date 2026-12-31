@@ -51,6 +51,9 @@ for (let n = 0; n < 8; n += 1) {
       });
     }
     const log: string[] = [];
+    // Marks this run's own entries in the history, which all tests of the owner share.
+    const mine = unique("m").replace(/[^a-z0-9]/gi, "");
+    page.on("dialog", (dialog) => void dialog.accept().catch(() => undefined));
     // The last query that was sent, as the server got it.
     let sent: { source: string; sql: string } | null = null;
     page.on("request", (request) => {
@@ -77,14 +80,14 @@ for (let n = 0; n < 8; n += 1) {
     const steps: Record<string, (page: Page) => Promise<void>> = {
       type: async () => {
         count += 1;
-        await write(page, marker(`typed-${seed}-${count}`));
+        await write(page, marker(`typed-${mine}-${count}`));
       },
       run: async () => {
         if (await runButton(page).isEnabled().catch(() => false)) await runButton(page).click();
       },
       typeAndRun: async () => {
         count += 1;
-        await write(page, marker(`ran-${seed}-${count}`));
+        await write(page, marker(`ran-${mine}-${count}`));
         await page.keyboard.press("ControlOrMeta+Enter");
       },
       source: async () => {
@@ -98,7 +101,8 @@ for (let n = 0; n < 8; n += 1) {
         if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
         const entries = page
           .getByRole("list", { name: t("explore.history.title") })
-          .getByRole("button", { name: new RegExp(`^${t("explore.history.load")}`) });
+          .getByRole("button", { name: new RegExp(`^${t("explore.history.load")}`) })
+          .filter({ hasText: mine });
         await page.waitForTimeout(500);
         const many = await entries.count();
         if (many > 0) await entries.nth(Math.floor(next() * Math.min(many, 5))).click();
@@ -154,7 +158,6 @@ for (let n = 0; n < 8; n += 1) {
       },
       reload: async () => {
         sent = null;
-        page.once("dialog", (dialog) => void dialog.accept());
         await page.reload();
         await expect(editor(page)).toBeVisible();
       },
@@ -196,6 +199,9 @@ for (let n = 0; n < 8; n += 1) {
           (await sourceSelect(page).innerText()).includes(
             target.datasourceId === a.id ? a.name : b.name,
           );
+        // DATA-5 (its own test): the version from the cache is on screen, and the page says so.
+        const at = page.getByRole("button", { name: t("analyses.conflict.compare") });
+        if (!same && (await at.count()) > 0) return;
         await expect(
           page.getByText(t("analyses.explore.changed"), { exact: true }),
           `the "Changed" mark is wrong (stored: ${target?.query.sql}). ${trail()}`,

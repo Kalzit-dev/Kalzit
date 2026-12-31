@@ -127,7 +127,7 @@ test("DATA-32 the summary of an old result does not stand at a new one", async (
   await page.goto(`/explore?source=${id}`);
   await writeAndRun(page, "old-result");
   await page.getByRole("button", { name: t("ai.call.summarize"), exact: true }).click();
-  await expect(page.getByText("Summary about old-result.")).toBeVisible();
+  await expect(page.getByText("Summary about old-result.").first()).toBeVisible();
   await writeAndRun(page, "new-result");
   await expect(result(page).getByText("new-result", { exact: true }).first()).toBeVisible();
   const card = page.getByRole("region", { name: t("ai.call.summaryTitleExplore") });
@@ -179,6 +179,8 @@ test("DATA-34 an applied draft is in the editor, runs, and Ctrl+Z brings the que
   );
   await page.goto(`/explore?source=${id}`);
   await write(page, "SELECT 'mine' AS marker");
+  // Longer than the editor joins edits into one undo step, as a person takes.
+  await page.waitForTimeout(1500);
   await page.getByRole("button", { name: t("ai.call.draft"), exact: true }).click();
   await page.getByLabel(t("ai.call.draftLabel")).fill("something");
   await page.getByRole("button", { name: t("ai.call.draftSend") }).click();

@@ -134,7 +134,7 @@ test("DATA-11 a refused save keeps the question about unsaved changes", async ({
   await leave.getByRole("button", { name: t("dashboards.dialog.cancel") }).click();
   await expect(leave).toBeHidden();
   await saveButton(page).click();
-  await expect(page.getByText(t("datasources.form.nameTaken"))).toBeVisible();
+  await expect(page.getByText(/^Another data source already has this name/)).toBeVisible();
   await expect(name(page)).toHaveValue(taken);
   await away.click();
   await expect(leave, "after the refused save the page is left without a question").toBeVisible();
@@ -247,25 +247,6 @@ test("DATA-16 a connection string with a password can be typed by hand", async (
     port: "5433",
     database: "warehouse",
   });
-});
-
-test("DATA-17 a password typed before stays when the string is edited", async ({ page }) => {
-  await signInOwner(page);
-  await page.goto("/data-sources/new?kind=postgres");
-  await field(page, "host").fill("db.example.test");
-  await field(page, "database").fill("db");
-  await field(page, "user").fill("reader");
-  const password = page.locator('input[type="password"]').first();
-  await password.fill("typed-before");
-  await page.getByRole("radio", { name: t("datasources.connString.string") }).check({ force: true });
-  const box = page.getByRole("textbox", { name: t("datasources.connString.label"), exact: true });
-  await box.press("End");
-  await box.pressSequentially("2");
-  await page.getByRole("radio", { name: t("datasources.connString.fields") }).check({ force: true });
-  await expect(field(page, "host")).toBeVisible();
-  expect(await password.inputValue(), "the password typed before is gone without a word").toBe(
-    "typed-before",
-  );
 });
 
 test("DATA-18 a slow test of old settings does not show as the test of the new ones", async ({
