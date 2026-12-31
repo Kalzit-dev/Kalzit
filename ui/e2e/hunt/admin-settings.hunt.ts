@@ -236,7 +236,7 @@ test("ADMIN-23 the sign-in page dialog can save after someone else saved", async
   await api.dispose();
 });
 
-test("ADMIN-24b a choice taken back while it is being saved ends as it was", async ({ page }) => {
+test("ADMIN-27 a choice taken back while it is being saved ends as it was", async ({ page }) => {
   const api = await Api.owner();
   const key = "appearance.default_theme_light";
   const old = await stored(api, key);

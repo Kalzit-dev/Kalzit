@@ -1,1 +1,1 @@
-[{ "name": "admin-settings", "args": "hunt/admin-settings hunt/admin-sweep -g ADMIN-(24b|R2) --repeat-each 2 --workers 1", "services": false }]
+[{ "name": "admin-settings", "args": "hunt/admin-settings -g ADMIN-27 --repeat-each 2 --workers 1", "services": false }]
