@@ -1,5 +1,5 @@
 import type { FetchQueryOptions, Query, QueryClient, QueryKey } from "@tanstack/react-query";
-import { type Me, meQuery } from "../api/auth";
+import { type Me, meQuery, setupStatusQuery } from "../api/auth";
 import { ORG_QUERY_KEY, orgQuery } from "../api/orgs";
 import { orgAppearanceQuery } from "../appearance/api";
 import { currentOrgOf, type OrgPermissions, orgPermissionsOf } from "../org/useOrg";
@@ -82,7 +82,8 @@ export async function pagePrimed(queryClient: QueryClient): Promise<void> {
 /**
  * Reads the person's permissions again, beside the check of the session: a page decides by them
  * what it shows, and must not decide by a right that is gone. When they do not come, or not within
- * `RIGHTS_WAIT_MS`, the earlier ones are forgotten: the page opens and waits for them itself.
+ * `RIGHTS_WAIT_MS`, the earlier ones are forgotten, with every earlier answer that nothing on the
+ * page reads now: the new page opens empty and waits for them itself.
  */
 export async function freshRights(queryClient: QueryClient): Promise<void> {
   const me = queryClient.getQueryData(meQuery.queryKey);
@@ -97,8 +98,8 @@ export async function freshRights(queryClient: QueryClient): Promise<void> {
     again();
     return;
   }
-  // As if it was never asked, failures included: those would count as an answer (org/useOrg.ts).
-  const forget = () =>
+  const forget = () => {
+    // As if it was never asked, failures included: those would count as an answer (org/useOrg.ts).
     known.setState({
       data: undefined,
       dataUpdatedAt: 0,
@@ -106,6 +107,13 @@ export async function freshRights(queryClient: QueryClient): Promise<void> {
       error: null,
       errorUpdateCount: 0,
     });
+    // A page may show an earlier answer while it waits for the permissions: none of them is left.
+    const own = new Set<unknown>([meQuery.queryKey[0], setupStatusQuery.queryKey[0]]);
+    queryClient.removeQueries({
+      type: "inactive",
+      predicate: (query) => !own.has(query.queryKey[0]),
+    });
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<"late">((resolve) => {
     timer = setTimeout(() => resolve("late"), RIGHTS_WAIT_MS);

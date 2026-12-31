@@ -218,10 +218,9 @@ describe("a right that was taken while the app was open", () => {
       if (how === "fail") server.failNext("/api/orgs/o1", 500, "internal");
       const rights = how === "hang" ? server.holdNext("/api/orgs/o1") : () => {};
       void app.router.navigate({ to: "/alerting" });
-      await waitFor(
-        () => expect(app.router.state.resolvedLocation?.pathname).toBe("/alerting"),
-        { timeout: RIGHTS_WAIT_MS + 1_000 },
-      );
+      await waitFor(() => expect(app.router.state.resolvedLocation?.pathname).toBe("/alerting"), {
+        timeout: RIGHTS_WAIT_MS + 1_000,
+      });
       expect(list()).toBeNull();
       expect(lead()).toBeNull();
       rights();
