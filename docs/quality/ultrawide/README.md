@@ -45,12 +45,19 @@ Owner decisions (2026-11-24), recorded in the findings:
 - **UW-M3:** lists stop at the content width token (`--content-max-width`, 72rem).
   Addition (owner decision of 2026-12-29): the dashboards page shown as cards uses the whole
   width, so a wide monitor shows more cards per row; the same page as a list stays capped.
+  Replaced by the owner decision of 2026-12-31 (board `docs/design/blueprint/FullWidth.dc.html`):
+  every page always uses the full width; lists run from edge to edge and show more columns in
+  three steps.
 - **UW-M4:** reading-width pages are centred in the main area on wide screens.
   Replaced by the owner decision of 2026-12-21 (final UI run before 0.8.9, FR-1, FR-2 and
   FR-5): pages are not centred. Every page's header and body share one column on the main
   area's starting edge, capped at `--content-max-width` (`.page` in `ui/src/styles/components.css`;
   Explore and the dashboards page's cards keep the whole width); in Konto and Verwaltung the section's column stands right next
   to the section list, capped, with the empty room on the right, not in the middle of it.
+  Both replaced by the owner decision of 2026-12-31 (board `FullWidth.dc.html`): no page is
+  centred and none stops at `--content-max-width`; header, toolbar, content and save bar share
+  one left and one right edge, running text keeps its line length, and settings sections flow
+  into columns.
 
 ## Method
 
