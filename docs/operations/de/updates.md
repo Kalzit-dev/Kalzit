@@ -92,7 +92,15 @@ Automatisches Installieren braucht einen Neustart, den Kalzit sicher selbst ausf
   Zurück von 0.9.2 auf 0.9.1: Die Datenbank bleibt mit allem, was darin steht, wie sie ist, und die
   Sterne von Auswertungen und die Ansichten der Startseite sind nach dem nächsten Update wieder da.
   0.9.1 zeigt sie nicht, und sein `kalzit db copy` lehnt eine solche Datenbank ab; nimm dafür das von
-  0.9.2.
+  0.9.2. Dasselbe gilt für die Gestaltung der Anmeldeseite. Prüfe sie, bevor du zurückkehrst:
+  - 0.9.1 zeigt die Seite im Standard: ohne dein Bild, deine Farben, den Aufbau, die Links der
+    Fußzeile, die Ankündigung, eigene Seiten und Beschriftungen der Knöpfe. Begrüßung und Hinweis
+    bleiben, in einer Sprache.
+  - **Anmeldewege, die du von der Seite genommen hast, stehen wieder darauf.** Einen Weg von der Seite
+    zu nehmen hat ihn nie abgeschaltet; dafür pausierst du den Anbieter oder schaltest die Anmeldung
+    mit Passwort ab, und das behält 0.9.1.
+  - 0.9.1 startet nicht, solange `KALZIT_SIGNIN_PAGE` gesetzt ist, weil es die Variable nicht kennt.
+    Entferne sie vorher.
 
 Die Seite Updates sagt, warum ein Server nicht selbst installiert (`mode`).
 

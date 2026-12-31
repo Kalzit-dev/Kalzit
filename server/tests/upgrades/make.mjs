@@ -349,6 +349,16 @@ async function seed(at, work) {
     const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489", "hex");
     return owner.put("/api/admin/branding/logo", { contentType: "image/png", data: png.toString("base64") });
   });
+  await part("sign-in page", "0.9.2", async () => {
+    const data =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    await owner.put("/api/admin/branding/sign-in-picture", { data, fileName: "hafen.png" });
+    await owner.put("/api/admin/pages/impressum", {
+      title: { de: "Impressum", en: "Imprint" },
+      text: { de: "# Angaben\n\nMüller Messwerte GmbH", en: "" },
+      version: 0,
+    });
+  });
 
   // Data sources: one that answers, one with a password.
   const sales = join(work, "sales.db");
@@ -730,6 +740,7 @@ function questions(made, of = VERSION) {
     ask("viewer", `${org}/alerting/rules`, `${org}/alerting/history`);
   }
   if (since("0.9.2", of)) {
+    ask("owner", "/api/admin/pages", "/api/admin/branding/sign-in-picture");
     ask("viewer", `${org}/analyses?starred=true`);
     ask("editor", `${org}/start`);
   }

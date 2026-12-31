@@ -133,31 +133,40 @@ pub(crate) async fn record_failure(
 // ---------------------------------------------------------------------------------------------
 // Signing in
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct PublicProvider {
-    slug: String,
-    name: String,
-    kind: String,
+#[derive(Deserialize)]
+struct ProvidersQuery {
+    /// The language of the page, for the labels an admin wrote.
+    #[serde(default)]
+    lang: Option<String>,
+    /// The address of one method that is not on the page (`/anmelden?weg=...`).
+    #[serde(default)]
+    way: Option<String>,
 }
 
 async fn providers_public(
     State(state): State<AppState>,
     Extension(info): Extension<RequestInfo>,
+    Query(query): Query<ProvidersQuery>,
 ) -> ApiResult<Json<Value>> {
-    let providers: Vec<PublicProvider> = store::all(&state.read_db)
-        .await?
-        .into_iter()
-        .filter(|p| p.enabled != 0)
-        .map(|p| PublicProvider { slug: p.slug, name: p.name, kind: p.kind })
-        .collect();
-    let policy = crate::sso::local_policy(&state).await?;
+    use crate::sign_in_page;
+    let providers = store::all(&state.read_db).await?;
+    let mut policy = crate::sso::local_policy(&state).await?;
+    policy.password_form = sign_in_page::password_form(&state).await?;
+    let stored = sign_in_page::stored_methods(&state).await?;
+    let (language, default_language) = sign_in_page::language(&state, query.lang.as_deref()).await?;
+    // "Mit Passkey anmelden" and the suggestion in the address field (`passkey_sign_in`).
+    let passkey = super::passkey_sign_in::available(&state, &info).await?;
+    let page = sign_in_page::methods::public(&stored, &providers, &policy, passkey, query.way.as_deref(), |label| {
+        label.pick(&language, &default_language).to_string()
+    });
     Ok(Json(json!({
-        "providers": providers,
-        "passwordForm": policy.password_form,
+        "providers": page.providers,
+        "methods": page.methods,
+        // Whether an admin arranged the methods: then the first one is the main button.
+        "arranged": !stored.is_empty(),
+        "passwordForm": page.password_form,
         "localSignIn": policy.local_on,
-        // "Mit Passkey anmelden" and the suggestion in the address field (`passkey_sign_in`).
-        "passkeySignIn": super::passkey_sign_in::available(&state, &info).await?,
+        "passkeySignIn": page.passkey,
     })))
 }
 
@@ -1555,6 +1564,7 @@ async fn reorder(
     Extension(info): Extension<RequestInfo>,
     JsonBody(body): JsonBody<OrderBody>,
 ) -> ApiResult<Json<Value>> {
+    let arranged = crate::settings::effective(&state, crate::sign_in_page::METHODS_KEY).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let rows = store::all(&mut *tx).await?;
     let have: BTreeSet<&str> = rows.iter().map(|r| r.id.as_str()).collect();
@@ -1570,9 +1580,18 @@ async fn reorder(
             .await?;
     }
     let now = state.clock.now_ms();
+    // Where the methods of the sign-in page have an order of their own, the providers change
+    // places in it too, so both lists say the same.
+    let methods = crate::sign_in_page::methods::read(&arranged.value).unwrap_or_default();
+    if !methods.is_empty() && arranged.source == crate::settings::Source::Database {
+        let next = json!(crate::sign_in_page::methods::reordered(&methods, &rows, &body.ids));
+        let values = [(crate::sign_in_page::METHODS_KEY, next)];
+        store_settings(&mut tx, &values, &[arranged], &admin.id, now).await?;
+    }
     let actor = Actor { user_id: &admin.id, info: &info, at_ms: now };
     audit(&mut tx, &actor, None, "sso.providers_reordered", ("sso_provider", ""), json!({ "ids": body.ids })).await?;
     crate::db::commit(tx).await?;
+    crate::settings::cache(&state).invalidate(None);
     Ok(Json(json!({ "ids": body.ids })))
 }
 
@@ -1922,7 +1941,10 @@ async fn mapping_delete(
 }
 
 /// The settings `values` is about to change, as they are now.
-async fn stored_settings(state: &AppState, values: &[(&str, Value)]) -> ApiResult<Vec<crate::settings::Effective>> {
+pub(super) async fn stored_settings(
+    state: &AppState,
+    values: &[(&str, Value)],
+) -> ApiResult<Vec<crate::settings::Effective>> {
     let mut stored = Vec::with_capacity(values.len());
     for (key, _) in values {
         stored.push(crate::settings::effective(state, key).await?);
@@ -1935,7 +1957,7 @@ async fn stored_settings(state: &AppState, values: &[(&str, Value)]) -> ApiResul
 ///
 /// `stored` holds what the settings are now, in the order of `values` (`stored_settings`, read
 /// before the transaction); one changed since is refused by its version.
-async fn store_settings(
+pub(super) async fn store_settings(
     conn: &mut sqlx::AnyConnection,
     values: &[(&str, Value)],
     stored: &[crate::settings::Effective],
@@ -2160,6 +2182,25 @@ struct LocalBody {
     break_glass_user_id: Option<String>,
 }
 
+/// Refuses a change that takes the last way in off the sign-in page: the password form hidden
+/// while no provider's button is shown, or password sign-in off where only the form is shown.
+async fn check_way_in(state: &AppState, body: &LocalBody) -> ApiResult<()> {
+    use crate::sign_in_page::methods::{arrange, read, way_in};
+    let before = crate::sso::local_policy(state).await?;
+    let after = crate::sso::LocalPolicy {
+        local_on: body.local_password == "on",
+        password_form: body.password_form.clone(),
+        break_glass: None,
+    };
+    let stored = crate::settings::get(state, crate::sign_in_page::METHODS_KEY).await?;
+    let providers = store::all(&state.db).await?;
+    let methods = arrange(&read(&stored).unwrap_or_default(), &providers);
+    if way_in(&methods, &providers, &before) && !way_in(&methods, &providers, &after) {
+        return Err(super::sign_in_page::no_way_in());
+    }
+    Ok(())
+}
+
 async fn set_local(
     State(state): State<AppState>,
     Extension(admin): Extension<SessionUser>,
@@ -2201,6 +2242,7 @@ async fn set_local(
                 .param("check", check));
         }
     }
+    check_way_in(&state, &body).await?;
     let now = state.clock.now_ms();
     let values = [
         ("signin.local_password", json!(body.local_password)),

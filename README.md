@@ -595,6 +595,7 @@ url = "postgres://kalzit@db.internal/kalzit"   # default: SQLite in the data fol
 | `KALZIT_SETTING_<KEY>` | Runtime settings, for example `KALZIT_SETTING_DATASOURCES_SQLITE_DIRS` |
 | `KALZIT_DATABASE_URL_FILE` | A file with the URL of Kalzit's own database (also the credential `kalzit-database-url`), so the password is in no variable |
 | `KALZIT_SECRETS_KEY` | Key for data source secrets (base64, 32 bytes) |
+| `KALZIT_SIGNIN_PAGE` | `default` ignores the design of the sign-in page while it is set, for a page nobody can use |
 | `KALZIT_SETUP_TOKEN` | A setup code of your own instead of a generated one |
 
 Configuration sections are `server`, `tls`, `security`, `sessions`, `database`, `paths`, `log`,

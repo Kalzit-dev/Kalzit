@@ -60,6 +60,7 @@ pub const TABLES: &[&str] = &[
     "provisioned_resources", "dashboard_import_reports", "public_links", "snapshots", "share_tombstones",
     "reports", "report_runs", "report_unsubscribes",
     "network_profiles", "network_profile_orgs", "network_routes",
+    "sign_in_pictures", "sign_in_pages",
 ];
 
 /// Tables whose rows refer to rows of the same table (by `id`), with the referring column: their

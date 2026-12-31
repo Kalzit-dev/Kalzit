@@ -72,6 +72,28 @@ const NEW: &[New] = &[
     New { form: "start/settings.rs LearnPart", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/settings.rs LearnSettings", since: "0.9.2", before: "as `StoredView`" },
     New { form: "start/settings.rs FirstStepsSettings", since: "0.9.2", before: "as `StoredView`" },
+    New {
+        form: "sign_in_page/mod.rs Texts",
+        since: "0.9.2",
+        before: "does not know the settings of the sign-in page's design, leaves them as they are and shows the \
+                 standard page",
+    },
+    New { form: "sign_in_page/mod.rs Localized", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Focus", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Link", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs OwnLink", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Links", since: "0.9.2", before: "as `Texts`" },
+    New { form: "sign_in_page/mod.rs Banner", since: "0.9.2", before: "as `Texts`" },
+    New {
+        form: "sign_in_page/methods.rs Method",
+        since: "0.9.2",
+        before: "as `Texts`: shows every method that is set up, with its usual label",
+    },
+    New {
+        form: "sign_in_page/pages.rs TextPage",
+        since: "0.9.2",
+        before: "does not know the table `sign_in_pages` (an addition) and leaves it as it is",
+    },
 ];
 
 /// Strict types that are never stored: a file, or one type of it.

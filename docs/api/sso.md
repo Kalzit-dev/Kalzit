@@ -52,13 +52,25 @@ Public. What the sign-in page shows.
 
 ```json
 {
-  "providers": [{ "slug": "mueller-sso", "name": "Müller SSO", "kind": "oidc" }],
+  "providers": [{ "slug": "mueller-sso", "name": "Müller SSO", "kind": "oidc", "label": "" }],
+  "methods": [
+    { "kind": "provider", "slug": "mueller-sso", "label": "" },
+    { "kind": "passkey", "label": "" },
+    { "kind": "password", "label": "" }
+  ],
+  "arranged": false,
   "passwordForm": "collapsed",
-  "localSignIn": true
+  "localSignIn": true,
+  "passkeySignIn": true
 }
 ```
 
-`providers` are the enabled ones in their order. `passwordForm` is `expanded`, `collapsed` (under
+`providers` are the enabled ones on the page in their order, LDAP directories last. `methods` is
+everything on the page in order; `label` is the text an admin wrote for the button in the language
+`?lang=` names, empty for the usual one. `arranged` says whether an admin set that order (then the
+first method is the main button). A method that is not on the page is not listed; `?way=` with its
+address (a provider's slug, `passkey` or `password`) adds that one
+([Sign-in page](sign-in-page.md#methods-on-the-page)). `passwordForm` is `expanded`, `collapsed` (under
 the buttons, opened with "Mit Passwort anmelden") or `hidden` (only on the fixed page
 `/anmelden/lokal`); without any provider the page shows its plain form whatever it says.
 `localSignIn` is `false` when the server turned password sign-in off.
@@ -245,7 +257,9 @@ password and no provider identity.
 Body: `{"localPassword", "passwordForm", "breakGlassUserId"}` (`breakGlassUserId` may be `null`).
 Applies at once (the UI offers undo by sending the previous values) and answers like `GET`. Turning password sign-in
 off with a check not met answers `409 conflict` with the reason `sso.local_off_blocked` and the
-param `check` (`providerReady`, `breakGlassReady` or `selfViaProvider`). A break-glass admin who
+param `check` (`providerReady`, `breakGlassReady` or `selfViaProvider`). A change after which the
+sign-in page has no way in is refused with `sign_in_page.last_method`
+([Sign-in page](sign-in-page.md#methods-on-the-page)). A break-glass admin who
 is not an enabled server admin with a password: `422 validation`, field `breakGlassUserId`,
 reason `sso.break_glass_invalid`. Audit: `sso.local_changed`.
 
@@ -352,8 +366,8 @@ secret is wrong. Answers
 - `PATCH /admin/sign-in/providers/{providerId}/enabled`: `{"enabled": false}` pauses, `true`
   resumes. Audit `sso.provider_paused` or `sso.provider_resumed`. Resuming a provider with
   `trustEmail` or `trustProviderMfa` on needs the same fresh confirmation as changing it.
-- `PUT /admin/sign-in/order`: `{"ids": [...]}`, every provider exactly once. Audit
-  `sso.providers_reordered`.
+- `PUT /admin/sign-in/order`: `{"ids": [...]}`, every provider exactly once. The methods of the
+  sign-in page take over the order. Audit `sso.providers_reordered`.
 - `DELETE /admin/sign-in/providers/{providerId}`: only without people (`409 conflict`, reason
   `sso.provider_in_use`, param `people`; pause it instead). Its mappings go with it. Audit
   `sso.provider_deleted`.

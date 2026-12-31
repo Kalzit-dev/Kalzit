@@ -67,6 +67,7 @@ pub mod security;
 pub mod service_accounts;
 pub mod setup;
 pub mod sharing;
+pub mod sign_in_page;
 pub mod sign_ins;
 pub mod sso;
 pub mod start;
@@ -100,6 +101,8 @@ pub fn all() -> Vec<table::RouteDef> {
         outbound_proxy::routes(),
         acme::routes(),
         branding::routes(),
+        // The freely designed sign-in page (docs/api/sign-in-page.md).
+        sign_in_page::routes(),
         audit::routes(),
         folders::routes(),
         dashboards::routes(),
@@ -486,6 +489,9 @@ mod access_guard {
         // What the sign-in page shows anyway: product name, logo, sign-in texts and default look.
         "GET /branding",
         "GET /branding/logo",
+        // The picture and the text pages of the sign-in page, which everyone who opens it sees.
+        "GET /branding/sign-in-picture",
+        "GET /pages/{slug}",
         // Invitation and password links (docs/api/mail.md): the token is the credential; unknown
         // tokens count against the client address, requests for a link are limited per address,
         // network and account and answer alike for every address.

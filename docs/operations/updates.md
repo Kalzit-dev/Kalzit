@@ -88,6 +88,13 @@ Automatic installation needs a restart Kalzit can do safely by itself:
   Going back from 0.9.2 to 0.9.1: the database stays as it is, with everything in it, and the stars
   of analyses and the views of the start page are there again after the next update. 0.9.1 does not
   show them, and its `kalzit db copy` refuses such a database; use the one of 0.9.2.
+  The same holds for the design of the sign-in page. Check it before you go back:
+  - 0.9.1 shows the standard page: without your picture, colors, layout, footer links, announcement,
+    own pages and button labels. Welcome text and notice stay, in one language.
+  - **Sign-in methods you took off the page are on it again.** Taking a method off the page never
+    turned it off; to end one, pause the provider or turn password sign-in off, which 0.9.1 keeps.
+  - 0.9.1 does not start while `KALZIT_SIGNIN_PAGE` is set, because it does not know the variable.
+    Remove it first.
 
 The Updates page says why a server does not install on its own (`mode`).
 

@@ -56,6 +56,8 @@ mod tests {
         "reports",
         // The password sign-in (docs/api/access.md, "Sign-in rate limits").
         "sign_in",
+        // The freely designed sign-in page (docs/api/sign-in-page.md).
+        "sign_in_page",
         "datasource",
         "settings",
         "secrets",
@@ -526,6 +528,7 @@ mod tests {
             "explorations.md",
             "network.md",
             "start.md",
+            "sign-in-page.md",
         ] {
             let doc = std::fs::read_to_string(root.join("../docs/api").join(file)).unwrap().replace("\r\n", "\n");
             docs.extend(reasons_in_docs(&doc));
