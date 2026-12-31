@@ -19,6 +19,7 @@ import type {
   SignInDesign,
   SignInPicture,
 } from "../appearance/signInDesign";
+import { SignInPreviewContext } from "../appearance/signInPreview";
 import { buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
@@ -139,7 +140,11 @@ export function AccessLayout({
   // Product name, logo and default theme from the server's appearance settings.
   const branding = useBrandingSync(standard);
   const brand = useBrand();
-  const theme = useTheme();
+  const preview = useContext(SignInPreviewContext);
+  const own = useTheme();
+  const theme = preview?.scheme ?? own;
+  // A narrow preview in a wide window: its controls are icons, as on the phone it stands for.
+  const words = preview?.narrow !== true;
   const noticed = notice !== undefined && notice !== null;
   const noticeCard = (
     <div className="access__notice" role="note">
@@ -279,14 +284,14 @@ export function AccessLayout({
         <ToolbarMenu
           label={t("access.top.language", { language: t(`language.${language}`) })}
           icon="globe"
-          text={t(`language.${language}`)}
+          text={words ? t(`language.${language}`) : undefined}
           entries={languages}
           className="access__tool"
         />
         <ToolbarMenu
           label={t("access.top.theme", { theme: t(`theme.${theme}`) })}
           icon="screen"
-          text={t(`theme.${theme}`)}
+          text={words ? t(`theme.${theme}`) : undefined}
           entries={themes}
           className="access__tool"
         />
@@ -298,7 +303,7 @@ export function AccessLayout({
           {...(helpInNewTab ? { target: "_blank", rel: "noopener" } : {})}
         >
           <Icon name="help" />
-          <span className="icon-button__text">{t("access.top.help")}</span>
+          {words ? <span className="icon-button__text">{t("access.top.help")}</span> : null}
         </Link>
       </div>
       <div className="access__fine">

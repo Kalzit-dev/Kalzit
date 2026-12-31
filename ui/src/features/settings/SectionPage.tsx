@@ -81,6 +81,14 @@ const BACKUPS_SECTION = pieceSource<NoProps>(() =>
 const UPDATES_PAGE = pieceSource<{ after: ReactNode }>(() =>
   import("../admin/server/UpdatesPage").then((m) => ({ default: m.UpdatesPage })),
 );
+// The sign-in page with its preview, which draws the pages before sign-in.
+const SIGN_IN_PAGE_SECTION = pieceSource<{
+  settings: readonly Setting[];
+  changes: Changes;
+  found: string | null;
+}>(() =>
+  import("./signInPage/SignInPageSection").then((m) => ({ default: m.SignInPageSection })),
+);
 const ORG_APPS_SECTION = pieceSource<NoProps>(() =>
   import("../plugins/apps/OrgAppsSection").then((m) => ({ default: m.OrgAppsSection })),
 );
@@ -239,6 +247,7 @@ function SectionBody({ section }: { section: SectionDef }) {
   const { me } = appRoute.useRouteContext();
   switch (section.kind) {
     case "appearance":
+    case "signInPage":
       return <ServerSettings section={section} />;
     case "settings":
       return section.group === "org" ? (
@@ -467,6 +476,8 @@ function ServerSettings({
 }) {
   const queryKey = adminKeys.serverSettings;
   const settings = useQuery({ queryKey, queryFn: listServerSettings });
+  const { t } = useI18n();
+  const found = useFoundRow();
   const queryClient = useQueryClient();
   // Changing the second factor's rule asks for a fresh confirmation first.
   const confirmed = useConfirmedCalls();
@@ -495,6 +506,18 @@ function ServerSettings({
   }
   if (section.kind === "appearance") {
     return <AppearanceSection settings={settings.data} changes={changes} />;
+  }
+  if (section.kind === "signInPage") {
+    return (
+      <LazyPiece
+        source={SIGN_IN_PAGE_SECTION}
+        props={{ settings: settings.data, changes, found }}
+        pending={<LoadState error={null} onRetry={() => undefined} />}
+        failed={(retry) => (
+          <LoadState error={new ApiError("network", 0, "chunk failed to load")} onRetry={retry} />
+        )}
+      />
+    );
   }
   const fileValues = <FileValues section={section} settings={settings.data} />;
   const fileKeys = section.fileKeys ?? [];

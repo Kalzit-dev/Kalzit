@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type MouseEvent,
   type ReactNode,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -26,6 +27,7 @@ import { type ErrorCode, isApiError } from "../api/client";
 import type { LoginSearch } from "../app/baseRoutes";
 import { useBrandingSync } from "../appearance/api";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
+import { SignInPreviewContext } from "../appearance/signInPreview";
 import { Button, buttonClass, LinkButton } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
 import { Icon } from "../components/Icon";
@@ -115,6 +117,18 @@ export function LocalLoginPage() {
   return <SignInPage variant="local" search={search} />;
 }
 
+/** The second step as the preview in the settings shows it: a code from an app, of nobody. */
+const PREVIEW_PROMPT: Prompt = {
+  email: "name@example.com",
+  setup: false,
+  methods: ["totp"],
+  lastUsed: null,
+  allowed: { passkey: true, totp: true },
+  requiredBy: null,
+  lockedUntil: null,
+  expiresAt: Number.MAX_SAFE_INTEGER,
+};
+
 /** How the password form shows: alone (no providers), open, folded behind a button, or not. */
 type FormMode = "plain" | "expanded" | "collapsed" | "hidden";
 
@@ -151,9 +165,11 @@ function arrangedWays(
  * Wrong credentials keep the email and select the password; after too many failures the button
  * counts down the wait the server names, and only its end is announced.
  */
-function SignInPage({ variant, search }: { variant: "main" | "local"; search: LoginSearch }) {
+export function SignInPage({ variant, search }: { variant: "main" | "local"; search: LoginSearch }) {
   const { t, language, dateLocale } = useI18n();
-  useDocumentTitle(variant === "local" ? "access.login.localTitle" : "access.login.title");
+  const preview = useContext(SignInPreviewContext);
+  const title = variant === "local" ? "access.login.localTitle" : "access.login.title";
+  useDocumentTitle(preview === null ? title : undefined);
   const router = useRouter();
   const queryClient = useQueryClient();
   const branding = useBrandingSync(variant === "local");
@@ -190,7 +206,9 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   const [shared, setShared] = useState(false);
   const [until, setUntil] = useState<number | null>(null);
   const [firstWait, setFirstWait] = useState(0);
-  const [opened, setOpened] = useState(() => readPreference(PASSWORD_OPEN_KEY) === "true");
+  const [opened, setOpened] = useState(
+    () => preview === null && readPreference(PASSWORD_OPEN_KEY) === "true",
+  );
   const [focusEmail, setFocusEmail] = useState(false);
   /** The provider whose sign-in the browser is on its way to. */
   const [leaving, setLeaving] = useState<SignInProvider | null>(null);
@@ -205,7 +223,9 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   const waited = until !== null && left === 0;
 
   // The second step, when the account has a second factor or must set one up.
-  const [prompt, setPrompt] = useState<Prompt | null>(null);
+  const [prompt, setPrompt] = useState<Prompt | null>(() =>
+    preview?.state === "secondFactor" ? PREVIEW_PROMPT : null,
+  );
   const [pendingEnded, setPendingEnded] = useState(false);
   // Back from a provider with the second step still to take: its prompt comes from the server.
   const afterProvider = search.secondFactor === true;
@@ -284,13 +304,16 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
     },
   });
 
+  const passkeyAllowed = providersQuery.data?.passkeySignIn === true;
   // Signing in with a passkey alone, where the server allows it (not on the break-glass form).
   const passkey = usePasskeySignIn({
-    allowed: variant === "main" && providersQuery.data?.passkeySignIn === true,
+    allowed: variant === "main" && preview === null && passkeyAllowed,
     shared,
     onSignedIn: (me) => signedIn(me, undefined, "passkey"),
   });
 
+  // The preview shows the button without starting anything.
+  const passkeyOffered = passkey.offered || (preview !== null && passkeyAllowed);
   const passkeyView = finished === null ? passkey.phase : "idle";
 
   function startPasskey() {
@@ -325,13 +348,14 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   }
   const passwordOff = errorReason(signIn.error)?.reason === PASSWORD_OFF;
   // An answer about the password (it is off for the account) keeps the form where it was typed.
-  const ways = arrangedWays(providersQuery.data, passkey.offered, mode);
+  const ways = arrangedWays(providersQuery.data, passkeyOffered, mode);
   const formShown =
     mode === "plain" ||
     mode === "expanded" ||
     (mode === "collapsed" &&
       ((opened && (ways === null || ways.some((way) => way.kind === "password"))) ||
-        !signIn.isIdle));
+        !signIn.isIdle ||
+        preview?.state === "wrong"));
   // Until the server said which providers there are, the card waits instead of flashing a form
   // that then folds away.
   const ready = variant === "local" || providersQuery.data !== undefined || providersQuery.isError;
@@ -396,7 +420,12 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
 
   // The form's notice: wrong credentials, the wait after too many failures, or another error.
   let alert: ReactNode = null;
-  const code = signIn.error === null ? null : errorCode(signIn.error);
+  const code =
+    preview?.state === "wrong"
+      ? "invalid_credentials"
+      : signIn.error === null
+        ? null
+        : errorCode(signIn.error);
   const reason = errorReason(signIn.error);
   const refusedOutcome = reason?.reason === DIRECTORY_REFUSED ? reason.params?.outcome : undefined;
   const addressLocked = reason?.reason === ADDRESS_LOCKED;
@@ -627,13 +656,13 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   // providers the passkey's, where a passkey alone may sign in (board frame 5).
   // The form counts as the main way only while it stands open; folded, its button does.
   const first = ways?.[0]?.kind;
-  const passkeyIsMain = ways === null ? mode === "plain" && passkey.offered : first === "passkey";
+  const passkeyIsMain = ways === null ? mode === "plain" && passkeyOffered : first === "passkey";
   const submitIsMain =
     ways === null
-      ? (mode === "plain" && !passkey.offered) || mode === "expanded"
+      ? (mode === "plain" && !passkeyOffered) || mode === "expanded"
       : first === "password";
   const passkeyLabel = ways?.find((way) => way.kind === "passkey")?.label ?? "";
-  const passkeyButton = passkey.offered ? (
+  const passkeyButton = passkeyOffered ? (
     <Button
       key="passkey"
       variant={passkeyIsMain ? "primary" : "secondary"}

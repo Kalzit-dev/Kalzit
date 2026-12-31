@@ -1,5 +1,5 @@
 import { queryOptions, type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { expectShape, isRecord, request } from "../api/client";
 import { type Language, useI18n } from "../i18n/i18n";
 import {
@@ -14,6 +14,7 @@ import { DEFAULT_PRODUCT_NAME, logoUrlFor, setBrand } from "./brand";
 import { START_PAGES, type StartPage } from "./contrast";
 import { lookFrom, setLook, showLook } from "./look";
 import { type SignInDesign, STANDARD_DESIGN, signInDesignFrom } from "./signInDesign";
+import { SignInPreviewContext } from "./signInPreview";
 
 /**
  * The brand and look from the server (docs/api/settings-dashboards.md, "Appearance and brand"):
@@ -191,12 +192,13 @@ export function designOf(branding: Branding | undefined, standard: boolean): Sig
 /**
  * For the pages before sign-in: the server's brand and look, with the accent and the light or
  * dark an admin chose for these pages alone. `standard` leaves both out (`/anmelden/lokal`,
- * setup, errors).
+ * setup, errors). The preview in the settings reads the brand and changes nothing around it.
  */
 export function useBrandingSync(standard = false): Branding | undefined {
   const branding = useBranding();
+  const previewed = useContext(SignInPreviewContext) !== null;
   useEffect(() => {
-    if (branding.data !== undefined) {
+    if (branding.data !== undefined && !previewed) {
       applyBranding(branding.data);
       const { accent, scheme } = designOf(branding.data, standard);
       if (accent === null) {
@@ -222,9 +224,9 @@ export function useBrandingSync(standard = false): Branding | undefined {
         branding.data.defaultThemeDark,
       );
     }
-  }, [branding.data, standard]);
+  }, [branding.data, standard, previewed]);
   // The app and the other pages follow the visitor's own choice again.
-  useEffect(() => () => showSignInScheme(null, false), []);
+  useEffect(() => (previewed ? undefined : () => showSignInScheme(null, false)), [previewed]);
   return branding.data;
 }
 

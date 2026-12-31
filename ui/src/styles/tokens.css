@@ -1448,6 +1448,8 @@
     /* About: the small crystal beside the name and version (board About088, D2: 56 px). */
     --size-about-art: 3.5rem;
     --size-logo-tile: 2.5rem;
+    /* The picture in which the point that stays visible is chosen: its largest height. */
+    --size-focus-point: 14rem;
     --size-preview-height: 11.25rem;
     --size-preview-rail: 4.375rem;
   }

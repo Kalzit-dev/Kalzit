@@ -49,7 +49,7 @@ export interface Choice {
   label: string;
 }
 
-const INHERIT = "inherit";
+export const INHERIT = "inherit";
 
 /** Settings whose choices stand side by side: a segmented control, swatches or check boxes. */
 const SIDE_BY_SIDE: ReadonlySet<string> = new Set([
@@ -867,15 +867,20 @@ export function contrastText(t: Translate, language: string, hex: string, key: M
 }
 
 /** Swatches of the vetted accents, "Like the server" for organizations, and a custom color. */
-function AccentPicker({
+export function AccentPicker({
   value,
   inheritable,
   labelled,
+  accepts,
+  disabled = false,
   onChange,
 }: {
   value: string;
   inheritable: boolean;
   labelled: SettingControlProps;
+  /** Whether an own color reads well enough where it is shown; on light and dark if left out. */
+  accepts?: ((hex: string) => boolean) | undefined;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
@@ -897,6 +902,7 @@ function AccentPicker({
         label={t("settings.accent.label")}
         hideLabel
         {...labelled}
+        disabled={disabled}
         value={custom ? null : value}
         onChange={onChange}
         options={[
@@ -916,7 +922,12 @@ function AccentPicker({
           })),
         ]}
         action={
-          <Button size="small" aria-pressed={custom} onClick={() => setCustomOpen(true)}>
+          <Button
+            size="small"
+            aria-pressed={custom}
+            disabled={disabled}
+            onClick={() => setCustomOpen(true)}
+          >
             {custom ? (
               <span
                 className="settings-accent-chip settings-accent-chip--small"
@@ -931,6 +942,7 @@ function AccentPicker({
       {customOpen ? (
         <CustomAccentDialog
           initial={custom ? value : "#2563eb"}
+          accepts={accepts}
           onClose={() => setCustomOpen(false)}
           onApply={(hex) => {
             setCustomOpen(false);
@@ -944,10 +956,12 @@ function AccentPicker({
 
 function CustomAccentDialog({
   initial,
+  accepts = (hex) => checkAccent(hex)?.passes !== false,
   onClose,
   onApply,
 }: {
   initial: string;
+  accepts?: ((hex: string) => boolean) | undefined;
   onClose: () => void;
   onApply: (hex: string) => void;
 }) {
@@ -956,9 +970,9 @@ function CustomAccentDialog({
   const problem =
     hex === null
       ? t("settings.accent.invalidHex")
-      : checkAccent(hex)?.passes === false
-        ? t("settings.accent.tooLow")
-        : undefined;
+      : accepts(hex)
+        ? undefined
+        : t("settings.accent.tooLow");
   return (
     <Dialog
       open

@@ -15,6 +15,7 @@ export type SectionKind =
   /** The network rows, then the ACME certificates (`AcmeSection`). */
   | "network"
   | "appearance"
+  | "signInPage"
   /**
    * Verwaltung > Ausgehende Verbindungen: the network profiles and the routing of the services
    * (`OutboundSection`, board Network086).
@@ -86,12 +87,34 @@ const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin
  */
 const SIGN_IN_KEYS: readonly string[] = [
   "signin.local_password",
-  "signin.password_form",
   "signin.break_glass_user",
   "signin.unmapped",
   "signin.default_org",
   "signin.default_role",
 ];
+
+/** What the pages before sign-in show; the order is that of the page's groups. */
+const SIGN_IN_PAGE_KEYS = [
+  "signin.backdrop",
+  "signin.picture_focus",
+  "signin.picture_dim",
+  "signin.scheme",
+  "signin.accent",
+  "signin.form_side",
+  "signin.layout",
+  "signin.logo_size",
+  "signin.logo_position",
+  "signin.links",
+  "signin.banner",
+  "signin.texts",
+  "signin.welcome",
+  "signin.notice",
+  "signin.organization",
+  "signin.server_name",
+  "signin.product_line",
+  "signin.methods",
+  "signin.password_form",
+] as readonly SettingKey[];
 
 /** Extra rows of the appearance section that are not one registry setting. */
 export const LOGO_ROW = "appearance.logo";
@@ -110,10 +133,6 @@ export const APPEARANCE_ROWS = [
   "appearance.default_language",
   "appearance.handbook",
   SIGN_IN_ROW,
-  "signin.organization",
-  "signin.server_name",
-  "signin.product_line",
-  "signin.backdrop",
 ] as const;
 
 /** Addresses, HTTPS and the proxies in front: the server reads all of them before its database. */
@@ -160,26 +179,19 @@ export const SECTIONS: readonly SectionDef[] = [
       "appearance.font_size",
       "appearance.default_language",
       "appearance.handbook",
-      "signin.welcome",
-      "signin.notice",
-      "signin.organization",
-      "signin.server_name",
-      "signin.product_line",
-      "signin.backdrop",
-      // The arrangement of the sign-in page (docs/api/sign-in-page.md).
-      "signin.layout",
-      "signin.form_side",
-      "signin.logo_size",
-      "signin.logo_position",
-      "signin.accent",
-      "signin.scheme",
-      "signin.picture_focus",
-      "signin.picture_dim",
-      "signin.links",
-      "signin.texts",
-      "signin.banner",
-      "signin.methods",
     ],
+    visible: serverAdmin,
+  },
+  {
+    // Board SignIn09.dc.html, frame 2 (docs/api/sign-in-page.md): the pages before sign-in, with
+    // a preview.
+    id: "signin-page",
+    group: "server",
+    kind: "signInPage",
+    label: "settings.section.signInPage.label",
+    lead: "settings.section.signInPage.lead",
+    keywords: "settings.section.signInPage.keywords",
+    keys: SIGN_IN_PAGE_KEYS,
     visible: serverAdmin,
   },
   {
@@ -777,11 +789,12 @@ export const UPDATES_PAGE_KEYS: readonly string[] = [
 
 /**
  * The element id of a setting's row in a section: an organization's settings carry an `org.`
- * prefix, and the two sign-in texts share one row.
+ * prefix.
  */
 export function rowId(section: SectionDef, key: string): string {
-  if (section.kind === "appearance" && (key === "signin.welcome" || key === "signin.notice")) {
-    return SIGN_IN_ROW;
+  // The texts of the sign-in page are four rows, each with a field per language.
+  if (key === "signin.texts") {
+    return "signin.welcome";
   }
   return section.group === "org" ? `org.${key}` : key;
 }
