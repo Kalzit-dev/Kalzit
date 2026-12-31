@@ -935,8 +935,12 @@ async fn server_admins_read_an_account_filter_the_list_and_end_its_sessions() {
     let r = t.delete(&sessions, &admin).await;
     assert_eq!((r.status, r.code()), (StatusCode::FORBIDDEN, "confirmation_required"), "{}", r.body);
     t.confirm_factor(&admin).await;
-    // One session: the newest (Ada's second browser) ends, the first stays.
+    // One session: the newest (Ada's second browser) ends, the first stays. Her open windows check
+    // at once whether theirs is the one.
+    let window = t.state.live.admit(&ada.user_id, "elsewhere", 10).unwrap();
+    let woken = async || tokio::time::timeout(std::time::Duration::from_secs(5), window.wake.notified()).await.is_ok();
     assert_eq!(t.delete(&one, &admin).await.status, StatusCode::NO_CONTENT);
+    assert!(woken().await);
     assert_eq!(t.get("/api/me", &ada2).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(t.get("/api/me", &ada).await.status, StatusCode::OK);
     assert_eq!(t.delete(&one, &admin).await.status, StatusCode::NOT_FOUND);
@@ -948,6 +952,7 @@ async fn server_admins_read_an_account_filter_the_list_and_end_its_sessions() {
     t.login("ada@example.de").await;
     let r = t.delete(&sessions, &admin).await;
     assert_eq!((r.status, &r.body), (StatusCode::OK, &json!({ "ended": 2 })), "{}", r.body);
+    assert!(woken().await);
     assert_eq!(t.get("/api/me", &ada).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(t.get(&sessions, &admin).await.body["items"], json!([]));
     assert_eq!(t.get("/api/me", &admin).await.status, StatusCode::OK);

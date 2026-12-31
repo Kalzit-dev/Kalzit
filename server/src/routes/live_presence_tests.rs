@@ -310,7 +310,8 @@ async fn others_hear_from_a_window_at_most_once_a_second() {
     until(&mut a, &["Jörg", "editor"]).await;
     // Twenty changes within a second.
     for i in 0..20 {
-        say(&mut b, json!({ "type": "doing", "id": "d", "state": "watching", "idle": i % 2 == 0 })).await;
+        let panel = if i % 2 == 0 { "p1" } else { "p2" };
+        say(&mut b, json!({ "type": "doing", "id": "d", "state": "watching", "idle": true, "panelId": panel })).await;
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let mut heard = 0;
@@ -355,7 +356,7 @@ async fn switching_presence_off_ends_it_at_once() {
 
 /// The regular check runs once an hour here, so only the end of the session itself is noticed.
 #[tokio::test]
-async fn a_new_password_and_an_admin_close_the_other_windows_at_once() {
+async fn a_new_password_closes_the_other_windows_at_once() {
     let t = T::with_presence().await;
     let dashboard = t.dashboard().await;
     let elsewhere = t.session(None).await;
@@ -364,16 +365,14 @@ async fn a_new_password_and_an_admin_close_the_other_windows_at_once() {
     let body = json!({ "current": PASSWORD, "new": "Ein neues langes Passwort" });
     let (status, body) = t.send(Method::POST, "/api/me/password", Some(body), Some(&t.owner)).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
-    let ended = json!({ "close": 4001, "reason": "live.unauthenticated" });
-    assert_eq!(next_of(&mut other, "close").await, ended);
+    assert_eq!(next_of(&mut other, "close").await, json!({ "close": 4001, "reason": "live.unauthenticated" }));
     assert_eq!(try_join(&mut own, "x", &dashboard).await.0, "live.already_joined", "the own window stays");
-    let viewer = t.session(Some("viewer")).await;
-    let mut ws = t.joined(&viewer, &dashboard, "watching").await;
-    let sessions = format!("/api/admin/users/{}/sessions", t.id(&viewer).await);
-    let (status, body) = t.send(Method::DELETE, &sessions, None, Some(&t.owner)).await;
-    assert!(status.is_success(), "{status} {body}");
-    assert_eq!(next_of(&mut ws, "close").await, ended);
     t.finish().await;
+}
+
+async fn rename(db: &mut sqlx::AnyConnection, from: &str, to: &str) {
+    let sql = format!("ALTER TABLE {from} RENAME TO {to}");
+    sqlx::query(sqlx::AssertSqlSafe(sql)).execute(db).await.unwrap();
 }
 
 /// Many changes at once ask for many checks: while the database does not answer they may not use
@@ -384,19 +383,19 @@ async fn failed_checks_out_of_turn_end_nothing() {
     let dashboard = t.dashboard().await;
     let mut ws = t.joined(&t.owner, &dashboard, "watching").await;
     next_of(&mut ws, "presence").await;
+    // One connection for all of it: SQLite looks for a name that is taken in what the connection
+    // knows of the tables, not in the file.
+    let mut db = t.state.db.acquire().await.unwrap();
     for table in ["profile_details", "org_members"] {
-        let rename = async |from: &str, to: &str| {
-            let sql = format!("ALTER TABLE {from} RENAME TO {to}");
-            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&t.state.db).await.unwrap();
-        };
-        rename(table, "beiseite").await;
+        rename(&mut db, table, "beiseite").await;
         for _ in 0..5 {
             t.state.live.wake_org(None);
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        rename("beiseite", table).await;
+        rename(&mut db, "beiseite", table).await;
         assert_eq!(try_join(&mut ws, "x", &dashboard).await.0, "live.already_joined", "{table}: still there");
     }
+    drop(db);
     t.finish().await;
 }
 
@@ -487,16 +486,14 @@ async fn comments_are_followed_within_limits_and_end_with_the_switch() {
     }
     assert_eq!(refused, "live.joins_too_fast");
     // Checks out of turn that fail end nothing.
-    let rename = async |from: &str, to: &str| {
-        let sql = format!("ALTER TABLE {from} RENAME TO {to}");
-        sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&t.state.db).await.unwrap();
-    };
-    rename("dashboards", "beiseite").await;
+    let mut db = t.state.db.acquire().await.unwrap();
+    rename(&mut db, "dashboards", "beiseite").await;
     for _ in 0..5 {
         t.state.live.wake_org(None);
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    rename("beiseite", "dashboards").await;
+    rename(&mut db, "beiseite", "dashboards").await;
+    drop(db);
     assert_eq!(try_comments(&mut ws, "x", &dashboards[0]).await, "live.already_joined", "still there");
     t.setting("/admin/settings/collaboration.comments_enabled", json!(false), 1).await;
     let mut ended = std::collections::BTreeSet::new();
