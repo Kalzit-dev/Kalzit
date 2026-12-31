@@ -186,7 +186,7 @@ impl Endpoint for Database {
     }
 
     fn selections(&self) -> Vec<Selected> {
-        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
         let asked = |cypher: &str| self.asked(cypher.replace("Ort", &format!("Ort_{}", self.suffix)));
         let hostile = "x'] OR true RETURN 1 //";
         vec![

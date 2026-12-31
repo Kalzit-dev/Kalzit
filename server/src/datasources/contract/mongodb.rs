@@ -104,7 +104,7 @@ impl Endpoint for Database {
     }
 
     fn selections(&self) -> Vec<Selected> {
-        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
         let piped = |stages: Value| self.asked(json!({ "collection": "orte", "pipeline": stages.to_string() }));
         let by_name = || {
             vec![
@@ -136,7 +136,10 @@ impl Endpoint for Database {
                 parameter: None,
                 checks: vec![
                     (list("between", json!(["7.25", "12.5"])), Ok(1)),
-                    (json!({ "operator": "between", "values": ["7.25", "12.5"], "upperIncluded": true }), Ok(2)),
+                    (
+                        json!({ "operator": "between", "value": "", "values": ["7.25", "12.5"], "upperIncluded": true }),
+                        Ok(2),
+                    ),
                     (list("in", json!(["7.25"])), Ok(1)),
                 ],
             },

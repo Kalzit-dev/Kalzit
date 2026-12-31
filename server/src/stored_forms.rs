@@ -129,6 +129,7 @@ const ALSO_STORED: &[&str] = &[
     "start/document.rs StoredView",
     "sso/saml.rs Asserted",
     "selection/settings.rs StoredSelection",
+    "selection/settings.rs StoredSelection",
 ];
 
 /// A type as its file defines it.
