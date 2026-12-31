@@ -483,7 +483,7 @@ impl Connection {
                 changed = comments.recv(), if !self.commented.is_empty() => {
                     use tokio::sync::broadcast::error::RecvError;
                     match changed {
-                        Ok(changed) => self.comments_changed(Some(&changed), &out),
+                        Ok(changed) => self.comments_changed(changed.as_ref(), &out),
                         // Some were missed: any thread may have changed.
                         Err(RecvError::Lagged(_)) => self.comments_changed(None, &out),
                         Err(RecvError::Closed) => break None,

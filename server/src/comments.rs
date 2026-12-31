@@ -42,7 +42,7 @@ pub struct Changed {
 pub struct Comments {
     pub writes: RateLimiter,
     pub searches: RateLimiter,
-    changes: broadcast::Sender<Changed>,
+    changes: broadcast::Sender<Option<Changed>>,
 }
 
 impl Default for Comments {
@@ -56,15 +56,20 @@ impl Default for Comments {
 }
 
 impl Comments {
-    /// The changed threads of every dashboard, for live connections.
-    pub fn listen(&self) -> broadcast::Receiver<Changed> {
+    /// The changed threads of every dashboard, for live connections; `None`: any may have changed.
+    pub fn listen(&self) -> broadcast::Receiver<Option<Changed>> {
         self.changes.subscribe()
     }
 
     /// A thread changed, here or on another server.
     pub fn changed_here(&self, changed: Changed) {
         // Nobody listens: nobody has comments open.
-        let _ = self.changes.send(changed);
+        let _ = self.changes.send(Some(changed));
+    }
+
+    /// What other servers said was not heard for a while.
+    pub fn missed(&self) {
+        let _ = self.changes.send(None);
     }
 }
 

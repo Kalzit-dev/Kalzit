@@ -999,6 +999,7 @@ fn spawn_listener(state: AppState) {
 fn signals_missed(state: &AppState) {
     state.live.wake_org(None);
     state.presence.missed();
+    state.comments.missed();
 }
 
 async fn listen(state: &AppState) {
