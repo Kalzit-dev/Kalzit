@@ -379,7 +379,7 @@ async function wholePage(page: Page, width: Width): Promise<number> {
 /** Where each card lies in the picture, for cutting single tiles out of it later. */
 async function cardBoxes(page: Page) {
   return page.evaluate(() =>
-    [...document.querySelectorAll("article")].map((card) => {
+    [...document.querySelectorAll("article.panel-card")].map((card) => {
       const box = card.getBoundingClientRect();
       return {
         title: card.querySelector("h2")?.textContent ?? "",
