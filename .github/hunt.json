@@ -1,17 +1,7 @@
 [
  {
-  "name": "confirm-1",
-  "args": "hunt/confirm.hunt.ts hunt/sheets.hunt.ts --grep confirm|boxes:.(graph|map|trace.[0-9]) --repeat-each 2 --shard 1/2",
-  "services": true
- },
- {
-  "name": "confirm-2",
-  "args": "hunt/confirm.hunt.ts hunt/sheets.hunt.ts --grep confirm|boxes:.(graph|map|trace.[0-9]) --repeat-each 2 --shard 2/2",
-  "services": true
- },
- {
-  "name": "again",
-  "args": "hunt/crawl.hunt.ts --grep use:.server.admin.de.dark.(1280|390):.(notification.policies|explore.result|audit.log|ask|trace.dashboard|playlist.playing|plugin.catalog|members|handbook:.*|contact.point|new.alert.rule)$",
+  "name": "confirm",
+  "args": "hunt/confirm.hunt.ts hunt/crawl.hunt.ts --repeat-each 2 --grep confirm|use:.server.admin.*.390:.(notification.policies)$",
   "services": false
  }
 ]
