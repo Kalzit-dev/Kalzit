@@ -84,7 +84,8 @@ test("changing pages for the first time", async ({ browser }) => {
       await probe.waitForTimeout(800);
       const full = await elements(probe);
       await probe.context().close();
-      for (const variant of ["cold", "hovered"]) {
+      // "rested": the page before was open for a while, so code loaded in idle time is there.
+      for (const variant of ["cold", "hovered", "rested"]) {
         for (let round = 0; round < COLD; round++) {
           const page = await open(browser, stop.from ?? "/");
           const link = await linkTo(page, stop.path);
@@ -92,6 +93,7 @@ test("changing pages for the first time", async ({ browser }) => {
             await link.hover();
             await page.waitForTimeout(600);
           }
+          if (variant === "rested") await page.waitForTimeout(6_000);
           took(
             "pages",
             await measure(

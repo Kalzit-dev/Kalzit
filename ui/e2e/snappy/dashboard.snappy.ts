@@ -235,6 +235,31 @@ test("edit mode, dragging and resizing", async ({ browser }) => {
   }
 });
 
+test("selecting a panel while editing", async ({ browser }) => {
+  test.skip(PHONE, "a phone shows one column");
+  await attempt(PART, "Select a panel", async () => {
+    const page = await open(browser, `/dashboards/${readSeed().wideId}`);
+    await rest(page);
+    await startEditing(page);
+    await rest(page);
+    for (let round = 0; round < ROUNDS; round++) {
+      const id = round % 2 === 0 ? "p2" : "p1";
+      const title = page.locator(`[data-panel-id="${id}"] h2`).first();
+      took(
+        PART,
+        await measure(
+          page,
+          "Select a panel (20 panels)",
+          { css: `[data-panel-id="${id}"] .panel-card--selected, .panel-card--selected[data-panel-id="${id}"]` },
+          () => title.click(),
+        ),
+      );
+      await rest(page);
+    }
+    await page.context().close();
+  });
+});
+
 test("the panel editor and its options", async ({ browser }) => {
   const seed = readSeed();
   for (let fresh = 0; fresh < 5; fresh++) {
