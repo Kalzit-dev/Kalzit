@@ -144,6 +144,7 @@ describe("the addresses of Konto and Verwaltung", () => {
       "account-rules",
       "general",
       "appearance",
+      "signin-page",
       "network",
       "outbound",
       "cors",
