@@ -70,7 +70,7 @@ test("shows the types with the panel's own data and asks the source nothing for 
   expect(runs).toEqual([]);
 
   // A click applies at once, and the picker stays open; "Done" closes it.
-  await picker(page).getByText(t("panels.type.histogram"), { exact: true }).click();
+  await tile(page, t("panels.type.histogram")).click();
   await expect(tile(page, t("panels.type.histogram"))).toBeChecked();
   await expect(page.locator(".chart-choice__name")).toHaveText(t("panels.type.histogram"));
   await page.getByRole("button", { name: t("dashboards.editor.pickerDone"), exact: true }).click();
@@ -167,7 +167,7 @@ test("on a phone it is a sheet of rows that never scrolls sideways", async ({ pa
   expect(new Set(rows.map((row) => row.left)).size, "one column").toBe(1);
   expect(rows.every((row) => row.height >= 44 && row.beside)).toBe(true);
   // A tap chooses and leaves the sheet open.
-  await sheet.getByText(t("dashboards.panels.stat"), { exact: true }).click();
+  await tile(page, t("dashboards.panels.stat")).click();
   await expect(tile(page, t("dashboards.panels.stat"))).toBeChecked();
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
