@@ -5,7 +5,7 @@ import "./searchClear.css";
 /**
  * The button at the end of a search field that empties it, there while something is typed
  * (`ListSearch`, `ComboboxField`). The focus goes back to the field: the button is gone then, and
- * one types on. The browser's own cross is hidden (field.css).
+ * one types on. It stands in for the browser's own cross (searchClear.css).
  */
 export function SearchClear({
   fieldId,

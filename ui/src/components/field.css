@@ -149,14 +149,6 @@
     cursor: text;
   }
 
-  /*
-   * The browser's own clear cross is blue or bold and differs per browser: no search field of the
-   * app shows it. The kit's search fields have a button of their own instead (`SearchClear`).
-   */
-  input[type="search"]::-webkit-search-cancel-button {
-    display: none;
-  }
-
   .input--mono {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
