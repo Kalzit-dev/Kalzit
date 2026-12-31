@@ -1439,6 +1439,11 @@ impl DataSourcePlugin for Elasticsearch {
         true
     }
 
+    /// A value may name a field in the DSL (`"field": "$x"`) or an index in Lucene (`_index:$x`).
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        !crate::routes::query::mentioned_names(query).contains(variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Documents, Shape::Frame]
     }

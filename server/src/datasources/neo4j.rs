@@ -500,8 +500,8 @@ impl DataSourcePlugin for GraphDb {
         takes_a_list(query, name)
     }
 
-    fn variable_names(&self, query: &Value, variable: &str) -> bool {
-        names_what_is_read(query, variable)
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        only_a_value(query, variable)
     }
 
     fn algorithm_library(&self) -> Option<Library> {
@@ -1605,18 +1605,14 @@ fn takes_a_list(query: &Value, name: &str) -> Result<(), SourceError> {
     };
     let query = CypherQuery::deserialize(query).map_err(|_| missing())?;
     let checked = super::cypher::check(&query.cypher).map_err(SourceError::Rejected)?;
-    let value = checked.params.contains(name) && !checked.identifier_params.contains(name);
-    if value { Ok(()) } else { Err(missing()) }
+    if checked.params.contains(name) && checked.only_values { Ok(()) } else { Err(missing()) }
 }
 
-/// Whether another value of `$name` can make the query read other labels, types or properties: a
-/// name (`Checked::identifier_params`), or next to a procedure, whose arguments may be names.
-fn names_what_is_read(query: &Value, name: &str) -> bool {
-    let checked =
-        CypherQuery::deserialize(query).ok().and_then(|q| Some((super::cypher::check(&q.cypher).ok()?, q.cypher)));
-    let Some((checked, cypher)) = checked else { return true };
-    checked.params.contains(name)
-        && (checked.identifier_params.contains(name) || cypher.to_ascii_uppercase().contains("CALL"))
+/// `DataSourcePlugin::only_a_value`: the query does not use `$name`, or takes no parameter as
+/// anything but a value (`cypher::Checked::only_values`). A pattern shows no names here.
+fn only_a_value(query: &Value, name: &str) -> bool {
+    let Ok(query) = CypherQuery::deserialize(query) else { return false };
+    super::cypher::check(&query.cypher).is_ok_and(|c| !c.params.contains(name) || c.only_values)
 }
 
 /// A UTC DateTime: Bolt 5's structure, or 4.4's with offset 0 (where local time is UTC).
@@ -2771,6 +2767,7 @@ mod tests {
             "MATCH (n) WHERE n.name IN $orte2 RETURN n",
             "MATCH (n:$any($orte)) RETURN n",
             "MATCH (n) WHERE n[$orte] = 1 RETURN n",
+            "WITH $orte AS t MATCH (n:$any(t)) RETURN n",
             "MATCH (n) WHERE n.name IN $orte DELETE n",
         ] {
             assert!(!takes(cypher), "{cypher}");
@@ -2780,19 +2777,30 @@ mod tests {
 
     /// A release holds while a reader changes only values.
     #[test]
-    fn a_parameter_that_names_something_decides_what_is_read() {
-        let names = |cypher: &str| names_what_is_read(&json!({ "cypher": cypher }), "x");
-        assert!(!names("MATCH (n:Kunde) WHERE n.ort = $x OR n.ort IN $orte RETURN n"));
-        assert!(!names("MATCH (n) RETURN n"));
+    fn a_parameter_is_a_value_where_none_can_name_something() {
+        let value = |cypher: &str| only_a_value(&json!({ "cypher": cypher }), "x");
+        for cypher in [
+            "MATCH (n:Kunde {ort: $x}) WHERE n.ort = $x OR toLower(n.ort) IN $orte RETURN n LIMIT 5",
+            "MATCH (n) WHERE size($x) = 0 OR n.ort IN [$x] WITH n RETURN labels(n), n",
+            "MATCH (n:$($art)) RETURN n",
+        ] {
+            assert!(value(cypher), "{cypher}");
+        }
         for cypher in [
             "MATCH (n:$($x)) RETURN n",
-            "MATCH (n) WHERE n[$x] = 1 RETURN n",
+            "WITH $x AS t MATCH (n:$(t)) RETURN n",
+            "WITH $x AS k MATCH (n) WHERE n[k] = 1 RETURN n",
+            "MATCH (n:$x) RETURN n",
+            "MATCH (n)-[:KAUFT|$x]->(m) RETURN n",
+            "MATCH (n) WHERE $x IN labels(n) RETURN n",
+            "MATCH (n)-[r]->(m) WHERE type(r) = $x RETURN n",
+            "MATCH (n) WHERE apoc.any.property(n, $x) = 1 RETURN n",
             "CALL db.index.fulltext.queryNodes($x, 'a') YIELD node RETURN node",
             "MATCH (n) WHERE n.ort = $x DELETE n",
         ] {
-            assert!(names(cypher), "{cypher}");
+            assert!(!value(cypher), "{cypher}");
         }
-        assert!(names_what_is_read(&json!({ "pattern": {} }), "x"));
+        assert!(!only_a_value(&json!({ "pattern": {} }), "x"));
     }
 
     #[test]

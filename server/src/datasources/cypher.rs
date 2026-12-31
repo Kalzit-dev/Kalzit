@@ -350,6 +350,122 @@ pub struct Checked {
     /// query reads, like `${x:identifier}` in SQL, so the same rule applies to them (see
     /// `neo4j::parameters`).
     pub identifier_params: BTreeSet<String>,
+    /// Whether every parameter is shown to be a value only, also where the query hands it on
+    /// under another name (`only_values`).
+    pub only_values: bool,
+}
+
+/// Functions, and the keywords that may stand before a parenthesis, that read nothing but their
+/// arguments. Any other may take a name (`apoc.any.property`) or tell one (`labels`).
+const VALUE_FUNCTIONS: &[&str] = &[
+    "ABS",
+    "ALL",
+    "ALLSHORTESTPATHS",
+    "AND",
+    "ANY",
+    "AS",
+    "AVG",
+    "BY",
+    "CASE",
+    "CEIL",
+    "COALESCE",
+    "COLLECT",
+    "CONTAINS",
+    "COUNT",
+    "DATE",
+    "DATETIME",
+    "DISTINCT",
+    "DURATION",
+    "ELSE",
+    "ENDS",
+    "EXISTS",
+    "FLOOR",
+    "HEAD",
+    "ID",
+    "IN",
+    "LAST",
+    "LEFT",
+    "LENGTH",
+    "LIMIT",
+    "LOCALDATETIME",
+    "MATCH",
+    "MAX",
+    "MIN",
+    "NODES",
+    "NONE",
+    "NOT",
+    "OR",
+    "RANGE",
+    "RELATIONSHIPS",
+    "REPLACE",
+    "RETURN",
+    "REVERSE",
+    "RIGHT",
+    "ROUND",
+    "SHORTESTPATH",
+    "SINGLE",
+    "SIZE",
+    "SKIP",
+    "SPLIT",
+    "STARTS",
+    "SUBSTRING",
+    "SUM",
+    "THEN",
+    "TOFLOAT",
+    "TOINTEGER",
+    "TOLOWER",
+    "TOSTRING",
+    "TOUPPER",
+    "TRIM",
+    "UNWIND",
+    "WHEN",
+    "WHERE",
+    "WITH",
+    "XOR",
+];
+/// Functions that tell names; harmless in what the query answers with (`only_values`).
+const NAME_FUNCTIONS: &[&str] = &["KEYS", "LABELS", "PROPERTIES", "TYPE"];
+
+/// Whether no parameter of the query can name what it reads, under whatever name it is handed on:
+/// there is no dynamic label, type or property key (`dynamic`), no procedure, no function but
+/// `VALUE_FUNCTIONS` (`NAME_FUNCTIONS` only after the last `RETURN`, without a parameter there),
+/// and each parameter stands where Cypher takes a value, so no label (`n:$x`, Memgraph).
+fn only_values(toks: &[Tok], dynamic: &[bool]) -> bool {
+    let answer = toks.iter().rposition(|t| is_word(t, "RETURN")).unwrap_or(toks.len());
+    let plain_answer = !toks[answer..].iter().any(|t| matches!(t, Tok::Param(_)));
+    let mut open: Vec<char> = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        let before = i.checked_sub(1).map(|b| &toks[b]);
+        let fine = match t {
+            Tok::Sym(c @ ('(' | '[' | '{')) => {
+                open.push(*c);
+                true
+            }
+            Tok::Sym(')' | ']' | '}') => {
+                open.pop();
+                true
+            }
+            Tok::Ident { text, quoted } if matches!(toks.get(i + 1), Some(Tok::Sym('('))) => {
+                let name = text.to_uppercase();
+                !quoted
+                    && !matches!(before, Some(Tok::Sym('.' | ':')))
+                    && (VALUE_FUNCTIONS.contains(&name.as_str())
+                        || i > answer && plain_answer && NAME_FUNCTIONS.contains(&name.as_str()))
+            }
+            Tok::Param(_) => match before {
+                // The value of a map: `{ort: $x}`, never the label of `(n:$x)`.
+                Some(Tok::Sym(':')) => open.last() == Some(&'{') && i > 2 && matches!(toks[i - 3], Tok::Sym('{' | ',')),
+                Some(Tok::Sym(c)) => matches!(c, '=' | '<' | '>' | '(' | '[' | ',' | '+' | '-' | '*' | '/' | '~'),
+                Some(Tok::Ident { quoted, .. }) => !quoted,
+                _ => false,
+            },
+            _ => true,
+        };
+        if !fine || dynamic[i] || is_word(t, "CALL") {
+            return false;
+        }
+    }
+    true
 }
 
 /// Words after which `[` starts a list literal (`IN [$a]`, `RETURN [$a]`), not a subscript.
@@ -485,6 +601,7 @@ fn check_by(q: &str, author: Author) -> Result<Checked, Detail> {
     }
     let mut checked = Checked::default();
     let (marker, dynamic) = dynamic_spans(&toks);
+    checked.only_values = only_values(&toks, &dynamic);
     for i in 0..toks.len() {
         if let Tok::Param(name) = &toks[i]
             && !marker[i]

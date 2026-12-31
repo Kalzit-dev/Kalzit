@@ -1477,3 +1477,17 @@ async fn an_install_in_progress_keeps_steps_out_only_meanwhile() {
     // A reader looking at the status takes no lock, so steps keep running in the database.
     assert!(crate::datasources::install_guard(&lock).is_ok());
 }
+
+/// A declared parameter takes the variable of its name without a `$` in the query, so a release does
+/// not hold for another value of it unless the query gives the value itself.
+#[test]
+fn a_declared_parameter_uses_the_variable_of_its_name() {
+    let text = "INTERPRET QUERY (STRING art) FOR GRAPH g { S = {Kunde.*}; PRINT S; }";
+    let value = |query: Value, name: &str| TigerGraph.only_a_value(&query, name);
+    assert!(!value(json!({ "gsql": text }), "art"));
+    assert!(value(json!({ "gsql": text }), "land"));
+    assert!(value(json!({ "gsql": text, "params": { "art": "Kunde" } }), "art"));
+    assert!(!value(json!({ "installed": "umsatz" }), "art"));
+    assert!(value(json!({ "installed": "umsatz", "params": { "art": "Kunde" } }), "art"));
+    assert!(!value(json!({ "gsql": "INTERPRET QUERY (" }), "land"));
+}

@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 use crate::app::AppState;
 use crate::authz::{DatasourceAccess, OrgCtx, Permission};
-use crate::dashboards::model::{DashboardModel, Panel, VariableType};
+use crate::dashboards::model::{DashboardModel, Panel, Variable, VariableType};
 use crate::dashboards::variables::opening_value;
 use crate::datasources::cache::canonical;
 use crate::error::{ApiError, ApiResult};
@@ -228,18 +228,37 @@ fn fingerprint(model: &DashboardModel, panel: &Panel) -> String {
             json!([t.ref_id, model.default_source(&t.datasource_id), canonical(&t.query), steps])
         })
         .collect();
-    let used = used_variables(model, crate::routes::query::panel_uses(panel));
+    let used = used_variables(model, panel);
     hex::encode(Sha256::digest(json!([targets, used]).to_string()))
 }
 
-/// The variables that `uses` names, and those their own queries name, without how the bar shows
-/// them.
-fn used_variables(model: &DashboardModel, uses: Value) -> BTreeMap<&str, Value> {
+/// The words of every text in `value`, keys included.
+fn collect_words<'v>(value: &'v Value, words: &mut BTreeSet<&'v str>) {
+    let mut add = |text: &'v str| words.extend(text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')));
+    match value {
+        Value::String(text) => add(text),
+        Value::Array(items) => items.iter().for_each(|v| collect_words(v, words)),
+        Value::Object(fields) => {
+            fields.keys().for_each(|key| add(key));
+            fields.values().for_each(|v| collect_words(v, words));
+        }
+        _ => {}
+    }
+}
+
+/// The variables the queries of `panel` may use, and those their own queries name, without how the
+/// bar shows them. A query uses each one whose name is a word of it, with `$` or without (the
+/// declared parameters of GSQL); an installed one does not show its parameters, so it may use all.
+fn used_variables<'m>(model: &'m DashboardModel, panel: &Panel) -> BTreeMap<&'m str, Value> {
+    let uses = crate::routes::query::panel_uses(panel);
+    let mut words = BTreeSet::new();
+    collect_words(&uses, &mut words);
+    let every = panel.targets.iter().any(|t| t.query.get("installed").is_some());
+    let used = |v: &&Variable| every && v.kind != VariableType::Adhoc || words.contains(v.name.as_str());
     let mut found = BTreeMap::new();
-    let mut open = vec![uses];
-    while let Some(text) = open.pop() {
-        let names = mentioned_names(&text);
-        for v in model.variables.iter().filter(|v| names.contains(&v.name)) {
+    let mut open: Vec<Vec<&Variable>> = vec![model.variables.iter().filter(used).collect()];
+    while let Some(named) = open.pop() {
+        for v in named {
             if found.contains_key(v.name.as_str()) {
                 continue;
             }
@@ -248,7 +267,8 @@ fn used_variables(model: &DashboardModel, uses: Value) -> BTreeMap<&str, Value> 
                 fields.remove("label");
                 fields.remove("hide");
             }
-            open.push(stored.clone());
+            let names = mentioned_names(&stored);
+            open.push(model.variables.iter().filter(|v| names.contains(&v.name)).collect());
             found.insert(v.name.as_str(), canonical(&stored));
         }
     }
@@ -493,14 +513,13 @@ impl Following {
         Self { refused, released: Vec::new(), sources: BTreeMap::new(), changed: BTreeSet::new() }
     }
 
-    /// What an editor released of `field` for the query and source that `item` runs. `names` says
-    /// whether another value of a variable makes the query read something else
-    /// (`DataSourcePlugin::variable_names`): what was released for one table is not for another.
-    pub fn release(&self, item: &QueryItem, field: &str, names: impl Fn(&str) -> bool) -> Option<&Release> {
+    /// What an editor released of `field` for the query and source that `item` runs. What was
+    /// released for one table is not for another, so every variable with another value must be
+    /// one the query takes `only_a_value` of (`DataSourcePlugin::only_a_value`).
+    pub fn release(&self, item: &QueryItem, field: &str, only_a_value: impl Fn(&str) -> bool) -> Option<&Release> {
         let released_on = self.sources.get(&item.ref_id)?;
         let release = self.released.iter().find(|r| r.field == field && *released_on == item.datasource_id)?;
-        let moved = mentioned_names(&item.query).iter().any(|v| self.changed.contains(v) && names(v));
-        (!moved).then_some(release)
+        self.changed.iter().all(|v| only_a_value(v)).then_some(release)
     }
 }
 
@@ -583,4 +602,32 @@ pub async fn following(
             changed: changed_variables(model, panel, given),
         }
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A release falls with the stored value of a variable the query reads without `$` too.
+    #[test]
+    fn a_release_belongs_to_the_variables_a_query_declares() {
+        let print = |query: Value, stored: &str| {
+            let model = json!({
+                "schemaVersion": 2, "title": "t", "timeRange": { "from": "now-6h", "to": "now" },
+                "variables": [{ "name": "art", "type": "constant", "current": stored }],
+                "panels": [{ "id": "p", "type": "table", "title": "p", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                             "targets": [{ "refId": "A", "datasourceId": "s", "query": query }] }]
+            });
+            let model = crate::dashboards::model::parse(model).unwrap();
+            fingerprint(&model, &model.panels[0])
+        };
+        for (query, falls) in [
+            (json!({ "gsql": "INTERPRET QUERY (\nSTRING ort,\nart STRING) { PRINT ort; }" }), true),
+            (json!({ "installed": "umsatz" }), true),
+            (json!({ "sql": "SELECT $art" }), true),
+            (json!({ "sql": "SELECT land FROM kunden" }), false),
+        ] {
+            assert_eq!(print(query.clone(), "a") != print(query.clone(), "b"), falls, "{query}");
+        }
+    }
 }
