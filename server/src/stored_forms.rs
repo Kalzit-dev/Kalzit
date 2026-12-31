@@ -22,6 +22,21 @@ struct New {
 
 const NEW: &[New] = &[
     New {
+        form: "ai/chats.rs Call.changed",
+        since: "0.9.2",
+        before: "shows and sends the first result only: the form is not strict, and a stored answer is never written \
+                 again",
+    },
+    New { form: "ai/chats.rs Changed", since: "0.9.2", before: "only in `Call.changed`" },
+    New { form: "ai/chats.rs Question.result_id", since: "0.9.2", before: "shows the question with its text" },
+    New { form: "ai/chats.rs Turn.text_of_first_query", since: "0.9.2", before: "only in answers, never stored" },
+    New {
+        form: "ai/chats.rs Turn.follow_ups",
+        since: "0.9.2",
+        before: "shows the answer without them: the form is not strict, and a stored answer is never written again",
+    },
+    New { form: "ai/chats.rs Question.withheld", since: "0.9.2", before: "only in answers, never stored" },
+    New {
         form: "start/document.rs StoredView",
         since: "0.9.2",
         before: "does not know the table `start_views` (an addition, `migrations/additions`) and leaves it as it is",

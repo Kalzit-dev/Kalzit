@@ -180,6 +180,9 @@ Eine frühere Version kennt nicht jede Auswahl einer neueren:
 - Alerting, zurück zu 0.8.9 oder früher: Eine Meldung, die noch wartet und einen Wert nennt, den Kalzit
   nicht lesen konnte, wird dort aufgegeben, samt den anderen Alerts derselben Meldung. Lass wartende
   Meldungen erst hinausgehen, bevor du zurückkehrst; nach spätestens einer Stunde ist keine mehr übrig.
+- Fragen, zurück zu 0.9.1 oder früher: Chats öffnen sich wie bisher, aber ohne die vorgeschlagenen
+  Fragen und ohne die Ergebnisse von Abfragen, die du geändert hast; eine Antwort zeigt nur das erste
+  Ergebnis. Beides bleibt gespeichert und ist nach dem nächsten Update wieder da.
 
 ### Wenn eine neue Version nicht gesund ist
 
