@@ -1,1 +1,1 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[{ "name": "admin-settings", "args": "hunt/admin-settings --repeat-each 2 --workers 1", "services": false }, { "name": "admin-people", "args": "hunt/admin-people hunt/admin-forms --repeat-each 2", "services": false }, { "name": "admin-sweep", "args": "hunt/admin-sweep --workers 1", "services": false }]
