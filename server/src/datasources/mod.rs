@@ -149,9 +149,17 @@ pub trait DataSourcePlugin: Send + Sync {
     async fn filter_key(&self, _conn: &Connection, _shown: &Shown<'_>) -> Result<String, SourceError> {
         Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply ad hoc filters"))
     }
-    /// Whether `filter_key` may ask the source (`Connection::filter_schema`), which takes a slot.
-    fn filter_key_asks(&self) -> bool {
+    /// Whether `filter_key` may ask the source (`Connection::filter_schema`), which takes a slot;
+    /// `released`: for a field an editor released (`Shown::released`).
+    fn filter_key_asks(&self, _released: bool) -> bool {
         false
+    }
+    /// Whether another value of `variable` can make `query` read something else than other rows
+    /// of the same tables: a name (`${name:identifier}`), or any place that is not known to take
+    /// a value only. A field released for the stored value is then not released
+    /// (`selection::settings::Following`). SQL binds every other variable as a value.
+    fn variable_names(&self, query: &Value, variable: &str) -> bool {
+        query.get("sql").and_then(Value::as_str).is_none_or(|sql| sql.contains(&format!("${{{variable}:")))
     }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the
@@ -678,10 +686,74 @@ impl OwnDatabase {
 const FILTER_SCHEMA_TTL: Duration = Duration::from_secs(30);
 const MAX_FILTER_SCHEMAS: usize = 8;
 
-struct FilterSchema {
-    span: (i64, i64),
-    read: Instant,
-    schema: Arc<SourceSchema>,
+/// How long a failed read of it is the answer, and after what time a read that was given up counts
+/// as failed: a source that hangs is not asked again by everyone who follows.
+const FILTER_SCHEMA_FAILED_TTL: Duration = Duration::from_secs(5);
+const FILTER_SCHEMA_HANGS: Duration = Duration::from_secs(5);
+
+/// What filters read of a source's schema for one time range, or how the read failed.
+type FilterSchema = Option<(Instant, Result<Arc<SourceSchema>, SourceError>)>;
+
+fn is_fresh(kept: &FilterSchema) -> bool {
+    kept.as_ref().is_some_and(|(at, answer)| {
+        at.elapsed() < if answer.is_ok() { FILTER_SCHEMA_TTL } else { FILTER_SCHEMA_FAILED_TTL }
+    })
+}
+
+/// The schemas filters read (`Connection::filter_schema`), by time range, the oldest first. Each
+/// has a lock of its own, so a read that hangs holds up only those who need the same one.
+#[derive(Default)]
+struct FilterSchemas(Mutex<VecDeque<((i64, i64), Arc<tokio::sync::Mutex<FilterSchema>>)>>);
+
+impl FilterSchemas {
+    async fn get<F, Fut>(&self, span: (i64, i64), hangs: Duration, read: F) -> Result<Arc<SourceSchema>, SourceError>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<SourceSchema, SourceError>>,
+    {
+        /// The read under way. Dropped without an answer after `hangs`, it leaves a failure.
+        struct Reading<'a> {
+            slot: tokio::sync::MutexGuard<'a, FilterSchema>,
+            since: Instant,
+            hangs: Duration,
+        }
+        impl Drop for Reading<'_> {
+            fn drop(&mut self) {
+                let took = self.since.elapsed();
+                if self.slot.is_none() && took >= self.hangs {
+                    *self.slot = Some((Instant::now(), Err(SourceError::Timeout(took.as_secs().max(1)))));
+                }
+            }
+        }
+
+        let entry = {
+            let mut all = self.0.lock_or_recover();
+            // One that is locked is being read or taken.
+            all.retain(|(s, e)| *s == span || e.try_lock().ok().is_none_or(|kept| is_fresh(&kept)));
+            match all.iter().find(|(s, _)| *s == span) {
+                Some((_, entry)) => entry.clone(),
+                None => {
+                    if all.len() >= MAX_FILTER_SCHEMAS {
+                        all.pop_front();
+                    }
+                    let entry = Arc::default();
+                    all.push_back((span, Arc::clone(&entry)));
+                    entry
+                }
+            }
+        };
+        let mut slot = entry.lock().await;
+        if is_fresh(&slot)
+            && let Some((_, answer)) = slot.as_ref()
+        {
+            return answer.clone();
+        }
+        *slot = None;
+        let mut reading = Reading { slot, since: Instant::now(), hangs };
+        let answer = read().await.map(Arc::new);
+        *reading.slot = Some((Instant::now(), answer.clone()));
+        answer
+    }
 }
 
 /// One data source's settings, secrets and the plugin's pool (built on first use).
@@ -696,8 +768,8 @@ pub struct Connection {
     pushdown: PushdownMemo,
     /// The graph schema last read, and when (`Connection::graph_schema`).
     graph_schema: tokio::sync::Mutex<Option<(Instant, Arc<graph_schema::GraphSourceSchema>)>>,
-    /// What filters read of the schema (`Connection::filter_schema`), the oldest first.
-    filter_schemas: tokio::sync::Mutex<VecDeque<FilterSchema>>,
+    /// What filters read of the schema (`Connection::filter_schema`).
+    filter_schemas: FilterSchemas,
     /// Where the close of its SQLite pool runs when it is dropped (`DataSources::close` waits for
     /// it); `None` for a connection `DataSources` did not build.
     closes: Option<Arc<PoolCloses>>,
@@ -772,7 +844,7 @@ impl Connection {
             shared: OnceCell::new(),
             pushdown: PushdownMemo::default(),
             graph_schema: tokio::sync::Mutex::new(None),
-            filter_schemas: tokio::sync::Mutex::default(),
+            filter_schemas: FilterSchemas::default(),
             closes: None,
             proxy: None,
             pin: None,
@@ -847,23 +919,14 @@ impl Connection {
     /// What a filter needs to know of the source, read with `read` at most once in
     /// `FILTER_SCHEMA_TTL` for each `span` (Unix milliseconds; `(0, 0)` where the time does not
     /// matter): many panels follow one selection. A connection belongs to one source with one
-    /// login, and so does what it keeps here. One read at a time; failures are not kept.
+    /// login, and so does what it keeps here. One read at a time for each `span`; a failure is the
+    /// answer for `FILTER_SCHEMA_FAILED_TTL`.
     pub async fn filter_schema<F, Fut>(&self, span: (i64, i64), read: F) -> Result<Arc<SourceSchema>, SourceError>
     where
         F: FnOnce() -> Fut,
         Fut: Future<Output = Result<SourceSchema, SourceError>>,
     {
-        let mut kept = self.filter_schemas.lock().await;
-        kept.retain(|k| k.read.elapsed() < FILTER_SCHEMA_TTL);
-        if let Some(k) = kept.iter().find(|k| k.span == span) {
-            return Ok(k.schema.clone());
-        }
-        let schema = Arc::new(read().await?);
-        if kept.len() >= MAX_FILTER_SCHEMAS {
-            kept.pop_front();
-        }
-        kept.push_back(FilterSchema { span, read: Instant::now(), schema: schema.clone() });
-        Ok(schema)
+        self.filter_schemas.get(span, FILTER_SCHEMA_HANGS, read).await
     }
 
     /// Runs the close of this connection's pool, when it is dropped, in `closes`.
@@ -3837,7 +3900,7 @@ pub async fn filter_key(
     shown: &Shown<'_>,
 ) -> Result<String, SourceError> {
     let registry = &state.datasources;
-    if !kind.plugin.filter_key_asks() {
+    if !kind.plugin.filter_key_asks(shown.released) {
         return kind.plugin.filter_key(&*registry.connection(state, ds).await?, shown).await;
     }
     let internal = |e: ApiError| SourceError::failed("internal", e.message);
@@ -4164,6 +4227,50 @@ pub fn naive_to_ms(t: chrono::NaiveDateTime) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A schema read that hangs holds up nobody who needs another one, and once it is given up its
+    /// failure answers the others for a while, as any failure does.
+    #[tokio::test]
+    async fn a_hanging_schema_read_holds_up_nobody_else() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let schemas = FilterSchemas::default();
+        let reads = AtomicUsize::new(0);
+        let hangs = Duration::from_millis(50);
+        let empty = || SourceSchema::Labels { labels: Vec::new(), values: BTreeMap::new() };
+        let good = || async {
+            reads.fetch_add(1, Ordering::SeqCst);
+            Ok(empty())
+        };
+        let stuck = || std::future::pending::<Result<SourceSchema, SourceError>>();
+        let soon = Duration::from_secs(20);
+
+        let hanging = tokio::time::timeout(Duration::from_millis(300), schemas.get((1, 2), hangs, stuck));
+        let others = async {
+            // The hanging read is under way: another range answers, the same one waits for it.
+            tokio::task::yield_now().await;
+            assert!(schemas.get((3, 4), hangs, good).await.is_ok());
+            assert_eq!(reads.load(Ordering::SeqCst), 1);
+            tokio::time::timeout(soon, schemas.get((1, 2), hangs, good)).await.expect("it is not stuck")
+        };
+        let (given_up, waited) = tokio::join!(hanging, others);
+        assert!(given_up.is_err());
+        assert!(matches!(waited, Err(SourceError::Timeout(_))), "{waited:?}");
+        assert_eq!(reads.load(Ordering::SeqCst), 1, "a source that hangs is not asked again at once");
+
+        // One given up at once says nothing about the source.
+        assert!(tokio::time::timeout(Duration::ZERO, schemas.get((5, 6), soon, stuck)).await.is_err());
+        assert!(schemas.get((5, 6), hangs, good).await.is_ok());
+
+        let failing = || async { Err(SourceError::failed("internal", "no")) };
+        assert!(schemas.get((7, 8), hangs, failing).await.is_err());
+        assert!(matches!(schemas.get((7, 8), hangs, good).await, Err(SourceError::Failed(_))));
+        assert!(schemas.get((3, 4), hangs, failing).await.is_ok(), "an answer stays");
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
+        for i in 10..30 {
+            assert!(schemas.get((i, i), hangs, good).await.is_ok());
+        }
+        assert_eq!(schemas.0.lock_or_recover().len(), MAX_FILTER_SCHEMAS);
+    }
 
     fn frame_of(label: &str) -> QueryResult {
         let field = crate::shapes::Field {

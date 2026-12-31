@@ -342,6 +342,51 @@ async fn a_release_belongs_to_the_source_and_the_variables() {
     t.finish().await;
 }
 
+/// What was released for one table is not for another one a reader picks: a variable the query uses
+/// as a name must have the value the dashboard stores, and so must one its options depend on. One
+/// that is only bound as a value may differ.
+#[tokio::test]
+async fn a_release_ends_where_a_reader_picks_another_name() {
+    let t = T::new().await;
+    switched_on(&t).await;
+    let tables = "CREATE TABLE kunden (id INTEGER, name TEXT, gehalt INTEGER);
+                  INSERT INTO kunden VALUES (1, 'Anna', 10), (2, 'Bert', 20);
+                  CREATE TABLE mitarbeiter (id INTEGER, name TEXT, gehalt INTEGER);
+                  INSERT INTO mitarbeiter VALUES (1, 'Cora', 10), (2, 'Dirk', 20);";
+    let file = t.sqlite_file("personal.db", tables).await;
+    let source = t.create_sqlite("Personal", &file).await;
+    let sql = "SELECT name FROM ${tabelle:identifier} WHERE id < $bis AND $__filter ORDER BY id";
+    let model = json!({
+        "schemaVersion": 2, "title": "Personal", "timeRange": { "from": "now-6h", "to": "now" },
+        "variables": [
+            { "name": "bis", "type": "textbox", "current": "9" },
+            { "name": "tabelle", "type": "custom", "options": ["mitarbeiter", "kunden"], "current": "kunden" }
+        ],
+        "panels": [{ "id": "p", "type": "table", "title": "p", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                     "targets": [{ "refId": "A", "datasourceId": source, "query": { "sql": sql } }] }]
+    });
+    let settings = json!({ "panels": { "p": { "follows": [{ "field": "gehalt" }] } } });
+    let r = t.post("/dashboards", json!({ "model": model, "selection": settings })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let viewer = t.session_for_role("viewer", Some("viewer")).await;
+    let run = async |table: &str, below: &str| {
+        let variables = json!({ "tabelle": table, "bis": below });
+        let body = json!({ "timeRange": range(), "variables": variables, "filters": [is("gehalt", "10")] });
+        // The first run learns the fields the panel shows.
+        t.panel(&viewer, &id, "p", body.clone()).await;
+        let r = t.panel(&viewer, &id, "p", body).await;
+        let a = &r.body["results"]["A"];
+        let names = a["result"]["frame"]["fields"][0]["values"].clone();
+        (names, a["selection"]["filters"][0]["reason"].as_str().unwrap_or("applied").to_string())
+    };
+    assert_eq!(run("kunden", "9").await, (json!(["Anna"]), "applied".into()));
+    assert_eq!(run("kunden", "8").await, (json!(["Anna"]), "applied".into()), "a bound value");
+    let all = (json!(["Cora", "Dirk"]), "selection.field_not_shown".to_string());
+    assert_eq!(run("mitarbeiter", "9").await, all, "another table");
+    t.finish().await;
+}
+
 /// A search cluster, a Prometheus and a Loki in one server, which records what it is asked.
 async fn fake_sources(seen: Arc<std::sync::Mutex<Vec<String>>>) -> SocketAddr {
     let app = Router::new().fallback(move |uri: axum::http::Uri, body: String| {

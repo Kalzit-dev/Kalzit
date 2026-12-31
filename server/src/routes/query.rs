@@ -1185,7 +1185,7 @@ async fn panel_query(
     let filters = std::mem::take(&mut req.filters);
     let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters };
     asked.check()?;
-    let following = selection::settings::following(&state, &ctx.org_id, &asked, &model, panel).await?;
+    let following = selection::settings::following(&state, &ctx.org_id, &asked, &model, panel, &req.variables).await?;
     // Switched off and not asked for, it costs a run nothing.
     let used = following.as_ref().map(|f| (&asked, f));
     let ran = run_panel(&state, &ctx, &model, panel, req, AllRights::Reader, used).await;
