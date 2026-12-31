@@ -380,7 +380,12 @@ export function UsersPage() {
           ),
         }}
       >
-        <ListSearch label={t("admin.users.search")} value={search} onChange={setSearch} />
+        <ListSearch
+          label={t("admin.users.search")}
+          placeholder={t("admin.users.searchShort")}
+          value={search}
+          onChange={setSearch}
+        />
       </ListToolbar>
       {list.items !== undefined &&
       users.length === 0 &&

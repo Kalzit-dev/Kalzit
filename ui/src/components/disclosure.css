@@ -94,12 +94,8 @@
     border-block-end: 0;
   }
 
-  /* Closed, a group is its title's row: as far from the hairline below as from the one above. */
+  /* Closed, a group is its title's row: no room for what it hides. */
   .disclosure-section--small:has(> .disclosure-section__body[hidden]) {
-    padding-block-end: var(--space-2);
-  }
-
-  .disclosure-section--small:last-child:has(> .disclosure-section__body[hidden]) {
     padding-block-end: 0;
   }
 
@@ -142,6 +138,23 @@
 
   .disclosure-section--dense > .disclosure-section__body {
     gap: var(--space-3);
+  }
+
+  /*
+   * Closed and over a hairline, the title stands as far from it as from the one above. The room
+   * is the row's own: its tint and its ring reach the line, and no strip is left under it.
+   */
+  .disclosure-section--small:has(> .disclosure-section__body[hidden]):not(:last-child)
+    > .disclosure-section__heading
+    > .disclosure-section__toggle {
+    min-height: calc(max(var(--size-target-min), var(--size-tap)) + var(--space-2));
+    padding-block-end: calc(var(--space-1) + var(--space-2));
+  }
+
+  .disclosure-section--dense:has(> .disclosure-section__body[hidden]):not(:last-child)
+    > .disclosure-section__heading
+    > .disclosure-section__toggle {
+    padding-block-end: var(--space-2);
   }
 
   /*

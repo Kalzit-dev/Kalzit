@@ -482,7 +482,13 @@
   /* How a new panel begins */
 
   .panel-start {
+    margin: 0 0 var(--space-1);
+  }
+
+  .panel-start__hint {
     margin: 0 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .panel-copy {
@@ -579,5 +585,28 @@
     margin: 0 0 var(--space-2);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
+  }
+
+  /* The saved analysis' header: its history as a button, behind "..." where the page is narrow. */
+  .page:has(.analysis-view__versions) {
+    container: analysis-view / inline-size;
+  }
+
+  .analysis-view__versions {
+    display: contents;
+  }
+
+  .analysis-view__more {
+    display: none;
+  }
+
+  @container analysis-view (width < 48rem) {
+    .analysis-view__versions {
+      display: none;
+    }
+
+    .analysis-view__more {
+      display: contents;
+    }
   }
 }
