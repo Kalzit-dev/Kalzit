@@ -372,6 +372,10 @@ id: string, panel?: LivePanel, queries?: Array<QueryItem>, timeRange?: TimeRange
  */
 limit?: number, variables: Record<string, unknown>, 
 /**
+ * The filters of a selection, for a panel, as in `PanelQueryRequest::filters`.
+ */
+filters?: AdhocFilter[], 
+/**
  * How often to run the queries when the source cannot report changes; the server's
  * minimum applies.
  */
