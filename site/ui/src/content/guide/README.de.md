@@ -1,4 +1,4 @@
-<!-- source: sha256:f094894a387415e3d9ee86d2f899c4f2cc2c6f0d31a4a8f53568059664ed9470 -->
+<!-- source: sha256:bba7f7f9f2dbe7fc97973bda550a45c317b62adac6f51d02f56451e5021845d3 -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -65,9 +65,9 @@ Zustand; diese Seite sagt, wann du welche nimmst.
 | Aktionen per Rechtsklick oder langem Drücken                            | `ContextMenu` mit `useContextMenu` / `useRowContextMenu`                                                                                                                   | ein eigenes `onContextMenu`                               |
 | Die Einträge eines Menüs                                                | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) über `MenuEntries`                                                                                        | von Hand gebaute `menu__item`-Zeilen                      |
 
-`Button variant="entry"` ist ein Eintrag einer Liste in einem Popover (eine Eigenschaft, nach der du
+`RowButton layout="entry"` ist ein Eintrag einer Liste in einem Popover (eine Eigenschaft, nach der du
 filterst, eine Zeitquelle): der Name am Anfang, mit Auslassungspunkten gekürzt, wo er zu lang ist, eine
-leisere Angabe am Ende (`detail`), `aria-pressed` für den gewählten. Ein `MenuItem` mit Kindern
+leisere Angabe am Ende (`detail`), `pressed` für den gewählten. Ein `MenuItem` mit Kindern
 zeichnet eigenen Inhalt statt einer Beschriftung mit ihrem Platz für ein Icon (`current` kennzeichnet
 einen Schritt eines Verlaufs): nur Text, Icons und Spans, nichts, das den Fokus oder einen eigenen
 Klick nimmt.
@@ -153,7 +153,7 @@ Klick nimmt.
 | Zwei bis vier Wege, je mit einem Satz                                                     | `ChoiceCard` in einer `RadioGroup` (`mark` für ein Icon, `onConfirm` für einen Doppelklick)                                                                                                                                                                                                                                              | Buttons mit `role="radio"`                                                                 |
 | Eine Wahl nach dem Aussehen (eine Darstellung)                                            | `PictureTile` in einer `RadioGroup`, deren `columns` sie anordnen                                                                                                                                                                                                                                                                        | ein Radio in einer Beschriftung mit einem Bild                                             |
 | Aktionen als Kacheln, Icon über Name                                                      | `ActionTile`                                                                                                                                                                                                                                                                                                                             | ein Kachel-Button von Hand                                                                 |
-| Eine Zeile einer Liste, die als Ganzes ein Button ist                                     | `RowButton` (`pressed`, `layout="stack"` für mehrere Zeilen, `tone="danger"`)                                                                                                                                                                                                                                                            | ein Button über die ganze Breite von Hand                                                  |
+| Eine Zeile einer Liste, die als Ganzes ein Button ist                                     | `RowButton` (`pressed`, `layout="stack"` für mehrere Zeilen, `entry` in einem Popover, `tone="danger"`)                                                                                                                                                                                                                                                            | ein Button über die ganze Breite von Hand                                                  |
 | Ein Badge, das öffnet, wofür es steht                                                     | `BadgeButton` (`target` für seinen Ort, `bare` für eine ruhige Notiz in einem Kopf)                                                                                                                                                                                                                                                      | ein Pillen-Button von Hand                                                                 |
 | Die Zeile, die einen woanders angeordneten Teil öffnet (ein Raster, Zeilen einer Tabelle) | `DisclosureButton`; wo sich der Teil direkt darunter in einem Block öffnet, `Disclosure` oder `DisclosureSection`                                                                                                                                                                                                                        | ein Button mit einem Winkel von Hand                                                       |
 | Der Winkel einer Baumzeile (ein Baum-Raster, Zeilen mit fester Höhe)                      | `TreeToggle`, und `TreeLeaf` in einer Zeile, unter der nichts ist                                                                                                                                                                                                                                                                        | ein Button mit einem Winkel von Hand                                                       |
@@ -209,7 +209,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Popover**: ein nicht modaler Dialog; der Fokus geht zu seiner Überschrift (oder zu
   `initialFocus`); Esc bringt den Fokus zurück zum Button, ein Klick daneben oder Tab hinaus
   schließt ihn. `detached`: Tab über eines der Enden hinaus schließt ihn und geht zurück zum
-  Button. `takesFocus={false}`: Der Fokus bleibt, und Esc schließt ihn trotzdem.
+  Button. `takesFocus={false}`: Der Fokus bleibt, und Esc schließt ihn trotzdem. `returnsToOpener`:
+  Der Fokus geht zurück zu dem Element, das ihn geöffnet hat, nicht immer zum Button.
 - **Drawer** mit `docked`: nicht modal, Tab geht also hindurch und Esc lässt ihn offen; seine Nadel
   behält den Fokus, wenn der Drawer den Platz wechselt. Auf dem Telefon ist er geschlossen, bis ihn
   jemand öffnet (`open`), und dann modal. `onClose` sagt, welcher geschlossen wurde: `column` löst

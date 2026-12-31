@@ -53,8 +53,17 @@
     width: 100%;
     height: 100%;
     margin: 0;
+    border: 0;
+    background: transparent;
     appearance: none;
     cursor: pointer;
+  }
+
+  /* The ring is the swatch's, below. */
+  .swatch-group__input:focus-visible {
+    --focus-outline: none;
+
+    outline: var(--focus-outline);
   }
 
   /* A 24 px target (WCAG 2.5.8), 44 px on touch; the chip inside it carries the colour. */

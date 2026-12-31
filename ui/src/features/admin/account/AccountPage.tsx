@@ -8,6 +8,7 @@ import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { ConfirmDialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
 import { Input } from "../../../components/Field";
 import { Form, FormActions } from "../../../components/Form";
 import { List, Row, useRowKeys } from "../../../components/List";
@@ -579,14 +580,15 @@ function PermissionsSection() {
       )}
       {/* What is missing, each with the roles that would give it (RG-45). */}
       {!permissions.loaded || missing.length === 0 ? null : (
-        <details className="admin-permission-missing">
-          <summary>{t("admin.account.missingPermissions", { count: missing.length })}</summary>
-          <List label={t("admin.account.missingPermissions", { count: missing.length })}>
-            {missing.map((permission) => (
-              <PermissionRow key={permission} permission={permission} held={false} />
-            ))}
-          </List>
-        </details>
+        <div className="admin-permission-missing">
+          <Disclosure summary={t("admin.account.missingPermissions", { count: missing.length })}>
+            <List label={t("admin.account.missingPermissions", { count: missing.length })}>
+              {missing.map((permission) => (
+                <PermissionRow key={permission} permission={permission} held={false} />
+              ))}
+            </List>
+          </Disclosure>
+        </div>
       )}
     </AccountSection>
   );

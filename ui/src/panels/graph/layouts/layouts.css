@@ -1,8 +1,10 @@
 @layer features {
   /* The layout menu of a graph panel and what a layout says about its work. */
 
+  /* First in the toolbar on a phone too, as it is read and reached. */
   .graph-layouts {
     display: inline-flex;
+    order: 0;
   }
 
   /* The drawing of a layout, in the menu's rows and on its button. */

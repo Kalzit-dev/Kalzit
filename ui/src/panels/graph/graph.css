@@ -25,11 +25,6 @@
     margin-inline-start: var(--space-ghost-pull);
   }
 
-  /* Only quiet buttons are pulled: a framed choice at the start would lose its edge. */
-  .graph__toolbar:has(> .graph__choice:first-child) {
-    margin-inline-start: 0;
-  }
-
   /* The canvas tools in the panel's toolbar row (RowTools.tsx); the hidden copies give only
      their widths and never take room or scroll. */
   .graph__row-tools {
@@ -105,6 +100,11 @@
     display: grid;
     justify-items: start;
     min-width: 0;
+  }
+
+  /* Only quiet buttons are pulled to the start: the choice's frame stays whole where a row begins with it. */
+  .graph__toolbar > .graph__choice {
+    padding-inline-start: var(--space-ghost-inset);
   }
 
   .graph__summary-hint {

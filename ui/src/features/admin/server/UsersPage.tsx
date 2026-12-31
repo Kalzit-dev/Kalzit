@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useDeferredValue, useId, useRef, useState } from "react";
+import { useDeferredValue, useId, useRef, useState } from "react";
 import { meQuery } from "../../../api/auth";
 import { isApiError } from "../../../api/client";
 import {
@@ -15,11 +15,10 @@ import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
-import { ConfirmDialog, Dialog, DialogText } from "../../../components/Dialog";
+import { ConfirmDialog, DialogText, FormDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../../components/ListToolbar";
-import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
@@ -593,11 +592,7 @@ function CreateUserDialog({
     },
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (create.isPending) {
-      return;
-    }
+  function submit() {
     // The same rules as for the first account at setup; token and organization do not apply.
     const all = validateSetup({ ...values, token: "-", orgName: "-" });
     const found: FieldErrors<NewUserField> = {};
@@ -631,19 +626,19 @@ function CreateUserDialog({
   };
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.users.createTitle")}
       onClose={onClose}
       initialFocus={refs.name}
       onSubmit={submit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={create.isPending}>
-            {t("admin.users.createSubmit")}
-          </Button>
-        </>
+      submitLabel={t("admin.users.createSubmit")}
+      busy={create.isPending}
+      error={
+        create.error === null ||
+        fieldFromServer(NEW_USER_FIELDS, create.error) !== undefined ||
+        conflictField(create.error) !== undefined
+          ? null
+          : errorText(t, create.error, SERVER_ADMIN_ERRORS)
       }
     >
       <TextField
@@ -702,14 +697,7 @@ function CreateUserDialog({
           </Select>
         </Field>
       )}
-      {create.error === null ||
-      fieldFromServer(NEW_USER_FIELDS, create.error) !== undefined ||
-      conflictField(create.error) !== undefined ? null : (
-        <KitNotice tone="danger" role="alert">
-          {errorText(t, create.error, SERVER_ADMIN_ERRORS)}
-        </KitNotice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }
 
@@ -731,11 +719,7 @@ function SetPasswordDialog({
     onSuccess: () => onDone(user.name),
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (save.isPending) {
-      return;
-    }
+  function submit() {
     const problem = newPasswordMessage(password);
     setError(problem === undefined ? undefined : t(problem.key, problem.params));
     if (problem !== undefined) {
@@ -746,20 +730,14 @@ function SetPasswordDialog({
   }
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.users.setPasswordTitle", { name: user.name })}
       onClose={onClose}
       initialFocus={inputRef}
       onSubmit={submit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={save.isPending}>
-            {t("admin.users.setPasswordSubmit")}
-          </Button>
-        </>
-      }
+      submitLabel={t("admin.users.setPasswordSubmit")}
+      busy={save.isPending}
+      error={save.error === null ? null : errorText(t, save.error)}
     >
       <DialogText>{t("admin.users.setPasswordText")}</DialogText>
       <TextField
@@ -775,11 +753,6 @@ function SetPasswordDialog({
         }}
         error={error}
       />
-      {save.error === null ? null : (
-        <KitNotice tone="danger" role="alert">
-          {errorText(t, save.error)}
-        </KitNotice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }

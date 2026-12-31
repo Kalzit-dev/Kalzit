@@ -41,6 +41,17 @@
     font-size: var(--font-size-sm);
   }
 
+  .row-button--icon {
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: var(--control-height);
+  }
+
+  .row-button__icon {
+    flex: none;
+    color: var(--text-muted);
+  }
+
   .row-button--danger {
     color: var(--danger-text);
   }
@@ -52,6 +63,21 @@
   .row-button[aria-pressed="true"] {
     background: var(--bg-active);
     font-weight: var(--font-weight-semibold);
+  }
+
+  .row-button__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-button__detail {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
   }
 
   /* The list around it often scrolls and would cut a ring outside. */
@@ -66,6 +92,16 @@
   }
 
   @media (forced-colors: active) {
+    /* The fill of the chosen row is gone here: a frame over the row says it, so nothing moves. */
+    .row-button[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: var(--border-width) solid CanvasText;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
     .row-button:is(:disabled, [aria-disabled="true"]) {
       color: GrayText;
     }

@@ -38,6 +38,13 @@ export function Rows() {
           <RowButton disabled>{g("kitGallery.checkout")}</RowButton>
         </div>
       </Case>
+      <Case name="RowButton: an icon, beside links with an icon">
+        <div className="kit-gallery__fill">
+          <RowButton icon="plus" onClick={none}>
+            {g("kitGallery.addAnother")}
+          </RowButton>
+        </div>
+      </Case>
       <Case name="RowButton: several lines">
         <div className="kit-gallery__fill">
           <RowButton layout="stack" onClick={none}>

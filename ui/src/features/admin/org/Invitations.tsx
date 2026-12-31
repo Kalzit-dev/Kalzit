@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button, buttonClass } from "../../../components/Button";
-import { ConfirmDialog, Dialog, DialogText } from "../../../components/Dialog";
+import { ConfirmDialog, Dialog, DialogText, FormDialog } from "../../../components/Dialog";
 import { EmptyState } from "../../../components/EmptyState";
 import { Field, Input, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
-import { Notice } from "../../../components/Notice";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { writeClipboard } from "../../../lib/clipboard";
 import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
@@ -402,11 +401,7 @@ export function InviteDialog({
     },
   });
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (create.isPending) {
-      return;
-    }
+  function onSubmit() {
     const wrong = emails.find((email) => !looksLikeEmail(email));
     if (emails.length === 0) {
       setEmailError(t("admin.invitations.emailsRequired"));
@@ -427,22 +422,18 @@ export function InviteDialog({
       : invitationErrorText(t, create.error);
 
   return (
-    <Dialog
-      open
+    <FormDialog
       title={t("admin.invitations.dialogTitle")}
       onClose={onClose}
       initialFocus={emailsRef}
       onSubmit={onSubmit}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
-          <Button variant="primary" type="submit" aria-disabled={create.isPending}>
-            {emails.length > 1
-              ? t("admin.invitations.submitMany", { count: emails.length })
-              : t("admin.invitations.submit")}
-          </Button>
-        </>
+      submitLabel={
+        emails.length > 1
+          ? t("admin.invitations.submitMany", { count: emails.length })
+          : t("admin.invitations.submit")
       }
+      busy={create.isPending}
+      error={formError}
     >
       <Field
         label={t("admin.invitations.emails")}
@@ -483,12 +474,7 @@ export function InviteDialog({
           </Field>
         ) : null}
       </div>
-      {formError === null ? null : (
-        <Notice tone="danger" role="alert">
-          {formError}
-        </Notice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }
 

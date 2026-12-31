@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
+import { Disclosure } from "../../../components/Disclosure";
 import { FieldHint } from "../../../components/Field";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { useOrgPermissions } from "../../../org/useOrg";
@@ -113,16 +114,21 @@ function FileSchema({
   const heading =
     schema.kind === "tables" ? "datasources.editor.file.columns" : "datasources.editor.file.fields";
   return (
-    <details className="query-editor__help" open={rows.length <= 12}>
-      <summary>{t(heading, { count: rows.length })}</summary>
-      <dl className="source-query__summary source-query__summary--schema">
-        {rows.map((row) => (
-          <div key={row.name}>
-            <dt className="source-query__mono">{row.name}</dt>
-            <dd>{row.type}</dd>
-          </div>
-        ))}
-      </dl>
-    </details>
+    <div className="query-editor__folded">
+      <Disclosure
+        className="query-editor__help"
+        summary={t(heading, { count: rows.length })}
+        defaultOpen={rows.length <= 12}
+      >
+        <dl className="source-query__summary source-query__summary--schema">
+          {rows.map((row) => (
+            <div key={row.name}>
+              <dt className="source-query__mono">{row.name}</dt>
+              <dd>{row.type}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
+    </div>
   );
 }
