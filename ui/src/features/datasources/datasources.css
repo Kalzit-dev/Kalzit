@@ -978,6 +978,12 @@
     min-width: 0;
   }
 
+  /* In a wide column the link, and its focus ring, is as wide as the name in it. */
+  [data-list-room] .ds-table__link {
+    align-self: flex-start;
+    max-width: 100%;
+  }
+
   /* A name takes a second and a third line before it is cut. */
   .ds-table__lines {
     display: -webkit-box;

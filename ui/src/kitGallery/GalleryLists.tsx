@@ -82,7 +82,7 @@ export function WideLists() {
         <div className="kit-gallery__fill">
           <EmptyState
             icon="dashboards"
-            title={g("kitGallery.noDashboardsYet")}
+            title={g("kitGallery.firstDashboard")}
             action={{ label: g("kitGallery.newDashboard"), icon: "plus", onClick: () => undefined }}
             steps={[
               { title: g("kitGallery.dataSources"), text: g("kitGallery.stepSources") },

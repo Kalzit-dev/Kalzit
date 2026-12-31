@@ -107,12 +107,12 @@ describe("the room of a list", () => {
     expect(box.dataset.listRoom).toBe("1");
   });
 
-  it("counts the shares: two for the name, none for controls, as columns come and go", async () => {
+  it("counts the shares: two for the name, half a one for controls, as columns come and go", async () => {
     const resize = boxes(1200);
     render(<Sources />);
-    expect(columns()).toBe("3");
+    expect(columns()).toBe("3.5");
     resize(2600);
-    await vi.waitFor(() => expect(columns()).toBe("5"));
+    await vi.waitFor(() => expect(columns()).toBe("5.5"));
   });
 
   it("puts numbers at the end of their column, heading and values", () => {
@@ -130,13 +130,14 @@ describe("shareColumns", () => {
     expect(shareColumns(table)).toBeUndefined();
     table.innerHTML =
       '<thead><tr><th data-share="fit"></th><th data-share="name"></th><th></th></tr></thead>';
-    expect(countShares(table.querySelectorAll("th"))).toBe(3);
+    expect(countShares(table.querySelectorAll("th"))).toBe(3.5);
     const end = shareColumns(table);
     expect(table.dataset.columns).toBe("");
     if (typeof end === "function") end();
     table.dataset.columns = "own";
     const again = shareColumns(table);
     expect(table.dataset.columns).toBe("own");
+    expect(table.style.getPropertyValue("--columns")).toBe("3");
     if (typeof again === "function") again();
   });
 });

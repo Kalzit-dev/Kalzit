@@ -182,7 +182,7 @@ export function ProvisioningPage() {
         <LoadState error={records.error} onRetry={() => void records.refetch()} />
       ) : list.length === 0 ? (
         <section className="prov-empty" aria-labelledby="prov-empty-title">
-          <div className="empty-state__icon prov-empty__icon">
+          <div className="empty-state__icon">
             <Icon name="file" />
           </div>
           <h2 className="empty-state__title" id="prov-empty-title">

@@ -220,6 +220,11 @@
     font-size: var(--font-size-sm);
   }
 
+  /* The box around it gives way like the list in it: in a grid it never grows with a long name. */
+  .list-area {
+    min-width: 0;
+  }
+
   /*
    * A list over the whole width (`columns`; board FullWidth, frame 3): the title with two shares,
    * then every fact in a column of its own instead of one run beside a lot of nothing. Only

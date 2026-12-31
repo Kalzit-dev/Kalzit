@@ -93,7 +93,12 @@ interface ListAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, "className"
 export function ListArea({ className, children, ...rest }: ListAreaProps) {
   const { ref, room } = useMeasuredRoom();
   return (
-    <div ref={ref} className={className} data-list-room={room || undefined} {...rest}>
+    <div
+      ref={ref}
+      className={className === undefined ? "list-area" : `list-area ${className}`}
+      data-list-room={room || undefined}
+      {...rest}
+    >
       <ListRoomProvider room={room}>{children}</ListRoomProvider>
     </div>
   );
@@ -119,10 +124,15 @@ export function ListStep({
   return room >= from && (until === undefined || room < until) ? children : null;
 }
 
-/** The shares of a header row: the name counts twice, a column of controls not at all. */
-export function countShares(headers: ArrayLike<HTMLElement>): number {
+/**
+ * The shares of a header row: the name counts twice, a column of controls half. That half is kept
+ * free for it: columns that took the whole width would give way to it by their content, and move
+ * when a value comes in later. `controls` is 0 where the table gives that column a width itself.
+ */
+export function countShares(headers: ArrayLike<HTMLElement>, controls = 0.5): number {
   return Array.from(headers).reduce(
-    (sum, { dataset }) => sum + (dataset.share === "fit" ? 0 : dataset.share === "name" ? 2 : 1),
+    (sum, { dataset }) =>
+      sum + (dataset.share === "fit" ? controls : dataset.share === "name" ? 2 : 1),
     0,
   );
 }
@@ -137,10 +147,11 @@ export const shareColumns: RefCallback<HTMLTableElement> = (table) => {
   if (table === null || head === null || head === undefined) {
     return undefined;
   }
-  const count = () =>
-    table.style.setProperty("--columns", String(countShares(head.rows[0]?.cells ?? [])));
   // A table with fixed columns of its own (`data-columns="own"`) takes only the count.
   table.dataset.columns ??= "";
+  const controls = table.dataset.columns === "own" ? 0 : 0.5;
+  const count = () =>
+    table.style.setProperty("--columns", String(countShares(head.rows[0]?.cells ?? [], controls)));
   count();
   const observer = new MutationObserver(count);
   observer.observe(head, { childList: true, subtree: true });

@@ -44,10 +44,15 @@ const EXCEPTIONS: readonly Exception[] = [
   { path: /^\/explore\/saved\/(?!trash$)[^/]+$/, part: 2, what: "one saved analysis" },
   { path: /^\/alerting\/(rules|contact-points|policies)\/.+$/, part: 2, what: "alerting forms" },
   { path: /^\/reports\/(?!.*\/runs$).+$/, part: 2, what: "a report and its preview" },
+  { path: /^\/dashboards\/[^/]+\/settings$/, part: 2, what: "a dashboard's settings" },
   // Text and conversations.
+  { path: /^\/apps\/.+$/, part: 3, what: "an app that is not available" },
   { path: /^\/ask$/, part: 3, what: "the chat" },
   { path: /^\/$/, part: 3, what: "Start, which gets its own board" },
 ];
+
+/** An address nothing answers has no page frame either. */
+const NOTHING = "/this-page-does-not-exist";
 
 /** Without a page frame: a canvas over the whole area (a dashboard, Explore, an app). */
 const CANVAS =
@@ -99,7 +104,13 @@ function measure(page: Page): Promise<Measured> {
       return side === null ? own.left : side.getBoundingClientRect().left;
     };
     for (const el of frame.querySelectorAll(blocks)) {
-      const box = el.getBoundingClientRect();
+      const one = el.getBoundingClientRect();
+      // The title's block ends where the page's actions begin: both together are the header.
+      const actions = el.matches(".page__header") ? el.nextElementSibling : null;
+      const end = actions?.matches(".page__actions:not(:empty)")
+        ? actions.getBoundingClientRect().right
+        : one.right;
+      const box = { left: one.left, right: end, width: one.width, height: one.height };
       if (box.width === 0 || box.height === 0) continue;
       // A list in a card, a dialog or another list ends where that ends.
       if (el.parentElement?.closest(`.card, dialog, [role=dialog], .admin-table-card, ${blocks}`))
@@ -145,7 +156,7 @@ test("every page's header, toolbar, content and save bar share the page's edges"
       const { frame, short, over } = await measure(tab);
       const said: string[] = [];
       if (frame === null) {
-        if (!CANVAS.test(path)) said.push("no page frame");
+        if (!CANVAS.test(path) && path !== NOTHING) said.push("no page frame");
       } else {
         if (Math.abs(frame.left) > 1 || Math.abs(frame.right) > 1) {
           said.push(`the page ends ${Math.round(frame.right)} px before the right edge`);

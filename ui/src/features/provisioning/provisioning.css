@@ -368,10 +368,6 @@
       text-align: start;
     }
 
-    .prov-empty__icon {
-      display: none;
-    }
-
     .prov-empty > .prov-code {
       max-width: var(--size-form);
     }

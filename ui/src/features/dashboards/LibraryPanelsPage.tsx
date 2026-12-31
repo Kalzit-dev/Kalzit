@@ -120,7 +120,7 @@ function LibraryList({ orgId }: { orgId: string }) {
           title={t("libraryPanels.empty")}
           actions={
             searched === "" ? (
-              <Link to="/dashboards" className={buttonClass()}>
+              <Link to="/dashboards" activeOptions={{ exact: true }} className={buttonClass()}>
                 {t("libraryPanels.openDashboards")}
               </Link>
             ) : undefined
