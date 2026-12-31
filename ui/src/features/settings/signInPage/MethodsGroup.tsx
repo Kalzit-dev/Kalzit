@@ -153,7 +153,9 @@ export function MethodsGroup({ page }: { page: PageContext }) {
       return t("signInPage.methods.passwordOff");
     }
     if (!method.enabled) {
-      return t("signInPage.methods.paused");
+      return t(
+        method.kind === "passkey" ? "signInPage.methods.passkeyOff" : "signInPage.methods.paused",
+      );
     }
     if (!visible(method, data)) {
       return t("signInPage.methods.hidden", { path: `/anmelden?weg=${method.slug}` });

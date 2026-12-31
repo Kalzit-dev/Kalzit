@@ -130,6 +130,7 @@
   "signInPage.methods.button": "Button: {label}",
   "signInPage.methods.passwordOff": "Signing in with a password is turned off.",
   "signInPage.methods.paused": "Turned off or paused; not on the page.",
+  "signInPage.methods.passkeyOff": "Not usable at this address, or turned off; not on the page.",
   "signInPage.methods.hidden": "Not on the page · reached at {path}",
   "signInPage.methods.up": "Move {name} up",
   "signInPage.methods.down": "Move {name} down",

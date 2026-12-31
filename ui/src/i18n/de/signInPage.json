@@ -130,6 +130,7 @@
   "signInPage.methods.button": "Knopf: {label}",
   "signInPage.methods.passwordOff": "Die Anmeldung mit Passwort ist abgeschaltet.",
   "signInPage.methods.paused": "Abgeschaltet oder pausiert; steht nicht auf der Seite.",
+  "signInPage.methods.passkeyOff": "An dieser Adresse nicht nutzbar oder abgeschaltet; steht nicht auf der Seite.",
   "signInPage.methods.hidden": "Nicht auf der Seite · erreichbar über {path}",
   "signInPage.methods.up": "{name} nach oben",
   "signInPage.methods.down": "{name} nach unten",
