@@ -25,14 +25,19 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     ...devices["Desktop Chrome"],
-    locale: "de-DE",
-    timezoneId: "Europe/Berlin",
+    locale: "en-US",
+    timezoneId: "UTC",
     contextOptions: { reducedMotion: "reduce" },
     launchOptions: { args: ["--force-color-profile=srgb"] },
     trace: "off",
   },
   projects: [
     { name: "setup", testMatch: /first-run\.setup\.ts/ },
-    { name: "widgets", dependencies: ["setup"], testMatch: /widgets[\\/].*\.shots\.ts$/ },
+    {
+      name: "widgets",
+      dependencies: ["setup"],
+      testMatch: /widgets[\\/].*\.shots\.ts$/,
+      use: { locale: "de-DE", timezoneId: "Europe/Berlin" },
+    },
   ],
 });
