@@ -257,6 +257,8 @@ export const SECTIONS: readonly SectionDef[] = [
       "collaboration.pictures_enabled",
       "collaboration.pictures_from_sign_in",
       "collaboration.picture_max_bytes",
+      "collaboration.presence_enabled",
+      "collaboration.presence_idle_minutes",
     ],
     visible: () => false,
   },
@@ -584,7 +586,7 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.orgCollaboration.label",
     lead: "settings.section.orgCollaboration.lead",
     keywords: "settings.section.orgCollaboration.keywords",
-    keys: ["collaboration.org_pictures_enabled"],
+    keys: ["collaboration.org_pictures_enabled", "collaboration.org_presence_enabled"],
     visible: () => false,
   },
   {

@@ -179,6 +179,8 @@ pub struct Me {
     pub name: String,
     /// What the person says they do, for others to read next to their name; empty for nothing.
     pub job: String,
+    /// Whether others see which dashboard this person has open, and this person them.
+    pub show_presence: bool,
     pub is_server_admin: bool,
     /// False for an account made from an invitation link that was passed on rather than mailed,
     /// until its owner confirms the address (`routes::email_confirmation`).
@@ -203,8 +205,9 @@ pub struct OrgMembership {
 /// Reads through `db`: a pooled connection, or, after a change, the change's transaction before
 /// its commit.
 pub async fn me(db: &mut sqlx::AnyConnection, user: SessionUser) -> ApiResult<Me> {
-    let (confirmed, job): (i64, Option<String>) = sqlx::query_as(
-        "SELECT u.email_confirmed, d.job FROM users u LEFT JOIN profile_details d ON d.user_id = u.id WHERE u.id = $1",
+    let (confirmed, job, hidden): (i64, Option<String>, Option<i64>) = sqlx::query_as(
+        "SELECT u.email_confirmed, d.job, d.presence_hidden FROM users u \
+         LEFT JOIN profile_details d ON d.user_id = u.id WHERE u.id = $1",
     )
     .bind(&user.id)
     .fetch_one(&mut *db)
@@ -228,6 +231,7 @@ pub async fn me(db: &mut sqlx::AnyConnection, user: SessionUser) -> ApiResult<Me
         email: user.email,
         name: user.name,
         job: job.unwrap_or_default(),
+        show_presence: hidden.unwrap_or(0) == 0,
         is_server_admin: user.is_server_admin != 0,
         email_confirmed: confirmed != 0,
         orgs,

@@ -55,6 +55,7 @@ export const ENCRYPTED = [
 /** Tables that may hold nothing when a server stops, with the reason. */
 export const MAY_BE_EMPTY = new Map([
   ["cluster_events", "messages between servers, deleted after minutes"],
+  ["presence", "who has a dashboard open right now, written only while several servers run"],
   ["acme_challenges", "answers to a certificate order, deleted after minutes"],
 ]);
 

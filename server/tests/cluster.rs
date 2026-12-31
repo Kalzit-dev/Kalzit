@@ -251,6 +251,70 @@ async fn postgres_a_session_ended_on_one_server_is_refused_on_the_other() {
     schema.drop_now().await;
 }
 
+/// People on two servers see each other on a dashboard: a change travels without a row in the
+/// event log, a person who hides is left out there too, and a server that stops takes its people
+/// with it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn postgres_presence_is_shared_between_two_servers() {
+    use kalzit::presence::Entry;
+    use kalzit::shapes::PresenceState;
+
+    let Some(schema) = schema().await else { return };
+    let a = Server::start(&schema.url).await;
+    let b = Server::start(&schema.url).await;
+    for sql in [
+        "INSERT INTO orgs (id, name, created_at) VALUES ('o-1', 'O', 0)",
+        "INSERT INTO users (id, email, name, created_at) VALUES ('u-1', '1@example.de', 'Eins', 0)",
+        "INSERT INTO users (id, email, name, created_at) VALUES ('u-2', '2@example.de', 'Zwei', 0)",
+        "INSERT INTO dashboards (id, org_id, title, search_title, version, created_at, updated_at) \
+         VALUES ('d-1', 'o-1', 'D', 'd', 1, 0, 0)",
+    ] {
+        sqlx::query(sql).execute(&a.state.db).await.unwrap();
+    }
+    let both = || async { a.state.cluster.has_peers() && b.state.cluster.has_peers() };
+    eventually("each server knows the other", common::HANG_GUARD, both).await;
+    let entry = |user: &str| Entry {
+        user_id: user.into(),
+        name: user.into(),
+        hidden: false,
+        state: PresenceState::Watching,
+        since: 1,
+        arrived: 1,
+        idle_since: None,
+        panel_id: None,
+        phone: false,
+    };
+    let known = kalzit::presence::Admission::for_tests();
+    let one = a.state.presence.join("d-1", &known, entry("u-1"));
+    let two = b.state.presence.join("d-1", &known, entry("u-2"));
+    let seen = |server: &Server, place: &kalzit::presence::Place| -> Vec<String> {
+        let view = server.state.presence.view("d-1", place.connection()).unwrap();
+        view.people.into_iter().map(|p| p.name).collect()
+    };
+    let within = Duration::from_secs(10);
+    // The other's name comes from the database.
+    eventually("the first sees the second", within, || async { seen(&a, &one) == ["u-1", "Zwei"] }).await;
+    eventually("the second sees the first", within, || async { seen(&b, &two) == ["u-2", "Eins"] }).await;
+    b.state.presence.change(&two, None, |e| e.hidden = true);
+    eventually("who hides is gone", within, || async { seen(&a, &one) == ["u-1"] }).await;
+    b.state.presence.change(&two, None, |e| e.hidden = false);
+    eventually("and is back", within, || async { seen(&a, &one).len() == 2 }).await;
+    let (events,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM cluster_events WHERE scope = 'd-1'").fetch_one(&a.state.db).await.unwrap();
+    assert_eq!(events, 0, "who was where is written nowhere");
+    drop(two);
+    eventually("who leaves is gone", within, || async { seen(&a, &one) == ["u-1"] }).await;
+    drop(one);
+    eventually("nothing is left", within, || async {
+        let (n,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM presence").fetch_one(&a.state.db).await.unwrap();
+        n == 0
+    })
+    .await;
+    a.finish().await;
+    b.finish().await;
+    schema.drop_now().await;
+}
+
 /// A job that must run once runs once across both servers per interval, even though each
 /// looks every 100 milliseconds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

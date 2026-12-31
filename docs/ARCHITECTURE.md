@@ -1830,6 +1830,9 @@ availability is the operator's. SQLite serves one server (`db::InstanceLock`, "S
   - through a queue from synchronous code (`Cluster::publish`, flushed by `cluster::stop` before
     the lease is handed over): `DataSources::forget`, `RightsBump` when a request was dropped
     mid-change.
+  - without a row, as the text of the notification (`cluster::Signal`): who is present on a dashboard
+    changed, a person's live connections are to be checked. Nothing keeps these; a server that
+    misses one finds out at its next heartbeat or check.
   A dedicated `PgListener` connection wakes the reader, which reads the rows newer than the
   newest it saw less 30 s (a transaction that commits late may make its row visible after newer
   ones; ids already applied are skipped) every 5 s anyway, and every second while the listener
@@ -2081,6 +2084,7 @@ Numbered and never edited after release (`engineering/data-and-apis.md`).
 | additions 0001 | stars of saved analyses (docs/api/analyses.md) | feat/analysis-stars |
 | additions 0002 | views of the start page (docs/api/start.md) | feat/start-views |
 | additions 0005 | profile pictures and tasks (docs/api/profiles.md) | feat/profile-pictures-server |
+| additions 0006 | who has a dashboard open, between servers (docs/api/live.md) | feat/presence-server |
 
 ## M1 work streams
 

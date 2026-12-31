@@ -1434,6 +1434,7 @@ interface Me {
   email: string;
   name: string;
   job: string;                  // what the person does, in their own words; "" for nothing (docs/api/profiles.md)
+  showPresence: boolean;        // whether others see which dashboard this person has open (docs/api/live.md)
   isServerAdmin: boolean;
   emailConfirmed: boolean;      // false for an account from a passed-on invitation link until confirmed
   orgs: OrgMembership[];        // the caller's memberships, by name (then id); trashed organizations left out
@@ -1480,7 +1481,7 @@ token works only on the routes of its own organization, so the person who sets i
 here and hands it on with the token; `GET /orgs/{orgId}` with the token then confirms it (`200`
 with the organization's name and the account's role).
 
-**`PATCH /me`** `{ "name"?, "job"? }`, at least one of them; an absent field stays. `job` is one line of
+**`PATCH /me`** `{ "name"?, "job"?, "showPresence"? }`, at least one of them; an absent field stays. `job` is one line of
 at most 80 characters, `""` clears it. Errors: `validation` `name` or `job`. Audit `user.updated` with
 the changed `fields`.
 

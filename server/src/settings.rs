@@ -961,6 +961,27 @@ pub const REGISTRY: &[SettingDef] = &[
                       other's initials.",
     },
     SettingDef {
+        key: crate::presence::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Show who has a dashboard open right now to the others who may read it. Nothing is kept.",
+    },
+    SettingDef {
+        key: crate::presence::IDLE_MINUTES,
+        scope: Scope::Server,
+        default: || json!(5),
+        ui_editable: true,
+        description: "After this many minutes without anything done in the window a person is shown as idle.",
+    },
+    SettingDef {
+        key: crate::presence::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Show who has a dashboard open in this organization, while the server allows it.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -1934,6 +1955,8 @@ fn rule(key: &str) -> Option<Rule> {
         // An organization may only turn public sharing off; the server's switch decides first.
         "sharing.public_enabled" | "sharing.org_public_enabled" => Rule::Bool,
         crate::pictures::ENABLED | crate::pictures::FROM_SIGN_IN | crate::pictures::ORG_ENABLED => Rule::Bool,
+        crate::presence::ENABLED | crate::presence::ORG_ENABLED => Rule::Bool,
+        crate::presence::IDLE_MINUTES => Rule::Int { min: 1, max: 60 },
         crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },

@@ -32,11 +32,13 @@ pub fn routes() -> Vec<RouteDef> {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct UpdateRequest {
     name: Option<String>,
     /// What the person does, in their own words; empty for nothing.
     job: Option<String>,
+    /// Whether others see which dashboard the person has open (docs/api/live.md, "Presence").
+    show_presence: Option<bool>,
 }
 
 const MAX_JOB_CHARS: usize = 80;
@@ -49,8 +51,8 @@ async fn update(
 ) -> ApiResult<Json<Me>> {
     let name = req.name.map(|n| super::clean_name(&n, "name")).transpose().map_err(|e| e.with_field("name"))?;
     let job = req.job.map(|j| clean_job(&j)).transpose()?;
-    if name.is_none() && job.is_none() {
-        return Err(ApiError::validation("name the field to change: name or job"));
+    if name.is_none() && job.is_none() && req.show_presence.is_none() {
+        return Err(ApiError::validation("name the field to change: name, job or showPresence"));
     }
     let now = state.clock.now_ms();
     let mut fields = Vec::new();
@@ -71,12 +73,28 @@ async fn update(
         .await?;
         fields.push("job");
     }
+    if let Some(shown) = req.show_presence {
+        sqlx::query(
+            "INSERT INTO profile_details (user_id, presence_hidden, updated_at) VALUES ($1, $2, $3) \
+             ON CONFLICT (user_id) DO UPDATE SET presence_hidden = excluded.presence_hidden, \
+             updated_at = excluded.updated_at",
+        )
+        .bind(&user.id)
+        .bind(i64::from(!shown))
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        fields.push("showPresence");
+    }
     let actor = Actor { user_id: &user.id, info: &info, at_ms: now };
     let summary = json!({ "userId": user.id, "fields": fields });
     audit(&mut tx, &actor, None, "user.updated", ("user", &user.id), summary).await?;
     // Read before the commit: once it is committed, nothing may fail as "busy, nothing changed".
     let answer = me(&mut tx, SessionUser { name: name.unwrap_or(user.name.clone()), ..user }).await?;
     crate::db::commit(tx).await?;
+    if req.show_presence.is_some() {
+        crate::live::check_person(&state, &answer.id).await;
+    }
     Ok(Json(answer))
 }
 
@@ -138,6 +156,7 @@ async fn change_password(
     let summary = json!({ "userId": user.id, "sessionsEnded": ended });
     audit(&mut tx, &actor, None, "user.password_changed", ("user", &user.id), summary).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user.id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -308,6 +327,7 @@ async fn end_session(
     let actor = Actor { user_id: &user.id, info: &info, at_ms: state.clock.now_ms() };
     audit(&mut tx, &actor, None, "auth.session_ended", ("user", &user.id), json!({ "sessionId": session_id })).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user.id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -329,6 +349,7 @@ async fn end_other_sessions(
     let actor = Actor { user_id: &user.id, info: &info, at_ms: state.clock.now_ms() };
     audit(&mut tx, &actor, None, "auth.sessions_revoked", ("user", &user.id), json!({ "revoked": revoked })).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user.id).await;
     Ok(Json(Revoked { revoked }))
 }
 

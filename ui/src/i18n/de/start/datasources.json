@@ -570,6 +570,7 @@
   "datasources.reason.updates.channel_mismatch": "Das ist eine Vorschau-Version; stelle den Kanal auf Vorschau, um sie zu installieren.",
   "datasources.reason.updates.disk_full": "Auf dem Laufwerk des Datenordners ist zu wenig Platz frei; {needed} Bytes werden gebraucht.",
   "datasources.reason.updates.rollback_unsigned": "Zu Version {version} ist kein signiertes Manifest behalten, darum kann die Kommandozeile sie nicht prüfen. Kehre stattdessen über die Seite Updates zurück.",
+  "datasources.reason.live.presence_off": "Anwesenheit ist hier abgeschaltet.",
   "datasources.reason.live.invalid_message": "Der Server hat eine Anfrage für Live-Updates nicht verstanden: {detail}",
   "datasources.reason.live.duplicate_id": "Für diese Abfrage laufen schon Live-Updates.",
   "datasources.reason.live.too_many_subscriptions": "Eine Verbindung hält höchstens {max} Abfragen live aktuell. Schließe ein paar Panels oder Tabs.",

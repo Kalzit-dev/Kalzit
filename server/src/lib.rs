@@ -46,6 +46,7 @@ pub mod panic_log;
 pub mod pg_location;
 pub mod pictures;
 pub mod plugins;
+pub mod presence;
 pub mod provisioning;
 pub mod reports;
 pub mod routes;

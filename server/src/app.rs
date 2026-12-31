@@ -127,6 +127,8 @@ pub struct AppState {
     pub graph_results: Arc<crate::graph_hold::HeldResults>,
     /// Profile pictures: the limit of uploads and the one place for reading a picture (`pictures`).
     pub pictures: Arc<crate::pictures::Pictures>,
+    /// Who has which dashboard open right now (`presence`).
+    pub presence: Arc<crate::presence::Presence>,
 }
 
 impl AppState {
@@ -248,7 +250,10 @@ impl AppState {
             sharing: Arc::default(),
             map: Arc::default(),
             pictures: Arc::default(),
+            presence: Arc::default(),
         };
+        let live = state.live.clone();
+        state.datasources.query_cache().on_rights_change(move |org_id| live.wake_org(org_id));
         // The connector reads data sources and server settings as they are at each connect;
         // `close` lets go of the state again.
         state.plugins.attach(state.clone());
