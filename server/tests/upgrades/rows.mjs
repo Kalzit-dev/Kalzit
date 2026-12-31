@@ -112,6 +112,7 @@ export function rows(made) {
           job: "Leitung Instandhaltung",
           picture_removed_at: null,
           refused_source: hash("removed picture"),
+          presence_hidden: 1,
           updated_at: before,
         },
       ],

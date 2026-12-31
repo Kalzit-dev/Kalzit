@@ -34,5 +34,7 @@ CREATE TABLE IF NOT EXISTS profile_details (
     -- `source_sha256` of the sign-in service's picture that was removed: it does not come back
     -- until the service has another one.
     refused_source     TEXT,
+    -- 1 when the person does not want others to see which dashboard they have open.
+    presence_hidden    BIGINT NOT NULL DEFAULT 0,
     updated_at         BIGINT NOT NULL
 );
