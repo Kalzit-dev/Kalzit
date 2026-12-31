@@ -113,11 +113,12 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
       const now = current.get(LINKS_KEY) ?? setting;
       return [{ setting: now, value: change(linksFrom(now.value)) }];
     });
+  const lacks = (kind: FixedLink) => !links[kind].shown || links[kind].target === "";
   const missing =
     !locked &&
     !links.hintHidden &&
     standardLanguage(page) === "de" &&
-    !(links.imprint.shown && links.imprint.target !== "");
+    (lacks("imprint") || lacks("privacy"));
   const row = (name: string, link: OwnLink | Links[FixedLink], at: Editing) => (
     <Row
       key={at.kind === "own" ? `own-${at.index}` : at.kind}
@@ -185,7 +186,15 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
                 </Button>
               }
             >
-              <b>{t("signInPage.links.hintTitle")}</b> {t("signInPage.links.hintText")}
+              <b>
+                {t(
+                  !lacks("privacy")
+                    ? "signInPage.links.hintImprint"
+                    : !lacks("imprint")
+                      ? "signInPage.links.hintPrivacy"
+                      : "signInPage.links.hintBoth",
+                )}
+              </b> {t("signInPage.links.hintText")}
             </Notice>
           ) : null}
           {editing === null ? null : (

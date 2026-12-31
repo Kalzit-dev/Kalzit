@@ -259,6 +259,29 @@ describe("sign-in administration, local sign-in", () => {
     expect(screen.getByText("No valid break-glass admin chosen")).toBeTruthy();
   });
 
+  it("refuses a change made from what another admin has changed since", async () => {
+    const { user, server } = await openSignIn("/admin/server/signin#local", (server) => {
+      server.areas.sso.providers = [sampleProvider()];
+      server.areas.sso.checks = {
+        providerReady: { ok: true, name: "Müller SSO" },
+        breakGlassReady: { ok: true },
+        selfViaProvider: { ok: true },
+        passwordOnlyAccounts: 0,
+      };
+    });
+    const toggle = await screen.findByRole("switch", { name: "Sign-in with local password" });
+    server.areas.sso.localVersion = 4;
+    await user.click(toggle);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(server.areas.sso.localPassword).toBe("on");
+    // The page has read the new state; the same change now goes through, and so does its undo.
+    await waitFor(() => expect(toggle.getAttribute("aria-disabled")).toBeNull());
+    await user.click(toggle);
+    await waitFor(() => expect(server.areas.sso.localPassword).toBe("off"));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(server.areas.sso.localPassword).toBe("on"));
+  });
+
   it("leads to the sign-in page's settings for the place of the password form", async () => {
     await openSignIn("/admin/server/signin#local");
     const link = await screen.findByRole("link", { name: "Design the sign-in page" });

@@ -94,6 +94,58 @@ describe("the settings of the sign-in page", () => {
     await waitFor(() => expect(stored(admin, "signin.layout")).toBe("split"));
   });
 
+  it("says that a weak accent is applied, and offers a clearer tone for every kind of page", async () => {
+    for (const scheme of ["light", "visitor"]) {
+      const { user, admin, unmount } = await open("#signin.accent", {
+        "signin.accent": "#7a8f3a",
+        "signin.scheme": scheme,
+      });
+      const accent = await row("signin.accent");
+      expect(accent.getByText(/the color is applied but hard to see/)).toBeTruthy();
+      expect(accent.queryByText(/is not applied/)).toBeNull();
+      await user.click(accent.getByRole("button", { name: /^Use #/ }));
+      await waitFor(() => expect(stored(admin, "signin.accent")).not.toBe("#7a8f3a"));
+      expect(stored(admin, "signin.accent")).toMatch(/^#[0-9a-f]{6}$/);
+      unmount();
+    }
+  });
+
+  it("turns the picture next to the form off at once, with undo", async () => {
+    const { user, admin } = await open();
+    const picture = await row("signin.backdrop");
+    expect(picture.getByText(/The calcite crystal with a table, a document and a graph/)).toBeTruthy();
+    await user.click(picture.getByRole("switch", { name: "Picture next to the sign-in form" }));
+    expect(await screen.findByText("“Picture next to the sign-in form” was saved.")).toBeTruthy();
+    expect(stored(admin, "signin.backdrop")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored(admin, "signin.backdrop")).toBe(true));
+  });
+
+  it("turns the line on the product off at once, with undo", async () => {
+    const { user, admin } = await open("#content");
+    const line = await row("signin.product_line");
+    await user.click(line.getByRole("switch", { name: "Product line before sign-in" }));
+    expect(await screen.findByText("“Product line before sign-in” was saved.")).toBeTruthy();
+    expect(stored(admin, "signin.product_line")).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored(admin, "signin.product_line")).toBe(true));
+  });
+
+  it("points out a missing imprint or privacy link, each on its own", async () => {
+    const link = { target: "https://nordheim.example/x", shown: true };
+    for (const [links, title] of [
+      [{}, "No imprint and no privacy notice."],
+      [{ imprint: link }, "No privacy notice."],
+      [{ privacy: link }, "No imprint."],
+    ] as const) {
+      const { unmount } = await open("#content", { "signin.links": links });
+      expect((await row("signin.links")).getByText(title)).toBeTruthy();
+      unmount();
+    }
+    await open("#content", { "signin.links": { imprint: link, privacy: link } });
+    expect((await row("signin.links")).queryByText(/usually needs both/)).toBeNull();
+  });
+
   it("uploads a picture, then offers its focus point, and takes it back", async () => {
     const { user, server } = await open();
     const picture = await row("signin.picture");
@@ -257,6 +309,20 @@ describe("the settings of the sign-in page", () => {
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(stored(admin, "signin.layout")).toBe("full"));
     await waitFor(() => expect(server.areas.signInPage.methods.arranged).toBe(true));
+  });
+
+  it("offers Undo for what was reset before a step failed", async () => {
+    const { user, admin, server } = await open("", { "signin.layout": "full" }, (server) => {
+      server.areas.signInPage.methods.arranged = true;
+      server.areas.signInPage.methods.version = 3;
+    });
+    server.failNext("/api/admin/sign-in/methods", 500, "internal", "PUT");
+    await user.click(await screen.findByRole("button", { name: "Reset everything to default" }));
+    expect(await screen.findByText(/^Only partly reset\./)).toBeTruthy();
+    expect(stored(admin, "signin.layout")).toBe("split");
+    expect(server.areas.signInPage.methods.arranged).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(stored(admin, "signin.layout")).toBe("full"));
   });
 });
 

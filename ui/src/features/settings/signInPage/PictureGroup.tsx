@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isRecord } from "../../../api/client";
 import { BRANDING_KEY } from "../../../appearance/api";
-import { accentShowsOn, checkAccent, isHexColor } from "../../../appearance/contrast";
+import { accentShowsOn, checkAccent, isHexColor, MIN_TEXT_CONTRAST } from "../../../appearance/contrast";
 import { signInPictureUrl } from "../../../appearance/signInDesign";
 import { Button } from "../../../components/Button";
 import { FileDrop } from "../../../components/FileDrop";
@@ -30,7 +30,7 @@ import {
   signInPageKeys,
   uploadPicture,
 } from "./api";
-import { closerAccent } from "./closerAccent";
+import { balancedAccent, closerAccent } from "./closerAccent";
 import { type PageContext, PageRow, pageError } from "./page";
 import "./signInPage.css";
 
@@ -177,8 +177,13 @@ function AccentRow({ page }: { page: PageContext }) {
         : scheme === "dark"
           ? check.onDark
           : Math.min(check.onLight, check.onDark);
-  const weak = weakest !== null && weakest < 4.5;
-  const better = weak && own !== null && scheme !== "visitor" ? closerAccent(own, scheme) : null;
+  const weak = weakest !== null && weakest < MIN_TEXT_CONTRAST;
+  const better =
+    !weak || own === null
+      ? null
+      : scheme === "visitor"
+        ? balancedAccent(own)
+        : closerAccent(own, scheme);
   const name = (value: unknown) => (value === "" ? t("signInPage.accentServer") : String(value));
   return (
     <PageRow

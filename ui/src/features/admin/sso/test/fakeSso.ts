@@ -42,6 +42,7 @@ export interface FakeSsoState {
   redirectBase: string;
   passwordForm: PasswordFormMode;
   localPassword: "on" | "off";
+  localVersion: number;
   breakGlass: { userId: string; name: string; email: string } | null;
   readOnly: boolean;
   checks: LocalChecks;
@@ -245,6 +246,7 @@ function initialState(): FakeSsoState {
     redirectBase: "https://kalzit.example",
     passwordForm: "collapsed",
     localPassword: "on",
+    localVersion: 0,
     breakGlass: null,
     readOnly: false,
     passkeySignIn: false,
@@ -1000,6 +1002,7 @@ export function handleSsoRoute(
       localPassword: state.localPassword,
       passwordForm: state.passwordForm,
       breakGlass: state.breakGlass,
+      version: state.localVersion,
       readOnly: state.readOnly,
       checks: state.checks,
     });
@@ -1008,9 +1011,13 @@ export function handleSsoRoute(
     if (state.readOnly) {
       return refusal(409, "conflict", "sso.settings_read_only");
     }
+    if (input.version !== state.localVersion) {
+      return error(409, "version_conflict");
+    }
     state.localPassword = input.localPassword as "on" | "off";
     state.passwordForm = input.passwordForm as PasswordFormMode;
-    return new Response(null, { status: 204 });
+    state.localVersion += 1;
+    return handleSsoRoute(state, server, path, "GET", {}, password);
   }
   return error(404, "not_found");
 }

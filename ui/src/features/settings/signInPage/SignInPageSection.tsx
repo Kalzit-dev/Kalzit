@@ -189,6 +189,11 @@ function ResetAll({ settings }: { settings: readonly Setting[] }) {
   async function reset() {
     setBusy(true);
     const undo: (() => Promise<unknown>)[] = [];
+    const back = () => {
+      void inTurn(undo)
+        .catch((failure: unknown) => notice.showError(pageError(t, failure)))
+        .then(refresh);
+    };
     try {
       const own = settings.filter(
         (setting) =>
@@ -230,19 +235,15 @@ function ResetAll({ settings }: { settings: readonly Setting[] }) {
         await removePicture();
         undo.push(restorePicture);
       }
-      notice.show({
-        message: t("signInPage.reset.done"),
-        undo:
-          undo.length === 0
-            ? undefined
-            : () => {
-                void inTurn(undo)
-                  .catch((failure: unknown) => notice.showError(pageError(t, failure)))
-                  .then(refresh);
-              },
-      });
+      notice.show({ message: t("signInPage.reset.done"), undo: undo.length === 0 ? undefined : back });
     } catch (failure) {
-      notice.showError(pageError(t, failure));
+      const reason = pageError(t, failure);
+      // What was reset before the refusal can still be taken back.
+      if (undo.length === 0) {
+        notice.showError(reason);
+      } else {
+        notice.show({ message: t("signInPage.reset.partly", { reason }), undo: back, error: true });
+      }
     } finally {
       await refresh();
       setBusy(false);

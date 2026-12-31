@@ -23,6 +23,7 @@ function inputOf(local: LocalSignIn): LocalInput {
     localPassword: local.localPassword,
     passwordForm: local.passwordForm,
     breakGlassUserId: local.breakGlass?.userId ?? null,
+    version: local.version,
   };
 }
 
@@ -42,7 +43,7 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
   const change = useMutation({
     mutationFn: (input: { next: LocalInput; previous: LocalInput; undo: boolean }) =>
       setLocalSignIn(input.next),
-    onSuccess: async (_, input) => {
+    onSuccess: async (saved, input) => {
       await queryClient.invalidateQueries({ queryKey: ssoKeys.all });
       let message: string;
       if (input.undo) {
@@ -59,11 +60,20 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
           ? { message }
           : {
               message,
-              undo: () => change.mutate({ next: input.previous, previous: input.next, undo: true }),
+              undo: () =>
+                change.mutate({
+                  next: { ...input.previous, version: saved.version },
+                  previous: input.next,
+                  undo: true,
+                }),
             },
       );
     },
     onError: (error) => {
+      if (isApiError(error, "version_conflict")) {
+        // Someone else changed it first: show what is stored now.
+        void queryClient.invalidateQueries({ queryKey: ssoKeys.all });
+      }
       if (!(isApiError(error) && error.field === "breakGlassUserId")) {
         notice.showError(ssoErrorText(t, error));
       }
