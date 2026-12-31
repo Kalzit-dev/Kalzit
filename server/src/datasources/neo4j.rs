@@ -2788,7 +2788,7 @@ mod tests {
             "MATCH (n:$($x)) RETURN n",
             "MATCH (n) WHERE n[$x] = 1 RETURN n",
             "CALL db.index.fulltext.queryNodes($x, 'a') YIELD node RETURN node",
-            "MATCH (n",
+            "MATCH (n) WHERE n.ort = $x DELETE n",
         ] {
             assert!(names(cypher), "{cypher}");
         }
