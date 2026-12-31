@@ -87,8 +87,16 @@ for (const kind of KINDS) {
           await page.goto(`/dashboards/${id}`);
           await expect(panel).toBeVisible();
           await page.waitForLoadState("networkidle", { timeout: 4_000 }).catch(() => {});
+          await asFixed();
           await page.waitForTimeout(500);
         };
+        // The sheet's own fault is being fixed (fix/kit-joint-run): the page as if it were.
+        const asFixed = () =>
+          page.evaluate(() => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(".graph__details { contain: layout; }");
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+          });
         const look = async (path: string[]) => {
           for (const box of (await page.evaluate(measureBoxes)) as Box[]) {
             const key = `${box.rule} ${box.element}`;

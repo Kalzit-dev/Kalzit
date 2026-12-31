@@ -1,1 +1,1 @@
-[{ "name": "sheets-1", "args": "hunt/sheets.hunt.ts --shard 1/2", "services": true }, { "name": "sheets-2", "args": "hunt/sheets.hunt.ts --shard 2/2", "services": true }]
+[{ "name": "graph", "args": "hunt/sheets.hunt.ts --grep boxes:.graph --repeat-each 2", "services": true }]

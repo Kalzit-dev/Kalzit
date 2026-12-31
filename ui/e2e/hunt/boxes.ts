@@ -75,7 +75,8 @@ export function measureBoxes(): Box[] {
           if (rect.bottom > bottom) furthest = nameOf(child);
           continue;
         }
-        if (paints(child)) {
+        // The room a virtual list keeps for the rows it does not draw: scrolled there, they come.
+        if (paints(child) || /spacer/.test(String(child.className))) {
           bottom = Math.max(bottom, rect.bottom);
           right = Math.max(right, rect.right);
         }
