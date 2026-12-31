@@ -17,6 +17,7 @@ import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
+import { usePhone } from "../../styles/breakpoints";
 import { fetchDashboards } from "./api";
 import {
   createPlaylist,
@@ -69,6 +70,7 @@ function intervalLabel(t: ReturnType<typeof useI18n>["t"], seconds: number): str
 
 function PlaylistList({ orgId }: { orgId: string }) {
   const { t } = useI18n();
+  const phone = usePhone();
   const permissions = useOrgPermissions();
   const queryClient = useQueryClient();
   const canWrite = permissions.has("dashboards:write");
@@ -141,17 +143,31 @@ function PlaylistList({ orgId }: { orgId: string }) {
                 >
                   {t("playlists.play")}
                 </Link>
+                {canWrite && !phone ? (
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    aria-label={t("playlists.editNamed", { name: playlist.name })}
+                    onClick={() => setEditing(playlist)}
+                  >
+                    {t("playlists.edit")}
+                  </Button>
+                ) : null}
                 {canWrite ? (
                   <ToolbarMenu
                     label={t("dashboards.panel.actionsFor", { title: playlist.name })}
                     icon="more"
                     entries={[
-                      {
-                        key: "edit",
-                        label: t("playlists.edit"),
-                        onSelect: () => setEditing(playlist),
-                      },
-                      { kind: "separator", key: "end" },
+                      ...(phone
+                        ? [
+                            {
+                              key: "edit",
+                              label: t("playlists.edit"),
+                              onSelect: () => setEditing(playlist),
+                            },
+                            { kind: "separator" as const, key: "end" },
+                          ]
+                        : []),
                       {
                         key: "delete",
                         label: t("playlists.delete"),

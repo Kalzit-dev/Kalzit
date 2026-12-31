@@ -1406,7 +1406,7 @@ describe("playlists", () => {
     expect(screen.queryByRole("button", { name: "Actions for Wand" })).toBeNull();
   });
 
-  it("changes and deletes a playlist from its menu", async () => {
+  it("changes a playlist from its button and deletes it from its menu", async () => {
     const { server } = setup("editor", emptyModel("Main"));
     server.areas.dashboardFeatures.playlists.push({
       id: "pl1",
@@ -1416,8 +1416,7 @@ describe("playlists", () => {
       version: 1,
     });
     const { user } = renderApp("/dashboards/playlists");
-    await user.click(await screen.findByRole("button", { name: "Actions for Wand" }));
-    await user.click(screen.getByRole("menuitem", { name: "Change" }));
+    await user.click(await screen.findByRole("button", { name: "Change “Wand”" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Actions for Wand" }));

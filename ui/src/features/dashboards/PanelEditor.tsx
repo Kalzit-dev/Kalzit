@@ -27,6 +27,7 @@ import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { Splitter } from "../../components/Splitter";
 import { Switch } from "../../components/Switch";
 import { Tabs } from "../../components/Tabs";
@@ -1839,11 +1840,12 @@ function OptionsPane({
         view={view}
         onView={pickView}
       />
+      {/* biome-ignore lint/a11y/useSemanticElements: the list the views filter, not a form's field set */}
       <div
         className="options-pane__list"
-        role="tabpanel"
         id={`${titleId}-options-list`}
-        aria-labelledby={`${titleId}-options-${view}-tab`}
+        role="group"
+        aria-label={t(OPTION_VIEW_LABELS[view])}
       >
         <OptionFilterContext value={filter}>
           <OptionGroups
@@ -2048,6 +2050,12 @@ const EDITOR_EXTRAS: readonly PanelExtrasPart[] = ["library", "row", "repeat", "
 
 type OptionView = "all" | "changed" | "overrides";
 
+const OPTION_VIEW_LABELS = {
+  all: "dashboards.editor.optionsAll",
+  changed: "dashboards.editor.optionsChanged",
+  overrides: "dashboards.editor.optionsOverrides",
+} as const;
+
 /** The options search and the views All, Changed and Overrides (PanelEditor board). */
 function OptionsFilterBar({
   idPrefix,
@@ -2076,19 +2084,19 @@ function OptionsFilterBar({
           onChange={(event) => onSearch(event.currentTarget.value)}
         />
       </div>
-      <Tabs
-        size="small"
-        label={t("dashboards.editor.optionsViews")}
-        idBase={idPrefix}
-        panelIdOf={() => `${idPrefix}-list`}
-        tabs={[
-          { key: "all", label: t("dashboards.editor.optionsAll") },
-          { key: "changed", label: t("dashboards.editor.optionsChanged") },
-          { key: "overrides", label: t("dashboards.editor.optionsOverrides") },
-        ]}
-        value={view}
-        onChange={onView}
-      />
+      <div>
+        <SegmentedControl
+          size="small"
+          label={t("dashboards.editor.optionsViews")}
+          value={view}
+          options={[
+            { value: "all", label: t("dashboards.editor.optionsAll") },
+            { value: "changed", label: t("dashboards.editor.optionsChanged") },
+            { value: "overrides", label: t("dashboards.editor.optionsOverrides") },
+          ]}
+          onChange={onView}
+        />
+      </div>
     </div>
   );
 }

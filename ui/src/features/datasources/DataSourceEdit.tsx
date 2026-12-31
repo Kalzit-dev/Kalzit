@@ -371,6 +371,10 @@ function EditDataSource({ orgId }: { orgId: string }) {
           ) : null}
         </div>
         <div className="ds-edit__actions">
+          {/* Where a page header has its "...": framed, before the other actions. */}
+          {more.length === 0 ? null : (
+            <ToolbarMenu label={t("datasources.edit.more")} icon="more" framed entries={more} />
+          )}
           {/* Who may change the source tests at the foot of its form, once on the page. */}
           {canTest && !access.write ? (
             <Button
@@ -393,9 +397,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
               {t("datasources.menu.explore")}
             </Link>
           ) : null}
-          {more.length === 0 ? null : (
-            <ToolbarMenu label={t("datasources.edit.more")} icon="more" entries={more} />
-          )}
         </div>
       </header>
       <div className="ds-edit__layout">
@@ -509,6 +510,10 @@ function EditDataSource({ orgId }: { orgId: string }) {
               <AccessSection orgId={orgId} source={source.data} titled />
             </section>
           ) : null}
+          <p className="ds-drawer__note">
+            <Icon name="shieldCheck" />
+            <span>{t("datasources.drawer.note")}</span>
+          </p>
         </aside>
       </div>
       {confirmDelete ? (

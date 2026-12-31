@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type DragEvent, type KeyboardEvent, useState } from "react";
 import { Button } from "../../../components/Button";
-import { Card, CardBody } from "../../../components/Card";
+import { Card } from "../../../components/Card";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
-import { Hint } from "../../../components/Hint";
+import { EmptyState } from "../../../components/EmptyState";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
@@ -312,10 +312,10 @@ export function ProvidersTab({
     <>
       <ContextMenu {...rowMenu.props} />
       {providers.length === 0 ? (
-        <Card title={t("sso.providers.emptyTitle")}>
-          <CardBody>
-            <Hint>{t("sso.providers.emptyText")}</Hint>
-          </CardBody>
+        <Card padded>
+          <EmptyState icon="key" title={t("sso.providers.emptyTitle")}>
+            {t("sso.providers.emptyText")}
+          </EmptyState>
         </Card>
       ) : (
         <Card>

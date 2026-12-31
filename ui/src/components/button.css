@@ -234,7 +234,7 @@
     padding: 0;
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
+    font-weight: var(--font-weight-medium);
     text-decoration-line: none;
   }
 

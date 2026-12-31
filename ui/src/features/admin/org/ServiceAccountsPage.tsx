@@ -1147,7 +1147,7 @@ function ScimCard({ orgId }: { orgId: string }) {
                 </div>
               </div>
             )}
-            <FigureTiles label={t("admin.serviceAccounts.scimActivity")}>
+            <FigureTiles narrow label={t("admin.serviceAccounts.scimActivity")}>
               <FigureTile
                 label={t("admin.serviceAccounts.scimToday")}
                 value={t("admin.serviceAccounts.scimTodayValue", {

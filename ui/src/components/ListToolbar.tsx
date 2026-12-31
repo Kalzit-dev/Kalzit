@@ -127,7 +127,10 @@ export function ListSearch({
   autoComplete,
   spellCheck,
   "aria-controls": controls,
+  size = "medium",
 }: {
+  /** `small`: a search in a bar above a result, beside small controls. */
+  size?: "medium" | "small" | undefined;
   /** What it searches ("Name oder Art suchen"); also the placeholder unless one is given. */
   label: string;
   value: string;
@@ -147,7 +150,13 @@ export function ListSearch({
   const generated = useId();
   const fieldId = id ?? generated;
   return (
-    <div className="list-toolbar__search">
+    <div
+      className={
+        size === "small"
+          ? "list-toolbar__search list-toolbar__search--small"
+          : "list-toolbar__search"
+      }
+    >
       <Icon name="search" />
       <label className="visually-hidden" htmlFor={fieldId}>
         {label}

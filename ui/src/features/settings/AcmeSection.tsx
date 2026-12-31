@@ -233,9 +233,9 @@ function AcmeCards({ view }: { view: AcmeView }) {
         }
       >
         {view.server.certificateFiles ? (
-          <Notice icon="lock">{t("settings.acme.certificateFiles")}</Notice>
+          <Hint>{t("settings.acme.certificateFiles")}</Hint>
         ) : view.server.httpsAddr === null ? (
-          <Notice icon="alert">{t("settings.acme.httpsOff")}</Notice>
+          <Hint>{t("settings.acme.httpsOff")}</Hint>
         ) : null}
         <Checkbox
           label={t("settings.acme.enabled.label")}

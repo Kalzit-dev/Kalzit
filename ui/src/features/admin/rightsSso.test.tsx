@@ -69,7 +69,7 @@ describe("where a membership comes from (RG-27, frame 13)", () => {
     });
     await screen.findByRole("table", { name: "People" });
     expect(screen.queryByText("Emil Brandt")).toBeNull();
-    await pickOption(user, screen.getByLabelText("Show"), "With removed people");
+    await pickOption(user, screen.getByLabelText("Status"), "With removed people");
     const table = screen.getByRole("table", { name: "People" });
     expect(await within(table).findByText("Emil Brandt")).toBeTruthy();
     expect(within(table).getByText(/Still in Group “sa-analysten” · Entra ID/)).toBeTruthy();
@@ -95,7 +95,7 @@ describe("where a membership comes from (RG-27, frame 13)", () => {
       },
     });
     await screen.findByRole("table", { name: "People" });
-    await pickOption(user, screen.getByLabelText("Show"), "With removed people");
+    await pickOption(user, screen.getByLabelText("Status"), "With removed people");
     const table = screen.getByRole("table", { name: "People" });
     await user.click(await within(table).findByRole("button", { name: "Readmit Emil Brandt" }));
     expect(

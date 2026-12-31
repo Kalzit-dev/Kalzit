@@ -376,9 +376,14 @@ describe("Verwaltung > Sicherungen", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("button", { name: "More actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Edit target" }));
+    await user.click(await screen.findByRole("button", { name: "Edit target" }));
     const form = await screen.findByRole("form", { name: "Edit target" });
+    // The focus follows into the form, to its chosen target.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(form).getByRole("radio", { name: /S3-compatible/ }),
+      ),
+    );
     expect(within(form).getByRole("radio", { name: /S3-compatible/ })).toHaveProperty(
       "checked",
       true,
@@ -442,7 +447,7 @@ describe("Verwaltung > Sicherungen", () => {
     });
     expect(await screen.findByText("S3: kalzit-backups")).toBeTruthy();
     expect(screen.getByText("https://s3.eu-central.example · eu-central-1 · prod/")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "More actions" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit target" })).toBeTruthy();
     const runs = await screen.findByRole("table", { name: "Last runs" });
     const rows = within(runs).getAllByRole("row");
     expect(rows).toHaveLength(3);

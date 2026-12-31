@@ -34,7 +34,7 @@ related:
 
 ## ListSearch
 
-Das Suchfeld einer Liste: eine Lupe im Feld, sein Label nur für Screenreader und ein Button, der es leert, solange etwas getippt ist. Die Seite filtert die Liste, während sich der Wert ändert.
+Das Suchfeld einer Liste: eine Lupe im Feld, sein Label nur für Screenreader und ein Button, der es leert, solange etwas getippt ist. Die Seite filtert die Liste, während sich der Wert ändert. `size="small"` ist für eine Suche in einer Leiste über einem Ergebnis, neben kleinen Bedienelementen.
 
 ## LabelledSelect
 

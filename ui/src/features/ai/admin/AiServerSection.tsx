@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId } from "react";
 import { buttonClass } from "../../../components/Button";
 import { FieldError } from "../../../components/Field";
+import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SettingCard } from "../../../components/SettingRow";
 import { Switch } from "../../../components/Switch";
@@ -330,13 +331,10 @@ export function AiServerSection({ section }: { section: SectionDef }) {
           )}
           {!enabled && providers.data !== undefined && ready.length === 0 ? (
             <div className="ai-card__body">
-              <p className="ai-note">
-                <Icon name="info" />
-                <span>
-                  <strong>{t("ai.admin.switch.connectFirst")}</strong>{" "}
-                  {t("ai.admin.switch.connectFirstText")}
-                </span>
-              </p>
+              <Hint>
+                <strong>{t("ai.admin.switch.connectFirst")}</strong>{" "}
+                {t("ai.admin.switch.connectFirstText")}
+              </Hint>
             </div>
           ) : null}
         </SettingCard>

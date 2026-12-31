@@ -853,6 +853,28 @@ function Data() {
           </ListToolbar>
         </div>
       </Case>
+      <Case name="ListSearch small, beside a small SegmentedControl">
+        <div className="kit-gallery__row">
+          <ListSearch
+            size="small"
+            label={g("kitGallery.searchByName")}
+            value={query}
+            onChange={setQuery}
+          />
+          <div>
+            <SegmentedControl
+              size="small"
+              label={g("kitGallery.kind")}
+              value={kind}
+              options={[
+                { value: "all", label: g("kitGallery.all") },
+                { value: "dash", label: g("kitGallery.dashboards") },
+              ]}
+              onChange={setKind}
+            />
+          </div>
+        </div>
+      </Case>
       <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
         <FilterSheet count={0}>
           <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />

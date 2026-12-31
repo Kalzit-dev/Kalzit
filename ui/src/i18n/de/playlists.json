@@ -15,6 +15,7 @@
   "playlists.play": "Abspielen",
   "playlists.playNamed": "„{name}“ abspielen",
   "playlists.edit": "Ändern",
+  "playlists.editNamed": "„{name}“ ändern",
   "playlists.delete": "Löschen",
   "playlists.deleteTitle": "Playlist löschen?",
   "playlists.deleteText": "„{name}“ wird endgültig gelöscht. Die Dashboards darin bleiben.",

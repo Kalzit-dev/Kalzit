@@ -438,6 +438,9 @@ export function ReportPageFrame({
       crumbs={[{ label: t("reports.title"), link: { to: "/reports" } }, { label: stored.name }]}
       actions={
         <PageActions>
+          {more.length === 0 ? null : (
+            <ToolbarMenu label={t("reports.editor.more")} icon="more" framed entries={more} />
+          )}
           {owns ? (
             <Button
               aria-disabled={sendDisabled || undefined}
@@ -447,15 +450,6 @@ export function ReportPageFrame({
               {t("reports.menu.send")}
             </Button>
           ) : null}
-          {more.length === 0 ? null : (
-            <ToolbarMenu
-              label={t("reports.editor.more")}
-              icon="more"
-              text={t("reports.editor.more")}
-              appearance="button"
-              entries={more}
-            />
-          )}
         </PageActions>
       }
     >

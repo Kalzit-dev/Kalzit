@@ -74,7 +74,7 @@ Ohne dieses Recht (als Betrachter oder bei einer Quelle, die nicht für dich fre
 Zeitraum (den mitgespeicherten oder einen, den du wählst), führt die gespeicherten Abfragen so aus,
 wie sie gespeichert sind, und zeichnet das Ergebnis mit seinen Schritten und seiner
 Visualisierung; **Erneut ausführen** führt sie noch einmal aus, **Versionen und Verlauf**
-im Menü **...** listet ihre Speicherstände. Hat die Quelle mehr Dokumente, als das Ergebnis zeigt, hängt **Weitere
+(auf dem Telefon im Menü **...**) listet ihre Speicherstände. Hat die Quelle mehr Dokumente, als das Ergebnis zeigt, hängt **Weitere
 Dokumente laden** die nächsten der gespeicherten Abfrage an, wie auf einem Dashboard; erneutes
 Ausführen beginnt wieder mit der ersten Seite. Nur wer die Quelle abfragen darf, sieht **In Explore bearbeiten**. Betrachter
 finden die Liste als **Auswertungen** in der Seitenleiste, da sie kein Explore haben.

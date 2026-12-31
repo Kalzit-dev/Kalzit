@@ -177,8 +177,7 @@ describe("lists and pickers whose load failed", () => {
     });
     const outage = failWhile(/\/dashboards(\?|$)/);
     const { user } = renderApp("/dashboards/playlists");
-    await user.click(await screen.findByRole("button", { name: "Actions for Wall" }));
-    await user.click(screen.getByRole("menuitem", { name: "Change" }));
+    await user.click(await screen.findByRole("button", { name: "Change “Wall”" }));
     const dialog = screen.getByRole("dialog", { name: "Change playlist" });
     const failed = "The dashboards could not be loaded.";
     expect(await within(dialog).findByText(failed)).toBeTruthy();

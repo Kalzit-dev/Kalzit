@@ -25,7 +25,7 @@ import {
   validTraceId,
 } from "../traceQuery";
 import { CodeEditor } from "./CodeEditor";
-import { TextEditorShell, useInFrame } from "./EditorShell";
+import { TextEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -54,7 +54,6 @@ export function TraceQueryEditor({
   onPendingText,
 }: QueryEditorProps) {
   const { t } = useI18n();
-  const framed = useInFrame();
   const id = useId();
   const tempo = datasource.kind === "tempo";
   const mode = traceMode(query);
@@ -111,7 +110,7 @@ export function TraceQueryEditor({
     <TextEditorShell
       className="trace-query"
       head={
-        framed ? (
+        <div>
           <SegmentedControl
             size="small"
             label={t("traces.query.mode")}
@@ -119,22 +118,7 @@ export function TraceQueryEditor({
             options={modes.map((name) => ({ value: name, label: t(`traces.query.${name}`) }))}
             onChange={setMode}
           />
-        ) : (
-          // biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not a field set
-          <div className="trace-query__seg" role="group" aria-label={t("traces.query.mode")}>
-            {modes.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="trace-query__option"
-                aria-pressed={mode === name}
-                onClick={() => setMode(name)}
-              >
-                {t(`traces.query.${name}`)}
-              </button>
-            ))}
-          </div>
-        )
+        </div>
       }
       options={
         mode === "traceql" ? undefined : (
@@ -208,23 +192,22 @@ export function TraceQueryEditor({
                     <span className="field__label" id={`${id}-status`}>
                       {t("traces.status")}
                     </span>
-                    {/* biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons */}
-                    <div className="trace-query__seg" role="group" aria-labelledby={`${id}-status`}>
-                      {STATUSES.map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          className="trace-query__option"
-                          aria-pressed={search.status === status}
-                          onClick={() => setSearch({ ...search, status })}
-                        >
-                          {status === ""
-                            ? t("traces.show.all")
-                            : status === "error"
-                              ? t("traces.error")
-                              : t("traces.ok")}
-                        </button>
-                      ))}
+                    <div>
+                      <SegmentedControl
+                        size="small"
+                        labelledBy={`${id}-status`}
+                        value={search.status}
+                        options={STATUSES.map((status) => ({
+                          value: status,
+                          label:
+                            status === ""
+                              ? t("traces.show.all")
+                              : status === "error"
+                                ? t("traces.error")
+                                : t("traces.ok"),
+                        }))}
+                        onChange={(status) => setSearch({ ...search, status })}
+                      />
                     </div>
                   </div>
                   <Field id={`${id}-limit`} label={t("traces.query.limit")}>

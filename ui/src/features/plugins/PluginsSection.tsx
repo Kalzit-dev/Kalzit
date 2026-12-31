@@ -116,13 +116,18 @@ export function PluginsSection() {
   return (
     <div className="plugins">
       <SectionActions
-        menu={[
+        frequent={[
           {
             key: "log",
             label: t("plugins.log.link"),
             icon: "checklist",
             onSelect: () =>
               void navigate({ to: "/admin/server/audit", search: { action: "plugins." } }),
+            link: (className, content) => (
+              <Link to="/admin/server/audit" search={{ action: "plugins." }} className={className}>
+                {content}
+              </Link>
+            ),
           },
         ]}
       >

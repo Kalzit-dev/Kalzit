@@ -37,6 +37,11 @@
     padding-inline-start: var(--space-8);
   }
 
+  /* As low as a small control beside it; never under the target a finger needs. */
+  .list-toolbar__search--small .list-toolbar__search-input {
+    min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
+  }
+
   /* The lists of a page as tabs, then the row of the chosen one. */
   .list-toolbar-tabs {
     display: grid;
