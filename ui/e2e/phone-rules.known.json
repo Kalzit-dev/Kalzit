@@ -189,13 +189,6 @@
     "reason": "seed 2026-12-18 (M-19); 77 px x 26 px (\"Duration\"), under 44 x 44 px (light)"
   },
   {
-    "page": "trace panel editor",
-    "width": 360,
-    "rule": "tap-target",
-    "element": "button.trace-query__option",
-    "reason": "seed 2026-12-18 (M-19); 65 px x 24 px (\"Search\"), under 44 x 44 px (light)"
-  },
-  {
     "page": "trace search",
     "width": 360,
     "rule": "tap-target",

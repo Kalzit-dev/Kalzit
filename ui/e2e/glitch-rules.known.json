@@ -1,9 +1,1 @@
-[
-  {
-    "page": "trace panel editor",
-    "width": 900,
-    "rule": "controls-wrap",
-    "element": "div.trace-query__seg > button.trace-query__option",
-    "reason": "seed 2026-12-18 (guard split, audit #712: 360 and 390 px in a phone context, desktop tests open at 900 px); a short label on 2 lines (light)"
-  }
-]
+[]

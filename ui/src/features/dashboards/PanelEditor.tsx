@@ -27,6 +27,7 @@ import { Hint } from "../../components/Hint";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
 import { Notice } from "../../components/Notice";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { Splitter } from "../../components/Splitter";
 import { Switch } from "../../components/Switch";
 import { Tabs } from "../../components/Tabs";
@@ -1841,9 +1842,7 @@ function OptionsPane({
       />
       <div
         className="options-pane__list"
-        role="tabpanel"
         id={`${titleId}-options-list`}
-        aria-labelledby={`${titleId}-options-${view}-tab`}
       >
         <OptionFilterContext value={filter}>
           <OptionGroups
@@ -2076,19 +2075,19 @@ function OptionsFilterBar({
           onChange={(event) => onSearch(event.currentTarget.value)}
         />
       </div>
-      <Tabs
-        size="small"
-        label={t("dashboards.editor.optionsViews")}
-        idBase={idPrefix}
-        panelIdOf={() => `${idPrefix}-list`}
-        tabs={[
-          { key: "all", label: t("dashboards.editor.optionsAll") },
-          { key: "changed", label: t("dashboards.editor.optionsChanged") },
-          { key: "overrides", label: t("dashboards.editor.optionsOverrides") },
-        ]}
-        value={view}
-        onChange={onView}
-      />
+      <div>
+        <SegmentedControl
+          size="small"
+          label={t("dashboards.editor.optionsViews")}
+          value={view}
+          options={[
+            { value: "all", label: t("dashboards.editor.optionsAll") },
+            { value: "changed", label: t("dashboards.editor.optionsChanged") },
+            { value: "overrides", label: t("dashboards.editor.optionsOverrides") },
+          ]}
+          onChange={onView}
+        />
+      </div>
     </div>
   );
 }

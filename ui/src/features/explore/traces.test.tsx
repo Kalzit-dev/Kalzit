@@ -123,7 +123,7 @@ describe("Explore with a Tempo source", () => {
     await user.click(screen.getByRole("button", { name: "Open in TraceQL" }));
     const editor = screen.getByRole("textbox", { name: "TraceQL" }) as HTMLTextAreaElement;
     expect(editor.value).toBe('{ resource.service.name = "frontend" }');
-    expect(screen.getByRole("button", { name: "TraceQL" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("radio", { name: "TraceQL" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     await user.click(screen.getByRole("button", { name: "Run query" }));
@@ -132,7 +132,7 @@ describe("Explore with a Tempo source", () => {
     );
     // Back in the search, the fields are as they were.
     await user.click(
-      within(screen.getByRole("group", { name: "Kind of query" })).getByRole("button", {
+      within(screen.getByRole("radiogroup", { name: "Kind of query" })).getByRole("radio", {
         name: "Search",
       }),
     );

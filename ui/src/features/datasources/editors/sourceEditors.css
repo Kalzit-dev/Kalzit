@@ -162,41 +162,6 @@
     min-width: 0;
   }
 
-  .trace-query__seg {
-    display: inline-flex;
-    justify-self: start;
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-
-  .trace-query__option {
-    padding: var(--space-half) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .trace-query__option:hover {
-    color: var(--text);
-  }
-
-  .trace-query__option[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .trace-query__option:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
   .trace-query__grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
