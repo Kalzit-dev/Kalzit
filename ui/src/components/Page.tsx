@@ -19,6 +19,7 @@ export function Page({
 }: {
   title: string;
   lead?: string;
+  /** The column of content (default), or the whole window for a canvas or a gallery of cards. */
   width?: "content" | "full";
   children: ReactNode;
 }) {

@@ -63,8 +63,8 @@ The HTTP API behind every function is described in [docs/api](../api): [access](
 [settings and dashboards](../api/settings-dashboards.md),
 [dashboard features](../api/dashboard-features.md), [saved analyses](../api/analyses.md),
 [explorations](../api/explorations.md), [Explore history](../api/explore-history.md),
-[live updates](../api/live.md), [shell](../api/shell.md), [usage](../api/usage.md),
-[sign-in providers](../api/sso.md), [SCIM](../api/scim.md), [mail](../api/mail.md),
+[live updates](../api/live.md), [shell](../api/shell.md), [start page](../api/start.md),
+[usage](../api/usage.md), [sign-in providers](../api/sso.md), [SCIM](../api/scim.md), [mail](../api/mail.md),
 [updates](../api/updates.md), [plugins](../api/plugins.md), [AI](../api/ai.md),
 [sharing](../api/sharing.md), [reports](../api/reports.md),
 [provisioning](../api/provisioning.md), [backups](../api/backups.md), [map](../api/map.md) and

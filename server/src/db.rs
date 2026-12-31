@@ -7,7 +7,7 @@
 use std::cell::Cell;
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use crate::locks::MutexExt;
@@ -19,16 +19,67 @@ use tokio_util::sync::CancellationToken;
 
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
+/// Where the additions a database has are recorded.
+pub const ADDITIONS_TABLE: &str = "_kalzit_additions";
+
+/// Tables that came without touching any other (`migrations/additions/README.md`). They are counted
+/// apart from the migrations, so the release before, which does not know them, still opens the
+/// database (`refuse_newer_schema`). For the same reason this build ignores additions of a later one.
+static ADDITIONS: LazyLock<sqlx::migrate::Migrator> = LazyLock::new(|| {
+    let mut additions = sqlx::migrate!("./migrations/additions");
+    additions.dangerous_set_table_name(ADDITIONS_TABLE);
+    additions.set_ignore_missing(true);
+    additions
+});
+
+/// The additions of this build.
+pub fn additions() -> &'static sqlx::migrate::Migrator {
+    &ADDITIONS
+}
+
+/// The migration an addition runs after, from its first line. One without it runs after all of them;
+/// a test asks for the line.
+fn runs_after(addition: &sqlx::migrate::Migration) -> i64 {
+    let first = addition.sql.as_str().lines().next().unwrap_or_default();
+    let number = first.strip_prefix("-- After migration ").and_then(|rest| rest.strip_suffix('.'));
+    number.and_then(|n| n.parse().ok()).unwrap_or(i64::MAX)
+}
+
+/// Brings the database to migration `schema` and addition `addition`, both kinds in the one order
+/// every database gets: a migration that changes a table of an earlier addition finds it there on a
+/// new database too.
+pub async fn migrate_to<C: sqlx::migrate::Migrate>(
+    conn: &mut C,
+    migrations: &sqlx::migrate::Migrator,
+    additions: &sqlx::migrate::Migrator,
+    schema: i64,
+    addition: i64,
+) -> Result<(), sqlx::migrate::MigrateError> {
+    let wanted: Vec<_> = additions.iter().filter(|a| a.version <= addition).collect();
+    // `run_direct` takes the connection itself, so this works inside a transaction too.
+    for (i, one) in wanted.iter().enumerate() {
+        let after = runs_after(one).min(schema);
+        // Several after the same migration run together.
+        if wanted.get(i + 1).is_none_or(|next| runs_after(next).min(schema) != after) {
+            migrations.run_direct(Some(after), &mut *conn, false).await?;
+            additions.run_direct(Some(one.version), &mut *conn, false).await?;
+        }
+    }
+    if wanted.last().is_none_or(|last| runs_after(last) < schema) {
+        migrations.run_direct(Some(schema), &mut *conn, false).await?;
+    }
+    Ok(())
+}
+
+/// Brings the database to this build.
+pub(crate) async fn migrate<C: sqlx::migrate::Migrate>(conn: &mut C) -> Result<(), sqlx::migrate::MigrateError> {
+    migrate_to(conn, &MIGRATOR, &ADDITIONS, latest_migration(), i64::MAX).await
+}
+
 /// The newest migration this build carries (what `updates::install::schema_version` answers once
 /// they all ran).
 pub fn latest_migration() -> i64 {
     MIGRATOR.iter().map(|m| m.version).max().unwrap_or(0)
-}
-
-/// The migrations of this build, for `kalzit db copy`, which creates the schema of its target
-/// inside its own transaction.
-pub(crate) fn migrator() -> &'static sqlx::migrate::Migrator {
-    &MIGRATOR
 }
 
 /// How long a SQLite statement waits for a lock another connection holds before the request
@@ -200,7 +251,9 @@ pub async fn connect_tuned(url: &str, max_connections: u32, busy_timeout: Durati
         pool.close().await;
         return Err(e);
     }
-    MIGRATOR.run(&pool).await.context("running database migrations")?;
+    let mut conn = pool.acquire().await.context("connecting to the database")?;
+    migrate(&mut *conn).await.context("running database migrations")?;
+    drop(conn);
     crate::collation::refresh(&pool).await?;
     crate::routes::dashboards::backfill_import_file_uids(&pool).await?;
     Ok(pool)
@@ -886,7 +939,7 @@ pub fn spawn_session_cleanup(state: crate::app::AppState) {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
 
@@ -1049,8 +1102,8 @@ mod tests {
     fn floats_that_may_be_missing_are_never_bound_directly() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut columns = Vec::new();
-        for entry in std::fs::read_dir(root.join("migrations")).unwrap() {
-            columns.extend(float_columns(&std::fs::read_to_string(entry.unwrap().path()).unwrap()));
+        for migration in MIGRATOR.iter().chain(ADDITIONS.iter()) {
+            columns.extend(float_columns(migration.sql.as_str()));
         }
         assert!(columns.contains(&("alert_instances".into(), "last_value".into())), "{columns:?}");
         let mut sources = Vec::new();
@@ -1491,6 +1544,216 @@ mod tests {
         ] {
             assert_eq!(ambiguity(url), None, "{url}");
         }
+    }
+
+    /// The statements of a migration, without comments and with single spaces.
+    fn statements(sql: &str) -> Vec<String> {
+        let code: Vec<&str> = sql.lines().map(|line| line.split("--").next().unwrap_or_default()).collect();
+        let code = code.join(" ");
+        let spaced = code.split(';').map(|s| s.split_whitespace().collect::<Vec<_>>().join(" "));
+        spaced.filter(|s| !s.is_empty()).collect()
+    }
+
+    /// What an addition does beyond what the release before can live with. `tables`: those of the
+    /// additions before it, with the text of their `CHECK`s.
+    fn faults(sql: &str, tables: &mut BTreeMap<String, String>) -> Vec<String> {
+        let table = regex::Regex::new(r"^CREATE TABLE IF NOT EXISTS (\w+) \(").unwrap();
+        let index = regex::Regex::new(r"^CREATE (?:UNIQUE )?INDEX IF NOT EXISTS \w+ ON (\w+) \(").unwrap();
+        let column = regex::Regex::new(r"^ALTER TABLE (\w+) ADD COLUMN ").unwrap();
+        let reference = regex::Regex::new(r"REFERENCES \w+ \([^)]*\) ON DELETE (?:CASCADE|SET NULL)").unwrap();
+        let mut found = Vec::new();
+        for statement in statements(sql) {
+            let (name, columns) = if let Some(new) = table.captures(&statement) {
+                let (items, _) = split_list(&statement[new[0].len()..]);
+                let checks: Vec<&str> = items.iter().copied().filter(|item| item.contains("CHECK")).collect();
+                tables.insert(new[1].to_string(), checks.join(" "));
+                (new[1].to_string(), items)
+            } else if let Some(more) = column.captures(&statement).filter(|c| tables.contains_key(&c[1])) {
+                let added = &statement[more[0].len()..];
+                if added.contains("NOT NULL") && !added.contains("DEFAULT") {
+                    found.push(format!("{}: a new column that older versions cannot leave out: {added}", &more[1]));
+                }
+                (more[1].to_string(), vec![added])
+            } else {
+                if !index.captures(&statement).is_some_and(|on| tables.contains_key(&on[1])) {
+                    found.push(format!("not on a table of an addition, or without IF NOT EXISTS: {statement}"));
+                }
+                continue;
+            };
+            for item in columns {
+                if item.contains("REFERENCES") && (item.starts_with("FOREIGN KEY") || !reference.is_match(item)) {
+                    found.push(format!(
+                        "{name}: a reference without ON DELETE CASCADE or SET NULL at its column: {item}"
+                    ));
+                }
+                let column = item.split(' ').next().unwrap_or_default();
+                let checked = regex::Regex::new(&format!(r"\b{column}\b")).unwrap().is_match(&tables[&name]);
+                if item.contains("ON DELETE SET NULL") && (item.contains("NOT NULL") || checked) {
+                    found.push(format!("{name}: SET NULL on a column that cannot be null: {item}"));
+                }
+            }
+        }
+        found
+    }
+
+    /// `migrations/additions/README.md`: the release before must still open and use the database.
+    #[test]
+    fn additions_only_add_tables() {
+        let mut tables = BTreeMap::new();
+        let mut after = 0;
+        for addition in ADDITIONS.iter() {
+            let found = faults(addition.sql.as_str(), &mut tables);
+            assert!(found.is_empty(), "addition {}: {found:?}", addition.version);
+            let named = runs_after(addition);
+            assert!(MIGRATOR.version_exists(named), "addition {} does not start with its migration", addition.version);
+            assert!(named >= after, "addition {} runs before the one ahead of it", addition.version);
+            after = named;
+        }
+        let known: BTreeSet<String> = MIGRATOR
+            .iter()
+            .flat_map(|m| m.sql.as_str().split("CREATE TABLE ").skip(1).collect::<Vec<_>>())
+            .map(|rest| rest.split([' ', '(', '\n']).next().unwrap().to_string())
+            .collect();
+        assert!(!tables.is_empty() && known.contains("users"));
+        assert!(tables.keys().all(|t| !known.contains(t)), "a migration makes a table of the same name: {tables:?}");
+
+        // The check sees what it is there for.
+        let mut own = BTreeMap::new();
+        let fine = "-- A; comment\nCREATE TABLE IF NOT EXISTS a (\n  u TEXT REFERENCES users (id) ON DELETE CASCADE,\n  \
+                    k TEXT NOT NULL,\n  v TEXT REFERENCES users (id) ON DELETE SET NULL,\n  CHECK (k <> '' OR u IS NULL)\n);\n\
+                    CREATE UNIQUE INDEX IF NOT EXISTS a_u ON a (u) WHERE u IS NOT NULL;\n\
+                    ALTER TABLE a ADD COLUMN w TEXT;\nALTER TABLE a ADD COLUMN n BIGINT NOT NULL DEFAULT 0;";
+        assert_eq!(faults(fine, &mut own), Vec::<String>::new());
+        for bad in [
+            "CREATE TABLE IF NOT EXISTS b (u TEXT REFERENCES users (id));",
+            "CREATE TABLE IF NOT EXISTS b (u TEXT, FOREIGN KEY (u) REFERENCES users (id) ON DELETE CASCADE);",
+            "CREATE TABLE IF NOT EXISTS b (u TEXT NOT NULL REFERENCES users (id) ON DELETE SET NULL);",
+            "CREATE TABLE IF NOT EXISTS b (u TEXT REFERENCES users (id) ON DELETE SET NULL, CHECK (u IS NOT NULL));",
+            "CREATE TABLE b (u TEXT);",
+            "CREATE INDEX a_x ON a (u);",
+            "CREATE INDEX IF NOT EXISTS users_x ON users (name);",
+            "ALTER TABLE users ADD COLUMN x TEXT;",
+            "ALTER TABLE a ADD COLUMN x TEXT NOT NULL;",
+            "ALTER TABLE a ADD COLUMN u2 TEXT REFERENCES users (id);",
+            "ALTER TABLE a DROP COLUMN u;",
+            "DROP TABLE a;",
+            "INSERT INTO a VALUES ('x');",
+        ] {
+            assert_eq!(faults(bad, &mut own).len(), 1, "{bad}");
+        }
+    }
+
+    /// Later versions change the table of an addition: one more addition, a migration that builds the
+    /// table anew, and an addition after that. A new database and an upgraded one end up the same.
+    #[tokio::test]
+    async fn a_migration_changes_the_table_of_an_addition() {
+        use sqlx::migrate::{Migration, MigrationType, Migrator};
+        let later = |of: &Migrator, more: &[(i64, String)]| {
+            let more = more.iter().map(|(version, sql)| {
+                let sql = sqlx::SqlSafeStr::into_sql_str(sqlx::AssertSqlSafe(sql.clone()));
+                Migration::new(*version, "later".into(), MigrationType::Simple, sql, false)
+            });
+            Migrator::with_migrations(of.iter().cloned().chain(more).collect())
+        };
+        let (schema, last) = (latest_migration(), ADDITIONS.iter().map(|a| a.version).max().unwrap());
+        let change = "CREATE TABLE stars_new (user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE, \
+                      org_id TEXT NOT NULL REFERENCES orgs (id) ON DELETE CASCADE, \
+                      item TEXT NOT NULL REFERENCES analyses (id) ON DELETE CASCADE, \
+                      note TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY (user_id, item)); \
+                      INSERT INTO stars_new SELECT user_id, org_id, analysis_id, COALESCE(note, 'none'), created_at \
+                      FROM analysis_stars; \
+                      DROP TABLE analysis_stars; ALTER TABLE stars_new RENAME TO analysis_stars;";
+        let migrations = later(&MIGRATOR, &[(schema + 1, change.into())]);
+        let mut additions = later(
+            additions(),
+            &[
+                (
+                    last + 1,
+                    format!("-- After migration {schema:04}.\nALTER TABLE analysis_stars ADD COLUMN note TEXT;"),
+                ),
+                (
+                    last + 2,
+                    format!(
+                        "-- After migration {:04}.\nCREATE INDEX IF NOT EXISTS analysis_stars_note ON analysis_stars (note);",
+                        schema + 1
+                    ),
+                ),
+            ],
+        );
+        additions.dangerous_set_table_name(ADDITIONS_TABLE);
+        additions.set_ignore_missing(true);
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut schemas = Vec::new();
+        for upgraded in [true, false] {
+            let url = crate::config::sqlite_url(&dir.path().join(format!("{upgraded}.db")));
+            // Upgraded: this build made and used the database.
+            let db = if upgraded {
+                let db = connect(&url, 1).await.unwrap();
+                starred(&db).await;
+                db
+            } else {
+                sqlx::any::install_default_drivers();
+                pool_options(1, SQLITE_BUSY_TIMEOUT, None).connect_with(connect_options(&url).unwrap()).await.unwrap()
+            };
+            let mut conn = db.acquire().await.unwrap();
+            // The second time there is nothing left to do.
+            for _ in 0..2 {
+                migrate_to(&mut *conn, &migrations, &additions, schema + 1, i64::MAX).await.unwrap();
+            }
+            let stars: Vec<(String, String)> =
+                sqlx::query_as("SELECT item, note FROM analysis_stars").fetch_all(&mut *conn).await.unwrap();
+            assert_eq!(stars, if upgraded { vec![("a".into(), "none".into())] } else { vec![] });
+            let made: Vec<(String, String)> = sqlx::query_as(
+                "SELECT name, COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name",
+            )
+            .fetch_all(&mut *conn)
+            .await
+            .unwrap();
+            assert!(made.iter().any(|(name, _)| name == "analysis_stars_note"));
+            schemas.push(made);
+        }
+        assert_eq!(schemas[0], schemas[1]);
+    }
+
+    /// One star, with everything it refers to.
+    async fn starred(db: &AnyPool) {
+        for sql in [
+            "INSERT INTO users (id, email, name, created_at) VALUES ('u', 'u@example.de', 'U', 0)",
+            "INSERT INTO orgs (id, name, created_at) VALUES ('o', 'O', 0)",
+            "INSERT INTO analyses (id, org_id, title, search_title, body, version, created_at, updated_at) \
+             VALUES ('a', 'o', 'A', 'a', '{}', 1, 0, 0)",
+            "INSERT INTO analysis_stars (user_id, org_id, analysis_id, created_at) VALUES ('u', 'o', 'a', 0)",
+        ] {
+            sqlx::query(sql).execute(db).await.unwrap();
+        }
+    }
+
+    /// The release before knows neither the additions nor their table: it runs its own migrations
+    /// on the database and deletes what the new tables refer to.
+    #[tokio::test]
+    async fn the_release_before_uses_a_database_with_additions() {
+        let dir = tempfile::tempdir().unwrap();
+        let url = crate::config::sqlite_url(&dir.path().join("kalzit.db"));
+        let db = connect(&url, 1).await.unwrap();
+        starred(&db).await;
+        // What the release before does at its start.
+        refuse_newer_schema(&db).await.unwrap();
+        MIGRATOR.run(&db).await.unwrap();
+        sqlx::query("DELETE FROM users WHERE id = 'u'").execute(&db).await.unwrap();
+        let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM analysis_stars").fetch_one(&db).await.unwrap();
+        assert_eq!(left, 0);
+        // And this build next to a later one with one more addition.
+        sqlx::query(
+            "INSERT INTO _kalzit_additions (version, description, success, checksum, execution_time) \
+             VALUES (9999, 'later', TRUE, x'00', 0)",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+        db.close().await;
+        let db = connect(&url, 1).await.unwrap();
+        db.close().await;
     }
 
     /// Versions from 0.8.8 on whose notes are in `docs/releases` but which were never published,

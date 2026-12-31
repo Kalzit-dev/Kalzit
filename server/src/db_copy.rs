@@ -27,7 +27,7 @@ use crate::db::redact;
 use crate::secrets::{Blob, Keyring};
 
 /// Every table of Kalzit's database, each after the tables it refers to. A migration that adds a
-/// table adds it here too; a test holds this list to the migrations.
+/// table (`migrations`, `migrations/additions`) adds it here too; a test holds this list to them.
 #[rustfmt::skip]
 pub const TABLES: &[&str] = &[
     "acme_challenges", "acme_shared", "audit_events", "branding_logo", "cluster_events", "cluster_instances",
@@ -48,6 +48,7 @@ pub const TABLES: &[&str] = &[
     "datasource_secrets", "explore_history", "folders", "invitations", "role_permissions",
     "scim_group_members", "sso_group_mappings", "sso_identity_groups", "team_members", "team_roles",
     "analyses", "dashboards", "library_panels", "analysis_sources", "analysis_uses", "analysis_versions", "analysis_opens",
+    "analysis_stars", "start_views",
     "exploration_notes", "exploration_snapshots", "exploration_links",
     "annotations", "dashboard_pins", "dashboard_stars", "dashboard_tags", "dashboard_versions",
     "dashboard_views", "library_panel_uses", "panel_view_state",
@@ -318,7 +319,8 @@ async fn copy_from(
         );
     }
     let found: BTreeSet<String> = sqlx::query_scalar(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> '_sqlx_migrations'",
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' \
+         AND name NOT IN ('_sqlx_migrations', '_kalzit_additions')",
     )
     .fetch_all(&mut *src)
     .await?
@@ -327,8 +329,18 @@ async fn copy_from(
     let known: BTreeSet<String> = TABLES.iter().map(|t| t.to_string()).collect();
     let unknown: Vec<&String> = found.difference(&known).collect();
     let missing: Vec<&String> = known.difference(&found).collect();
-    if !unknown.is_empty() || !missing.is_empty() {
-        bail!("the SQLite database's tables differ from schema {latest} (unknown: {unknown:?}, missing: {missing:?})");
+    if unknown.is_empty() && !missing.is_empty() {
+        // A version with the same migrations wrote it, before this one added tables.
+        bail!(
+            "the SQLite database does not have the tables {missing:?} yet. Start this Kalzit version once on the \
+             SQLite database (it adds them), stop it, then copy"
+        );
+    }
+    if !unknown.is_empty() {
+        bail!(
+            "the SQLite database's tables differ from schema {latest} (unknown: {unknown:?}, missing: {missing:?}). \
+             Copy with the Kalzit version that wrote the database"
+        );
     }
 
     let secrets = check_secrets(&mut src, keyring).await?;
@@ -364,7 +376,7 @@ async fn copy_into(
     }
 
     let mut tx = begin_write(target).await?;
-    crate::db::migrator().run(&mut *tx).await.context("creating the schema in the target database")?;
+    crate::db::migrate(&mut *tx).await.context("creating the schema in the target database")?;
     let (target_version,): (i64,) =
         sqlx::query_as("SELECT COALESCE(MAX(version), 0) FROM _sqlx_migrations WHERE success")
             .fetch_one(&mut *tx)
@@ -752,7 +764,7 @@ mod tests {
         let db = crate::db::connect("sqlite::memory:", 1).await.unwrap();
         let found: BTreeSet<String> = sqlx::query_scalar(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' \
-             AND name <> '_sqlx_migrations'",
+             AND name NOT IN ('_sqlx_migrations', '_kalzit_additions')",
         )
         .fetch_all(&db)
         .await

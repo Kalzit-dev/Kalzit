@@ -1646,3 +1646,171 @@ sha256: string, subject: string, issuer: string,
  * The end of its validity, in milliseconds since the epoch.
  */
 notAfterMs: number | null, };
+
+export type StartBlockKind = "attention" | "alertRules" | "favorites" | "recents" | "folder" | "analyses" | "panel" | "graph" | "sources" | "activity" | "fromYou" | "reports" | "quickActions" | "note" | "learn" | "firstSteps";
+
+export type StartGrid = { x: number, y: number, w: number, h: number, };
+
+export type StartBlock = { id: string, 
+/**
+ * A `StartBlockKind`, or a kind of a later version.
+ */
+type: string, grid: StartGrid, 
+/**
+ * `false`: the right to it or what it refers to is gone; nothing says which.
+ */
+available: boolean, 
+/**
+ * Only of an available block.
+ */
+settings?: Record<string, unknown>, };
+
+export type StartDocument = { schema: number, blocks: Array<StartBlock>, narrowOrder: Array<string>, };
+
+export type AttentionPart = "rules" | "silences" | "reports" | "shares" | "sources" | "server";
+
+export type AttentionSettings = { kinds?: Array<AttentionPart>, };
+
+export type AlertRulesSettings = { states?: Array<"ok" | "pending" | "firing" | "no_data" | "error">, folderId?: string, 
+/**
+ * Only rules with all of these labels.
+ */
+labels?: { [key in string]: string }, };
+
+export type FavoritesPart = "dashboards" | "analyses";
+
+export type FavoritesDisplay = "list" | "cards";
+
+export type FavoritesOrder = "starred" | "title";
+
+export type FavoritesSettings = { kinds?: Array<FavoritesPart>, display?: FavoritesDisplay, order?: FavoritesOrder, };
+
+export type RecentsPart = "dashboards" | "analyses" | "queries";
+
+export type RecentsSettings = { kinds?: Array<RecentsPart>, };
+
+export type FolderSettings = { folderId: string, subfolders?: boolean, 
+/**
+ * The person's own title for the block, never the folder's name.
+ */
+title?: string, };
+
+export type OwnOrAll = "mine" | "all";
+
+export type AnalysesSettings = { scope?: OwnOrAll, shapes?: Array<Shape>, };
+
+export type PanelRange = "dashboard" | "15m" | "30m" | "1h" | "3h" | "6h" | "12h" | "24h" | "2d" | "7d" | "30d";
+
+export type PanelRefresh = "off" | "1m" | "5m" | "15m";
+
+export type PanelBlockSettings = { dashboardId: string, panelId: string, 
+/**
+ * The person's own title; without one the panel's, read with the panel.
+ */
+title?: string, range?: PanelRange, 
+/**
+ * Fixed values of the dashboard's variables; the others are as in the dashboard.
+ */
+vars?: Record<string, unknown>, refresh?: PanelRefresh, };
+
+export type GraphBlockSettings = { 
+/**
+ * A saved analysis that is an exploration.
+ */
+explorationId: string, labels?: boolean, };
+
+export type SourcesSettings = { shapes?: Array<Shape>, };
+
+export type ActivityPeriod = "lastVisit" | "7d" | "14d";
+
+export type ActivitySettings = { 
+/**
+ * A team the person is a member of.
+ */
+teamId?: string, folderId?: string, period?: ActivityPeriod, };
+
+export type FromYouPart = "shares" | "reports" | "silences";
+
+export type FromYouSettings = { kinds?: Array<FromYouPart>, };
+
+export type ReportsSettings = { scope?: OwnOrAll, onlyProblems?: boolean, };
+
+export type QuickAction = "dashboard" | "explore" | "datasource" | "analysis" | "alertRule" | "report";
+
+export type QuickActionsSettings = { 
+/**
+ * In the order of the buttons.
+ */
+actions?: Array<QuickAction>, };
+
+export type NoteSettings = { title?: string, 
+/**
+ * Plain text, never HTML.
+ */
+text?: string, };
+
+export type LearnPart = "tip" | "next" | "handbook" | "keys";
+
+export type LearnSettings = { parts?: Array<LearnPart>, };
+
+export type FirstStepsSettings = Record<symbol, never>;
+
+export type StartOrigin = "own" | "team" | "org" | "builtin";
+
+export type StartView = { 
+/**
+ * `null` for a default: it is nobody's own view.
+ */
+id: string | null, 
+/**
+ * `null` for Kalzit's default, which the UI names.
+ */
+name: string | null, 
+/**
+ * Counts every save; sent back with the next one. `null` for a default.
+ */
+version: number | null, 
+/**
+ * The default the view was made from: `org`, `team` or `builtin`.
+ */
+basedOn: "org" | "team" | "builtin" | null, updatedAt: number | null, 
+/**
+ * `false` when this version cannot read the view (a later one saved it, or it is damaged): `doc`
+ * is empty, and the view can be moved, reset or deleted, not saved or copied.
+ */
+readable: boolean, doc: StartDocument, };
+
+export type StartBlockType = { type: StartBlockKind, minW: number, minH: number, 
+/**
+ * The size it starts with.
+ */
+w: number, h: number, 
+/**
+ * Whether a view may hold more than one.
+ */
+multiple: boolean, 
+/**
+ * Whether it counts to `limits.queryBlocks`.
+ */
+queries: boolean, 
+/**
+ * The parts of the block the person may use (its `kinds`, `actions` or steps); empty for a
+ * block without parts.
+ */
+parts: Array<string>, };
+
+export type StartLimits = { views: number, blocks: number, 
+/**
+ * Panels and graphs in one view.
+ */
+queryBlocks: number, 
+/**
+ * Of a stored document.
+ */
+bytes: number, };
+
+export type StartPage = { origin: StartOrigin, 
+/**
+ * The person's own views in their order, or the one default they follow.
+ */
+views: Array<StartView>, blockTypes: Array<StartBlockType>, limits: StartLimits, };

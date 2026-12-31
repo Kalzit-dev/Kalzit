@@ -69,6 +69,7 @@ pub mod setup;
 pub mod sharing;
 pub mod sign_ins;
 pub mod sso;
+pub mod start;
 pub mod support;
 pub mod table;
 pub mod team_context;
@@ -131,6 +132,7 @@ pub fn all() -> Vec<table::RouteDef> {
         me::routes(),
         sign_ins::routes(),
         home::routes(),
+        start::routes(),
         admin_summary::routes(),
         panel_state::routes(),
         panel_plugins::routes(),

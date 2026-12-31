@@ -1,0 +1,121 @@
+---
+import { pixels, tokenAnchor, tokens } from "../../data/tokens";
+import { t } from "../../i18n";
+import { type Locale, pathFor } from "../../i18n/routes";
+import FoundationShell from "../FoundationShell.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = t(locale);
+const words = text.foundations.type;
+const list = tokens();
+const tokensPage = pathFor("foundation:tokens", locale);
+
+const sizes = list
+  .filter((entry) => /^--font-size-(2xs|xs|sm|md|lg|xl|2xl)$/.test(entry.name))
+  .sort((a, b) => (pixels(a.value) ?? 0) - (pixels(b.value) ?? 0));
+const weights = list
+  .filter((entry) => /^--font-weight-(regular|medium|semibold|bold)$/.test(entry.name))
+  .sort((a, b) => Number(a.value) - Number(b.value));
+const lineHeights = list.filter((entry) => /^--line-height(-\w+)?$/.test(entry.name));
+const faces = list.filter((entry) => /^--font-(sans|mono|display)$/.test(entry.name));
+
+/** The first family of a stack, without its quotes. */
+function family(value: string): string {
+  return (value.split(",")[0] ?? "").replace(/["“”]/g, "").trim();
+}
+---
+
+{/*
+  Type (board UiSite, frame 7): the sizes, weights and line heights of tokens.css and the faces,
+  each line drawn with the real token (the page script sets it; without JavaScript the names and
+  values stay).
+*/}
+<FoundationShell locale={locale} id="type" source="ui/src/styles/tokens.css">
+  <section class="s-section" aria-labelledby="sizes">
+    <h2 id="sizes">{words.sizes}</h2>
+    <ul class="s-specimens" role="list">
+      {
+        sizes.map((entry) => (
+          <li class="s-specimen">
+            <p class="s-specimen__sample" data-css={`font-family=var(--font-sans);font-size=var(${entry.name})`}>
+              {words.sample}
+            </p>
+            <p class="s-specimen__meta">
+              <a href={`${tokensPage}#${tokenAnchor(entry.name)}`}><code>{entry.name}</code></a>
+              <span>{entry.value}</span>
+              <span>{pixels(entry.value)} px</span>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="weights">
+    <h2 id="weights">{words.weights}</h2>
+    <ul class="s-specimens" role="list">
+      {
+        weights.map((entry) => (
+          <li class="s-specimen">
+            <p
+              class="s-specimen__sample"
+              data-css={`font-family=var(--font-sans);font-size=var(--font-size-lg);font-weight=var(${entry.name})`}
+            >
+              {words.sample}
+            </p>
+            <p class="s-specimen__meta">
+              <a href={`${tokensPage}#${tokenAnchor(entry.name)}`}><code>{entry.name}</code></a>
+              <span>{entry.value}</span>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="line-heights">
+    <h2 id="line-heights">{words.lineHeights}</h2>
+    <ul class="s-specimens" role="list">
+      {
+        lineHeights.map((entry) => (
+          <li class="s-specimen">
+            <p
+              class="s-specimen__sample"
+              data-css={`font-family=var(--font-sans);font-size=var(--font-size-md);line-height=var(${entry.name})`}
+            >
+              {words.paragraph}
+            </p>
+            <p class="s-specimen__meta">
+              <a href={`${tokensPage}#${tokenAnchor(entry.name)}`}><code>{entry.name}</code></a>
+              <span>{entry.value}</span>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="s-section" aria-labelledby="faces">
+    <h2 id="faces">{words.faces}</h2>
+    <ul class="s-specimens" role="list">
+      {
+        faces.map((entry) => (
+          <li class="s-specimen">
+            <p class="s-specimen__sample" data-css={`font-family=var(${entry.name});font-size=var(--font-size-xl)`}>
+              {words.sample}
+            </p>
+            <p class="s-specimen__meta">
+              <a href={`${tokensPage}#${tokenAnchor(entry.name)}`}><code>{entry.name}</code></a>
+              <span>{family(entry.value)}</span>
+            </p>
+            {entry.comment !== "" && <p class="s-source">{entry.comment}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</FoundationShell>
