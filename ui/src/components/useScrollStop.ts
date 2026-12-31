@@ -60,7 +60,8 @@ export function useScrollStop({
         for (const child of box.children) {
           resize.observe(child);
         }
-        check();
+        // It reports each of them once after the next layout, which is the first look: read here,
+        // while a page is built, the browser would lay it out once more for every box.
       };
       const added =
         typeof MutationObserver === "undefined" ? undefined : new MutationObserver(watch);

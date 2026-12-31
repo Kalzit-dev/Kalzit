@@ -1006,6 +1006,16 @@ export function PanelCard({
         : () => view.onEditPanel?.(panel.id),
   });
   const panelType = getPanel(panel.type);
+  // While editing the panel becomes the selected one; from the view the editor's code loads, as
+  // "Edit" is in the menu.
+  const onMenuOpen =
+    edit === undefined
+      ? view?.onEditPanel === undefined
+        ? undefined
+        : view.onPrepareEdit
+      : edit.selected && !alone
+        ? undefined
+        : edit.onSelect;
   const contextMenu = useContextMenu({
     title,
     detail:
@@ -1015,7 +1025,7 @@ export function PanelCard({
     entries: menuEntries,
     enabled: view?.menus !== false,
     // Opening it while editing makes it the selected panel, as opening "…" does.
-    onOpen: edit?.selected === true ? undefined : edit?.onSelect,
+    onOpen: onMenuOpen,
     // After a right click the focus comes back to the panel's "…".
     returnFocus: () => menuButtonRef.current,
   });
@@ -1137,7 +1147,7 @@ export function PanelCard({
                   entries={menuEntries}
                   buttonRef={menuButtonRef}
                   framed={viewSlots.framed}
-                  onOpen={onEditPanel === undefined ? undefined : view?.onPrepareEdit}
+                  onOpen={onMenuOpen}
                 />
               </>,
               viewSlots.actions,
@@ -1236,7 +1246,7 @@ export function PanelCard({
               <PanelMenu
                 title={title}
                 entries={menuEntries}
-                onOpen={selected ? undefined : edit?.onSelect}
+                onOpen={onMenuOpen}
                 buttonRef={menuButtonRef}
               />
             </div>

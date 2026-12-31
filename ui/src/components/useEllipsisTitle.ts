@@ -27,16 +27,19 @@ function watchFonts() {
 }
 
 /**
- * Calls `check` when the element's size or the loaded fonts change, until it is let go. An element
- * watched already only gets its new check: observed anew, the browser would report it once more,
- * and in the middle of another observer's callback (a chart taking its new size renders there) it
- * could not any more, which it calls a "ResizeObserver loop".
+ * Calls `check` when the element's size or the loaded fonts change, until it is let go; true when
+ * the first look is the observer's: it reports a new element once, after the browser laid out the
+ * page. Read here instead, while a page is built, each text would lay it out anew.
+ *
+ * An element watched already only gets its new check: observed anew, the browser would report it
+ * once more, and in the middle of another observer's callback (a chart taking its new size renders
+ * there) it could not any more, which it calls a "ResizeObserver loop".
  */
-function watch(element: Element, check: () => void) {
+function watch(element: Element, check: () => void): boolean {
   const watched = checks.has(element);
   checks.set(element, check);
   if (watched) {
-    return;
+    return false;
   }
   watchFonts();
   if (typeof ResizeObserver !== "undefined") {
@@ -46,7 +49,9 @@ function watch(element: Element, check: () => void) {
       }
     });
     observer.observe(element);
+    return true;
   }
+  return false;
 }
 
 function letGo(element: Element | null) {
@@ -88,8 +93,9 @@ export function useEllipsisTitle<T extends HTMLElement>(
           ? element.scrollHeight > element.clientHeight + 1
           : element.scrollWidth > element.clientWidth + 1,
       );
-    check();
-    watch(element, check);
+    if (!watch(element, check)) {
+      check();
+    }
   }, [text, lines]);
   useLayoutEffect(
     () => () => {

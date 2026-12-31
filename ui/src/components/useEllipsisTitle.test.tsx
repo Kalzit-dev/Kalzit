@@ -53,9 +53,11 @@ class FakeResizeObserver {
     FakeResizeObserver.made += 1;
     FakeResizeObserver.report = callback;
   }
+  /** As the browser does, it reports a new element once by itself (here at once). */
   observe(element: Element) {
     FakeResizeObserver.watched.add(element);
     FakeResizeObserver.asked.push(element);
+    FakeResizeObserver.report([{ target: element }]);
   }
   unobserve(element: Element) {
     FakeResizeObserver.watched.delete(element);

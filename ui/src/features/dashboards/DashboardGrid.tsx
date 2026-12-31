@@ -57,6 +57,12 @@ export interface GridEditActions {
   onSelect?: (id: string) => void;
 }
 
+/** What a card asks of the page while editing. */
+type CardActions = Pick<
+  GridEditActions,
+  "onEdit" | "onDuplicate" | "onRemove" | "onGrid" | "onCopy" | "onSelect"
+>;
+
 interface DashboardGridProps {
   panels: readonly PanelModel[];
   rows: readonly RowModel[];
@@ -361,6 +367,7 @@ function SectionGrid({
     };
   }, []);
   useReflowMotion(ref, shown, edit !== undefined, preview?.id ?? null);
+  const cardActions = useCardActions(edit);
   if (section.panels.length === 0) {
     return edit === undefined || section.row === null ? null : (
       <p className="dash-section__empty">{t("dashboardTools.rows.empty")}</p>
@@ -385,13 +392,41 @@ function SectionGrid({
           changed={edit !== undefined && changed.has(placed.panel.id)}
           selected={edit?.selectedId === placed.panel.id}
           view={view}
-          edit={edit}
+          edit={cardActions}
           arrange={arrangeActions}
           cellSize={cellSize}
           onAnnounce={onAnnounce}
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * The page's actions for the cards, the same object as long as the dashboard is edited: the page
+ * makes them anew with every render, and selecting a panel would draw all cards again instead of
+ * the two whose selection changed.
+ */
+function useCardActions(edit: GridEditActions | undefined): CardActions | undefined {
+  const latest = useRef(edit);
+  useLayoutEffect(() => {
+    latest.current = edit;
+  });
+  const editing = edit !== undefined;
+  const selects = edit?.onSelect !== undefined;
+  return useMemo(
+    () =>
+      editing
+        ? {
+            onEdit: (id) => latest.current?.onEdit(id),
+            onDuplicate: (id) => latest.current?.onDuplicate(id),
+            onRemove: (id) => latest.current?.onRemove(id),
+            onGrid: (id, grid) => latest.current?.onGrid(id, grid),
+            onCopy: (id) => latest.current?.onCopy(id),
+            ...(selects ? { onSelect: (id: string) => latest.current?.onSelect?.(id) } : {}),
+          }
+        : undefined,
+    [editing, selects],
   );
 }
 
@@ -529,7 +564,7 @@ const GridCard = memo(function GridCard({
   now: number;
   changed: boolean;
   view: DashboardGridProps["view"];
-  edit: GridEditActions | undefined;
+  edit: CardActions | undefined;
   cellSize: () => { width: number; height: number };
   onAnnounce: (text: string) => void;
 }) {

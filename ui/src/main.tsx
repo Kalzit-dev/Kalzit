@@ -7,6 +7,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, createApp } from "./app/app";
 import { dismissBootWhenRendered } from "./app/boot";
+import { loadCodeWhenIdle } from "./app/idleCode";
 import { loadInitialLanguage, loadLanguage } from "./i18n/i18n";
 import { hasUnsavedChanges, installStaleBuildReload, watchLeaving } from "./lib/staleBuild";
 import { removeRetiredPreferences } from "./lib/storage";
@@ -28,6 +29,7 @@ installStaleBuildReload(() => app.router.state.isLoading && !hasUnsavedChanges(a
 const root = createRoot(container);
 // The boot state of index.html stays over the page until the first page has rendered.
 dismissBootWhenRendered(app.router);
+loadCodeWhenIdle(app.router, app.queryClient);
 
 function render() {
   root.render(
