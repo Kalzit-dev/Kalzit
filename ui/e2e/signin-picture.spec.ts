@@ -283,7 +283,10 @@ test.describe("sign-in picture, the server's switch", () => {
     // The page asks who is signed in, and at the end the text page and the picture are gone.
     consoleGuard.allow(/status of 40[14]/);
     const owner = await Api.owner();
-    const slug = unique("imprint").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+    const slug = unique("imprint")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "")
+      .slice(0, 40);
     const set = async (changes: Record<string, unknown>) => {
       const list = (await (await owner.context.get("/api/admin/settings")).json()) as {
         items: { key: string; version: number }[];
