@@ -95,7 +95,6 @@
   "common.filter.count": "Filter ({count})",
   "common.filter.named": "Filter: {name}",
   "common.filter.reset": "Clear filters",
-  "common.search.clear": "Clear the search field",
   "common.saveBar.label": "Save",
   "common.saveBar.one": "1 unsaved change: {fields}.",
   "common.saveBar.many": "{count} unsaved changes: {fields}.",
