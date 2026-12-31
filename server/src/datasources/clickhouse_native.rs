@@ -420,6 +420,10 @@ impl DataSourcePlugin for ClickHouseNative {
         sql::filter_key(shown, Engine::ClickHouse)
     }
 
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        sql::only_a_value(query, Engine::ClickHouse, variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

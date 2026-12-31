@@ -1721,6 +1721,18 @@ impl DataSourcePlugin for TigerGraph {
         Ok(super::graph_schema::from_tigergraph(body.get("results").unwrap_or(&body), now))
     }
 
+    /// A declared parameter takes the variable of its name, without `$` (`query_pairs`); what the
+    /// query does with it is not known here, and an installed one does not show which it has.
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        let Ok(q) = TgQuery::deserialize(query) else { return false };
+        // A value the query gives itself wins over the variable.
+        if q.params.contains_key(variable) {
+            return true;
+        }
+        let (Some(text), None, None, None) = (&q.gsql, &q.installed, &q.explore, &q.pattern) else { return false };
+        gsql::check_with(text, Form::Interpret, None).is_ok_and(|c| !c.params.iter().any(|p| p.name == variable))
+    }
+
     async fn filter_parameter(
         &self,
         conn: &Connection,

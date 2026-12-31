@@ -1039,6 +1039,11 @@ impl DataSourcePlugin for MongoDb {
         released
     }
 
+    /// A value may name a field (`$getField`), so only a variable the query does not use is none.
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        !crate::routes::query::mentioned_names(query).contains(variable)
+    }
+
     async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
         if !shown.released {
             return selection::plain_field(shown.query, shown.name);

@@ -371,6 +371,10 @@ impl DataSourcePlugin for Databricks {
         sql::filter_key(shown, Engine::Databricks)
     }
 
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        sql::only_a_value(query, Engine::Databricks, variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

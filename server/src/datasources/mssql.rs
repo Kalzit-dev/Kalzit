@@ -167,6 +167,10 @@ impl DataSourcePlugin for MsSql {
         sql::filter_key(shown, Engine::MsSql)
     }
 
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        sql::only_a_value(query, Engine::MsSql, variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

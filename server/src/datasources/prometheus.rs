@@ -235,8 +235,8 @@ impl DataSourcePlugin for Prometheus {
         released
     }
 
-    fn variable_names(&self, query: &Value, variable: &str) -> bool {
-        query.get("expr").and_then(Value::as_str).is_none_or(|expr| variable_names(expr, variable))
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        query.get("expr").and_then(Value::as_str).is_some_and(|expr| only_a_value(expr, variable))
     }
 
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {
@@ -702,10 +702,11 @@ fn read_name(expr: &str, i: usize) -> Option<(&str, usize)> {
     (len > 0 && !rest.starts_with(|c: char| c.is_ascii_digit())).then(|| (&rest[..len], i + 1 + len))
 }
 
-/// `DataSourcePlugin::variable_names` for PromQL and LogQL: whether `$variable` stands anywhere but
-/// where it is only compared with (a label matcher on anything but `__name__`, a line filter) or
-/// a length or number (`expand` takes nothing else outside quotes).
-pub(crate) fn variable_names(expr: &str, variable: &str) -> bool {
+/// `DataSourcePlugin::only_a_value` for PromQL and LogQL: `$variable` stands only inside a string
+/// that is compared with (the matcher of a label other than `__name__`, a line filter), or by
+/// itself as a length or number (`expand` takes nothing else outside quotes).
+pub(crate) fn only_a_value(expr: &str, variable: &str) -> bool {
+    let in_a_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
     let mut quote: Option<char> = None;
     let mut compared = false;
     let mut braces = 0i32;
@@ -717,17 +718,7 @@ pub(crate) fn variable_names(expr: &str, variable: &str) -> bool {
             Some(q) if c == q => quote = None,
             None if matches!(c, '"' | '\'' | '`') => {
                 quote = Some(c);
-                let before = expr[..i].trim_end();
-                // `=` outside braces names something new (`label_format`, `json`).
-                let operators = ["=~", "!~", "!=", "|=", "|~"];
-                let left = operators
-                    .iter()
-                    .find_map(|op| before.strip_suffix(op))
-                    .or_else(|| before.strip_suffix('=').filter(|_| braces > 0));
-                compared = left.is_some_and(|l| {
-                    !l.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`'))
-                        .ends_with("__name__")
-                });
+                compared = is_compared_with(&expr[..i], braces > 0);
             }
             None if c == '{' => braces += 1,
             None if c == '}' => braces -= 1,
@@ -737,15 +728,32 @@ pub(crate) fn variable_names(expr: &str, variable: &str) -> bool {
         if c == '$'
             && let Some((name, end)) = read_name(expr, i)
         {
-            if name == variable && quote.is_some() && !compared {
-                return true;
+            let alone = || !expr[..i].ends_with(in_a_name) && !expr[end..].starts_with(in_a_name) && braces == 0;
+            if name == variable && !(if quote.is_some() { compared } else { alone() }) {
+                return false;
             }
             i = end;
             continue;
         }
         i += c.len_utf8();
     }
-    false
+    true
+}
+
+/// Whether the string after `before` is only compared with: in a selector (`matcher`) with a label
+/// written out, elsewhere with the lines of a log or a label of theirs. A `=` there names
+/// something new (`label_format`, `json`).
+fn is_compared_with(before: &str, matcher: bool) -> bool {
+    let before = before.trim_end();
+    if !matcher {
+        return ["=~", "!~", "!=", "|=", "|~"].iter().any(|op| before.ends_with(op));
+    }
+    let Some(label) = ["=~", "!~", "!=", "="].iter().find_map(|op| before.strip_suffix(op)) else { return false };
+    let label = label.trim_end();
+    let label = label.strip_suffix(['"', '\'', '`']).unwrap_or(label);
+    let start = label.rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).map_or(0, |at| at + 1);
+    let (rest, name) = label.split_at(start);
+    !name.is_empty() && name != "__name__" && !rest.ends_with('\\')
 }
 
 /// What a value outside quotes is: a duration (`5m`, `1h30m`, `250ms`) or a plain number.
@@ -1417,7 +1425,7 @@ mod tests {
 
     /// Only a value that is compared with, a length or a number leaves what the query reads.
     #[test]
-    fn a_variable_names_what_is_read_unless_it_is_compared_with() {
+    fn a_variable_is_a_value_where_it_is_only_compared_with() {
         for expr in [
             r#"up{job="$x"}"#,
             r#"up{a='b', job=~"web-${x}.*"}"#,
@@ -1426,18 +1434,25 @@ mod tests {
             r#"up # {__name__="$x"}"#,
             r#"{__name__="$y"}"#,
             r#"up{job="$xy"}"#,
+            "topk($x, verkauf) offset $x",
+            "verkauf_$xy",
         ] {
-            assert!(!variable_names(expr, "x"), "{expr}");
+            assert!(only_a_value(expr, "x"), "{expr}");
         }
         for expr in [
             r#"{__name__="$x"}"#,
             r#"{ "__name__" =~ "$x"}"#,
             r#"{"$x", job="a"}"#,
+            "verkauf_$x",
+            "sum(rate(${x}_total[5m]))",
+            "job:$x",
+            "${x}:rate5m",
+            r#"{"\u005f_name__"="$x"}"#,
             r#"label_replace(up{job="$x"}, "job", "$1", "$x", "(.*)")"#,
             r#"{app="a"} | json ort="$x""#,
             r#"{app="a\"$x"} | label_format ort="${x}""#,
         ] {
-            assert!(variable_names(expr, "x"), "{expr}");
+            assert!(!only_a_value(expr, "x"), "{expr}");
         }
     }
 

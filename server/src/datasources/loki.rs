@@ -363,8 +363,8 @@ impl DataSourcePlugin for Loki {
         true
     }
 
-    fn variable_names(&self, query: &Value, variable: &str) -> bool {
-        query.get("logql").and_then(Value::as_str).is_none_or(|expr| prometheus::variable_names(expr, variable))
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        query.get("logql").and_then(Value::as_str).is_some_and(|expr| prometheus::only_a_value(expr, variable))
     }
 
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {
