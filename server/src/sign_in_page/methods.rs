@@ -36,7 +36,7 @@ impl Default for Method {
 }
 
 impl Method {
-    fn named(id: &str) -> Self {
+    pub fn named(id: &str) -> Self {
         Self { id: id.to_string(), ..Self::default() }
     }
 }

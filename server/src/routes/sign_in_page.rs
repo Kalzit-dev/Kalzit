@@ -402,6 +402,13 @@ struct MethodsBody {
     methods: Vec<methods::Method>,
     password_form: String,
     version: i64,
+    /// `false` puts the providers in this order and keeps no choice: the undo of the first change.
+    #[serde(default = "yes")]
+    arranged: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// The refusal when a change leaves the page without a way in for everyone.
@@ -429,7 +436,10 @@ async fn put_methods(
     let policy = crate::sso::local_policy(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
     let providers = store::all(&mut *tx).await?;
-    let after = methods::arrange(&body.methods, &providers);
+    let mut after = methods::arrange(&body.methods, &providers);
+    if !body.arranged {
+        after = after.iter().map(|m| methods::Method::named(&m.id)).collect();
+    }
     let wanted = crate::sso::LocalPolicy { password_form: body.password_form.clone(), ..policy.clone() };
     if !methods::way_in(&after, &providers, &wanted) {
         // What was already so is not made worse (every provider paused, for example): the page
@@ -439,7 +449,7 @@ async fn put_methods(
             return Err(no_way_in());
         }
     }
-    let kept = if body.methods.is_empty() { json!([]) } else { json!(after) };
+    let kept = if body.methods.is_empty() || !body.arranged { json!([]) } else { json!(after) };
     let values = [(METHODS_KEY, kept), (FORM_KEY, json!(body.password_form))];
     super::sso::store_settings(&mut tx, &values, &stored, &admin.id, now).await?;
     if !body.methods.is_empty() {
