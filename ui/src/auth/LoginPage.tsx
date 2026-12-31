@@ -23,7 +23,8 @@ import {
 } from "../api/auth";
 import { type ErrorCode, isApiError } from "../api/client";
 import type { LoginSearch } from "../app/baseRoutes";
-import { useBrandingSync } from "../appearance/api";
+import { primeSignIn } from "../app/primePage";
+import { brandingQuery, useBrandingSync } from "../appearance/api";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
 import { Button, buttonClass, LinkButton } from "../components/Button";
 import { Checkbox } from "../components/Checkbox";
@@ -195,11 +196,22 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
     // by side (board Auth.dc.html, frame 14, "Bewegung"), then the app opens; with reduced motion
     // the check's token is 0 ms, the light does not run and the app opens at once.
     setFinished(via);
-    await Promise.all([pause(drawMs()), playSignInLight()]);
-    // Whatever the previous session left (its preferences above all) is not this account's.
-    forgetAccountData(queryClient);
+    // Whatever the previous session left (its preferences above all) is not this account's: gone
+    // before the first request for this one. What this page shows of the server stays.
+    forgetAccountData(queryClient, [
+      signInProvidersQuery.queryKey,
+      brandingQuery.queryKey,
+      registrationKey,
+    ]);
     queryClient.setQueryData(meQuery.queryKey, me);
-    await router.navigate({ href: to ?? search.redirect ?? "/", replace: true });
+    const href = to ?? search.redirect ?? "/";
+    // The app's first data loads while the check and the light run.
+    await Promise.all([
+      pause(drawMs()),
+      playSignInLight(),
+      primeSignIn(router, queryClient, me, href),
+    ]);
+    await router.navigate({ href, replace: true });
   }
 
   const signIn = useMutation({

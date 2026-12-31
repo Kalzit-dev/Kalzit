@@ -97,7 +97,8 @@
   }
 
   /* How the live result stays current: quiet text, no colored mark. */
-  .explore__live {
+  .explore__live,
+  .explore__refreshing {
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-size-xs);

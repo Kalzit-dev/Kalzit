@@ -19,6 +19,7 @@ import { ErrorPage, NotFoundPage } from "../pages/StatusPages";
 import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
+import { pagePrimed } from "./primePage";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -82,6 +83,25 @@ function currentUser(queryClient: QueryClient, preload: boolean) {
   return preload
     ? queryClient.ensureQueryData(meQuery)
     : queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+}
+
+/** The address each client's session was last checked for. */
+const checkedFor = new WeakMap<QueryClient, { pathname: string; href: string }>();
+
+/**
+ * The signed-in person without asking the server, when only the search parameters or the hash of
+ * the address change (a filter, a sort order, a time range): that is the same page, whose own
+ * requests the server checks one by one, and a session that ended shows with the first of them.
+ * Undefined for another page, for the same address again (a reload of the page's data), and while
+ * nobody or somebody changed is signed in.
+ */
+function samePageUser(queryClient: QueryClient, to: { pathname: string; href: string }) {
+  const last = checkedFor.get(queryClient);
+  if (last === undefined || last.pathname !== to.pathname || last.href === to.href) {
+    return undefined;
+  }
+  const state = queryClient.getQueryState(meQuery.queryKey);
+  return state?.isInvalidated === true ? undefined : (state?.data ?? undefined);
 }
 
 export const rootRoute = createRootRouteWithContext<RouterContext>()({
@@ -284,6 +304,13 @@ export const appRoute = createRoute({
     if (await isSetupNeeded(context.queryClient)) {
       throw redirect({ to: "/setup", replace: true });
     }
+    const known = preload ? undefined : samePageUser(context.queryClient, location);
+    if (known !== undefined) {
+      checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
+      return { me: known };
+    }
+    // The page's first data is on its way beside this check (primePage.ts); the page itself
+    // shows only after it, so nothing of it is seen with a session that ended.
     const me = await currentUser(context.queryClient, preload);
     if (me === null) {
       const back = safeRedirect(location.href);
@@ -296,7 +323,12 @@ export const appRoute = createRoute({
     if (!preload) {
       // The sidebar's data before its first frame (cached after the first page load), and the
       // server-admin band, which sits above the page.
-      await Promise.all([primeShell(context.queryClient, me), preloadServerAdminBand(me)]);
+      await Promise.all([
+        primeShell(context.queryClient, me),
+        preloadServerAdminBand(me),
+        pagePrimed(context.queryClient),
+      ]);
+      checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
       // Permissions can change with the role, like the session; refresh them in the background.
       void context.queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
     }

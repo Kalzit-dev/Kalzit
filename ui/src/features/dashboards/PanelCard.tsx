@@ -142,6 +142,8 @@ export interface PanelViewActions {
   onAnnotate?: ((panelId: string, time: number) => void) | undefined;
   /** Opens a panel in the panel editor; present for those who may edit the dashboard. */
   onEditPanel?: ((panelId: string) => void) | undefined;
+  /** Someone reaches for the editor (the panel's menu opens): its code may start to load. */
+  onPrepareEdit?: (() => void) | undefined;
   /**
    * Why the panel cannot be edited right now although the person may (the dashboard is managed
    * in files, or shared publicly and they may not change that): "Bearbeiten" stays, greyed,
@@ -1135,6 +1137,7 @@ export function PanelCard({
                   entries={menuEntries}
                   buttonRef={menuButtonRef}
                   framed={viewSlots.framed}
+                  onOpen={onEditPanel === undefined ? undefined : view?.onPrepareEdit}
                 />
               </>,
               viewSlots.actions,

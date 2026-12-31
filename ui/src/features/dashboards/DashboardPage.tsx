@@ -61,14 +61,12 @@ import { useDashboardPin } from "../../shell/useDashboardPin";
 import { shortcutText } from "../../shortcuts/registry";
 import { AccessDialog } from "../admin/access";
 import { datasourcesQuery } from "../datasources/api";
-import { preloadCodeEditor } from "../datasources/editors/CodeEditor";
 import { errorReason } from "../datasources/reasons";
 import { handOffToExplore } from "../explore/handoff";
 import { usePanelPluginTypes } from "../plugins/panel/types";
 import { noticeKey, parseNotice } from "../provisioning/importNotice";
 import { isLocked, ManagedBadge, useManaged } from "../provisioning/Managed";
 import { useDashboardReports } from "../reports/nav";
-import type { ShareDialogProps } from "../sharing/ShareDialog";
 import type { AnnotationDialogProps } from "./AnnotationDialog";
 import { mayManageAccess } from "./accessIntegration";
 import { annotationRanges, type DashboardMark, useDashboardAnnotations } from "./annotations";
@@ -132,7 +130,7 @@ import {
   variableTexts,
 } from "./model";
 import { PanelCard } from "./PanelCard";
-import { type EditorSnapshot, PanelEditor } from "./PanelEditor";
+import { type EditorSnapshot, PanelEditor, preloadPanelEditor } from "./PanelEditor";
 import {
   copiedPanel,
   copyPanel,
@@ -155,6 +153,7 @@ import {
   RowDialog,
   SaveAsDialog,
 } from "./ToolDialogs";
+import { SHARE_DIALOG } from "./shareDialogPiece";
 import { delayedNow, resolveRange, type TextRange, toStoredAbsolute } from "./timeRange";
 import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
@@ -196,12 +195,9 @@ function saveErrorText(t: Translate, error: unknown): string {
   return errorMessage(t, error);
 }
 
-// The Share dialog and the line after a Grafana import load with their texts when they are
-// shown: most views of a dashboard need neither. Each has a boundary of its own, so a chunk that
-// fails to load never takes the dashboard with it.
-const SHARE_DIALOG = pieceSource<ShareDialogProps>(() =>
-  import("../sharing/ShareDialog").then((module) => ({ default: module.ShareDialog })),
-);
+// The line after a Grafana import loads with its texts when it is shown, as the Share dialog does
+// (shareDialogPiece.ts): most views of a dashboard need neither, and a chunk that fails to load
+// never takes the dashboard with it.
 const IMPORT_NOTICE = pieceSource<{ dashboardId: string }>(() =>
   import("../provisioning/ImportReport").then((module) => ({ default: module.ImportNoticeBar })),
 );
@@ -739,10 +735,10 @@ function DashboardView({
   }, [editAfterSave, dashboard.id, dashboard.version]);
   // The editor's panel from a reload, used once when the editor opens on it again.
   const [keptEditor, setKeptEditor] = useState(kept?.editor);
-  // Edit mode is where query editors appear; start loading the editor before one opens.
+  // Edit mode is where the panel editor opens; start loading its parts before it does.
   useEffect(() => {
     if (draft !== null) {
-      void preloadCodeEditor();
+      preloadPanelEditor();
     }
   }, [draft]);
   const model = draft ?? dashboard.model;
@@ -2097,6 +2093,7 @@ function DashboardView({
         : undefined,
       // Kiosk and TV keep the browser's menu and offer no editing (D9).
       menus: display.mode === "normal",
+      onPrepareEdit: preloadPanelEditor,
       // From the view the editor saves the panel alone (D11); in edit mode it is edit mode's.
       onEditPanel:
         mayEdit && display.mode === "normal"

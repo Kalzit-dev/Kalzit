@@ -33,6 +33,13 @@
     }
   }
 
+  @keyframes skeleton-wait {
+    from,
+    99% {
+      visibility: hidden;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .skeleton {
       background-image: none;
@@ -40,8 +47,12 @@
     }
   }
 
-  /* A loading region of skeleton bars: text lines of varying length, or a panel's chart area. */
+  /*
+   * A loading region of skeleton bars: text lines of varying length, or a panel's chart area. It
+   * keeps its room from the start and shows after a moment, so a quick answer brings no flash.
+   */
   .skeleton-group {
+    animation: skeleton-wait var(--duration-busy-delay) backwards;
     display: grid;
     align-content: start;
     gap: var(--space-2);

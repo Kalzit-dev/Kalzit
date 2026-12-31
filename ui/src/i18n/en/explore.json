@@ -11,6 +11,7 @@
   "explore.datasource": "Data source",
   "explore.hint": "Write a query and run it with {keys}. The result appears here in a matching visualization.",
   "explore.hintTouch": "Write a query and run it. The result appears here in a matching visualization.",
+  "explore.refreshing": "Refreshing the result…",
   "explore.result": "Result",
   "explore.tab.logs": "Logs",
   "explore.tab.result": "Result",

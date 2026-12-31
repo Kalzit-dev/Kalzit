@@ -55,6 +55,7 @@ import { readPreference, writePreference } from "../../lib/storage";
 import { tabForKey } from "../../lib/tabKeys";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useLasting } from "../../lib/useLasting";
 import { useSettled } from "../../lib/useSettled";
 import { type LiveSpec, liveClient } from "../../live/client";
 import { liveNote } from "../../live/text";
@@ -510,6 +511,12 @@ function Explore({
     pendingText[datasource.id] === true &&
     familyOf(datasource.kind) !== "mongo";
 
+  // The run whose result is on screen: the last one until the new one has its own.
+  const [shownRun, setShownRun] = useState<Submitted | null>(null);
+  const streamed = (run: Submitted) => {
+    const kind = list.find((d) => d.id === run.datasourceId)?.kind;
+    return kind !== undefined && GRAPH_STREAM_KINDS.has(kind);
+  };
   const result = useQuery({
     queryKey: [EXPLORE_KEY, orgId, submitted],
     enabled: submitted !== null,
@@ -517,6 +524,13 @@ function Explore({
     // Each run is a new answer of up to the response size limit; only the latest one stays.
     gcTime: RESULT_GC_MS,
     ...STREAM_RETRY,
+    // A new run keeps the result before it until its own is there; an error takes its place. Not
+    // from another data source, and not for graphs: those show how far they are read, and a held
+    // graph ends with its run.
+    placeholderData: (last) =>
+      submitted !== null && shownRun?.datasourceId === submitted.datasourceId && !streamed(submitted)
+        ? last
+        : undefined,
     queryFn: async ({ signal, queryKey }) => {
       const run = submitted as Submitted;
       const timeRange = { from: run.from, to: run.to };
@@ -531,9 +545,7 @@ function Explore({
         explore: true,
       };
       // Graph sources read as a stream (board Graph087, D3), with the reading card in the result.
-      const kind = list.find((d) => d.id === run.datasourceId)?.kind;
-      const response =
-        kind !== undefined && GRAPH_STREAM_KINDS.has(kind)
+      const response = streamed(run)
           ? await readGraphs(
               exploreReadingKey(orgId),
               // Held results live as long as this run's cache entry.
@@ -549,6 +561,11 @@ function Explore({
       return outcomesOf(response, [REF_ID]);
     },
   });
+  const outdated = result.isPlaceholderData;
+  if (!outdated && result.data !== undefined && shownRun !== submitted) {
+    setShownRun(submitted);
+  }
+  const lasting = useLasting(result.isFetching);
   // The count query of the logs view runs beside the line query (Loki only, see logsVolume.ts).
   const submittedKind =
     submitted === null ? undefined : list.find((d) => d.id === submitted.datasourceId)?.kind;
@@ -563,7 +580,7 @@ function Explore({
   );
   const stepped = useQuery({
     queryKey: [EXPLORE_STEPS_KEY, orgId, submitted, graphSteps ?? null],
-    enabled: submitted !== null && graphSteps !== undefined && result.data !== undefined,
+    enabled: submitted !== null && graphSteps !== undefined && result.data !== undefined && !outdated,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: RESULT_GC_MS,
     ...BUSY_RETRY,
@@ -845,9 +862,12 @@ function Explore({
     );
   }
 
+  // What the drawn result belongs to: its range and its place in the page.
+  const drawnRun = outdated ? shownRun : submitted;
   const current = more.of === submitted ? more : { pages: [], loading: false, error: null };
   const outcomes = appendPages(result.data ?? [], REF_ID, current.pages);
-  const nextCursor = documentsOf(outcomes)[0]?.documents.nextCursor;
+  // The run on its way has no next page yet.
+  const nextCursor = outdated ? undefined : documentsOf(outcomes)[0]?.documents.nextCursor;
 
   async function loadMore(cursor: string) {
     const run = submitted;
@@ -1733,7 +1753,7 @@ function Explore({
             }}
             disabled={!hasQuery(query, datasource.kind) || queryBlocked}
           >
-            {result.isFetching ? t("explore.running") : t("explore.run")}
+            {lasting ? t("explore.running") : t("explore.run")}
           </Button>
         </div>
       </div>
@@ -1904,6 +1924,9 @@ function Explore({
                     {liveText.label}: {liveText.detail}
                   </p>
                 )}
+                <p className="explore__refreshing" role="status">
+                  {lasting && outdated ? t("explore.refreshing") : null}
+                </p>
                 {blocked ? (
                   <p className="field__error" id={`${tabsId}-blocked`}>
                     {t("documents.projection.blockedExplore")}
@@ -2102,7 +2125,10 @@ function Explore({
                             range={
                               moving && live.at !== undefined && live.at > submitted.to
                                 ? { from: live.at - length, to: live.at }
-                                : { from: submitted.from, to: submitted.to }
+                                : {
+                                    from: (drawnRun ?? submitted).from,
+                                    to: (drawnRun ?? submitted).to,
+                                  }
                             }
                             pending={result.isPending}
                             reading={
@@ -2114,7 +2140,7 @@ function Explore({
                             onRetry={() => void result.refetch()}
                             fetching={result.isFetching}
                             outcomes={outcomes}
-                            revision={`${submitted.run}:${current.pages.length}:${result.dataUpdatedAt}`}
+                            revision={`${(drawnRun ?? submitted).run}:${current.pages.length}:${result.dataUpdatedAt}`}
                             onFilter={
                               isMongoQuery(submitted.query) &&
                               submitted.datasourceId === datasource.id

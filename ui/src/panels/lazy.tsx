@@ -1,4 +1,4 @@
-import { type ComponentType, lazy, type ReactNode, Suspense, useState } from "react";
+import { type ComponentType, type ReactNode, Suspense, useLayoutEffect, useState } from "react";
 import { useI18n } from "../i18n/i18n";
 import "./panels.css";
 
@@ -19,9 +19,7 @@ export type LazyPanel<P extends object> = ((props: P) => ReactNode) & {
  */
 export function lazyPanel<P extends object>(load: () => Promise<ComponentType<P>>): LazyPanel<P> {
   let loading: Promise<ComponentType<P>> | null = null;
-  // The component once its code arrived (a preload or an earlier panel): drawn at once. Through
-  // `lazy` alone the first panel always suspends for a round, code there or not, and React then
-  // holds it back for up to 300 ms (`FALLBACK_THROTTLE_MS`) before it shows.
+  // The component once its code arrived (a preload or an earlier panel): drawn at once.
   let loaded: ComponentType<P> | null = null;
   const once = () => {
     loading ??= load().then((component) => {
@@ -30,12 +28,37 @@ export function lazyPanel<P extends object>(load: () => Promise<ComponentType<P>
     });
     return loading;
   };
-  const Lazy = lazy(() => once().then((component) => ({ default: component })));
   // biome-ignore lint/correctness/noComponentHookFactories: the factory exists to create one lazy component per panel
   function LazyPanel(props: P) {
-    // Chosen once per mount, so a panel drawn through `lazy` is not mounted anew when the code
-    // arrives.
-    const [Panel] = useState<ComponentType<P>>(() => loaded ?? Lazy);
+    // The panel is mounted when its code arrives; suspended through React's `lazy`, it would be
+    // held back for up to 300 ms (`FALLBACK_THROTTLE_MS`) after that.
+    const [arrived, setArrived] = useState<{ Panel: ComponentType<P> } | { failure: unknown } | null>(
+      () => (loaded === null ? null : { Panel: loaded }),
+    );
+    const waiting = arrived === null;
+    useLayoutEffect(() => {
+      if (!waiting) return;
+      let live = true;
+      once().then(
+        (Panel) => {
+          if (live) setArrived({ Panel });
+        },
+        (failure: unknown) => {
+          if (live) setArrived({ failure });
+        },
+      );
+      return () => {
+        live = false;
+      };
+    }, [waiting]);
+    if (arrived === null) {
+      return <Loading />;
+    }
+    if ("failure" in arrived) {
+      // For the panel's own error boundary (PanelErrorBoundary.tsx).
+      throw arrived.failure;
+    }
+    const { Panel } = arrived;
     return (
       <Suspense fallback={<Loading />}>
         <Panel {...props} />

@@ -17,7 +17,7 @@ describe("a lazily loaded panel type", () => {
     const Lazy = lazyPanel(async () => Panel);
     await Lazy.preload();
     render(<Lazy title="CPU" />);
-    // In the same render: no suspension, so React does not hold the panel back either.
+    // In the same render.
     expect(screen.getByText("Panel CPU")).toBeTruthy();
     expect(screen.queryByText("Loading…")).toBeNull();
   });

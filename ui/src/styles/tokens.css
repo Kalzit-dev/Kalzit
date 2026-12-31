@@ -332,6 +332,8 @@
     --duration-sidebar: 220ms;
     /* The boot state's mark waits this long, so a fast load shows only the canvas. */
     --duration-boot-delay: 150ms;
+    /* A placeholder or busy mark waits this long, so a quick answer shows none (lib/useLasting.ts). */
+    --duration-busy-delay: 200ms;
     --easing: cubic-bezier(0.2, 0, 0, 1);
     /*
      * Icons in motion (board Icons.dc.html): a press, a quarter turn, the check drawing itself,

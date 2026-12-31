@@ -910,9 +910,13 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /* A refresh keeps the last answer drawn; only the title quiets while the new one is on its way. */
+  /*
+   * A refresh keeps the last answer drawn; only the title quiets while the new one is on its way,
+   * and only when that takes a moment.
+   */
   .panel-card[aria-busy="true"] .panel-card__title {
     color: var(--text-muted);
+    transition: color 0s var(--duration-busy-delay);
   }
 
   .panel-card__actions {
