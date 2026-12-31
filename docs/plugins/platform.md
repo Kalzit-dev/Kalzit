@@ -1,11 +1,11 @@
 # Kalzit plugin platform (concept, M9)
 
 Status: approved by the owner on 2026-12-08 with every recommended option (D1 to D22), and again
-on 2026-12-31 with the updated board and the decisions D23 to D32. Nothing here is built yet;
+on 2026-12-31 with the updated board and the decisions D23 to D35. Nothing here is built yet;
 building starts in M9, after 0.9.2 (docs/PLAN.md, section 10). The board is
 `docs/design/blueprint/PluginPlatform.dc.html`; its frames 22 and 23 list the decisions as taken,
-the same lists as "Decisions" at the end of this page. D33 to D35 are proposals from the review
-of the board and still wait for the owner; where this page uses them it says so.
+the same lists as "Decisions" at the end of this page. D33 to D35 came from the review
+of the board and were confirmed by the owner the same day.
 
 "Start of the service" means, everywhere on this page and on the board: the day of the first M9
 release of Kalzit. Uploads, checks, review and signing runs from the queue work then; the two
@@ -174,7 +174,7 @@ rollback, and delegations [56][57]. None of the seven uses TUF-style metadata as
 | Signed-in person | GitHub account | All of the above, report a plugin or version, follow a plugin for update mails (opt-in), create an organization. |
 | Author | signed-in person who owns a namespace | Create plugins in their namespace, upload versions, write texts, changelogs and screenshots, manage API tokens and trusted publishing, answer review notes, withdraw own versions. |
 | Organization member | invited by an organization owner | Roles inside one organization: owner (members, namespace, keys, delete), maintainer (plugins and versions), member (drafts only). |
-| Reviewer | appointed by an admin | Work the review queue: approve, ask for changes or reject a version; handle reports; cannot approve a first version of a new publisher or a version with new native code from a new publisher alone (D9); proposed in D35: nobody approves a version they uploaded or whose publisher they belong to. |
+| Reviewer | appointed by an admin | Work the review queue: approve, ask for changes or reject a version; handle reports; cannot approve a first version of a new publisher or a version with new native code from a new publisher alone (D9); D35: nobody approves a version they uploaded or whose publisher they belong to. |
 | Admin | the owner and whom the owner appoints | Everything a reviewer does, plus first versions of new publishers, revocations and blocks, namespace proof overrides, policies, reviewers, and the approval of every signing run. |
 
 Signing keys belong to no role on the service: the service never holds them (section 6.2).
@@ -364,7 +364,7 @@ knowledge is old.
   it, otherwise asks for a confirmation.
 - Sessions in secure, HTTP-only cookies, short idle time for reviewers and admins. A sign-in
   through GitHub at most 10 minutes old is needed for new tokens, keys, namespaces and members,
-  and for blocks (D31). Proposed in D34, not yet confirmed: also for binding or changing a
+  and for blocks (D31), and (D34) also for binding or changing a
   repository or workflow for trusted publishing, role changes in an organization, appointing
   reviewers, approving a version and deleting an account. Whether GitHub can be made to ask for
   the password or second factor again is checked at build time; the service's texts promise no
@@ -374,7 +374,7 @@ knowledge is old.
   version, approve anything or change the account; those need a session. Trusted publishing
   (OIDC) needs no token at all: the author binds a repository, a workflow and a tag prefix to the
   plugin, and the service takes GitHub's short-lived token from exactly that workflow.
-- Namespaces over time (proposed in D33, not yet confirmed): a namespace belongs to the GitHub
+- Namespaces over time (D33): a namespace belongs to the GitHub
   account id (`github_id`), not to the login. A namespace under which a version was ever
   published never passes to another account by itself, not after a rename, a deletion or when
   GitHub gives the login to someone else; a hand-over is an admin case. The DNS TXT value is tied
@@ -383,7 +383,7 @@ knowledge is old.
   as retired, so installed versions can still be checked. The catalog keeps listing the retired
   key with its namespace, so it still counts for new installs of the versions that stay valid
   (check 2 in section 6.3); no new version can be submitted with it.
-- Nobody approves their own version (proposed in D35, not yet confirmed): whoever uploaded a
+- Nobody approves their own version (D35): whoever uploaded a
   version or belongs to the plugin's publisher (the account or a member of the organization)
   cannot approve it. The same holds for Kalzit's own plugins once there is a second reviewer;
   while the owner is the only reviewer, the owner approves them and the version page says so in
@@ -583,7 +583,7 @@ through the API with a token or, in GitHub Actions, with OIDC. A token carries o
   data; published versions and their ids stay under the plugin with "gelöschtes Konto" unless an
   organization owns them (D32). One thing cannot be deleted and the service says so before the
   first publication: a login that is part of a published id (`io.github.<login>`) stays public
-  in that id. The publisher key id stays listed as retired (proposed in D33).
+  in that id. The publisher key id stays listed as retired (D33).
 - Follow mails are opt-in, one click to stop.
 - Reports: the reporter is never shown to the author. Legal notices keep the contact needed to
   answer them, for as long as the law requires.
@@ -707,9 +707,11 @@ Taken by the owner on 2026-12-31 with the updated board (its frame 23): every re
 | D31 | Fresh sign-in | New tokens, keys, namespaces and members, and blocks, need a GitHub sign-in at most 10 minutes old. | |
 | D32 | Deleted account | A deleted account keeps its published versions and ids; the publisher is then shown as "gelöschtes Konto". Ids are never given out again. | |
 
-Proposed after the review of the board, not yet confirmed by the owner:
+Taken by the owner on 2026-12-31 after the review of the board, together with the more precise
+wording of D24 (tag prefix and workflow), D28 (notice at once in new versions) and tokens for
+upload only (section 6.7):
 
-| # | Question | Proposed |
+| # | Question | Decided |
 |---|---|---|
 | D33 | Namespaces over time | A namespace belongs to the GitHub account id, not the login. A namespace under which a version was ever published never passes to another account by itself (rename, deletion, login reused at GitHub); a hand-over is an admin case. The DNS TXT value is tied to the account or organization that asked for it. A deleted account's tokens and trusted publishing bindings end at once; its publisher key stays listed as retired and still counts for new installs of the versions that stay valid. All personal data is deleted except what is part of published ids: the login in `io.github.<login>` stays public, and the service says so before the first publication. |
 | D34 | Fresh sign-in, the whole list | Beyond D31, a GitHub sign-in at most 10 minutes old is also needed to bind or change a repository or workflow for trusted publishing, change roles in an organization, appoint reviewers, approve a version and delete an account. Whether GitHub can ask for password or second factor again is checked at build time; the texts promise no more than that. |
