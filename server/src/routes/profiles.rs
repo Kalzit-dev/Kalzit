@@ -202,7 +202,7 @@ async fn get_picture(
         return Err(ApiError::not_found());
     }
     let ids = [user_id];
-    if visible(state, viewer, &ids).await?.get(&ids[0]) != Some(&true) {
+    if visible(&state, &user, &ids).await?.get(&ids[0]) != Some(&true) {
         return Err(ApiError::not_found());
     }
     let sql = format!("SELECT origin, sha256, {column} FROM profile_pictures WHERE user_id = $1");
