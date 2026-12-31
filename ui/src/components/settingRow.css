@@ -166,32 +166,33 @@
     max-width: none;
   }
 
-  /* A refused value: its reason stands under the control, in the control's column. */
-  .setting-row--field:has(> .setting-row__error),
-  .setting-row--number:has(> .setting-row__error) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--size-settings-control);
-  }
+  /* A refused value beside its text: the reason stands under the control, in its column. */
+  @container setting-rows (width >= 32rem) {
+    .setting-row--field:has(> .setting-row__error),
+    .setting-row--number:has(> .setting-row__error) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--size-settings-control);
+    }
 
-  .setting-row--number:has(> .setting-row__error) {
-    grid-template-columns: minmax(0, 1fr) var(--size-settings-number);
-  }
+    .setting-row--number:has(> .setting-row__error) {
+      grid-template-columns: minmax(0, 1fr) var(--size-settings-number);
+    }
 
-  .setting-row:is(.setting-row--field, .setting-row--number):has(> .setting-row__error)
-    > .setting-row__text {
-    grid-row: 1 / span 2;
-  }
+    .setting-row:has(> .setting-row__error) > .setting-row__text {
+      grid-row: 1 / span 2;
+    }
 
-  /* Next to each other also beside a long text, which makes both lines of the grid higher. */
-  .setting-row:is(.setting-row--field, .setting-row--number):has(> .setting-row__error)
-    > .setting-row__control {
-    align-self: end;
-  }
+    /* Next to each other also beside a long text, which makes both lines of the grid higher. */
+    :is(.setting-row--field, .setting-row--number):has(> .setting-row__error)
+      > .setting-row__control {
+      align-self: end;
+    }
 
-  .setting-row--field > .setting-row__error,
-  .setting-row--number > .setting-row__error {
-    grid-column: 2;
-    align-self: start;
+    .setting-row--field > .setting-row__error,
+    .setting-row--number > .setting-row__error {
+      grid-column: 2;
+      align-self: start;
+    }
   }
 
   /* The sentence of a card without a title; with one it stands under it (Card, `description`). */
@@ -213,10 +214,7 @@
    */
   @container setting-rows (width < 32rem) {
     .setting-row--field,
-    .setting-row--number,
-    .setting-row--field:has(> .setting-row__error),
-    .setting-row--number:has(> .setting-row__error) {
-      display: flex;
+    .setting-row--number {
       flex-direction: column;
       align-items: stretch;
     }
@@ -229,11 +227,6 @@
     .setting-row--number > .setting-row__error {
       flex: none;
       max-width: none;
-    }
-
-    .setting-row:is(.setting-row--field, .setting-row--number):has(> .setting-row__error)
-      > :is(.setting-row__control, .setting-row__error) {
-      align-self: stretch;
     }
   }
 }
