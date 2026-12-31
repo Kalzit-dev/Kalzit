@@ -411,12 +411,11 @@ export function UsersPage() {
                   {needsLook(user) ? <SecondFactorBadge summary={user.secondFactor} named /> : null}
                 </>
               }
-              // On a phone two lines show: that there is no second factor is never cut.
+              // A phone shows one line: what matters first, the address last.
               facts={[
                 lacksSecondFactor(user)
                   ? { text: t("security.admin.none"), strong: true }
                   : undefined,
-                user.email,
                 (user.orgs ?? []).length === 0
                   ? t("admin.users.noOrg")
                   : (user.orgs ?? [])
@@ -433,6 +432,7 @@ export function UsersPage() {
                   ? t("admin.users.viaPassword")
                   : t("admin.users.viaProvider", { provider: user.signInProvider }),
                 secondFactorFact(t, user),
+                user.email,
               ].filter((fact) => fact !== undefined)}
               actions={
                 <ToolbarMenu

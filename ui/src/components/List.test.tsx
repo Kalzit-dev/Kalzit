@@ -152,4 +152,15 @@ describe("List and Row", () => {
     ]);
     expect(row.querySelector("time")).not.toBeNull();
   });
+
+  it("draws two facts that say the same", () => {
+    render(
+      <List>
+        <Row title="Rolle geändert" facts={["Ada", "Ada"]} />
+      </List>,
+    );
+    // React's warning about equal keys would fail the test (src/test/console.ts).
+    const facts = screen.getByRole("listitem").querySelector(".list__meta");
+    expect(facts?.textContent).toBe("Ada · Ada");
+  });
 });

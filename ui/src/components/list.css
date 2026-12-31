@@ -216,8 +216,8 @@
   }
 
   /*
-   * A record as a compact entry on a phone: the title, at most two lines of facts and the actions
-   * beside them. The link in the title is drawn over the whole row.
+   * A record as a compact entry on a phone: the title, one line of facts, cut at its end, and
+   * the actions beside them. The link in the title is drawn over the whole row.
    */
   @media (width < 48rem) {
     .list__row--entry {
@@ -233,11 +233,14 @@
 
     .list__row--entry .list__main > .list__meta:not(.list__facts),
     .list__row--entry .list__facts-run {
-      display: -webkit-box;
       overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      line-clamp: 2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Text of the one line, so its end is cut with an ellipsis like any other. */
+    .list__row--entry .list__fact {
+      display: inline;
     }
 
     .list__row--entry .list__title > :is(a, button)::after {

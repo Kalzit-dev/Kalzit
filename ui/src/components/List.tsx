@@ -90,7 +90,7 @@ export function List({ label, flush = false, className, ref, children, ...rest }
 export type RowFact =
   | string
   | {
-      /** The words, also where `node` draws them; unique in the row. */
+      /** The words, also where `node` draws them. */
       text: string;
       /** The words as an element of their own (a `<time>`). */
       node?: ReactNode;
@@ -107,7 +107,7 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
   meta?: ReactNode;
   /**
    * Several short facts in place of `meta`, the ones that matter first: a line breaks only between
-   * two of them, and an `entry` on a phone shows two lines.
+   * two of them, and an `entry` on a phone shows one line.
    */
   facts?: readonly RowFact[];
   /** A quiet fact in a column of its own, after the title (a count, a date). */
@@ -127,10 +127,10 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
    */
   interactive?: boolean;
   /**
-   * A record that opens on its own page or in a drawer, compact on a phone: the title and two
-   * lines of `meta` or `facts` (cut there; the record itself says everything), the actions beside them on the
-   * same line, at best one "…" menu, and the link or button in the title answers the whole row; other links and controls in the
-   * row keep their own place.
+   * A record that opens on its own page or in a drawer, compact on a phone: the title and one
+   * line of `meta` or `facts` (cut there; the record itself says everything), the actions beside
+   * them, at best one "…" menu, and the link or button in the title answers the whole row; other
+   * links and controls in the row keep their own place.
    * From a tablet's width on it is a row like any other.
    */
   entry?: boolean;
@@ -154,19 +154,21 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
  * the run hides, so no line ends or starts with one.
  */
 function RowFacts({ facts }: { facts: readonly RowFact[] }) {
-  const parts = facts.map((fact) => (typeof fact === "string" ? { text: fact } : fact));
-  const cut = useEllipsisTitle<HTMLSpanElement>(parts.map((part) => part.text).join(" · "), {
-    lines: true,
-  });
+  // Two facts may say the same (the audit log): the place in the row tells them apart.
+  const parts = facts.map((fact, index) => ({
+    ...(typeof fact === "string" ? { text: fact } : fact),
+    place: `${index}`,
+  }));
+  const cut = useEllipsisTitle<HTMLSpanElement>(parts.map((part) => part.text).join(" · "));
   return (
     <span className="list__meta list__facts" title={cut.title}>
       <span ref={cut.ref} className="list__facts-run">
-        {parts.map((part, index) => (
+        {parts.map((part) => (
           <span
-            key={part.text}
+            key={part.place}
             className={part.strong === true ? "list__fact list__fact--strong" : "list__fact"}
           >
-            {index === 0 ? null : <span className="list__dot">{" · "}</span>}
+            {part.place === "0" ? null : <span className="list__dot">{" · "}</span>}
             {part.node ?? part.text}
           </span>
         ))}
@@ -214,7 +216,7 @@ export function Row({
         <div className="list__main">
           {title === undefined ? null : <Title className="list__title">{title}</Title>}
           {meta === undefined || meta === null ? null : entry && typeof meta === "string" ? (
-            <CutText className="list__meta" text={meta} lines />
+            <CutText className="list__meta" text={meta} />
           ) : (
             <span className="list__meta">{meta}</span>
           )}

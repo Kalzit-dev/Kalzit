@@ -256,6 +256,27 @@ describe("data source list", () => {
     expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy();
   });
 
+  it("counts the states in one line on a phone, and a count filters the list", async () => {
+    stubPhone();
+    const { server, user } = open("/data-sources");
+    server.areas.datasources.health[PG_ID] = { ok: true, message: "", latencyMs: 12 };
+    server.areas.datasources.health[PROM_ID] = { ok: true, message: "", latencyMs: 840 };
+    await screen.findByRole("link", { name: "Sales DB" });
+    await user.click(screen.getByRole("button", { name: "Test all" }));
+    const line = await screen.findByRole("list", { name: "Status overview" });
+    const slow = await within(line).findByRole("button", { name: "Slow 1" });
+    expect(within(line).getByRole("button", { name: "Connected 1" })).toBeTruthy();
+    expect(within(line).getByRole("button", { name: "Unreachable 0" })).toBeTruthy();
+    await user.click(slow);
+    expect(slow.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("link", { name: "Sales DB" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Metrics" })).toBeTruthy();
+    // The same filter as in the sheet; pressed again it shows everything.
+    expect(screen.getByRole("button", { name: "Filter: Slow" })).toBeTruthy();
+    await user.click(slow);
+    expect(screen.getByRole("link", { name: "Sales DB" })).toBeTruthy();
+  });
+
   it("moves selected sources to the trash at once and brings them back with Undo", async () => {
     const { server, user } = open("/data-sources");
     const table = await screen.findByRole("table");

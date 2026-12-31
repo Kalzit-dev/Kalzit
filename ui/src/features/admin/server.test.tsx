@@ -44,8 +44,8 @@ describe("server users", () => {
     const rows = within(await usersList()).getAllByRole("listitem");
     const facts = (row: HTMLElement | undefined) =>
       row?.querySelector(".list__meta")?.textContent ?? "";
-    expect(facts(rows[0])).toMatch(/ · Second factor: App$/);
-    // None at all comes first: a phone shows two lines of the facts.
+    expect(facts(rows[0])).toMatch(/ · Second factor: App · [^·]+@[^·]+$/);
+    // None at all comes first: a phone shows one line of the facts.
     expect(facts(rows[1])).toMatch(/^No second factor · /);
     // Required and not set up: a warning beside the name, not one fact of many.
     expect(facts(rows[2])).not.toMatch(/second factor/i);

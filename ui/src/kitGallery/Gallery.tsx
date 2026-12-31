@@ -900,6 +900,24 @@ function Data() {
           </FigureTiles>
         </div>
       </Case>
+      <Case name="FigureTiles: line, on a phone">
+        <div className="kit-gallery__fill">
+          <FigureTiles line label={g("kitGallery.totals")}>
+            <FigureTile
+              label={g("kitGallery.dashboards")}
+              value={42}
+              pressed
+              onPress={() => undefined}
+            />
+            <FigureTile
+              label={g("kitGallery.dataSources")}
+              value={7}
+              pressed={false}
+              onPress={() => undefined}
+            />
+          </FigureTiles>
+        </div>
+      </Case>
     </Group>
   );
 }

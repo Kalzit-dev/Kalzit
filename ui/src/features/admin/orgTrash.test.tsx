@@ -27,7 +27,7 @@ describe("organizations on the server", () => {
       },
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    // The facts that matter first: a phone shows two lines of them.
+    // The facts that matter first: a phone shows one line of them.
     const facts = [...(list.querySelector(".list__meta")?.querySelectorAll(".list__fact") ?? [])];
     expect(facts.map((fact) => fact.textContent)).toEqual([
       "You are Owner",
