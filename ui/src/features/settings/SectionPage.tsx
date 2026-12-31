@@ -86,9 +86,7 @@ const SIGN_IN_PAGE_SECTION = pieceSource<{
   settings: readonly Setting[];
   changes: Changes;
   found: string | null;
-}>(() =>
-  import("./signInPage/SignInPageSection").then((m) => ({ default: m.SignInPageSection })),
-);
+}>(() => import("./signInPage/SignInPageSection").then((m) => ({ default: m.SignInPageSection })));
 const ORG_APPS_SECTION = pieceSource<NoProps>(() =>
   import("../plugins/apps/OrgAppsSection").then((m) => ({ default: m.OrgAppsSection })),
 );
@@ -476,7 +474,6 @@ function ServerSettings({
 }) {
   const queryKey = adminKeys.serverSettings;
   const settings = useQuery({ queryKey, queryFn: listServerSettings });
-  const { t } = useI18n();
   const found = useFoundRow();
   const queryClient = useQueryClient();
   // Changing the second factor's rule asks for a fresh confirmation first.

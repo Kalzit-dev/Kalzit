@@ -20,29 +20,29 @@ export function LayoutGroup({ page }: { page: PageContext }) {
         page={page}
         name="signin.form_side"
         options={FORM_SIDES}
-        label={(value) => `settings.signInPage.side.${value}`}
+        label={(value) => `signInPage.side.${value}`}
         blocked={split ? "center" : undefined}
-        note={split ? t("settings.signInPage.side.centerBlocked") : undefined}
+        note={split ? t("signInPage.side.centerBlocked") : undefined}
       />
       <ChoiceRow
         page={page}
         name="signin.layout"
         options={SIGN_IN_LAYOUTS}
-        label={(value) => `settings.signInPage.layout.${value}`}
+        label={(value) => `signInPage.layout.${value}`}
         blocked={centered ? "split" : undefined}
-        note={centered ? t("settings.signInPage.layout.splitBlocked") : undefined}
+        note={centered ? t("signInPage.layout.splitBlocked") : undefined}
       />
       <ChoiceRow
         page={page}
         name="signin.logo_size"
         options={LOGO_SIZES}
-        label={(value) => `settings.signInPage.logoSize.${value}`}
+        label={(value) => `signInPage.logoSize.${value}`}
       />
       <ChoiceRow
         page={page}
         name="signin.logo_position"
         options={LOGO_POSITIONS}
-        label={(value) => `settings.signInPage.logoPosition.${value}`}
+        label={(value) => `signInPage.logoPosition.${value}`}
       />
     </SettingCard>
   );

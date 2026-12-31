@@ -12,7 +12,7 @@ import { expect, test } from "./support/test";
  */
 
 const GROUPS = ["picture", "layout", "content", "methods"] as const;
-const REGION = "settings.signInPage.preview.region";
+const REGION = "signInPage.preview.region";
 
 async function fits(page: Page): Promise<void> {
   const overflow = await findOverflow(page);
@@ -35,7 +35,7 @@ for (const [width, height] of [
       for (const group of GROUPS) {
         await page.goto(`/admin/server/signin-page#${group}`);
         await expect(
-          page.getByRole("tab", { name: t(`settings.signInPage.group.${group}`) }),
+          page.getByRole("tab", { name: t(`signInPage.group.${group}`) }),
         ).toHaveAttribute("aria-selected", "true");
         if (width >= 768) {
           await expect(page.locator(".signin-preview__stage form").first()).toBeAttached();
@@ -79,7 +79,7 @@ test("the preview draws the page small, without focus or requests", async ({
     ["desktop", "en"],
   ] as const) {
     await region
-      .getByRole("radio", { name: t(`settings.signInPage.preview.${device}`), exact: true })
+      .getByRole("radio", { name: t(`signInPage.preview.${device}`), exact: true })
       .click();
     await region.getByRole("radio", { name: t(`language.${language}`) }).click();
     await expect(
@@ -98,7 +98,7 @@ test("the preview draws the page small, without focus or requests", async ({
 test("a phone opens the preview as a sheet", async ({ pageAs }, testInfo) => {
   const page = await pageAs(OWNER.email, OWNER.password, { viewport: { width: 360, height: 740 } });
   await page.goto("/admin/server/signin-page");
-  await page.getByRole("button", { name: t("settings.signInPage.preview.show") }).click();
+  await page.getByRole("button", { name: t("signInPage.preview.show") }).click();
   const sheet = page.getByRole("dialog", { name: t(REGION) });
   await expect(sheet.locator(".signin-preview__stage form").first()).toBeVisible();
   await fits(page);

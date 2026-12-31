@@ -334,6 +334,16 @@
   ],
   "features/settings/SettingsLayout.tsx": ["admin", "core", "settings"],
   "features/settings/releaseNotes/ReleaseNotes.tsx": ["handbook"],
+  "features/settings/signInPage/SignInPageSection.tsx": [
+    "access",
+    "admin",
+    "core",
+    "dashboards",
+    "security",
+    "settings",
+    "signInPage",
+    "toolbar"
+  ],
   "features/sharing/ExplorationShareDialog.tsx": [
     "core",
     "dashboards",

@@ -26,8 +26,8 @@ import {
 import { fake075, handle075Route } from "../features/settings/test/fake075";
 import { acmeFake, handleAcmeRoute } from "../features/settings/test/fakeAcme";
 import { handleMapRoute, mapFake } from "../features/settings/test/fakeMap";
-import { handleSignInPageRoute, signInPageFake } from "../features/settings/test/fakeSignInPage";
 import { handleNetworkRoute, networkFake } from "../features/settings/test/fakeNetwork";
+import { handleSignInPageRoute, signInPageFake } from "../features/settings/test/fakeSignInPage";
 import { handleSharingPublicRoute, sharingFake } from "../features/sharing/test/fakeSharing";
 import { handleUsageAdminRoute, usageFake } from "../features/usage/test/fakeUsage";
 import { shellFake } from "../shell/test/fakeShell";

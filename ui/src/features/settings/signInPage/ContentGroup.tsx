@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
+import { isRecord } from "../../../api/client";
 import { Button, LinkButton } from "../../../components/Button";
 import { ConfirmDialog, FormDialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
@@ -15,7 +16,6 @@ import { TextField } from "../../../components/TextField";
 import { type Language, type Translate, useI18n } from "../../../i18n/i18n";
 import { withBase } from "../../../lib/basePath";
 import { formatDateTime } from "../../../lib/regionalFormat";
-import { isRecord } from "../../../api/client";
 import type { Setting } from "../../admin/api";
 import { useNotice } from "../../admin/components/Notice";
 import { LoadState } from "../../admin/components/Section";
@@ -74,7 +74,7 @@ export function ContentGroup({ page }: { page: PageContext }) {
         <LinksRow page={page} pages={pages.data} />
         <PagesRow page={page} pages={pages.data} />
       </SettingCard>
-      <SettingCard title={t("settings.signInPage.texts.title")}>
+      <SettingCard title={t("signInPage.texts.title")}>
         <BannerRow page={page} />
         {TEXT_ROWS.map((row) => (
           <TextRowView key={row.key} page={page} row={row} />
@@ -122,14 +122,14 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
         <>
           <IconButton
             icon="edit"
-            label={t("settings.signInPage.links.edit", { name })}
+            label={t("signInPage.links.edit", { name })}
             disabled={locked}
             onClick={() => setEditing(at)}
           />
           {at.kind === "own" ? (
             <IconButton
               icon="trash"
-              label={t("settings.signInPage.links.remove", { name })}
+              label={t("signInPage.links.remove", { name })}
               disabled={locked}
               onClick={() =>
                 void save({ ...links, own: links.own.filter((_, i) => i !== at.index) })
@@ -138,7 +138,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
           ) : null}
           <Switch
             checked={link.shown && link.target !== ""}
-            aria-label={t("settings.signInPage.links.show", { name })}
+            aria-label={t("signInPage.links.show", { name })}
             disabled={locked || link.target === ""}
             onChange={(event) => {
               const next = { ...link, shown: event.currentTarget.checked };
@@ -153,7 +153,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
     <PageRow page={page} name={LINKS_KEY} layout="stacked" shown={() => t("settings.notSet")}>
       {() => () => (
         <div className="signin-page__stack">
-          <List label={t("settings.signInPage.links.list")}>
+          <List label={t("signInPage.links.list")}>
             {FIXED_LINKS.map((kind) => row(t(`access.legal.${kind}`), links[kind], { kind }))}
             {links.own.map((own, index) =>
               row(readable(own.label, language), own, { kind: "own", index }),
@@ -165,7 +165,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
                 icon="plus"
                 onClick={() => setEditing({ kind: "own", index: links.own.length })}
               >
-                {t("settings.signInPage.links.add")}
+                {t("signInPage.links.add")}
               </Button>
             </div>
           ) : null}
@@ -173,12 +173,12 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
             <Notice
               actions={
                 <Button variant="link" onClick={() => void save({ ...links, hintHidden: true })}>
-                  {t("settings.signInPage.links.hintHide")}
+                  {t("signInPage.links.hintHide")}
                 </Button>
               }
             >
-              <b>{t("settings.signInPage.links.hintTitle")}</b>{" "}
-              {t("settings.signInPage.links.hintText")}
+              <b>{t("signInPage.links.hintTitle")}</b>{" "}
+              {t("signInPage.links.hintText")}
             </Notice>
           ) : null}
           {editing === null ? null : (
@@ -224,12 +224,12 @@ function targetText(
 ): string {
   const slug = pageOfTarget(target);
   if (slug === null) {
-    return target === "" ? t("settings.signInPage.links.noTarget") : target;
+    return target === "" ? t("signInPage.links.noTarget") : target;
   }
   const own = pages.find((candidate) => candidate.slug === slug);
   return own === undefined
-    ? t("settings.signInPage.links.pageGone", { slug })
-    : t("settings.signInPage.links.page", { title: readable(own.title, language) });
+    ? t("signInPage.links.pageGone", { slug })
+    : t("signInPage.links.page", { title: readable(own.title, language) });
 }
 
 const ADDRESS = "";
@@ -266,10 +266,10 @@ function LinkDialog({
     <FormDialog
       title={
         kind === "own"
-          ? t("settings.signInPage.links.ownTitle")
-          : t("settings.signInPage.links.edit", { name: t(`access.legal.${kind}`) })
+          ? t("signInPage.links.ownTitle")
+          : t("signInPage.links.edit", { name: t(`access.legal.${kind}`) })
       }
-      submitLabel={t("settings.signInPage.save")}
+      submitLabel={t("signInPage.save")}
       busy={busy}
       error={tried ? problem : undefined}
       onClose={onClose}
@@ -285,20 +285,20 @@ function LinkDialog({
     >
       {kind === "own" ? (
         <LanguageFields
-          label={t("settings.signInPage.links.label")}
+          label={t("signInPage.links.label")}
           value={label}
           onChange={setLabel}
           max={60}
-          error={tried && noLabel ? t("settings.signInPage.links.labelMissing") : undefined}
+          error={tried && noLabel ? t("signInPage.links.labelMissing") : undefined}
         />
       ) : null}
       {pages.length === 0 ? null : (
-        <Field label={t("settings.signInPage.links.target")}>
+        <Field label={t("signInPage.links.target")}>
           <Select value={slug} onChange={setSlug}>
-            <option value={ADDRESS}>{t("settings.signInPage.links.address")}</option>
+            <option value={ADDRESS}>{t("signInPage.links.address")}</option>
             {pages.map((own) => (
               <option key={own.slug} value={own.slug}>
-                {t("settings.signInPage.links.page", { title: readable(own.title, language) })}
+                {t("signInPage.links.page", { title: readable(own.title, language) })}
               </option>
             ))}
           </Select>
@@ -306,13 +306,13 @@ function LinkDialog({
       )}
       {slug === ADDRESS ? (
         <TextField
-          label={t("settings.signInPage.links.address")}
+          label={t("signInPage.links.address")}
           value={address}
           onValueChange={setAddress}
-          hint={t("settings.signInPage.links.addressHint")}
+          hint={t("signInPage.links.addressHint")}
           error={
             tried && (badAddress || noAddress)
-              ? t("settings.signInPage.links.addressWrong")
+              ? t("signInPage.links.addressWrong")
               : undefined
           }
           autoCapitalize="none"
@@ -354,22 +354,22 @@ function PagesRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
     setDeleting(null);
     await refresh();
     notice.show({
-      message: t("settings.signInPage.pages.deleted", { title: readable(own.title, language) }),
+      message: t("signInPage.pages.deleted", { title: readable(own.title, language) }),
     });
   }
 
   return (
     <SettingRow
       id={PAGES_ROW}
-      label={t("settings.signInPage.pages.label")}
-      help={t("settings.signInPage.pages.help")}
+      label={t("signInPage.pages.label")}
+      help={t("signInPage.pages.help")}
       found={page.found === PAGES_ROW}
       layout="stacked"
     >
       {() => (
         <div className="signin-page__stack">
           {pages.length === 0 ? null : (
-            <List label={t("settings.signInPage.pages.label")}>
+            <List label={t("signInPage.pages.label")}>
               {pages.map((own) => {
                 const title = readable(own.title, language);
                 return (
@@ -385,18 +385,18 @@ function PagesRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
                           href={withBase(targetOfPage(own.slug))}
                           target="_blank"
                           rel="noopener"
-                          aria-label={t("settings.signInPage.pages.openNamed", { title })}
+                          aria-label={t("signInPage.pages.openNamed", { title })}
                         >
-                          {t("settings.signInPage.pages.open")}
+                          {t("signInPage.pages.open")}
                         </LinkButton>
                         <IconButton
                           icon="edit"
-                          label={t("settings.signInPage.links.edit", { name: title })}
+                          label={t("signInPage.links.edit", { name: title })}
                           onClick={() => setEditing(own)}
                         />
                         <IconButton
                           icon="trash"
-                          label={t("settings.signInPage.links.remove", { name: title })}
+                          label={t("signInPage.links.remove", { name: title })}
                           onClick={() => {
                             setError(undefined);
                             setDeleting(own);
@@ -412,11 +412,11 @@ function PagesRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
           {pages.length < MAX_PAGES ? (
             <div className="signin-page__actions">
               <Button icon="plus" onClick={() => setEditing("new")}>
-                {t("settings.signInPage.pages.add")}
+                {t("signInPage.pages.add")}
               </Button>
             </div>
           ) : (
-            <Hint>{t("settings.signInPage.pages.limit", { max: MAX_PAGES })}</Hint>
+            <Hint>{t("signInPage.pages.limit", { max: MAX_PAGES })}</Hint>
           )}
           {editing === null ? null : (
             <PageDialog
@@ -426,20 +426,20 @@ function PagesRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
               onSaved={async () => {
                 setEditing(null);
                 await refresh();
-                notice.show({ message: t("settings.signInPage.pages.saved") });
+                notice.show({ message: t("signInPage.pages.saved") });
               }}
             />
           )}
           {deleting === null ? null : (
             <ConfirmDialog
-              title={t("settings.signInPage.pages.deleteTitle")}
-              confirmLabel={t("settings.signInPage.pages.deleteConfirm")}
+              title={t("signInPage.pages.deleteTitle")}
+              confirmLabel={t("signInPage.pages.deleteConfirm")}
               busy={busy}
               error={error}
               onCancel={() => setDeleting(null)}
               onConfirm={() => void remove(deleting)}
             >
-              {t("settings.signInPage.pages.deleteText", {
+              {t("signInPage.pages.deleteText", {
                 title: readable(deleting.title, language),
               })}
             </ConfirmDialog>
@@ -490,7 +490,7 @@ function PageDialog({
       : !/^[a-z0-9-]{1,40}$/.test(slug)
         ? t("datasources.reason.sign_in_page.slug_invalid")
         : taken.includes(slug)
-          ? t("settings.signInPage.pages.slugTaken")
+          ? t("signInPage.pages.slugTaken")
           : undefined;
   const noTitle = readable(title, language).trim() === "";
   const noText = readable(text, language).trim() === "";
@@ -513,44 +513,44 @@ function PageDialog({
   return (
     <FormDialog
       size="large"
-      title={t(own === null ? "settings.signInPage.pages.add" : "settings.signInPage.pages.edit")}
-      submitLabel={t("settings.signInPage.save")}
+      title={t(own === null ? "signInPage.pages.add" : "signInPage.pages.edit")}
+      submitLabel={t("signInPage.save")}
       busy={busy}
       error={error}
       onClose={onClose}
       onSubmit={() => void save()}
     >
-      <Notice>{t("settings.signInPage.pages.public")}</Notice>
-      <Part title={t("settings.signInPage.pages.title")}>
+      <Notice>{t("signInPage.pages.public")}</Notice>
+      <Part title={t("signInPage.pages.title")}>
         <LanguageFields
-          label={t("settings.signInPage.pages.title")}
+          label={t("signInPage.pages.title")}
           value={title}
           onChange={setTitle}
           max={80}
-          error={tried && noTitle ? t("settings.signInPage.pages.titleMissing") : undefined}
+          error={tried && noTitle ? t("signInPage.pages.titleMissing") : undefined}
         />
       </Part>
       <TextField
-        label={t("settings.signInPage.pages.slug")}
+        label={t("signInPage.pages.slug")}
         value={slug}
         readOnly={own !== null}
         onValueChange={setTypedSlug}
-        hint={t("settings.signInPage.pages.slugHint", { path: targetOfPage(slug) })}
+        hint={t("signInPage.pages.slugHint", { path: targetOfPage(slug) })}
         error={tried ? slugProblem : undefined}
         autoCapitalize="none"
         spellCheck={false}
       />
-      <Part title={t("settings.signInPage.pages.text")}>
+      <Part title={t("signInPage.pages.text")}>
         <LanguageFields
-          label={t("settings.signInPage.pages.text")}
+          label={t("signInPage.pages.text")}
           value={text}
           onChange={setText}
           max={50_000}
           rows={12}
-          error={tried && noText ? t("settings.signInPage.pages.textMissing") : undefined}
+          error={tried && noText ? t("signInPage.pages.textMissing") : undefined}
         />
       </Part>
-      <Hint>{t("settings.signInPage.pages.marks")}</Hint>
+      <Hint>{t("signInPage.pages.marks")}</Hint>
     </FormDialog>
   );
 }
@@ -586,13 +586,13 @@ function TextRowView({ page, row }: { page: PageContext; row: TextRow }) {
   return (
     <SettingRow
       id={row.key}
-      label={t(`settings.signInPage.texts.${row.field}`)}
-      help={t(`settings.signInPage.texts.${row.field}Help`)}
+      label={t(`signInPage.texts.${row.field}`)}
+      help={t(`signInPage.texts.${row.field}Help`)}
       state={
         locked
           ? {
               kind: "overridden",
-              source: t("settings.signInPage.config"),
+              source: t("signInPage.config"),
             }
           : undefined
       }
@@ -603,7 +603,7 @@ function TextRowView({ page, row }: { page: PageContext; row: TextRow }) {
       {() => (
         <SavedLanguageFields
           key={`${stored.de}\n${stored.en}`}
-          label={t(`settings.signInPage.texts.${row.field}`)}
+          label={t(`signInPage.texts.${row.field}`)}
           stored={stored}
           max={row.max}
           rows={row.rows}
@@ -612,7 +612,7 @@ function TextRowView({ page, row }: { page: PageContext; row: TextRow }) {
             void page.save(
               row.key,
               textEdits(row, next, texts, single, standard),
-              t("admin.settings.saved", { name: t(`settings.signInPage.texts.${row.field}`) }),
+              t("admin.settings.saved", { name: t(`signInPage.texts.${row.field}`) }),
             )
           }
         />
@@ -656,61 +656,60 @@ function BannerRow({ page }: { page: PageContext }) {
   const when = (ms: number) =>
     formatDateTime(dateLocale, ms, { dateStyle: "medium", timeStyle: "short" });
   const now = Date.now();
-  let state = t("settings.signInPage.banner.none");
+  let state = t("signInPage.banner.none");
   if (banner !== null) {
     if (banner.until !== null && banner.until <= now) {
-      state = t("settings.signInPage.banner.expired", { date: when(banner.until) });
+      state = t("signInPage.banner.expired", { date: when(banner.until) });
     } else if (banner.from !== null && banner.from > now) {
-      state = t("settings.signInPage.banner.planned", { date: when(banner.from) });
+      state = t("signInPage.banner.planned", { date: when(banner.from) });
     } else if (banner.until !== null) {
-      state = t("settings.signInPage.banner.running", { date: when(banner.until) });
+      state = t("signInPage.banner.running", { date: when(banner.until) });
     }
   }
   return (
     <PageRow page={page} name={BANNER_KEY} layout="stacked" shown={() => t("settings.notSet")}>
-      {(stored: Setting, locked) =>
-        () => (
-          <div className="signin-page__stack">
-            <Hint>{state}</Hint>
-            {banner === null ? null : (
-              <Notice tone={banner.kind === "warning" ? "warning" : "info"}>
-                {readable(banner.text, language)}
-              </Notice>
-            )}
-            <div className="signin-page__actions">
-              <Button disabled={locked} onClick={() => setOpen(true)}>
-                {t(
-                  banner === null
-                    ? "settings.signInPage.banner.add"
-                    : "settings.signInPage.banner.edit",
-                )}
-              </Button>
-              {banner === null ? null : (
-                <Button
-                  variant="ghost"
-                  disabled={locked}
-                  onClick={() => void page.save(BANNER_KEY, [{ setting: stored, reset: true }])}
-                >
-                  {t("settings.signInPage.banner.clear")}
-                </Button>
+      {(stored: Setting, locked) => () => (
+        <div className="signin-page__stack">
+          <Hint>{state}</Hint>
+          {banner === null ? null : (
+            <Notice tone={banner.kind === "warning" ? "warning" : "info"}>
+              {readable(banner.text, language)}
+            </Notice>
+          )}
+          <div className="signin-page__actions">
+            <Button disabled={locked} onClick={() => setOpen(true)}>
+              {t(
+                banner === null
+                  ? "signInPage.banner.add"
+                  : "signInPage.banner.edit",
               )}
-            </div>
-            {open ? (
-              <BannerDialog
-                banner={banner}
-                problem={page.problem?.row === BANNER_KEY ? page.problem.message : undefined}
-                onClose={() => setOpen(false)}
-                onSave={async (next) => {
-                  const { from, ...rest } = next;
-                  const value = from === null ? rest : next;
-                  if (await page.save(BANNER_KEY, [{ setting: stored, value }])) {
-                    setOpen(false);
-                  }
-                }}
-              />
-            ) : null}
+            </Button>
+            {banner === null ? null : (
+              <Button
+                variant="ghost"
+                disabled={locked}
+                onClick={() => void page.save(BANNER_KEY, [{ setting: stored, reset: true }])}
+              >
+                {t("signInPage.banner.clear")}
+              </Button>
+            )}
           </div>
-        )}
+          {open ? (
+            <BannerDialog
+              banner={banner}
+              problem={page.problem?.row === BANNER_KEY ? page.problem.message : undefined}
+              onClose={() => setOpen(false)}
+              onSave={async (next) => {
+                const { from, ...rest } = next;
+                const value = from === null ? rest : next;
+                if (await page.save(BANNER_KEY, [{ setting: stored, value }])) {
+                  setOpen(false);
+                }
+              }}
+            />
+          ) : null}
+        </div>
+      )}
     </PageRow>
   );
 }
@@ -746,9 +745,9 @@ function BannerDialog({
   const noText = readable(text, language).trim() === "";
   const endProblem =
     end === null
-      ? t("settings.signInPage.banner.untilMissing")
+      ? t("signInPage.banner.untilMissing")
       : end <= Math.max(start ?? 0, Date.now())
-        ? t("settings.signInPage.banner.untilEarly")
+        ? t("signInPage.banner.untilEarly")
         : end > Date.now() + MAX_DAYS * DAY
           ? t("datasources.reason.sign_in_page.banner_end")
           : undefined;
@@ -756,8 +755,8 @@ function BannerDialog({
   return (
     <FormDialog
       size="medium"
-      title={t("settings.signInPage.banner.title")}
-      submitLabel={t("settings.signInPage.save")}
+      title={t("signInPage.banner.title")}
+      submitLabel={t("signInPage.save")}
       busy={busy}
       error={tried ? problem : undefined}
       onClose={onClose}
@@ -771,13 +770,16 @@ function BannerDialog({
       }}
     >
       <LanguageFields
-        label={t("settings.signInPage.banner.text")}
+        label={t("signInPage.banner.text")}
         value={text}
         onChange={setText}
         max={300}
-        error={tried && noText ? t("settings.signInPage.banner.textMissing") : undefined}
+        error={tried && noText ? t("signInPage.banner.textMissing") : undefined}
       />
-      <Field label={t("settings.signInPage.banner.from")} hint={t("settings.signInPage.banner.fromHint")}>
+      <Field
+        label={t("signInPage.banner.from")}
+        hint={t("signInPage.banner.fromHint")}
+      >
         <Input
           type="datetime-local"
           value={from}
@@ -785,8 +787,8 @@ function BannerDialog({
         />
       </Field>
       <Field
-        label={t("settings.signInPage.banner.until")}
-        hint={t("settings.signInPage.banner.untilHint", { zone })}
+        label={t("signInPage.banner.until")}
+        hint={t("signInPage.banner.untilHint", { zone })}
         error={tried ? endProblem : undefined}
         required
       >
@@ -797,11 +799,11 @@ function BannerDialog({
         />
       </Field>
       <SegmentedControl
-        label={t("settings.signInPage.banner.kind")}
+        label={t("signInPage.banner.kind")}
         value={kind}
         options={(["note", "warning"] as const).map((value) => ({
           value,
-          label: t(`settings.signInPage.banner.${value}`),
+          label: t(`signInPage.banner.${value}`),
         }))}
         onChange={setKind}
       />

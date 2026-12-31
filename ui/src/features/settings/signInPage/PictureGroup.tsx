@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { isRecord } from "../../../api/client";
 import { BRANDING_KEY } from "../../../appearance/api";
 import { accentShowsOn, checkAccent, isHexColor } from "../../../appearance/contrast";
 import { signInPictureUrl } from "../../../appearance/signInDesign";
@@ -14,7 +15,6 @@ import { useI18n } from "../../../i18n/i18n";
 import { withBase } from "../../../lib/basePath";
 import { formatBytes } from "../../../lib/bytes";
 import { formatDateTime } from "../../../lib/regionalFormat";
-import { isRecord } from "../../../api/client";
 import type { Setting } from "../../admin/api";
 import { useNotice } from "../../admin/components/Notice";
 import { LoadState } from "../../admin/components/Section";
@@ -70,7 +70,7 @@ export function PictureGroup({ page }: { page: PageContext }) {
             page={page}
             name="signin.picture_focus"
             layout="stacked"
-            shown={() => t("settings.signInPage.focus.middle")}
+            shown={() => t("signInPage.focus.middle")}
           >
             {(setting, locked) => {
               const point = pointFrom(setting.value);
@@ -79,10 +79,10 @@ export function PictureGroup({ page }: { page: PageContext }) {
                   src={withBase(signInPictureUrl(current.sha256))}
                   value={point}
                   disabled={locked}
-                  areaLabel={t("settings.signInPage.focus.area", { ...point })}
-                  numbersLabel={t("settings.signInPage.focus.numbers")}
-                  xLabel={t("settings.signInPage.focus.x")}
-                  yLabel={t("settings.signInPage.focus.y")}
+                  areaLabel={t("signInPage.focus.area", { ...point })}
+                  numbersLabel={t("signInPage.focus.numbers")}
+                  xLabel={t("signInPage.focus.x")}
+                  yLabel={t("signInPage.focus.y")}
                   onChange={(value) => void page.save(setting.key, [{ setting, value }])}
                 />
               );
@@ -92,7 +92,7 @@ export function PictureGroup({ page }: { page: PageContext }) {
             page={page}
             name="signin.picture_dim"
             width="field"
-            shown={(value) => t("settings.signInPage.percent", { value: String(value) })}
+            shown={(value) => t("signInPage.percent", { value: String(value) })}
           >
             {(setting, locked) => (
               <DimSlider
@@ -120,7 +120,7 @@ export function PictureGroup({ page }: { page: PageContext }) {
   );
 
   function schemeText(value: unknown): string {
-    return t(`settings.signInPage.scheme.${schemeOf(value)}`);
+    return t(`signInPage.scheme.${schemeOf(value)}`);
   }
 }
 
@@ -151,7 +151,7 @@ function DimSlider({
       max={80}
       step={5}
       value={value}
-      valueText={t("settings.signInPage.percent", { value })}
+      valueText={t("signInPage.percent", { value })}
       disabled={disabled}
       onChange={setValue}
       onPointerUp={commit}
@@ -179,7 +179,7 @@ function AccentRow({ page }: { page: PageContext }) {
   const weak = weakest !== null && weakest < 4.5;
   const better = weak && own !== null && scheme !== "visitor" ? closerAccent(own, scheme) : null;
   const name = (value: unknown) =>
-    value === "" ? t("settings.signInPage.accentServer") : String(value);
+    value === "" ? t("signInPage.accentServer") : String(value);
   return (
     <PageRow
       page={page}
@@ -188,39 +188,36 @@ function AccentRow({ page }: { page: PageContext }) {
       note={
         own === null ? undefined : (
           <>
-            {weak ? `${t("settings.signInPage.accentWeak")} ` : null}
+            {weak ? `${t("signInPage.accentWeak")} ` : null}
             {contrastText(t, language, own, "settings.preview.contrast")}
           </>
         )
       }
     >
-      {(setting: Setting, locked) =>
-        (labelled) => (
-          <>
-            <AccentPicker
-              value={setting.value === "" ? INHERIT : String(setting.value)}
-              inheritable
-              labelled={labelled}
-              disabled={locked}
-              accepts={(hex) =>
-                scheme === "visitor"
-                  ? checkAccent(hex)?.passes === true
-                  : accentShowsOn(hex, scheme)
-              }
-              onChange={(value) =>
-                void page.save(setting.key, [{ setting, value: value === INHERIT ? "" : value }])
-              }
-            />
-            {better === null ? null : (
-              <Button
-                size="small"
-                onClick={() => void page.save(setting.key, [{ setting, value: better }])}
-              >
-                {t("settings.signInPage.accentBetter", { color: better })}
-              </Button>
-            )}
-          </>
-        )}
+      {(setting: Setting, locked) => (labelled) => (
+        <>
+          <AccentPicker
+            value={setting.value === "" ? INHERIT : String(setting.value)}
+            inheritable
+            labelled={labelled}
+            disabled={locked}
+            accepts={(hex) =>
+              scheme === "visitor" ? checkAccent(hex)?.passes === true : accentShowsOn(hex, scheme)
+            }
+            onChange={(value) =>
+              void page.save(setting.key, [{ setting, value: value === INHERIT ? "" : value }])
+            }
+          />
+          {better === null ? null : (
+            <Button
+              size="small"
+              onClick={() => void page.save(setting.key, [{ setting, value: better }])}
+            >
+              {t("signInPage.accentBetter", { color: better })}
+            </Button>
+          )}
+        </>
+      )}
     </PageRow>
   );
 }
@@ -270,16 +267,16 @@ function PictureRow({ page }: { page: PageContext }) {
 
   function choose(file: File) {
     if (!(PICTURE_TYPES as readonly string[]).includes(file.type)) {
-      setError(t("settings.signInPage.picture.wrongType", { name: file.name }));
+      setError(t("signInPage.picture.wrongType", { name: file.name }));
     } else if (file.size > MAX_PICTURE_BYTES) {
       setError(
-        t("settings.signInPage.picture.tooLarge", {
+        t("signInPage.picture.tooLarge", {
           name: file.name,
           size: formatBytes(file.size, language),
         }),
       );
     } else {
-      void run(() => uploadPicture(file), t("settings.signInPage.picture.saved"));
+      void run(() => uploadPicture(file), t("signInPage.picture.saved"));
     }
   }
 
@@ -289,8 +286,8 @@ function PictureRow({ page }: { page: PageContext }) {
   return (
     <SettingRow
       id={PICTURE_ROW}
-      label={t("settings.signInPage.picture.label")}
-      help={t("settings.signInPage.picture.help")}
+      label={t("signInPage.picture.label")}
+      help={t("signInPage.picture.help")}
       found={page.found === PICTURE_ROW}
       layout="stacked"
     >
@@ -298,8 +295,8 @@ function PictureRow({ page }: { page: PageContext }) {
         <div className="signin-page__picture">
           <FileDrop
             accept={PICTURE_TYPES.join(",")}
-            label={t("settings.signInPage.picture.drop")}
-            hint={t("settings.signInPage.picture.limits")}
+            label={t("signInPage.picture.drop")}
+            hint={t("signInPage.picture.limits")}
             busy={busy}
             error={error}
             file={
@@ -308,9 +305,9 @@ function PictureRow({ page }: { page: PageContext }) {
                 : {
                     name:
                       current.fileName === ""
-                        ? t("settings.signInPage.picture.unnamed")
+                        ? t("signInPage.picture.unnamed")
                         : current.fileName,
-                    detail: t("settings.signInPage.picture.facts", {
+                    detail: t("signInPage.picture.facts", {
                       width: current.width,
                       height: current.height,
                       size: formatBytes(current.bytes, language),
@@ -328,11 +325,11 @@ function PictureRow({ page }: { page: PageContext }) {
                   aria-disabled={busy}
                   onClick={() => {
                     if (!busy) {
-                      void run(removePicture, t("settings.signInPage.picture.removed"));
+                      void run(removePicture, t("signInPage.picture.removed"));
                     }
                   }}
                 >
-                  {t("settings.signInPage.picture.remove")}
+                  {t("signInPage.picture.remove")}
                 </Button>
               )}
               {previous === null ? null : (
@@ -341,18 +338,18 @@ function PictureRow({ page }: { page: PageContext }) {
                   aria-disabled={busy}
                   onClick={() => {
                     if (!busy) {
-                      void run(restorePicture, t("settings.signInPage.picture.restored"));
+                      void run(restorePicture, t("signInPage.picture.restored"));
                     }
                   }}
                 >
-                  {t("settings.signInPage.picture.restore")}
+                  {t("signInPage.picture.restore")}
                 </Button>
               )}
             </div>
           )}
           {small ? (
             <Notice tone="warning">
-              {t("settings.signInPage.picture.small", {
+              {t("signInPage.picture.small", {
                 width: current.width,
                 height: current.height,
               })}

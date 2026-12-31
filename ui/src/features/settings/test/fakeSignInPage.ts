@@ -28,7 +28,9 @@ const json = (status: number, body: unknown) =>
   });
 
 const refusal = (status: number, code: string, reason?: string) =>
-  json(status, { error: { code, message: "refused", ...(reason === undefined ? {} : { reason }) } });
+  json(status, {
+    error: { code, message: "refused", ...(reason === undefined ? {} : { reason }) },
+  });
 
 export function signInPageFake(): FakeArea<FakeSignInPageState> {
   const state: FakeSignInPageState = {

@@ -9,8 +9,8 @@ import { TabPanel, Tabs } from "../../../components/Tabs";
 import { type Language, type MessageKey, useI18n } from "../../../i18n/i18n";
 import { usePhone } from "../../../styles/breakpoints";
 import type { Setting } from "../../admin/api";
-import { ConflictDialog } from "../../admin/components/Settings";
 import { useNotice } from "../../admin/components/Notice";
+import { ConflictDialog } from "../../admin/components/Settings";
 import { ssoKeys } from "../../admin/sso/api";
 import { applyBatch } from "../api";
 import { type Changes, lockHint } from "../rows";
@@ -26,8 +26,8 @@ import {
 import { bannerFrom, ContentGroup, PAGES_ROW, readable } from "./ContentGroup";
 import { LayoutGroup } from "./LayoutGroup";
 import { FORM_ROW, METHODS_ROW, MethodsGroup } from "./MethodsGroup";
-import { pageError, usePageChanges } from "./page";
 import { PictureGroup } from "./PictureGroup";
+import { pageError, usePageChanges } from "./page";
 import { SignInPreview } from "./SignInPreview";
 import "./signInPage.css";
 
@@ -35,10 +35,10 @@ const GROUPS = ["picture", "layout", "content", "methods"] as const;
 type Group = (typeof GROUPS)[number];
 
 const GROUP_LABEL: Record<Group, MessageKey> = {
-  picture: "settings.signInPage.group.picture",
-  layout: "settings.signInPage.group.layout",
-  content: "settings.signInPage.group.content",
-  methods: "settings.signInPage.group.methods",
+  picture: "signInPage.group.picture",
+  layout: "signInPage.group.layout",
+  content: "signInPage.group.content",
+  methods: "signInPage.group.methods",
 };
 
 /** The settings each group shows; a link to a row (`#signin.links`) opens its group. */
@@ -68,9 +68,7 @@ const GROUP_ROWS: Record<Group, readonly string[]> = {
 
 function groupOf(hash: string): Group {
   const name = decodeURIComponent(hash.replace(/^#/, ""));
-  return (
-    GROUPS.find((group) => group === name || GROUP_ROWS[group].includes(name)) ?? "picture"
-  );
+  return GROUPS.find((group) => group === name || GROUP_ROWS[group].includes(name)) ?? "picture";
 }
 
 /** What "Alles auf Standard zurücksetzen" resets; the own pages stay, and so do the methods' setup. */
@@ -114,10 +112,10 @@ export function SignInPageSection({
     <div className="signin-page">
       <ResetAll settings={settings} />
       {methods.data?.ignored === true ? (
-        <Notice tone="warning">{t("settings.signInPage.ignored")}</Notice>
+        <Notice tone="warning">{t("signInPage.ignored")}</Notice>
       ) : null}
       <Tabs
-        label={t("settings.signInPage.groups")}
+        label={t("signInPage.groups")}
         idBase={tabsId}
         tabs={GROUPS.map((key) => ({ key, label: t(GROUP_LABEL[key]) }))}
         value={group}
@@ -134,7 +132,7 @@ export function SignInPageSection({
       />
       {phone ? (
         <Button block onClick={() => setPreviewing(true)}>
-          {t("settings.signInPage.preview.show")}
+          {t("signInPage.preview.show")}
         </Button>
       ) : null}
       <div className="signin-page__columns">
@@ -156,7 +154,7 @@ export function SignInPageSection({
       {phone && previewing ? (
         <Dialog
           size="large"
-          title={t("settings.signInPage.preview.region")}
+          title={t("signInPage.preview.region")}
           onClose={() => setPreviewing(false)}
         >
           <SignInPreview announcement={announcement} phoneFirst />
@@ -233,7 +231,7 @@ function ResetAll({ settings }: { settings: readonly Setting[] }) {
         undo.push(restorePicture);
       }
       notice.show({
-        message: t("settings.signInPage.reset.done"),
+        message: t("signInPage.reset.done"),
         undo:
           undo.length === 0
             ? undefined
@@ -254,7 +252,7 @@ function ResetAll({ settings }: { settings: readonly Setting[] }) {
   return (
     <SectionActions>
       <Button loading={busy} onClick={() => void reset()}>
-        {t("settings.signInPage.reset")}
+        {t("signInPage.reset")}
       </Button>
     </SectionActions>
   );

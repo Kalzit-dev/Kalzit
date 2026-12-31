@@ -21,9 +21,9 @@ import { fetchLocalSignIn, ssoKeys } from "../../admin/sso/api";
 import {
   getMethods,
   type MethodsInput,
+  PASSWORD_FORMS,
   type PageMethod,
   type PageMethods,
-  PASSWORD_FORMS,
   setMethods,
   signInPageKeys,
 } from "./api";
@@ -44,9 +44,9 @@ export function visible(method: PageMethod, page: PageMethods): boolean {
 
 function methodName(t: Translate, method: PageMethod): string {
   return method.kind === "passkey"
-    ? t("settings.signInPage.methods.passkey")
+    ? t("signInPage.methods.passkey")
     : method.kind === "password"
-      ? t("settings.signInPage.methods.password")
+      ? t("signInPage.methods.password")
       : method.name;
 }
 
@@ -86,7 +86,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
       queryClient.setQueryData(signInPageKeys.methods, saved);
       await refresh();
       notice.show({
-        message: t("settings.signInPage.methods.saved"),
+        message: t("signInPage.methods.saved"),
         undo:
           undo === null
             ? undefined
@@ -124,23 +124,23 @@ export function MethodsGroup({ page }: { page: PageContext }) {
 
   function facts(method: PageMethod): string {
     if (method.kind === "password" && !data.localSignIn && data.directories.length === 0) {
-      return t("settings.signInPage.methods.passwordOff");
+      return t("signInPage.methods.passwordOff");
     }
     if (!method.enabled) {
-      return t("settings.signInPage.methods.paused");
+      return t("signInPage.methods.paused");
     }
     if (!visible(method, data)) {
-      return t("settings.signInPage.methods.hidden", { path: `/anmelden?weg=${method.slug}` });
+      return t("signInPage.methods.hidden", { path: `/anmelden?weg=${method.slug}` });
     }
-    return t("settings.signInPage.methods.button", { label: buttonText(t, method, language) });
+    return t("signInPage.methods.button", { label: buttonText(t, method, language) });
   }
 
   return (
     <SettingCard>
       <SettingRow
         id={METHODS_ROW}
-        label={t("settings.signInPage.methods.label")}
-        help={t("settings.signInPage.methods.help")}
+        label={t("signInPage.methods.label")}
+        help={t("signInPage.methods.help")}
         note={<HidingNote />}
         error={error}
         found={page.found === METHODS_ROW}
@@ -149,16 +149,15 @@ export function MethodsGroup({ page }: { page: PageContext }) {
         {() => (
           <div className="signin-page__stack">
             {data.readOnly ? (
-              <Notice icon="lock">{t("settings.signInPage.methods.readOnly")}</Notice>
+              <Notice icon="lock">{t("signInPage.methods.readOnly")}</Notice>
             ) : null}
-            <List label={t("settings.signInPage.methods.label")}>
+            <List label={t("signInPage.methods.label")}>
               {methods.map((method, index) => {
                 const name = methodName(t, method);
                 return (
                   <Row
                     key={method.id}
                     draggable={!off}
-                    className={dragged === method.id ? "signin-page__dragged" : undefined}
                     onDragStart={(event: DragEvent) => {
                       event.dataTransfer.effectAllowed = "move";
                       event.dataTransfer.setData("text/plain", name);
@@ -182,7 +181,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
                       <span className="signin-page__name">
                         {name}
                         {method === firstShown ? (
-                          <Badge>{t("settings.signInPage.methods.main")}</Badge>
+                          <Badge>{t("signInPage.methods.main")}</Badge>
                         ) : null}
                       </span>
                     }
@@ -191,26 +190,26 @@ export function MethodsGroup({ page }: { page: PageContext }) {
                       <>
                         <IconButton
                           icon="arrowUp"
-                          label={t("settings.signInPage.methods.up", { name })}
+                          label={t("signInPage.methods.up", { name })}
                           disabled={off || index === 0}
                           onClick={() => move(method.id, index - 1)}
                         />
                         <IconButton
                           icon="arrowDown"
-                          label={t("settings.signInPage.methods.down", { name })}
+                          label={t("signInPage.methods.down", { name })}
                           disabled={off || index === methods.length - 1}
                           onClick={() => move(method.id, index + 1)}
                         />
                         <IconButton
                           icon="edit"
-                          label={t("settings.signInPage.methods.rename", { name })}
+                          label={t("signInPage.methods.rename", { name })}
                           disabled={off}
                           onClick={() => setEditing(method)}
                         />
                         {method.kind === "password" ? null : (
                           <Switch
                             checked={method.shown}
-                            aria-label={t("settings.signInPage.links.show", { name })}
+                            aria-label={t("signInPage.links.show", { name })}
                             disabled={data.readOnly}
                             onChange={(event) => {
                               const shown = event.currentTarget.checked;
@@ -230,7 +229,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
             </List>
             {data.directories.length === 0 ? null : (
               <Hint>
-                {t("settings.signInPage.methods.directories", {
+                {t("signInPage.methods.directories", {
                   names: data.directories.join(", "),
                 })}
               </Hint>
@@ -240,8 +239,8 @@ export function MethodsGroup({ page }: { page: PageContext }) {
       </SettingRow>
       <SettingRow
         id={FORM_ROW}
-        label={t("settings.signInPage.methods.form")}
-        help={t("settings.signInPage.methods.formHelp")}
+        label={t("signInPage.methods.form")}
+        help={t("signInPage.methods.formHelp")}
         found={page.found === FORM_ROW}
       >
         <SegmentedControl
@@ -249,7 +248,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
           disabled={data.readOnly}
           options={PASSWORD_FORMS.map((value) => ({
             value,
-            label: t(`settings.signInPage.methods.form.${value}`),
+            label: t(`signInPage.methods.form.${value}`),
           }))}
           onChange={(value) => apply({ passwordForm: value })}
         />
@@ -276,9 +275,9 @@ function HidingNote() {
   const { t } = useI18n();
   return (
     <>
-      {t("settings.signInPage.methods.noProtection")}{" "}
+      {t("signInPage.methods.noProtection")}{" "}
       <Link to="/admin/server/$section" params={{ section: "signin" }}>
-        {t("settings.signInPage.methods.noProtectionLink")}
+        {t("signInPage.methods.noProtectionLink")}
       </Link>
     </>
   );
@@ -293,14 +292,14 @@ function EmergencyRow() {
   const admin = local.data?.breakGlass?.name;
   return (
     <SettingRow
-      label={t("settings.signInPage.emergency.label")}
-      help={t("settings.signInPage.emergency.help")}
+      label={t("signInPage.emergency.label")}
+      help={t("signInPage.emergency.help")}
       note={
         <>
           <span className="signin-page__address">{address}</span>
           {admin === undefined
             ? null
-            : ` · ${t("settings.signInPage.emergency.admin", { name: admin })}`}
+            : ` · ${t("signInPage.emergency.admin", { name: admin })}`}
         </>
       }
     >
@@ -309,12 +308,12 @@ function EmergencyRow() {
           onClick={() => {
             void writeClipboard(address).then((copied) =>
               copied
-                ? notice.show({ message: t("settings.signInPage.emergency.copied") })
-                : notice.showError(t("settings.signInPage.emergency.notCopied")),
+                ? notice.show({ message: t("signInPage.emergency.copied") })
+                : notice.showError(t("signInPage.emergency.notCopied")),
             );
           }}
         >
-          {t("settings.signInPage.emergency.copy")}
+          {t("signInPage.emergency.copy")}
         </Button>
       )}
     </SettingRow>
@@ -335,18 +334,18 @@ function LabelDialog({
   const usual = buttonText(t, { ...method, label: { de: "", en: "" } }, language);
   return (
     <FormDialog
-      title={t("settings.signInPage.methods.rename", { name: methodName(t, method) })}
-      submitLabel={t("settings.signInPage.save")}
+      title={t("signInPage.methods.rename", { name: methodName(t, method) })}
+      submitLabel={t("signInPage.save")}
       onClose={onClose}
       onSubmit={() => onSave({ de: label.de.trim(), en: label.en.trim() })}
     >
       <LanguageFields
-        label={t("settings.signInPage.methods.labelField")}
+        label={t("signInPage.methods.labelField")}
         value={label}
         onChange={setLabel}
         max={60}
       />
-      <Hint>{t("settings.signInPage.methods.labelHint", { label: usual })}</Hint>
+      <Hint>{t("signInPage.methods.labelHint", { label: usual })}</Hint>
     </FormDialog>
   );
 }

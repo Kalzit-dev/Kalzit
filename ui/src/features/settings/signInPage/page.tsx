@@ -83,7 +83,7 @@ export function usePageChanges(
           notice.showError(pageError(t, failure)),
         );
       };
-      const name = settingText(t, first.setting).label;
+      const name = settingText(t, first.setting).label ?? first.setting.key;
       notice.show({ message: message ?? t("admin.settings.saved", { name }), undo });
       return true;
     } catch (failure) {

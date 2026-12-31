@@ -13,12 +13,7 @@ import { adminKeys, listUsers, MAX_PAGE_SIZE } from "../api";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
-import {
-  type LocalInput,
-  type LocalSignIn,
-  setLocalSignIn,
-  ssoKeys,
-} from "./api";
+import { type LocalInput, type LocalSignIn, setLocalSignIn, ssoKeys } from "./api";
 import { ssoErrorText } from "./texts";
 import "./sso.css";
 import { Select } from "../../../components/Select";

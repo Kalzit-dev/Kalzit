@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type SignInProviders, signInProvidersIn } from "../../../api/auth";
+import type { LoginSearch } from "../../../app/baseRoutes";
 import { type Branding, brandingIn } from "../../../appearance/api";
 import { applyLook, lookFrom } from "../../../appearance/look";
 import type { Announcement } from "../../../appearance/signInDesign";
@@ -9,7 +10,6 @@ import {
   type PreviewState,
   SignInPreviewContext,
 } from "../../../appearance/signInPreview";
-import type { LoginSearch } from "../../../app/baseRoutes";
 import { SignInPage } from "../../../auth/LoginPage";
 import {
   getRegistration,
@@ -91,21 +91,21 @@ export function SignInPreview({
   const failed = branding.error ?? providers.error;
 
   return (
-    <section className="signin-preview" aria-label={t("settings.signInPage.preview.region")}>
+    <section className="signin-preview" aria-label={t("signInPage.preview.region")}>
       <div className="signin-preview__bar">
         <SegmentedControl
           size="small"
-          label={t("settings.signInPage.preview.device")}
+          label={t("signInPage.preview.device")}
           value={device}
           options={DEVICES.map((value) => ({
             value,
-            label: t(`settings.signInPage.preview.${value}`),
+            label: t(`signInPage.preview.${value}`),
           }))}
           onChange={setDevice}
         />
         <SegmentedControl
           size="small"
-          label={t("settings.signInPage.preview.scheme")}
+          label={t("signInPage.preview.scheme")}
           value={scheme}
           disabled={fixed !== "visitor"}
           options={SCHEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
@@ -113,7 +113,7 @@ export function SignInPreview({
         />
         <SegmentedControl
           size="small"
-          label={t("settings.signInPage.preview.language")}
+          label={t("signInPage.preview.language")}
           value={language}
           options={LANGUAGES.map((value) => ({
             value,
@@ -123,11 +123,11 @@ export function SignInPreview({
           onChange={setLanguage}
         />
       </div>
-      <Field label={t("settings.signInPage.preview.state")}>
+      <Field label={t("signInPage.preview.state")}>
         <Select value={state} onChange={(value) => setState(value as PreviewState)}>
           {PREVIEW_STATES.map((value) => (
             <option key={value} value={value}>
-              {t(`settings.signInPage.preview.state.${value}`)}
+              {t(`signInPage.preview.state.${value}`)}
             </option>
           ))}
         </Select>
@@ -143,7 +143,7 @@ export function SignInPreview({
       ) : (
         <>
           <p id={textId} className="visually-hidden">
-            {describe(t, branding.data, providers.data, scheme)}
+            {sentenceOf(t, branding.data, providers.data, scheme)}
           </p>
           <PreviewFrame
             key={`${state}-${ready}`}
@@ -157,7 +157,7 @@ export function SignInPreview({
           />
         </>
       )}
-      {contrast ? <Hint>{t("settings.signInPage.preview.contrast")}</Hint> : null}
+      {contrast ? <Hint>{t("signInPage.preview.contrast")}</Hint> : null}
       <LinkButton
         variant="ghost"
         icon="external"
@@ -165,14 +165,14 @@ export function SignInPreview({
         target="_blank"
         rel="noopener"
       >
-        {t("settings.signInPage.preview.open")}
+        {t("signInPage.preview.open")}
       </LinkButton>
     </section>
   );
 }
 
 const sample = (t: Translate): Announcement => ({
-  text: t("settings.signInPage.preview.sample"),
+  text: t("signInPage.preview.sample"),
   kind: "note",
 });
 
@@ -186,7 +186,7 @@ function shown(branding: Branding, state: PreviewState, banner: Announcement): B
     : branding;
 }
 
-function describe(
+function sentenceOf(
   t: Translate,
   branding: Branding,
   providers: SignInProviders,
@@ -204,10 +204,10 @@ function describe(
         : backdrop
           ? "drawing"
           : "plain";
-  return t("settings.signInPage.preview.describe", {
-    side: t(`settings.signInPage.side.${design.formSide}`),
-    layout: t(`settings.signInPage.layout.${design.layout}`),
-    picture: t(`settings.signInPage.preview.picture.${picture}`),
+  return t("signInPage.preview.describe", {
+    side: t(`signInPage.side.${design.formSide}`),
+    layout: t(`signInPage.layout.${design.layout}`),
+    picture: t(`signInPage.preview.picture.${picture}`),
     scheme: t(`theme.${scheme}`),
     ways,
     links: design.links.length,
@@ -277,18 +277,18 @@ function PreviewFrame({
     if (element === null) {
       return;
     }
-    const fit = () => {
+    const scaleToRoom = () => {
       const room = element.parentElement?.clientWidth ?? 0;
       const scale = room === 0 ? 1 : Math.min(1, room / width);
       element.style.setProperty("--preview-width", `${width}px`);
       element.style.setProperty("--preview-height", `${height}px`);
       element.style.setProperty("--preview-scale", String(scale));
     };
-    fit();
+    scaleToRoom();
     if (element.parentElement === null || typeof ResizeObserver === "undefined") {
       return;
     }
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(scaleToRoom);
     observer.observe(element.parentElement);
     return () => observer.disconnect();
   }, [width, height]);

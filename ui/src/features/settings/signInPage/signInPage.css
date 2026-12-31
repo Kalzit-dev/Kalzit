@@ -66,10 +66,6 @@
     overflow-wrap: anywhere;
   }
 
-  .signin-page__dragged {
-    background: var(--bg-active);
-  }
-
   .signin-preview {
     display: grid;
     gap: var(--space-3);

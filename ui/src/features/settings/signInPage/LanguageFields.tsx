@@ -32,7 +32,7 @@ export function LanguageFields({
   const { t } = useI18n();
   const hint = (language: Language) =>
     value[language].trim() === "" && value[otherLanguage(language)].trim() !== ""
-      ? t(`settings.signInPage.fallback.${otherLanguage(language)}`)
+      ? t(`signInPage.fallback.${otherLanguage(language)}`)
       : undefined;
   return (
     <FieldGroup label={<span className="visually-hidden">{label}</span>} error={error}>

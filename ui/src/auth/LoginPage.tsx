@@ -165,7 +165,13 @@ function arrangedWays(
  * Wrong credentials keep the email and select the password; after too many failures the button
  * counts down the wait the server names, and only its end is announced.
  */
-export function SignInPage({ variant, search }: { variant: "main" | "local"; search: LoginSearch }) {
+export function SignInPage({
+  variant,
+  search,
+}: {
+  variant: "main" | "local";
+  search: LoginSearch;
+}) {
   const { t, language, dateLocale } = useI18n();
   const preview = useContext(SignInPreviewContext);
   const title = variant === "local" ? "access.login.localTitle" : "access.login.title";

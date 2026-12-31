@@ -95,6 +95,7 @@
     "i18n-de-sharing": 5000,
     "i18n-de-shell": 1400,
     "i18n-de-shortcuts": 800,
+    "i18n-de-signInPage": 4500,
     "i18n-de-sso": 7300,
     "i18n-de-toolbar": 2200,
     "i18n-de-traces": 1700,
@@ -140,6 +141,7 @@
     "i18n-en-sharing": 4600,
     "i18n-en-shell": 1300,
     "i18n-en-shortcuts": 700,
+    "i18n-en-signInPage": 4200,
     "i18n-en-sso": 6500,
     "i18n-en-toolbar": 2000,
     "i18n-en-traces": 1600,
@@ -151,5 +153,5 @@
     "elk-worker.min": 510000,
     "DashboardPage": 119000
   },
-  "total": 3590000
+  "total": 3610000
 }

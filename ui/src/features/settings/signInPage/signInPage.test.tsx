@@ -5,7 +5,7 @@ import type { FakeAdminState } from "../../admin/test/fakeAdmin";
 import { openAdmin, sent } from "../../admin/test/openAdmin";
 import { pageMethod } from "../test/fakeSignInPage";
 import { targetReads } from "./links";
-import { textEdits, TEXT_ROWS, textsOf } from "./texts";
+import { TEXT_ROWS, textEdits, textsOf } from "./texts";
 
 /** Verwaltung > Anmeldeseite (board SignIn09.dc.html, frames 2 to 9; docs/api/sign-in-page.md). */
 
@@ -38,7 +38,7 @@ async function open(
     isServerAdmin: true,
     setup: (admin: FakeAdminState) => {
       for (const [key, standard] of Object.entries(DEFAULTS)) {
-        const stored = {
+        const setting = {
           key,
           scope: "server" as const,
           value: values[key] ?? standard,
@@ -51,7 +51,11 @@ async function open(
           updatedBy: null,
         };
         const at = admin.serverSettings.findIndex((setting) => setting.key === key);
-        admin.serverSettings.splice(at < 0 ? admin.serverSettings.length : at, at < 0 ? 0 : 1, stored);
+        admin.serverSettings.splice(
+          at < 0 ? admin.serverSettings.length : at,
+          at < 0 ? 0 : 1,
+          setting,
+        );
       }
     },
     setupServer,
@@ -67,7 +71,7 @@ const row = (id: string) =>
     return within(element);
   });
 
-const valueOf = (admin: FakeAdminState, key: string) =>
+const stored = (admin: FakeAdminState, key: string) =>
   admin.serverSettings.find((setting) => setting.key === key)?.value;
 
 describe("the settings of the sign-in page", () => {
@@ -85,9 +89,9 @@ describe("the settings of the sign-in page", () => {
     expect(side.getByText(/does not go with “Split”/)).toBeTruthy();
     const layout = await row("signin.layout");
     await user.click(layout.getByRole("radio", { name: "Full screen" }));
-    await waitFor(() => expect(valueOf(admin, "signin.layout")).toBe("full"));
+    await waitFor(() => expect(stored(admin, "signin.layout")).toBe("full"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(valueOf(admin, "signin.layout")).toBe("split"));
+    await waitFor(() => expect(stored(admin, "signin.layout")).toBe("split"));
   });
 
   it("uploads a picture, then offers its focus point, and takes it back", async () => {
@@ -129,11 +133,11 @@ describe("the settings of the sign-in page", () => {
     await user.type(english, "Hello");
     await user.tab();
     await waitFor(() =>
-      expect(valueOf(admin, "signin.texts")).toMatchObject({
+      expect(stored(admin, "signin.texts")).toMatchObject({
         welcome: { de: "Moin", en: "Hello" },
       }),
     );
-    expect(["Moin", "Hello"]).toContain(valueOf(admin, "signin.welcome"));
+    expect(["Moin", "Hello"]).toContain(stored(admin, "signin.welcome"));
   });
 
   it("asks for a target before a footer link shows, and refuses an unsafe one", async () => {
@@ -151,7 +155,7 @@ describe("the settings of the sign-in page", () => {
     await user.type(address, "https://example.org/privacy");
     await user.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(valueOf(admin, "signin.links")).toMatchObject({
+      expect(stored(admin, "signin.links")).toMatchObject({
         privacy: { target: "https://example.org/privacy", shown: true },
       }),
     );
@@ -189,7 +193,7 @@ describe("the settings of the sign-in page", () => {
     fireEvent.change(dialog.getByLabelText(/Visible until/), { target: { value: tomorrow } });
     await user.click(dialog.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(valueOf(admin, "signin.banner")).toMatchObject({
+      expect(stored(admin, "signin.banner")).toMatchObject({
         text: { de: "", en: "Maintenance" },
         kind: "note",
       }),
@@ -214,7 +218,9 @@ describe("the settings of the sign-in page", () => {
     });
     const methods = await row("signin.methods");
     const names = () =>
-      methods.getAllByRole("listitem").map((item) => item.querySelector(".list__title")?.textContent);
+      methods
+        .getAllByRole("listitem")
+        .map((item) => item.querySelector(".list__title")?.textContent);
     await waitFor(() => expect(names()[0]).toBe("CorpMain method"));
     expect(methods.getByText(/Hiding is no protection/)).toBeTruthy();
     await user.click(methods.getByRole("button", { name: "Move Corp down" }));
@@ -245,10 +251,10 @@ describe("the settings of the sign-in page", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Reset everything to default" }));
     expect(await screen.findByText(/back to its default/)).toBeTruthy();
-    expect(valueOf(admin, "signin.layout")).toBe("split");
+    expect(stored(admin, "signin.layout")).toBe("split");
     expect(server.areas.signInPage.methods.arranged).toBe(false);
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(valueOf(admin, "signin.layout")).toBe("full"));
+    await waitFor(() => expect(stored(admin, "signin.layout")).toBe("full"));
     await waitFor(() => expect(server.areas.signInPage.methods.arranged).toBe(true));
   });
 });

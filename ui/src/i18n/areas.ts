@@ -45,6 +45,7 @@ export const AREAS = [
   "sharing",
   "shell",
   "shortcuts",
+  "signInPage",
   "sso",
   "toolbar",
   "traces",
@@ -119,6 +120,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/sharing.json") &
   typeof import("./en/shell.json") &
   typeof import("./en/shortcuts.json") &
+  typeof import("./en/signInPage.json") &
   typeof import("./en/sso.json") &
   typeof import("./en/toolbar.json") &
   typeof import("./en/traces.json") &
