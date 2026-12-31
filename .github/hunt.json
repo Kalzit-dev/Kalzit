@@ -1,5 +1,3 @@
 [
-  { "name": "explore", "args": "hunt/data-explore hunt/data-random --repeat-each 2", "services": false },
-  { "name": "sources", "args": "hunt/data-sources hunt/data-ai --repeat-each 2", "services": false },
-  { "name": "services", "args": "hunt/data-services hunt/data-patterns --repeat-each 2", "services": true }
+  { "name": "tasks", "args": "hunt/data-tasks --repeat-each 2 --workers 1", "services": true }
 ]
