@@ -171,6 +171,7 @@
   "serverAdmin.auditField.kind": "Art",
   "serverAdmin.auditField.fields": "Felder",
   "serverAdmin.auditField.role": "Rolle",
+  "serverAdmin.auditField.job": "Aufgabe",
   "serverAdmin.auditField.from": "Vorher",
   "serverAdmin.auditField.to": "Nachher",
   "serverAdmin.auditField.reason": "Grund",
