@@ -525,7 +525,8 @@ Next to these:
 
 - The new Start by its build plan above; its first steps need no kit PR and start at once. It is
   finished before step 9.
-- Ask: board first, then built only from the kit. It replaces the rest of K-11 on the Ask page.
+- Ask: board `Ask091.dc.html`, approved 2026-12-30; built only from the kit. It replaces the
+  rest of K-11 on the Ask page.
 - The design pass: its findings are built with the kit PR of their area.
 - One CSV per report (#677), after K-3.
 - Chart picker, after K-1; sign-in freedom, after K-2. Both boards are approved.
