@@ -1312,15 +1312,42 @@ where
     Ok(row.map(|(r,)| r))
 }
 
-/// Nobody hands out a permission they do not hold: creating or changing a custom role, assigning
-/// a role, giving a team roles and creating a grant all pass what they give (and, when they
-/// change someone's access, what that someone had) through this.
+/// What `held` lacks to give or take `wanted`.
 ///
-/// `comments:write` may be handed out by whoever reads dashboards: custom roles from before 0.9.2 do
+/// `comments:write` counts as held by whoever reads dashboards: custom roles from before 0.9.2 do
 /// not have it, and those who manage members with one could no longer add or remove a viewer.
-pub fn ensure_holds(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> ApiResult<()> {
+fn lacking(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> Vec<Permission> {
     let implied = |p: Permission| p == Permission::CommentsWrite && held.contains(&Permission::DashboardsRead);
-    let missing: Vec<&str> = wanted.difference(held).filter(|p| !implied(**p)).map(|p| p.as_str()).collect();
+    wanted.difference(held).copied().filter(|p| !implied(*p)).collect()
+}
+
+/// Whether someone holding `held` may give or take a role with the permissions `wanted`.
+pub fn covers(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> bool {
+    lacking(held, wanted).is_empty()
+}
+
+/// Nobody hands out a permission they do not hold: assigning a role, giving a team roles and
+/// creating a grant all pass what they give (and, when they change someone's access, what that
+/// someone had) through this. What a custom role gains goes through [`ensure_may_add`].
+pub fn ensure_holds(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> ApiResult<()> {
+    refuse_missing(&lacking(held, wanted))
+}
+
+/// For creating a custom role or changing its permissions from `current` to `wanted`: as
+/// [`ensure_holds`], and what the role gains the caller really holds, `comments:write` included.
+pub fn ensure_may_add(
+    held: &BTreeSet<Permission>,
+    current: &BTreeSet<Permission>,
+    wanted: &BTreeSet<Permission>,
+) -> ApiResult<()> {
+    ensure_holds(held, wanted)?;
+    let gained: Vec<Permission> =
+        wanted.iter().copied().filter(|p| !current.contains(p) && !held.contains(p)).collect();
+    refuse_missing(&gained)
+}
+
+fn refuse_missing(missing: &[Permission]) -> ApiResult<()> {
+    let missing: Vec<&str> = missing.iter().map(|p| p.as_str()).collect();
     if missing.is_empty() {
         Ok(())
     } else {
@@ -2124,6 +2151,13 @@ mod resource_tests {
         let comments = BTreeSet::from([Permission::CommentsWrite]);
         assert!(ensure_holds(&BTreeSet::from([Permission::DashboardsRead]), &comments).is_ok());
         assert!(ensure_holds(&BTreeSet::from([Permission::UsersWrite]), &comments).is_err());
+        // A custom role gains it only from someone who has it; one that has it may keep it.
+        let reader = BTreeSet::from([Permission::DashboardsRead]);
+        let e = ensure_may_add(&reader, &BTreeSet::new(), &comments).unwrap_err();
+        assert!(e.message.contains("comments:write"), "{}", e.message);
+        assert!(ensure_may_add(&reader, &comments, &comments).is_ok());
+        assert!(ensure_may_add(&editor, &BTreeSet::new(), &comments).is_ok());
+        assert!(covers(&reader, &comments) && !covers(&comments, &reader));
         // Admins cannot make owners: they lack org:delete.
         assert!(ensure_holds(&BuiltinRole::Admin.permissions(), &BuiltinRole::Owner.permissions()).is_err());
         assert!(ensure_holds(&BuiltinRole::Owner.permissions(), &BuiltinRole::Owner.permissions()).is_ok());

@@ -22,6 +22,8 @@ pub const KEEP_RESOLVED_DAYS: &str = "collaboration.comments_keep_resolved_days"
 pub const ORG_ENABLED: &str = "collaboration.org_comments_enabled";
 /// Who may comment, next to the permission: `view` (whoever reads the dashboard) or `edit`.
 pub const ORG_FROM: &str = "collaboration.comments_from";
+/// What `ORG_FROM` starts with in a new organization; the ones there are keep theirs.
+pub const FROM_DEFAULT: &str = "collaboration.comments_from_default";
 
 pub const MAX_CHARS: usize = 4000;
 pub const MAX_MENTIONS: usize = 20;
@@ -90,6 +92,21 @@ pub async fn check_enabled(state: &AppState, org_id: &str) -> ApiResult<()> {
         return Ok(());
     }
     Err(ApiError::new(axum::http::StatusCode::CONFLICT, "conflict", "comments are off").because("comments.off"))
+}
+
+/// Gives the new organization `org_id` the server's default of who may comment, read as `from`
+/// before the transaction. `view` is what an organization has without a value of its own.
+pub async fn start_org(
+    conn: &mut sqlx::AnyConnection,
+    org_id: &str,
+    from: &serde_json::Value,
+    user_id: &str,
+    now_ms: i64,
+) -> ApiResult<()> {
+    if from.as_str() == Some("edit") {
+        crate::settings::store(conn, Some(org_id), ORG_FROM, from, 0, user_id, now_ms).await?;
+    }
+    Ok(())
 }
 
 /// Whether the organization lets only those comment who may edit the dashboard.

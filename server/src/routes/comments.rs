@@ -78,6 +78,10 @@ async fn held(state: &AppState, ctx: &OrgCtx, dashboard_id: &str) -> ApiResult<H
         .await?
         .filter(|(held, _)| held.contains(&Permission::DashboardsRead))
         .ok_or_else(ApiError::not_found)?;
+    // In the trash it is there only for those who may restore it.
+    if deleted_at.is_some() && !held.contains(&Permission::DashboardsDelete) {
+        return Err(ApiError::not_found());
+    }
     let edits = held.contains(&Permission::DashboardsWrite);
     let read_only = if !ctx.permissions.contains(&Permission::CommentsWrite) {
         Some(ReadOnly::Permission)
@@ -412,11 +416,13 @@ async fn check_mentions<'a>(
     dashboard_id: &str,
     mentions: impl IntoIterator<Item = &'a Mention>,
 ) -> ApiResult<()> {
+    let mut asked = HashMap::new();
     for mention in mentions {
         let fits = match mention {
             Mention::User(id) => reads(state, &ctx.org_id, id, dashboard_id).await?,
             Mention::Team(id) => {
-                ctx.permissions.contains(&Permission::TeamsRead) && team_reads(state, ctx, id, dashboard_id).await?
+                ctx.permissions.contains(&Permission::TeamsRead)
+                    && team_reads(state, ctx, id, dashboard_id, &mut asked).await?
             }
         };
         if !fits {
@@ -444,7 +450,14 @@ async fn reads(state: &AppState, org_id: &str, user_id: &str, dashboard_id: &str
 const TEAM_SAMPLE: i64 = 50;
 
 /// Whether some member of the team may read the dashboard: mentioning it reaches only those.
-async fn team_reads(state: &AppState, ctx: &OrgCtx, team_id: &str, dashboard_id: &str) -> ApiResult<bool> {
+/// `asked` keeps who was asked already, so nobody in several teams is asked twice.
+async fn team_reads(
+    state: &AppState,
+    ctx: &OrgCtx,
+    team_id: &str,
+    dashboard_id: &str,
+    asked: &mut HashMap<String, bool>,
+) -> ApiResult<bool> {
     let members: Vec<(String,)> = sqlx::query_as(
         "SELECT m.user_id FROM team_members m JOIN teams t ON t.id = m.team_id \
          WHERE t.org_id = $1 AND t.id = $2 ORDER BY m.user_id LIMIT $3",
@@ -455,7 +468,12 @@ async fn team_reads(state: &AppState, ctx: &OrgCtx, team_id: &str, dashboard_id:
     .fetch_all(&state.db)
     .await?;
     for (user_id,) in members {
-        if reads(state, &ctx.org_id, &user_id, dashboard_id).await? {
+        let may = match asked.get(&user_id) {
+            Some(may) => *may,
+            None => reads(state, &ctx.org_id, &user_id, dashboard_id).await?,
+        };
+        asked.insert(user_id, may);
+        if may {
             return Ok(true);
         }
     }
@@ -781,7 +799,8 @@ const MAX_FOUND: usize = 8;
 /// At most this many matching names are asked whether they read the dashboard; a longer `q` finds
 /// the others.
 const MAX_CHECKED: usize = 200;
-const MAX_EXAMINED: usize = 40;
+/// The most people asked in one search, the members of the matching teams included.
+const MAX_ASKED: usize = 600;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -790,7 +809,7 @@ struct MentionQuery {
     q: String,
 }
 
-/// The rows whose name holds `q`, those that begin with it first, then by name.
+/// At most `MAX_CHECKED` rows whose name holds `q`, those that begin with it first, then by name.
 fn matching<T>(rows: Vec<T>, q: &str, name: impl Fn(&T) -> &str) -> Vec<T> {
     let q = q.trim().to_lowercase();
     let mut found: Vec<(bool, T)> = rows
@@ -801,7 +820,7 @@ fn matching<T>(rows: Vec<T>, q: &str, name: impl Fn(&T) -> &str) -> Vec<T> {
         })
         .collect();
     found.sort_by(|(a, x), (b, y)| a.cmp(b).then_with(|| crate::collation::compare(name(x), name(y))));
-    found.into_iter().map(|(_, row)| row).take(MAX_EXAMINED).collect()
+    found.into_iter().map(|(_, row)| row).take(MAX_CHECKED).collect()
 }
 
 /// People and teams who may read the dashboard, by name. Never an address, and nothing about
@@ -832,9 +851,12 @@ async fn mentionable(
     .bind(&ctx.user.id)
     .fetch_all(&state.read_db)
     .await?;
+    let mut asked = HashMap::new();
     let mut found = Vec::new();
-    for (id, name) in matching(members, &query.q, |m| &m.1).into_iter().take(MAX_CHECKED) {
-        if reads(&state, &ctx.org_id, &id, &dashboard_id).await? {
+    for (id, name) in matching(members, &query.q, |m| &m.1) {
+        let may = reads(&state, &ctx.org_id, &id, &dashboard_id).await?;
+        asked.insert(id.clone(), may);
+        if may {
             found.push((id, name));
             if found.len() == MAX_FOUND {
                 break;
@@ -861,8 +883,11 @@ async fn mentionable(
         .bind(&ctx.org_id)
         .fetch_all(&state.read_db)
         .await?;
-        for (id, name, members) in matching(rows, &query.q, |t| &t.1).into_iter().take(MAX_FOUND) {
-            if team_reads(&state, &ctx, &id, &dashboard_id).await? {
+        for (id, name, members) in matching(rows, &query.q, |t| &t.1) {
+            if teams.len() == MAX_FOUND || asked.len() >= MAX_ASKED {
+                break;
+            }
+            if team_reads(&state, &ctx, &id, &dashboard_id, &mut asked).await? {
                 teams.push(json!({ "id": id, "name": name, "members": members }));
             }
         }

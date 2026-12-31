@@ -272,6 +272,32 @@ async fn a_mention_never_gives_a_dashboard_away() {
     assert_eq!(mentions.len(), 2);
     // Looking for people was no reading of the dashboard by them.
     assert_eq!(reached().await, before);
+
+    // Many who may not read it stand before the one who may, and so do their teams.
+    let run = async |sql: &'static str, values: &[&str]| {
+        let mut query = sqlx::query(sql);
+        for value in values {
+            query = query.bind(value.to_string());
+        }
+        query.execute(&w.t.state.db).await.unwrap();
+    };
+    let team = async |name: &str, member: &str| {
+        let id = format!("t-{name}");
+        let sql = "INSERT INTO teams (id, org_id, name, name_key, created_at) VALUES ($1, $2, $3, $4, 0)";
+        run(sql, &[&id, &w.org, name, &name.to_lowercase()]).await;
+        let sql = "INSERT INTO team_members (team_id, user_id, role, created_at) VALUES ($1, $2, 'member', 0)";
+        run(sql, &[&id, member]).await;
+    };
+    for n in 0..60 {
+        let id = format!("u-{n}");
+        let sql = "INSERT INTO users (id, email, name, created_at) VALUES ($1, $2, $3, 0)";
+        run(sql, &[&id, &format!("{id}@example.de"), &format!("Mia {n:02}")]).await;
+        w.t.join(&w.org, &id, "viewer").await;
+        team(&format!("Mitte {n:02}"), &id).await;
+    }
+    let last = w.member("Mia Zuletzt", "admin").await;
+    team("Mitte Zuletzt", &last.user_id).await;
+    assert_eq!(w.offered("mi", &ada).await, (vec!["Mia Zuletzt".to_string()], vec!["Mitte Zuletzt".to_string()]));
     w.t.finish().await;
 }
 
@@ -303,11 +329,16 @@ async fn what_is_left_when_a_person_or_a_panel_goes() {
     assert_eq!((&thread["comments"][1]["author"], &thread["comments"][0]["mentions"]), (&Value::Null, &json!([])));
     assert!(!thread.to_string().contains("Ada"), "{thread}");
 
-    // In the trash one still reads and no longer writes; purged, nothing is left.
+    // In the trash it is there only for those who may restore it, and nobody writes; purged,
+    // nothing is left.
     let r = w.t.delete(&w.at(""), &w.owner).await;
     assert!(r.status.is_success(), "{}", r.body);
     assert_eq!(w.say(json!({ "text": "x" }), &w.owner).await.status, StatusCode::CONFLICT);
     assert_eq!(w.list("", &w.owner).await["readOnly"], "trash");
+    for path in ["/comments".to_string(), format!("/comments/{id}"), "/mentionable".to_string()] {
+        assert_eq!(w.t.get(&w.at(&path), &bob).await.status, StatusCode::NOT_FOUND, "{path}");
+    }
+    assert_eq!(w.say(json!({ "text": "x" }), &bob).await.status, StatusCode::NOT_FOUND);
     let r = w.t.delete(&w.at("/purge"), &w.owner).await;
     assert!(r.status.is_success(), "{}", r.body);
     for table in ["comments", "comment_mentions"] {
@@ -342,5 +373,76 @@ async fn texts_and_rates_are_limited() {
     }
     let r = w.t.get(&w.at("/mentionable"), &w.owner).await;
     assert_eq!(reason(&r), (StatusCode::TOO_MANY_REQUESTS, "comments.too_many_searches"));
+    w.t.finish().await;
+}
+
+/// A custom role as 0.9.1 stored it: everything an admin had then, so without `comments:write`.
+#[tokio::test]
+async fn a_role_from_before_comments_manages_members_and_adds_no_comments() {
+    let w = World::new(None).await;
+    let sql = "INSERT INTO roles (id, org_id, name, name_key, description, created_at) \
+               VALUES ('r-old', $1, 'Leitung', 'leitung', '', 0)";
+    sqlx::query(sql).bind(&w.org).execute(&w.t.state.db).await.unwrap();
+    for p in kalzit::authz::BuiltinRole::Admin.permissions() {
+        if p.as_str() != "comments:write" {
+            let sql = "INSERT INTO role_permissions (role_id, permission) VALUES ('r-old', $1)";
+            sqlx::query(sql).bind(p.as_str()).execute(&w.t.state.db).await.unwrap();
+        }
+    }
+    let (lea, vic) = (w.member("Lea", "r-old").await, w.member("Vic", "viewer").await);
+    let members = format!("/api/orgs/{}/members", w.org);
+    let list = w.t.get(&members, &lea).await;
+    let row = list.body["items"].as_array().unwrap().iter().find(|m| m["userId"] == vic.user_id.as_str()).unwrap();
+    assert_eq!((&row["canChange"], &row["canRemove"]), (&json!(true), &json!(true)), "{row}");
+    let told = kalzit::mail::org_admins(&w.t.state.db, &w.org).await.unwrap();
+    assert!(told.iter().any(|(id, _)| *id == lea.user_id), "still an admin: {told:?}");
+
+    // Giving and taking roles works; adding the permission to a role does not.
+    let vic_path = format!("{members}/{}", vic.user_id);
+    for role in ["editor", "viewer"] {
+        let r = w.t.patch(&vic_path, json!({ "role": role }), &lea).await;
+        assert_eq!(r.status, StatusCode::OK, "{role}: {}", r.body);
+    }
+    let roles = format!("/api/orgs/{}/roles", w.org);
+    let both = json!(["dashboards:read", "comments:write"]);
+    let refused = |r: Reply| {
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+        assert!(r.body.to_string().contains("comments:write"), "{}", r.body);
+    };
+    refused(w.t.post(&roles, json!({ "name": "Redet", "permissions": both }), &lea).await);
+    let made = w.t.post(&roles, json!({ "name": "Liest", "permissions": ["dashboards:read"] }), &lea).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+    let made = format!("{roles}/{}", made.body["id"].as_str().unwrap());
+    refused(w.t.patch(&made, json!({ "permissions": both }), &lea).await);
+    // A role that has it keeps it when someone without it changes the rest.
+    assert_eq!(w.t.patch(&made, json!({ "permissions": both }), &w.owner).await.status, StatusCode::OK);
+    let more = json!({ "permissions": ["dashboards:read", "folders:read", "comments:write"] });
+    let r = w.t.patch(&made, more, &lea).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    w.t.finish().await;
+}
+
+#[tokio::test]
+async fn a_new_organization_starts_with_the_servers_default() {
+    let w = World::new(None).await;
+    let from = async |org: &str| {
+        let all = w.t.get(&format!("/api/orgs/{org}/settings"), &w.owner).await;
+        let items = all.body["items"].as_array().unwrap_or_else(|| panic!("{}", all.body)).clone();
+        items.into_iter().find(|s| s["key"] == "collaboration.comments_from").unwrap()["value"].clone()
+    };
+    let new = async |name: &str| {
+        let body = json!({ "name": name, "ownerUserId": w.owner.user_id });
+        let r = w.t.post("/api/admin/orgs", body, &w.owner).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        r.body["id"].as_str().unwrap().to_string()
+    };
+    let before = new("Vorher").await;
+    w.t.set("/api/admin/settings", "collaboration.comments_from_default", json!("edit"), &w.owner).await;
+    let after = new("Nachher").await;
+    assert_eq!((from(&before).await, from(&after).await), (json!("view"), json!("edit")));
+    assert_eq!(from(&w.org).await, "view", "those there keep theirs");
+    // It is a start, not a limit.
+    w.t.set(&format!("/api/orgs/{after}/settings"), "collaboration.comments_from", json!("view"), &w.owner).await;
+    assert_eq!(from(&after).await, "view");
     w.t.finish().await;
 }

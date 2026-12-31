@@ -351,6 +351,16 @@ async fn postgres_a_change_on_one_server_wakes_the_connections_of_the_other() {
     kalzit::db::commit(tx).await.unwrap();
     assert!(woken(&one, 10_000).await, "a setting of the organization changed");
     assert!(!woken(&two, 300).await, "somebody else in another organization");
+
+    // A comment written on one server reaches the connections of the other.
+    let mut heard = b.state.comments.listen();
+    kalzit::comments::changed(&a.state, "d-1", "t-1").await;
+    let wanted = kalzit::comments::Changed { dashboard_id: "d-1".into(), thread_id: "t-1".into() };
+    let arrived = async {
+        // `None` says that the server listened anew; what follows is still delivered.
+        while heard.recv().await.unwrap().as_ref() != Some(&wanted) {}
+    };
+    tokio::time::timeout(Duration::from_secs(10), arrived).await.expect("the other server heard of the comment");
     a.finish().await;
     b.finish().await;
     schema.drop_now().await;

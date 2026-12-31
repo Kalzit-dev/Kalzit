@@ -12,6 +12,7 @@ Server side: `server/src/comments.rs` (rules, limits, clean-up) and `server/src/
 |---|---|---|---|
 | `collaboration.comments_enabled` | server | `false` | Off, comments are kept and every route answers `comments.off`. |
 | `collaboration.comments_keep_resolved_days` | server | `0` | Threads are deleted this many days after they were marked as done; `0` keeps them. |
+| `collaboration.comments_from_default` | server | `view` | What `comments_from` starts with in a new organization. Existing organizations keep theirs. |
 | `collaboration.org_comments_enabled` | organization | `true` | An organization can only turn comments off for itself. |
 | `collaboration.comments_from` | organization | `view` | `view`: whoever may read a dashboard may comment on it. `edit`: only who may edit that dashboard. |
 
@@ -27,12 +28,15 @@ Server side: `server/src/comments.rs` (rules, limits, clean-up) and `server/src/
 - `comments:write` is an organization-wide permission every built-in role has. `comments_from` counts in
   addition to it and for every role, custom ones included.
 - Custom roles that exist when Kalzit is updated do not get `comments:write`: people with such a role read
-  comments and write none until someone adds the permission. Nothing is added silently. Whoever reads
-  dashboards may hand it out without having it, so managing members with such a role works as before.
+  comments and write none until someone adds the permission. Nothing is added silently. Giving
+  and taking roles counts it as held by whoever reads dashboards, so managing members with such a role
+  works as before. Adding it to a custom role, in the API or a provisioning file, needs the permission
+  itself.
 - A dashboard one may not read answers `404 not_found`, like one that does not exist. API tokens are
   refused (`403`).
-- In the trash, comments are read and not written; they come back with the dashboard and are deleted
-  with it.
+- In the trash, whoever may restore the dashboard (`dashboards:delete` on it) reads its comments and
+  nobody writes any; everyone else gets `404`. They come back with the dashboard and are deleted with
+  it.
 - Comments are no part of the dashboard: its model, versions and export, public links, snapshots,
   reports, provisioning files and the AI contain none of them.
 
@@ -109,9 +113,10 @@ with `comments.mention_unknown`, the same answer as for an id that does not exis
 has already may stay when it is changed.
 
 `GET /mentionable` finds at most 8 people and 8 teams whose name holds `q`, names that begin with it
-first. Of a name that fits more than 200 people only the first 200 are looked at: a longer `q` finds
-the others. It answers no mail address and leaves out the caller, disabled, service and technical accounts;
-teams need `teams:read`.
+first. Of a name that fits more than 200 people or teams only the first 200 are looked at, and a search
+checks about 600 people at most, the members of teams included: a longer `q` finds the others. It
+answers no mail address and leaves out the caller, disabled, service and technical accounts; teams need
+`teams:read`.
 
 ## Live
 

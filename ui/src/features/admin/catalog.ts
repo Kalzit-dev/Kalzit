@@ -376,7 +376,8 @@ export function holdsAll(
     permissions?.every(
       (permission) =>
         isKnownPermission(permission) &&
-        // As on the server (`authz::ensure_holds`): commenting goes with reading.
+        // As on the server (`authz::covers`): commenting goes with reading, for giving
+        // and taking roles. A custom role gains only what the person has (`RoleEditorPage`).
         (has(permission) || (permission === "comments:write" && has("dashboards:read"))),
     ) === true
   );

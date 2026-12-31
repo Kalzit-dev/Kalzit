@@ -262,6 +262,7 @@ export const SECTIONS: readonly SectionDef[] = [
       "collaboration.live_connections",
       "collaboration.comments_enabled",
       "collaboration.comments_keep_resolved_days",
+      "collaboration.comments_from_default",
     ],
     visible: () => false,
   },

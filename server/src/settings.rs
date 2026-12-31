@@ -1005,6 +1005,14 @@ pub const REGISTRY: &[SettingDef] = &[
         description: "Delete comment threads this many days after they were marked as done; 0 keeps them.",
     },
     SettingDef {
+        key: crate::comments::FROM_DEFAULT,
+        scope: Scope::Server,
+        default: || json!("view"),
+        ui_editable: true,
+        description: "Who may comment in a new organization: whoever may view the dashboard, or only who may edit \
+                      it. Each organization sets it for itself.",
+    },
+    SettingDef {
         key: crate::comments::ORG_ENABLED,
         scope: Scope::Org,
         default: || json!(true),
@@ -1996,7 +2004,7 @@ fn rule(key: &str) -> Option<Rule> {
         crate::presence::ENABLED | crate::presence::ORG_ENABLED => Rule::Bool,
         crate::comments::ENABLED | crate::comments::ORG_ENABLED => Rule::Bool,
         crate::comments::KEEP_RESOLVED_DAYS => Rule::Int { min: 0, max: 3_650 },
-        crate::comments::ORG_FROM => Rule::OneOf(&["view", "edit"]),
+        crate::comments::ORG_FROM | crate::comments::FROM_DEFAULT => Rule::OneOf(&["view", "edit"]),
         crate::presence::IDLE_MINUTES => Rule::Int { min: 1, max: 60 },
         crate::live::MAX_CONNECTIONS => {
             // Below the connections of every kind the server takes, so requests keep finding room.
