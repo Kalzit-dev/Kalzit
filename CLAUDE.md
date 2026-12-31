@@ -121,7 +121,6 @@ where it is more specific.
   TLS, proxies, sessions, mail, appearance, operations); see `docs/PLAN.md` sections 6 and 8.
 - Settings apply instantly with undo, except forms with dependent fields that need a connection
   test (SMTP, OIDC, LDAP): those use one explicit Save with a clear error per field.
-
 - Every page always uses the full width, with the same left and right edges (owner decision
   2026-12-31, board `FullWidth.dc.html`); only a line of running text and a single field keep a
   largest width. Phone, sign-in, setup and dialogs stay as they are.
