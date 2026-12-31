@@ -874,6 +874,13 @@ impl World {
         )
         .await;
         set("entryId", entry);
+        // Two views of the start page, so that one may go.
+        for (key, title) in [("viewId", title), ("otherView", format!("{name} Zweite"))] {
+            let note = json!({ "id": "n", "type": "note", "grid": { "x": 0, "y": 0, "w": 8, "h": 3 },
+                               "settings": { "text": title } });
+            let body = json!({ "name": title, "from": "empty", "doc": { "schema": 1, "blocks": [note] } });
+            set(key, text(&self.made(who, post.clone(), &at("/start/views"), body).await, "id"));
+        }
         self.insert(
             "app_storage",
             json!({ "org_id": org, "plugin_id": APP, "key": "note:1", "value": json!({ "text": name }).to_string(),
@@ -961,7 +968,8 @@ impl World {
         self.run(&format!("ATTACH DATABASE '{copy}' AS kept")).await;
         let tables: Vec<(String,)> = sqlx::query_as(
             "SELECT name FROM kept.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' \
-             AND name NOT LIKE '\\_sqlx%' ESCAPE '\\' AND name NOT LIKE 'cluster%' ORDER BY name",
+             AND name NOT LIKE '\\_sqlx%' ESCAPE '\\' AND name <> '_kalzit_additions' \
+             AND name NOT LIKE 'cluster%' ORDER BY name",
         )
         .fetch_all(&mut self.keep)
         .await

@@ -35,7 +35,7 @@ use old_state::{KEY, MIGRATIONS, State, data_dir, load, stored, text};
 const HOUR_MS: i64 = 3_600_000;
 
 /// Releases whose state must be there.
-const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9", "0.9.0"];
+const STATES: &[&str] = &["0.6.0", "0.7.1", "0.7.2", "0.7.5", "0.8.1", "0.8.5", "0.8.8", "0.8.9", "0.9.0", "0.9.1"];
 
 /// Migrations newer than the newest state that were agreed on, each named in the release notes. With
 /// one of them the release before no longer opens the database, so an update only goes back by
@@ -670,8 +670,11 @@ fn states_fill_every_table() {
         let state = load(&version);
         let schema = state.schema();
         let mut tables: BTreeSet<String> = BTreeSet::new();
-        for migration in MIGRATIONS.iter().filter(|m| m.version <= schema) {
+        let last = state.additions.last().map_or(0, |(version, _)| *version);
+        let additions = kalzit::db::additions().iter().filter(|a| a.version <= last);
+        for migration in MIGRATIONS.iter().filter(|m| m.version <= schema).chain(additions) {
             for part in migration.sql.as_str().split("CREATE TABLE ").skip(1) {
+                let part = part.strip_prefix("IF NOT EXISTS ").unwrap_or(part);
                 let name = part.split([' ', '(', '\n']).next().unwrap();
                 tables.insert(name.trim_matches('"').to_string());
             }

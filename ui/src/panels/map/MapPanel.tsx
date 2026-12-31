@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -113,14 +114,21 @@ export function MapPanel({
   const [mode, setMode] = useState<Mode>("map");
   const info = useMapInfo();
   const [tilesFailed, setTilesFailed] = useState(false);
-  const input = { frames, documents, graphs: graphs?.map((g) => g.graph) };
-  const countries = useCountries(needsCountries(options.layers, input));
-  const layers = mapLayers(
-    input,
-    options.layers,
-    fieldConfig,
-    countries === "failed" ? EMPTY_INDEX : countries,
-    options.edges,
+  const countries = useCountries(needsCountries(options.layers, { frames, documents }));
+  // Memoized by hand: new layers are new bundles and a new drawing, so a render with the same data
+  // (the answer about map images) hands on the same ones. With one input object for this and
+  // `needsCountries` the React Compiler took it as still changing across the hook between them,
+  // and kept nothing worked out from it.
+  const layers = useMemo(
+    () =>
+      mapLayers(
+        { frames, documents, graphs: graphs?.map((g) => g.graph) },
+        options.layers,
+        fieldConfig,
+        countries === "failed" ? EMPTY_INDEX : countries,
+        options.edges,
+      ),
+    [frames, documents, graphs, options.layers, fieldConfig, countries, options.edges],
   );
   const number = new Intl.NumberFormat(language);
   const total = layers.reduce((sum, l) => sum + l.total, 0);
@@ -950,8 +958,8 @@ function MapCanvas({
   // The probe always holds the plain tone: bundles of mixed tones and the fallback use it.
   const tones = [...new Set(["", ...levels.flatMap(({ level }) => level.tones)])];
 
-  // The canvas draws again when the bundles, the view, the size or the theme change, never for a
-  // hover: the hovered mark lies on the overlay above it.
+  // The canvas draws again when the bundles, the view, the size, the theme or the language change,
+  // never for a hover: the hovered mark lies on the overlay above it.
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const probe = probeRef.current;
@@ -965,6 +973,8 @@ function MapCanvas({
       size.height,
       ratio,
       themeVersion,
+      // The numbers in the bundles are written in its way.
+      language,
     ];
     const last = painted.current;
     if (key.length === last.key.length && key.every((part, i) => part === last.key[i])) return;

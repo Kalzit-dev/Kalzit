@@ -452,6 +452,21 @@ async function seed(at, work) {
     };
     made.analysis = (await owner.post(`${org}/analyses`, { model })).id;
     await viewer.post(`${org}/analyses/${made.analysis}/opens`);
+    if (since("0.9.2")) await viewer.put(`${org}/analyses/${made.analysis}/star`);
+  });
+  await part("start views", "0.9.2", async () => {
+    const block = (id, type, x, settings) => ({ id, type, grid: { x, y: 0, w: 8, h: 7 }, settings });
+    const doc = {
+      schema: 1,
+      blocks: [
+        block("ordner", "folder", 0, { folderId: made.folder, title: "Täglich" }),
+        block("panel", "panel", 8, { dashboardId: made.dashboard, panelId: "p1", range: "7d", vars: { region: "Nord" } }),
+        block("notiz", "note", 16, { title: "Übergabe", text: "- Preise prüfen\n- Müller anrufen" }),
+      ],
+      narrowOrder: ["notiz", "panel", "ordner"],
+    };
+    await people.editor.post(`${org}/start/views`, { name: "Schicht", from: "default", doc });
+    await people.editor.post(`${org}/start/views`, { name: "Leer", from: "empty" });
   });
   await part("explore", "0.6.0", () =>
     people.editor.post(`${org}/query`, {
@@ -657,8 +672,11 @@ async function seed(at, work) {
 
 // --- What it answers ---
 
-/** The questions, per person: what each one sees, and what they may do (`/api/me`). */
-function questions(made) {
+/**
+ * The questions, per person: what each one sees, and what they may do (`/api/me`). `of` is the
+ * version that is asked: the release before does not have every route.
+ */
+function questions(made, of = VERSION) {
   const org = `/api/orgs/${made.org}`;
   const list = [];
   const ask = (as, ...paths) => list.push(...paths.map((path) => ({ as, path })));
@@ -711,6 +729,10 @@ function questions(made) {
     ask("owner", `${org}/alerting/contact-points`, `${org}/alerting/silences`, `${org}/alerting/rules`);
     ask("viewer", `${org}/alerting/rules`, `${org}/alerting/history`);
   }
+  if (since("0.9.2", of)) {
+    ask("viewer", `${org}/analyses?starred=true`);
+    ask("editor", `${org}/start`);
+  }
   if (since("0.7.2")) ask("owner", `${org}/alerting/policies`);
   if (since("0.9.0")) ask("owner", "/api/admin/mail");
   if (since("0.7.4")) {
@@ -744,7 +766,7 @@ const MOVES = new Set([
   "latency",
 ]);
 
-async function answers(at, made) {
+async function answers(at, made, of = VERSION) {
   const people = { visitor: new Person(at), service: new Person(at) };
   people.service.token = made.token;
   for (const [key, email] of Object.entries(made.people)) {
@@ -752,7 +774,7 @@ async function answers(at, made) {
     people[key] = await new Person(at, email).signIn(key === "factor" ? made.totp : undefined);
   }
   const list = [];
-  for (const { as, path } of questions(made)) {
+  for (const { as, path } of questions(made, of)) {
     const { status, json } = await people[as].send("GET", path);
     // Refusals of the others are answers too: they show what a person may not see.
     if (status >= 500 || (status >= 400 && ["owner", "visitor", "service"].includes(as))) {
@@ -874,7 +896,7 @@ function comparePostgres(url, lines) {
   const expected = new Map();
   for (const line of lines) {
     const { table, row } = JSON.parse(line);
-    if (table === "_sqlx_migrations") continue;
+    if (["_sqlx_migrations", "_kalzit_additions"].includes(table)) continue;
     for (const [column, value] of Object.entries(row)) {
       if (value !== null && typeof value === "object") row[column] = `\\x${value.hex}`;
       if (column.startsWith("sort_") && value === "") row[column] = "\\x";
@@ -954,16 +976,17 @@ async function goBack(at, made, answered) {
   const before = await serving(
     at,
     async () => {
-      const list = await answers(at, made);
+      const list = await answers(at, made, version);
       await checkForms(at, made, version, true);
       return list;
     },
     program,
   );
-  for (const [i, answer] of before.entries()) {
+  for (const answer of before) {
     // Each start and sign-in adds to the audit log.
     if (answer.path.includes("/audit")) continue;
-    problems.push(...lost(`the release before, ${answer.path} as ${answer.as}`, answer, answered[i]));
+    const now = answered.find(({ as, path }) => as === answer.as && path === answer.path);
+    problems.push(...lost(`the release before, ${answer.path} as ${answer.as}`, answer, now));
   }
   console.log(`the release before gave ${before.length} answers`);
 }

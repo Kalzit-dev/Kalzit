@@ -53,6 +53,20 @@ describe("pr_overlap", () => {
     expect(report.migrationClashes).toEqual([]);
   });
 
+  it("tells additions from migrations of the same number", () => {
+    const files = ["server/migrations/0001_a.sql", "server/migrations/additions/0001_b.sql"];
+    const [a, b] = files.map((file, i) => pr(190 + i, `feat/${i}`, [file]));
+    const c = pr(192, "feat/2", ["server/migrations/additions/0001_c.sql"]);
+    const pulls = [a, b, c].filter((p) => p !== undefined);
+    const report = prOverlap(fakeForge({ openPullRequests: () => pulls }));
+    expect(report.migrationClashes).toEqual([
+      {
+        number: "additions/0001",
+        files: ["additions/0001_b.sql (#191 feat/1)", "additions/0001_c.sql (#192 feat/2)"],
+      },
+    ]);
+  });
+
   it("answers for one open pull request by number", () => {
     const report = prOverlap(fakeForge({ openPullRequests: () => open }), { pr: 183 });
     expect(report.shared).toEqual([]);

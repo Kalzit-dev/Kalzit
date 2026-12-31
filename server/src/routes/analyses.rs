@@ -30,6 +30,7 @@ use super::dashboards::{check_space_move, like_contains, lock_place};
 use super::folders::{
     OwnedItem, OwnerRequest, OwnerTeam, ResourceAccess, Visibility, check_owner_change, double_option, keep_access,
 };
+use super::home::MAX_STARS;
 use super::new_id;
 use super::support::{QueryParams, conflict, decode_cursor, encode_cursor, page_limit};
 use super::table::{RouteDef, ensure_token_may_move, ensure_token_may_restore, route};
@@ -60,6 +61,8 @@ pub fn routes() -> Vec<RouteDef> {
         route(Method::PUT, "/orgs/{orgId}/analyses/{analysisId}/owner", OrgMember, set_owner).changes_rights().rights(),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/uses", OrgMember, uses),
         route(Method::POST, "/orgs/{orgId}/analyses/{analysisId}/opens", OrgMember, record_open),
+        route(Method::PUT, "/orgs/{orgId}/analyses/{analysisId}/star", OrgMember, star),
+        route(Method::DELETE, "/orgs/{orgId}/analyses/{analysisId}/star", OrgMember, unstar),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/versions", OrgMember, versions),
         route(Method::GET, "/orgs/{orgId}/analyses/{analysisId}/versions/{version}", OrgMember, version),
         route(
@@ -143,6 +146,8 @@ pub struct AnalysisSummary {
     uses: i64,
     /// When the caller last opened it (`POST .../opens`); `null` when never, and outside lists.
     opened_at: Option<i64>,
+    /// When the caller starred it; `null` when they did not.
+    starred_at: Option<i64>,
     /// A search template's parameters (`model.parameters` and those of its patterns), so a list
     /// can tell templates apart and name their inputs; empty for any other analysis.
     parameters: Vec<crate::datasources::pattern::PatternParameter>,
@@ -157,12 +162,14 @@ pub struct ExplorationSummary {
     notes: i64,
 }
 
-/// The parts of an answer that come from other tables: data sources, uses and notes, per analysis.
+/// The parts of an answer that come from other tables: data sources, uses, notes and the caller's
+/// stars, per analysis.
 #[derive(Default)]
 struct Extras {
     sources: HashMap<String, Vec<String>>,
     uses: HashMap<String, i64>,
     notes: HashMap<String, i64>,
+    stars: HashMap<String, i64>,
 }
 
 impl Extras {
@@ -208,6 +215,14 @@ impl Extras {
             query = query.bind(*id);
         }
         out.notes = query.fetch_all(&mut *conn).await?.into_iter().collect();
+        let sql = format!(
+            "SELECT analysis_id, created_at FROM analysis_stars WHERE user_id = $1 AND analysis_id IN ({list})"
+        );
+        let mut query = sqlx::query_as::<_, (String, i64)>(sqlx::AssertSqlSafe(sql)).bind(&ctx.user.id);
+        for id in ids {
+            query = query.bind(*id);
+        }
+        out.stars = query.fetch_all(&mut *conn).await?.into_iter().collect();
         Ok(out)
     }
 }
@@ -269,6 +284,7 @@ impl AnalysisSummary {
             may_query,
             uses: extras.uses.get(&r.id).copied().unwrap_or(0),
             opened_at: r.opened_at,
+            starred_at: extras.stars.get(&r.id).copied(),
             parameters,
             kind,
             exploration,
@@ -576,6 +592,8 @@ pub(super) async fn purge_in_folder(conn: &mut sqlx::AnyConnection, org_id: &str
          (SELECT id FROM analyses WHERE org_id = $1 AND folder_id = $2)",
         "DELETE FROM analysis_opens WHERE org_id = $1 AND analysis_id IN \
          (SELECT id FROM analyses WHERE org_id = $1 AND folder_id = $2)",
+        "DELETE FROM analysis_stars WHERE org_id = $1 AND analysis_id IN \
+         (SELECT id FROM analyses WHERE org_id = $1 AND folder_id = $2)",
         "DELETE FROM exploration_notes WHERE org_id = $1 AND analysis_id IN \
          (SELECT id FROM analyses WHERE org_id = $1 AND folder_id = $2)",
         "DELETE FROM exploration_snapshots WHERE org_id = $1 AND analysis_id IN \
@@ -655,6 +673,8 @@ pub struct ListQuery {
     templates: Option<bool>,
     /// `true`: only explorations; `false`: no explorations.
     explorations: Option<bool>,
+    /// `true`: only analyses the caller starred.
+    starred: Option<bool>,
     #[serde(default)]
     sort: Sort,
     limit: Option<u32>,
@@ -746,6 +766,8 @@ async fn list(
          AND (CAST($15 AS TEXT) IS NULL OR owner_team_id = $15 OR ($15 = 'none' AND owner_team_id IS NULL)) \
          AND (CAST($17 AS BIGINT) = 0 OR body LIKE $18) \
          AND (CAST($19 AS BIGINT) IS NULL OR exploration = $19) \
+         AND (CAST($20 AS BIGINT) = 0 OR id IN \
+              (SELECT analysis_id FROM analysis_stars WHERE user_id = $2 AND org_id = $1)) \
          ORDER BY {order} LIMIT $10",
         folders::VISIBILITY_CTE,
         folders::scope_cte(11),
@@ -781,6 +803,7 @@ async fn list(
             .bind(templates as i64)
             .bind(TEMPLATE_BODY)
             .bind(q.explorations.map(i64::from))
+            .bind(q.starred.unwrap_or(false) as i64)
             .fetch_all(&mut *conn)
             .await?;
         let more = rows.len() > limit;
@@ -974,6 +997,68 @@ async fn record_open(
     .bind(state.clock.now_ms())
     .execute(&state.db)
     .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Stars an analysis the caller may read. Starring it again changes nothing.
+async fn star(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Path((_, id)): Path<(String, String)>,
+) -> ApiResult<StatusCode> {
+    if load(&state, &ctx, &id, Permission::AnalysesRead).await?.deleted_at.is_some() {
+        return Err(conflict("the analysis is in the trash; restore it first"));
+    }
+    let mut tx = crate::db::begin(&state.db).await?;
+    // The caller's own row serializes their stars, so two at once cannot both pass the limit.
+    sqlx::query("UPDATE users SET name = name WHERE id = $1").bind(&ctx.user.id).execute(&mut *tx).await?;
+    // Counted without this analysis: starring it again is no new star.
+    let (others,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM analysis_stars WHERE user_id = $1 AND org_id = $2 AND analysis_id <> $3")
+            .bind(&ctx.user.id)
+            .bind(&ctx.org_id)
+            .bind(&id)
+            .fetch_one(&mut *tx)
+            .await?;
+    if others >= MAX_STARS {
+        return Err(ApiError::validation(format!("at most {MAX_STARS} analyses can be starred")));
+    }
+    // Held against a purge until the commit. Purged since it was read above: there is nothing to star.
+    let held = sqlx::query("UPDATE analyses SET version = version WHERE org_id = $1 AND id = $2")
+        .bind(&ctx.org_id)
+        .bind(&id)
+        .execute(&mut *tx)
+        .await?;
+    if held.rows_affected() == 0 {
+        return Err(ApiError::not_found());
+    }
+    sqlx::query(
+        "INSERT INTO analysis_stars (user_id, org_id, analysis_id, created_at) VALUES ($1, $2, $3, $4) \
+         ON CONFLICT (user_id, analysis_id) DO NOTHING",
+    )
+    .bind(&ctx.user.id)
+    .bind(&ctx.org_id)
+    .bind(&id)
+    .bind(state.clock.now_ms())
+    .execute(&mut *tx)
+    .await?;
+    crate::db::commit(tx).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Removes the caller's own star; also of an analysis they can no longer see, and without an answer
+/// that tells whether there was one.
+async fn unstar(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<OrgCtx>,
+    Path((_, id)): Path<(String, String)>,
+) -> ApiResult<StatusCode> {
+    sqlx::query("DELETE FROM analysis_stars WHERE user_id = $1 AND org_id = $2 AND analysis_id = $3")
+        .bind(&ctx.user.id)
+        .bind(&ctx.org_id)
+        .bind(&id)
+        .execute(&state.db)
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1372,6 +1457,7 @@ async fn purge(
         "DELETE FROM analysis_uses WHERE org_id = $1 AND analysis_id = $2",
         "DELETE FROM analysis_sources WHERE org_id = $1 AND analysis_id = $2",
         "DELETE FROM analysis_opens WHERE org_id = $1 AND analysis_id = $2",
+        "DELETE FROM analysis_stars WHERE org_id = $1 AND analysis_id = $2",
         "DELETE FROM exploration_notes WHERE org_id = $1 AND analysis_id = $2",
         "DELETE FROM exploration_snapshots WHERE org_id = $1 AND analysis_id = $2",
     ] {
