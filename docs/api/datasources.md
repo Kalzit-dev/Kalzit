@@ -3522,6 +3522,12 @@ at the end of the queue.
 | `elasticsearch.filter_unmapped` | `key` | selection: the index has no such field |
 | `elasticsearch.filter_words` | `key` | selection: an analyzed text without a `keyword` |
 | `variables.filter_list_kept` | | `422 validation`: a dashboard, public link, snapshot or report would keep a filter with `in`, `not_in` or `between` |
+| `mongodb.filter_not_plain` | `key` | selection: a stage of the pipeline makes, renames or groups the field |
+| `mongodb.filter_key` | `key` | selection: a key with `$` or an empty part |
+| `cypher.filter_parameter` | `name` | selection: the query reads no parameter of this name as values |
+| `tigergraph.filter_parameter` | `name` | selection: the query declares no `SET`, `BAG` or `LIST` of this name that fits |
+| `selection.parameter` | `name` | the parameter is no constant with a list, or another filter has it |
+| `selection.parameter_values` | | the parameter takes only `=` and `in` without `null`, of its kind of values |
 | `selection.off` | | a switch or the dashboard's own is off |
 | `selection.loaded_rows_only` | | the dashboard keeps the selection out of its queries |
 | `selection.not_following` | | the panel's role does not follow |
