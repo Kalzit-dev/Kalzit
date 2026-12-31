@@ -51,9 +51,11 @@ export function measureBoxes(): Box[] {
       (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
     );
   };
+  // What stands in a text area is no element that could be measured.
   const boxes = [document.scrollingElement, ...document.querySelectorAll("body *")].filter(
     (element): element is Element => {
       if (element === null) return false;
+      if (element.tagName === "TEXTAREA") return false;
       if (scrolls(element, "y") < 2 && scrolls(element, "x") < 2) return false;
       const box = element.getBoundingClientRect();
       return box.width > 20 && box.height > 20 && getComputedStyle(element).visibility !== "hidden";
@@ -70,6 +72,11 @@ export function measureBoxes(): Box[] {
         const rect = child.getBoundingClientRect();
         const style = getComputedStyle(child);
         if (style.display === "none" || style.position === "fixed") continue;
+        // A bar held at the lower edge has its own place at the end of what scrolls.
+        if (style.position === "sticky" && style.bottom !== "auto") {
+          bottom = Math.max(bottom, frame.top + box.scrollHeight - (root ? scrollY : box.scrollTop));
+          continue;
+        }
         // `display: contents` has no box of its own.
         if (style.display !== "contents" && hiddenOnPurpose(child, rect)) {
           if (rect.bottom > bottom) furthest = nameOf(child);

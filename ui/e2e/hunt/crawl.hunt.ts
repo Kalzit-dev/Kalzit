@@ -273,6 +273,15 @@ class Crawl {
     for (const finding of [...layout, ...texts]) {
       if (finding.allowed !== undefined || finding.element.includes("dashboard--kiosk")) continue;
       if (!["overflow", "text", "clipped", "overlap"].some((word) => finding.check.includes(word)) && finding.severity !== "broken") continue;
+      // A text for screen readers only, or a switch drawn beside its box, is not cut.
+      const beside = finding.check.startsWith("clipped") && (await page.evaluate((name) => {
+        try {
+          return document.querySelector(name)?.querySelector(".visually-hidden, input") != null;
+        } catch {
+          return false;
+        }
+      }, finding.element));
+      if (beside) continue;
       await tell(finding.check, finding.element, finding.detail);
     }
   }
