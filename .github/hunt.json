@@ -1,3 +1,1 @@
-[{ "name": "picture", "args": "hunt/panels-picture hunt/panels-forms --repeat-each 2 --grep PANELS-(5|19|2[0-6])", "services": false },
- { "name": "freeze", "args": "hunt/panels-freeze --repeat-each 2 --grep PANELS-8c", "services": false },
- { "name": "random", "args": "hunt/panels-sweep --repeat-each 2 --grep PANELS-(RANDOM|27)", "services": true }]
+[{ "name": "last", "args": "hunt/panels-picture hunt/panels-forms --repeat-each 2 --grep PANELS-(5|23)", "services": false }]

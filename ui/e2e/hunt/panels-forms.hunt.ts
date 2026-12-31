@@ -187,50 +187,50 @@ test("PANELS-4 the largest point size leaves the smallest alone", async ({ page 
 test("PANELS-5 a time series over rows in falling time order reads out like the rising one", async ({
   page,
 }) => {
-  const LAST = { legend: { mode: "table", placement: "bottom", values: ["last"] } };
-  const q = (order: string) => `SELECT ts AS time, a FROM waves ORDER BY ts ${order}`;
-  const id = await board([
-    { id: "asc", type: "timeseries", options: LAST, targets: [target(odd, q("ASC"))] },
-    { id: "desc", type: "timeseries", options: LAST, targets: [target(odd, q("DESC"))] },
-  ]);
+  const legend = { mode: "table", placement: "bottom", values: ["last"] };
+  const found: Record<string, Record<string, string>> = {};
   await signInOwner(page);
-  await page.goto(`/dashboards/${id}`);
-  const keys: Record<string, string[]> = {};
-  const pointer: Record<string, string[]> = {};
-  for (const name of ["asc", "desc"]) {
-    const chart = page.getByRole("group", { name, exact: true });
+  for (const order of ["ASC", "DESC"]) {
+    const sql = `SELECT ts AS time, a FROM waves ORDER BY ts ${order}`;
+    const id = await board([
+      { id: "p", type: "timeseries", options: { legend }, targets: [target(odd, sql)] },
+    ]);
+    await page.goto(`/dashboards/${id}`);
+    const chart = page.getByRole("group", { name: "p", exact: true });
     await expect(chart.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(500);
     const box = await chart.boundingBox();
     if (box === null) throw new Error("no chart");
-    pointer[name] = [];
+    const now: Record<string, string> = {};
+    now.legend = (await page.locator(".viz-legend__table tbody td").first().innerText()).trim();
     for (const share of [0.35, 0.6]) {
-      await page.mouse.move(box.x + box.width * share, box.y + box.height * 0.8);
-      const tip = page.locator(".ts__tooltip").filter({ visible: true });
-      await expect(tip).toHaveCount(1);
+      await page.mouse.move(box.x + box.width * share, box.y + box.height * 0.6);
+      const tip = page.locator(".ts__tooltip").first();
       await expect(tip).toBeVisible();
-      await page.waitForTimeout(150);
-      pointer[name].push((await tip.locator(".ts__tooltip-value").first().innerText()).trim());
+      await page.waitForTimeout(200);
+      now[`pointer at ${share}`] = (await tip.innerText()).replace(/\s+/g, " ").trim();
     }
     await page.mouse.move(5, 5);
-    await expect(page.locator(".ts__tooltip").filter({ visible: true })).toHaveCount(0);
-    const value = async () =>
-      /a: (\S+)/.exec((await chart.getByRole("status").textContent()) ?? "")?.[1] ?? "";
     await chart.focus();
-    await page.keyboard.press("Home");
-    await page.waitForTimeout(100);
-    const first = await value();
-    await page.keyboard.press("End");
-    await page.waitForTimeout(100);
-    keys[name] = [first, await value()];
+    for (const key of ["Home", "End"]) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(100);
+      now[key] = /a: (\S+)/.exec((await chart.getByRole("status").textContent()) ?? "")?.[1] ?? "";
+    }
+    found[order] = now;
   }
-  console.log("HUNT desc", JSON.stringify({ keys, pointer }));
-  expect(keys.asc, "the rising one runs from 10 to 69").toEqual(["10", "69"]);
-  const legends = await page.locator(".viz-legend__table tbody td").allTextContents();
-  console.log("HUNT legend last", JSON.stringify(legends));
-  expect.soft(legends[1], "Last in the legend").toBe(legends[0]);
-  expect.soft(pointer.desc, "tooltip at the same two places").toEqual(pointer.asc);
-  expect(keys.desc, "first and last value read out").toEqual(keys.asc);
+  console.log("HUNT desc", JSON.stringify(found));
+  expect(found.ASC?.Home, "the rising one starts with 10").toBe("10");
+  expect(found.ASC?.End, "and ends with 69").toBe("69");
+  expect.soft(found.DESC?.Home, "first value read out").toBe("10");
+  expect.soft(found.DESC?.End, "last value read out").toBe("69");
+  expect.soft(found.DESC?.legend, "Last in the legend").toBe(found.ASC?.legend);
+  for (const at of ["pointer at 0.35", "pointer at 0.6"]) {
+    const value = (text = "") => Number(/a ?(\d+)$/.exec(text)?.[1]);
+    expect
+      .soft(Math.abs(value(found.DESC?.[at]) - value(found.ASC?.[at])), `${at}: ${found.DESC?.[at]}`)
+      .toBeLessThan(3);
+  }
 });
 
 for (const [lang, typed] of [

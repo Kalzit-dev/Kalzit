@@ -84,23 +84,19 @@ test("PANELS-23 a trend over one row draws its point", async ({ page }) => {
   await page.goto(`/dashboards/${id}`);
   const ink: Record<string, number> = {};
   for (const name of ["two", "one"]) {
-    const canvas = card(page, name).locator("canvas").first();
-    await expect(canvas).toBeVisible();
-    await page.waitForTimeout(700);
-    ink[name] = await canvas.evaluate((c) => {
-      const el = c as HTMLCanvasElement;
-      const data = el.getContext("2d")?.getImageData(0, 0, el.width, el.height).data ?? [];
-      let n = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if ((data[i] ?? 255) < 70 && (data[i + 1] ?? 255) < 70 && (data[i + 3] ?? 0) > 200) n++;
-      }
-      return n;
-    });
+    const chart = card(page, name).getByRole("group", { name, exact: true });
+    await expect(chart.locator("text").first()).toBeVisible();
+    // Marks of the drawing: paths with a length and dots; the grid is made of lines.
+    ink[name] = await chart.evaluate(
+      (root) =>
+        [...root.querySelectorAll<SVGPathElement>("svg path")].filter((p) => p.getTotalLength() > 1)
+          .length + root.querySelectorAll("svg circle").length,
+    );
   }
   await page.screenshot({ path: test.info().outputPath("trend.png") });
   console.log("HUNT trend ink", JSON.stringify(ink));
-  expect(ink.two, "control: two rows draw a line").toBeGreaterThan(50);
-  expect(ink.one, "one row draws a point").toBeGreaterThan(5);
+  expect(ink.two, "control: two rows draw a line").toBeGreaterThan(0);
+  expect(ink.one, "one row draws a point").toBeGreaterThan(0);
 });
 
 test("PANELS-24 an XY chart draws the points at its edges whole", async ({ page }) => {
