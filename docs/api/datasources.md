@@ -4108,6 +4108,9 @@ In `error` and `closing` messages of a live connection, and in `status` messages
 | `live.invalid_message` | `detail` | `validation`: the message is not JSON, has an unknown `type` or fields, or a subscription lacks or doubles `panel`/`queries` or `timeRange`/`lastMs` |
 | `live.duplicate_id` | | `validation`: the connection has a subscription with this `id` already |
 | `live.too_many_subscriptions` | `max` | `validation`: the connection has `max` subscriptions already |
+| `live.already_joined` | | `validation`: the connection is present on this dashboard already |
+| `live.too_many_joined` | `max` | `validation`: the connection is present on `max` dashboards already |
+| `live.joins_too_fast` | `seconds` | `rate_limited`: too many dashboards joined in a short time; joining works again after `seconds` |
 | `live.presence_off` | | `conflict`: presence is off on the server or in the organization, or was turned off meanwhile |
 | `live.forbidden` | | `forbidden` or `not_found`: access to the subscription's dashboard or source, or the membership in the organization, ended; the subscription or the connection (close code 4003) ends |
 | `live.unauthenticated` | | `unauthenticated`: the session ended; the connection closes (close code 4001) |

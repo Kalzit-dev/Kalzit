@@ -227,3 +227,196 @@ async fn presence_counts_as_a_subscription() {
     assert_eq!(next_of(&mut ws, "close").await["close"], 4008);
     t.finish().await;
 }
+
+/// Joins `dashboard` as `id` and answers the reason of the refusal, or "".
+async fn try_join(ws: &mut Ws, id: &str, dashboard: &str) -> (String, Value) {
+    say(ws, json!({ "type": "join", "id": id, "dashboardId": dashboard, "state": "watching" })).await;
+    loop {
+        let msg = next(ws).await;
+        if msg["id"] == id && msg["type"] == "joined" {
+            return (String::new(), Value::Null);
+        }
+        if msg["id"] == id && msg["type"] == "error" {
+            return (msg["error"]["reason"].as_str().unwrap_or("").to_string(), msg["error"]["params"].clone());
+        }
+        assert!(msg.get("close").is_none(), "{msg}");
+    }
+}
+
+#[tokio::test]
+async fn a_connection_joins_a_dashboard_once_few_at_a_time_and_not_too_often() {
+    let t = T::with_presence().await;
+    let mut dashboards = Vec::new();
+    for _ in 0..5 {
+        dashboards.push(t.dashboard().await);
+    }
+    let mut ws = t.connect(&t.owner).await;
+    assert_eq!(try_join(&mut ws, "0", &dashboards[0]).await.0, "");
+    assert_eq!(try_join(&mut ws, "x", &dashboards[0]).await.0, "live.already_joined");
+    for (id, dashboard) in [("1", &dashboards[1]), ("2", &dashboards[2]), ("3", &dashboards[3])] {
+        assert_eq!(try_join(&mut ws, id, dashboard).await.0, "");
+    }
+    let refused = try_join(&mut ws, "4", &dashboards[4]).await;
+    assert_eq!(refused, ("live.too_many_joined".into(), json!({ "max": "4" })));
+    // Leaving makes room, but joining again and again is stopped.
+    let mut joins = 4;
+    let started = Instant::now();
+    let refused = loop {
+        say(&mut ws, json!({ "type": "unsubscribe", "id": "3" })).await;
+        let answer = try_join(&mut ws, "3", &dashboards[3]).await;
+        if !answer.0.is_empty() {
+            break answer;
+        }
+        joins += 1;
+        assert!(joins <= 5 + started.elapsed().as_secs() + 1, "{joins} joins");
+    };
+    assert_eq!(refused, ("live.joins_too_fast".into(), json!({ "seconds": "1" })));
+    tokio::time::sleep(Duration::from_millis(1_100)).await;
+    assert_eq!(try_join(&mut ws, "3", &dashboards[3]).await.0, "", "after the wait");
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn others_hear_from_a_window_at_most_once_a_second() {
+    let t = T::with_presence().await;
+    let dashboard = t.dashboard().await;
+    let editor = t.session(Some("editor")).await;
+    let mut a = t.joined(&t.owner, &dashboard, "watching").await;
+    let mut b = t.joined(&editor, &dashboard, "watching").await;
+    until(&mut a, &["Jörg", "editor"]).await;
+    // Twenty changes within a second.
+    for i in 0..20 {
+        say(&mut b, json!({ "type": "doing", "id": "d", "state": "watching", "idle": i % 2 == 0 })).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let mut heard = 0;
+    while let Ok(Some(Ok(msg))) = tokio::time::timeout(Duration::from_millis(300), a.next()).await {
+        heard += usize::from(msg.is_text());
+    }
+    assert!((1..=2).contains(&heard), "{heard} messages");
+    // Leaving and joining again is no way around it.
+    let started = Instant::now();
+    say(&mut b, json!({ "type": "unsubscribe", "id": "d" })).await;
+    say(&mut b, join(&dashboard, "watching")).await;
+    say(&mut b, json!({ "type": "doing", "id": "d", "state": "editing" })).await;
+    while next_of(&mut a, "presence").await["people"][1]["state"] != "editing" {}
+    assert!(started.elapsed() >= Duration::from_secs(1), "{:?}", started.elapsed());
+    t.finish().await;
+}
+
+/// The regular check runs once an hour here.
+#[tokio::test]
+async fn switching_presence_off_ends_it_at_once() {
+    let t = T::with_presence().await;
+    let dashboard = t.dashboard().await;
+    let mut ws = t.connect(&t.owner).await;
+    let org = format!("/orgs/{}/settings/collaboration.org_presence_enabled", t.org);
+    for (i, path) in [org.as_str(), "/admin/settings/collaboration.presence_enabled"].into_iter().enumerate() {
+        assert_eq!(try_join(&mut ws, "d", &dashboard).await.0, "", "{path}");
+        t.setting(path, json!(false), i as i64).await;
+        assert_eq!(next_of(&mut ws, "error").await["error"]["reason"], "live.presence_off", "{path}");
+        t.setting(path, json!(true), i as i64 + 1).await;
+    }
+    // Several settings saved together.
+    assert_eq!(try_join(&mut ws, "d", &dashboard).await.0, "");
+    let changes = json!({ "changes": [
+        { "key": "collaboration.presence_enabled", "value": false, "version": 3 },
+        { "key": "collaboration.presence_idle_minutes", "value": 9, "version": 0 }
+    ] });
+    let (status, body) = t.send(Method::POST, "/api/admin/settings/batch", Some(changes), Some(&t.owner)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(next_of(&mut ws, "error").await["error"]["reason"], "live.presence_off");
+    t.finish().await;
+}
+
+/// The regular check runs once an hour here, so only the end of the session itself is noticed.
+#[tokio::test]
+async fn a_new_password_and_an_admin_close_the_other_windows_at_once() {
+    let t = T::with_presence().await;
+    let dashboard = t.dashboard().await;
+    let elsewhere = t.session(None).await;
+    let mut other = t.joined(&elsewhere, &dashboard, "watching").await;
+    let mut own = t.joined(&t.owner, &dashboard, "watching").await;
+    let body = json!({ "current": PASSWORD, "new": "Ein neues langes Passwort" });
+    let (status, body) = t.send(Method::POST, "/api/me/password", Some(body), Some(&t.owner)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let ended = json!({ "close": 4001, "reason": "live.unauthenticated" });
+    assert_eq!(next_of(&mut other, "close").await, ended);
+    assert_eq!(try_join(&mut own, "x", &dashboard).await.0, "live.already_joined", "the own window stays");
+    let viewer = t.session(Some("viewer")).await;
+    let mut ws = t.joined(&viewer, &dashboard, "watching").await;
+    let sessions = format!("/api/admin/users/{}/sessions", t.id(&viewer).await);
+    let (status, body) = t.send(Method::DELETE, &sessions, None, Some(&t.owner)).await;
+    assert!(status.is_success(), "{status} {body}");
+    assert_eq!(next_of(&mut ws, "close").await, ended);
+    t.finish().await;
+}
+
+/// Many changes at once ask for many checks: while the database does not answer they may not use
+/// up the failures that only the regular check counts.
+#[tokio::test]
+async fn failed_checks_out_of_turn_end_nothing() {
+    let t = T::with_presence().await;
+    let dashboard = t.dashboard().await;
+    let mut ws = t.joined(&t.owner, &dashboard, "watching").await;
+    next_of(&mut ws, "presence").await;
+    for table in ["profile_details", "org_members"] {
+        let rename = async |from: &str, to: &str| {
+            let sql = format!("ALTER TABLE {from} RENAME TO {to}");
+            sqlx::query(sqlx::AssertSqlSafe(sql)).execute(&t.state.db).await.unwrap();
+        };
+        rename(table, "beiseite").await;
+        for _ in 0..5 {
+            t.state.live.wake_org(None);
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        rename("beiseite", table).await;
+        assert_eq!(try_join(&mut ws, "x", &dashboard).await.0, "live.already_joined", "{table}: still there");
+    }
+    t.finish().await;
+}
+
+#[tokio::test]
+async fn the_server_holds_as_many_connections_as_its_setting_says() {
+    let t = T::with_presence().await;
+    t.setting("/admin/settings/collaboration.live_connections", json!(10), 0).await;
+    let viewer = t.session(Some("viewer")).await;
+    let mut open = Vec::new();
+    for i in 0..10 {
+        open.push(t.connect(if i < 8 { &t.owner } else { &viewer }).await);
+    }
+    let live = t.state.live.clone();
+    wait_until("all are admitted", || live.connections() == 10).await;
+    // The person's own limit first, then the server's.
+    for (cookie, reason, max) in [(&t.owner, "live.too_many", "8"), (&viewer, "live.server_busy", "10")] {
+        let mut ws = t.connect(cookie).await;
+        let error = next_of(&mut ws, "closing").await["error"].clone();
+        assert_eq!((&error["reason"], &error["params"]["max"]), (&json!(reason), &json!(max)));
+        assert_eq!(next_of(&mut ws, "close").await["close"], 4029);
+    }
+    drop(open);
+    t.finish().await;
+}
+
+/// A single server shares its presence with nobody, so it may keep nothing to share.
+#[tokio::test]
+async fn a_single_server_keeps_no_changes_for_others() {
+    let t = T::with_presence().await;
+    crate::cluster::start(&t.state).await.unwrap();
+    let entry = crate::presence::Entry {
+        user_id: "u".into(),
+        name: "U".into(),
+        hidden: false,
+        state: crate::shapes::PresenceState::Watching,
+        since: 1,
+        arrived: 1,
+        idle_since: None,
+        panel_id: None,
+        phone: false,
+    };
+    for i in 0..500 {
+        drop(t.state.presence.join(&format!("d{i}"), &crate::presence::Admission::for_tests(), entry.clone()));
+    }
+    assert_eq!(t.state.presence.pending(), 0);
+    t.finish().await;
+}

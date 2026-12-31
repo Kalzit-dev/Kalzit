@@ -315,6 +315,41 @@ async fn postgres_presence_is_shared_between_two_servers() {
     schema.drop_now().await;
 }
 
+/// What ends a session or takes a right away on one server makes the live connections on the
+/// other check their access at once, and only those it concerns.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn postgres_a_change_on_one_server_wakes_the_connections_of_the_other() {
+    let Some(schema) = schema().await else { return };
+    let a = Server::start(&schema.url).await;
+    let b = Server::start(&schema.url).await;
+    let both = || async { a.state.cluster.has_peers() && b.state.cluster.has_peers() };
+    eventually("each server knows the other", common::HANG_GUARD, both).await;
+    let one = b.state.live.admit("u-1", "o-1", 10).unwrap();
+    let two = b.state.live.admit("u-2", "o-2", 10).unwrap();
+    let woken = async |slot: &kalzit::live::Slot, within: u64| {
+        tokio::time::timeout(Duration::from_millis(within), slot.wake.notified()).await.is_ok()
+    };
+    kalzit::live::check_person(&a.state, "u-1").await;
+    assert!(woken(&one, 10_000).await, "a person's session ended");
+    a.state.datasources.query_cache().rights_changed(Some("o-1"));
+    assert!(woken(&one, 10_000).await, "rights changed in the organization");
+    for sql in [
+        "INSERT INTO orgs (id, name, created_at) VALUES ('o-1', 'O', 0)",
+        "INSERT INTO users (id, email, name, created_at) VALUES ('u-1', '1@example.de', 'Eins', 0)",
+    ] {
+        sqlx::query(sql).execute(&a.state.db).await.unwrap();
+    }
+    let mut tx = kalzit::db::begin(&a.state.db).await.unwrap();
+    let off = serde_json::json!(false);
+    kalzit::settings::store(&mut tx, Some("o-1"), kalzit::presence::ORG_ENABLED, &off, 0, "u-1", 1).await.unwrap();
+    kalzit::db::commit(tx).await.unwrap();
+    assert!(woken(&one, 10_000).await, "a setting of the organization changed");
+    assert!(!woken(&two, 300).await, "somebody else in another organization");
+    a.finish().await;
+    b.finish().await;
+    schema.drop_now().await;
+}
+
 /// A job that must run once runs once across both servers per interval, even though each
 /// looks every 100 milliseconds.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

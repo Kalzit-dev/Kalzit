@@ -38,14 +38,18 @@ use crate::error::ApiError;
 use crate::locks::{MutexExt, RwLockExt};
 use crate::shapes::{ErrorBody, LiveMode, QueryItem, TimeRange};
 
+/// The setting for the open connections on one server, all people together.
+pub const MAX_CONNECTIONS: &str = "collaboration.live_connections";
+pub const DEFAULT_CONNECTIONS: usize = 1_000;
+
 /// The bounds of live updates. Tests make the intervals short.
 #[derive(Clone, Debug)]
 pub struct Limits {
     /// Open connections of one user.
     pub connections_per_user: usize,
-    /// Open connections on the server.
-    pub connections: usize,
     pub subscriptions_per_connection: usize,
+    /// Dashboards one connection is present on at once.
+    pub joins_per_connection: usize,
     /// Feeds running on the server, and distinct feeds one user follows.
     pub feeds: usize,
     pub feeds_per_user: usize,
@@ -87,9 +91,9 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            connections_per_user: 16,
-            connections: 2_000,
+            connections_per_user: 8,
             subscriptions_per_connection: 50,
+            joins_per_connection: 4,
             feeds: 500,
             feeds_per_user: 100,
             held_bytes: 256 * 1024 * 1024,
@@ -119,6 +123,22 @@ pub async fn check_person(state: &AppState, user_id: &str) {
     state.live.wake_person(user_id);
     if let Err(e) = state.cluster.signal(&state.db, &crate::cluster::Signal::Person(user_id.to_string())).await {
         tracing::debug!("telling the other servers to check a person's connections: {e}");
+    }
+}
+
+/// Settings that decide who may be connected or present: a change counts at once.
+const WAKING: [&str; 4] = [
+    crate::presence::ENABLED,
+    crate::presence::ORG_ENABLED,
+    crate::auth::second_factor::POLICY_KEY,
+    "signin.local_password",
+];
+
+/// A setting was changed here (after the commit). The other servers check their connections when
+/// they hear of the change (`cluster`).
+pub fn setting_changed(state: &AppState, org_id: Option<&str>, key: &str) {
+    if WAKING.contains(&key) {
+        state.live.wake_org(org_id);
     }
 }
 
@@ -252,9 +272,9 @@ impl Live {
         self.limits.read_or_recover().clone()
     }
 
-    /// A place for one more connection of `user_id` in `org_id`, within the limits; refused while
-    /// the server stops.
-    pub fn admit(self: &Arc<Self>, user_id: &str, org_id: &str) -> Result<Slot, ApiError> {
+    /// A place for one more connection of `user_id` in `org_id`, within the limits (`connections`:
+    /// of all people, `MAX_CONNECTIONS`); refused while the server stops.
+    pub fn admit(self: &Arc<Self>, user_id: &str, org_id: &str, connections: usize) -> Result<Slot, ApiError> {
         if *self.stop.borrow() {
             return Err(shutting_down());
         }
@@ -271,8 +291,8 @@ impl Live {
             .because("live.too_many")
             .param("max", max));
         }
-        if conns.total >= limits.connections {
-            return Err(ApiError::busy().because("live.server_busy").param("max", limits.connections));
+        if conns.total >= connections {
+            return Err(ApiError::busy().because("live.server_busy").param("max", connections));
         }
         *conns.per_user.entry(user_id.to_string()).or_default() += 1;
         conns.total += 1;
@@ -930,19 +950,19 @@ mod tests {
     #[test]
     fn connections_are_limited_per_user_and_server() {
         let live = Arc::new(Live::default());
-        *live.limits.write().unwrap() = Limits { connections_per_user: 2, connections: 3, ..Limits::default() };
-        let a1 = live.admit("a", "o").unwrap();
-        let _a2 = live.admit("a", "o").unwrap();
-        let e = live.admit("a", "o").err().unwrap();
+        *live.limits.write().unwrap() = Limits { connections_per_user: 2, ..Limits::default() };
+        let a1 = live.admit("a", "o", 3).unwrap();
+        let _a2 = live.admit("a", "o", 3).unwrap();
+        let e = live.admit("a", "o", 3).err().unwrap();
         assert_eq!((e.code, e.reason.as_ref().unwrap().code.as_str()), ("rate_limited", "live.too_many"));
-        let _b1 = live.admit("b", "o").unwrap();
-        let e = live.admit("c", "o").err().unwrap();
+        let _b1 = live.admit("b", "o", 3).unwrap();
+        let e = live.admit("c", "o", 3).err().unwrap();
         assert_eq!((e.code, e.reason.as_ref().unwrap().code.as_str()), ("busy", "live.server_busy"));
         drop(a1);
         assert_eq!(live.connections(), 2);
-        let _c1 = live.admit("c", "o").unwrap();
+        let _c1 = live.admit("c", "o", 3).unwrap();
         live.begin_shutdown();
-        let e = live.admit("d", "o").err().unwrap();
+        let e = live.admit("d", "o", 3).err().unwrap();
         assert_eq!(e.reason.unwrap().code, "live.shutting_down");
     }
 
