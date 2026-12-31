@@ -1,1 +1,1 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[{ "name": "try", "args": "hunt/crawl.hunt.ts --grep use:.*server.admin.en.light.1280:.(dashboard|home|alert.rules|silences|profile|members)$", "services": false }]
