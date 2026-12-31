@@ -1217,7 +1217,9 @@ function Explore({
   // rest (cut off, more at the source, how long the query took).
   const countOnly = view === "documents";
   const sizeLabel = resultSize(t, language, outcomes, !countOnly && nextCursor !== undefined);
-  const tookMs = timing?.run === submitted ? timing.ms : undefined;
+  // Its time stays with a kept result, so the words above it do not shift for a moment.
+  const timed = timing?.run === submitted || (outdated && timing?.run === drawnRun);
+  const tookMs = timed ? timing?.ms : undefined;
 
   /** The editor as an analysis model; `base` gives the name and the queries beyond the first. */
   function currentModel(
