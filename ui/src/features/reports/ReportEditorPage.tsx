@@ -767,7 +767,9 @@ function ReportEditor({
             <div className="report-editor__summary">
               <p
                 className={
-                  wording ? "report-editor__sentence report-editor__room" : "report-editor__sentence"
+                  wording
+                    ? "report-editor__sentence report-editor__room"
+                    : "report-editor__sentence"
                 }
                 aria-hidden={wording || undefined}
               >
