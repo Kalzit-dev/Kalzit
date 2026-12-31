@@ -725,17 +725,17 @@
     padding: var(--space-1);
   }
 
-  /* The count's auto margin puts the icon and the title at the start, count and chevron at the end. */
+  /* The count's auto margin puts the icon and the title at the start, the count at the end. */
   .setup__unfold {
     flex: 1;
     min-width: 0;
   }
 
+  /* Never cut: it takes a second line where one does not hold it. */
   .setup__unfold-label {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: start;
+    white-space: normal;
   }
 
   .setup__count {
