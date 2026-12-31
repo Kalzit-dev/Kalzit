@@ -4,7 +4,11 @@ Status: approved by the owner on 2026-12-08 with every recommended option (D1 to
 on 2026-12-31 with the updated board and the decisions D23 to D32. Nothing here is built yet;
 building starts in M9, after 0.9.2 (docs/PLAN.md, section 10). The board is
 `docs/design/blueprint/PluginPlatform.dc.html`; its frames 22 and 23 list the decisions as taken,
-the same lists as "Decisions" at the end of this page.
+the same lists as "Decisions" at the end of this page. D33 to D35 are proposals from the review
+of the board and still wait for the owner; where this page uses them it says so.
+
+"Start of the service" means, everywhere on this page and on the board: the day uploads, checks,
+review and signing runs from the queue work for authors (the end of phase 9.3 in section 14).
 
 The owner decided on 2026-12-08 that M9 brings an own service in the style of Modrinth or
 CurseForge, not only a Git registry: sign-in with GitHub, plugin pages with versions, changelogs,
@@ -68,8 +72,9 @@ What exists today and stays valid (details in docs/api/plugins.md and docs/plugi
   network targets. CI checks every new package without running it; `pull_request_target` flags
   what needs the owner's eye; the owner reviews and merges; the catalog is built key-free, signed
   in the protected `catalog-signing` environment after the owner approves the run, verified with
-  Kalzit's own parser and published on GitHub Pages together with `store.json`. The catalog key
-  itself is still an owner to-do.
+  Kalzit's own parser and published on GitHub Pages together with `store.json`. Since 2026-12-31
+  this is live: the catalog key exists (key id `1eae0450e767a5b0`) and the signed index in format 1
+  lists Kalzit's own two plugins at `https://kalzit-dev.github.io/kalzit-plugins/catalog.json`.
 - **Website.** `Kalzit-dev/kalzit-website` builds store pages (`src/store-routes`, `src/lib/store.ts`)
   from `store.json` at build time, now visible with an "Im Aufbau" note.
 - **SDKs.** Rust (`kalzit-plugin-sdk`), TypeScript and Go, all `AGPL-3.0-only` today. The UI kit
@@ -168,8 +173,8 @@ rollback, and delegations [56][57]. None of the seven uses TUF-style metadata as
 | Signed-in person | GitHub account | All of the above, report a plugin or version, follow a plugin for update mails (opt-in), create an organization. |
 | Author | signed-in person who owns a namespace | Create plugins in their namespace, upload versions, write texts, changelogs and screenshots, manage API tokens and trusted publishing, answer review notes, withdraw own versions. |
 | Organization member | invited by an organization owner | Roles inside one organization: owner (members, namespace, keys, delete), maintainer (plugins and versions), member (drafts only). |
-| Reviewer | appointed by an admin | Work the review queue: approve, ask for changes or reject a version; handle reports; cannot approve a first version of a new publisher or a version with new native code from a new publisher alone (D9). |
-| Admin | the owner and whom the owner appoints | Everything a reviewer does, plus first versions of new publishers, revocations and blocks, publisher verification overrides, policies, reviewers, and the approval of every signing run. |
+| Reviewer | appointed by an admin | Work the review queue: approve, ask for changes or reject a version; handle reports; cannot approve a first version of a new publisher or a version with new native code from a new publisher alone (D9); proposed in D35: nobody approves a version they uploaded or whose publisher they belong to. |
+| Admin | the owner and whom the owner appoints | Everything a reviewer does, plus first versions of new publishers, revocations and blocks, namespace proof overrides, policies, reviewers, and the approval of every signing run. |
 
 Signing keys belong to no role on the service: the service never holds them (section 6.2).
 
@@ -201,7 +206,8 @@ publisher signature               attestation, manifest, sizes
    every file hash, the publisher signature with the key registered for the namespace, the id's
    key binding and hand-overs, the version higher than every published one, sizes, the panel and
    app bundle rules Kalzit applies at serve time, and the build attestation (D5): the package's
-   files come from a GitHub Actions run of the named public repository at a tag. Failures come
+   files come from a GitHub Actions run of the plugin's bound workflow in its bound public
+   repository, at a tag with the plugin's tag prefix (section 6.4). Failures come
    back at once with the same reason codes Kalzit uses.
 3. **Scans** (minutes, isolated workers without network, D18): malware signatures and rules on
    every file, a secret scan of bundles and the attested source, known vulnerabilities in the
@@ -228,7 +234,9 @@ publisher signature               attestation, manifest, sizes
 
 Batching: signing runs every time the owner approves one, at most a few times a day; the index
 is re-signed at least every 14 days so its 30-day expiry never hits. A version is never live
-before its countersignature exists.
+before its countersignature exists. The one exception are versions from before the service
+(0.1.0 of Kalzit's own two plugins): they stay listed in format 1 only, without a
+countersignature, and the pages show them as "vor dem Dienst veröffentlicht" (D25, section 13).
 
 Withdrawing and revoking (section 6.6) take the same signing path, so they reach Kalzit only
 signed.
@@ -299,13 +307,15 @@ plugins, later app backends) is listed only when:
 
 - its source is public under an OSI-approved license (D6),
 - every binary and bundle in the package comes with a GitHub artifact attestation (SLSA build
-  provenance, Sigstore-signed) that names the plugin's bound repository, a workflow file in it,
-  a tag and the commit,
+  provenance, Sigstore-signed) that names the plugin's bound repository, the plugin's bound
+  workflow file in it, a tag that starts with the plugin's tag prefix, and the commit,
 - the platform verifies the attestation at upload, keeps the bundle, and shows the commit and
   workflow on the version page.
 
-One repository may be bound to several plugins when each plugin has its own tags. Kalzit's own
-plugins use the main repository this way (`plugin-panel-kpi-v0.1.0`, D24).
+One repository may be bound to several plugins when each plugin has its own tag prefix and
+workflow; an attestation for another plugin's tag or workflow in the same repository is refused.
+Kalzit's own plugins will use the main repository this way from 0.1.1 on
+(`plugin-panel-kpi-v0.1.1`, D24); 0.1.0 came with the release v0.9.0 and has no such tag.
 
 Reproducible builds are welcome but not required in M9: Rust builds on Windows are hard to make
 bit-identical, and the attestation already ties the binary to a commit and a workflow run on
@@ -347,26 +357,46 @@ knowledge is old.
 ### 6.7 Accounts and access on the service
 
 - Sign-in with GitHub only (OAuth app, least scopes: identity and e-mail; no repository access)
-  (D10). Publishing needs two-factor authentication on the GitHub account; the service checks it
-  at sign-in where GitHub reports it, otherwise asks for a confirmation.
-- Sessions in secure, HTTP-only cookies, short idle time for reviewers and admins, a fresh sign-in
-  before key, namespace, organization and token changes.
-- API tokens: hashed, scoped (`versions:upload`, `plugins:write`, `reports:read`), per plugin or
-  organization, with expiry (at most one year), shown once. Trusted publishing (OIDC) needs no
-  token at all: the author binds a repository and workflow to the plugin, and the service takes
-  GitHub's short-lived token from exactly that workflow.
+  (D10). The service reads the GitHub id, login, display name, avatar, the e-mail address
+  verified at GitHub and whether two-factor authentication is on. Publishing needs two-factor
+  authentication on the GitHub account; the service checks it at sign-in where GitHub reports
+  it, otherwise asks for a confirmation.
+- Sessions in secure, HTTP-only cookies, short idle time for reviewers and admins. A sign-in
+  through GitHub at most 10 minutes old is needed for new tokens, keys, namespaces and members,
+  and for blocks (D31). Proposed in D34, not yet confirmed: also for binding or changing a
+  repository or workflow for trusted publishing, role changes in an organization, appointing
+  reviewers, approving a version and deleting an account. Whether GitHub can be made to ask for
+  the password or second factor again is checked at build time; the service's texts promise no
+  more than GitHub then delivers.
+- API tokens: hashed, with one scope only (`versions:upload`), for exactly one plugin or one
+  namespace, with expiry (at most one year), shown once. A token cannot write texts, withdraw a
+  version, approve anything or change the account; those need a session. Trusted publishing
+  (OIDC) needs no token at all: the author binds a repository, a workflow and a tag prefix to the
+  plugin, and the service takes GitHub's short-lived token from exactly that workflow.
+- Namespaces over time (proposed in D33, not yet confirmed): a namespace belongs to the GitHub
+  account id (`github_id`), not to the login. A namespace under which a version was ever
+  published never passes to another account by itself, not after a rename, a deletion or when
+  GitHub gives the login to someone else; a hand-over is an admin case. The DNS TXT value is tied
+  to the account or organization that asked for it. When an account is deleted, its tokens and
+  trusted publishing bindings end at once; its publisher key stays listed with its id and dates
+  as retired, so installed versions can still be checked.
+- Nobody approves their own version (proposed in D35, not yet confirmed): whoever uploaded a
+  version or belongs to the plugin's publisher (the account or a member of the organization)
+  cannot approve it. The same holds for Kalzit's own plugins once there is a second reviewer;
+  while the owner is the only reviewer, the owner approves them and the version page says so in
+  the open: "Eigenes Plugin des Betreibers, vom Betreiber geprüft."
 - Every security-relevant action in an audit log the person can read (their own) and admins can
   read (all), kept one year.
 - Rate limits per account, token and address for uploads, reports and search.
 
 ### 6.8 Permissions shown before install
 
-The permission manifest Kalzit shows before install (board frames 9 and 10) has one source: the
+The permission manifest Kalzit shows before install (board frames 17 and 18) has one source: the
 verified package, never only the listing's text. It shows, in plain words: what kind of plugin,
 where it runs (process in the sandbox, frame in the browser), the network targets one by one
 ("Verbindet sich mit Hosts aus den Einstellungen der Datenquelle, Port 6379"), app capabilities
-("Liest Dashboards, die die angemeldete Person lesen darf"), platforms, publisher with
-verification, review date and reviewer role, source commit, license, and on an update the
+("Liest Dashboards, die die angemeldete Person lesen darf"), platforms, publisher with its
+proven namespace, review date and reviewer role, source commit, license, and on an update the
 difference to the installed version with new items marked in words ("neu"), never only by
 color. New targets or capabilities wait for an administrator's approval as today.
 
@@ -381,8 +411,9 @@ color. New targets or capabilities wait for an administrator's approval as today
 - Kalzit fetches the index and its signature (format 2, below), keeps it, and installs from it as
   today. Format 2 adds, per entry: `minKalzit`, platforms, shapes, capabilities, changelog URL,
   review countersignature, license, and per publisher its key and namespace; per revocation the
-  severity; at the top the delegation statements. Kalzit up to 0.8 keeps reading format 1, which
-  the platform keeps publishing beside format 2 for one year.
+  severity; at the top the delegation statements. Every Kalzit version before the first M9
+  release reads only format 1; it stays published for 12 months after the start of the service
+  (D28, section 13).
 - Detail texts, screenshots and changelogs Kalzit loads from the API only when someone opens a
   plugin page in Verwaltung, through the outbound proxy as configured, with images from the
   platform's own host only. Without the platform the plugin page in Kalzit shows what the
@@ -466,9 +497,9 @@ Main tables (PostgreSQL; ids are UUIDv7 unless noted):
 | `accounts` | id, github_id (unique), login, display_name, avatar_hash, email (private), locale, two_factor_seen_at, created_at, blocked_at |
 | `organizations` | id, slug (unique), name, description, url, verified_at, created_at |
 | `org_members` | org_id, account_id, role (`owner`, `maintainer`, `member`) |
-| `namespaces` | prefix (e.g. `io.github.anna`, `dev.example`), owner (account or org), proof (`github`, `dns`), verified_at, last_checked_at |
+| `namespaces` | prefix (e.g. `io.github.anna`, `dev.example`), owner (account by its `github_id`, or org), proof (`github`, `dns`), proof_token (DNS, tied to the owner), verified_at, last_checked_at, resting_since, first_published_at |
 | `publisher_keys` | key_id (16 hex), public_key, owner, namespaces, added_at, retired_at, handover_to |
-| `plugins` | id (the reverse-domain id), namespace, owner, kind, name, summary {en,de}, description {en,de} (Markdown, sanitized), category, tags, license (SPDX), source_url, homepage_url, donation_url, bound_repository, bound_workflow, state (`draft`, `listed`, `unlisted`, `blocked`), created_at |
+| `plugins` | id (the reverse-domain id), namespace, owner, kind, name, summary {en,de}, description {en,de} (Markdown, sanitized), category, tags, license (SPDX), source_url, homepage_url, donation_url, bound_repository, bound_workflow, tag_prefix, state (`draft`, `listed`, `unlisted`, `blocked`), created_at |
 | `versions` | plugin_id, version (semver), state (`uploaded`, `checking`, `in_review`, `changes_requested`, `approved`, `published`, `rejected`, `withdrawn`, `blocked`), changelog {en,de}, min_kalzit, platforms, shapes, network, capabilities, package_sha256, package_size, manifest_sha256, attestation (bundle ref), source_commit, uploaded_by, uploaded_via (`web`, `token`, `oidc`), published_at |
 | `files` | sha256 (key), size, media_type, storage_key, kind (`package`, `release`, `screenshot`, `index`) |
 | `screenshots` | plugin_id, file, alt {en,de}, position, theme |
@@ -496,22 +527,25 @@ GET  /v1/plugins/{id}/versions/{v}    changelog, compatibility, permissions, rev
 GET  /v1/files/{sha256}               package, release file or screenshot (counts downloads)
 
 # Public pages and other tools
-GET  /v1/search?q=&kind=&category=&shape=&platform=&kalzit=&license=&verified=&sort=&page=
+GET  /v1/search?q=&kind=&category=&shape=&platform=&kalzit=&license=&sort=&page=
      -> { hits: [...], facets: { kind: {...}, category: {...}, ... }, total }
 GET  /v1/plugins/{id}/versions        list, newest first, with state and compatibility
 GET  /v1/publishers/{slug}            account or organization page data
 GET  /v1/lookup/sha256/{hash}         which plugin and version a file is
 
-# Authors (session or token; scopes in brackets)
-POST /v1/plugins                                  create draft          [plugins:write]
-PATCH /v1/plugins/{id}                            texts, links, screenshots [plugins:write]
-POST /v1/plugins/{id}/versions                    multipart: package, changelog [versions:upload]
-POST /v1/plugins/{id}/versions/{v}/withdraw       own version          [plugins:write]
+# Authors (session; a token only where its one scope is named)
+POST /v1/plugins                                  create draft          session
+PATCH /v1/plugins/{id}                            texts, links, screenshots session
+POST /v1/plugins/{id}/versions                    multipart: package, changelog, in one piece (no resume)   session or token [versions:upload]
+POST /v1/plugins/{id}/versions/{v}/withdraw       own version          session
 POST /v1/oidc/github/upload                       trusted publishing, GitHub OIDC token instead of a secret
 GET|POST|DELETE /v1/me/tokens, /v1/me/keys, /v1/orgs/{slug}/members, /v1/namespaces
 
 # Everyone signed in
 POST /v1/reports                                  target, reason, text
+
+# Anyone, without an account
+POST /v1/legal-notices                            legal claim: address concerned, reasons, contact (page /legal/notice)
 
 # Reviewers and admins
 GET  /v1/review/queue?state=&kind=&flag=
@@ -524,7 +558,8 @@ Errors use the same shape as Kalzit (`{ reason, message, params }`) and Kalzit's
 package problems, so an author sees the same words in Kalzit, the CLI and the platform.
 
 `kalzit-plugin publish` (the existing packaging tool) gets a `publish` command that uploads
-through the API with a token or, in GitHub Actions, with OIDC.
+through the API with a token or, in GitHub Actions, with OIDC. A token carries only
+`versions:upload` for one plugin or one namespace (section 6.7).
 
 ## 11. Privacy
 
@@ -538,9 +573,11 @@ through the API with a token or, in GitHub Actions, with OIDC.
 - Counts are shown as totals and as the last 30 days, never as active installations. Kalzit sends
   no installation id; its requests carry only its version.
 - Accounts: GitHub id, login, display name, avatar (copied, served from the platform), e-mail
-  (private, for review notes and security mails only). Deleting an account deletes all personal
-  data; published versions stay under the plugin with "gelöschtes Konto" unless the organization
-  owns them.
+  (private, for review notes and security mails only). Deleting an account deletes its personal
+  data; published versions and their ids stay under the plugin with "gelöschtes Konto" unless an
+  organization owns them (D32). One thing cannot be deleted and the service says so before the
+  first publication: a login that is part of a published id (`io.github.<login>`) stays public
+  in that id. The publisher key id stays listed as retired (proposed in D33).
 - Follow mails are opt-in, one click to stop.
 - Reports: the reporter is never shown to the author. Legal notices keep the contact needed to
   answer them, for as long as the law requires.
@@ -574,23 +611,31 @@ through the API with a token or, in GitHub Actions, with OIDC.
 
 ## 13. Migration from the Git registry
 
-1. **Keep the registry running** until the platform has been live for one full Kalzit release.
-   Its catalog address on GitHub Pages keeps working and gets a redirect notice in its README.
-2. **Catalog key first** (owner to-do today): create the root delegation and the online catalog
-   and review keys (D4) instead of a single catalog key, so the first index the platform signs is
-   already in the new chain. The first M9 release learns delegations, format 2, release
-   files, countersignatures and severities.
+1. **The registry stays.** It is the public ledger for good (D1). Its catalog address on GitHub
+   Pages keeps serving format 1 for 12 months after the start of the service (D28) and gets a
+   notice in its README.
+2. **Keys.** The present catalog key (`1eae0450e767a5b0`) exists and signs format 1. It keeps
+   signing format 1 at the old address for those 12 months and is never replaced there: Kalzit
+   pins the key of a catalog address and refuses another one (`catalog.key_changed`,
+   docs/api/plugins.md). The root delegation and the online catalog and review keys (D4) are new
+   and sign only format 2 at `plugins.kalzit.dev`. The first M9 release learns delegations,
+   format 2, release files, countersignatures and severities.
 3. **Import**: the platform reads `plugins/*/plugin.toml`, `publishers/`, `revocations.toml` and
    the published catalog; every existing plugin and version is created with its history, marked
-   "aus dem Git-Register übernommen", and the publishers get an invitation to claim their
-   namespace by GitHub sign-in (their GitHub account is the one that owns `source`).
-4. **Versions from before the service** stay valid in catalog format 1 and are shown as "vor dem
-   Dienst veröffentlicht"; they get no countersignature afterwards. Kalzit's own two plugins are
-   rebuilt as 0.1.1 and go through the regular checks and review (D25), so they install without
-   the manual key step in the first M9 release.
-5. **Switch**: the first M9 release's catalog suggestion points at `plugins.kalzit.dev`; the GitHub Pages
-   catalog keeps being signed in format 1 for 12 months after the start for older Kalzit versions
-   (D28), then ends with a final index that says where to go.
+   "vor dem Dienst veröffentlicht" (the one label for such versions), and the publishers get an
+   invitation to claim their namespace by GitHub sign-in (their GitHub account is the one that
+   owns `source`).
+4. **Versions from before the service** stay valid in catalog format 1 and get no
+   countersignature afterwards; format 2 does not list them. Kalzit's own two plugins are rebuilt
+   as 0.1.1 at the start of the service and go through the regular checks and review (D25). The
+   reason is not the manual key step (Kalzit's own plugins are signed with the compiled-in key
+   and never needed it) but that format 2 holds no version without build attestation and review
+   countersignature.
+5. **Switch**: from the first M9 release on, Kalzit suggests
+   `https://plugins.kalzit.dev/v1/catalog.json` and shows a notice when the old address is still
+   configured. Kalzit versions released before that cannot show a new notice: when signing at the
+   old address ends after the 12 months, they report an expired catalog (`catalog.expired`),
+   offer nothing for installation from it, and installed plugins keep running.
 6. **Pull requests become optional**: authors may keep submitting by pull request in the first
    phase; the registry then becomes the ledger only (section 8.1), written by the platform.
 
@@ -603,9 +648,9 @@ Each phase ends with something usable; the boards are approved before UI work.
 | Phase | Content | Done when |
 |---|---|---|
 | 9.0 Groundwork | Owner decisions on this page; SDK license change (D7); root delegation and online keys; `kalzit-plugin-api`: catalog format 2, delegation statements, release files, countersignatures, severities; the first M9 release reads them (with tests against recorded files). | Kalzit installs a countersigned plugin from a file without a manual key. |
-| 9.1 Read-only platform | Service skeleton, PostgreSQL, object storage, import of the registry, plugin, version and publisher pages, search with filters, file downloads with counts, the Kalzit API, catalog format 1 and 2 published from the platform. Website links over. | The first M9 release uses `plugins.kalzit.dev` end to end; pages pass the UI test kit at all widths. |
+| 9.1 Read-only platform | Service skeleton, PostgreSQL, object storage, import of the registry, plugin, version and publisher pages, search with filters, file downloads with counts, the Kalzit API, catalog format 2 published from the platform (format 1 stays the file signed for the old address, section 13). Not yet linked from the website. | A test build of the first M9 release reads format 2 from `plugins.kalzit.dev` end to end; pages pass the UI test kit at all widths. |
 | 9.2 Authors | GitHub sign-in, namespaces (GitHub and DNS proof), organizations, publisher keys, upload in the browser and by token, trusted publishing (OIDC), attestation checks, drafts, texts and screenshots, `kalzit-plugin publish`. | An outside author publishes a new plugin without a pull request (to the queue). |
-| 9.3 Review and moderation | Scanners and start checks (Linux, Windows), review queue with diffs, ledger commits, signing runs from the queue, reports, revocations with severity, kill switch in Kalzit, policies and notice form. | A version goes from upload to Kalzit with every check, and a test revocation stops a test plugin. |
+| 9.3 Review and moderation | Scanners and start checks (Linux, Windows), review queue with diffs, ledger commits, signing runs from the queue, reports, revocations with severity, kill switch in Kalzit, policies and notice form. At its end the service starts: Kalzit's own plugins go through as 0.1.1 (D25), the DNS proof for kalzit.dev is set (D23), the website's store pages redirect (D21) and the 12 months of D28 begin. | A version goes from upload to Kalzit with every check, and a test revocation stops a test plugin. |
 | 9.4 Polish and launch | Catalog file import and release files in Kalzit's UI, follow mails, transparency page, `@kalzit/ui` published, documentation for authors, two security reviews of the platform, load test of downloads. | Release of the M9 Kalzit version with the platform live. |
 
 ## 15. Decisions
@@ -643,15 +688,23 @@ Taken by the owner on 2026-12-31 with the updated board (its frame 23): every re
 | # | Question | Decided | Not chosen |
 |---|---|---|---|
 | D23 | Ids of Kalzit's own plugins | The ids `dev.kalzit.*` stay; the DNS TXT record for kalzit.dev is set when the service starts; Kalzit is a publisher like any other, with no special mark. | An own "by Kalzit" mark |
-| D24 | Bound repository of Kalzit's own plugins | The main repository counts as the bound repository, with tags per plugin; D5 and D6 hold unchanged. | Own repositories per plugin |
-| D25 | The two versions from before the service | Both plugins are rebuilt as 0.1.1 and go through checks and review at the start; 0.1.0 stays valid in catalog format 1 and is shown as "vor dem Dienst veröffentlicht". | Countersign 0.1.0 afterwards without a new build |
+| D24 | Bound repository of Kalzit's own plugins | The main repository counts as the bound repository, with tags per plugin (from 0.1.1 on); the attestation must also match the plugin's tag prefix and workflow; D5 and D6 hold unchanged. | Own repositories per plugin |
+| D25 | The two versions from before the service | Both plugins are rebuilt as 0.1.1 and go through checks and review at the start of the service, so that format 2 holds no version without attestation and countersignature; 0.1.0 stays valid in catalog format 1 and is shown as "vor dem Dienst veröffentlicht". | Countersign 0.1.0 afterwards without a new build |
 | D26 | Download figures at the start | Counted from the first day; a figure is shown only once a plugin has 100 downloads, below that nothing; the sort "Meiste Downloads" comes at the same threshold. D14 holds. | Show every figure from day one |
 | D27 | The word "Verifiziert" | On screen: "Namensraum nachgewiesen" on the publisher, nothing on the plugin; "geprüft am ..." stands for the review. The badge "Verifiziert" is dropped, in Kalzit too. D12 holds in substance. | The badge on the plugin |
-| D28 | Old catalog address | The GitHub Pages address and the service are fed from the same registry; format 1 stays at the old address for 12 months after the start, then a notice in Kalzit; new Kalzit versions propose `https://plugins.kalzit.dev/v1/catalog.json`. | Redirect the old address at once |
+| D28 | Old catalog address | The GitHub Pages address and the service are fed from the same registry; format 1 stays at the old address for 12 months after the start of the service, signed with the present catalog key; Kalzit from the first M9 release on proposes `https://plugins.kalzit.dev/v1/catalog.json` and shows a notice at the old address; versions released before see an expired catalog after the 12 months. | Redirect the old address at once |
 | D29 | Start with few plugins | Up to 12 plugins the start is the plain list; from 13 on it gets the rows "Zuletzt aktualisiert" and "Neu" and the list moves to search. No tiles with figures. | |
 | D30 | Domain proof over time | The DNS proof of a namespace is checked daily; after seven days without it the namespace rests: no new versions, existing ones stay valid. | |
 | D31 | Fresh sign-in | New tokens, keys, namespaces and members, and blocks, need a GitHub sign-in at most 10 minutes old. | |
 | D32 | Deleted account | A deleted account keeps its published versions and ids; the publisher is then shown as "gelöschtes Konto". Ids are never given out again. | |
+
+Proposed after the review of the board, not yet confirmed by the owner:
+
+| # | Question | Proposed |
+|---|---|---|
+| D33 | Namespaces over time | A namespace belongs to the GitHub account id, not the login. A namespace under which a version was ever published never passes to another account by itself (rename, deletion, login reused at GitHub); a hand-over is an admin case. The DNS TXT value is tied to the account or organization that asked for it. A deleted account's tokens and trusted publishing bindings end at once; its publisher key stays listed as retired. All personal data is deleted except what is part of published ids: the login in `io.github.<login>` stays public, and the service says so before the first publication. |
+| D34 | Fresh sign-in, the whole list | Beyond D31, a GitHub sign-in at most 10 minutes old is also needed to bind or change a repository or workflow for trusted publishing, change roles in an organization, appoint reviewers, approve a version and delete an account. Whether GitHub can ask for password or second factor again is checked at build time; the texts promise no more than that. |
+| D35 | Nobody approves their own version | Whoever uploaded a version or belongs to the plugin's publisher cannot approve it. For Kalzit's own plugins the same holds once there is a second reviewer; while the owner is the only reviewer, the owner approves them and the version page says "Eigenes Plugin des Betreibers, vom Betreiber geprüft." |
 
 ## 16. Sources
 
