@@ -7,8 +7,9 @@ building starts in M9, after 0.9.2 (docs/PLAN.md, section 10). The board is
 the same lists as "Decisions" at the end of this page. D33 to D35 are proposals from the review
 of the board and still wait for the owner; where this page uses them it says so.
 
-"Start of the service" means, everywhere on this page and on the board: the day uploads, checks,
-review and signing runs from the queue work for authors (the end of phase 9.3 in section 14).
+"Start of the service" means, everywhere on this page and on the board: the day of the first M9
+release of Kalzit. Uploads, checks, review and signing runs from the queue work then; the two
+security reviews and the load test come before it (section 14).
 
 The owner decided on 2026-12-08 that M9 brings an own service in the style of Modrinth or
 CurseForge, not only a Git registry: sign-in with GitHub, plugin pages with versions, changelogs,
@@ -379,7 +380,9 @@ knowledge is old.
   GitHub gives the login to someone else; a hand-over is an admin case. The DNS TXT value is tied
   to the account or organization that asked for it. When an account is deleted, its tokens and
   trusted publishing bindings end at once; its publisher key stays listed with its id and dates
-  as retired, so installed versions can still be checked.
+  as retired, so installed versions can still be checked. The catalog keeps listing the retired
+  key with its namespace, so it still counts for new installs of the versions that stay valid
+  (check 2 in section 6.3); no new version can be submitted with it.
 - Nobody approves their own version (proposed in D35, not yet confirmed): whoever uploaded a
   version or belongs to the plugin's publisher (the account or a member of the organization)
   cannot approve it. The same holds for Kalzit's own plugins once there is a second reviewer;
@@ -412,8 +415,11 @@ color. New targets or capabilities wait for an administrator's approval as today
   today. Format 2 adds, per entry: `minKalzit`, platforms, shapes, capabilities, changelog URL,
   review countersignature, license, and per publisher its key and namespace; per revocation the
   severity; at the top the delegation statements. Every Kalzit version before the first M9
-  release reads only format 1; it stays published for 12 months after the start of the service
-  (D28, section 13).
+  release reads only format 1; it stays published at the old address for 12 months after the
+  start of the service (D28, section 13). Format 1 can carry any version (package address, hash,
+  size, key id, network targets), so during those 12 months it also lists 0.1.1 and later
+  versions of plugins that run on older Kalzit. Plugins of other publishers need the manual key
+  step there, as today.
 - Detail texts, screenshots and changelogs Kalzit loads from the API only when someone opens a
   plugin page in Verwaltung, through the outbound proxy as configured, with images from the
   platform's own host only. Without the platform the plugin page in Kalzit shows what the
@@ -519,7 +525,7 @@ everything, rate limited per address. Kalzit uses only the first group.
 
 ```text
 # For Kalzit (stable, small)
-GET  /v1/catalog.json                 signed index, format 2 (format 1 at /v1/catalog-v1.json)
+GET  /v1/catalog.json                 signed index, format 2 (format 1 stays at the old address, section 13)
 GET  /v1/catalog.json.sig             its signature
 GET  /v1/catalog.kalzit-catalog       index, signature and delegations as one file
 GET  /v1/plugins/{id}                 texts, screenshots, publisher, license, links
@@ -615,9 +621,10 @@ through the API with a token or, in GitHub Actions, with OIDC. A token carries o
    Pages keeps serving format 1 for 12 months after the start of the service (D28) and gets a
    notice in its README.
 2. **Keys.** The present catalog key (`1eae0450e767a5b0`) exists and signs format 1. It keeps
-   signing format 1 at the old address for those 12 months and is never replaced there: Kalzit
-   pins the key of a catalog address and refuses another one (`catalog.key_changed`,
-   docs/api/plugins.md). The root delegation and the online catalog and review keys (D4) are new
+   signing format 1 at the old address for those 12 months and is not replaced there as planned:
+   Kalzit pins the key of a catalog address and refuses another one (`catalog.key_changed`,
+   docs/api/plugins.md). Only after a suspected leak is it replaced, by the documented rotation,
+   which every administrator confirms in their Kalzit. The root delegation and the online catalog and review keys (D4) are new
    and sign only format 2 at `plugins.kalzit.dev`. The first M9 release learns delegations,
    format 2, release files, countersignatures and severities.
 3. **Import**: the platform reads `plugins/*/plugin.toml`, `publishers/`, `revocations.toml` and
@@ -635,7 +642,9 @@ through the API with a token or, in GitHub Actions, with OIDC. A token carries o
    `https://plugins.kalzit.dev/v1/catalog.json` and shows a notice when the old address is still
    configured. Kalzit versions released before that cannot show a new notice: when signing at the
    old address ends after the 12 months, they report an expired catalog (`catalog.expired`),
-   offer nothing for installation from it, and installed plugins keep running.
+   offer nothing for installation from it, and installed plugins keep running. From then on
+   these older versions also receive no more withdrawals or blocks; who wants them updates Kalzit
+   or imports a catalog file.
 6. **Pull requests become optional**: authors may keep submitting by pull request in the first
    phase; the registry then becomes the ledger only (section 8.1), written by the platform.
 
@@ -650,8 +659,8 @@ Each phase ends with something usable; the boards are approved before UI work.
 | 9.0 Groundwork | Owner decisions on this page; SDK license change (D7); root delegation and online keys; `kalzit-plugin-api`: catalog format 2, delegation statements, release files, countersignatures, severities; the first M9 release reads them (with tests against recorded files). | Kalzit installs a countersigned plugin from a file without a manual key. |
 | 9.1 Read-only platform | Service skeleton, PostgreSQL, object storage, import of the registry, plugin, version and publisher pages, search with filters, file downloads with counts, the Kalzit API, catalog format 2 published from the platform (format 1 stays the file signed for the old address, section 13). Not yet linked from the website. | A test build of the first M9 release reads format 2 from `plugins.kalzit.dev` end to end; pages pass the UI test kit at all widths. |
 | 9.2 Authors | GitHub sign-in, namespaces (GitHub and DNS proof), organizations, publisher keys, upload in the browser and by token, trusted publishing (OIDC), attestation checks, drafts, texts and screenshots, `kalzit-plugin publish`. | An outside author publishes a new plugin without a pull request (to the queue). |
-| 9.3 Review and moderation | Scanners and start checks (Linux, Windows), review queue with diffs, ledger commits, signing runs from the queue, reports, revocations with severity, kill switch in Kalzit, policies and notice form. At its end the service starts: Kalzit's own plugins go through as 0.1.1 (D25), the DNS proof for kalzit.dev is set (D23), the website's store pages redirect (D21) and the 12 months of D28 begin. | A version goes from upload to Kalzit with every check, and a test revocation stops a test plugin. |
-| 9.4 Polish and launch | Catalog file import and release files in Kalzit's UI, follow mails, transparency page, `@kalzit/ui` published, documentation for authors, two security reviews of the platform, load test of downloads. | Release of the M9 Kalzit version with the platform live. |
+| 9.3 Review and moderation | Scanners and start checks (Linux, Windows), review queue with diffs, ledger commits, signing runs from the queue, reports, revocations with severity, kill switch in Kalzit, policies and notice form. Not yet open to the public. | A version goes from upload to Kalzit with every check, and a test revocation stops a test plugin. |
+| 9.4 Polish and launch | Catalog file import and release files in Kalzit's UI, follow mails, transparency page, `@kalzit/ui` published, documentation for authors, two security reviews of the platform and the load test of downloads, both before the start. Then the start of the service, on the day of the first M9 release of Kalzit: Kalzit's own plugins go through as 0.1.1 (D25), the DNS proof for kalzit.dev is set (D23), the website's store pages redirect (D21) and the 12 months of D28 begin. | Release of the M9 Kalzit version with the platform live. |
 
 ## 15. Decisions
 
@@ -692,7 +701,7 @@ Taken by the owner on 2026-12-31 with the updated board (its frame 23): every re
 | D25 | The two versions from before the service | Both plugins are rebuilt as 0.1.1 and go through checks and review at the start of the service, so that format 2 holds no version without attestation and countersignature; 0.1.0 stays valid in catalog format 1 and is shown as "vor dem Dienst veröffentlicht". | Countersign 0.1.0 afterwards without a new build |
 | D26 | Download figures at the start | Counted from the first day; a figure is shown only once a plugin has 100 downloads, below that nothing; the sort "Meiste Downloads" comes at the same threshold. D14 holds. | Show every figure from day one |
 | D27 | The word "Verifiziert" | On screen: "Namensraum nachgewiesen" on the publisher, nothing on the plugin; "geprüft am ..." stands for the review. The badge "Verifiziert" is dropped, in Kalzit too. D12 holds in substance. | The badge on the plugin |
-| D28 | Old catalog address | The GitHub Pages address and the service are fed from the same registry; format 1 stays at the old address for 12 months after the start of the service, signed with the present catalog key; Kalzit from the first M9 release on proposes `https://plugins.kalzit.dev/v1/catalog.json` and shows a notice at the old address; versions released before see an expired catalog after the 12 months. | Redirect the old address at once |
+| D28 | Old catalog address | The GitHub Pages address and the service are fed from the same registry; format 1 stays at the old address for 12 months after the start of the service, signed with the present catalog key; Kalzit from the first M9 release on proposes `https://plugins.kalzit.dev/v1/catalog.json` and shows a notice at the old address; during the 12 months format 1 also lists 0.1.1 and later versions that run on older Kalzit; versions released before see an expired catalog after the 12 months and then get no more withdrawals or blocks. | Redirect the old address at once |
 | D29 | Start with few plugins | Up to 12 plugins the start is the plain list; from 13 on it gets the rows "Zuletzt aktualisiert" and "Neu" and the list moves to search. No tiles with figures. | |
 | D30 | Domain proof over time | The DNS proof of a namespace is checked daily; after seven days without it the namespace rests: no new versions, existing ones stay valid. | |
 | D31 | Fresh sign-in | New tokens, keys, namespaces and members, and blocks, need a GitHub sign-in at most 10 minutes old. | |
@@ -702,7 +711,7 @@ Proposed after the review of the board, not yet confirmed by the owner:
 
 | # | Question | Proposed |
 |---|---|---|
-| D33 | Namespaces over time | A namespace belongs to the GitHub account id, not the login. A namespace under which a version was ever published never passes to another account by itself (rename, deletion, login reused at GitHub); a hand-over is an admin case. The DNS TXT value is tied to the account or organization that asked for it. A deleted account's tokens and trusted publishing bindings end at once; its publisher key stays listed as retired. All personal data is deleted except what is part of published ids: the login in `io.github.<login>` stays public, and the service says so before the first publication. |
+| D33 | Namespaces over time | A namespace belongs to the GitHub account id, not the login. A namespace under which a version was ever published never passes to another account by itself (rename, deletion, login reused at GitHub); a hand-over is an admin case. The DNS TXT value is tied to the account or organization that asked for it. A deleted account's tokens and trusted publishing bindings end at once; its publisher key stays listed as retired and still counts for new installs of the versions that stay valid. All personal data is deleted except what is part of published ids: the login in `io.github.<login>` stays public, and the service says so before the first publication. |
 | D34 | Fresh sign-in, the whole list | Beyond D31, a GitHub sign-in at most 10 minutes old is also needed to bind or change a repository or workflow for trusted publishing, change roles in an organization, appoint reviewers, approve a version and delete an account. Whether GitHub can ask for password or second factor again is checked at build time; the texts promise no more than that. |
 | D35 | Nobody approves their own version | Whoever uploaded a version or belongs to the plugin's publisher cannot approve it. For Kalzit's own plugins the same holds once there is a second reviewer; while the owner is the only reviewer, the owner approves them and the version page says "Eigenes Plugin des Betreibers, vom Betreiber geprüft." |
 
