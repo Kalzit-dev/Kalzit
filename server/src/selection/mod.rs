@@ -43,6 +43,8 @@ pub struct Asked<'a> {
     pub dashboard_id: &'a str,
     pub panel_id: &'a str,
     pub filters: Vec<AdhocFilter>,
+    /// Asked before: a live subscription being checked again counts as no new selection.
+    pub counted: bool,
 }
 
 impl Asked<'_> {
@@ -216,7 +218,7 @@ pub async fn plan(
     range: TimeRange,
 ) -> ApiResult<Plan> {
     let mut plan = Plan::default();
-    if !asked.filters.is_empty() && following.refused.is_none() {
+    if !asked.filters.is_empty() && following.refused.is_none() && !asked.counted {
         count(state, ctx, asked).await?;
     }
     for item in items {

@@ -421,7 +421,7 @@ impl Connection {
             Err(CtxError::Ended(close)) => return Some(close),
             Err(CtxError::Failed(e)) => return refuse(api_error_body(e)),
         };
-        let spec = match resolve(&self.state, &ctx, &request, &self.limits).await {
+        let spec = match resolve(&self.state, &ctx, &request, &self.limits, false).await {
             Ok(spec) => spec,
             Err(e) => return refuse(api_error_body(e)),
         };
@@ -521,7 +521,7 @@ impl Connection {
         for id in ids {
             let Some(sub) = self.subscriptions.get(&id) else { continue };
             let request = sub.request.clone();
-            match resolve(&self.state, &ctx, &request, &self.limits).await {
+            match resolve(&self.state, &ctx, &request, &self.limits, true).await {
                 Ok(spec) => {
                     let current = self.followed.get(&sub.feed).map(|f| f.hold.feed.key.clone());
                     if current.as_deref() == Some(spec.key().as_str()) {
@@ -593,8 +593,9 @@ fn invalid_error(detail: &str) -> ApiError {
 }
 
 /// The spec of a subscription, authorized for `ctx`: a panel's stored queries of a dashboard the
-/// caller may read, or free queries on sources the caller may query.
-async fn resolve(state: &AppState, ctx: &OrgCtx, sub: &LiveSubscribe, limits: &Limits) -> ApiResult<Spec> {
+/// caller may read, or free queries on sources the caller may query. `again`: the subscription is
+/// open and only checked again.
+async fn resolve(state: &AppState, ctx: &OrgCtx, sub: &LiveSubscribe, limits: &Limits, again: bool) -> ApiResult<Spec> {
     if sub.id.is_empty() || sub.id.chars().count() > MAX_ID_CHARS {
         return Err(invalid_error("id needs 1 to 64 characters"));
     }
@@ -615,8 +616,12 @@ async fn resolve(state: &AppState, ctx: &OrgCtx, sub: &LiveSubscribe, limits: &L
     let mut max_data_points = sub.max_data_points;
     let (items, variables, identifiers, unfiltered, withheld, selection) = match (&sub.panel, &sub.queries) {
         (Some(panel), None) => {
-            let asked =
-                Asked { dashboard_id: &panel.dashboard_id, panel_id: &panel.panel_id, filters: sub.filters.clone() };
+            let asked = Asked {
+                dashboard_id: &panel.dashboard_id,
+                panel_id: &panel.panel_id,
+                filters: sub.filters.clone(),
+                counted: again,
+            };
             let now = range.at(state.clock.now_ms());
             let (run, selection) = panel_run(state, ctx, &asked, &sub.variables, sub.limit, now).await?;
             let PanelRun { items, variables, identifiers, unfiltered, limits } = run;

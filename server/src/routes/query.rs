@@ -1165,7 +1165,7 @@ async fn panel_query(
     req.refresh = Some(wants_refresh(&headers, req.refresh));
     let started = std::time::Instant::now();
     let filters = std::mem::take(&mut req.filters);
-    let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters };
+    let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters, counted: false };
     asked.check()?;
     let following = selection::settings::following(&state, &ctx.org_id, &asked, panel).await?;
     // Switched off and not asked for, it costs a run nothing.
