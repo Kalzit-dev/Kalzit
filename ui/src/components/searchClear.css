@@ -26,9 +26,8 @@
    * The browser's own cross, in its own blue, is not drawn: where the kit's button stands in for
    * it, and in the lists that open over the page.
    */
-  :is(.list-toolbar__search, .combobox-field):has(> .search-clear)
-    > .input::-webkit-search-cancel-button,
-  .combobox-field > .input::-webkit-search-cancel-button {
+  .combobox-field > .input::-webkit-search-cancel-button,
+  .list-toolbar__search:has(> .search-clear) > .input::-webkit-search-cancel-button {
     display: none;
   }
 

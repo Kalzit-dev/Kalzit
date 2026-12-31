@@ -159,18 +159,14 @@ export function AnalysisViewPage() {
           : undefined
       }
       action={
-        shown ? (
-          <>
-            {analysis.data?.mayQuery === true ? (
-              <Link
-                to="/explore"
-                search={{ analysis: analysisId }}
-                className={buttonClass({ variant: "primary" })}
-              >
-                {t("analyses.linked.edit")}
-              </Link>
-            ) : null}
-          </>
+        shown && analysis.data?.mayQuery === true ? (
+          <Link
+            to="/explore"
+            search={{ analysis: analysisId }}
+            className={buttonClass({ variant: "primary" })}
+          >
+            {t("analyses.linked.edit")}
+          </Link>
         ) : undefined
       }
     >
