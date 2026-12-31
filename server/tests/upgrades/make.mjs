@@ -468,6 +468,19 @@ async function seed(at, work) {
     await people.editor.post(`${org}/start/views`, { name: "Schicht", from: "default", doc });
     await people.editor.post(`${org}/start/views`, { name: "Leer", from: "empty" });
   });
+  await part("selection", "0.9.2", async () => {
+    await setting(owner, "/api/admin/settings", "cross_filter.enabled", true);
+    await owner.post(`${org}/dashboards`, {
+      folderId: made.folder,
+      model: dashboardModel("Auswahl", made.source),
+      selection: {
+        matchBy: "settings",
+        panels: {
+          p1: { role: "follows", follows: [{ field: "amount" }], mappings: [{ field: "Region", here: "region" }] },
+        },
+      },
+    });
+  });
   await part("explore", "0.6.0", () =>
     people.editor.post(`${org}/query`, {
       explore: true,
