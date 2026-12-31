@@ -46,10 +46,13 @@ test("DATA-C8 control: a file source from the form to a result, a wrong path, tr
   await page.getByRole("button", { name: t("datasources.form.create"), exact: true }).click();
   await expect(h1(page, mine)).toBeVisible();
   const id = idOf(page);
-  await box.fill(`${path}.missing`);
+  await box.fill(path.replace("regions.csv", "missing.csv"));
   await expect(health(page)).not.toContainText(pattern("datasources.health.ok"));
+  const refused = page.waitForResponse(/\/datasources\/test$/);
   await testButton(page).click();
-  await expect(health(page)).toContainText(t("datasources.health.failed"));
+  await refused;
+  await expect(health(page)).toContainText(/file|path/i);
+  await expect(health(page)).not.toContainText(pattern("datasources.health.ok"));
   await box.fill(path);
   await name(page).fill(`${mine} two`);
   await page.getByRole("button", { name: t("datasources.form.save"), exact: true }).click();
