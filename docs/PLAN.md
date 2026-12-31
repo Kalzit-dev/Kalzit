@@ -681,10 +681,12 @@ Jeder Fix mit Test, der ohne den Fix fehlschlägt; keine übersprungenen Tests; 
      Seite „Über Kalzit“ und den Jira-Verbesserungen (veröffentlicht), 0.8.9 als Fix-Version mit
      dem Beginn des Umzugs auf den Baukasten (Entscheidung des Inhabers vom 14.12.2026;
      veröffentlicht), 0.9.0 mit Fehlern und Tempo (veröffentlicht), 0.9.1 als Patch
-     für den Windows-Dienst (Entscheidung des Inhabers vom 30.12.2026), danach 0.9.2 und 0.9.3
-     (Baukasten mit neuem Start und neuer KI-Seite „Fragen“ und neu geordnetem Explore, dann drei
-     Funktionen) und die KI für Graphen mit 0.10 (Entscheidung des
-     Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
+     für den Windows-Dienst (Entscheidung des Inhabers vom 30.12.2026), danach 0.9.2 (Baukasten mit
+     neuem Start und neuer KI-Seite „Fragen“ und neu geordnetem Explore; seit der Entscheidung des
+     Inhabers vom 31.12.2026 auch die drei Funktionen aus 0.9.3, die volle Breite für jede Seite,
+     eine schneller reagierende Oberfläche, eine Fehlersuche, das Filtern über alle Panels und das
+     gemeinsame Arbeiten), 0.9.3 mit einem eigenen Zeichen-Panel und die KI für Graphen mit 0.10
+     (Entscheidung des Inhabers vom 22.12.2026); die übrigen Punkte von M8 folgen ab 0.10.
    - KI: ein MCP-Server, über den andere KI-Werkzeuge Kalzit mit den Rechten einer Person nur lesend
      nutzen.
    - Performance und Tempo: gemessene Beschleunigung über die Performance-Prüfung in M6 hinaus:
@@ -1553,7 +1555,8 @@ folgt mit 0.9.2.
 
 Entscheidung des Inhabers vom 22.12.2026: 0.9 behebt Fehler und macht Kalzit schneller, bis in jede
 Kleinigkeit, in drei Versionen. Am 30.12.2026 kam 0.9.1 als kleiner Patch dazu, und die beiden
-folgenden Versionen rückten um eine Nummer weiter:
+folgenden Versionen rückten um eine Nummer weiter. Am 31.12.2026 zog der Inhaber die Funktionen aus
+0.9.3 in 0.9.2 vor, erweiterte 0.9.2 und gab 0.9.3 eine eigene Hauptfunktion:
 
 - **0.9.0 (veröffentlicht):** viele neue Tests für alle Datenquellen und Tests nach
   Industriestandard (`docs/quality/tests/datasources-09.md`), Fehler und Tempo, und zuerst das
@@ -1568,9 +1571,19 @@ folgenden Versionen rückten um eine Nummer weiter:
   `Ask091.dc.html`) und von Explore (das Ergebnis oben, Board `Explore091.dc.html`) und eine
   Durchsicht der Gestaltung aller Bildschirme. Der Bauplan für Start steht in
   `docs/quality/scope-09.md`.
-- **0.9.3:** die drei übrigen neuen Funktionen: die Diagrammwahl mit echten Vorschauen (Board
-  `ChartPicker09.dc.html`), mehr Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`) und
-  alle Abfragen eines Berichts in einer CSV (Issue #677).
+  Seit der Entscheidung des Inhabers vom 31.12.2026 gehören auch die drei Funktionen dazu, die für
+  0.9.3 geplant waren: die Diagrammwahl mit echten Vorschauen (Board `ChartPicker09.dc.html`), mehr
+  Freiheit für die Anmeldeseite (Board `SignIn09.dc.html`) und alle Abfragen eines Berichts in einer
+  CSV (Issue #677). Neu dazu kommen: Jede Seite nutzt immer die volle Breite (Board
+  `FullWidth.dc.html`, #1043), die Oberfläche reagiert spürbar schneller, eine Fehlersuche geht über
+  alle Seiten, eine Markierung in einem Panel filtert alle anderen (Board `CrossFilter092.dc.html`,
+  #1048, vom Inhaber am 31.12.2026 freigegeben), und Personen arbeiten zusammen: Profilbilder, Anwesenheit als Bubbles,
+  Kommentare und gleichzeitiges Bearbeiten eines Dashboards (Board `Together092.dc.html`, #1046, vom
+  Inhaber am 31.12.2026 freigegeben).
+- **0.9.3:** ein eigenes Zeichen-Panel als Hauptfunktion: eigene Schaubilder, zum Beispiel
+  Netzwerkpläne, verbunden mit Live-Daten (Board `DrawPanel093.dc.html`, #1050, vom Inhaber am
+  31.12.2026 freigegeben). Zeichnungen in Berichten, das Einlesen fremder Dateien und gemeinsames
+  Zeichnen folgen mit 0.9.4.
 
 Alle anderen neuen Funktionen kommen frühestens mit 0.10, darunter die KI für Graphen und die
 Quellen VictoriaLogs und VictoriaTraces. Die Arbeitsliste steht in `docs/quality/scope-09.md`.

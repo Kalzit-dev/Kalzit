@@ -27,6 +27,7 @@ export function Forms() {
   const [language, setLanguage] = useState<"alpha" | "beta">("alpha");
   const [section, setSection] = useState<"alpha" | "beta" | null>("beta");
   const [pane, setPane] = useState<"production" | "checkout" | null>("checkout");
+  const [sheet, setSheet] = useState<"gamma" | "dataSources" | null>("dataSources");
   return (
     <Group id="kit-forms" title={g("kitGallery.forms")}>
       <Case name="Form, FormActions">
@@ -178,15 +179,15 @@ export function Forms() {
       </Case>
       <Case name="DisclosureSection: dense, its summary stays while it is open">
         <div className="kit-gallery__fill">
-          {(["production", "checkout"] as const).map((part) => (
+          {(["gamma", "dataSources"] as const).map((part) => (
             <DisclosureSection
               key={part}
               size="dense"
               title={g(`kitGallery.${part}`)}
               summary={g("kitGallery.host01")}
               summaryStays
-              open={pane === part}
-              onToggle={(open) => setPane(open ? part : null)}
+              open={sheet === part}
+              onToggle={(open) => setSheet(open ? part : null)}
             >
               <Field label={g("kitGallery.name")}>
                 <Input defaultValue={g("kitGallery.production")} />

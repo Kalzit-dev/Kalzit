@@ -271,6 +271,13 @@
     color: var(--warning-text);
   }
 
+  /* Wrapped under the name on a phone, its words start on the name's edge; the icon follows. */
+  @media (width < 48rem) {
+    .list__title .security-status {
+      flex-direction: row-reverse;
+    }
+  }
+
   .security-reset__list {
     display: grid;
     gap: var(--space-1);
