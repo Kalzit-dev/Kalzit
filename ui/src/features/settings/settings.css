@@ -846,11 +846,6 @@
       display: grid;
     }
 
-    /* Scrolled into view, the search stays clear of the shell's top bar, its ring included. */
-    .settings-nav--page .settings-search input {
-      scroll-margin-block-start: calc(var(--top-bar-height, 0px) + var(--space-2));
-    }
-
     .settings-nav--page .settings-nav__levels .segmented-control {
       width: 100%;
     }

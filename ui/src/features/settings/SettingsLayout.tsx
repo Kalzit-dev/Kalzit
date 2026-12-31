@@ -862,6 +862,9 @@ function SettingsSearch({
         placeholder={t("settings.search.placeholder")}
         value={query}
         onValueChange={setQuery}
+        // A field half under the top bar stays where it is on focus; this brings it clear, ring
+        // included (the page's scroll padding).
+        onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: "nearest" })}
         clearable
       />
       <ComboboxPopup open={open}>
