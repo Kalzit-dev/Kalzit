@@ -201,7 +201,7 @@ export function OrgsPage() {
                   {org.name}
                 </Link>
               }
-              meta={[
+              facts={[
                 org.deletedAt === null
                   ? org.yourRole === null
                     ? t("admin.orgs.viaReach")
@@ -222,7 +222,7 @@ export function OrgsPage() {
                   dashboards: org.dashboards,
                   datasources: org.datasources,
                 }),
-              ].join(" · ")}
+              ]}
               actions={
                 org.deletedAt !== null ? (
                   <Button

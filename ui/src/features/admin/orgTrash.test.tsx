@@ -27,9 +27,14 @@ describe("organizations on the server", () => {
       },
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    expect(
-      within(list).getByText(/You are Owner · Members 3 of 3, nearly full · 12 dashboards/),
-    ).toBeTruthy();
+    // The facts that matter first: a phone shows two lines of them.
+    const facts = [...(list.querySelector(".list__meta")?.querySelectorAll(".list__fact") ?? [])];
+    expect(facts.map((fact) => fact.textContent)).toEqual([
+      "You are Owner",
+      " · Members 3 of 3, nearly full",
+      expect.stringMatching(/^ · (Last active|Never active|No activity)/i),
+      expect.stringMatching(/^ · 12 dashboards/),
+    ]);
     expect(within(list).getByText(/In the trash: deleted/)).toBeTruthy();
     expect(screen.getByText("1 organization · 1 in the trash")).toBeTruthy();
     await pickOption(user, screen.getByRole("combobox", { name: "Show" }), "In the trash");

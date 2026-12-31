@@ -121,4 +121,35 @@ describe("List and Row", () => {
     );
     expect(other?.querySelector(".list__meta .badge")).not.toBeNull();
   });
+
+  it("keeps each of its facts whole, the dot with the one after it", () => {
+    render(
+      <List>
+        <Row
+          title="Ada"
+          facts={[
+            { text: "Kein zweiter Faktor", strong: true },
+            "ada@example.com",
+            { text: "heute", node: <time dateTime="2026-12-30">heute</time> },
+          ]}
+        />
+      </List>,
+    );
+    const row = screen.getByRole("listitem");
+    expect(row.querySelector(".list__meta")?.textContent).toBe(
+      "Kein zweiter Faktor · ada@example.com · heute",
+    );
+    const facts = [...row.querySelectorAll(".list__fact")];
+    expect(facts.map((fact) => fact.textContent)).toEqual([
+      "Kein zweiter Faktor",
+      " · ada@example.com",
+      " · heute",
+    ]);
+    expect(facts.map((fact) => fact.classList.contains("list__fact--strong"))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(row.querySelector("time")).not.toBeNull();
+  });
 });

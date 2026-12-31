@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { FilterPopover } from "../../../components/FilterPopover";
@@ -347,17 +347,15 @@ function AuditRow({
       ? name
       : t("admin.audit.actorWithToken", { name, token: `${token}…` });
   const details = auditDetails(t, event, dateLocale, timeZone);
-  const time = (
-    <time dateTime={new Date(event.createdAt).toISOString()}>
-      {formatDateTime(event.createdAt, dateLocale, timeZone)}
-    </time>
-  );
+  const at = formatDateTime(event.createdAt, dateLocale, timeZone);
+  const time = <time dateTime={new Date(event.createdAt).toISOString()}>{at}</time>;
   const facts = [
+    phone ? { text: at, node: time } : null,
     event.actorAddress === null
       ? actor
       : t("admin.audit.actorFrom", { name: actor, address: event.actorAddress }),
     details.about,
-    details.facts.length === 0 ? null : details.facts.join(" · "),
+    ...details.facts,
     orgName !== undefined && event.orgId !== null
       ? t("admin.serverAudit.org", { name: orgName(event.orgId) })
       : null,
@@ -366,17 +364,7 @@ function AuditRow({
   return (
     <Row
       title={auditActionLabel(t, event.action)}
-      meta={
-        <>
-          {phone ? time : null}
-          {facts.map((fact, index) => (
-            <Fragment key={fact}>
-              {phone || index > 0 ? " · " : null}
-              <span>{fact}</span>
-            </Fragment>
-          ))}
-        </>
-      }
+      facts={facts}
       detail={phone ? undefined : time}
       // One cut line each, whole in the title.
       more={raw.map((line) => (

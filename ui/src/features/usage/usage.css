@@ -27,20 +27,36 @@
     font-size: var(--font-size-sm);
   }
 
+  /* Whose usage and which period, each under its label, their controls on one line. */
   .usage-org {
-    min-width: var(--size-field);
+    flex: 0 1 var(--size-field);
+    min-width: 0;
+  }
+
+  .usage-period {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
   }
 
   .usage-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: end;
     gap: var(--space-3);
   }
 
+  /* On a phone the filter takes the line under the period. */
+  @container usage (width < 28rem) {
+    .usage-org {
+      flex-basis: 100%;
+    }
+  }
+
+  /* As the label of a field, which stands beside it. */
   .usage-toolbar__label {
-    color: var(--text-muted);
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
   }
 
   .usage-tiles {

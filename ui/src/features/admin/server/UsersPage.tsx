@@ -413,8 +413,10 @@ export function UsersPage() {
                 </>
               }
               // On a phone two lines show: that there is no second factor is never cut.
-              meta={[
-                lacksSecondFactor(user) ? t("security.admin.none") : undefined,
+              facts={[
+                lacksSecondFactor(user)
+                  ? { text: t("security.admin.none"), strong: true }
+                  : undefined,
                 user.email,
                 (user.orgs ?? []).length === 0
                   ? t("admin.users.noOrg")
@@ -432,9 +434,7 @@ export function UsersPage() {
                   ? t("admin.users.viaPassword")
                   : t("admin.users.viaProvider", { provider: user.signInProvider }),
                 secondFactorFact(t, user),
-              ]
-                .filter((fact) => fact !== undefined)
-                .join(" · ")}
+              ].filter((fact) => fact !== undefined)}
               actions={
                 <ToolbarMenu
                   label={t("admin.users.moreFor", { name: user.name })}
