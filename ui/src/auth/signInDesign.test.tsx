@@ -155,12 +155,12 @@ describe("the announcement and the footer", () => {
   it("stands above the sign-in page only", async () => {
     const server = installFakeServer();
     design(server, { banner: { text: "**Maintenance** on Saturday", kind: "warning" } });
-    const { router } = renderApp("/login");
+    const { app } = renderApp("/login");
     await shownForm();
     const banner = screen.getByRole("region", { name: "Announcement" });
     expect(banner.querySelector("strong")?.textContent).toBe("Maintenance");
     expect(within(banner).queryByRole("button")).toBeNull();
-    await act(() => router.navigate({ to: "/reset-password" }));
+    await act(() => app.router.navigate({ to: "/reset-password" }));
     await screen.findByRole("heading", { level: 1, name: /password/i });
     expect(screen.queryByRole("region", { name: "Announcement" })).toBeNull();
   });
