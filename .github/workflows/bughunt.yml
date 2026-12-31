@@ -32,7 +32,7 @@ jobs:
     needs: plan
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 10
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     runs-on: ubuntu-latest
@@ -93,6 +93,7 @@ jobs:
         env:
           KALZIT_E2E_RUN_DIR: ${{ runner.temp }}/kalzit-e2e
           ARGS: ${{ matrix.args }}
+          KALZIT_E2E_WORKERS: 4
           HUNT_PART: ${{ matrix.name }}
         run: |
           read -ra args <<< "$ARGS"

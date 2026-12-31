@@ -1,1 +1,77 @@
-[{ "name": "try", "args": "hunt/crawl.hunt.ts --grep use:.*server.admin.en.light.1280:.dashboard$" , "services": false }]
+[
+ {
+  "name": "use-1",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 1/12",
+  "services": false
+ },
+ {
+  "name": "use-2",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 2/12",
+  "services": false
+ },
+ {
+  "name": "use-3",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 3/12",
+  "services": false
+ },
+ {
+  "name": "use-4",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 4/12",
+  "services": false
+ },
+ {
+  "name": "use-5",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 5/12",
+  "services": false
+ },
+ {
+  "name": "use-6",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 6/12",
+  "services": false
+ },
+ {
+  "name": "use-7",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 7/12",
+  "services": false
+ },
+ {
+  "name": "use-8",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 8/12",
+  "services": false
+ },
+ {
+  "name": "use-9",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 9/12",
+  "services": false
+ },
+ {
+  "name": "use-10",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 10/12",
+  "services": false
+ },
+ {
+  "name": "use-11",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 11/12",
+  "services": false
+ },
+ {
+  "name": "use-12",
+  "args": "hunt/crawl.hunt.ts --grep use: --shard 12/12",
+  "services": false
+ },
+ {
+  "name": "look-1",
+  "args": "hunt/crawl.hunt.ts --grep look: --shard 1/3",
+  "services": false
+ },
+ {
+  "name": "look-2",
+  "args": "hunt/crawl.hunt.ts --grep look: --shard 2/3",
+  "services": false
+ },
+ {
+  "name": "look-3",
+  "args": "hunt/crawl.hunt.ts --grep look: --shard 3/3",
+  "services": false
+ }
+]

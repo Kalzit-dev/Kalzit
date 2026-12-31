@@ -54,6 +54,10 @@ const PAGES = ALL_PAGES.filter(
   ({ name }) => WANTED.test(name) && (!name.startsWith(HANDBOOK) || name === HANDBOOK_FIRST),
 );
 
+/** Requests that only read, beside the list the sentinels keep (`isReadOnlyPost`). */
+const ALSO_READS =
+  /\/variables\/[^/]+\/options$|\/policies\/route$|\/(preview|check|validate|plan|parse|suggest|schema)$/;
+
 const TEST_MS = 240_000;
 const BUDGET_MS = 190_000;
 const MAX_INNER = 16;
@@ -213,10 +217,12 @@ class Crawl {
   async refuseChanges(): Promise<void> {
     await this.page.context().route("**/api/**", async (route) => {
       const request = route.request();
-      if (["GET", "HEAD", "OPTIONS"].includes(request.method()) || isReadOnlyPost(request.url())) {
+      const path = new URL(request.url()).pathname;
+      const reads = ["GET", "HEAD", "OPTIONS"].includes(request.method());
+      if (reads || isReadOnlyPost(request.url()) || ALSO_READS.test(path)) {
         return route.fallback();
       }
-      this.refused.push(`${request.method()} ${new URL(request.url()).pathname}`);
+      this.refused.push(`${request.method()} ${path}`);
       return route.fulfill({
         status: 500,
         headers: { "x-hunt": "refused" },
