@@ -46,7 +46,7 @@
     display: inline-grid;
   }
 
-  /* Without a look of its own, but as large as its swatch: the radio is a target of the same size as its label. */
+  /* Without a look of its own, but as large as its swatch: a target of its label's size. */
   .swatch-group__input {
     position: absolute;
     inset: 0;
