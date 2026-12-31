@@ -16,9 +16,6 @@
   "features/dashboards/AddPopover.tsx": {
     "role=dialog": 1
   },
-  "features/datasources/editors/GraphModes.tsx": {
-    "button": 2
-  },
   "features/datasources/editors/GsqlQueryEditor.tsx": {
     "input": 2
   },
@@ -27,9 +24,6 @@
   },
   "features/datasources/editors/SearchQueryEditor.tsx": {
     "input": 1
-  },
-  "features/datasources/editors/TraceQueryEditor.tsx": {
-    "button": 2
   },
   "features/explore/AddToDashboardDialog.tsx": {
     "input": 2
