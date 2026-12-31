@@ -136,7 +136,9 @@ async function run(): Promise<PickerCost> {
     ),
   );
   const every = await shown(() =>
-    [...document.querySelectorAll("button")].find((one) => one.textContent === "All types")?.click(),
+    [...document.querySelectorAll("button")]
+      .find((one) => one.textContent === "All types")
+      ?.click(),
   );
   return { sample, numbers, pictures, suggested, every };
 }
