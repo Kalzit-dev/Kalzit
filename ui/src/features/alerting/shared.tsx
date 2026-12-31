@@ -29,7 +29,7 @@ import { policiesQuery, routingAvailable } from "./policies";
 import { alertingErrorText } from "./reasons";
 import { labelPairs } from "./ruleModel";
 import "./alerting.css";
-import { type DateLocale, dateTimeFormat } from "../../lib/regionalFormat";
+import { type DateLocale, dateTimeFormat, fixedDateFormat } from "../../lib/regionalFormat";
 import { usePhone } from "../../styles/breakpoints";
 
 export interface AlertingContext {
@@ -161,7 +161,7 @@ export function useAlertTime(): (ms: number) => string {
     minute: "2-digit",
     ...zone,
   });
-  const day = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", ...zone });
+  const day = fixedDateFormat("en-CA", { dateStyle: "short", ...zone });
   return (ms: number) =>
     day.format(ms) === day.format(Date.now()) ? time.format(ms) : dateTime.format(ms);
 }
@@ -179,12 +179,12 @@ export function shortEndText(
   dateLocale: DateLocale,
   zone: { timeZone?: string } = {},
 ): string {
-  const day = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", ...zone });
+  const day = fixedDateFormat("en-CA", { dateStyle: "short", ...zone });
   if (day.format(ms) === day.format(now)) {
     return dateTimeFormat(dateLocale, { timeStyle: "short", ...zone }).format(ms);
   }
   // In another year the year too ("25.11.2027"), so the day is never read as this year's.
-  const year = new Intl.DateTimeFormat("en-CA", { year: "numeric", ...zone });
+  const year = fixedDateFormat("en-CA", { year: "numeric", ...zone });
   const sameYear = year.format(ms) === year.format(now);
   return dateTimeFormat(dateLocale, {
     day: "2-digit",

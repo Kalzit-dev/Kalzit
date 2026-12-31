@@ -1,4 +1,4 @@
-import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getRouteApi,
   Link,
@@ -162,7 +162,7 @@ import {
   type AskedRange,
   PANEL_DATA_KEY,
   type PanelLiveOptions,
-  runOfKey,
+  useRunLoading,
 } from "./usePanelResults";
 import {
   filterCount,
@@ -1057,19 +1057,7 @@ function DashboardView({
   if (clock.manual !== manualRun.manual) {
     setManualRun({ manual: clock.manual, run: clock.run });
   }
-  const refreshing =
-    useIsFetching({
-      predicate: (query) => {
-        const key = query.queryKey;
-        return (
-          manualRun.run !== null &&
-          key[0] === PANEL_DATA_KEY &&
-          key[1] === orgId &&
-          key[2] === dashboard.id &&
-          runOfKey(key) === manualRun.run
-        );
-      },
-    }) > 0;
+  const refreshing = useRunLoading(orgId, dashboard.id, manualRun.run);
   // A range that ends now moves with each live run; polled sources run at the refresh interval
   // chosen (the server's default without one). Paused, the panels say so and follow nothing.
   const liveOptions: PanelLiveOptions | undefined = useMemo(

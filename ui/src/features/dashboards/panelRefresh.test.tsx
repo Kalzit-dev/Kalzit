@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PanelPlugin } from "../../panels/types";
 import type { PanelModel } from "./model";
 import { PanelBody } from "./PanelCard";
-import { firstLoad, PANEL_DATA_KEY, usePanelResults } from "./usePanelResults";
+import { firstLoad, PANEL_DATA_KEY, usePanelResults, useRunLoading } from "./usePanelResults";
 
 /** Counts how often a chart is built, as a uPlot instance is on mount. */
 const built = vi.hoisted(() => ({ count: 0 }));
@@ -215,5 +215,43 @@ describe("a panel that refreshes", () => {
       { refId: "A", result: expect.objectContaining({ shape: "frame" }) },
     ]);
     expect(kept[0]?.gcTime).toBeLessThanOrEqual(5_000);
+  });
+});
+
+describe("useRunLoading", () => {
+  it("is drawn when a run starts and when its last panel is done, not for each panel", async () => {
+    const client = new QueryClient();
+    const drawn: boolean[] = [];
+    function Probe() {
+      drawn.push(useRunLoading("o1", "d1", 3));
+      return null;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+    const finish: (() => void)[] = [];
+    const load = (panel: string, run: number) =>
+      client.fetchQuery({
+        queryKey: [PANEL_DATA_KEY, "o1", "d1", panel, null, null, 0, 0, null, null, run],
+        queryFn: () => new Promise<number>((resolve) => finish.push(() => resolve(1))),
+      });
+    // Another run of the same dashboard does not count.
+    const other = load("p0", 2);
+    await act(async () => {});
+    expect(drawn).toEqual([false]);
+    let panels: Promise<unknown>[] = [];
+    await act(async () => {
+      panels = ["p1", "p2", "p3"].map((panel) => load(panel, 3));
+    });
+    await waitFor(() => expect(finish).toHaveLength(4));
+    for (const [index, done] of finish.entries()) {
+      await act(async () => {
+        done();
+        await (index === 0 ? other : panels[index - 1]);
+      });
+    }
+    await waitFor(() => expect(drawn).toEqual([false, true, false]));
   });
 });

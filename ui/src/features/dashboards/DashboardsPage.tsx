@@ -34,6 +34,7 @@ import { TextField } from "../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { readPreference, writePreference } from "../../lib/storage";
 import { showToast } from "../../lib/toasts";
@@ -83,9 +84,6 @@ import { errorMessage } from "./ui/errors";
 
 const listRoute = getRouteApi("/_app/dashboards");
 const appRoute = getRouteApi("/_app");
-
-/** Pause in typing after which the dashboard search runs. */
-const SEARCH_DELAY_MS = 250;
 
 /** At most this many tags in the tag filter, the most used ones (and the chosen one). */
 const TAG_CHOICES = 30;

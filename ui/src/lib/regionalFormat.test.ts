@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dateLocaleFor,
   dateTimeFormat,
+  fixedDateFormat,
   formatDateTime,
   getRegionalFormat,
   setDefaultRegionalFormat,
@@ -118,5 +119,36 @@ describe("regional format setting", () => {
     expect(getRegionalFormat()).toBe("iso");
     setRegionalFormat(null);
     expect(getRegionalFormat()).toBe("de");
+  });
+});
+
+describe("formatters are built once", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("hands out the same one for the same locale and options", () => {
+    const options = () => ({ timeStyle: "short", ...BERLIN }) as const;
+    const first = dateTimeFormat("de|iso", options());
+    expect(dateTimeFormat("de|iso", options())).toBe(first);
+    expect(dateTimeFormat("en|iso", options())).not.toBe(first);
+    expect(dateTimeFormat("de|iso", { timeStyle: "medium", ...BERLIN })).not.toBe(first);
+    expect(fixedDateFormat("en-CA", BERLIN)).toBe(fixedDateFormat("en-CA", BERLIN));
+  });
+
+  it("follows a plain language to another regional format", () => {
+    const asked = { dateStyle: "short", ...BERLIN } as const;
+    setRegionalFormat("iso");
+    expect(dateTimeFormat("de", asked).format(MS)).toBe("2026-12-05");
+    setRegionalFormat("de");
+    expect(dateTimeFormat("de", asked).format(MS)).toBe("05.12.26");
+    setRegionalFormat(null);
+  });
+
+  it("builds a new one without a zone when the computer moved to another zone", () => {
+    const offset = vi.spyOn(Date.prototype, "getTimezoneOffset");
+    offset.mockReturnValue(-60);
+    const before = dateTimeFormat("de|iso", { timeStyle: "short" });
+    expect(dateTimeFormat("de|iso", { timeStyle: "short" })).toBe(before);
+    offset.mockReturnValue(300);
+    expect(dateTimeFormat("de|iso", { timeStyle: "short" })).not.toBe(before);
   });
 });

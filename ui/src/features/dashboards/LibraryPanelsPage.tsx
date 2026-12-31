@@ -13,6 +13,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg } from "../../org/useOrg";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
@@ -28,9 +29,6 @@ import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 import "./dashboards.css";
 import "./dashboardTools.css";
-
-/** Pause in typing after which the library panel search runs. */
-export const LIBRARY_SEARCH_DELAY_MS = 250;
 
 /**
  * Library panels of the organization that the viewer may see. They are added to dashboards and
@@ -68,7 +66,7 @@ function LibraryList({ orgId }: { orgId: string }) {
   // The search asks the server once typing pauses, not for every letter.
   const [searched, setSearched] = useState("");
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearched(q), LIBRARY_SEARCH_DELAY_MS);
+    const timer = window.setTimeout(() => setSearched(q), SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [q]);
   const [deleting, setDeleting] = useState<LibraryPanel | null>(null);

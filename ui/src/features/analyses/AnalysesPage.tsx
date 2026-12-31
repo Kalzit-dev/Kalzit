@@ -33,6 +33,7 @@ import { useI18n } from "../../i18n/i18n";
 import { writeClipboard } from "../../lib/clipboard";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { openLayerCount } from "../../lib/layers";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { showToast } from "../../lib/toasts";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -83,9 +84,6 @@ const TEMPLATE_MARK = pieceSource<ComponentProps<typeof TemplateMark>>(() =>
   import("../graphPatterns/SavedTemplates").then((module) => ({ default: module.TemplateMark })),
 );
 const appRoute = getRouteApi("/_app");
-
-/** Pause in typing after which the search runs. */
-const SEARCH_DELAY_MS = 250;
 
 export function AnalysesPage() {
   const { t } = useI18n();

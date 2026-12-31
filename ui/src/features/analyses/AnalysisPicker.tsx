@@ -12,6 +12,7 @@ import { SegmentedControl, type SegmentedOption } from "../../components/Segment
 import { useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
 import { loadFailure } from "../../lib/loadFailure";
+import { SEARCH_DELAY_MS } from "../../lib/searchDelay";
 import { PanelHostContext } from "../../panels/host";
 import { LoadFailedNotice } from "../../shell/LoadFailedNotice";
 import type { PanelModel } from "../dashboards/model";
@@ -31,8 +32,6 @@ export type ApplyMode = "linked" | "copy";
 
 type Scope = "all" | "team" | "mine";
 
-/** Pause in typing after which the search runs. */
-const SEARCH_DELAY_MS = 200;
 /** The picker shows the best matches; a search narrows the rest. */
 const PICK_LIMIT = 50;
 
