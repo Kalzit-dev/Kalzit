@@ -1642,19 +1642,21 @@ pub(crate) async fn panel_run(
     let linked = crate::dashboards::linked_content(&state.db, &ctx.org_id, panel).await?;
     let panel = linked.as_ref().unwrap_or(panel);
     let mut run = stored_items(state, ctx, &model, panel, variables, limit, &BTreeMap::new()).await?;
-    let plan = selected(state, ctx, &model, asked, panel, &mut run, range).await?;
+    let plan = selected(state, ctx, &model, asked, panel, variables, &mut run, range).await?;
     Ok((run, plan))
 }
 
 /// Puts what a selection's `asked` filters do into the queries of `run`, those of `panel` of
-/// `model`: for the routes that run a panel's queries themselves. `None` while there is nothing
-/// to note on the answers.
+/// `model` with the values `given` for the variables: for the routes that run a panel's queries
+/// themselves. `None` while there is nothing to note on the answers.
+#[expect(clippy::too_many_arguments, reason = "what a panel's run was made of, and the selection")]
 pub(crate) async fn selected(
     state: &AppState,
     ctx: &OrgCtx,
     model: &DashboardModel,
     asked: &Asked<'_>,
     panel: &model::Panel,
+    given: &BTreeMap<String, Value>,
     run: &mut PanelRun,
     range: TimeRange,
 ) -> ApiResult<Option<selection::Plan>> {
@@ -1662,7 +1664,7 @@ pub(crate) async fn selected(
         check_items(&run.items)?;
     }
     asked.check()?;
-    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, model, panel).await? else {
+    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, model, panel, given).await? else {
         return Ok(None);
     };
     let lists = selection::settings::parameters(model);
@@ -1712,7 +1714,7 @@ pub(crate) async fn run_asked_panel(
     req: PanelQueryRequest,
     asked: &Asked<'_>,
 ) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
-    let following = selection::settings::following(state, &ctx.org_id, asked, model, panel).await?;
+    let following = selection::settings::following(state, &ctx.org_id, asked, model, panel, &req.variables).await?;
     // Switched off and not asked for, it costs a run nothing.
     let used = following.as_ref().map(|f| (asked, f));
     run_panel(state, ctx, model, panel, req, AllRights::Reader, used).await

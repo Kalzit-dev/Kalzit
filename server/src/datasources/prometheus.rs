@@ -231,8 +231,12 @@ impl DataSourcePlugin for Prometheus {
         }
     }
 
-    fn filter_key_asks(&self) -> bool {
-        true
+    fn filter_key_asks(&self, released: bool) -> bool {
+        released
+    }
+
+    fn variable_names(&self, query: &Value, variable: &str) -> bool {
+        query.get("expr").and_then(Value::as_str).is_none_or(|expr| variable_names(expr, variable))
     }
 
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {
@@ -696,6 +700,52 @@ fn read_name(expr: &str, i: usize) -> Option<(&str, usize)> {
     }
     let len = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(rest.len());
     (len > 0 && !rest.starts_with(|c: char| c.is_ascii_digit())).then(|| (&rest[..len], i + 1 + len))
+}
+
+/// `DataSourcePlugin::variable_names` for PromQL and LogQL: whether `$variable` stands anywhere but
+/// where it is only compared with (a label matcher on anything but `__name__`, a line filter) or
+/// a length or number (`expand` takes nothing else outside quotes).
+pub(crate) fn variable_names(expr: &str, variable: &str) -> bool {
+    let mut quote: Option<char> = None;
+    let mut compared = false;
+    let mut braces = 0i32;
+    let mut i = 0;
+    while i < expr.len() {
+        let c = expr[i..].chars().next().expect("i is on a char boundary");
+        match quote {
+            Some(q) if c == '\\' && q != '`' => i += expr[i + 1..].chars().next().map_or(0, char::len_utf8),
+            Some(q) if c == q => quote = None,
+            None if matches!(c, '"' | '\'' | '`') => {
+                quote = Some(c);
+                let before = expr[..i].trim_end();
+                // `=` outside braces names something new (`label_format`, `json`).
+                let operators = ["=~", "!~", "!=", "|=", "|~"];
+                let left = operators
+                    .iter()
+                    .find_map(|op| before.strip_suffix(op))
+                    .or_else(|| before.strip_suffix('=').filter(|_| braces > 0));
+                compared = left.is_some_and(|l| {
+                    !l.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`'))
+                        .ends_with("__name__")
+                });
+            }
+            None if c == '{' => braces += 1,
+            None if c == '}' => braces -= 1,
+            None if c == '#' => i += expr[i..].find('\n').unwrap_or(expr.len() - i) - 1,
+            _ => {}
+        }
+        if c == '$'
+            && let Some((name, end)) = read_name(expr, i)
+        {
+            if name == variable && quote.is_some() && !compared {
+                return true;
+            }
+            i = end;
+            continue;
+        }
+        i += c.len_utf8();
+    }
+    false
 }
 
 /// What a value outside quotes is: a duration (`5m`, `1h30m`, `250ms`) or a plain number.
@@ -1363,6 +1413,39 @@ mod tests {
         assert_eq!(run(list("in", json!([null, "a"]))).unwrap(), r#"up{job=~"|a"}"#);
         let SourceError::Rejected(e) = run(list("between", json!(["1", "2"]))).unwrap_err() else { panic!() };
         assert_eq!((e.reason, e.params["key"].as_str()), ("query.filter_operator", "job"));
+    }
+
+    /// Only a value that is compared with, a length or a number leaves what the query reads.
+    #[test]
+    fn a_variable_names_what_is_read_unless_it_is_compared_with() {
+        for expr in [
+            r#"up{job="$x"}"#,
+            r#"up{a='b', job=~"web-${x}.*"}"#,
+            r#"rate(up{job!="$x"}[$x]) > $x"#,
+            r#"{app="a"} |= "$x" | json | level != "$x""#,
+            r#"up # {__name__="$x"}"#,
+            r#"{__name__="$y"}"#,
+            r#"up{job="$xy"}"#,
+        ] {
+            assert!(!variable_names(expr, "x"), "{expr}");
+        }
+        for expr in [
+            r#"{__name__="$x"}"#,
+            r#"{ "__name__" =~ "$x"}"#,
+            r#"{"$x", job="a"}"#,
+            r#"label_replace(up{job="$x"}, "job", "$1", "$x", "(.*)")"#,
+            r#"{app="a"} | json ort="$x""#,
+            r#"{app="a"$x"} | label_format ort="${x}""#,
+        ] {
+            assert!(variable_names(expr, "x"), "{expr}");
+        }
+    }
+
+    /// Only a released label is looked up at the source, so only that takes a query slot.
+    #[test]
+    fn only_a_released_label_asks_the_source() {
+        assert!(!Prometheus.filter_key_asks(false));
+        assert!(Prometheus.filter_key_asks(true));
     }
 
     /// A label of the result is a label of the series only where the query hands labels on.

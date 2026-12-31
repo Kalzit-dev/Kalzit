@@ -1035,8 +1035,8 @@ impl DataSourcePlugin for MongoDb {
         true
     }
 
-    fn filter_key_asks(&self) -> bool {
-        true
+    fn filter_key_asks(&self, released: bool) -> bool {
+        released
     }
 
     async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
@@ -1379,6 +1379,13 @@ impl DataSourcePlugin for MongoDb {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// Only a released field is looked up in the collection, so only that takes a query slot.
+    #[test]
+    fn only_a_released_field_asks_the_source() {
+        assert!(!MongoDb.filter_key_asks(false));
+        assert!(MongoDb.filter_key_asks(true));
+    }
 
     #[test]
     fn hosts_are_parsed_and_checked() {

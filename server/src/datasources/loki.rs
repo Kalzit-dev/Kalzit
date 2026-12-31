@@ -359,8 +359,12 @@ impl DataSourcePlugin for Loki {
         }
     }
 
-    fn filter_key_asks(&self) -> bool {
+    fn filter_key_asks(&self, _released: bool) -> bool {
         true
+    }
+
+    fn variable_names(&self, query: &Value, variable: &str) -> bool {
+        query.get("logql").and_then(Value::as_str).is_none_or(|expr| prometheus::variable_names(expr, variable))
     }
 
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {

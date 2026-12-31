@@ -263,7 +263,10 @@ pub async fn plan(
         let mut outcomes = Vec::with_capacity(asked.filters.len());
         let (mut taken, mut bound) = (Vec::new(), Vec::new());
         for (i, f) in asked.filters.iter().enumerate() {
-            let release = following.release(item, &f.key);
+            let names = |variable: &str| {
+                source.as_ref().is_none_or(|(_, kind)| kind.plugin.variable_names(&item.query, variable))
+            };
+            let release = following.release(item, &f.key, names);
             let done = if let Some((release, name)) = release.and_then(|r| Some((r, r.parameter.as_deref()?))) {
                 let free = parameters.contains(name) && !bound.iter().any(|(_, n, _)| n == name);
                 let values = bound_values(state, ctx, source.as_ref(), item, f, release, name, free).await;
@@ -476,6 +479,13 @@ impl Plan {
         F: Fn(Vec<QueryItem>, BTreeMap<String, Value>, BTreeSet<String>) -> R,
         R: Future<Output = QueryResponse>,
     {
+        for item in &items {
+            if let Some(filters) = self.outcomes.get(&item.ref_id) {
+                // What is left of a read that ends early is not everything they let through.
+                let told = SelectionOutcome { filters: filters.clone(), cut: true };
+                crate::graph_hold::tap::selected(&item.ref_id, told);
+            }
+        }
         let bound = |item: &QueryItem| self.bound.get(&item.ref_id).filter(|b| !b.is_empty());
         let (alone, together): (Vec<_>, Vec<_>) = items.into_iter().partition(|i| bound(i).is_some());
         let mut runs = Vec::new();

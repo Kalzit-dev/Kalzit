@@ -415,7 +415,8 @@ async fn make_panel(
         super::query::stored_items(state, ctx, &model, panel, &req.variables, None, &Default::default()).await?;
     let asked = crate::selection::Asked { dashboard_id, panel_id, filters: req.filters, counted: false };
     // Before any slot is taken: it refuses a malformed selection.
-    let plan = super::query::selected(state, ctx, &model, &asked, panel, &mut run, req.time_range).await?;
+    let plan =
+        super::query::selected(state, ctx, &model, &asked, panel, &req.variables, &mut run, req.time_range).await?;
     let super::query::PanelRun { items, variables, identifiers, unfiltered, limits } = run;
     if items.is_empty() {
         return Err(ApiError::validation("the panel has no query to export").because("export.no_queries"));

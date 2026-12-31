@@ -677,10 +677,15 @@ impl Driver {
         &self,
         ref_id: &str,
         id: String,
-        graph: crate::shapes::GraphSet,
+        mut graph: crate::shapes::GraphSet,
         complete: bool,
         selection: Option<SelectionOutcome>,
     ) -> ApiResult<Arc<Held>> {
+        // For its files; the lines say it in `selection`.
+        let notes = crate::selection::notes(crate::selection::left_out(selection.as_ref()));
+        if !notes.is_empty() {
+            graph.notices.get_or_insert_with(Vec::new).extend(notes);
+        }
         let origin = self.hold.origins.of(ref_id);
         let held = Held::new(id, ref_id.to_string(), self.hold.owner.clone(), origin, graph, complete, self.ms())
             .with_source(self.hold.origins.source(ref_id))
@@ -707,13 +712,13 @@ impl Driver {
         // A source whose time ran out keeps what it read (D6).
         let outcome = match outcome {
             QueryOutcome::Err { error } if error.code == "query_timeout" && self.hold.keep_partial => {
-                match rt.and_then(|r| r.take_salvage()) {
-                    Some(graph) => QueryOutcome::Ok {
+                match rt.and_then(|r| Some((r.take_salvage()?, r.selection()))) {
+                    Some((graph, selection)) => QueryOutcome::Ok {
                         result: QueryResult::Graph { graph },
                         steps: None,
                         cache: None,
                         elapsed_ms: Some(self.ms()),
-                        selection: None,
+                        selection,
                     },
                     None => QueryOutcome::Err { error },
                 }
@@ -777,11 +782,6 @@ impl Driver {
         // read and a free read with steps hold nothing then.
         if self.gone && !self.hold.keep_partial {
             return;
-        }
-        // For its files; the lines say it in `selection`.
-        let notes = crate::selection::notes(crate::selection::left_out(selection.as_ref()));
-        if !notes.is_empty() {
-            graph.notices.get_or_insert_with(Vec::new).extend(notes);
         }
         let held = match self.hold_graph(ref_id, result_id, graph, complete, selection) {
             Ok(held) => held,
@@ -968,7 +968,7 @@ async fn drive(state: AppState, hold: Hold, job: Job, tx: mpsc::Sender<Bytes>) {
             for (ref_id, rt) in tap.refs() {
                 rt.clear_read();
                 let (Some(graph), Some(a)) = (rt.take_salvage(), driver.announced.get(&ref_id)) else { continue };
-                if let Err(e) = driver.hold_graph(&ref_id, a.result_id.clone(), graph, false, None) {
+                if let Err(e) = driver.hold_graph(&ref_id, a.result_id.clone(), graph, false, rt.selection()) {
                     tracing::debug!("keeping a cancelled graph result: {}", e.message);
                 }
             }

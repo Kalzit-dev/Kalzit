@@ -1435,7 +1435,7 @@ impl DataSourcePlugin for Elasticsearch {
         exact_field(&field, &types).map_err(SourceError::Rejected)
     }
 
-    fn filter_key_asks(&self) -> bool {
+    fn filter_key_asks(&self, _released: bool) -> bool {
         true
     }
 

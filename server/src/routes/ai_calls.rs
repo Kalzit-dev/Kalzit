@@ -279,7 +279,8 @@ async fn summarize_panel(
         filters: body.filters.clone(),
         counted: false,
     };
-    let selection = super::query::selected(&state, &ctx, &model, &asked, panel, &mut run, body.time_range).await?;
+    let selection =
+        super::query::selected(&state, &ctx, &model, &asked, panel, &body.variables, &mut run, body.time_range).await?;
     if run.items.is_empty() {
         return Err(ApiError::validation("the panel has no query to summarize").because("ai.query_empty"));
     }
