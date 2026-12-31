@@ -124,12 +124,11 @@ const ALSO_STORED: &[&str] = &[
     "routes/playlists.rs Item",
     "routes/saml.rs Draft",
     "routes/sso.rs Draft",
+    "selection/settings.rs StoredSelection",
     // The results in snapshots.
     "shapes.rs QueryResult",
     "start/document.rs StoredView",
     "sso/saml.rs Asserted",
-    "selection/settings.rs StoredSelection",
-    "selection/settings.rs StoredSelection",
 ];
 
 /// A type as its file defines it.
