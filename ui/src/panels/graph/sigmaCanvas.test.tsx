@@ -106,6 +106,34 @@ function canvasProps(view: GraphView, camera: { current: CameraState | null }) {
   };
 }
 
+const announce = () => undefined;
+
+/** A canvas with its quick actions, wired as in GraphPanelBody. */
+function Answered({
+  title,
+  model,
+  canvas,
+}: {
+  title: string;
+  model: ReturnType<typeof bigModel>;
+  canvas: ReturnType<typeof canvasProps>;
+}) {
+  const { view, visibility } = canvas;
+  const quick = useQuickActions({ orgId: "o1", model, view, visibility, announce });
+  return (
+    <section aria-label={title}>
+      <button type="button" onClick={() => quick?.path("allShortest", "n0", "n1")}>
+        Ask
+      </button>
+      <button type="button" onClick={() => quick?.step(1)}>
+        Next
+      </button>
+      <output data-testid="strong">{[...(quick?.emphasis?.strong ?? [])].join(",")}</output>
+      <SigmaCanvas {...canvas} emphasis={quick?.emphasis ?? null} />
+    </section>
+  );
+}
+
 function host(): HTMLElement {
   const element = document.createElement("div");
   document.body.append(element);
@@ -780,30 +808,13 @@ describe("one drawing for changes that come together", () => {
     );
     const model = bigModel(10);
     const view = bigView(10, model);
-    const props = { ...base, view, visibility: allVisible(view), ranks: labelRanks(view) };
-    const announce = () => undefined;
-    function Panel({ title }: { title: string }) {
-      const { visibility } = props;
-      const quick = useQuickActions({ orgId: "o1", model, view, visibility, announce });
-      return (
-        <section aria-label={title}>
-          <button type="button" onClick={() => quick?.path("allShortest", "n0", "n1")}>
-            Ask
-          </button>
-          <button type="button" onClick={() => quick?.step(1)}>
-            Next
-          </button>
-          <output data-testid="strong">{[...(quick?.emphasis?.strong ?? [])].join(",")}</output>
-          <SigmaCanvas {...props} emphasis={quick?.emphasis ?? null} />
-        </section>
-      );
-    }
-    const panel = render(<Panel title="Kunden" />);
+    const same = { ...base, view, visibility: allVisible(view), ranks: labelRanks(view) };
+    const panel = render(<Answered title="Kunden" model={model} canvas={same} />);
     try {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
       await waitFor(() => expect(screen.getByTestId("strong").textContent).toBe("0"));
       refresh.mockClear();
-      panel.rerender(<Panel title="Kundinnen" />);
+      panel.rerender(<Answered title="Kundinnen" model={model} canvas={same} />);
       expect(screen.getByRole("region", { name: "Kundinnen" })).toBeTruthy();
       expect(refresh).not.toHaveBeenCalled();
       // Another path of the answer is another drawing.
