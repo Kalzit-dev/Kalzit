@@ -266,9 +266,12 @@ test("where the main area stands while the panel editor opens", async ({ browser
   test.skip(PHONE, "the layout of a wide window");
   await attempt(PART, "Main area", async () => {
     const page = await open(browser, `/dashboards/${readSeed().wideId}`);
-    await page.locator('[data-panel-id="p6"]').scrollIntoViewIfNeeded();
+    const card = page.locator('[data-panel-id="p6"]');
+    await card.scrollIntoViewIfNeeded();
+    await card.locator("h2").first().hover();
     await page.evaluate(() => {
-      const seen = ((window as unknown as { seen: string[] }).seen = [] as string[]);
+      const seen: string[] = [];
+      Object.assign(window, { seen });
       const look = () => {
         const box = document.getElementById("main")?.getBoundingClientRect();
         const now = [box?.x, box?.y, box?.width, box?.height].join(" ");
