@@ -894,10 +894,14 @@
     margin-block-end: var(--space-1);
   }
 
-  /* A long organization name is cut, not run out of the page. */
+  /*
+   * A long organization name is cut, not run out of the page. It stands only on a phone's page,
+   * where it is a target of full height, also in a narrow window without touch.
+   */
   .settings-back > .back-link {
     max-width: 100%;
     min-width: 0;
+    min-height: var(--size-touch-target);
   }
 
   /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */
