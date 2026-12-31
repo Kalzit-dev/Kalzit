@@ -25,6 +25,8 @@ const both = (rows, key) => {
 };
 const groups = new Map();
 for (const line of lines.filter((line) => line.settled !== undefined)) {
+  // What the person waits for: the condition is met and nothing changes any more.
+  line.final = line.ready === null ? null : Math.max(line.ready, line.settled ?? 0);
   // Options carry the option's name as their variant; they count together.
   const variant = /^(cold|hovered|warm|first|again)$/.test(line.variant) ? line.variant : "each";
   const key = [line.name, variant, line.profile].join("\u0000");
@@ -33,7 +35,7 @@ for (const line of lines.filter((line) => line.settled !== undefined)) {
 const print = (text) => process.stdout.write(`${text}\n`);
 
 print(
-  "| Action | Case | Profile | n | first | ready | settled | INP | longest task | shift | series |",
+  "| Action | Case | Profile | n | first | ready | final | INP | longest task | shift | series |",
 );
 print("|---|---|---|---|---|---|---|---|---|---|---|");
 for (const [key, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -44,7 +46,7 @@ for (const [key, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) 
       0.5,
     ) ?? 0;
   print(
-    `| ${name} | ${variant} | ${profile} | ${rows.length} | ${both(rows, "first")} | ${both(rows, "ready")} | ${both(rows, "settled")} | ${both(rows, "inp")} | ${both(rows, "longest")} | ${shift.toFixed(3)} | ${rank(
+    `| ${name} | ${variant} | ${profile} | ${rows.length} | ${both(rows, "first")} | ${both(rows, "ready")} | ${both(rows, "final")} | ${both(rows, "inp")} | ${both(rows, "longest")} | ${shift.toFixed(3)} | ${rank(
       rows.map((row) => row.series),
       0.5,
     )} |`,

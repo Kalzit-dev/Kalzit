@@ -349,7 +349,7 @@ test("what is drawn and what takes the time", async ({ browser }) => {
     await page.keyboard.press("Escape");
     const field = page.locator("#main input[type=search]").first();
     await field.click();
-    await census(page, "A key in the members' search", () => page.keyboard.type("1"), "keydown");
+    await census(page, "A key in the settings' search", () => page.keyboard.type("1"), "keydown");
     await moves(page);
     await page.context().close();
   });

@@ -16,7 +16,7 @@ interface Stop {
 const MAIN: readonly Stop[] = [
   { name: "Dashboards", path: "/dashboards" },
   { name: "Explore", path: "/explore" },
-  { name: "Saved analyses", path: "/explore/saved" },
+  { name: "Saved analyses", path: "/explore/saved", from: "/explore" },
   { name: "Alerting", path: "/alerting" },
   { name: "Reports", path: "/reports" },
   { name: "Data sources", path: "/data-sources" },
@@ -24,8 +24,11 @@ const MAIN: readonly Stop[] = [
   { name: "Account", path: "/account" },
   { name: "Start", path: "/" },
 ];
+/** The administration opens on the members; on a phone it shows the list of its sections. */
+const SECTIONS = PHONE ? "/admin" : "/admin/org/teams";
+
 const INNER: readonly Stop[] = [
-  { name: "Admin: members", path: "/admin/org/members", from: "/admin" },
+  { name: "Admin: members", path: "/admin/org/members", from: SECTIONS },
   { name: "Admin: teams", path: "/admin/org/teams", from: "/admin" },
   { name: "Admin: roles", path: "/admin/org/roles", from: "/admin" },
   { name: "Admin: audit log", path: "/admin/org/audit", from: "/admin" },
@@ -81,9 +84,7 @@ test("changing pages for the first time", async ({ browser }) => {
               stop.name,
               { ...target(stop.path), elements: Math.floor(full * 0.9) },
               () => link.click(),
-              {
-                variant,
-              },
+              { variant },
             ),
           );
           await page.context().close();
@@ -110,6 +111,10 @@ test("changing pages again", async ({ browser }) => {
   for (let round = -1; round < rounds; round++) {
     for (const stop of stops) {
       await attempt("pages", stop.name, async () => {
+        if (PHONE && stop.from === "/admin") {
+          await (await linkTo(page, "/admin")).click();
+          await rest(page);
+        }
         const link = await linkTo(page, stop.path);
         const sample = await measure(
           page,

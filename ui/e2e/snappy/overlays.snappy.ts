@@ -202,10 +202,10 @@ const SEARCHES: { name: string; path: string; field: (page: Page) => Locator; te
     text: "house 3",
   },
   {
-    name: "Search members",
+    name: "Search settings",
     path: "/admin/org/members",
     field: (page) => page.locator("#main input[type=search]").first(),
-    text: "person 1",
+    text: "session",
   },
   {
     name: "Search alert rules",
@@ -227,10 +227,17 @@ test("typing in search fields", async ({ browser }) => {
       await attempt("overlays", search.name, async () => {
         const page = await open(browser, search.path);
         try {
+          const field = search.field(page).filter({ visible: true }).first();
+          if (PHONE && !(await field.isVisible())) {
+            // On a phone the search stands in the sheet behind the Filter button.
+            await page.locator("#main").getByRole("button", { name: /^Filter/ }).first().click();
+            await field.waitFor();
+            await rest(page);
+          }
           await typing(
             page,
             search.name,
-            search.field(page).filter({ visible: true }).first(),
+            field,
             search.text,
           );
         } finally {

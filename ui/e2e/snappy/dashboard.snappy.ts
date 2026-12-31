@@ -264,7 +264,10 @@ test("the panel editor and its options", async ({ browser }) => {
         );
         if (round === 0) await options(page);
         await page.locator(".panel-editor__back").click();
-        const leave = page.getByRole("button", { name: /^(Leave|Discard)/ });
+        const leave = page
+          .locator('[role="dialog"], [role="alertdialog"], dialog[open]')
+          .getByRole("button", { name: /^(Leave|Discard)/ })
+          .first();
         await Promise.race([leave.waitFor(), card.waitFor()]);
         if (await leave.isVisible()) await leave.click();
         await card.waitFor();
@@ -289,6 +292,11 @@ async function options(page: Page) {
     )
       .trim()
       .slice(0, 40);
+  const closed = pane.locator('button[aria-expanded="false"]:not([role])').filter({ visible: true });
+  for (let i = 0; i < 6 && (await closed.count()) > 0; i++) {
+    await closed.first().click();
+  }
+  await rest(page);
   const fields = pane
     .locator('input[type="checkbox"]:not(:disabled), input[role="switch"]:not(:disabled)')
     .filter({ visible: true });
@@ -313,7 +321,12 @@ async function options(page: Page) {
       const choice = page
         .locator('[role="listbox"] [role="option"][aria-selected="false"]')
         .first();
-      await choice.waitFor();
+      try {
+        await choice.waitFor({ timeout: 1_500 });
+      } catch (error) {
+        await page.keyboard.press("Escape");
+        throw new Error(`no other choice in "${name}"`, { cause: error });
+      }
       took(
         PART,
         await measure(
