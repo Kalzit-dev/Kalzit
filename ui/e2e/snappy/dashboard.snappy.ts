@@ -262,6 +262,35 @@ test("selecting a panel while editing", async ({ browser }) => {
   });
 });
 
+test("where the main area stands while the panel editor opens", async ({ browser }) => {
+  test.skip(PHONE, "the layout of a wide window");
+  await attempt(PART, "Main area", async () => {
+    const page = await open(browser, `/dashboards/${readSeed().wideId}`);
+    await page.locator('[data-panel-id="p6"]').scrollIntoViewIfNeeded();
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: string[] }).seen = [] as string[]);
+      const look = () => {
+        const box = document.getElementById("main")?.getBoundingClientRect();
+        const now = [box?.x, box?.y, box?.width, box?.height].join(" ");
+        if (seen.at(-1) !== now) seen.push(now);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page
+      .getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Panel 6" }) })
+      .click();
+    await page
+      .getByRole("menuitem", { name: t("dashboards.panel.editNamed", { title: "Panel 6" }) })
+      .click();
+    await page.locator(".panel-editor .cm-content").waitFor();
+    await rest(page);
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    process.stdout.write(`snappy: main area, each place it had: ${seen.join(" | ")}\n`);
+    await page.context().close();
+  });
+});
+
 test("the panel editor and its options", async ({ browser }) => {
   const seed = readSeed();
   for (let fresh = 0; fresh < 5; fresh++) {
