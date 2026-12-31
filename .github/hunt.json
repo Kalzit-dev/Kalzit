@@ -1,1 +1,5 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[
+  { "name": "rules", "args": "hunt/alerts-rules hunt/alerts-contacts --repeat-each 2", "services": false },
+  { "name": "silences", "args": "hunt/alerts-silences --repeat-each 2", "services": false },
+  { "name": "reports", "args": "hunt/alerts-reports hunt/alerts-random --repeat-each 2", "services": false }
+]
