@@ -252,6 +252,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
   `ComboboxField look="line" type="text"` über `ComboboxList layout="commands"`; mit
   `holds: "place"` bleibt eine Marke, deren Eintrag weg ist, an ihrer Stelle, und Tippen ruft
   `rest()` auf.
+- **ListSearch**: zwei Tab-Halte, solange etwas getippt ist, das Feld und der Button, der es leert;
+  der Fokus geht zurück ins Feld.
 - **InputWithButton**: zwei Tab-Halte, die Eingabe und dann ihr Button; der Name des Buttons bleibt
   gleich, `aria-pressed` sagt, ob er an ist.
 - **SkipLink**: der erste Tab-Halt, unsichtbar, bis er den Fokus hat; Eingabe setzt den Fokus auf

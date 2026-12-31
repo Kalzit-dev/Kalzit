@@ -39,6 +39,7 @@ export const KEYBOARD_EXAMPLES: Readonly<Record<string, string>> = {
   PagedSelect: "paged-select",
   RadioGroup: "radio",
   Combobox: "combobox",
+  ListSearch: "list-toolbar",
   InputWithButton: "input-with-button",
   SkipLink: "skip-link",
   Slider: "slider",
