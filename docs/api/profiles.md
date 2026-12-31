@@ -17,7 +17,8 @@ The task does not depend on the switches.
 ## Who sees what
 
 Signed-in people see the picture and the task of everyone they share an organization with
-(organizations in the trash do not count), server admins those of everybody. A picture also needs one
+(organizations in the trash do not count, nor those whose sign-in rules refuse the session,
+docs/api/access.md), server admins those of everybody. A picture also needs one
 shared organization that has pictures on; the person and server admins always see it. For everyone
 else the answers are those for an unknown person. API tokens and public links see nothing.
 
@@ -57,8 +58,8 @@ word about them.
 
 **`GET /users/{userId}/picture`**: `size` is 64, 128 (the default) or 256. The answer is always
 `image/jpeg`. Put `picture` of the routes above into `v`: the address then changes with every new
-picture, and the browser keeps the answer for an hour (`private`); without the current `v` it asks
-again each time (`ETag`). The answer carries `Content-Security-Policy: default-src 'none'; sandbox`,
+picture, so an open page shows it at once. The server ignores `v`; the browser keeps the answer and
+asks each time whether it still may show it (`private, no-cache` with an `ETag`). The answer carries `Content-Security-Policy: default-src 'none'; sandbox`,
 `X-Content-Type-Options: nosniff` and `Cross-Origin-Resource-Policy: same-origin`.
 
 **`PUT /me/picture`**: the body is the file itself. `x`, `y` and `size` (all or none) name the square to
@@ -105,7 +106,7 @@ its address keeps its picture until the person has confirmed the link.
 | Reason | Params | Code | When |
 |---|---|---|---|
 | `pictures.off` | | `409 conflict` | pictures are off on this server |
-| `pictures.too_large` | `maxBytes` | `413 payload_too_large` | the file is larger than allowed |
+| `pictures.too_large` | `maxBytes`, `max` (for people: `5 MB`) | `413 payload_too_large` | the file is larger than allowed |
 | `pictures.format` | | `422 validation` | not a PNG, JPEG or WebP file |
 | `pictures.animated` | | `422 validation` | an animated picture |
 | `pictures.dimensions` | `min`, `max`, `megapixels` | `422 validation` | sides or pixels outside the limits |

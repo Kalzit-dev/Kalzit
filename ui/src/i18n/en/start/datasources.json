@@ -1204,7 +1204,7 @@
   "datasources.reason.start.last_view": "You cannot delete your last view. Reset it to follow the default again.",
   "datasources.reason.start.view_unreadable": "This version of Kalzit cannot read the view; a newer one may have saved it. Reset it or delete it.",
   "datasources.reason.pictures.off": "Profile pictures are off on this server.",
-  "datasources.reason.pictures.too_large": "The file is too large. At most {maxBytes} bytes.",
+  "datasources.reason.pictures.too_large": "The file is too large. At most {max}.",
   "datasources.reason.pictures.format": "This format does not work. Kalzit takes PNG, JPEG and WebP.",
   "datasources.reason.pictures.animated": "Animated pictures do not work. Use a still one.",
   "datasources.reason.pictures.dimensions": "The picture needs sides of {min} to {max} pixels and at most {megapixels} megapixels.",

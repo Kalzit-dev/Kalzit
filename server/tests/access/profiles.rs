@@ -209,6 +209,36 @@ async fn administrators_remove_a_picture_and_the_person_reads_when() {
     t.finish().await;
 }
 
+/// An organization whose sign-in rules refuse the session shows nobody, as in its own routes.
+#[tokio::test]
+async fn an_organization_that_refuses_the_session_shows_nobody() {
+    let t = test_app(None).await;
+    let (owner, org) = t.setup().await;
+    t.set("/api/admin/settings", ENABLED, json!(true), &owner).await;
+    let ada = t.member(&owner, &org, "Ada", "ada@example.de", "viewer").await;
+    let bob = t.member(&owner, &org, "Bob", "bob@example.de", "viewer").await;
+    t.upload(png([200, 0, 0], 200), &bob).await;
+    let people = format!("/api/people?ids={},{}", ada.user_id, bob.user_id);
+    let named = async || t.get(&people, &ada).await.body["items"].as_array().unwrap().len();
+    assert_eq!((named().await, t.picture(&bob, &ada).await), (2, StatusCode::OK));
+    for (key, value) in [("security.two_factor_required", "everyone"), ("signin.local_password", "off")] {
+        sqlx::query("INSERT INTO org_settings (org_id, key, value, version, updated_at) VALUES ($1, $2, $3, 1, 0)")
+            .bind(&org)
+            .bind(key)
+            .bind(json!(value).to_string())
+            .execute(&t.state.db)
+            .await
+            .unwrap();
+        kalzit::settings::cache(&t.state).invalidate(Some(&org));
+        assert_eq!(t.get(&format!("/api/orgs/{org}"), &ada).await.status, StatusCode::FORBIDDEN, "{key}");
+        assert_eq!((named().await, t.picture(&bob, &ada).await), (1, StatusCode::NOT_FOUND), "{key}: only oneself");
+        sqlx::query("DELETE FROM org_settings WHERE key = $1").bind(key).execute(&t.state.db).await.unwrap();
+        kalzit::settings::cache(&t.state).invalidate(Some(&org));
+    }
+    assert_eq!((named().await, t.picture(&bob, &ada).await), (2, StatusCode::OK));
+    t.finish().await;
+}
+
 #[tokio::test]
 async fn a_picture_is_served_small_and_harmless() {
     let t = test_app(None).await;
@@ -226,7 +256,7 @@ async fn a_picture_is_served_small_and_harmless() {
             ("x-content-type-options", "nosniff"),
             ("content-security-policy", "default-src 'none'; sandbox"),
             ("cross-origin-resource-policy", "same-origin"),
-            ("cache-control", "private, max-age=3600"),
+            ("cache-control", "private, no-cache"),
             ("vary", "Cookie"),
         ] {
             assert_eq!(r.header(name), value, "{name}");

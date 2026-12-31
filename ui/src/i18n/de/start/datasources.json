@@ -1204,7 +1204,7 @@
   "datasources.reason.start.last_view": "Deine letzte Ansicht kannst du nicht löschen. Setze sie zurück, dann folgst du wieder der Vorgabe.",
   "datasources.reason.start.view_unreadable": "Diese Version von Kalzit kann die Ansicht nicht lesen; vielleicht hat eine neuere sie gespeichert. Setze sie zurück oder lösche sie.",
   "datasources.reason.pictures.off": "Profilbilder sind auf diesem Server abgeschaltet.",
-  "datasources.reason.pictures.too_large": "Die Datei ist zu groß. Höchstens {maxBytes} Byte.",
+  "datasources.reason.pictures.too_large": "Die Datei ist zu groß. Höchstens {max}.",
   "datasources.reason.pictures.format": "Dieses Format geht nicht. Kalzit nimmt PNG, JPEG und WebP.",
   "datasources.reason.pictures.animated": "Bewegte Bilder gehen nicht. Nimm ein stehendes Bild.",
   "datasources.reason.pictures.dimensions": "Das Bild braucht Seiten von {min} bis {max} Pixeln und darf höchstens {megapixels} Megapixel haben.",
