@@ -161,7 +161,7 @@ export async function openAiProviders(
 type ListedSource = Omit<DatasourceSummary, "details"> & Partial<SourceDetails>;
 
 const PLUGIN_KIND = "de.basaltlabs.warehouse";
-const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
+export const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
 /** A name as people give them, which two lines of the name column hold at 1280 px. */
 export const LONG_SOURCE = "Bestellungen der Filialen in Bayern, Hessen und Sachsen";
 

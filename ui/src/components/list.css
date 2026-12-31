@@ -238,9 +238,21 @@
       white-space: nowrap;
     }
 
-    /* Text of the one line, so its end is cut with an ellipsis like any other. */
+    /*
+     * Text of the one line, dots included, so its end is cut with an ellipsis like any other and
+     * no dot lies under it.
+     */
+    .list__row--entry .list__facts-run {
+      margin-inline-start: 0;
+    }
+
     .list__row--entry .list__fact {
       display: inline;
+      padding-inline-start: 0;
+    }
+
+    .list__row--entry .list__dot {
+      position: static;
     }
 
     .list__row--entry .list__title > :is(a, button)::after {
