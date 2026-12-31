@@ -208,7 +208,6 @@ test("ADMIN-16 the own-role question does not open with an older error", async (
   const api = await Api.owner();
   const other = await api.createMember(unique("Hunt Other"), "viewer");
   await signInOwner(page);
-  const me = (await (await api.context.get("/api/me")).json()) as Record<string, unknown>;
   await page.goto("/admin/org/members");
   let refuse = true;
   await page.route(/\/members\/[^/]+$/, (route) =>
@@ -218,10 +217,10 @@ test("ADMIN-16 the own-role question does not open with an older error", async (
   );
   const theirs = page.getByLabel(t("admin.members.roleOf", { name: other.name }));
   await selectOption(theirs, { value: "editor" });
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
   await page.waitForTimeout(1500);
   refuse = false;
-  const name = String(me.name ?? (me.user as { name?: string } | undefined)?.name);
-  await selectOption(page.getByLabel(t("admin.members.roleOf", { name }), { exact: true }), {
+  await selectOption(page.getByRole("row").filter({ hasText: "owner@kalzit.test" }).getByRole("combobox"), {
     value: "admin",
   });
   const dialog = page.getByRole("dialog", { name: t("admin.members.ownRoleTitle") });
@@ -245,7 +244,12 @@ test("ADMIN-18 copying a new token says so where a sighted person sees it", asyn
   expect(made.ok(), await made.text()).toBe(true);
   await signInOwner(page);
   await page.goto("/admin/org/service-accounts");
-  await page.getByRole("button", { name: new RegExp(`${t("admin.serviceAccounts.createToken")}.*${name}|${name}.*${t("admin.serviceAccounts.createToken")}`) }).or(page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: t("admin.serviceAccounts.createToken") })).first().click();
+  await page.getByRole("main").getByRole("button", { name, exact: true }).click();
+  await page
+    .getByRole("button", { name: t("admin.serviceAccounts.createToken"), exact: true })
+    .or(page.getByRole("button", { name: t("admin.serviceAccounts.createTokenNamed", { name }) }))
+    .first()
+    .click();
   const form = page.getByRole("dialog", { name: t("admin.serviceAccounts.tokenFor", { name }) });
   await form.getByRole("textbox").first().fill("hunt");
   await form.getByRole("button", { name: t("admin.serviceAccounts.createToken") }).click();
@@ -332,10 +336,10 @@ test("ADMIN-20 adding to a big team offers no one who is in it, and the search f
   await signInOwner(page);
   await page.goto(`/admin/org/teams/${team}`);
   const list = page.getByRole("main");
-  await expect(list.getByText(`${tag} 00`, { exact: true }).first()).toBeVisible();
-  const last = `${tag} 55`;
+  await expect(list.getByText(`${tag} 55`, { exact: true }).first()).toBeVisible();
+  const last = `${tag} 00`;
   const loaded = await list.getByText(last, { exact: true }).count();
-  expect(loaded, "control: the last member is on a later page").toBe(0);
+  expect(loaded, "control: the first member added is on a later page").toBe(0);
   await page.getByRole("button", { name: t("admin.teams.addMember") }).click();
   const dialog = page.getByRole("dialog", { name: t("admin.teams.addMemberTitle") });
   const control = dialog.getByLabel(t("admin.teams.member"));
@@ -345,6 +349,31 @@ test("ADMIN-20 adding to a big team offers no one who is in it, and the search f
   const offered = await page.getByRole("option").filter({ hasText: tag }).allInnerTexts();
   await page.keyboard.press("Escape");
   expect(offered, "no one who is in the team already is offered").toEqual([]);
+  await api.dispose();
+});
+
+test("ADMIN-20b the search of a big team finds a member of a later page", async ({ page }) => {
+  test.setTimeout(300_000);
+  const api = await Api.owner();
+  const ids: string[] = [];
+  const tag = unique("Zfind").replaceAll(" ", "");
+  for (let index = 0; index < 53; index++) {
+    ids.push((await api.createMember(`${tag} ${String(index).padStart(2, "0")}`, "viewer")).id);
+  }
+  const team = await api.createTeam(unique("Hunt search team"), ids);
+  await signInOwner(page);
+  await page.goto(`/admin/org/teams/${team}`);
+  const main = page.getByRole("main");
+  await expect(main.getByText(`${tag} 52`).first()).toBeVisible();
+  const search = page.getByRole("searchbox", { name: t("admin.teams.searchMember") });
+  await search.fill(`${tag} 52`);
+  await expect(main.getByText(`${tag} 52`).first(), "control: the search works").toBeVisible();
+  await search.fill(`${tag} 00`);
+  await page.waitForTimeout(2000);
+  expect(
+    await main.getByRole("listitem").filter({ hasText: `${tag} 00` }).count(),
+    "the member is found",
+  ).toBeGreaterThan(0);
   await api.dispose();
 });
 

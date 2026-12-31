@@ -14,6 +14,7 @@ for (const [address, title] of [
 ] as const) {
   for (const token of ["not-a-token", "a".repeat(64), "%E0%A4%A"]) {
     test(`ADMIN-L ${address} with the bad link ${token.slice(0, 12)} says so`, async ({ page }) => {
+      if (address === "/confirm-email") await signInOwner(page);
       await page.goto(`${address}#${token}`);
       const says = page.getByText(t(title), { exact: true });
       const first = page.getByRole("button", { name: t("access.reset.save") });
@@ -31,6 +32,15 @@ for (const [address, title] of [
 test("ADMIN-L an invitation link used twice says it was used", async ({ page, browser }) => {
   const api = await Api.owner();
   const email = `${unique("invited").replaceAll(" ", ".")}@kalzit.test`;
+  const all = await (await api.context.get("/api/admin/settings")).json();
+  const publicUrl = (all.items as { key: string; version: number; value: unknown }[]).find(
+    (setting) => setting.key === "server.public_url",
+  );
+  if (publicUrl?.value !== baseUrl()) {
+    await api.context.patch("/api/admin/settings/server.public_url", {
+      data: { value: baseUrl(), version: publicUrl?.version },
+    });
+  }
   const made = await api.context.post(`/api/orgs/${api.orgId}/invitations`, {
     data: { emails: [email], role: "viewer" },
   });
@@ -44,7 +54,7 @@ test("ADMIN-L an invitation link used twice says it was used", async ({ page, br
   await page.getByLabel(t("access.invite.name"), { exact: true }).fill("Invited Person");
   await page.getByLabel(t("access.invite.password"), { exact: true }).fill("invited-pass-1234");
   await page.getByRole("button", { name: t("access.invite.join") }).dblclick();
-  await expect(page.getByRole("button", { name: t("userMenu.label") })).toBeVisible();
+  await expect(page.locator(".user-button")).toBeVisible();
   const other = await browser.newContext({ baseURL: baseUrl(), locale: "en-US" });
   const again = await other.newPage();
   await again.goto(path);
@@ -81,9 +91,8 @@ for (const place of ["/admin/org/teams", "/admin/org/roles/new", "/account/profi
       await page.getByRole("link", { name: t("admin.roles.title"), exact: true }).first().click();
     }
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByText(t("access.login.expired"))).toBeVisible();
     await signBackIn(page, member.email, member.password);
-    await expect(page.getByRole("button", { name: t("userMenu.label") })).toBeVisible();
+    await expect(page.locator(".user-button")).toBeVisible();
     const expected = place.startsWith("/account") || place.endsWith("new") ? place : "/admin/org/roles";
     await expect(page).toHaveURL(new RegExp(`${expected}$`));
     await api.dispose();
@@ -172,7 +181,7 @@ test("ADMIN-P the own password: wrong, too short, not repeated, then changed", a
   const api = await Api.owner();
   const member = await api.createMember(unique("Hunt Password"), "viewer");
   const own = await pageAs(member.email, member.password);
-  await own.goto("/account/security");
+  await own.goto("/account/profile");
   const [current, next, confirm] = [
     "admin.account.currentPassword",
     "admin.account.newPassword",
@@ -196,7 +205,7 @@ test("ADMIN-P the own password: wrong, too short, not repeated, then changed", a
   await expect(own.getByText(t("admin.account.passwordChanged"))).toBeVisible();
   await page.goto("/login");
   await signBackIn(page, member.email, "a-new-long-password-2");
-  await expect(page.getByRole("button", { name: t("userMenu.label") })).toBeVisible();
+  await expect(page.locator(".user-button")).toBeVisible();
   await api.dispose();
 });
 
@@ -239,4 +248,91 @@ test("ADMIN-W the last owner cannot step down and the page says why", async ({ p
   expect(await now.text()).toContain('"role":"owner"');
   await me.dispose();
   await api.dispose();
+});
+
+test("ADMIN-25 a session that ended is named also when a link of the app finds it out", async ({
+  pageAs,
+}) => {
+  const api = await Api.owner();
+  const member = await api.createMember(unique("Hunt Gone"), "admin");
+  const page = await pageAs(member.email, member.password);
+  await page.goto("/admin/org/teams");
+  await expect(page.locator("h1").first()).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.context().clearCookies();
+  await page.getByRole("link", { name: t("admin.roles.title"), exact: true }).first().click();
+  await expect(page.getByLabel(t("access.login.email"))).toBeVisible();
+  await expect(page, "control: the way back is kept").toHaveURL(/redirect=/);
+  await expect(
+    page.getByText(t("access.login.expired")),
+    "the sign-in page says why it is there",
+  ).toBeVisible({ timeout: 3000 });
+  await api.dispose();
+});
+
+test("ADMIN-24 the backup target can be saved after someone else changed it", async ({ page }) => {
+  let version = 3;
+  const versions: number[] = [];
+  const view = () => ({
+    databaseIncluded: true,
+    database: "sqlite",
+    target: null,
+    hasSecret: false,
+    version,
+    schedule: { enabled: false, intervalHours: 24, keepCount: 14, encrypt: true, nextRunAt: null },
+    lastRun: null,
+  });
+  await page.route(/\/api\/admin\/backups$/, (route) => route.fulfill({ json: view() }));
+  await page.route(/\/api\/admin\/backups\/target\/test$/, (route) => route.fulfill({ json: {} }));
+  await page.route(/\/api\/admin\/backups\/target$/, (route) => {
+    const body = route.request().postDataJSON() as { version: number };
+    versions.push(body.version);
+    if (body.version !== version) {
+      return route.fulfill({
+        status: 409,
+        json: { error: { code: "version_conflict", message: "changed" }, current: view() },
+      });
+    }
+    version += 1;
+    return route.fulfill({ json: view() });
+  });
+  await signInOwner(page);
+  await page.goto("/admin/server/backups");
+  await page.getByRole("button", { name: t("serverAdmin.backup.setUp") }).click();
+  const attempt = async () => {
+    await page.getByLabel(t("dashboards.column.folder")).fill("/srv/backups");
+    await page.getByRole("button", { name: t("datasources.drawer.test"), exact: true }).click();
+    await page.getByRole("button", { name: t("admin.common.save"), exact: true }).click();
+    await page.waitForTimeout(1200);
+  };
+  version = 9;
+  await attempt();
+  expect(versions, "control: the first save met the conflict").toEqual([3]);
+  await attempt();
+  await page.getByRole("button", { name: t("admin.common.cancel"), exact: true }).click();
+  const leave = page.getByRole("dialog").or(page.getByRole("alertdialog")).getByRole("button", { name: /leave|discard/i });
+  if (await leave.first().isVisible()) await leave.first().click();
+  await page.getByRole("button", { name: t("serverAdmin.backup.setUp") }).click();
+  await attempt();
+  expect(versions, "a later try goes out with the version the server has now").toContain(9);
+});
+
+test("ADMIN-I a provider with a wrong address says so at its form and keeps what was typed", async ({
+  page,
+}) => {
+  await signInOwner(page);
+  await page.goto("/admin/server/signin");
+  await page.getByRole("button", { name: t("sso.providers.add") }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: t("sso.kindChoice.continue") }).click();
+  const dialog = page.getByRole("dialog", { name: t("sso.form.addTitle") });
+  await dialog.getByRole("button", { name: t("sso.form.check") }).click();
+  await expect(dialog.getByText(t("sso.form.required")).first()).toBeVisible();
+  await dialog.getByLabel(t("sso.form.name"), { exact: true }).fill("Hunt provider");
+  await dialog.getByLabel(t("sso.form.issuer"), { exact: true }).fill("https://127.0.0.1:9/none");
+  await dialog.getByLabel(t("sso.form.clientId"), { exact: true }).fill("kalzit");
+  await dialog.getByLabel("Client secret", { exact: true }).fill("not-a-secret");
+  await dialog.getByRole("button", { name: t("sso.form.check") }).click();
+  await expect(dialog.locator('[aria-invalid="true"]').or(dialog.getByRole("alert").filter({ hasText: /\S/ })).first()).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByLabel(t("sso.form.issuer"), { exact: true })).toHaveValue("https://127.0.0.1:9/none");
+  await expect(dialog.getByRole("button", { name: t("sso.form.save"), exact: true })).toBeDisabled();
 });
