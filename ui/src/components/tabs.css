@@ -56,38 +56,6 @@
     font-size: var(--font-size-sm);
   }
 
-  /* In one frame across the width (`appearance="frame"`): the chosen tab lies on it. */
-  .tabs--frame {
-    flex-wrap: nowrap;
-    gap: var(--space-half);
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-
-  .tabs--frame .tabs__tab {
-    position: relative;
-    flex: 1 0 auto;
-    justify-content: center;
-    gap: var(--space-1);
-    min-height: max(calc(var(--control-height) - var(--space-half)), var(--size-tap));
-    padding: 0 var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    white-space: nowrap;
-  }
-
-  .tabs--frame .tabs__tab:hover {
-    color: var(--text);
-  }
-
-  .tabs--frame .tabs__tab[aria-selected="true"] {
-    background: var(--bg-raised);
-    color: var(--text);
-    box-shadow: var(--shadow-raised);
-  }
-
   /* The short label is for a phone only (`short`). */
   .tabs__short {
     display: none;
@@ -182,8 +150,7 @@
    * text on a box in the color of the page and hide it.
    */
   @media (forced-colors: active) {
-    .tabs__tab:is([aria-selected="true"], [aria-current="page"]),
-    .tabs--frame .tabs__tab[aria-selected="true"] {
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
       --focus-outline: var(--focus-ring-width) solid CanvasText;
       forced-color-adjust: none;
       background: Highlight;

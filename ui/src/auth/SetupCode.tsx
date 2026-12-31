@@ -144,7 +144,6 @@ export function CodeWhere({
       <Tabs
         label={t("access.setup.where.title")}
         idBase={id}
-        appearance="frame"
         tabs={WAYS.map((candidate) => ({
           key: candidate.way,
           label: t(candidate.label),

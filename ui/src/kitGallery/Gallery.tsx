@@ -459,12 +459,11 @@ function Navigation() {
           </TabPanel>
         </div>
       </Case>
-      <Case name="Tabs: in a frame, with icons and short labels for a phone">
+      <Case name="Tabs: with icons and short labels for a phone">
         <div className="kit-gallery__fill">
           <Tabs
             label={g("kitGallery.panel")}
             idBase="kit-framed-tabs"
-            appearance="frame"
             tabs={[
               { key: "north", label: g("kitGallery.north"), icon: "file" },
               { key: "alpha", label: g("kitGallery.production"), icon: "code", short: "P" },
