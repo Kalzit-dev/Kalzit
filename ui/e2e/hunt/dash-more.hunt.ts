@@ -16,6 +16,7 @@ import {
   save,
   saveButton,
   saveDialog,
+  saveElsewhere,
   shownPanels,
   stored,
   storedPanels,
@@ -200,11 +201,7 @@ test("DASH-10b an imported panel still follows its data source variable", async 
   });
   await expect(confirm).toBeVisible();
   if (await confirm.isDisabled()) {
-    const boxes = dialog.getByRole("combobox");
-    for (let n = 0; n < (await boxes.count()); n += 1) {
-      const box = boxes.nth(n);
-      if ((await box.getAttribute("value")) === "") await selectOption(box, world.sourceId);
-    }
+    await selectOption(dialog.getByRole("combobox").last(), world.sourceId);
   }
   await confirm.click();
   await expect(page).toHaveURL(/\/dashboards\/[0-9a-f-]{36}/);
@@ -387,9 +384,10 @@ test("DASH-26 the list of versions stays when reading it again fails", async ({
 }) => {
   expectFailures(consoleGuard);
   const id = await plain("Verlauf bleibt");
+  await saveElsewhere(id, (m) => m);
   await signInOwner(page);
   await page.goto(`/dashboards/${id}/versions`);
-  const row = page.getByText(/Version 1\b/).first();
+  const row = page.getByText("saved elsewhere").first();
   await expect(row).toBeVisible();
   let failed = 0;
   await page.route(/\/versions(\?.*)?$/, (route) => {
@@ -458,7 +456,8 @@ test("DASH-35 a public link follows the dashboard and a snapshot stays as it was
       },
     );
     expect(answer.status(), await answer.text()).toBe(201);
-    return ((await answer.json()) as { id: string }).id;
+    const body = (await answer.json()) as { id?: string; snapshot?: { id: string } };
+    return body.snapshot?.id ?? body.id ?? "";
   });
   await openEditing(page, id);
   const width = await widen(page, "p1");
