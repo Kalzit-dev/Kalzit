@@ -120,6 +120,6 @@ test("SHELL-20 odd ranges: reversed, future, very long", async ({ page }) => {
   await apply(page).click();
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: test.info().outputPath("long.png") });
-  const bad = await page.getByText(t("errorPage.title")).isVisible();
+  const bad = await page.getByText(/could not load$/).isVisible();
   expect({ bad, shown, url: new URL(page.url()).search }).toMatchObject({ bad: false });
 });

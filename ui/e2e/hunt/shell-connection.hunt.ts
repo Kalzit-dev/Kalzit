@@ -150,7 +150,7 @@ test("SHELL-4 one failed session check does not take a dashboard being edited of
   await page.keyboard.press("ArrowLeft");
   await page.waitForTimeout(12_000);
   await page.screenshot({ path: test.info().outputPath("me-failed.png") });
-  const gone = await page.getByText(t("errorPage.title")).isVisible();
+  const gone = await page.getByText(/could not load$/).isVisible();
   await page.unroute("**/api/me");
   if (gone) {
     await page.getByRole("button", { name: t("common.retry") }).click();
