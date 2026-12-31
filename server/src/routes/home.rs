@@ -444,12 +444,18 @@ async fn star(
         return Err(conflict("the dashboard is in the trash; restore it first"));
     }
     let mut tx = crate::db::begin(&state.db).await?;
-    let (count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM dashboard_stars WHERE user_id = $1 AND org_id = $2")
-        .bind(&ctx.user.id)
-        .bind(&ctx.org_id)
-        .fetch_one(&mut *tx)
-        .await?;
-    if count >= MAX_STARS {
+    // The caller's own row serializes their stars, so two at once cannot both pass the limit.
+    sqlx::query("UPDATE users SET name = name WHERE id = $1").bind(&ctx.user.id).execute(&mut *tx).await?;
+    // Counted without this dashboard: starring it again is no new star.
+    let (others,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM dashboard_stars WHERE user_id = $1 AND org_id = $2 AND dashboard_id <> $3",
+    )
+    .bind(&ctx.user.id)
+    .bind(&ctx.org_id)
+    .bind(&id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if others >= MAX_STARS {
         return Err(ApiError::validation(format!("at most {MAX_STARS} dashboards can be starred")));
     }
     sqlx::query(
