@@ -773,6 +773,46 @@ mod tests {
         assert!(usable(dir.path(), &program));
     }
 
+    /// Runs `f` on this thread without the restore privilege, which overrides access lists. An
+    /// administrator holds it; it is off unless a parent process turned it on, as Git Bash does
+    /// for what it starts. The service has none.
+    #[cfg(windows)]
+    fn without_restore_privilege(f: impl FnOnce()) {
+        use windows::Win32::Foundation::{CloseHandle, HANDLE, LUID};
+        use windows::Win32::Security::{
+            AdjustTokenPrivileges, ImpersonateSelf, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW, RevertToSelf,
+            SE_RESTORE_NAME, SecurityImpersonation, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES,
+            TOKEN_PRIVILEGES_ATTRIBUTES,
+        };
+        use windows::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
+        /// Ends the impersonation, also when `f` panics.
+        struct Revert;
+        impl Drop for Revert {
+            fn drop(&mut self) {
+                // SAFETY: no arguments; this thread impersonates since `ImpersonateSelf`.
+                unsafe { RevertToSelf() }.expect("the thread has its own token again");
+            }
+        }
+        let mut token = HANDLE::default();
+        let mut luid = LUID::default();
+        // SAFETY: the thread gets a copy of the process's token, which `Revert` drops again.
+        unsafe { ImpersonateSelf(SecurityImpersonation) }.unwrap();
+        let _revert = Revert;
+        // SAFETY: the pseudo handle of this thread; `token` receives a handle closed below.
+        unsafe { OpenThreadToken(GetCurrentThread(), TOKEN_ADJUST_PRIVILEGES, true, &mut token) }.unwrap();
+        // SAFETY: a constant name; `luid` receives the value.
+        unsafe { LookupPrivilegeValueW(None, SE_RESTORE_NAME, &mut luid) }.unwrap();
+        let off = TOKEN_PRIVILEGES {
+            PrivilegeCount: 1,
+            Privileges: [LUID_AND_ATTRIBUTES { Luid: luid, Attributes: TOKEN_PRIVILEGES_ATTRIBUTES(0) }],
+        };
+        // SAFETY: `off` holds the one privilege it counts and outlives the call.
+        unsafe { AdjustTokenPrivileges(token, false, Some(&raw const off), 0, None, None) }.unwrap();
+        // SAFETY: `token` was opened above and is closed once.
+        unsafe { CloseHandle(token) }.unwrap();
+        f();
+    }
+
     /// An account that may only modify the folder cannot repair it; the start goes on.
     #[cfg(windows)]
     #[test]
@@ -781,7 +821,12 @@ mod tests {
         let (dir, manifest, program) = restored_package();
         let me = acl::current_user().unwrap();
         acl::restrict(dir.path(), &format!("D:P(A;OICI;0x1301bf;;;{me})(A;OICI;0x1301bf;;;OW)")).unwrap();
-        repair_access(&manifest, dir.path(), &program).unwrap();
+        without_restore_privilege(|| {
+            // Windows really refuses the change the repair makes.
+            let refused = acl::restrict(dir.path(), acl::DIR_SDDL).unwrap_err();
+            assert_eq!(refused.kind(), std::io::ErrorKind::PermissionDenied, "{refused}");
+            repair_access(&manifest, dir.path(), &program).unwrap();
+        });
         assert!(!usable(dir.path(), &program));
     }
 
