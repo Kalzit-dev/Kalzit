@@ -2,7 +2,7 @@
 
 Status: approved by the owner on 2026-12-08 with every recommended option (D1 to D22). Nothing
 here is built yet; building starts in M9 (docs/PLAN.md, section 10). The board is
-`docs/design/blueprint/PluginPlatform.dc.html`; its last frame lists the decisions D1 to D22 as
+`docs/design/blueprint/PluginPlatform.dc.html`; its frame 22 lists the decisions D1 to D22 as
 taken, the same list as "Decisions" at the end of this page.
 
 The owner decided on 2026-12-08 that M9 brings an own service in the style of Modrinth or
