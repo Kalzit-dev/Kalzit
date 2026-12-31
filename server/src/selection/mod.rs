@@ -263,10 +263,10 @@ pub async fn plan(
         let mut outcomes = Vec::with_capacity(asked.filters.len());
         let (mut taken, mut bound) = (Vec::new(), Vec::new());
         for (i, f) in asked.filters.iter().enumerate() {
-            let names = |variable: &str| {
+            let decides = |variable: &str| {
                 source.as_ref().is_none_or(|(_, kind)| kind.plugin.variable_names(&item.query, variable))
             };
-            let release = following.release(item, &f.key, names);
+            let release = following.release(item, &f.key, decides);
             let done = if let Some((release, name)) = release.and_then(|r| Some((r, r.parameter.as_deref()?))) {
                 let free = parameters.contains(name) && !bound.iter().any(|(_, n, _)| n == name);
                 let values = bound_values(state, ctx, source.as_ref(), item, f, release, name, free).await;
