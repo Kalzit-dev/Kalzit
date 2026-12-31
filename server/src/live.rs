@@ -141,13 +141,19 @@ struct Feeds {
     holds: HashMap<String, HashMap<String, usize>>,
 }
 
+/// Whose a connection is, and what makes it check its access again at once.
+struct Wake {
+    user_id: String,
+    org_id: String,
+    notify: Arc<Notify>,
+}
+
 /// The live connections and feeds of one server, in `AppState`.
 pub struct Live {
     pub limits: RwLock<Limits>,
     conns: Mutex<Conns>,
-    /// Per open connection, whose it is, in which organization, and what makes it check its
-    /// access again at once (`wake_person`, `wake_org`).
-    wakes: Mutex<HashMap<u64, (String, String, Arc<Notify>)>>,
+    /// By open connection (`wake_person`, `wake_org`).
+    wakes: Mutex<HashMap<u64, Wake>>,
     next_id: AtomicU64,
     /// Checks out of turn that run at once, so a change that concerns many connections does not
     /// keep the database busy.
@@ -273,20 +279,21 @@ impl Live {
         drop(conns);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let wake = Arc::new(Notify::new());
-        self.wakes.lock_or_recover().insert(id, (user_id.to_string(), org_id.to_string(), wake.clone()));
+        let mine = Wake { user_id: user_id.to_string(), org_id: org_id.to_string(), notify: wake.clone() };
+        self.wakes.lock_or_recover().insert(id, mine);
         Ok(Slot { live: self.clone(), user_id: user_id.to_string(), id, wake })
     }
 
     /// The connections of a person on this server check their access again now.
     pub fn wake_person(&self, user_id: &str) {
-        self.wakes.lock_or_recover().values().filter(|w| w.0 == user_id).for_each(|w| w.2.notify_one());
+        self.wakes.lock_or_recover().values().filter(|w| w.user_id == user_id).for_each(|w| w.notify.notify_one());
     }
 
     /// Rights changed in an organization (`None`: on the whole server): its connections on this
     /// server check their access again now.
     pub fn wake_org(&self, org_id: Option<&str>) {
         let wakes = self.wakes.lock_or_recover();
-        wakes.values().filter(|w| org_id.is_none_or(|o| w.1 == o)).for_each(|w| w.2.notify_one());
+        wakes.values().filter(|w| org_id.is_none_or(|o| w.org_id == o)).for_each(|w| w.notify.notify_one());
     }
 
     /// Open connections.

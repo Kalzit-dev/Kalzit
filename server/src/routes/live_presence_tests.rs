@@ -55,15 +55,24 @@ fn join(dashboard: &str, state: &str) -> Value {
     json!({ "type": "join", "id": "d", "dashboardId": dashboard, "state": state })
 }
 
+/// The names: the reader's own first, the others by name. The clock stands still here, so those
+/// who arrived "at once" come in any order; the order is tested in `crate::presence`.
 fn names(presence: &Value) -> Vec<&str> {
-    presence["people"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect()
+    own_first(presence["people"].as_array().unwrap().iter().map(|p| p["name"].as_str().unwrap()).collect())
+}
+
+fn own_first(mut names: Vec<&str>) -> Vec<&str> {
+    if let Some((_, others)) = names.split_first_mut() {
+        others.sort_unstable();
+    }
+    names
 }
 
 /// The `presence` message that names exactly `expected`, skipping earlier ones.
 async fn until(ws: &mut Ws, expected: &[&str]) -> Value {
     loop {
         let msg = next_of(ws, "presence").await;
-        if names(&msg) == expected {
+        if names(&msg) == own_first(expected.to_vec()) {
             assert_eq!(msg["total"], expected.len());
             return msg;
         }
@@ -142,7 +151,7 @@ async fn whoever_is_not_shown_meets_only_people_who_edit_with_them() {
     // Shown again: everyone sees them at once. The viewer heard nothing of them before.
     t.show_me(&editor, true).await;
     let msg = next_of(&mut a, "presence").await;
-    assert_eq!(names(&msg), ["viewer", "editor", "Jörg"], "{msg}");
+    assert_eq!(names(&msg), ["viewer", "Jörg", "editor"], "{msg}");
     until(&mut h, &["editor", "Jörg", "viewer"]).await;
     t.finish().await;
 }
