@@ -80,8 +80,23 @@ describe("the rebuilt report editor (board Redesign089, frames 4, 5 and 8)", () 
     expect(summary()?.getAttribute("aria-hidden")).toBe("true");
     names.answer();
     expect(await screen.findByText(/read “Verkauf Überblick”/)).toBeTruthy();
-    expect(summary()?.getAttribute("aria-hidden")).toBeNull();
+    await waitFor(() => expect(summary()?.getAttribute("aria-hidden")).toBeNull());
     expect(summary()?.textContent).toMatch(/Verkauf Überblick/);
+  });
+
+  it("says the summary once the dashboard's own range is known, not with the name alone", async () => {
+    let one = { answer: (_status?: number) => {} };
+    open("/reports/new?dashboard=d1", "editor", (s) => {
+      addSales(s);
+      one = holdBack(/\/dashboards\/d1(\?|$)/);
+    });
+    // The list answered and names the dashboard; its range is still on its way.
+    expect(await screen.findByText(/read “Verkauf Überblick”/)).toBeTruthy();
+    const summary = () => document.querySelector(".report-editor__sentence");
+    expect(summary()?.getAttribute("aria-hidden")).toBe("true");
+    one.answer();
+    await waitFor(() => expect(summary()?.getAttribute("aria-hidden")).toBeNull());
+    expect(summary()?.textContent).toMatch(/Verkauf Überblick.*in the dashboard: /);
   });
 
   it("builds a new report as one form, says it as a sentence and creates it from the bar", async () => {

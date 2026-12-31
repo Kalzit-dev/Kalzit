@@ -238,6 +238,10 @@ function ReportEditor({
     draft.dashboardId !== "" &&
     dashboardTitle === "" &&
     [dashboards, dashboard].some(awaitsFirstAnswer);
+  // The sentence also names the dashboard's own range, which only the dashboard itself knows: with
+  // the name alone (from the list) it would be a line shorter for a moment.
+  const wording =
+    naming || (draft.dashboardId !== "" && draft.range === "" && awaitsFirstAnswer(dashboard));
   // What the tabs keep: the changes while there are some, nothing once they are saved or undone.
   useEffect(() => {
     if (!readOnly) {
@@ -672,7 +676,7 @@ function ReportEditor({
   const sentence = reportSentenceValues(t, language, dateLocale, {
     schedule,
     timeZone: draft.timeZone,
-    dashboard: naming ? NAME_ROOM : dashboardTitle,
+    dashboard: wording ? NAME_ROOM : dashboardTitle,
     panels: draft.allPanels ? null : draft.panelIds.length,
     format: draft.format,
     recipients: draft.recipients.length,
@@ -763,9 +767,9 @@ function ReportEditor({
             <div className="report-editor__summary">
               <p
                 className={
-                  naming ? "report-editor__sentence report-editor__room" : "report-editor__sentence"
+                  wording ? "report-editor__sentence report-editor__room" : "report-editor__sentence"
                 }
-                aria-hidden={naming || undefined}
+                aria-hidden={wording || undefined}
               >
                 {fill(t("reports.sentence.text"), sentence, REPORT_SENTENCE_STRONG)}
               </p>
