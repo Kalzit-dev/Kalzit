@@ -718,6 +718,15 @@
   }
 }
 
+/* The veil over an admin's own sign-in picture: the page's surface, as dense as the admin set it
+   (AccessLayout.tsx), so it is worked out on the picture and not at the root. */
+@layer tokens {
+  .access-photo {
+    --access-veil: color-mix(in srgb, var(--bg) var(--access-photo-veil), transparent);
+    --access-veil-small: color-mix(in srgb, var(--bg) var(--access-photo-veil-small), transparent);
+  }
+}
+
 /* Document panels (explorer, schema, distribution) and the pipeline editor. */
 @layer tokens {
   :root {
