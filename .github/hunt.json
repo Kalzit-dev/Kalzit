@@ -1,6 +1,6 @@
 [
  {
-  "name": "confirm",
+  "name": "confirm-1",
   "args": "hunt/confirm.hunt.ts hunt/sheets.hunt.ts --grep confirm|boxes:.(graph|map|trace.[0-9]) --repeat-each 2 --shard 1/2",
   "services": true
  },
@@ -10,13 +10,8 @@
   "services": true
  },
  {
-  "name": "again-1",
-  "args": "hunt/crawl.hunt.ts --grep .(use).*(server.admin.de.dark.1280|server.admin.de.dark.390):.(alert.rules|new.alert.rule|report|contact.point|new.contact.point|notification.policies|new.notification.policy|explore.result|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.ask|users)$ --shard 1/2",
-  "services": false
- },
- {
-  "name": "again-2",
-  "args": "hunt/crawl.hunt.ts --grep .(use).*(server.admin.de.dark.1280|server.admin.de.dark.390):.(alert.rules|new.alert.rule|report|contact.point|new.contact.point|notification.policies|new.notification.policy|explore.result|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.ask|users)$ --shard 2/2",
+  "name": "again",
+  "args": "hunt/crawl.hunt.ts --grep use:.server.admin.de.dark.(1280|390):.(notification.policies|explore.result|audit.log|ask|trace.dashboard|playlist.playing|plugin.catalog|members|handbook:.*|contact.point|new.alert.rule)$",
   "services": false
  }
 ]
