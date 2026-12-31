@@ -1,8 +1,8 @@
 # 0.9 work list (2026-12-22)
 
 0.9 is for bugs and speed, every small thing, and comes as three releases (owner decisions
-2026-12-22). A small patch came in between (owner decision 2026-12-30), and the third release was
-merged into the second (owner decision 2026-12-31), so what was planned for later is all 0.9.2:
+2026-12-22). A small patch came in between (owner decision 2026-12-30). On 2026-12-31 the owner moved
+the features planned for 0.9.3 into 0.9.2, added more to it, and gave 0.9.3 a main feature of its own:
 
 - **0.9.0** data source tests, bugs and performance, and first of all the phone layout of the
   dashboard list and the dashboard view (M-7 to M-13, approved for 0.8.9 and not built).
@@ -13,9 +13,14 @@ merged into the second (owner decision 2026-12-31), so what was planned for late
   and a design pass over every screen, whose findings are shown to the owner and then built with the
   kit move (owner decisions 2026-12-30). Since 2026-12-31 (owner decisions) also the three features
   that were planned for 0.9.3: chart picker, more freedom for the sign-in page, all queries of a
-  report in one CSV (#677); and every page on the full width (board `FullWidth.dc.html`, #1043), a UI
-  that feels faster to the touch, and a bug hunt over the whole UI.
-- **0.9.3** has no planned features.
+  report in one CSV (#677). New the same day: every page on the full width (board
+  `FullWidth.dc.html`, #1043); a UI that feels faster to the touch; a bug hunt over the whole UI;
+  cross-filtering, where a mark in one panel filters the others (board `CrossFilter092.dc.html`,
+  #1048, approval pending); and working together, with profile pictures, presence bubbles, comments
+  and several people editing a dashboard at once (board `Together092.dc.html`, #1046, approved
+  2026-12-31).
+- **0.9.3** a drawing panel of our own: people draw their own diagrams, such as network plans, and tie
+  them to live data (owner decision 2026-12-31; board DrawPanel to come).
 
 The database schema of 0.9.1 is that of 0.9.0.
 
@@ -32,7 +37,7 @@ Release "0.9.2 (kit)": a fix that needs the kit move of the same part and may wa
 
 | Group | Rows | 0.9.0 | 0.9.2 | 0.9.3 | High | Medium | Low |
 |---|---|---|---|---|---|---|---|
-| Features | 4 | 0 | 4 | 0 | - | - | - |
+| Features | 7 | 0 | 6 | 1 | - | - | - |
 | UI kit | 15 | 0 | 15 | 0 | - | - | - |
 | Performance | 14 | 14 | 0 | 0 | 4 | 5 | 5 |
 | Reliability | 6 | 6 | 0 | 0 | 0 | 3 | 3 |
@@ -41,17 +46,18 @@ Release "0.9.2 (kit)": a fix that needs the kit move of the same part and may wa
 | Tests and CI | 76 | 75 | 1 | 0 | 8 | 38 | 30 |
 | Dependencies | 11 | 11 | 0 | 0 | 0 | 2 | 9 |
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
-| Total | 221 | 193 | 27 | 0 | 17 | 76 | 109 |
+| Total | 224 | 193 | 29 | 1 | 17 | 76 | 109 |
 
-The counts are from the day of the list, except that the four features have moved to 0.9.2. The
-three topics added on 2026-12-31 (full width, faster to the touch, bug hunt) are not counted. Since
-then seven rows of 0.9.0 were settled in 0.8.9 (TR-3, TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2),
-and five UI rows were added for what 0.8.9 left open of FR-44, FR-47, FR-88, FR-92 and FR-97; the
-table counts neither. With the release of 0.9.0, the 114 rows it did not get to moved to 0.9.2 and
-say so in their row; the reviews of its last pull requests added the rows UW-D1a to UW-D1c, RO-3,
-914-3 to 919-6. Two rows are owner questions (TG-6, #680) and have no release. One row may stand for
-several ids or many places (the known lists). No open exploitable security hole was found in these
-sources; this was no security review.
+The counts are from the day of the list, except that its four features have moved to 0.9.2 and three
+were added on 2026-12-31 (cross-filtering, working together, drawing panel). The topics of that day
+without a row (full width, faster to the touch, bug hunt) are not counted. Since then seven rows of
+0.9.0 were settled in 0.8.9 (TR-3, TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were
+added for what 0.8.9 left open of FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither.
+With the release of 0.9.0, the 114 rows it did not get to moved to 0.9.2 and say so in their row;
+the reviews of its last pull requests added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 919-6. Two
+rows are owner questions (TG-6, #680) and have no release. One row may stand for several ids or many
+places (the known lists). No open exploitable security hole was found in these sources; this was no
+security review.
 
 Suggested order per release: at the end of this file.
 
@@ -62,6 +68,9 @@ Suggested order per release: at the end of this file.
 | Chart picker with live previews, variants, new panel types | `ChartPicker09.dc.html` | approved 2026-12-19 (D1 to D19) | L | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
 | More freedom for the sign-in page | `SignIn09.dc.html` | approved 2026-12-19 (D1 to D21) | L | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
 | All queries of a report in one CSV (#677) | none; `Reports.dc.html` and `Redesign089.dc.html` do not draw it | no board | S | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
+| Cross-filtering between panels | `CrossFilter092.dc.html` (#1048) | draft, approval pending | L | 0.9.2 (added 2026-12-31) |
+| Working together: profile pictures, presence, comments, editing at the same time | `Together092.dc.html` (#1046) | approved 2026-12-31 | L | 0.9.2 (added 2026-12-31) |
+| Drawing panel: own diagrams such as network plans, tied to live data | DrawPanel, to come | no board | L | 0.9.3 (added 2026-12-31) |
 | Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; no `start_blocks` switch or code on main yet; plan below | L | 0.9.2 |
 
 ## Start page: build plan (0.9.2)
@@ -457,7 +466,8 @@ Open Dependabot PRs; their CI state was not checked here.
 These read as new functions, so they are not counted: TigerGraph gaps TG-4, TG-5, TG-7, TG-8 and
 TG-11 (`tigergraph/parity.md`: open in Explore, saved explorations, more algorithms inside
 TigerGraph, step push-down, templates from GSQL), more panel options on Grafana import (GI-21),
-self-service e-mail change and avatars (moved to 0.10). TG-6 is listed above as an owner question.
+self-service e-mail change (moved to 0.10; profile pictures came back into 0.9.2 with
+`Together092.dc.html` on 2026-12-31). TG-6 is listed above as an owner question.
 
 Oracle's `BINARY_FLOAT`, `BINARY_DOUBLE`, `INTERVAL` and `ROWID` columns: the driver (`oracle-rs`
 0.1.7, its newest release) does not decode them, so Kalzit refuses such a query and names the
@@ -522,7 +532,9 @@ Next to these:
 - Full width: the three PRs of its board, after #1002.
 - Faster to the touch, and the bug hunt: measured and searched on GitHub's runners; what they find is
   fixed in small PRs.
+- Working together: 15 PRs, order in frame 20 of its board.
+- Cross-filtering: once its board is approved, 11 PRs, order in frame 14.
 
 ### 0.9.3
 
-Nothing is planned.
+1. The drawing panel: board DrawPanel first, then its PRs. Nothing else is planned.
