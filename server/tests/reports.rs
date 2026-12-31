@@ -1400,6 +1400,142 @@ async fn preview_and_runs_say_what_each_panel_came_to() {
     t.finish().await;
 }
 
+/// `csvOneFile`: the queries of a panel, and of several panels, in one CSV file; preview and run name
+/// that one file for every panel.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn all_queries_come_in_one_csv_file_when_the_report_says_so() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    // The first panel gets a second query with a column of its own and one named like the query's.
+    let path = format!("/dashboards/{dashboard}");
+    let d = t.call(&Who::Owner, Method::GET, &path, None).await;
+    let mut model = d.body["model"].clone();
+    let ds = model["panels"][0]["targets"][0]["datasourceId"].clone();
+    let sql = "SELECT '=1+1' AS region, 'viel' AS betrag, 7 AS Abfrage UNION ALL SELECT 'Ost', NULL, 8 ORDER BY 3";
+    let second = json!({ "refId": "Vorjahr", "datasourceId": ds, "query": { "sql": sql } });
+    let empty = json!({ "refId": "C", "datasourceId": ds, "query": { "sql": "SELECT region AS leer FROM umsatz WHERE 1 = 0" } });
+    model["panels"][0]["targets"].as_array_mut().unwrap().extend([second, empty]);
+    let r =
+        t.call(&Who::Owner, Method::PUT, &path, Some(json!({ "model": model, "version": d.body["version"] }))).await;
+    assert!(r.status.is_success(), "{}", r.body);
+
+    let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+    body["panelIds"] = json!(["p1"]);
+    body["csvOneFile"] = json!(true);
+    let r = t.call(&Who::Owner, Method::POST, "/reports/preview?outcome=true", Some(body.clone())).await;
+    assert_eq!(r.body["outcome"]["csvFile"], "Lager-t-glich.csv", "{}", r.body["outcome"]);
+    assert_eq!(r.body["outcome"]["panels"][0]["csv"], json!(["Lager-t-glich.csv"]), "{}", r.body["outcome"]);
+    let r = t.create(&Who::Owner, body.clone()).await;
+    assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::CREATED, &json!(true)), "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let files = fake.take().remove(0).files;
+    let names: Vec<&str> = files.iter().map(|f| f.0.as_str()).collect();
+    assert_eq!(names, ["Lager-t-glich.pdf", "Lager-t-glich.csv"], "no zip");
+    let csv = String::from_utf8(files[1].1.clone()).unwrap();
+    let (header, rows) = csv.trim_start_matches('\u{feff}').split_once("\r\n").unwrap();
+    assert_eq!(header, "Abfrage 2;region;betrag;Abfrage;leer");
+    assert_eq!(rows, "A;Nord;1234,5;;\r\nA;Süd;99;;\r\nVorjahr;'=1+1;viel;7;\r\nVorjahr;Ost;;8;\r\n");
+    let run = &t.runs(&id).await[0];
+    assert_eq!((run["status"].as_str(), run["outcome"]["csvFile"].as_str()), (Some("ok"), Some("Lager-t-glich.csv")));
+
+    // Every panel: each row names its panel too, and the text panel is in no file.
+    let mut all = body.clone();
+    all["panelIds"] = Value::Null;
+    all["language"] = json!("en");
+    all["version"] = json!(1);
+    let report = format!("/reports/{id}");
+    let r = t.call(&Who::Owner, Method::PUT, &report, Some(all.clone())).await;
+    assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(true)), "{}", r.body);
+    t.advance(24 * HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let files = fake.take().remove(0).files;
+    let csv = String::from_utf8(files[1].1.clone()).unwrap();
+    assert!(
+        csv.starts_with("\u{feff}Panel,Query,region,betrag,Abfrage,leer\r\nUmsatz je Region,A,Nord,1234.5,,\r\n"),
+        "{csv}"
+    );
+    assert!(csv.ends_with("Summe,A,Nord,1234.5,,\r\nSumme,A,Süd,99,,\r\n"), "{csv}");
+    let csvs: Vec<Value> =
+        t.runs(&id).await[0]["outcome"]["panels"].as_array().unwrap().iter().map(|p| p["csv"].clone()).collect();
+    assert_eq!(csvs, [json!(["Lager-t-glich.csv"]), json!(["Lager-t-glich.csv"]), json!([])]);
+
+    // Pausing and resuming keep the choice; a report without CSV files has none to keep.
+    for action in ["pause", "resume"] {
+        let version = t.call(&Who::Owner, Method::GET, &report, None).await.body["version"].clone();
+        let r =
+            t.call(&Who::Owner, Method::POST, &format!("{report}/{action}"), Some(json!({ "version": version }))).await;
+        assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(true)), "{action}: {}", r.body);
+    }
+    all["formats"] = json!(["pdf"]);
+    all["version"] = t.call(&Who::Owner, Method::GET, &report, None).await.body["version"].clone();
+    let r = t.call(&Who::Owner, Method::PUT, &report, Some(all)).await;
+    assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(false)), "{}", r.body);
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM report_csv_options").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(left, 0);
+    t.finish().await;
+}
+
+/// What the release before (0.9.1) does with a report that has the option: it reads and writes
+/// `reports` only, where nothing is new to it. The option holds until then, counts for nothing while
+/// the report has no CSV files, and goes with the report.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_release_before_reads_changes_and_deletes_a_report_with_one_csv_file() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+    body["csvOneFile"] = json!(true);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let stored: String = sqlx::query_scalar("SELECT formats FROM reports").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(stored, r#"["pdf","csv"]"#, "only what 0.9.1 knows");
+    let path = format!("/reports/{id}");
+    for (formats, one) in [(r#"["pdf"]"#, false), (r#"["csv"]"#, true)] {
+        sqlx::query("UPDATE reports SET formats = $1").bind(formats).execute(&t.state.db).await.unwrap();
+        let r = t.call(&Who::Owner, Method::GET, &path, None).await;
+        assert_eq!(r.body["csvOneFile"], json!(one), "{formats}: {}", r.body);
+    }
+    sqlx::query("DELETE FROM reports WHERE id = $1").bind(&id).execute(&t.state.db).await.unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM report_csv_options").fetch_one(&t.state.db).await.unwrap();
+    assert_eq!(left, 0);
+    t.finish().await;
+}
+
+/// One CSV file larger than a mail may be: the run fails, says so and sends nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_csv_file_too_large_for_a_mail_fails_the_run() {
+    let mut t = TestApp::new().await;
+    let dashboard = t.dashboard(None).await;
+    let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
+    body["csvOneFile"] = json!(true);
+    body["formats"] = json!(["csv"]);
+    let r = t.create(&Who::Owner, body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    t.server_setting("reports.max_attachment_bytes", json!(1_048_576)).await;
+    // Rows of about 80 bytes in the results and in the file, twice over: more than the mail, less
+    // than what a report may hold.
+    t.sql(
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 9000) \
+         INSERT INTO umsatz SELECT printf('%080d', i), i FROM n",
+    )
+    .await;
+    let fake = Fake::default();
+    t.advance(HOUR);
+    assert_eq!(t.run(&fake).await, 1);
+    let run = &t.runs(&id).await[0];
+    assert_eq!(
+        (run["status"].as_str(), run["error"]["code"].as_str(), run["outcome"]["csvFile"].as_str()),
+        (Some("failed"), Some("reports.attachment_too_large"), Some("Lager-t-glich.csv")),
+        "{run}"
+    );
+    assert!(fake.take().iter().all(|mail| mail.files.is_empty()), "only the creator hears of it");
+    t.finish().await;
+}
+
 /// A failed "All" options query is kept the same way: the run names the failed "All" and a log
 /// id, never the source's words.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

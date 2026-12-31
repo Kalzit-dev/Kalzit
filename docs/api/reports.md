@@ -123,6 +123,17 @@ variables the report's panels use are read; the values are the same for all of i
 panel that uses a variable without a value fails with the reason (`variables.no_options`,
 `variables.options_failed`, `variables.options_forbidden`).
 
+## One CSV file
+
+`csvOneFile` (`ReportInput`, optional, `false` by default; `Report`) puts every table of the report into
+one CSV file named like the report, instead of one file per table (guide, "How the files look"). It
+counts only with `csv` among `formats`: without it the report is stored and answered with `false`. An
+update without the field turns it off, as an update always sends the whole report. In the outcome
+`csvFile` and each panel's `csv` then name that one file. The file is written up to
+`reports.max_attachment_bytes` and no further; a run beyond it fails with
+`reports.attachment_too_large`. The option stands in a table of its own, `report_csv_options`
+(`server/migrations/additions/0003_report_csv_options.sql`), so that 0.9.1 still reads the report.
+
 ## Outcome per panel
 
 A preview with `?outcome=true` and every run that got as far as its panels carry an outcome

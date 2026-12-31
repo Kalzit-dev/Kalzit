@@ -101,6 +101,7 @@ struct Checked {
     compiled: schedule::Compiled,
     zone: chrono_tz::Tz,
     formats: Vec<ReportFormat>,
+    csv_one_file: bool,
     recipients: Vec<Recipient>,
 }
 
@@ -163,6 +164,7 @@ async fn check(
             .with_field("formats")
             .because("reports.csv_needs_export"));
     }
+    let csv_one_file = input.csv_one_file && formats.contains(&ReportFormat::Csv);
     let mut recipients = Vec::new();
     if !preview {
         schedule::check_spacing(&compiled, zone, now).map_err(|e| invalid("schedule", e.reason, e.message))?;
@@ -178,6 +180,7 @@ async fn check(
         compiled,
         zone,
         formats,
+        csv_one_file,
         recipients,
     })
 }
@@ -316,6 +319,7 @@ fn summary(id: &str, c: &Checked) -> serde_json::Value {
         "reportId": id,
         "name": c.name,
         "formats": c.formats,
+        "csvOneFile": c.csv_one_file,
         "recipients": c.recipients.len(),
         "externalRecipients": external,
         "schedule": c.schedule,
@@ -417,6 +421,7 @@ async fn create(
     .bind(run::new_unsubscribe_key())
     .execute(&mut *tx)
     .await?;
+    run::store_csv_options(&mut tx, &id, c.csv_one_file).await?;
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
     audit(&mut tx, &actor, Some(&ctx.org_id), "report.created", ("report", &id), summary(&id, &c)).await?;
     let stored = run::load(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
@@ -488,6 +493,7 @@ async fn update(
         let view = run::view(&state, &ctx, current).await?;
         return Err(ApiError::version_conflict(serde_json::to_value(view).unwrap_or_default()));
     }
+    run::store_csv_options(&mut tx, &id, c.csv_one_file).await?;
     let actor = Actor { user_id: &ctx.user.id, info: &info, at_ms: now };
     let mut s = summary(&id, &c);
     s["paused"] = json!(input.paused);
@@ -658,6 +664,7 @@ async fn resume(
             .ok_or_else(|| invalid("schedule", "reports.schedule_never", "the stored schedule cannot be read"))?,
         time_zone: current.time_zone.clone(),
         formats: current.formats(),
+        csv_one_file: current.csv_one_file(),
         language: current.language(),
         recipients: kept.clone(),
         paused: false,
@@ -1034,14 +1041,15 @@ async fn preview(
     let file = crate::analysis::export::file_name(&c.name, "pdf");
     // What the panels come to, as a run of this draft would store it. The CSV files are planned
     // by name only: a preview draws the PDF, and the CSV names do not depend on the rows.
-    let formats = crate::reports::outcome::Formats { pdf: true, csv: c.formats.contains(&ReportFormat::Csv) };
+    let one_file = c.csv_one_file.then(|| crate::analysis::export::file_name(&c.name, "csv"));
+    let formats = crate::reports::outcome::Formats {
+        pdf: true,
+        csv: c.formats.contains(&ReportFormat::Csv),
+        csv_one: one_file.as_deref(),
+    };
     let csv_file = formats.csv.then(|| {
-        let (planned, _) = crate::reports::csv::plan(&g);
-        match planned.as_slice() {
-            [] => None,
-            [one] => Some(one.name.clone()),
-            _ => Some(file.trim_end_matches(".pdf").to_string() + ".zip"),
-        }
+        let (planned, _) = crate::reports::csv::plan(&g, formats.csv_one);
+        crate::reports::csv::attachment_name(&planned, &file)
     });
     let outcome = q.outcome.then(|| {
         let mut outcome = crate::reports::outcome::made(&g, formats, Some(file.clone()), csv_file.flatten());

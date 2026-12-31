@@ -55,7 +55,8 @@ const MAIL_TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) const COLUMNS: &str = "SELECT r.id, r.org_id, r.name, r.description, r.dashboard_id, r.panel_ids, r.time_from, \
      r.time_to, r.variables, r.schedule, r.time_zone, r.formats, r.language, r.recipients, r.paused, r.next_run_at, \
      r.owner_id, r.suspended_reason, r.suspended_at, r.failure_mailed_at, r.unsubscribe_key, r.version, r.created_by, r.created_at, \
-     r.updated_at FROM reports r";
+     r.updated_at, COALESCE(c.one_file, 0) AS csv_one_file FROM reports r \
+     LEFT JOIN report_csv_options c ON c.report_id = r.id";
 
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct Stored {
@@ -84,6 +85,7 @@ pub struct Stored {
     pub created_by: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
+    pub csv_one_file: i64,
 }
 
 impl Stored {
@@ -101,6 +103,11 @@ impl Stored {
     }
     pub fn formats(&self) -> Vec<ReportFormat> {
         serde_json::from_str(&self.formats).unwrap_or_default()
+    }
+    /// Whether every query goes into one CSV file. A release before 0.9.2 may have taken the CSV
+    /// format off the report without knowing the option, which then counts for nothing.
+    pub fn csv_one_file(&self) -> bool {
+        self.csv_one_file != 0 && self.formats().contains(&ReportFormat::Csv)
     }
     pub fn language(&self) -> ReportLanguage {
         ReportLanguage::parse(&self.language)
@@ -135,6 +142,19 @@ where
         .bind(id)
         .fetch_optional(db)
         .await?)
+}
+
+/// Stores a report's CSV options (`report_csv_options`, an addition the release before does not
+/// know); the defaults have no row.
+pub async fn store_csv_options(tx: &mut sqlx::AnyConnection, report_id: &str, one_file: bool) -> ApiResult<()> {
+    let sql = if one_file {
+        "INSERT INTO report_csv_options (report_id, one_file) VALUES ($1, 1) \
+         ON CONFLICT (report_id) DO UPDATE SET one_file = 1"
+    } else {
+        "DELETE FROM report_csv_options WHERE report_id = $1"
+    };
+    sqlx::query(sql).bind(report_id).execute(tx).await?;
+    Ok(())
 }
 
 pub(crate) const RUN_COLUMNS: &str = "SELECT id, trigger_kind, triggered_by, scheduled_for, status, attempt, created_at, \
@@ -263,6 +283,7 @@ pub async fn view(state: &AppState, ctx: &OrgCtx, s: Stored) -> ApiResult<Report
         variables: s.variables(),
         schedule: s.schedule().unwrap_or(Schedule::Daily { time: "08:00".into() }),
         formats: s.formats(),
+        csv_one_file: s.csv_one_file(),
         language: s.language(),
         recipients,
         paused: s.paused != 0,
@@ -903,6 +924,9 @@ pub async fn make(
 pub struct Made {
     pub pdf: Option<Attachment>,
     pub csv: Option<Attachment>,
+    /// The one CSV file (`Report.csvOneFile`) would pass the limit it was written within, so it
+    /// was not finished.
+    pub csv_too_large: bool,
     pub left_out: Vec<super::csv::LeftOut>,
     pub pages: Option<usize>,
     pub gathered: Gathered,
@@ -921,18 +945,22 @@ pub async fn rendering_place(state: &AppState) -> Result<tokio::sync::OwnedSemap
         .map_err(|_| problem("reports.internal", "the server is stopping"))
 }
 
-/// The files of a report, made while `permit` is held; the CSV files only when `with_csv`.
+/// The files of a report, made while `permit` is held; the CSV files only when `with_csv`. One CSV
+/// file for every query is written up to `max_bytes`: queries with few columns in common make it
+/// far larger than their results.
 pub async fn files(
     permit: tokio::sync::OwnedSemaphorePermit,
     report: &Stored,
     g: Gathered,
     now: i64,
     with_csv: bool,
+    max_bytes: u64,
 ) -> Result<Made, Problem> {
     let formats = report.formats();
     let lang = report.language();
     let title = report.name.clone();
     let base = crate::analysis::export::file_name(&report.name, "pdf");
+    let one_file = report.csv_one_file().then(|| crate::analysis::export::file_name(&report.name, "csv"));
     let work = move || -> Result<Made, Problem> {
         let _permit = permit;
         let pdf_wanted = formats.contains(&ReportFormat::Pdf);
@@ -940,6 +968,7 @@ pub async fn files(
         let mut made = Made {
             pdf: None,
             csv: None,
+            csv_too_large: false,
             left_out: Vec::new(),
             pages: None,
             gathered: g,
@@ -953,15 +982,20 @@ pub async fn files(
             made.pages = Some(rendered.pages);
             made.pdf = Some(Attachment { name: base.clone(), content_type: "application/pdf", data: rendered.bytes });
         }
-        if csv_made {
+        let table =
+            |f: super::csv::File| Attachment { name: f.name, content_type: "text/csv; charset=utf-8", data: f.data };
+        if let Some(name) = one_file.as_deref().filter(|_| csv_made) {
+            let max = usize::try_from(max_bytes).unwrap_or(usize::MAX);
+            let (csv, left) = super::csv::one_file(&made.gathered, lang, name, max);
+            made.left_out = left;
+            made.csv_too_large = csv.is_err();
+            made.csv = csv.ok().flatten().map(table);
+        } else if csv_made {
             let (csv, left) = super::csv::files(&made.gathered, lang);
             made.left_out = left;
             made.csv = match csv.len() {
                 0 => None,
-                1 => {
-                    let f = csv.into_iter().next().expect("one file");
-                    Some(Attachment { name: f.name, content_type: "text/csv; charset=utf-8", data: f.data })
-                }
+                1 => csv.into_iter().next().map(table),
                 _ => {
                     let data = super::csv::zip(&csv).map_err(|e| problem("reports.render_failed", e))?;
                     let name = base.trim_end_matches(".pdf").to_string() + ".zip";
@@ -971,9 +1005,9 @@ pub async fn files(
         }
         made.outcome = super::outcome::made(
             &made.gathered,
-            super::outcome::Formats { pdf: pdf_wanted, csv: csv_made },
+            super::outcome::Formats { pdf: pdf_wanted, csv: csv_made, csv_one: one_file.as_deref() },
             made.pdf.as_ref().map(|f| f.name.clone()),
-            made.csv.as_ref().map(|f| f.name.clone()),
+            made.csv.as_ref().map(|f| f.name.clone()).or(one_file.clone().filter(|_| made.csv_too_large)),
         );
         Ok(made)
     };
@@ -1056,7 +1090,8 @@ async fn attempt_as(
         Err(p) => return Ok(fail(p, true)),
     };
     let budget = super::gather::Budget::new(limits.max_attachment_bytes, !csv_wanted);
-    let formats_made = super::outcome::Formats { pdf: pdf_wanted, csv: csv_wanted };
+    let one_file = report.csv_one_file().then(|| crate::analysis::export::file_name(&report.name, "csv"));
+    let formats_made = super::outcome::Formats { pdf: pdf_wanted, csv: csv_wanted, csv_one: one_file.as_deref() };
     let g = match make(state, ctx, report, now, &budget).await? {
         Ok(g) => g,
         Err(NotMade { problem, gathered }) => {
@@ -1064,7 +1099,7 @@ async fn attempt_as(
             return Ok(Outcome::Failed { problem, retry: true, sent_to: sent_before.to_vec(), outcome });
         }
     };
-    let made = match files(permit, report, g, now, csv_wanted).await {
+    let made = match files(permit, report, g, now, csv_wanted, limits.max_attachment_bytes).await {
         Ok(made) => made,
         Err(p) => return Ok(fail(p, false)),
     };
@@ -1074,6 +1109,15 @@ async fn attempt_as(
         sent_to: sent_before.to_vec(),
         outcome: Some(made.outcome.clone()),
     };
+    if made.csv_too_large {
+        return Ok(with_outcome(problem(
+            "reports.attachment_too_large",
+            format!(
+                "the one CSV file takes more than the {} bytes a report mail may carry",
+                limits.max_attachment_bytes
+            ),
+        )));
+    }
     let largest: Vec<&Attachment> = made.pdf.iter().chain(made.csv.iter()).collect();
     if largest.is_empty() || (!pdf_wanted && made.csv.is_none()) {
         return Ok(with_outcome(problem(

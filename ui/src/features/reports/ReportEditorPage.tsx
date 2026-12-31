@@ -647,6 +647,14 @@ function ReportEditor({
       <p className="alert-hint">
         {t(csvChosen ? "reports.format.csvNote" : "reports.format.pdfNote")}
       </p>
+      {csvChosen ? (
+        <Checkbox
+          label={t("reports.format.csvOneFile")}
+          description={t("reports.format.csvOneFileNote")}
+          checked={draft.csvOneFile}
+          onChange={(event) => update({ csvOneFile: event.target.checked })}
+        />
+      ) : null}
       <div className="alert-grid2">
         <Field
           id={`${ids}-language`}

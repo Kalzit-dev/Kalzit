@@ -696,6 +696,26 @@ describe("Reports pages", () => {
     expect(screen.getByText(t("reports.reason.csv_needs_export"))).toBeTruthy();
   });
 
+  it("offers all queries in one CSV file only with CSV, and saves the choice", async () => {
+    const { user, server } = open("/reports/r1", "editor", (s) => {
+      addSales(s);
+      s.areas.reports.reports = [fakeReport("r1")];
+    });
+    const name = t("reports.format.csvOneFile");
+    await user.click(await screen.findByRole("radio", { name: "CSV" }));
+    await user.click(screen.getByRole("checkbox", { name }));
+    await user.click(screen.getByRole("radio", { name: "PDF" }));
+    expect(screen.queryByRole("checkbox", { name })).toBeNull();
+    await user.click(screen.getByRole("radio", { name: t("reports.format.both") }));
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name }).checked).toBe(true);
+    await user.click(screen.getByRole("button", { name: t("common.saveBar.save") }));
+    await waitFor(() => expect(server.areas.reports.saved).toHaveLength(1));
+    expect(server.areas.reports.saved[0]).toMatchObject({
+      formats: ["pdf", "csv"],
+      csvOneFile: true,
+    });
+  });
+
   it("shows whose rights a stored report runs with, and why it is suspended", async () => {
     open("/reports/r1", "editor", (s) => {
       addSales(s);

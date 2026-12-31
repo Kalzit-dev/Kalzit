@@ -67,6 +67,7 @@ export const MAY_BE_EMPTY = new Map([
 export const FILLED_BY_API = new Map([
   ["analysis_stars", "PUT /analyses/{analysisId}/star"],
   ["start_views", "POST /start/views"],
+  ["report_csv_options", "POST /reports"],
 ]);
 
 /** Every hash is of a made-up text, never of something that was a token. */
