@@ -295,6 +295,8 @@ export interface SettingCardProps
   titleAs?: "h2" | "h3" | "h4";
   /** One sentence for all rows, in place of the same sentence on each. */
   lead?: ReactNode;
+  /** With a title: a small picture before it and the lead, as `Card`'s `mark`. */
+  mark?: ReactNode;
   /** The group's own action, at the end of its title line; neutral, never primary. */
   headerEnd?: ReactNode;
   /** A quiet line below the rows. */

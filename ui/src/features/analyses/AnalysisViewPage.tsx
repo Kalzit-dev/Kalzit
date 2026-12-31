@@ -10,13 +10,13 @@ import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Page, PageActions } from "../../components/Page";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { isMissing, loadFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { PanelHostContext } from "../../panels/host";
-import { usePhone } from "../../styles/breakpoints";
 import { foldersQuery } from "../dashboards/api";
 import type { PanelModel, Target } from "../dashboards/model";
 import { PanelBody } from "../dashboards/PanelCard";
@@ -76,7 +76,6 @@ const DEFAULT_RANGE: TextRange = { from: "now-1h", to: "now" };
  */
 export function AnalysisViewPage() {
   const { t } = useI18n();
-  const phone = usePhone();
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const { analysisId } = viewRoute.useParams();
@@ -149,22 +148,11 @@ export function AnalysisViewPage() {
       {...(analysis.data?.model?.description === undefined
         ? {}
         : { lead: analysis.data.model.description })}
-      menu={
-        shown && phone
-          ? [
-              {
-                key: "versions",
-                label: t("analyses.menu.versions"),
-                icon: "history",
-                onSelect: openVersions,
-              },
-            ]
-          : undefined
-      }
       action={
         shown ? (
           <>
-            {phone ? null : (
+            {/* The history: a button where the header has room, else behind "..." (analyses.css). */}
+            <span className="analysis-view__versions">
               <Link
                 to="/explore/saved/$analysisId/versions"
                 params={{ analysisId }}
@@ -173,7 +161,22 @@ export function AnalysisViewPage() {
                 <Icon name="history" />
                 {t("analyses.menu.versions")}
               </Link>
-            )}
+            </span>
+            <span className="analysis-view__more">
+              <ToolbarMenu
+                label={t("common.pageHeader.more")}
+                icon="more"
+                framed
+                entries={[
+                  {
+                    key: "versions",
+                    label: t("analyses.menu.versions"),
+                    icon: "history",
+                    onSelect: openVersions,
+                  },
+                ]}
+              />
+            </span>
             {analysis.data?.mayQuery === true ? (
               <Link
                 to="/explore"
