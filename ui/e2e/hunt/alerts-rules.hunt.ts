@@ -422,3 +422,32 @@ test("ALERTS-13 a rule from files can be paused where the page says so", async (
     "the switch to pause it is off limits all the same",
   ).toBeEnabled();
 });
+
+for (const wait of [0, 1_500]) {
+  test(`ALERTS-14 Back after leaving a changed rule opens its editor again, after ${wait} ms`, async ({
+    page,
+  }) => {
+    const made = await rule(owner, sourceId);
+    await signInOwner(page);
+    await openRule(page, made.id);
+    for (let round = 0; round < 4; round += 1) {
+      await threshold(page).fill(String(100 + round));
+      await page
+        .getByRole("navigation", { name: t("shell.breadcrumbs") })
+        .getByRole("link", { name: made.name, exact: true })
+        .click();
+      await page
+        .getByRole("dialog", { name: t("dashboards.leave.title") })
+        .getByRole("button", { name: t("dashboards.leave.confirm") })
+        .click();
+      await expect(page, "control: the overview is open").toHaveURL(new RegExp(`${made.id}$`));
+      await page.waitForTimeout(wait);
+      await page.goBack();
+      await page.waitForTimeout(3_000);
+      expect(new URL(page.url()).pathname, `round ${round}: the address after Back`).toBe(
+        `/alerting/rules/${made.id}/edit`,
+      );
+      await expect(threshold(page), `round ${round}: the editor stands after Back`).toBeVisible();
+    }
+  });
+}

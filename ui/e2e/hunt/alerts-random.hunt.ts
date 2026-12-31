@@ -149,6 +149,9 @@ for (const seed of [21, 22, 23]) {
             .click();
         }
         await expect(page, about).toHaveURL(new RegExp(`${made.id}$`));
+        // A person sees the overview before going back.
+        await expect(page.getByRole("link", { name: t("alerting.tab.history") }).last()).toBeVisible();
+        await page.waitForTimeout(1_000);
         await page.goBack();
         await expect(threshold(page), about).toBeVisible();
         want = structuredClone(saved);
