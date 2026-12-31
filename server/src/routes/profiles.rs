@@ -81,7 +81,7 @@ fn marks(count: usize, before: usize) -> String {
 }
 
 /// Which stored picture shows: the person's own, else the sign-in service's while that is on.
-fn shown<'a, T>(rows: &'a [(String, T)], from_sign_in: bool) -> Option<&'a (String, T)> {
+fn shown<T>(rows: &[(String, T)], from_sign_in: bool) -> Option<&(String, T)> {
     let of = |origin: &str| rows.iter().find(|(o, _)| o == origin);
     of("own").or_else(|| of("provider").filter(|_| from_sign_in))
 }
