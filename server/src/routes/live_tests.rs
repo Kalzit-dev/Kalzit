@@ -495,7 +495,7 @@ async fn a_panel_follows_a_selection_live() {
     let panel = json!({ "dashboardId": created["id"], "panelId": "p1" });
     let selected = |id: &str, value: &str| {
         json!({ "type": "subscribe", "id": id, "panel": panel, "timeRange": range(), "refreshMs": 1,
-                "filters": [{ "key": "n", "operator": "in", "values": [value] }] })
+                "filters": [{ "key": "n", "operator": "in", "value": "", "values": [value] }] })
     };
     let outcome = |message: &Value| message["results"]["A"]["selection"]["filters"][0]["status"].clone();
     let feed = subscribe(&mut ws, selected("p", "2")).await;

@@ -85,7 +85,7 @@ async fn board(t: &T) -> Board<'_> {
 }
 
 fn is(key: &str, value: &str) -> Value {
-    json!({ "key": key, "operator": "in", "values": [value] })
+    json!({ "key": key, "operator": "in", "value": "", "values": [value] })
 }
 
 async fn switched_on(t: &T) {
@@ -110,9 +110,10 @@ async fn a_reader_narrows_a_panel_by_what_it_shows() {
     // Without a selection the answer says nothing about one, and the cache keeps them apart.
     assert_eq!(b.select(&viewer, "offen", json!([])).await, (ALL.map(String::from).to_vec(), vec![]));
 
-    let others = json!([{ "key": "land", "operator": "not_in", "values": ["Schweiz"] }]);
+    let others = json!([{ "key": "land", "operator": "not_in", "value": "", "values": ["Schweiz"] }]);
     assert_eq!(b.select(&viewer, "offen", others).await.0, ["Österreich", "Deutschland"]);
-    let several = json!([{ "key": "land", "operator": "in", "values": ["Schweiz", "x' OR '1'='1", "Österreich"] }]);
+    let several =
+        json!([{ "key": "land", "operator": "in", "value": "", "values": ["Schweiz", "x' OR '1'='1", "Österreich"] }]);
     assert_eq!(b.select(&viewer, "offen", several).await.0, ["Österreich", "Schweiz"]);
     let hostile = json!([is("land", "x') OR 1=1 --")]);
     assert_eq!(b.select(&viewer, "offen", hostile).await, (vec![], vec!["applied".to_string()]));
@@ -125,7 +126,7 @@ async fn a_reader_narrows_a_panel_by_what_it_shows() {
 
     // What a limit cut is said next to it, not instead of it.
     let body = json!({ "timeRange": range(), "limit": 1,
-                       "filters": [{ "key": "land", "operator": "not_in", "values": ["Schweiz"] }] });
+                       "filters": [{ "key": "land", "operator": "not_in", "value": "", "values": ["Schweiz"] }] });
     let r = t.panel(&viewer, &b.id, "offen", body).await;
     let selection = &r.body["results"]["A"]["selection"];
     assert_eq!(
@@ -154,7 +155,7 @@ async fn a_reader_learns_nothing_about_what_a_panel_does_not_show() {
     let answer = |key: &'static str| {
         let (b, viewer) = (&b, &viewer);
         async move {
-            let filter = json!([{ "key": key, "operator": "between", "values": ["1", "9"] }]);
+            let filter = json!([{ "key": key, "operator": "between", "value": "", "values": ["1", "9"] }]);
             let r = b.run(viewer, "offen", filter).await;
             assert_eq!(r.status, StatusCode::OK, "{}", r.text);
             let mut a = r.body["results"]["A"].clone();
@@ -181,7 +182,7 @@ async fn a_reader_learns_nothing_about_what_a_panel_does_not_show() {
     }
     // What fits applies, the rest is named: one filter each, in the order sent.
     let mixed = json!([is("betrag", "1"), is("land", "Schweiz"),
-                       { "key": "land", "operator": "between", "values": ["A", "Z"] }]);
+                       { "key": "land", "operator": "between", "value": "", "values": ["A", "Z"] }]);
     let (lands, outcomes) = b.select(&viewer, "offen", mixed).await;
     assert_eq!(lands, ["Schweiz"]);
     assert_eq!(outcomes, ["not_applied selection.field_not_shown", "applied", "applied"]);
@@ -223,7 +224,7 @@ async fn a_release_belongs_to_the_queries_it_was_made_for() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(r.body["selection"]["panels"]["offen"]["released"], true, "{}", r.text);
 
-    let range = || json!([{ "key": "betrag", "operator": "between", "values": ["7", "8"] }]);
+    let range = || json!([{ "key": "betrag", "operator": "between", "value": "", "values": ["7", "8"] }]);
     // A released field needs no run before.
     let one = (vec!["Schweiz".to_string()], vec!["applied".to_string()]);
     assert_eq!(b.select(&viewer, "offen", range()).await, one);
@@ -286,10 +287,10 @@ async fn the_form_and_the_number_of_selections_are_bounded() {
     let viewer = t.session_for_role("viewer", Some("viewer")).await;
     let many: Vec<String> = (0..1001).map(|i| i.to_string()).collect();
     for bad in [
-        json!([{ "key": "land", "operator": "in", "values": many }]),
-        json!([{ "key": "land", "operator": "in", "values": [] }]),
-        json!([{ "key": "land", "operator": "between", "values": ["1"] }]),
-        json!([{ "key": "land", "operator": "between", "values": ["1", null] }]),
+        json!([{ "key": "land", "operator": "in", "value": "", "values": many }]),
+        json!([{ "key": "land", "operator": "in", "value": "", "values": [] }]),
+        json!([{ "key": "land", "operator": "between", "value": "", "values": ["1"] }]),
+        json!([{ "key": "land", "operator": "between", "value": "", "values": ["1", null] }]),
         json!([{ "key": "land", "operator": "=", "value": "a", "values": ["b"] }]),
         json!([{ "key": "", "operator": "=", "value": "a" }]),
         json!(vec![is("land", "x"); 21]),
@@ -356,7 +357,7 @@ async fn filters_with_lists_are_kept_nowhere() {
     t.setting("server", "sharing.public_enabled", json!(true)).await;
     let range = range();
     for operator in ["in", "not_in", "between"] {
-        let filters = json!([{ "key": "land", "operator": operator, "values": ["A", "Z"] }]);
+        let filters = json!([{ "key": "land", "operator": operator, "value": "", "values": ["A", "Z"] }]);
         let variables = json!({ "filter": filters });
 
         // In the bar it works, for the run it is sent with.

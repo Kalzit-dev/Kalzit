@@ -273,7 +273,9 @@ mod tests {
 
     #[test]
     fn values_stand_under_an_operator_with_their_type() {
-        let list = |op: &str, values: Value| filter(json!({ "key": "a.b", "operator": op, "values": values })).unwrap();
+        let list = |op: &str, values: Value| {
+            filter(json!({ "key": "a.b", "operator": op, "value": "", "values": values })).unwrap()
+        };
         assert_eq!(list("in", json!(["x", null])), doc! { "a.b": { "$in": ["x", Bson::Null] } });
         assert_eq!(list("not_in", json!(["7"])), doc! { "a.b": { "$nin": ["7", 7_i64] } });
         assert_eq!(list("in", json!(["true"])), doc! { "a.b": { "$in": ["true", true] } });

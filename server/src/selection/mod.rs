@@ -207,6 +207,7 @@ fn memory_key(org_id: &str, updated_at: i64, item: &QueryItem, variables: &BTree
 /// Puts the filters of a selection into `items`, each where its query can take it, and says
 /// about the others why not. Without a selection only the queries' keys are worked out, so that
 /// the run fills the memory.
+#[allow(clippy::too_many_arguments)]
 pub async fn plan(
     state: &AppState,
     ctx: &OrgCtx,
