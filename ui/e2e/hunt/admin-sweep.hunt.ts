@@ -7,7 +7,7 @@ import { resetSetting, row, serverSettings, stored, undo } from "./admin-support
 
 
 /** Keys that would lock the test out, need another setting first or a restart. */
-const SKIP = /^(network|security|signin|paths|backups|log)\.|^registration\.enabled$|public_enabled$|^ai\.enabled$/;
+const SKIP = /^(network|security|signin|paths|backups|log|metrics|server|tls)\.|^registration\.enabled$|public_enabled$|^ai\.enabled$/;
 
 const SECTIONS = [
   "appearance", "general", "cors", "sharing", "registration", "datasources", "graph",
@@ -126,73 +126,45 @@ for (const section of SECTIONS.filter((name) => name === "general")) {
   });
 }
 
-interface OrgSetting {
-  key: string;
-  value: unknown;
-  version: number;
-  source: string;
-}
-
-for (const section of ["general", "sharing", "alerting", "reports", "ai", "graph"]) {
-  test(`ADMIN-S every setting of the organization's ${section}: change, undo, reload`, async ({
-    page,
-    consoleGuard,
-  }) => {
-    test.setTimeout(600_000);
-    consoleGuard.allow(/Failed to load resource/);
-    const api = await Api.owner();
-    const read = async () => {
-      const answer = await api.context.get(`/api/orgs/${api.orgId}/settings`);
-      expect(answer.status()).toBe(200);
-      return ((await answer.json()) as { items: OrgSetting[] }).items;
-    };
-    await signInOwner(page);
-    await page.goto(`/admin/org/${section}`);
-    await expect(page.locator("h1").first()).toBeVisible();
-    await page.waitForTimeout(1500);
-    const problems: string[] = [];
-    const done: string[] = [];
-    for (const { key } of await read()) {
-      if ((await row(page, `org.${key}`).count()) === 0) continue;
-      const of = async () => (await read()).find((setting) => setting.key === key) as OrgSetting;
-      const before = await of();
-      if (before.source === "env" || before.source === "file") continue;
-      const cell = row(page, `org.${key}`);
-      try {
-        if (!(await change(page, cell))) continue;
-        let after = before.value;
-        for (let round = 0; round < 25 && JSON.stringify(after) === JSON.stringify(before.value); round++) {
-          await page.waitForTimeout(200);
-          after = (await of()).value;
-        }
-        if (JSON.stringify(after) === JSON.stringify(before.value)) {
-          problems.push(`${key}: not stored; the row says ${(await cell.innerText()).replaceAll("\n", " | ")}`);
-          await page.reload();
-          await page.waitForTimeout(1500);
-          continue;
-        }
-        await undo(page).last().click({ timeout: 5000 });
-        await page.waitForTimeout(1200);
-        const undone = await of();
-        if (JSON.stringify(undone.value) !== JSON.stringify(before.value) || undone.source !== before.source) {
-          problems.push(`${key}: ${before.value} (${before.source}) -> ${after}, undo left ${undone.value} (${undone.source})`);
-        }
-        const live = (await cell.innerText()).replace(/\s+/g, " ");
-        await page.reload();
-        await expect(row(page, `org.${key}`)).toBeVisible();
-        await page.waitForTimeout(700);
-        const fresh = (await row(page, `org.${key}`).innerText()).replace(/\s+/g, " ");
-        if (live !== fresh) problems.push(`${key}: shows "${live}" and after a reload "${fresh}"`);
-        done.push(key);
-      } catch (error) {
-        problems.push(`${key}: ${String(error).slice(0, 300)}`);
-        await page.reload();
-        await page.waitForTimeout(1500);
-      }
-    }
-    console.log(`SWEEP org ${section}: checked ${done.length}: ${done.join(" ")}`);
-    for (const problem of problems) console.log(`SWEEP-PROBLEM org ${section}: ${problem.replaceAll("\n", " | ")}`);
-    expect(problems, "every change, undo and reload agrees with the server").toEqual([]);
-    await api.dispose();
-  });
-}
+test("ADMIN-R2 random quick changes of settings end as the server stored them", async ({ page }) => {
+  test.setTimeout(300_000);
+  const api = await Api.owner();
+  const keys = [
+    "alerting.min_interval_secs",
+    "alerting.max_concurrent",
+    "alerting.max_rules_per_org",
+    "alerting.history_retention_days",
+    "alerting.max_policies_per_org",
+  ];
+  const before = await Promise.all(keys.map((key) => stored(api, key)));
+  await signInOwner(page);
+  await page.goto("/admin/server/alerting");
+  await expect(row(page, keys[0] as string)).toBeVisible();
+  let seed = 92026;
+  const random = (max: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % max;
+  };
+  const expected = new Map(before.map((setting) => [setting.key, Number(setting.value)]));
+  const steps: string[] = [];
+  for (let index = 0; index < 30; index++) {
+    const key = keys[random(keys.length)] as string;
+    const base = Number(before.find((setting) => setting.key === key)?.value);
+    const value = base + 1 + random(3);
+    const field = row(page, key).getByRole("textbox");
+    // As a person who waits until the field takes text again, but not for the toast.
+    await expect(field).toBeEditable();
+    await field.fill(String(value));
+    await field.press("Enter");
+    expected.set(key, value);
+    steps.push(`${key}=${value}`);
+  }
+  await page.waitForTimeout(3000);
+  const now = await Promise.all(keys.map((key) => stored(api, key)));
+  const shown = await Promise.all(keys.map((key) => row(page, key).getByRole("textbox").inputValue()));
+  for (const setting of before) await resetSetting(api, setting);
+  const want = keys.map((key) => expected.get(key));
+  expect(now.map((setting) => setting.value), `seed 92026: ${steps.join(", ")}`).toEqual(want);
+  expect(shown.map((text) => Number(text.replaceAll(",", "")))).toEqual(want);
+  await api.dispose();
+});

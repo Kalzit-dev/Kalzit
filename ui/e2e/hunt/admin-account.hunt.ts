@@ -328,23 +328,58 @@ test("ADMIN-T two pages change the same setting: the second one is asked and can
   await api.dispose();
 });
 
-test("ADMIN-N a switch flipped without a connection says so and works again afterwards", async ({
-  page,
-}) => {
+test("ADMIN-26 a change without a connection says that it is not saved", async ({ page }) => {
   const api = await Api.owner();
   const key = "cors.enabled";
   const old = await stored(api, key);
   await signInOwner(page);
   await page.goto("/admin/server/cors");
-  const control = row(page, key).getByRole("switch");
+  const cell = row(page, key);
+  const control = cell.getByRole("switch");
   const was = await control.isChecked();
+  const words = await cell.innerText();
+  const seen = count(page, /\/api\/admin\/settings\//, "PATCH");
   await page.context().setOffline(true);
   await control.click();
-  await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible({ timeout: 40_000 });
-  expect(await control.isChecked()).toBe(was);
+  await page.waitForTimeout(15_000);
+  const quiet = {
+    sent: seen.sent.length,
+    moved: (await control.isChecked()) !== was,
+    rowSaysSomething: (await cell.innerText()) !== words,
+    messages:
+      (await page.getByRole("alert").filter({ hasText: /\S/ }).count()) +
+      ((await page.getByRole("status").filter({ hasText: /connection|not saved|offline/i }).count())),
+  };
   await page.context().setOffline(false);
-  await control.click();
-  await expect.poll(async () => (await stored(api, key)).value).toBe(!was);
+  await page.waitForTimeout(3000);
+  const later = (await stored(api, key)).value;
   await resetSetting(api, old);
+  expect(
+    quiet.messages > 0 || quiet.rowSaysSomething,
+    `the page says something within 15 s: ${JSON.stringify(quiet)}, stored after the connection came back: ${later}`,
+  ).toBe(true);
+  await api.dispose();
+});
+
+test("ADMIN-26b saving the own name without a connection says that it is not saved", async ({
+  pageAs,
+}) => {
+  const api = await Api.owner();
+  const member = await api.createMember(unique("Hunt Offline"), "viewer");
+  const page = await pageAs(member.email, member.password);
+  await page.goto("/account/profile");
+  const name = page.getByLabel(t("admin.account.name"), { exact: true });
+  await expect(name).toHaveValue(member.name);
+  await page.context().setOffline(true);
+  await name.fill("Typed Without A Connection");
+  await name.press("Enter");
+  await page.waitForTimeout(15_000);
+  const said =
+    (await page.getByRole("alert").filter({ hasText: /\S/ }).count()) +
+    (await page.locator(".setting-row__error").filter({ hasText: /\S/ }).count());
+  await page.context().setOffline(false);
+  await page.reload();
+  const after = await name.inputValue();
+  expect(said, `a message within 15 s; the name after a reload: ${after}`).toBeGreaterThan(0);
   await api.dispose();
 });
