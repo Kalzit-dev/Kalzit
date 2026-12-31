@@ -384,6 +384,9 @@ async fn methods_keep_their_order_and_never_leave_the_page_without_a_way_in(t: T
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let list = t.get(path, &t.owner).await.body;
     assert_eq!((&list["methods"][0]["id"], &list["methods"][0]["shown"]), (&json!("oidc"), &json!(false)));
+    // The passkey stands in the list as what the page can do at this address.
+    let passkey = list["methods"].as_array().unwrap().iter().find(|m| m["kind"] == "passkey").unwrap();
+    assert_eq!(passkey["enabled"], t.public_methods("").await["passkeySignIn"], "{list}");
     let ben = t.member("Ben", "admin").await;
     assert_eq!(t.get(path, &ben).await.status, StatusCode::FORBIDDEN);
     assert!(t.actions().await.contains(&"sso.methods_changed".to_string()));

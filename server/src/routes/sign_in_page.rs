@@ -354,13 +354,15 @@ async fn delete_page(
 
 // The methods on the page
 
-async fn methods_value(state: &AppState) -> ApiResult<Value> {
+async fn methods_value(state: &AppState, info: &RequestInfo) -> ApiResult<Value> {
     use crate::settings::Source;
     let setting = settings::effective(state, METHODS_KEY).await?;
     let form = settings::effective(state, FORM_KEY).await?;
     let stored = methods::read(&setting.value).unwrap_or_default();
     let providers = store::all(&state.db).await?;
     let policy = crate::sso::local_policy(state).await?;
+    // A passkey needs a host name and its place among the methods; without them the page has no button.
+    let passkey = super::passkey_sign_in::available(state, info).await?;
     let changeable = |source: Source| matches!(source, Source::Database | Source::Default);
     let list: Vec<Value> = methods::arrange(&stored, &providers)
         .into_iter()
@@ -369,7 +371,8 @@ async fn methods_value(state: &AppState) -> ApiResult<Value> {
                                "label": m.label, "shown": m.shown }),
             None => {
                 let shown = if m.id == methods::PASSWORD { policy.password_form != "hidden" } else { m.shown };
-                json!({ "id": m.id, "kind": m.id, "label": m.label, "shown": shown })
+                let enabled = m.id != methods::PASSKEY || passkey;
+                json!({ "id": m.id, "kind": m.id, "enabled": enabled, "label": m.label, "shown": shown })
             }
         })
         .collect();
@@ -388,8 +391,8 @@ async fn methods_value(state: &AppState) -> ApiResult<Value> {
     }))
 }
 
-async fn get_methods(State(state): State<AppState>) -> ApiResult<Json<Value>> {
-    Ok(Json(methods_value(&state).await?))
+async fn get_methods(State(state): State<AppState>, Extension(info): Extension<RequestInfo>) -> ApiResult<Json<Value>> {
+    Ok(Json(methods_value(&state, &info).await?))
 }
 
 #[derive(Deserialize)]
@@ -421,7 +424,7 @@ async fn put_methods(
     let keys = [(METHODS_KEY, Value::Null), (FORM_KEY, Value::Null)];
     let stored = super::sso::stored_settings(&state, &keys).await?;
     if stored[0].version != body.version {
-        return Err(ApiError::version_conflict(methods_value(&state).await?));
+        return Err(ApiError::version_conflict(methods_value(&state, &info).await?));
     }
     let policy = crate::sso::local_policy(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
@@ -461,7 +464,7 @@ async fn put_methods(
     audit(&mut tx, &actor, None, "sso.methods_changed", ("settings", METHODS_KEY), summary).await?;
     crate::db::commit(tx).await?;
     settings::cache(&state).invalidate(None);
-    Ok(Json(methods_value(&state).await?))
+    Ok(Json(methods_value(&state, &info).await?))
 }
 
 #[cfg(test)]
