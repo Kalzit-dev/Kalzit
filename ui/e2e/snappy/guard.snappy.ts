@@ -15,7 +15,16 @@ import { open, rest } from "./stage";
 const ROUNDS = 9;
 const REFERENCE_MS = 140;
 
-const LIMITS: Record<string, number> = {};
+const LIMITS: Record<string, number> = {
+  "Open the account menu": 40,
+  "Open a dialog": 50,
+  "Change to a list of 300": 190,
+  "Change to the alert rules": 750,
+  "Refresh 20 panels: first answer": 180,
+  "Choose a time range: 20 panels drawn": 750,
+  "Open a panel's menu in edit mode": 100,
+  "A key in the query editor": 40,
+};
 
 async function calibrate(page: Page): Promise<number> {
   return page.evaluate(() => {
