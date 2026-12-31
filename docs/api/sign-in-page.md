@@ -114,8 +114,10 @@ shows every method again.
   LDAP directories: they have no button, their accounts use the password form.
   `enabled` is `false` for a paused provider, and for `passkey` where this address cannot use passkeys
   (an IP address instead of a host name) or where they or password sign-in are off.
-- `PUT /admin/sign-in/methods`: `{methods: [{id, label, shown}], passwordForm, version}`. An empty list
-  goes back to the order without a choice. The order is also written to the providers' own list
+- `PUT /admin/sign-in/methods`: `{methods: [{id, label, shown}], passwordForm, version, arranged?}`. An
+  empty list goes back to the order without a choice. `arranged: false` does the same and puts the
+  providers in the order of the list, without labels and with every method shown; that is how the
+  settings undo the first change. The order is also written to the providers' own list
   (`PUT /admin/sign-in/order`), and an order set there is taken over here.
 
 A change after which the page has no way in is refused with `sign_in_page.last_method`, here and in
