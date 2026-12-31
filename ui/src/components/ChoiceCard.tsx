@@ -22,6 +22,11 @@ export interface ChoiceCardProps extends ChoiceProps {
    * check at its end. Decoration: the name says the same.
    */
   mark?: ReactNode;
+  /**
+   * One line, for a choice that stands over the work it starts: the description is left to the
+   * pointer's tip and screen readers.
+   */
+  compact?: boolean;
   /** Double click: chosen and confirmed at once, as the dialog's main button would. */
   onConfirm?: (() => void) | undefined;
 }
@@ -36,6 +41,7 @@ export function ChoiceCard({
   note,
   description,
   mark,
+  compact = false,
   disabled = false,
   onConfirm,
 }: ChoiceCardProps) {
@@ -44,7 +50,11 @@ export function ChoiceCard({
   const marked = mark !== undefined;
   return (
     // The double click is a shortcut for the mouse; the dialog's button does the same.
-    <label className="choice-card" onDoubleClick={disabled ? undefined : onConfirm}>
+    <label
+      className={compact ? "choice-card choice-card--compact" : "choice-card"}
+      title={compact && typeof description === "string" ? description : undefined}
+      onDoubleClick={disabled ? undefined : onConfirm}
+    >
       <input
         {...radio}
         className={marked ? "choice-card__input choice-card__input--over" : "choice-card__input"}
@@ -68,7 +78,10 @@ export function ChoiceCard({
           )}
         </span>
         {description === undefined ? null : (
-          <span className="choice-card__description" id={`${id}-description`}>
+          <span
+            className={compact ? "visually-hidden" : "choice-card__description"}
+            id={`${id}-description`}
+          >
             {description}
           </span>
         )}

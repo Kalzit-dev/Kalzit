@@ -15,6 +15,7 @@ export default getViteConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
+    globalSetup: "tests/globalSetup.ts",
     maxWorkers: 2,
   },
 });
