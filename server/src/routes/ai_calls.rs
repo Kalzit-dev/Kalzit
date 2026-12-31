@@ -643,6 +643,7 @@ mod tests {
             interval_ms,
             max_data_points,
             variables: BTreeMap::new(),
+            filters: Vec::new(),
             language: Language::default(),
         }
     }
