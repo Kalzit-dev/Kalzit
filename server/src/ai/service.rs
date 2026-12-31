@@ -213,7 +213,7 @@ pub fn function_of(purpose: &str) -> Option<&'static str> {
     match purpose {
         "explain_query" | "draft_query" => Some("explain"),
         "summarize_result" => Some("summarize"),
-        "chat" => Some("chat"),
+        "chat" | "chat_summary" => Some("chat"),
         _ => None,
     }
 }
@@ -591,7 +591,7 @@ struct Admitted {
 
 /// The switches, the provider in effect and the caller's notice: what a call needs before its
 /// limits are looked at.
-async fn ready_row(state: &AppState, caller: &Caller) -> ApiResult<ProviderRow> {
+pub async fn ready_row(state: &AppState, caller: &Caller) -> ApiResult<ProviderRow> {
     if !enabled(state).await? {
         return Err(unavailable("ai.disabled", "AI is turned off on this server"));
     }

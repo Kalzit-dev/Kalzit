@@ -24,7 +24,7 @@ export interface OverlapReport {
 
 const HINTS: [RegExp, string, boolean][] = [
   [
-    /^server\/migrations\//,
+    /^server\/migrations\/.*\.sql$/,
     "the same migration file: one of them must take the next free number",
     true,
   ],
@@ -147,7 +147,8 @@ export function prOverlap(
   const sides = subject === undefined ? open : [subject, ...others];
   for (const pr of sides) {
     for (const file of pr.files) {
-      const match = /^server\/migrations\/(\d{4})_[\w]+\.sql$/.exec(file);
+      // Additions have numbers of their own.
+      const match = /^server\/migrations\/((?:additions\/)?\d{4})_[\w]+\.sql$/.exec(file);
       if (match !== null) {
         const key = match[1] ?? "";
         numbers.set(

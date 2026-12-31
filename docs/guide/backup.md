@@ -79,6 +79,10 @@ start keeps the old one with all its changes. `acme/` or `plugins/` can be missi
 when the cut came while they were copied: the log says so at that start and names the folder set
 aside.
 
+Up to version 0.9.1, a data source plugin may not start on Linux after a restore ("Permission
+denied"). Install the same plugin package again; its data sources stay. Newer versions repair it at
+the start.
+
 Until that start, the latest changes of the old database are in files next to it, not in
 `kalzit.db` itself. If you copy the folder before, copy all of it: `kalzit.db` and every file whose
 name begins with `kalzit.db`. New file times do no harm, since Kalzit knows the database by its

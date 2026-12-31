@@ -461,6 +461,7 @@
   "admin.auditAction.ai.provider_tested": "AI provider tested",
   "admin.auditAction.ai.notice_acknowledged": "AI notice acknowledged",
   "admin.auditAction.ai.chat_feedback": "AI answer rated",
+  "admin.auditAction.ai.chat_query_run": "Changed query run in Ask",
   "admin.permissionGroup.alerting": "Alerting",
   "admin.permission.alerts.read": "See alert rules, their states, silences, the history and contact points without their details.",
   "admin.permission.alerts.write": "Create, change, pause and delete alert rules, and create and end silences.",

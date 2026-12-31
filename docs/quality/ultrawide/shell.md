@@ -5,7 +5,7 @@ Audit of 2026-11-24 on the comparison instance (`cae59d2e`), every finding check
 
 | Id | Severity | Status |
 |---|---|---|
-| UW-S1 | minor | open; goes with the new Start in 0.9.1 |
+| UW-S1 | minor | open; goes with the new Start in 0.9.2 |
 | UW-S2 | minor | open |
 | UW-S3 | minor | open |
 

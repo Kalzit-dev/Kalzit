@@ -15,6 +15,10 @@
 //!   open to AI, and neither its queries nor its steps may name a field excluded from AI.
 //! - `propose_query`: a query offered to the person to open in Explore; never run.
 //!
+//! A query of `run_query` that the person changed and runs themselves (`run_changed`) follows the
+//! rules of `run_query` one by one, since its result is stored in the chat and the next question
+//! sends it to the model.
+//!
 //! Sources the person chose in the composer narrow all of them (`ToolScope::selection`). What a
 //! call returns is kept as a record (`ToolRecord`): the chat stores and shows it, and the text the
 //! model gets is made from it (`model_content`), so a stored chat sends exactly that again. Each
@@ -48,6 +52,9 @@ const MAX_DASHBOARDS: usize = 20;
 const MAX_DASHBOARD_CANDIDATES: i64 = 200;
 /// The longest query a tool takes, as JSON text.
 const MAX_QUERY_BYTES: usize = 100 * 1024;
+/// The largest result of a changed query a chat keeps, as JSON: an answer holds up to
+/// `chats::MAX_CHANGED` of them, and all are read with the chat.
+const MAX_CHANGED_BYTES: usize = 1_000_000;
 /// The longest query text an audit entry keeps.
 const MAX_AUDIT_QUERY_CHARS: usize = 4000;
 /// The longest id from a model's arguments an audit entry keeps (an id is 36 characters).
@@ -295,6 +302,7 @@ pub async fn run(scope: &ToolScope<'_>, name: &str, args: &Value) -> ToolRecord 
         chat_id: scope.chat_id.to_string(),
         name: name.to_string(),
         args: args.clone(),
+        changed: None,
     }));
     let outcome = match name {
         "list_datasources" => list_datasources(scope).await,
@@ -329,6 +337,9 @@ struct AuditEntry {
     chat_id: String,
     name: String,
     args: Value,
+    /// The answer (its message's number) whose query the person changed: the entry is an
+    /// `ai.chat_query_run` then, and keeps no query text, since a person wrote it.
+    changed: Option<i64>,
 }
 
 /// The audit entry of a call still running; dropped unfinished, it is written as `stopped`.
@@ -356,7 +367,11 @@ impl AuditEntry {
                 summary["cause"] = json!(cause);
             }
         }
+        if let Some(seq) = self.changed {
+            summary["seq"] = json!(seq);
+        }
         let query = match record {
+            _ if self.changed.is_some() => None,
             Some(r) => r.query.clone(),
             None => self.args.get("query").filter(|q| q.is_object()).cloned(),
         };
@@ -390,7 +405,7 @@ impl AuditEntry {
                 (None, None)
             }
         };
-        let event = AuditEvent {
+        let mut event = AuditEvent {
             org_id: Some(&self.org_id),
             actor_user_id: Some(&self.user_id),
             actor_address: self.address.clone(),
@@ -400,6 +415,9 @@ impl AuditEntry {
             summary,
             at_ms: self.state.clock.now_ms(),
         };
+        if self.changed.is_some() {
+            event.action = "ai.chat_query_run";
+        }
         let audited = async {
             let mut tx = crate::db::begin(&self.state.db).await?;
             audit::record(&mut tx, &event).await?;
@@ -722,10 +740,9 @@ fn names_excluded(policy: &redact::DataPolicy, query: &Value) -> Option<String> 
     policy.excluded_named_in(&prompts::query_text(query)).or_else(|| policy.excluded_named_in(&searchable_text(query)))
 }
 
-async fn run_query(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord> {
-    let id = arg_str(args, "datasourceId")?;
-    let query = query_arg(args)?;
-    let range = time_range(args, scope.state.clock.now_ms())?;
+/// The source `id` and its rules when `query` may run on it in this chat, else the refusal: what
+/// holds for a query of the model and for one the person changed.
+async fn free_query(scope: &ToolScope<'_>, id: &str, query: &Value) -> ApiResult<(Datasource, redact::DataPolicy)> {
     let (ds, policy) = queryable(scope, id, true).await?;
     // The model would choose the path and parameters of a request, or anything a plugin passes
     // on: such a query could carry data out to wherever the source reaches.
@@ -740,7 +757,7 @@ async fn run_query(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
     }
     // Excluded fields are matched by name in results; a query that names one could pass its
     // values under another name (`email AS kontakt`), so such a query is not run at all.
-    if let Some(field) = names_excluded(&policy, &query) {
+    if let Some(field) = names_excluded(&policy, query) {
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "ai_unavailable",
@@ -749,6 +766,17 @@ async fn run_query(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         .because("ai.query_names_excluded_field")
         .param("field", field));
     }
+    Ok((ds, policy))
+}
+
+/// Runs a query `free_query` let through, on the normal query path (read-only rules, limits).
+async fn run_free(
+    scope: &ToolScope<'_>,
+    ds: &Datasource,
+    policy: &redact::DataPolicy,
+    query: &Value,
+    range: TimeRange,
+) -> ApiResult<Option<QueryOutcome>> {
     let item = QueryItem {
         ref_id: "A".into(),
         datasource_id: ds.id.clone(),
@@ -769,20 +797,120 @@ async fn run_query(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord>
         None,
         &BTreeMap::new(),
         None,
-        &ai_cache(&[&policy]),
+        &ai_cache(&[policy]),
     )
     .await;
-    let result = result_record("A", Some(&ds.id), Some(&query), results.remove("A"), &policy);
+    Ok(results.remove("A"))
+}
+
+/// The record of a free query with its outcome as the model may see it.
+fn query_record(
+    ds: &Datasource,
+    policy: &redact::DataPolicy,
+    query: Value,
+    range: TimeRange,
+    outcome: Option<QueryOutcome>,
+) -> ToolRecord {
+    let result = result_record("A", Some(&ds.id), Some(&query), outcome, policy);
     let status = if result.error.is_some() { "error" } else { "ok" };
-    Ok(ToolRecord {
+    ToolRecord {
         status: status.into(),
         error: result.error.clone(),
-        datasource: Some(source_ref(&ds)),
+        datasource: Some(source_ref(ds)),
         query: Some(query),
         time_range: Some(range),
         results: vec![result],
         ..Default::default()
-    })
+    }
+}
+
+async fn run_query(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord> {
+    let id = arg_str(args, "datasourceId")?;
+    let query = query_arg(args)?;
+    let range = time_range(args, scope.state.clock.now_ms())?;
+    let (ds, policy) = free_query(scope, id, &query).await?;
+    let outcome = run_free(scope, &ds, &policy, &query, range).await?;
+    Ok(query_record(&ds, &policy, query, range, outcome))
+}
+
+/// The query of an answer that the person changes: where and over which range it ran. The new one
+/// runs there too; the person sends only its text.
+#[derive(Clone, Debug)]
+pub struct ChangedFrom {
+    /// The number of the answer's message.
+    pub seq: i64,
+    pub datasource_id: String,
+    pub range: TimeRange,
+    /// The answer is withheld from the person.
+    pub withheld: bool,
+}
+
+/// Why nothing goes on from an answer, or a result, that is withheld.
+pub fn answer_withheld() -> ApiError {
+    ApiError::new(StatusCode::CONFLICT, "ai_unavailable", "this answer or its result is withheld")
+        .because("ai.chat_answer_withheld")
+}
+
+/// Runs `query`, which the person wrote in place of the model's, under the rules of `run_query`,
+/// and answers its record, cut and without excluded values, for the chat to store. No model is
+/// asked. A refused or failed query is an error and leaves nothing to store: the person may read
+/// the source's own words, as in Explore, but the chat and so the model never get them. Audited as
+/// `ai.chat_query_run`, also when it is dropped before it ends.
+pub async fn run_changed(scope: &ToolScope<'_>, from: &ChangedFrom, query: Value) -> ApiResult<ToolRecord> {
+    let started = Instant::now();
+    let args = json!({ "datasourceId": from.datasource_id, "query": query });
+    let mut pending = PendingAudit(Some(AuditEntry {
+        state: scope.state.clone(),
+        org_id: scope.ctx.org_id.clone(),
+        user_id: scope.ctx.user.id.clone(),
+        address: scope.address.clone(),
+        chat_id: scope.chat_id.to_string(),
+        name: "run_query".into(),
+        args: args.clone(),
+        changed: Some(from.seq),
+    }));
+    let mut reached = None;
+    let mut ran = changed_query(scope, from, &args, &mut reached).await;
+    if let Ok(record) = &mut ran {
+        record.duration_ms = Some(started.elapsed().as_millis() as u64);
+    }
+    if let Some(entry) = pending.0.take() {
+        let ended = match &ran {
+            Ok(record) => record.clone(),
+            Err(e) => ToolRecord { datasource: reached, ..error_record(e.clone()) },
+        };
+        let _ = tokio::spawn(crate::audit::carry(async move { entry.write(Some(&ended)).await })).await;
+    }
+    ran
+}
+
+async fn changed_query(
+    scope: &ToolScope<'_>,
+    from: &ChangedFrom,
+    args: &Value,
+    reached: &mut Option<SourceRef>,
+) -> ApiResult<ToolRecord> {
+    let query = query_arg(args)?;
+    let (ds, policy) = free_query(scope, &from.datasource_id, &query).await?;
+    *reached = Some(source_ref(&ds));
+    if from.withheld {
+        return Err(answer_withheld());
+    }
+    let outcome = match run_free(scope, &ds, &policy, &query, from.range).await? {
+        Some(QueryOutcome::Err { error }) => return Err(crate::routes::query::api_error(error)),
+        outcome => outcome,
+    };
+    let mut record = query_record(&ds, &policy, query, from.range, outcome);
+    for result in &mut record.results {
+        if let Some(rows) = result.data.as_mut().and_then(|data| redact::cut_to_bytes(data, MAX_CHANGED_BYTES)) {
+            result.rows = rows;
+            result.truncated = true;
+        }
+    }
+    if record.status != "ok" {
+        return Err(ApiError::internal("ai", "a result that ran could not be prepared for the chat"));
+    }
+    Ok(record)
 }
 
 async fn find_panels(scope: &ToolScope<'_>, args: &Value) -> ApiResult<ToolRecord> {
@@ -1503,16 +1631,32 @@ impl Visibility {
             }
         }
         if !allowed {
-            record.schema = None;
-            for result in &mut record.results {
-                result.data = None;
-                result.error.iter_mut().for_each(ToolError::clear);
-            }
-            record.error.iter_mut().for_each(ToolError::clear);
-            record.withheld = true;
+            withhold(&mut record);
         }
         let hides = record.withheld || changed;
         (record, hides)
+    }
+
+    /// The result of a query the person changed as they may see it now, and whether it shows less
+    /// than when it was stored; then its query is left out too. The query is checked as before a
+    /// run: one that names a field excluded since is withheld with its whole result.
+    pub async fn check_changed(&mut self, state: &AppState, ctx: &OrgCtx, record: ToolRecord) -> (ToolRecord, bool) {
+        let named = match (&record.datasource, &record.query) {
+            (Some(ds), Some(query)) => {
+                let policy = self.policy(state, std::slice::from_ref(&ds.id)).await;
+                policy.is_none_or(|policy| names_excluded(&policy, query).is_some())
+            }
+            _ => true,
+        };
+        let (mut record, less) = self.check(state, ctx, "run_query", record).await;
+        if named {
+            withhold(&mut record);
+        }
+        if named || less {
+            record.query = None;
+            record.results.iter_mut().for_each(|result| result.query = None);
+        }
+        (record, named || less)
     }
 
     /// Whether any source of the organization has excluded fields; also when that cannot be read.
@@ -1536,6 +1680,17 @@ impl Visibility {
         }
         Some(if found.len() == 1 { found.remove(0) } else { redact::DataPolicy::merged(&found) })
     }
+}
+
+/// Takes the data and the words of errors out of a record.
+fn withhold(record: &mut ToolRecord) {
+    record.schema = None;
+    for result in &mut record.results {
+        result.data = None;
+        result.error.iter_mut().for_each(ToolError::clear);
+    }
+    record.error.iter_mut().for_each(ToolError::clear);
+    record.withheld = true;
 }
 
 /// Applies `policy` to a stored record in place: its results' data (`redact::restrict_stored`),

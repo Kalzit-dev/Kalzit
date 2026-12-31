@@ -69,6 +69,7 @@ pub mod setup;
 pub mod sharing;
 pub mod sign_ins;
 pub mod sso;
+pub mod start;
 pub mod support;
 pub mod table;
 pub mod team_context;
@@ -131,6 +132,7 @@ pub fn all() -> Vec<table::RouteDef> {
         me::routes(),
         sign_ins::routes(),
         home::routes(),
+        start::routes(),
         admin_summary::routes(),
         panel_state::routes(),
         panel_plugins::routes(),
@@ -381,6 +383,7 @@ mod tests {
             (Method::GET, "/orgs/{orgId}/live"),
             (Method::POST, "/orgs/{orgId}/export"),
             (Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages"),
+            (Method::POST, "/orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query"),
             (Method::POST, "/orgs/{orgId}/query"),
             (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/query"),
             (Method::POST, "/orgs/{orgId}/analyses/{analysisId}/distribution"),

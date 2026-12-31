@@ -461,6 +461,7 @@
   "admin.auditAction.ai.provider_tested": "KI-Anbieter geprüft",
   "admin.auditAction.ai.notice_acknowledged": "KI-Hinweis bestätigt",
   "admin.auditAction.ai.chat_feedback": "KI-Antwort bewertet",
+  "admin.auditAction.ai.chat_query_run": "Geänderte Abfrage in Fragen ausgeführt",
   "admin.permissionGroup.alerting": "Alerting",
   "admin.permission.alerts.read": "Alert-Regeln, ihre Zustände, Stummschaltungen, den Verlauf und Kontaktpunkte ohne Details sehen.",
   "admin.permission.alerts.write": "Alert-Regeln anlegen, ändern, pausieren und löschen sowie Stummschaltungen anlegen und beenden.",
