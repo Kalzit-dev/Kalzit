@@ -168,8 +168,8 @@ fn fast_options() -> Options {
     }
 }
 
-async fn test_app() -> TestApp {
-    let dir = common::private_tempdir();
+/// Kalzit on the data directory `dir`, as a start finds it.
+async fn open_app(dir: Arc<tempfile::TempDir>) -> TestApp {
     let mut config = Config::default();
     config.paths.data_dir = dir.path().to_path_buf();
     config.server.http_addr = "127.0.0.1:3999".into();
@@ -179,7 +179,11 @@ async fn test_app() -> TestApp {
     state.plugins.set_options(fast_options());
     let peer: SocketAddr = "127.0.0.1:50000".parse().unwrap();
     let app = router(state.clone()).layer(MockConnectInfo(peer));
-    let mut t = TestApp { app, state, dir: Arc::new(dir), cookie: String::new(), org: String::new() };
+    TestApp { app, state, dir, cookie: String::new(), org: String::new() }
+}
+
+async fn test_app() -> TestApp {
+    let mut t = open_app(Arc::new(common::private_tempdir())).await;
     let r = t
         .raw(
             Method::POST,
@@ -1165,6 +1169,50 @@ async fn processes_end_when_kalzit_stops() {
     assert!(alive(pid));
     t.finish().await;
     assert!(!alive(pid), "the plugin process ended with the server");
+}
+
+/// `kalzit backup restore` brings an installed plugin back running: a backup keeps the content of
+/// its package, not the rights its process needs.
+#[tokio::test]
+async fn a_plugin_runs_again_after_a_backup_is_restored() {
+    let target = tempfile::tempdir().unwrap();
+    let t = test_app().await;
+    t.allow_unsigned().await;
+    t.ready(&Pkg::default()).await;
+    let ds = t.datasource(ID, 10).await;
+    let packages = t.dir.path().join("plugins/packages");
+    let package = std::fs::read_dir(&packages).unwrap().map(|e| e.unwrap().path()).find(|p| p.is_dir()).unwrap();
+    let own_file = json!({ "do": "read", "path": package.join("kalzit-plugin.toml") });
+    let doc = t.doc(&ds, ID, own_file.clone()).await;
+    assert_eq!(doc["ok"], true, "{doc}");
+    let path = target.path().to_string_lossy().into_owned();
+    for (key, value) in [("backups.allowed_dirs", json!([&path])), ("backups.encrypt", json!(false))] {
+        let r = t
+            .send(Method::PATCH, &format!("/admin/settings/{key}"), Some(json!({ "value": value, "version": 0 })))
+            .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    }
+    let body = json!({ "target": { "kind": "local", "path": path }, "version": 0 });
+    let r = t.send(Method::PUT, "/admin/backups/target", Some(body)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let r = t.send(Method::POST, "/admin/backups/run", None).await;
+    assert_eq!(r.body["status"], "succeeded", "{}", r.body);
+    let backup = target.path().join(r.body["fileName"].as_str().unwrap());
+    // The server stops; its data directory stays.
+    t.state.close().await;
+    let (dir, cookie, org) = (t.dir.clone(), t.cookie.clone(), t.org.clone());
+    drop(t);
+
+    let mut config = Config::default();
+    config.paths.data_dir = dir.path().to_path_buf();
+    let restored = kalzit::backups::restore::restore(&config, &backup, 1).await.unwrap();
+    assert!(restored.database && restored.folders.contains(&"plugins".to_string()), "{restored}");
+    let mut t = open_app(dir).await;
+    (t.cookie, t.org) = (cookie, org);
+    // On Unix the program was not executable, on Windows the plugin could not read its package.
+    let doc = t.doc(&ds, ID, own_file).await;
+    assert_eq!(doc["ok"], true, "{doc}");
+    t.finish().await;
 }
 
 /// The example data source plugin (examples/plugins/csv-http), built with the SDK, packaged and

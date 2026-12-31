@@ -83,6 +83,10 @@ aus. Solange die Datenbank der Sicherung nicht an ihrem Platz ist, behält der n
 mit allen Änderungen. `acme/` oder `plugins/` kann dann fehlen, auch wenn der Abbruch beim
 Kopieren kam: Das Log sagt es bei diesem Start und nennt den beiseitegelegten Ordner.
 
+Bis Version 0.9.1 startet ein Datenquellen-Plugin unter Linux nach einer Wiederherstellung unter
+Umständen nicht („Permission denied“). Installiere dasselbe Plugin-Paket noch einmal; seine
+Datenquellen bleiben erhalten. Neuere Versionen beheben das beim Start.
+
 Bis zu diesem Start liegen die letzten Änderungen der alten Datenbank in Dateien neben ihr, nicht in
 `kalzit.db` selbst. Kopierst du den Ordner vorher, kopiere ihn ganz: `kalzit.db` und jede Datei,
 deren Name mit `kalzit.db` beginnt. Neue Dateizeiten schaden nicht, denn Kalzit erkennt die
