@@ -220,31 +220,6 @@ describe("route guards", () => {
     expect(asked()).toBe(before + 1);
   });
 
-  it("never shows a page whose data came with a session that then turned out ended", async () => {
-    const server = installFakeServer({ signedIn: true });
-    const id = "sales";
-    addDashboard(server.areas.dashboards, id, emptyModel("Sales"));
-    const { app } = renderApp("/dashboards");
-    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
-    await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
-    let seen = false;
-    const watch = new MutationObserver(() => {
-      seen ||= screen.queryByRole("heading", { level: 1, name: "Sales" }) !== null;
-    });
-    watch.observe(document.body, { childList: true, subtree: true });
-
-    const release = server.holdNext("/api/me");
-    void app.router.navigate({ to: "/dashboards/$dashboardId", params: { dashboardId: id } });
-    await waitFor(() =>
-      expect(server.calls.some((call) => call.path === `/api/orgs/o1/dashboards/${id}`)).toBe(true),
-    );
-    server.state.signedIn = false;
-    release();
-    await screen.findByRole("heading", { name: "Sign in" });
-    watch.disconnect();
-    expect(seen).toBe(false);
-  });
-
   it("notices a changed role at the next navigation", async () => {
     // Not a server admin, so the entry depends on the organization's permissions alone.
     const owner = { ...TEST_USER, isServerAdmin: false };

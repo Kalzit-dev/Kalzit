@@ -10,7 +10,6 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { meQuery, setupStatusQuery, signInProvidersQuery } from "../api/auth";
-import { ORG_QUERY_KEY } from "../api/orgs";
 import { safeRedirect } from "../auth/redirect";
 import { SsoTestDonePage } from "../auth/SsoTestDonePage";
 import { SSO_OUTCOMES, type SsoOutcome } from "../auth/ssoOutcome";
@@ -19,7 +18,7 @@ import { ErrorPage, NotFoundPage } from "../pages/StatusPages";
 import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
-import { pagePrimed } from "./primePage";
+import { freshRights, pagePrimed } from "./primePage";
 
 export interface RouterContext {
   queryClient: QueryClient;
@@ -309,8 +308,10 @@ export const appRoute = createRoute({
       checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
       return { me: known };
     }
-    // The page's first data is on its way beside this check (primePage.ts); the page itself
-    // shows only after it, so nothing of it is seen with a session that ended.
+    // The person's permissions and the page's first data are on their way beside this check
+    // (primePage.ts); the page itself shows only after the check and the permissions, so nothing
+    // of it is seen with a session that ended or a right that is gone.
+    const rights = preload ? undefined : freshRights(context.queryClient);
     const me = await currentUser(context.queryClient, preload);
     if (me === null) {
       const back = safeRedirect(location.href);
@@ -324,13 +325,12 @@ export const appRoute = createRoute({
       // The sidebar's data before its first frame (cached after the first page load), and the
       // server-admin band, which sits above the page.
       await Promise.all([
+        rights,
         primeShell(context.queryClient, me),
         preloadServerAdminBand(me),
         pagePrimed(context.queryClient),
       ]);
       checkedFor.set(context.queryClient, { pathname: location.pathname, href: location.href });
-      // Permissions can change with the role, like the session; refresh them in the background.
-      void context.queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
     }
     return { me };
   },

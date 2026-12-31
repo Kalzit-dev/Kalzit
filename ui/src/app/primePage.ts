@@ -1,7 +1,8 @@
 import type { FetchQueryOptions, Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { type Me, meQuery } from "../api/auth";
-import { orgQuery } from "../api/orgs";
+import { ORG_QUERY_KEY, orgQuery } from "../api/orgs";
 import { orgAppearanceQuery } from "../appearance/api";
+import { isMissing } from "../lib/loadFailure";
 import { currentOrgOf, type OrgPermissions, orgPermissionsOf } from "../org/useOrg";
 import { preferencesQuery } from "../preferences/preferences";
 import { primeShell } from "../shell/primeShell";
@@ -46,18 +47,50 @@ const askedAhead = new WeakMap<object, number>();
  * How long an answer is good for a query that does not say so itself: not at all, except for the
  * one that was asked for ahead of the page that now mounts.
  */
-export function staleTimeOf(query: Query<unknown, Error, unknown, QueryKey>): number {
+export function staleTimeOf(query: AnyQuery): number {
   return askedAhead.get(query) === query.state.dataUpdatedAt ? JUST_ASKED_MS : 0;
 }
 
-/** The first data of the page the router is on its way to. */
-const ahead = new WeakMap<QueryClient, Promise<unknown>>();
+type AnyQuery = Query<unknown, Error, unknown, QueryKey>;
+
+/** The first data of the page the router is on its way to, and what of it is still asked for. */
+const ahead = new WeakMap<QueryClient, { done: Promise<unknown>; open: Set<AnyQuery> }>();
+
+/** Takes an earlier answer out of the cache, as if the query had never been answered. */
+function forgetAnswer(query: AnyQuery): void {
+  if (query.state.data !== undefined && !query.isActive()) {
+    query.setState({ data: undefined, dataUpdatedAt: 0, status: "pending", error: null });
+  }
+}
 
 /**
  * Resolves when the data asked for ahead is there, failed, or took longer than `PAGE_WAIT_MS`.
+ * An earlier answer the server has not confirmed by then is forgotten: the page shows its
+ * placeholder, never something the person may no longer read.
  */
-export function pagePrimed(queryClient: QueryClient): Promise<unknown> {
-  return ahead.get(queryClient) ?? Promise.resolve();
+export async function pagePrimed(queryClient: QueryClient): Promise<void> {
+  const page = ahead.get(queryClient);
+  if (page === undefined) {
+    return;
+  }
+  await page.done;
+  page.open.forEach(forgetAnswer);
+}
+
+/**
+ * Reads the person's permissions again, beside the check of the session: a page decides by them
+ * what it shows, and must not decide by a right that is gone. When that fails they are read again
+ * in the background, as any failed read.
+ */
+export async function freshRights(queryClient: QueryClient): Promise<void> {
+  const me = queryClient.getQueryData(meQuery.queryKey);
+  const org = me === undefined || me === null ? undefined : currentOrgOf(me);
+  if (org === undefined || queryClient.getQueryData(orgQuery(org.id).queryKey) === undefined) {
+    return;
+  }
+  await queryClient.fetchQuery({ ...orgQuery(org.id), staleTime: 0, retry: false }).catch(() => {
+    void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
+  });
 }
 
 /** Asks for the first data of the page at `pathname`, for the signed-in person `me`. */
@@ -75,21 +108,30 @@ export function primePage(
     return;
   }
   const waits: Promise<unknown>[] = [];
+  const open = new Set<AnyQuery>();
   const ask: AskAhead = (options) => {
     const known = queryClient.getQueryCache().find({ queryKey: options.queryKey });
     // Something on the page now reads it: a new page gets the same answer.
     if (known?.isActive() === true) {
       return;
     }
-    const asked = queryClient.prefetchQuery(options).then(() => {
-      const query = queryClient.getQueryCache().find({ queryKey: options.queryKey });
-      if (query !== undefined) {
-        askedAhead.set(query, query.state.dataUpdatedAt);
-      }
-    });
-    if (known?.state.data === undefined) {
-      waits.push(asked);
+    const asked = queryClient.prefetchQuery(options);
+    const query = queryClient.getQueryCache().find({ queryKey: options.queryKey });
+    // Not asked: the answer is still good.
+    if (query === undefined || query.state.fetchStatus === "idle") {
+      return;
     }
+    open.add(query);
+    waits.push(
+      asked.then(() => {
+        open.delete(query);
+        if (query.state.status === "success") {
+          askedAhead.set(query, query.state.dataUpdatedAt);
+        } else if (isMissing(query.state.error)) {
+          forgetAnswer(query);
+        }
+      }),
+    );
   };
   const [routes, params] = router.getMatchedRoutes(pathname);
   const visit: PageVisit = {
@@ -109,10 +151,8 @@ export function primePage(
   const limit = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, PAGE_WAIT_MS);
   });
-  ahead.set(
-    queryClient,
-    Promise.race([Promise.all(waits), limit]).then(() => clearTimeout(timer)),
-  );
+  const done = Promise.race([Promise.all(waits), limit]).then(() => clearTimeout(timer));
+  ahead.set(queryClient, { done, open });
 }
 
 /** Asks ahead at every change of the page while someone is signed in. */
