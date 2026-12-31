@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "../../../components/Button";
+import { Disclosure } from "../../../components/Disclosure";
 import { FieldHint } from "../../../components/Field";
 import { Popover } from "../../../components/Popover";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
@@ -33,10 +34,11 @@ function MacroList({ macros, lead }: MacroHelpProps) {
 export function MacroHelp(props: MacroHelpProps) {
   const { t } = useI18n();
   return (
-    <details className="query-editor__help">
-      <summary>{t("datasources.editor.macros")}</summary>
-      <MacroList {...props} />
-    </details>
+    <div className="query-editor__folded">
+      <Disclosure className="query-editor__help" summary={t("datasources.editor.macros")}>
+        <MacroList {...props} />
+      </Disclosure>
+    </div>
   );
 }
 

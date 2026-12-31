@@ -23,6 +23,12 @@ describe("RowButton", () => {
     expect(onKeyDown).toHaveBeenLastCalledWith("ArrowDown");
   });
 
+  it("shows an icon before its words, which stay its whole name", () => {
+    render(<RowButton icon="plus">New folder</RowButton>);
+    const row = screen.getByRole("button", { name: "New folder" });
+    expect(row.firstElementChild?.tagName).toBe("svg");
+  });
+
   it("says whether it is chosen only where it can be", () => {
     const { rerender } = render(<RowButton>Load</RowButton>);
     const row = screen.getByRole("button", { name: "Load" });
@@ -41,6 +47,22 @@ describe("RowButton", () => {
     expect(classOf()).toBe("row-button row-button--stack");
     rerender(<RowButton layout="entry">Load</RowButton>);
     expect(classOf()).toBe("row-button row-button--entry");
+  });
+
+  it("cuts the name of an entry and keeps its fact whole at the end", () => {
+    render(
+      <RowButton layout="entry" pressed detail="19 bis 349">
+        weight
+      </RowButton>,
+    );
+    const row = screen.getByRole("button", { name: "weight 19 bis 349", pressed: true });
+    expect(row.querySelector(".row-button__name")?.textContent).toBe("weight");
+    expect(row.querySelector(".row-button__detail")?.textContent).toBe("19 bis 349");
+  });
+
+  it("leaves the content of the other rows as it is", () => {
+    render(<RowButton>Load</RowButton>);
+    expect(screen.getByRole("button", { name: "Load" }).innerHTML).toBe("Load");
   });
 
   it("says in its tone that it removes something", () => {

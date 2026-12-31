@@ -369,27 +369,10 @@
     background: var(--bg-raised);
   }
 
-  /*
-   * "Add" while editing: a popover under its toolbar button, placed in the window by
-   * popoverPlacement.ts (--popover-left, --popover-top or --popover-bottom, --popover-max), as
-   * the time picker. Visualizations as tiles, then grouped entries with a hint each.
-   */
+  /* "Add" while editing, in its Popover: visualizations as tiles, then entries with a hint. */
   .dash-add {
-    position: fixed;
-    inset: var(--popover-top, auto) auto var(--popover-bottom, auto) var(--popover-left, auto);
-    z-index: var(--z-menu);
     display: grid;
-    align-content: start;
     gap: var(--space-2);
-    width: min(var(--size-add-pane), 100% - 2 * var(--space-4));
-    max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
   }
 
   /* As wide as the tiles under it. */
@@ -445,13 +428,6 @@
   .dash-add__empty {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-  }
-
-  @media (width < 48rem) {
-    .dash-add {
-      inset-inline: var(--space-4);
-      width: auto;
-    }
   }
 
   /*

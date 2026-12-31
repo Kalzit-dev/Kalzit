@@ -173,6 +173,42 @@ function Line({
   );
 }
 
+/**
+ * The button both headings share: it says whether its part shows, and `chevron` before the words
+ * turns with it. The look comes with `className` (disclosure.css).
+ */
+function HeadButton({
+  className,
+  open,
+  onToggle,
+  controls,
+  chevron = true,
+  ref,
+  children,
+}: {
+  className: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  controls: string | undefined;
+  chevron?: boolean;
+  ref?: Ref<HTMLButtonElement> | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={className}
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={() => onToggle(!open)}
+    >
+      {chevron ? <Icon name="chevron" className="disclosure-button__chevron" /> : null}
+      {children}
+    </button>
+  );
+}
+
 export interface DisclosureSectionProps
   extends Omit<HTMLAttributes<HTMLElement>, "title" | "className" | "children" | "onToggle"> {
   /** The part's name, in its heading. */
@@ -236,14 +272,12 @@ export function DisclosureSection({
   return (
     <section {...rest} className={classes} aria-labelledby={`${id}-title`}>
       <Title className="disclosure-section__heading">
-        <button
-          type="button"
+        <HeadButton
           className="disclosure-section__toggle"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => onToggle(!open)}
+          open={open}
+          onToggle={onToggle}
+          controls={`${id}-body`}
         >
-          <Icon name="chevron" className="disclosure-section__chevron" />
           <span id={`${id}-title`} className="disclosure-section__title">
             {title}
           </span>
@@ -252,7 +286,7 @@ export function DisclosureSection({
           {bare ? null : <span className="disclosure-section__summary">{summary}</span>}
           {titleEnd === undefined ? null : " "}
           {titleEnd}
-        </button>
+        </HeadButton>
       </Title>
       <div id={`${id}-body`} className="disclosure-section__body" hidden={!open}>
         {children}
@@ -301,21 +335,20 @@ export function DisclosureButton({
   const bar = look === "bar";
   const base = bar ? "disclosure-button disclosure-button--bar" : "disclosure-button";
   return (
-    <button
+    <HeadButton
       ref={ref}
-      type="button"
       className={menuOpen ? `${base} disclosure-button--menu` : base}
-      aria-expanded={open}
-      aria-controls={controls}
-      onClick={() => onToggle(!open)}
+      open={open}
+      onToggle={onToggle}
+      controls={controls}
+      chevron={!bar}
     >
-      {bar ? null : <Icon name="chevron" className="disclosure-button__chevron" />}
       <span className="disclosure-button__title" title={bar ? undefined : title}>
         {title}
       </span>
       {count === undefined ? null : " "}
       {count === undefined ? null : <span className="disclosure-button__count">{count}</span>}
       {bar ? <Icon name="chevronDown" className="disclosure-button__end" /> : null}
-    </button>
+    </HeadButton>
   );
 }

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { BadgeButton } from "../../components/Badge";
 import { Button } from "../../components/Button";
+import { Disclosure } from "../../components/Disclosure";
 import { Icon } from "../../components/Icon";
 import { Popover } from "../../components/Popover";
 import { useScrollStop } from "../../components/useScrollStop";
@@ -184,8 +185,10 @@ export function PanelProblemMarker({
             ))}
           </ul>
           {detail ? (
-            <details className="panel-problem__details">
-              <summary>{t("dashboards.panelError.details")}</summary>
+            <Disclosure
+              className="panel-problem__details"
+              summary={t("dashboards.panelError.details")}
+            >
               <pre ref={detailRef} className="panel-problem__detail" {...detailStop}>
                 {problems
                   .filter((problem) => problem.detail !== "")
@@ -196,7 +199,7 @@ export function PanelProblemMarker({
                   )
                   .join("\n\n")}
               </pre>
-            </details>
+            </Disclosure>
           ) : null}
           <div className="panel-problem__actions">
             {onRetry === undefined ? null : (

@@ -143,6 +143,22 @@ describe("DisclosureSection", () => {
 });
 
 describe("DisclosureSection in a narrow pane", () => {
+  it("draws the same head as a DisclosureButton: one chevron, turned by the button's state", () => {
+    render(
+      <>
+        <DisclosureSection title="Layout" open onToggle={() => undefined}>
+          Fields
+        </DisclosureSection>
+        <DisclosureButton title="Costs" open onToggle={() => undefined} />
+      </>,
+    );
+    for (const name of ["Layout", "Costs"]) {
+      const head = screen.getByRole("button", { name });
+      expect(head.getAttribute("aria-expanded")).toBe("true");
+      expect(head.querySelectorAll(":scope > .disclosure-button__chevron")).toHaveLength(1);
+    }
+  });
+
   it("is small, cuts its summary and takes the pane's own marks", async () => {
     const user = userEvent.setup();
     const onToggle = vi.fn();
