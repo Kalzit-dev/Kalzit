@@ -89,9 +89,13 @@ Fixed so far:
 
 | Id | State |
 |---|---|
+| SN-1 | fixed in #1067 (`fix/snappy-loading`): share dialog the first time 342 to 66 ms, panel editor 411 to 237; at 4x 447 to 218, the editor unchanged (831, 841: building it, not loading it) |
+| SN-2 | fixed in #1067: no check for a change of search parameters; on a page change the check, the permissions and the data run side by side (search with latency 255 to 210 ms, time range 357 to 314). Asked for ahead on Start, a dashboard, Explore, Alerting and Reports; not on the lists of dashboards, saved analyses and data sources and the administration, whose requests depend on the page's own state. No measurable change for pages seen before |
 | SN-3 | parts 1 and 2 fixed in #1063 (`fix/snappy-redraws`): alert rules warm 133 to 76 ms, at 4x 698 to 353; longest task 117 to 58, at 4x 667 to 314. Part 3 (rows in view first) not fixed: decided with the third pull request |
+| SN-5 | fixed in #1067: Start stands after 610 ms instead of 688, at 4x 847 instead of 993, with latency 736 instead of 1,208 |
 | SN-7 | fixed in #1063: components drawn on Refresh 3,263 to 1,205, on a new time range 2,934 to 1,317; at 4x 610 to 532 ms and 666 to 608, at 1x no measurable change |
 | SN-8 | fixed in #1063: 150 ms everywhere; dashboards 278 to 174 ms after the last key, saved analyses 277 to 172 |
+| SN-9 | partly fixed in #1067: placeholders wait 200 ms; Explore keeps its result (layout shift 0.16 to 0). Not fixed: the shift when the panel editor opens (0.19) and on the first visit to the saved analyses (0.26, not measured again) |
 
 ### SN-1 Code that loads for the first time is held back by React
 
