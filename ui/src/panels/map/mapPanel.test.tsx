@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Frame, GraphSet } from "../../api/generated/shapes";
+import { setLanguage } from "../../i18n/i18n";
 import { type PanelHost, PanelHostContext } from "../host";
 import { getPanel } from "../registry";
 import type { AnyPanelPlugin } from "../types";
@@ -124,6 +125,21 @@ describe("map panel", () => {
     view.rerender(<Panel {...props} title="Umsatz je Ort" />);
     expect(screen.getByRole("group", { name: "Map: Umsatz je Ort" })).toBeTruthy();
     expect([drawn.arcs, drawn.clears]).toEqual([arcs, clears]);
+  });
+
+  it("writes the numbers in the bundles anew in another language", async () => {
+    const drawn = recordingCanvas();
+    const same = <T,>(value: T): T[] => Array.from({ length: 1_200 }, () => value);
+    const shop = frame([
+      ["stadt", "string", same("Berlin")],
+      ["lat", "number", same(52.52)],
+      ["lon", "number", same(13.4)],
+    ]);
+    await renderMap({ frames: [shop] }, { layers: [{ kind: "points" }] });
+    await waitFor(() => expect(drawn.texts).toContain("1,200"));
+    drawn.texts.length = 0;
+    act(() => setLanguage("de"));
+    expect(drawn.texts).toEqual(["1.200"]);
   });
 
   it("finds the place under the pointer and opens a bundle with a click", async () => {
