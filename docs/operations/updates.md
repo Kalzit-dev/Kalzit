@@ -85,10 +85,12 @@ Automatic installation needs a restart Kalzit can do safely by itself:
   (docs/guide/installation.md, "Debian, Ubuntu, Fedora, RHEL"). A version that only adds tables
   of its own does not need that backup.
 
+  After going back to 0.9.1, a report set to "All queries in one CSV file" is sent with one CSV
+  file per query; the choice is there again after the next update.
+
   Going back from 0.9.2 to 0.9.1: the database stays as it is, with everything in it, and the stars
-  of analyses, the views of the start page and the choice "All queries in one CSV file" of a report
-  are there again after the next update. 0.9.1 does not show them and sends such a report with one
-  CSV file per query, and its `kalzit db copy` refuses such a database; use the one of 0.9.2.
+  of analyses and the views of the start page are there again after the next update. 0.9.1 does not
+  show them, and its `kalzit db copy` refuses such a database; use the one of 0.9.2.
 
 The Updates page says why a server does not install on its own (`mode`).
 
