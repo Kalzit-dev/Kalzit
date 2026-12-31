@@ -143,7 +143,7 @@ function markControls({ scope, overlays, perKind }: { scope: "main" | "body" | "
   for (const e of root.querySelectorAll<HTMLElement>(wanted)) {
     if (!shown(e) || e.closest("[inert]") !== null || e.matches("a[href]")) continue;
     if (e.matches(":disabled") || e.closest('[aria-disabled="true"]') !== null) continue;
-    if (e.matches('input[type="text"], input:not([type]), textarea')) continue;
+    if (e.matches('input:not([type="checkbox"]):not([type="radio"]), textarea')) continue;
     const label = (e.getAttribute("aria-label") ?? e.getAttribute("title") ?? e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
     const role = e.getAttribute("role") ?? e.tagName.toLowerCase();
     const key = `${role}|${label}|${[...e.classList].slice(0, 3).join(".")}`;
@@ -176,6 +176,8 @@ class Crawl {
   private effects = 0;
   private refused: string[] = [];
   private readonly noise: Found[] = [];
+  /** The page never showed what it is known by: waiting for it each time costs the whole walk. */
+  private late = false;
 
   constructor(
     private readonly page: Page,
@@ -228,8 +230,13 @@ class Crawl {
     this.path = [];
     await this.page.goto(this.one.path(this.world, this.extras), { timeout: 20_000 });
     const ready = this.one.ready(this.page, this.world, this.variant.language).then(() => "", (error: Error) => cut(error.message, 160));
-    const late = new Promise<string>((done) => setTimeout(() => done("not ready after 9 s"), 9_000));
-    this.stats.notReady = await Promise.race([ready, late]);
+    const late = new Promise<string>((done) => setTimeout(() => done("not ready in time"), this.late ? 1_500 : 9_000));
+    const reason = await Promise.race([ready, late]);
+    if (reason !== "" && this.stats.notReady === "") {
+      this.stats.notReady = reason;
+      await this.page.screenshot({ path: shotPath(`not-ready ${nameOf(this.variant)} ${this.one.name}`) }).catch(() => {});
+    }
+    this.late ||= reason !== "";
     await this.page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
   }
 
