@@ -208,6 +208,11 @@ impl DataSourcePlugin for Prometheus {
         true
     }
 
+    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        let expr = shown.query.get("expr").and_then(Value::as_str).unwrap_or_default();
+        plain_label(expr, shown.name, shown.label, true)
+    }
+
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {
         let s = Settings::deserialize(settings)
             .map_err(|e| FieldError::new("settings", "settings.invalid", e.to_string()).with("detail", e))?;
@@ -837,6 +842,64 @@ const KEYWORDS: &[&str] = &["and", "or", "unless", "atan2", "bool", "offset", "i
 /// Keywords followed by a list of label names in parentheses.
 const GROUPING: &[&str] = &["by", "without", "on", "ignoring", "group_left", "group_right"];
 
+/// Words of an expression after which a label of the result need not be the same label of every
+/// series it was made from: they write labels, or match series whose labels differ, where a
+/// filter would also change the other side (the total in a share).
+const RELABELS: &[&str] = &[
+    "label_replace",
+    "label_join",
+    "count_values",
+    "info",
+    "on",
+    "ignoring",
+    "group_left",
+    "group_right",
+    "scalar",
+    "absent",
+    "absent_over_time",
+];
+
+/// Stages of a LogQL query that make labels out of the line, or rename them.
+const LOG_LABELS: &[&str] =
+    &["json", "logfmt", "pattern", "regexp", "unpack", "label_format", "label_replace", "line_format"];
+
+/// The label a filter on the result's `name` narrows: one the series carry (`label`), in an
+/// expression that hands labels on as they are (`RELABELS`, `LOG_LABELS`).
+pub(crate) fn plain_label(expr: &str, name: &str, label: bool, promql: bool) -> Result<String, SourceError> {
+    let kind = if promql { "prometheus.filter_not_plain" } else { "loki.filter_not_plain" };
+    let refused = || {
+        SourceError::rejected(kind, format!("the query does not show that {name:?} is a label of its series"))
+            .with("key", name)
+    };
+    if !label || !is_label_name(name) || name.starts_with("__") {
+        return Err(refused());
+    }
+    let relabels = |word: &str| {
+        let word = word.to_ascii_lowercase();
+        RELABELS.contains(&word.as_str()) || (!promql && LOG_LABELS.contains(&word.as_str()))
+    };
+    let mut word = String::new();
+    let mut i = 0;
+    while i < expr.len() {
+        let c = expr[i..].chars().next().expect("i is on a char boundary");
+        let end = match c {
+            '"' | '\'' | '`' => skip_quoted(expr, i)?,
+            '#' => expr[i..].find('\n').map_or(expr.len(), |p| i + p),
+            _ => i + c.len_utf8(),
+        };
+        if c.is_ascii_alphanumeric() || c == '_' || c == ':' {
+            word.push(c);
+        } else {
+            if relabels(&word) {
+                return Err(refused());
+            }
+            word.clear();
+        }
+        i = end;
+    }
+    if relabels(&word) { Err(refused()) } else { Ok(name.to_string()) }
+}
+
 /// Ad hoc filters as label matchers (`key="value"`): a key must be a label name, the value goes
 /// escaped into a double-quoted string, and `<` and `>` have no PromQL or LogQL matcher.
 fn filter_matchers(filters: &[crate::shapes::AdhocFilter], language: &str) -> Result<String, SourceError> {
@@ -853,18 +916,28 @@ fn filter_matchers(filters: &[crate::shapes::AdhocFilter], language: &str) -> Re
             )
             .with("key", &f.key));
         }
+        // One of several values is an alternation: PromQL and LogQL match the whole label, and each
+        // value is escaped as text. A label without a value is one that is not there.
+        if matches!(f.operator, FilterOperator::In | FilterOperator::NotIn) {
+            let one_of: Vec<String> = f.values.iter().map(|v| regex_escape(v.as_deref().unwrap_or_default())).collect();
+            let op = if f.operator == FilterOperator::In { "=~" } else { "!~" };
+            parts.push(format!("{}{op}\"{}\"", f.key, escape_for('"', &f.key, &one_of.join("|"))?));
+            continue;
+        }
         let op = match f.operator {
             FilterOperator::Equal => "=",
             FilterOperator::NotEqual => "!=",
             FilterOperator::Matches => "=~",
             FilterOperator::NotMatches => "!~",
-            FilterOperator::Less | FilterOperator::Greater => {
+            FilterOperator::Less | FilterOperator::Greater | FilterOperator::Between => {
                 return Err(SourceError::rejected(
                     "query.filter_operator",
                     format!("{language} labels have no {} comparison; use =, !=, =~ or !~", f.operator.as_str()),
                 )
-                .with("operator", f.operator.as_str()));
+                .with("operator", f.operator.as_str())
+                .with("key", &f.key));
             }
+            FilterOperator::In | FilterOperator::NotIn => unreachable!("handled above"),
         };
         parts.push(format!("{}{op}\"{}\"", f.key, escape_for('"', &f.key, &f.value)?));
     }
@@ -1718,6 +1791,61 @@ mod property_tests {
         fn expand_never_panics_on_promql_like_text(expr in promql_like()) {
             let _ = expand(&expr, &req());
         }
+
+    /// A label of the result is a label of the series only where the query hands labels on.
+    #[test]
+    fn a_label_is_plain_where_the_query_hands_it_on() {
+        let find = |expr: &str, label: bool| plain_label(expr, "job", label, true).is_ok();
+        for expr in [
+            "up",
+            "sum by (job) (rate(http_requests_total{path=~\"on|info\"}[5m]))",
+            "rate(errors[5m]) / rate(requests[5m])",
+            "up # label_replace",
+        ] {
+            assert!(find(expr, true), "{expr}");
+            assert!(!find(expr, false), "a column, no label: {expr}");
+        }
+        for expr in [
+            r#"label_replace(up, "job", "$1", "instance", "(.*)")"#,
+            r#"label_join(up, "job", "-", "a", "b")"#,
+            r#"count_values("job", build)"#,
+            "a / on (job) group_left (team) b",
+            "sum by (job) (a) / ignoring (job) group_left sum(b)",
+            "sum by (job) (a) / scalar(sum(a))",
+            "Label_Replace(up)",
+        ] {
+            assert!(!find(expr, true), "{expr}");
+        }
+        assert!(plain_label("up", "__name__", true, true).is_err());
+        assert!(plain_label("up", "job\"} or up{a=\"", true, true).is_err());
+        let log = |stages: &str| plain_label(&format!("{{a=\"b\"}} {stages}"), "job", true, false).is_ok();
+        assert!(log("") && log("|= \"json\"") && log("| level=\"error\""));
+        for stage in [
+            "| json",
+            "| logfmt",
+            "| pattern `<job> <_>`",
+            "| regexp `(?P<job>x)`",
+            "| unpack",
+            "| label_format job=x",
+            "| line_format `{{.job}}`",
+        ] {
+            assert!(!log(stage), "{stage}");
+        }
+    }
+
+    #[test]
+    fn filters_with_lists_match_each_value_as_text() {
+        let run = |filter: Value| {
+            let filters: Vec<crate::shapes::AdhocFilter> = serde_json::from_value(json!([filter])).unwrap();
+            inject_filters("up", &filters, true)
+        };
+        let list = |op: &str, values: Value| json!({ "key": "job", "operator": op, "values": values });
+        assert_eq!(run(list("in", json!(["a.b", "c|d"]))).unwrap(), r#"up{job=~"a\\.b|c\\|d"}"#);
+        assert_eq!(run(list("not_in", json!(["x\"} or up{a=\""]))).unwrap(), r#"up{job!~"x\"\\} or up\\{a=\""}"#);
+        assert_eq!(run(list("in", json!([null, "a"]))).unwrap(), r#"up{job=~"|a"}"#);
+        let SourceError::Rejected(e) = run(list("between", json!(["1", "2"]))).unwrap_err() else { panic!() };
+        assert_eq!((e.reason, e.params["key"].as_str()), ("query.filter_operator", "job"));
+    }
 
         /// An answer shaped like Prometheus's, or broken in any part, is a frame or an error.
         #[test]

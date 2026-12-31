@@ -8,7 +8,7 @@ use futures_util::FutureExt;
 use serde_json::{Value, json};
 
 use super::super::api_tests::{LogCapture, Reply};
-use super::{ADAPTERS, Asked, Case, Endpoint, Known, Mode, Param, Real, Source, T, real_server};
+use super::{ADAPTERS, Asked, Case, Endpoint, Known, Mode, Param, Real, Selected, Source, T, real_server};
 use crate::datasources::targets::test_hosts;
 use crate::datasources::{Capability, Kind, SettingType};
 
@@ -49,6 +49,7 @@ pub(super) async fn run(kind: &str, case: Case, real: Option<Real>) {
             Case::RowLimit => test.row_limit().await,
             Case::Shapes => test.shapes().await,
             Case::Schema => test.schema().await,
+            Case::Selection => test.selection().await,
         }
     };
     // A failed case cleans up too, so it does not fail the ones after it.
@@ -361,6 +362,70 @@ impl Test<'_> {
                     other => panic!("the suite does not read {other} yet"),
                 };
                 assert_eq!(content, expected, "{text}");
+            }
+        }
+    }
+
+    /// A dashboard whose panel `p1` runs `asked`; answers its id.
+    async fn dashboard(&self, title: &str, asked: &Asked) -> String {
+        let id = self.stored(title, &asked.source).await;
+        let model = json!({
+            "schemaVersion": 2, "title": title, "timeRange": { "from": "now-6h", "to": "now" },
+            "panels": [{ "id": "p1", "type": "table", "title": title, "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                "targets": [{ "refId": "A", "datasourceId": id, "query": asked.query }] }]
+        });
+        let r = self.app.post("/dashboards", json!({ "model": model })).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{title}: {}", r.text);
+        r.body["id"].as_str().unwrap().to_string()
+    }
+
+    async fn panel(&self, dashboard: &str, asked: &Asked, filters: Value) -> (Value, String) {
+        let range = json!({ "from": asked.range.0, "to": asked.range.1 });
+        let body = json!({ "timeRange": range, "filters": filters });
+        let r = self.app.panel(&self.app.owner, dashboard, "p1", body).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+        (r.body["results"]["A"].clone(), r.text)
+    }
+
+    async fn selection(&self) {
+        self.app.setting("server", "cross_filter.enabled", json!(true)).await;
+        let supported = self.kind.plugin.adhoc_filters();
+        // Names the result does not have narrow nothing, for any kind.
+        let asked = self.questions(3).swap_remove(0);
+        let dashboard = self.dashboard("Unbekannte Felder", &asked).await;
+        let (whole, text) = self.panel(&dashboard, &asked, json!([])).await;
+        assert!(whole["result"].is_object() && whole.get("selection").is_none(), "{text}");
+        let unknown = json!([{ "key": "nirgends", "operator": "=", "value": "1" },
+                             { "key": "n) OR (1=1", "operator": "in", "values": ["' OR 1=1 --"] }]);
+        let (answer, text) = self.panel(&dashboard, &asked, unknown).await;
+        let reason = if supported { "selection.field_not_shown" } else { "query.filters_unsupported" };
+        for filter in answer["selection"]["filters"].as_array().unwrap() {
+            assert_eq!((&filter["status"], &filter["reason"]), (&json!("not_applied"), &json!(reason)), "{text}");
+        }
+        assert_eq!(answer["selection"]["filters"].as_array().unwrap().len(), 2, "{text}");
+        assert_eq!(counted(&answer, self.at.cut_code()).0, 3, "{text}");
+
+        let selections = self.at.selections();
+        assert_eq!(supported, !selections.is_empty(), "{}: selections and filters go together", self.kind.kind());
+        for (i, Selected { asked, key, checks }) in selections.into_iter().enumerate() {
+            let dashboard = self.dashboard(&format!("Auswahl {i}"), &asked).await;
+            let (whole, text) = self.panel(&dashboard, &asked, json!([])).await;
+            assert!(whole["result"].is_object(), "{text}");
+            let (all, _) = counted(&whole, self.at.cut_code());
+            for (mut filter, expected) in checks {
+                filter["key"] = json!(key);
+                let what = format!("selection {i}, {filter}");
+                let (answer, text) = self.panel(&dashboard, &asked, json!([filter])).await;
+                assert!(answer["result"].is_object(), "{what}: {text}");
+                let outcome = &answer["selection"]["filters"][0];
+                let (rows, _) = counted(&answer, self.at.cut_code());
+                match expected {
+                    Ok(n) => assert_eq!((&outcome["status"], rows), (&json!("applied"), n), "{what}: {text}"),
+                    Err(reason) => {
+                        assert_eq!(outcome["status"], "not_applied", "{what}: {text}");
+                        assert_eq!((&outcome["reason"], rows), (&json!(reason), all), "{what}: {text}");
+                    }
+                }
             }
         }
     }

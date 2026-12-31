@@ -249,6 +249,10 @@ impl DataSourcePlugin for ClickHouse {
         true
     }
 
+    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        sql::filter_key(shown, Engine::ClickHouse)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

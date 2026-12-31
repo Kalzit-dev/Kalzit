@@ -367,6 +367,10 @@ impl DataSourcePlugin for Databricks {
         true
     }
 
+    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        sql::filter_key(shown, Engine::Databricks)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

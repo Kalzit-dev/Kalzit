@@ -13,7 +13,7 @@ use base64::Engine as _;
 use reqwest::{Method, Url};
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Source, T, WrongLogin, http};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Selected, Source, T, WrongLogin, http};
 use crate::shapes::Shape;
 
 pub(super) struct Prometheus;
@@ -54,6 +54,13 @@ async fn answer(uri: Uri, Query(params): Query<HashMap<String, String>>, headers
     let seconds = |name: &str| params[name].parse::<f64>().unwrap();
     let data = match (uri.path(), params.get("query").map(String::as_str)) {
         ("/api/v1/query", Some("1+1")) => json!({ "resultType": "scalar", "result": [1_700_000_040, "2"] }),
+        ("/api/v1/query_range", Some(expr)) if expr.starts_with("up") || expr.contains("(up,") => {
+            // Itself, unless a matcher names other jobs only.
+            let gone = expr.contains("!~") || (expr.contains("=~") && !expr.contains(r#""prometheus|"#));
+            let series = json!({ "metric": { "__name__": "up", "job": "prometheus" },
+                                 "values": [[seconds("start"), "1"]] });
+            json!({ "resultType": "matrix", "result": if gone { json!([]) } else { json!([series]) } })
+        }
         ("/api/v1/query_range", Some(NOTHING)) => json!({ "resultType": "matrix", "result": [] }),
         ("/api/v1/query_range", Some(CLOCK)) => {
             let mut values = Vec::new();
@@ -117,6 +124,12 @@ impl Adapter for Prometheus {
 }
 
 impl Server {
+    /// The time the server scraped itself, one point.
+    fn scraped(&self) -> Asked {
+        let now = if self.login { START } else { chrono::Utc::now().timestamp_millis() / STEP_MS * STEP_MS + STEP_MS };
+        Asked { source: self.source(), query: json!({}), range: (now, now) }
+    }
+
     fn with_password(&self, password: &str) -> Source {
         if self.login {
             Source {
@@ -165,6 +178,30 @@ impl Endpoint for Server {
             { "name": "{ort=\"Österreich\"}", "type": "number", "values": [1_700_000_040.0, 1_700_000_100.0] }
         ]);
         vec![(self.points(2), fields)]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        let up = |expr: &str| Asked { query: json!({ "expr": expr, "minStepMs": STEP_MS }), ..self.scraped() };
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        vec![
+            Selected {
+                asked: up("up"),
+                key: "job",
+                checks: vec![
+                    (list("in", json!(["prometheus", "x\"} or vector(1) #"])), Ok(1)),
+                    (list("in", json!(["prom.*", "x\"} or vector(1) #", "a|prometheu."])), Ok(0)),
+                    (list("not_in", json!(["prometheus"])), Ok(0)),
+                    (list("in", json!([null])), Ok(0)),
+                    (list("between", json!(["a", "z"])), Err("query.filter_operator")),
+                ],
+            },
+            // The result's `job` is another label.
+            Selected {
+                asked: up(r#"label_replace(up, "job", "gezeigt", "", "")"#),
+                key: "job",
+                checks: vec![(list("in", json!(["prometheus"])), Err("prometheus.filter_not_plain"))],
+            },
+        ]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

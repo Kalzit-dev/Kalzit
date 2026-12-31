@@ -25,6 +25,7 @@ use crate::datasources::distribution::DistributionSpec;
 use crate::datasources::{check_interval, check_items, check_range, run_queries_cached, sql};
 use crate::error::{ApiError, ApiResult};
 use crate::extract::JsonBody;
+use crate::selection::{self, Asked, settings::Following};
 use crate::shapes::{
     AdhocFilter, CacheStatus, DistributionRequest, ErrorBody, FieldDistribution, FieldType, PanelDistributionRequest,
     PanelQueryRequest, QueryItem, QueryOutcome, QueryRequest, QueryResponse, QueryResult, TimeRange, VariableOption,
@@ -599,6 +600,19 @@ pub(crate) fn adhoc_filters(
     Ok(out)
 }
 
+/// Refuses values to be kept (a public link's, a snapshot's, a report's) whose ad hoc filters compare with a
+/// list: the release before cannot read them, so going back would break what holds them.
+pub(crate) fn no_lists_kept(model: &DashboardModel, values: &BTreeMap<String, Value>) -> ApiResult<()> {
+    let filters = adhoc_filters(model, values)?;
+    match filters.values().flatten().find(|f| f.operator.takes_a_list()) {
+        Some(f) => Err(ApiError::validation(format!("a filter with {} cannot be saved", f.operator.as_str()))
+            .with_field("variables")
+            .because("variables.filter_list_kept")
+            .param("operator", f.operator.as_str())),
+        None => Ok(()),
+    }
+}
+
 /// The data source each data source variable stands for with `requested`, unchecked: the value
 /// sent, else the saved default. For what a share holds on to (its sources, its cache stamps);
 /// running checks the picks with `picked_sources`.
@@ -1150,7 +1164,13 @@ async fn panel_query(
     let panel = linked.as_ref().unwrap_or(panel);
     req.refresh = Some(wants_refresh(&headers, req.refresh));
     let started = std::time::Instant::now();
-    let ran = run_stored_panel_sourced(&state, &ctx, &model, panel, req, AllRights::Reader).await;
+    let filters = std::mem::take(&mut req.filters);
+    let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters };
+    asked.check()?;
+    let following = selection::settings::following(&state, &ctx.org_id, &asked, panel).await?;
+    // Switched off and not asked for, it costs a run nothing.
+    let used = following.as_ref().map(|f| (&asked, f));
+    let ran = run_panel(&state, &ctx, &model, panel, req, AllRights::Reader, used).await;
     // Usage insights count the run per dashboard and panel, never per person. A request refused
     // before its queries ran (a wrong range or variable) is no run.
     if let Ok((response, _)) = &ran {
@@ -1629,12 +1649,31 @@ pub(crate) async fn run_stored_panel_sourced(
     req: PanelQueryRequest,
     rights: AllRights,
 ) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
+    if !req.filters.is_empty() {
+        return Err(ApiError::validation("only the panels of a dashboard take the filters of a selection")
+            .with_field("filters")
+            .because("selection.not_here"));
+    }
+    run_panel(state, ctx, model, panel, req, rights, None).await
+}
+
+/// `run_stored_panel_sourced` for a panel in its dashboard, with the selection made there
+/// (`selection`; the filters of `req` are not read).
+async fn run_panel(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    panel: &model::Panel,
+    req: PanelQueryRequest,
+    rights: AllRights,
+    selection: Option<(&Asked<'_>, &Following)>,
+) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
     check_range(req.time_range)?;
     check_interval(req.interval_ms)?;
     // A shared or saved "All" (a public link, a snapshot) is filled in with `ctx`'s rights, and
     // a data source picked or a filter set is checked and applied with the same rights.
     let values = expand_all(state, ctx, model, &req.variables, req.time_range, &panel_uses(panel), rights).await?;
-    let PanelRun { items, variables, identifiers, unfiltered, limits } =
+    let PanelRun { mut items, variables, identifiers, unfiltered, limits } =
         stored_items(state, ctx, model, panel, &values, req.limit, &req.cursors).await?;
     if items.is_empty() {
         return Ok((QueryResponse { panel_options: None, results: BTreeMap::new() }, BTreeMap::new()));
@@ -1642,18 +1681,39 @@ pub(crate) async fn run_stored_panel_sourced(
     check_items(&items)?;
     let sources: BTreeMap<String, String> = items.iter().map(|i| (i.ref_id.clone(), i.datasource_id.clone())).collect();
     let (interval_ms, max_data_points) = limits.apply(req.time_range, req.interval_ms, req.max_data_points);
-    let mut response = run_queries_cached(
-        state,
-        ctx,
-        items,
-        req.time_range,
-        interval_ms,
-        max_data_points,
-        &variables,
-        Some(&identifiers),
-        &limits.cache(req.refresh == Some(true)),
-    )
-    .await;
+    let mut plan = match selection {
+        Some((asked, following)) => {
+            Some(selection::plan(state, ctx, asked, following, &mut items, &variables, req.time_range).await?)
+        }
+        None => None,
+    };
+    let cache = limits.cache(req.refresh == Some(true));
+    let run = |items| {
+        let (range, identifiers) = (req.time_range, Some(&identifiers));
+        run_queries_cached(state, ctx, items, range, interval_ms, max_data_points, &variables, identifiers, &cache)
+    };
+    let mut response = run(items).await;
+    if let Some(plan) = &mut plan {
+        // A source that refuses a filter answers without it, and the answer says so. Each round
+        // drops at least one filter of every query it runs again.
+        let mut access = None;
+        while response.results.values().any(|o| matches!(o, QueryOutcome::Err { .. })) {
+            if access.is_none() {
+                access = Some(DatasourceAccess::load(&state.db, ctx).await?);
+            }
+            let readable = |ref_id: &str| {
+                sources.get(ref_id).zip(access.as_ref()).is_some_and(|(id, access)| may_see_errors(access, id))
+            };
+            let again = plan.again(&response, readable);
+            if again.is_empty() {
+                break;
+            }
+            response.results.extend(run(again).await.results);
+        }
+    }
+    if let Some(plan) = plan {
+        plan.finish(state, &mut response);
+    }
     for ref_id in &unfiltered {
         if let Some(QueryOutcome::Ok { result, .. }) = response.results.get_mut(ref_id) {
             result.add_notice(unfiltered_notice());

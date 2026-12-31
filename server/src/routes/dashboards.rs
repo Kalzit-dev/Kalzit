@@ -32,6 +32,7 @@ use crate::folders::{self, Tree};
 use crate::net::RequestInfo;
 use crate::provisioning::{self, ResourceKind};
 use crate::saved_analyses;
+use crate::selection::settings as selection;
 use crate::settings;
 use crate::shapes::Page;
 
@@ -289,6 +290,9 @@ pub struct Dashboard {
     /// the reader may not see the data sources.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     variables_named: Vec<String>,
+    /// How the dashboard and its panels take part in the selection; absent while it is off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    selection: Option<selection::SelectionView>,
 }
 
 /// What the way of an answer and the reading of its request may take beside the query itself.
@@ -468,14 +472,21 @@ async fn view(conn: &mut sqlx::AnyConnection, ctx: &OrgCtx, row: DashboardRow) -
         public_links_block_save: false,
         answer_within_secs: None,
         variables_named,
+        selection: None,
     })
+}
+
+/// `answer` with the dashboard's selection settings.
+async fn with_selection(state: &AppState, ctx: &OrgCtx, mut answer: Dashboard) -> ApiResult<Dashboard> {
+    answer.selection = selection::view(state, ctx, &answer.summary.id, &answer.model).await?;
+    Ok(answer)
 }
 
 /// `view` on a pooled connection, where no change is involved.
 async fn pool_view(state: &AppState, ctx: &OrgCtx, row: DashboardRow) -> ApiResult<Dashboard> {
     let mut answer = view(&mut *state.db.acquire().await?, ctx, row).await?;
     answer.answer_within_secs = Some(answer_within(state).await?);
-    Ok(answer)
+    with_selection(state, ctx, answer).await
 }
 
 fn parse_model(raw: Value) -> ApiResult<model::DashboardModel> {
@@ -521,6 +532,8 @@ struct NewVersion<'a> {
     /// Saved analyses this version links and the stored one did not; checked again under the
     /// organization's lock, so an analysis trashed meanwhile is not linked.
     added_analyses: std::collections::BTreeSet<&'a str>,
+    /// The selection settings sent with it; the stored ones stay when there are none.
+    selection: Option<selection::Change>,
 }
 
 /// The saved analyses `model` links that `previous` did not.
@@ -1006,6 +1019,9 @@ pub struct CreateDashboard {
     model: Value,
     #[serde(default)]
     message: Option<String>,
+    /// How it takes part in the selection (docs/api/settings-dashboards.md, "Selection").
+    #[serde(default)]
+    selection: Option<selection::SentSelection>,
 }
 
 async fn create(
@@ -1058,6 +1074,11 @@ async fn create_dashboard(
     let max_values = crate::datasources::pattern_max_values(state).await?;
     saved_analyses::check_template_inputs(&state.db, &ctx.org_id, &model, None, max_values).await?;
 
+    let change = match body.selection {
+        Some(sent) => Some(selection::check(state, ctx, None, &model, sent).await?),
+        None => None,
+    };
+
     let id = new_id();
     let keep = version_retention(state).await?;
     let now = state.clock.now_ms();
@@ -1092,10 +1113,12 @@ async fn create_dashboard(
         panel_id: None,
         added_library: added_library(&model, None),
         added_analyses: added_analyses(&model, None),
+        selection: change,
     };
     insert_version(&mut tx, &id, 1, &ctx.user.id, &new, keep, now).await?;
     library::sync_references(&mut tx, &ctx.org_id, &id, &model).await?;
     saved_analyses::sync_uses(&mut tx, &ctx.org_id, &id, &model).await?;
+    selection::write(&mut tx, &id, &model, new.selection.as_ref()).await?;
     let mut summary = json!({ "folderId": body.folder_id, "version": 1 });
     if let Some(imported) = &imported {
         summary["importedFrom"] = json!(imported.source);
@@ -1119,7 +1142,7 @@ async fn create_dashboard(
     let row = fetch(&mut *tx, &ctx.org_id, &id).await?.ok_or_else(ApiError::not_found)?;
     let answer = view(&mut tx, ctx, row).await?;
     crate::db::commit(tx).await?;
-    Ok(answer)
+    with_selection(state, ctx, answer).await
 }
 
 /// `POST /dashboards/import/grafana`: a Grafana dashboard JSON with the caller's mapping of its
@@ -1304,6 +1327,7 @@ async fn import_grafana(
                 folder_id: body.folder_id.clone(),
                 model: conversion.model.clone(),
                 message: Some("Imported from Grafana".into()),
+                selection: None,
             };
             create_dashboard(&state, &ctx, &info, create, Some(imported)).await?
         }
@@ -1476,6 +1500,7 @@ async fn replace_import(
         panel_id: None,
         added_library: added_library(&model, Some(&stored)),
         added_analyses: added_analyses(&model, Some(&stored)),
+        selection: None,
     };
     write_version(state, ctx, info, &row, row.folder_id.as_deref(), new, Some(imported)).await
 }
@@ -1664,6 +1689,9 @@ pub struct SaveDashboard {
     /// Moves the dashboard; `null` is the top level, a missing field keeps the folder.
     #[serde(default, deserialize_with = "double_option")]
     folder_id: Option<Option<String>>,
+    /// Replaces the selection settings of the dashboard and all its panels; without it they stay.
+    #[serde(default)]
+    selection: Option<selection::SentSelection>,
 }
 
 /// Writes a new version on top of `row` (which must still be the stored version), in `folder_id`.
@@ -1740,12 +1768,16 @@ async fn write_version(
     insert_version(&mut tx, &row.id, next, &ctx.user.id, &new, keep, now).await?;
     library::sync_references(&mut tx, &ctx.org_id, &row.id, new.model).await?;
     saved_analyses::sync_uses(&mut tx, &ctx.org_id, &row.id, new.model).await?;
+    selection::write(&mut tx, &row.id, new.model, new.selection.as_ref()).await?;
     let (action, mut summary) = match new.restored_from {
         Some(from) => ("dashboard.version_restored", json!({ "version": next, "restoredFrom": from })),
         None => ("dashboard.saved", json!({ "version": next, "moved": moved })),
     };
     if let Some(panel) = new.panel_id {
         summary["panelId"] = json!(panel);
+    }
+    if new.selection.is_some() {
+        summary["selection"] = json!(true);
     }
     if let Some(imported) = imported {
         summary["importedFrom"] = json!(imported.source);
@@ -1772,7 +1804,7 @@ async fn write_version(
     let saved = fetch(&mut *tx, &ctx.org_id, &row.id).await?.ok_or_else(ApiError::not_found)?;
     let answer = view(&mut tx, ctx, saved).await?;
     crate::db::commit(tx).await?;
-    Ok(answer)
+    with_selection(state, ctx, answer).await
 }
 
 async fn save(
@@ -1835,6 +1867,10 @@ async fn save(
     saved_analyses::check_references(&state.db, &ctx, &model, Some(&stored)).await?;
     let max_values = crate::datasources::pattern_max_values(&state).await?;
     saved_analyses::check_template_inputs(&state.db, &ctx.org_id, &model, Some(&stored), max_values).await?;
+    let change = match body.selection {
+        Some(sent) => Some(selection::check(&state, &ctx, Some(&id), &model, sent).await?),
+        None => None,
+    };
     let new = NewVersion {
         model: &model,
         message: &message,
@@ -1842,6 +1878,7 @@ async fn save(
         panel_id: None,
         added_library: added_library(&model, Some(&stored)),
         added_analyses: added_analyses(&model, Some(&stored)),
+        selection: change,
     };
     // Another folder can mean other readers: no answer kept under the old place may stay. Taken
     // before the write, so a client that goes away cannot skip it.
@@ -1867,6 +1904,9 @@ pub struct SavePanel {
     /// Only on `version` itself, never onto a newer one (Undo after a save).
     #[serde(default)]
     exact: bool,
+    /// Replaces the panel's selection settings; without it they stay.
+    #[serde(default)]
+    selection: Option<selection::SentPanel>,
 }
 
 #[derive(Serialize)]
@@ -1983,6 +2023,10 @@ async fn save_panel(
     saved_analyses::check_references(&state.db, &ctx, &model, Some(&stored)).await?;
     let max_values = crate::datasources::pattern_max_values(&state).await?;
     saved_analyses::check_template_inputs(&state.db, &ctx.org_id, &model, Some(&stored), max_values).await?;
+    let change = match body.selection {
+        Some(sent) => Some(selection::check_panel(&state, &ctx, &id, &model, &panel_id, sent).await?),
+        None => None,
+    };
     let new = NewVersion {
         model: &model,
         message: &message,
@@ -1990,6 +2034,7 @@ async fn save_panel(
         panel_id: Some(&panel_id),
         added_library: added_library(&model, Some(&stored)),
         added_analyses: added_analyses(&model, Some(&stored)),
+        selection: change,
     };
     let rebased_on = rebased.then(|| RebasedOn { version: row.version, by_name: row.updated_by_name.clone() });
     let dashboard = write_version(&state, &ctx, &info, &row, row.folder_id.as_deref(), new, None).await?;
@@ -2382,6 +2427,7 @@ async fn restore_version(
         panel_id: None,
         added_library: added_library(&model, Some(&current)),
         added_analyses: added_analyses(&model, Some(&current)),
+        selection: None,
     };
     Ok(Json(write_version(&state, &ctx, &info, &row, row.folder_id.as_deref(), new, None).await?))
 }

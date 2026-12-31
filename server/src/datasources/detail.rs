@@ -48,6 +48,8 @@ mod tests {
     /// The namespaces reason codes live in.
     const NAMESPACES: &[&str] = &[
         "request",
+        // The selection of a dashboard (docs/api/datasources.md).
+        "selection",
         // Views of the start page (docs/api/start.md).
         "start",
         // The quick actions of the graph canvas (docs/api/settings-dashboards.md).
@@ -222,6 +224,10 @@ mod tests {
         "reports.max_reports_per_org",
         "reports.max_runs_per_org_hour",
         "reports.org_enabled",
+        // Settings keys of the selection.
+        "cross_filter.enabled",
+        "cross_filter.org_enabled",
+        "cross_filter.requests_per_minute",
         // Settings keys of public links and snapshots.
         "sharing.max_expiry_days",
         "sharing.org_public_enabled",

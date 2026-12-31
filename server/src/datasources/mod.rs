@@ -141,6 +141,14 @@ pub trait DataSourcePlugin: Send + Sync {
     fn adhoc_filters(&self) -> bool {
         false
     }
+    /// What the source calls the field `shown` of a query's result, where the query itself shows
+    /// that the two are the same, so that a filter on it leaves out exactly the rows of the result
+    /// that do not match (`selection`). Anything else is refused with the reason: a field that is
+    /// computed, renamed or could be another one of that name would filter by something the result
+    /// does not show. Only for kinds with `adhoc_filters`.
+    async fn filter_key(&self, _conn: &Connection, _shown: &Shown<'_>) -> Result<String, SourceError> {
+        Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply ad hoc filters"))
+    }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the
     /// sets of those that can say so with `DocumentSet::distributable`.
@@ -582,6 +590,16 @@ pub struct SourceQuery {
     /// Ad hoc filters to build into the query (`QueryItem::filters`). Only kinds that declare
     /// `DataSourcePlugin::adhoc_filters` receive any; `execute` refuses them for the others.
     pub filters: Vec<crate::shapes::AdhocFilter>,
+}
+
+/// A field of a query's result, for `DataSourcePlugin::filter_key`.
+pub struct Shown<'a> {
+    /// The kind's own query form, as stored.
+    pub query: &'a Value,
+    pub range: TimeRange,
+    pub name: &'a str,
+    /// A label of the result's series, not a column of its own.
+    pub label: bool,
 }
 
 impl SourceQuery {
@@ -2817,7 +2835,7 @@ async fn serve_hit(
         state.datasources.cache.remove(key);
         return None;
     };
-    Some(QueryOutcome::Ok { result, steps, cache: Some(found.info), elapsed_ms: None })
+    Some(QueryOutcome::Ok { result, steps, cache: Some(found.info), elapsed_ms: None, selection: None })
 }
 
 /// Runs one query in its source (and its graph steps), without the cache.
@@ -2943,7 +2961,7 @@ async fn execute(
         Ok(Ok((conn, Ok((result, in_source))))) => {
             tracing::debug!(datasource = %ds.id, ref_id = %item.ref_id, ms = started.elapsed().as_millis() as u64, "query done");
             if steps.is_empty() && invalid.is_none() {
-                return QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None };
+                return QueryOutcome::Ok { result, steps: None, cache: None, elapsed_ms: None, selection: None };
             }
             let left = timeout.saturating_sub(started.elapsed()).as_secs().max(1);
             // An organization's lower limits always apply; without them no algorithm step runs.
@@ -2970,7 +2988,7 @@ async fn execute(
                     {
                         places.push(place);
                     }
-                    QueryOutcome::Ok { result, steps: Some(places), cache: None, elapsed_ms: None }
+                    QueryOutcome::Ok { result, steps: Some(places), cache: None, elapsed_ms: None, selection: None }
                 }
                 Err(e) => outcome_error("internal", Detail::new("steps.failed", e.to_string())),
             }

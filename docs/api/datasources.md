@@ -2903,10 +2903,82 @@ filters answer `query.filters_unsupported`. AI summaries and the AI chat refuse 
 filter names a field excluded from AI (`ai.query_names_excluded_field`), as they refuse a query
 that names one.
 
+**Comparisons with a list.** `in`, `not_in` and `between` take `values` (texts, or `null` for no
+value) instead of `value`: 1 to 1,000 for `in` and `not_in`, exactly two for `between`, none of
+them `null`. All values of a request's filters together have at most 64 KiB. `between` takes the
+lower end in and leaves the upper one out; `upperIncluded: true` takes it in too, for the last bar
+of a histogram. `not_in` keeps rows without a value unless `null` is in the list.
+
+- SQL: `key IN (?, ...)`, `IS NULL` for `null`, `key >= ? AND key < ?`, every value bound. More
+  values than the engine binds in one statement answer `sql.filter_too_many_values` with `max`:
+  SQL Server 2,098, Databricks 255, BigQuery 10,000. In Oracle an empty text is `NULL`.
+- Prometheus and Loki: one anchored regular expression of the escaped values; `null` is the empty
+  label. `between` is refused (`query.filter_operator`), as labels are texts.
+- Elasticsearch and OpenSearch: `terms`, `exists` for `null`, and `range`.
+
+Nothing stores them: a dashboard whose ad hoc variable has one in `current`, and a public link, a
+snapshot or a report with one in `variables` (`variables.filter_list_kept`), are refused. Version
+0.9.1 cannot read them and would run such a query unfiltered.
+
+### Selection
+
+While `cross_filter.enabled` (server) and `cross_filter.org_enabled` (organization) are on, a
+panel's run takes `filters` of its own: what someone marked in another panel. The queries stay
+the stored ones; reading the dashboard is enough, as for the run itself. Only the panel route
+below takes them; public links, snapshots, live updates and exports refuse the field.
+
+`filters` are ad hoc filters as above, whose `key` is a field **of the query's own result**, before
+the panel's transformations: a column's name, a document's path, or a label of a series. They
+narrow the query in addition to the dashboard's own ad hoc filters. A key counts where
+
+- the query's last whole result had a field of that name (kept in memory per query, its variable
+  values and the source's version; `selection.fields_unknown` before the first one), **and** the
+  query shows that this field is a column of the source and nothing else; or
+- an editor released it on the panel (docs/api/settings-dashboards.md, "Selection").
+
+| Source | Shown by the query where |
+|---|---|
+| SQL kinds | `$__filter` stands in the `WHERE` of the outermost `SELECT`, joined with `AND`, and its list has the bare column (`kunde`, `t.kunde` over one table) or `*` over one table. `FROM` names only tables or views. An alias, an expression, an aggregate, a name with a table over a join, a subquery, `WITH` and `UNION` are `sql.filter_not_plain`; without `$__filter` it is `sql.filter_missing` |
+| Prometheus | the label comes from the series: no `label_replace`, `label_join`, `count_values`, `group_left`, `group_right`, `scalar`, `vector`, `absent` and the like (`prometheus.filter_not_plain`) |
+| Loki | the label is one of the stream's (`loki.filter_no_stream_label`), and the query has no parser or label stage such as `json`, `logfmt`, `pattern`, `regexp`, `unpack`, `label_format`, `line_format` (`loki.filter_not_plain`) |
+| Elasticsearch, OpenSearch | a hit's `_source` field, or a `terms` aggregation named like its field; the field is no analyzed text without a `keyword` of its own (`elasticsearch.filter_not_plain`, `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`) |
+| all others | not at the source: `query.filters_unsupported` |
+
+Each outcome with a result then has `selection`:
+
+```json
+{ "filters": [
+    { "key": "land", "status": "applied" },
+    { "key": "betrag", "status": "not_applied", "reason": "selection.field_not_shown",
+      "message": "the panel shows no field of this name" }
+  ], "cut": false }
+```
+
+`filters` has one entry per filter sent, in that order. The result holds exactly the filters that
+are `applied`; one that is `not_applied` narrowed nothing. `cut` says that a limit cut the result,
+so narrowing its rows afterwards would miss some. A filter never fails the run: only a malformed
+one does (`422 validation`, `field: filters`, `query.filters_invalid`). When a source refuses the
+query with the filters, it runs again without the one it names, or without any.
+
+Further reasons: `selection.off` (a switch or the dashboard's own is off),
+`selection.loaded_rows_only` (the dashboard keeps the selection out of its queries),
+`selection.not_following` (the panel's role), `selection.field_not_shown` (the same words whether
+the source has such a field or not), `selection.steps` (a graph step changes what the query
+reads), `selection.refused` (the source refused; its own words, as `detail`, only for people who
+may see them, see below), and `sql.filter_key`, `sql.filter_value`, `sql.filter_operator`,
+`query.filter_operator` and `sql.filter_too_many_values` as for ad hoc filters. The other routes
+answer `selection.not_here`.
+
+One person may make `cross_filter.requests_per_minute` different selections a minute on the
+server (`429 rate_limited`, `selection.too_many`). Counted are different sets of comparisons and
+values on a dashboard: all panels that follow one selection count once, and so does going back to
+one. Answers are cached with their filters.
+
 ### Panel: `POST /orgs/{orgId}/dashboards/{dashboardId}/panels/{panelId}/query`
 
 Body `PanelQueryRequest`: `timeRange`, optional `intervalMs`, `maxDataPoints`, `limit` (rows per
-target), `cursors` (per `refId`, for document results, M2) and `variables`. Answer `QueryResponse`
+target), `cursors` (per `refId`, for document results, M2), `variables` and `filters`
+("Selection"). Answer `QueryResponse`
 with one outcome per stored target of the panel (empty `results` for a panel without targets);
 with `cursors`, only the targets they name run, each continuing its set.
 Per-target errors are as for free queries, including `query_rejected` for a stored statement that

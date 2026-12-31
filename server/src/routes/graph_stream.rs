@@ -706,6 +706,7 @@ impl Driver {
                         steps: None,
                         cache: None,
                         elapsed_ms: Some(self.ms()),
+                        selection: None,
                     },
                     None => QueryOutcome::Err { error },
                 }
@@ -717,7 +718,7 @@ impl Driver {
                 self.send(&json!({ "type": "error", "refId": ref_id, "error": error })).await;
                 return;
             }
-            QueryOutcome::Ok { result: QueryResult::Graph { graph }, steps, cache, elapsed_ms } => {
+            QueryOutcome::Ok { result: QueryResult::Graph { graph }, steps, cache, elapsed_ms, .. } => {
                 (graph, steps, cache, elapsed_ms)
             }
             other => {

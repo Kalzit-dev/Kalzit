@@ -15,7 +15,7 @@ use base64::Engine as _;
 use reqwest::{Method, Url};
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Source, T, WrongLogin, http};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, Selected, Source, T, WrongLogin, http};
 use crate::shapes::Shape;
 
 pub(super) struct Loki;
@@ -114,8 +114,15 @@ fn queried(lines: &Lines, params: &HashMap<String, String>) -> Value {
         return json!({ "resultType": "matrix", "result": [{ "metric": { "ort": "Österreich" }, "values": values }] });
     }
     let names = ["zahlen", "orte"];
-    let at = names.iter().position(|n| lines.selector(n) == query).unwrap_or_else(|| panic!("unexpected: {query}"));
-    let (mut labels, found) = lines.streams().swap_remove(at);
+    let query = query.strip_suffix(" | logfmt").unwrap_or(query);
+    let open = |name: &str| lines.selector(name).trim_end_matches('}').to_string();
+    let at = names.iter().position(|n| query.starts_with(&open(n))).unwrap_or_else(|| panic!("unexpected: {query}"));
+    let (mut labels, mut found) = lines.streams().swap_remove(at);
+    // A matcher of a selection, after the query's own.
+    let added = &query[open(names[at]).len()..];
+    if added != "}" && (added.contains("!~") || !added.contains(labels["service_name"].as_str().unwrap())) {
+        found.clear();
+    }
     // Loki adds the level it found in a line.
     labels["detected_level"] = json!("info");
     let limit: usize = params["limit"].parse().unwrap();
@@ -266,6 +273,38 @@ impl Endpoint for Server {
                     "line": line, "labels": labels })
         });
         vec![(self.asked(&self.lines.selector("orte"), (start, start + STEP_MS)), documents.collect())]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        let start = self.lines.start;
+        let asked =
+            |stages: &str| self.asked(&format!("{}{stages}", self.lines.selector("orte")), (start, start + STEP_MS));
+        let own = format!("orte_{}", self.lines.suffix);
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        vec![
+            Selected {
+                asked: asked(""),
+                key: "labels.service_name",
+                checks: vec![
+                    (list("in", json!([own, "x\"} or {a=\"b"])), Ok(2)),
+                    (list("in", json!(["x\"} or {service_name=~\".+", "orte_.*"])), Ok(0)),
+                    (list("not_in", json!([own])), Ok(0)),
+                    (list("between", json!(["a", "z"])), Err("query.filter_operator")),
+                ],
+            },
+            // Loki adds it to the lines; no stream has it.
+            Selected {
+                asked: asked(""),
+                key: "labels.detected_level",
+                checks: vec![(list("in", json!(["info"])), Err("loki.filter_no_stream_label"))],
+            },
+            // A parser makes labels out of the line.
+            Selected {
+                asked: asked(" | logfmt"),
+                key: "labels.service_name",
+                checks: vec![(list("in", json!([own])), Err("loki.filter_not_plain"))],
+            },
+        ]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

@@ -145,6 +145,7 @@ async fn panel_stream(
         interval_ms: None,
         max_data_points: None,
         variables,
+        filters: Vec::new(),
         refresh: None,
     };
     let job: Job = {
@@ -879,6 +880,7 @@ async fn create_link(
     check_variables(&variables)?;
     // A saved or shared "All" is filled in when the panels run (`expand_all`).
     resolve_variables(&model, &without_all(&model, &variables))?;
+    crate::routes::query::no_lists_kept(&model, &variables)?;
     // A data source the shared values pick needs the creator's own query right (as it runs).
     crate::routes::query::picked_sources(&state, &ctx, &model, &variables).await?;
     let panels = shared_panels(&state, &ctx.org_id, &model).await?;
@@ -1228,6 +1230,7 @@ async fn panel_answer(
         interval_ms: None,
         max_data_points: None,
         variables,
+        filters: Vec::new(),
         refresh: None,
     };
     // What runs for visitors is bounded apart from the creator's own work: a link's visitors may
@@ -1740,6 +1743,7 @@ async fn create_snapshot(
     check_variables(&variables)?;
     // A saved or shared "All" is filled in when the panels run (`expand_all`).
     resolve_variables(&model, &without_all(&model, &variables))?;
+    crate::routes::query::no_lists_kept(&model, &variables)?;
     // A data source the shared values pick needs the creator's own query right (as it runs).
     crate::routes::query::picked_sources(&state, &ctx, &model, &variables).await?;
     let panels = shared_panels(&state, &ctx.org_id, &model).await?;
@@ -1786,6 +1790,7 @@ async fn create_snapshot(
             interval_ms: None,
             max_data_points: None,
             variables: variables.clone(),
+            filters: Vec::new(),
             refresh: None,
         };
         let rights = if body.public { AllRights::Query } else { AllRights::Reader };

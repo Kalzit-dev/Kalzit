@@ -149,6 +149,7 @@ async fn check(
         range::resolve_range(&r.from, &r.to, now, zone).map_err(|e| invalid("timeRange", e.reason, e.message))?;
     }
     let merged = gather::variables(&model, &input.variables)?;
+    super::query::no_lists_kept(&model, &input.variables)?;
     // A data source the report's values pick needs the creator's own query right, as for a share.
     super::query::picked_sources(state, ctx, &model, &merged).await?;
     let compiled = input.schedule.compile().map_err(|e| invalid("schedule", e.reason, e.message))?;

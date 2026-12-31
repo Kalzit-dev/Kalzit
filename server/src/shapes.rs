@@ -51,6 +51,16 @@ impl QueryResult {
         }
     }
 
+    /// Whether a limit cut it, whichever.
+    pub fn is_cut(&self) -> bool {
+        match self {
+            QueryResult::Frame { frame } => frame.meta.as_ref().is_some_and(|m| m.rows_truncated),
+            QueryResult::Documents { documents } => documents.truncated.is_some() || documents.next_cursor.is_some(),
+            QueryResult::Graph { graph } => graph.truncated.is_some(),
+            QueryResult::Trace { trace } => trace.truncated.is_some(),
+        }
+    }
+
     /// Whether it was cut at the response size limit (`frame.size_limit`, `documents.size_limit`,
     /// `graph.size_limit`, `trace.size_limit`), which depends on what else its request held.
     pub fn cut_at_size_limit(&self) -> bool {
@@ -776,7 +786,8 @@ pub struct QueryItem {
     pub filters: Vec<AdhocFilter>,
 }
 
-/// One ad hoc filter: a key (label, field or column), a comparison and a value.
+/// One ad hoc filter: a key (label, field or column), a comparison and a value, or `values` for
+/// the comparisons that take a list (`in`, `not_in`, `between`), whose `value` stays empty.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -784,6 +795,16 @@ pub struct AdhocFilter {
     pub key: String,
     pub operator: FilterOperator,
     pub value: String,
+    /// `in` and `not_in`: 1 to 1,000 values, where `null` stands for rows without a value;
+    /// `between`: the lower and the upper end. Left out otherwise.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(type = "(string | null)[]", optional))]
+    pub values: Vec<Option<String>>,
+    /// `between` only: the upper end counts too (the last bar of a histogram). Without it, the
+    /// lower end counts and the upper one does not, so neighbouring ranges never overlap.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub upper_included: bool,
 }
 
 /// How an ad hoc filter compares. Not every source takes every one: Prometheus and Loki have no
@@ -804,6 +825,15 @@ pub enum FilterOperator {
     Less,
     #[serde(rename = ">")]
     Greater,
+    /// One of `values`.
+    #[serde(rename = "in")]
+    In,
+    /// None of `values`. A row without a value stays, unless `null` is among them.
+    #[serde(rename = "not_in")]
+    NotIn,
+    /// From the first of `values` up to the second (`upper_included`).
+    #[serde(rename = "between")]
+    Between,
 }
 
 impl FilterOperator {
@@ -815,7 +845,15 @@ impl FilterOperator {
             Self::NotMatches => "!~",
             Self::Less => "<",
             Self::Greater => ">",
+            Self::In => "in",
+            Self::NotIn => "not_in",
+            Self::Between => "between",
         }
+    }
+
+    /// Whether it compares with `values` instead of `value`.
+    pub fn takes_a_list(self) -> bool {
+        matches!(self, Self::In | Self::NotIn | Self::Between)
     }
 }
 
@@ -826,9 +864,15 @@ pub const MAX_FILTER_KEY_CHARS: usize = 200;
 /// Longest value of an ad hoc filter.
 pub const MAX_FILTER_VALUE_CHARS: usize = 1000;
 
+/// Values all filters of one query name together at most.
+pub const MAX_FILTER_VALUES: usize = 1000;
+/// Bytes those values take together at most: some sources get them in the address of a request.
+pub const MAX_FILTER_VALUES_BYTES: usize = 64 * 1024;
+
 /// The bounds of a list of ad hoc filters: at most `MAX_ADHOC_FILTERS`, a key of 1 to
 /// `MAX_FILTER_KEY_CHARS` characters without control characters, a value of at most
-/// `MAX_FILTER_VALUE_CHARS` (control characters allowed: each source escapes or binds it).
+/// `MAX_FILTER_VALUE_CHARS` (control characters allowed: each source escapes or binds it), and
+/// lists only where the comparison takes one, within `MAX_FILTER_VALUES` over all filters.
 pub fn check_filters(filters: &[AdhocFilter]) -> Result<(), String> {
     if filters.len() > MAX_ADHOC_FILTERS {
         return Err(format!("at most {MAX_ADHOC_FILTERS} filters"));
@@ -838,9 +882,37 @@ pub fn check_filters(filters: &[AdhocFilter]) -> Result<(), String> {
         if chars == 0 || chars > MAX_FILTER_KEY_CHARS || f.key.chars().any(char::is_control) {
             return Err(format!("a filter key needs 1 to {MAX_FILTER_KEY_CHARS} characters, no control characters"));
         }
-        if f.value.chars().count() > MAX_FILTER_VALUE_CHARS || f.value.contains('\0') {
+        if f.operator.takes_a_list() {
+            if !f.value.is_empty() {
+                return Err(format!("{} takes values, not a value", f.operator.as_str()));
+            }
+            match (f.operator, f.values.len()) {
+                (FilterOperator::Between, n) if n != 2 => {
+                    return Err("between takes two values, the lower and the upper end".into());
+                }
+                (FilterOperator::Between, _) if f.values.iter().any(Option::is_none) => {
+                    return Err("between takes two values, neither of them empty".into());
+                }
+                (_, 0) => return Err(format!("{} takes at least one value", f.operator.as_str())),
+                _ => {}
+            }
+        } else if !f.values.is_empty() {
+            return Err(format!("{} takes one value, not a list", f.operator.as_str()));
+        }
+        if f.upper_included && f.operator != FilterOperator::Between {
+            return Err("only between has an upper end".into());
+        }
+        let too_long = |v: &String| v.chars().count() > MAX_FILTER_VALUE_CHARS || v.contains('\0');
+        if too_long(&f.value) || f.values.iter().flatten().any(too_long) {
             return Err(format!("a filter value takes at most {MAX_FILTER_VALUE_CHARS} characters, no NUL"));
         }
+    }
+    let lists = || filters.iter().flat_map(|f| &f.values);
+    if lists().count() > MAX_FILTER_VALUES {
+        return Err(format!("the filters name at most {MAX_FILTER_VALUES} values together"));
+    }
+    if lists().flatten().map(String::len).sum::<usize>() > MAX_FILTER_VALUES_BYTES {
+        return Err(format!("the values of the filters take at most {MAX_FILTER_VALUES_BYTES} bytes together"));
     }
     Ok(())
 }
@@ -914,6 +986,12 @@ pub struct PanelQueryRequest {
     #[serde(default)]
     #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
     pub variables: BTreeMap<String, Value>,
+    /// The selection on the dashboard that narrows this panel ("Auswahl"): only fields the panel's
+    /// result shows, or that whoever edits the dashboard released on it. Each answer says how it
+    /// was filtered (`QueryOutcome`, docs/api/datasources.md, "Selection").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(type = "AdhocFilter[]", optional))]
+    pub filters: Vec<AdhocFilter>,
     /// As `QueryRequest::refresh`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(test, ts(optional))]
@@ -1391,10 +1469,58 @@ pub enum QueryOutcome {
         #[serde(default, rename = "elapsedMs", skip_serializing_if = "Option::is_none")]
         #[cfg_attr(test, ts(optional, rename = "elapsedMs"))]
         elapsed_ms: Option<u64>,
+        /// What the selection sent with a panel's run did to this answer; only when one was sent.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        selection: Option<SelectionOutcome>,
     },
     Err {
         error: ErrorBody,
     },
+}
+
+/// What the selection of a panel's run (`PanelQueryRequest::filters`) did to one answer
+/// (docs/api/datasources.md, "Selection").
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SelectionOutcome {
+    /// One entry per filter sent, in the same order.
+    pub filters: Vec<FilterOutcome>,
+    /// A limit cut the answer: it does not hold everything the filters let through.
+    pub cut: bool,
+}
+
+/// What became of one filter of a selection. An answer is never narrowed by a filter that is not
+/// `applied` here.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct FilterOutcome {
+    /// The key as sent.
+    pub key: String,
+    pub status: FilterStatus,
+    /// Why the source did not apply it; only with `not_applied`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub params: Option<BTreeMap<String, String>>,
+    /// English fallback of the reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub message: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
+pub enum FilterStatus {
+    /// The source narrowed its answer by it.
+    Applied,
+    /// The answer holds rows the filter would leave out.
+    NotApplied,
 }
 
 /// What the query cache did for one answer.
@@ -1743,6 +1869,9 @@ mod tests {
             QueryRequest::decl(&cfg),
             QueryItem::decl(&cfg),
             AdhocFilter::decl(&cfg),
+            SelectionOutcome::decl(&cfg),
+            FilterOutcome::decl(&cfg),
+            FilterStatus::decl(&cfg),
             FilterOperator::decl(&cfg),
             PanelQueryRequest::decl(&cfg),
             LiveSubscribe::decl(&cfg),

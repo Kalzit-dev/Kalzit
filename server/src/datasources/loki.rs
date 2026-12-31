@@ -329,6 +329,24 @@ impl DataSourcePlugin for Loki {
         true
     }
 
+    /// A label of the streams, by its name (metric queries) or as `labels.name` (lines). What a
+    /// parser or the line's metadata adds looks the same in the result, but no stream has it.
+    async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        let expr = shown.query.get("logql").and_then(Value::as_str).unwrap_or_default();
+        let (name, label) = match shown.name.strip_prefix("labels.") {
+            Some(name) if !shown.label => (name, true),
+            _ => (shown.name, shown.label),
+        };
+        let name = prometheus::plain_label(expr, name, label, false)?;
+        let span = [("start", nanos(shown.range.from)), ("end", nanos(shown.range.to))];
+        let known = client(conn).await?.data(Endpoint::Labels, &span).await?;
+        if names(&known, usize::MAX).contains(&name) {
+            return Ok(name);
+        }
+        Err(SourceError::rejected("loki.filter_no_stream_label", format!("{name:?} is no label of the log streams"))
+            .with("key", name))
+    }
+
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {
         let s = Settings::deserialize(settings)
             .map_err(|e| FieldError::new("settings", "settings.invalid", e.to_string()).with("detail", e))?;

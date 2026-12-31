@@ -12,8 +12,8 @@ use std::ops::ControlFlow;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Expr, ObjectName, ObjectNamePart, Query, Select, SetExpr, Statement, TableAlias, TableFactor,
-    Visit, Visitor,
+    BinaryOperator, Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, SetExpr, Statement, TableAlias,
+    TableFactor, TableWithJoins, Visit, Visitor, WildcardAdditionalOptions,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
@@ -441,10 +441,53 @@ fn filter_time(v: &str) -> Option<i64> {
     v.parse::<i64>().ok()
 }
 
+/// Bind parameters one statement takes, where that is less than a filter with all its values may
+/// need: 2,100 on SQL Server (two of them belong to the call itself), 255 on Databricks and 10,000
+/// on BigQuery. Oracle takes 1,000 values in one list, which is `shapes::MAX_FILTER_VALUES`.
+fn most_binds(engine: Engine) -> usize {
+    match engine {
+        Engine::MsSql => 2_098,
+        Engine::Databricks => 255,
+        Engine::BigQuery => 10_000,
+        _ => usize::MAX,
+    }
+}
+
+/// Whether the engine reads the name of a column without regard to case, quoted or not.
+fn any_case(engine: Engine) -> bool {
+    matches!(engine, Engine::MySql | Engine::MsSql | Engine::Sqlite | Engine::BigQuery | Engine::Databricks)
+}
+
+/// The name of the schema that `key` names: as it stands or, where the engine reads names in any
+/// case, the only one that differs in case alone.
+fn schema_name<'a>(engine: Engine, allowed: &'a BTreeSet<String>, key: &str) -> Option<&'a str> {
+    if let Some(name) = allowed.get(key) {
+        return Some(name);
+    }
+    let wanted = key.to_lowercase();
+    let mut same = allowed.iter().filter(|n| any_case(engine) && n.to_lowercase() == wanted);
+    match (same.next(), same.next()) {
+        (Some(name), None) => Some(name),
+        _ => None,
+    }
+}
+
+/// The values of a list bound as one kind: as the column holds them or, without a known type, as
+/// numbers when all of them are, else as text (an engine compares a column with one type).
+fn filter_values(key: &str, values: &[&str], column_type: Option<&str>) -> Result<Vec<Bind>, Rejected> {
+    let bound = values.iter().map(|v| filter_value(key, v, column_type)).collect::<Result<Vec<_>, _>>()?;
+    let text = |b: &Bind| matches!(b, Bind::Text(_));
+    if column_type.is_none() && bound.iter().any(text) && !bound.iter().all(text) {
+        return Ok(values.iter().map(|v| Bind::Text(v.to_string())).collect());
+    }
+    Ok(bound)
+}
+
 /// Ad hoc filters for `$__filter`: `(key = ? AND ...)` with each key a quoted name of the
 /// source's schema (as identifier variables) and each value bound as what the column holds
 /// (`filter_value`); `1=1` without filters. `=~` and `!~` are refused, since engines spell
-/// patterns differently.
+/// patterns differently. A row without a value matches `in` only when the list names it, and
+/// stays with `not_in` unless it does.
 fn filter_sql(
     engine: Engine,
     ctx: &Context<'_>,
@@ -460,32 +503,207 @@ fn filter_sql(
         .ok_or_else(|| Rejected::new("sql.identifier_needs_schema", "ad hoc filters need the schema"))?;
     let mut parts = Vec::with_capacity(ctx.filters.len());
     for f in ctx.filters {
-        if !allowed.contains(&f.key) {
+        let Some(name) = schema_name(engine, allowed, &f.key) else {
             return Err(Rejected::new("sql.filter_key", format!("{:?} is not a column of this data source", f.key))
                 .with("key", &f.key));
-        }
+        };
         // SQLite compares values of any type (a column's type is only an affinity, and times are
         // often text), so there the value keeps the form it was typed in.
         let column_type =
-            ctx.column_types.filter(|_| engine != Engine::Sqlite).and_then(|t| t.get(&f.key)).map(String::as_str);
-        let typed = || filter_value(&f.key, &f.value, column_type);
-        let (op, value) = match f.operator {
-            FilterOperator::Equal => ("=", typed()?),
-            FilterOperator::NotEqual => ("<>", typed()?),
-            FilterOperator::Less => ("<", typed()?),
-            FilterOperator::Greater => (">", typed()?),
-            FilterOperator::Matches | FilterOperator::NotMatches => {
-                return Err(Rejected::new(
-                    "sql.filter_operator",
-                    "SQL filters compare with =, !=, < and >; pattern matches are not available",
-                )
-                .with("operator", f.operator.as_str()));
+            ctx.column_types.filter(|_| engine != Engine::Sqlite).and_then(|t| t.get(name)).map(String::as_str);
+        let typed = |value: &str| filter_value(&f.key, value, column_type);
+        let column = quote_identifier(engine, name)?;
+        let mut compare = |op: &str, value: Bind| format!("{column} {op} {}", placeholder(binds, value));
+        parts.push(match f.operator {
+            FilterOperator::Equal => compare("=", typed(&f.value)?),
+            FilterOperator::NotEqual => compare("<>", typed(&f.value)?),
+            FilterOperator::Less => compare("<", typed(&f.value)?),
+            FilterOperator::Greater => compare(">", typed(&f.value)?),
+            FilterOperator::In | FilterOperator::NotIn => {
+                // An empty text is no value in Oracle.
+                let empty = |v: &Option<String>| v.is_none() || (engine == Engine::Oracle && v.as_deref() == Some(""));
+                let named: Vec<&str> = f.values.iter().filter(|v| !empty(v)).flatten().map(String::as_str).collect();
+                let list = filter_values(&f.key, &named, column_type)?
+                    .into_iter()
+                    .map(|v| placeholder(binds, v))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                match (f.operator, f.values.iter().any(empty), named.is_empty()) {
+                    (FilterOperator::In, true, true) => format!("{column} IS NULL"),
+                    (FilterOperator::In, true, false) => format!("({column} IN ({list}) OR {column} IS NULL)"),
+                    (FilterOperator::In, false, _) => format!("{column} IN ({list})"),
+                    (_, true, true) => format!("{column} IS NOT NULL"),
+                    (_, true, false) => format!("({column} IS NOT NULL AND {column} NOT IN ({list}))"),
+                    (_, false, _) => format!("({column} NOT IN ({list}) OR {column} IS NULL)"),
+                }
             }
-        };
-        let column = quote_identifier(engine, &f.key)?;
-        parts.push(format!("{column} {op} {}", placeholder(binds, value)));
+            FilterOperator::Between => {
+                let [Some(lower), Some(upper)] = f.values.as_slice() else {
+                    return Err(Rejected::new("sql.filter_value", "between takes two values").with("key", &f.key));
+                };
+                let lower = compare(">=", typed(lower)?);
+                let upper = compare(if f.upper_included { "<=" } else { "<" }, typed(upper)?);
+                format!("{lower} AND {upper}")
+            }
+            FilterOperator::Matches | FilterOperator::NotMatches => {
+                return Err(Rejected::new("sql.filter_operator", "SQL filters have no pattern matches")
+                    .with("operator", f.operator.as_str())
+                    .with("key", &f.key));
+            }
+        });
     }
     Ok(format!("({})", parts.join(" AND ")))
+}
+
+/// Stands for `$__filter` in the text `plain_column` reads, and for a name a variable gives.
+const FILTER_MARKER: &str = "kalzit__filter";
+const NAME_MARKER: &str = "kalzit__name";
+
+/// `DataSourcePlugin::filter_key` of the SQL kinds.
+pub fn filter_key(shown: &super::Shown<'_>, engine: Engine) -> Result<String, super::SourceError> {
+    use serde::Deserialize;
+    let query = SqlQuery::deserialize(shown.query)
+        .map_err(|e| super::SourceError::rejected("query.invalid_form", format!("the query is not valid: {e}")))?;
+    Ok(plain_column(&query.sql, engine, shown.name)?)
+}
+
+/// The column a filter on the result field `shown` narrows, when the statement shows that the
+/// field is that column and nothing else (docs/api/datasources.md, "Selection"): the select list
+/// has the bare name, or `*` over one table, and `$__filter` stands in the `WHERE` of the same
+/// `SELECT`, joined with `AND`. That `SELECT` is the whole statement and reads tables or views by
+/// their names. Both are then read in the same scope, so the filter can only reach what the result
+/// shows. An alias, an expression, a join that could hold the name twice, a subquery, `WITH` or
+/// `UNION` answers `sql.filter_not_plain`: the alias of one column may be the
+/// name of another one the result does not show.
+pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Rejected> {
+    let not_plain = || {
+        Rejected::new(
+            "sql.filter_not_plain",
+            format!("the query does not show that its field {shown:?} is a plain column of its table"),
+        )
+        .with("key", shown)
+    };
+    let pieces = scan(sql, engine)?;
+    match pieces.iter().filter(|p| matches!(p, Piece::Filter)).count() {
+        0 => {
+            return Err(Rejected::new("sql.filter_missing", "the query has no $__filter in its WHERE clause")
+                .with("key", shown));
+        }
+        1 => {}
+        _ => return Err(not_plain()),
+    }
+    if sql.to_ascii_lowercase().contains("kalzit__") {
+        return Err(not_plain());
+    }
+    let mut text = String::with_capacity(sql.len());
+    for piece in &pieces {
+        match piece {
+            Piece::Text(t) => text.push_str(t),
+            Piece::Comment(_) => text.push(' '),
+            Piece::Filter => text.push_str(&format!("({FILTER_MARKER} = 1)")),
+            Piece::Identifier(_) => text.push_str(&format!("{NAME_MARKER}()")),
+            Piece::TimeFilter(_) | Piece::UnixEpochFilter { .. } => text.push_str("(1 = 1)"),
+            Piece::TimeColumn { .. }
+            | Piece::TimeGroup { alias: true, .. }
+            | Piece::UnixEpochGroup { alias: true, .. } => {
+                text.push_str(&format!("1 AS {}", time_alias(engine)));
+            }
+            _ => text.push('1'),
+        }
+    }
+    let statements = Parser::parse_sql(dialect(engine).as_ref(), &text).map_err(|_| not_plain())?;
+    let [Statement::Query(query)] = statements.as_slice() else { return Err(not_plain()) };
+    if query.with.is_some() || query.for_clause.is_some() || !query.pipe_operators.is_empty() {
+        return Err(not_plain());
+    }
+    let SetExpr::Select(select) = query.body.as_ref() else { return Err(not_plain()) };
+    if select.exclude.is_some()
+        || select.value_table_mode.is_some()
+        || !select.lateral_views.is_empty()
+        || !select.from.iter().all(names_only_tables)
+    {
+        return Err(not_plain());
+    }
+    if ![&select.selection, &select.prewhere].into_iter().flatten().any(narrows_by_the_filter) {
+        return Err(not_plain());
+    }
+    selected_column(select, engine, shown).ok_or_else(not_plain)
+}
+
+/// Whether a `FROM` item is a table or view by name, joined with nothing else.
+fn names_only_tables(from: &TableWithJoins) -> bool {
+    let named = |relation: &TableFactor| matches!(relation, TableFactor::Table { args: None, .. });
+    named(&from.relation) && from.joins.iter().all(|join| named(&join.relation))
+}
+
+/// Whether every row that passes `condition` passes the filter marker.
+fn narrows_by_the_filter(condition: &Expr) -> bool {
+    match condition {
+        Expr::Nested(inner) => narrows_by_the_filter(inner),
+        Expr::BinaryOp { left, op: BinaryOperator::And, right } => {
+            narrows_by_the_filter(left) || narrows_by_the_filter(right)
+        }
+        Expr::BinaryOp { left, op: BinaryOperator::Eq, .. } => {
+            matches!(left.as_ref(), Expr::Identifier(i) if i.value == FILTER_MARKER)
+        }
+        _ => false,
+    }
+}
+
+/// The column of `select`'s tables that its result shows as `shown` (`plain_column`).
+fn selected_column(select: &Select, engine: Engine, shown: &str) -> Option<String> {
+    // The name as the engine reads it: it folds a name without quotes.
+    let read = |ident: &Ident| match engine {
+        _ if ident.quote_style.is_some() => ident.value.clone(),
+        Engine::Postgres | Engine::DataFusion => ident.value.to_lowercase(),
+        Engine::Oracle | Engine::Snowflake => ident.value.to_uppercase(),
+        _ => ident.value.clone(),
+    };
+    let is_shown = |name: &str| name == shown || (any_case(engine) && name.to_lowercase() == shown.to_lowercase());
+    let one_table = match select.from.as_slice() {
+        [from] if from.joins.is_empty() && !matches!(from.relation, TableFactor::NestedJoin { .. }) => {
+            Some(&from.relation)
+        }
+        _ => None,
+    };
+    // `t.column` where `t` is the only table: with several, the bare name in the filter could be
+    // another table's column.
+    let of_the_table = |table: &Ident| {
+        one_table.is_some_and(|relation| match (factor_alias(relation), relation) {
+            (Some(alias), _) => read(&alias.name) == read(table),
+            (None, TableFactor::Table { name, .. }) => {
+                matches!(name.0.last(), Some(ObjectNamePart::Identifier(last)) if read(last) == read(table))
+            }
+            _ => false,
+        })
+    };
+    let bare = |expr: &Expr| match expr {
+        Expr::Identifier(column) => Some(read(column)),
+        Expr::CompoundIdentifier(parts) => match parts.as_slice() {
+            [table, column] if of_the_table(table) => Some(read(column)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let (mut found, mut star, mut unnamed) = (None, false, false);
+    for item in &select.projection {
+        match item {
+            SelectItem::UnnamedExpr(expr) => match bare(expr) {
+                Some(name) if is_shown(&name) => found = Some(name),
+                Some(_) => {}
+                None => unnamed = true,
+            },
+            SelectItem::ExprWithAlias { expr, alias } if is_shown(&read(alias)) => match bare(expr) {
+                Some(name) if name == read(alias) => found = Some(name),
+                _ => return None,
+            },
+            SelectItem::ExprWithAlias { .. } => {}
+            SelectItem::Wildcard(options) if *options == WildcardAdditionalOptions::default() => star = true,
+            _ => return None,
+        }
+    }
+    let from_star = (star && !unnamed && one_table.is_some()).then(|| shown.to_string());
+    found.or(from_star)
 }
 
 /// Expands macros and variables into bind parameters and checks the statement.
@@ -648,6 +866,13 @@ pub fn prepare(sql: &str, engine: Engine, ctx: &Context<'_>) -> Result<Prepared,
                 out.push_str(&quoted.join(", "));
             }
         }
+    }
+    if !ctx.filters.is_empty() && binds.len() > most_binds(engine) {
+        return Err(Rejected::new(
+            "sql.filter_too_many_values",
+            format!("the filters name more values than the database takes in one query ({})", most_binds(engine)),
+        )
+        .with("max", most_binds(engine)));
     }
     let sent = render(&out, &binds, |n, b| engine_placeholder(engine, n, b, false))?;
     let checked = render(&out, &binds, |n, b| engine_placeholder(engine, n, b, true))?;
@@ -3278,6 +3503,121 @@ mod tests {
         c.identifiers = Some(&ch);
         c.filters = &f;
         assert_eq!(prepare(q, Engine::ClickHouse, &c).unwrap_err().reason, "sql.identifier_characters");
+    }
+
+    /// `in`, `not_in` and `between`: every value bound, `null` as `IS NULL`, the upper end left
+    /// out unless asked for, and no more values than the engine takes.
+    #[test]
+    fn filters_with_lists_bind_every_value() {
+        let allowed: BTreeSet<String> = ["land", "betrag"].iter().map(|s| s.to_string()).collect();
+        let types: BTreeMap<String, String> =
+            [("land", "text"), ("betrag", "integer")].map(|(k, v)| (k.to_string(), v.to_string())).into();
+        let vars = BTreeMap::new();
+        let run = |engine: Engine, filter: Value| {
+            let filters: Vec<crate::shapes::AdhocFilter> = serde_json::from_value(json!([filter])).unwrap();
+            let mut c = ctx(&vars);
+            c.identifiers = Some(&allowed);
+            c.column_types = Some(&types);
+            c.filters = &filters;
+            prepare("SELECT land FROM verkauf WHERE $__filter", engine, &c)
+        };
+        let list = |key: &str, op: &str, values: Value| json!({ "key": key, "operator": op, "values": values });
+        let sql = |filter: Value| {
+            let p = run(Engine::Postgres, filter).unwrap();
+            (p.sql.trim_start_matches("SELECT land FROM verkauf WHERE ").to_string(), p.binds)
+        };
+        let text = |s: &str| Bind::Text(s.into());
+        let (s, b) = sql(list("land", "in", json!(["a", "x') OR ('1'='1"])));
+        assert_eq!((s.as_str(), b), ("(\"land\" IN ($1, $2))", vec![text("a"), text("x') OR ('1'='1")]));
+        assert_eq!(sql(list("land", "in", json!([null]))).0, "(\"land\" IS NULL)");
+        assert_eq!(sql(list("land", "in", json!([null, "a"]))).0, "((\"land\" IN ($1) OR \"land\" IS NULL))");
+        assert_eq!(sql(list("land", "not_in", json!(["a"]))).0, "((\"land\" NOT IN ($1) OR \"land\" IS NULL))");
+        assert_eq!(
+            sql(list("land", "not_in", json!([null, "a"]))).0,
+            "((\"land\" IS NOT NULL AND \"land\" NOT IN ($1)))"
+        );
+        let (s, b) = sql(list("betrag", "between", json!(["1", "5"])));
+        assert_eq!((s.as_str(), b), ("(\"betrag\" >= $1 AND \"betrag\" < $2)", vec![Bind::Int(1), Bind::Int(5)]));
+        let mut last = list("betrag", "between", json!(["1", "5"]));
+        last["upperIncluded"] = json!(true);
+        assert_eq!(sql(last).0, "(\"betrag\" >= $1 AND \"betrag\" <= $2)");
+        let e = run(Engine::Postgres, list("betrag", "in", json!(["1", "viel"]))).unwrap_err();
+        assert_eq!((e.reason, e.params["key"].as_str()), ("sql.filter_value", "betrag"));
+        // An engine that reads names in any case finds the column however the result spells it.
+        assert!(run(Engine::MySql, list("Land", "in", json!(["a"]))).unwrap().sql.contains("(`land` IN (?))"));
+        assert_eq!(run(Engine::Postgres, list("Land", "in", json!(["a"]))).unwrap_err().reason, "sql.filter_key");
+        // An empty text is no value in Oracle.
+        assert!(run(Engine::Oracle, list("land", "in", json!([""]))).unwrap().sql.contains("(\"land\" IS NULL)"));
+        let many: Vec<String> = (0..256).map(|i| i.to_string()).collect();
+        let e = run(Engine::Databricks, list("land", "in", json!(many))).unwrap_err();
+        assert_eq!((e.reason, e.params["max"].as_str()), ("sql.filter_too_many_values", "255"));
+        assert!(run(Engine::MsSql, list("land", "in", json!(many))).is_ok());
+    }
+
+    /// A filter goes to the source only where the query shows that the field of its result is that
+    /// column (docs/api/datasources.md, "Selection").
+    #[test]
+    fn a_result_field_is_a_column_only_where_the_query_shows_it() {
+        let find = |sql: &str, engine: Engine, name: &str| plain_column(sql, engine, name).map_err(|e| e.reason);
+        let pg = |sql: &str| find(sql, Engine::Postgres, "kunde");
+        let ok = Ok("kunde".to_string());
+        for sql in [
+            "SELECT kunde FROM t WHERE $__filter",
+            "SELECT Kunde, betrag FROM t WHERE betrag > 1 AND ($__filter) AND $__timeFilter(am) ORDER BY 1",
+            "SELECT kunde, sum(betrag) AS summe FROM t WHERE $__filter GROUP BY kunde",
+            "SELECT kunde AS kunde FROM t WHERE $__filter",
+            "SELECT t.kunde FROM werk.t WHERE $__filter",
+            "SELECT x.kunde FROM t x WHERE $__filter",
+            "SELECT * FROM t WHERE $__filter",
+            "SELECT kunde FROM t JOIN u ON t.id = u.id WHERE $__filter",
+        ] {
+            assert_eq!(pg(sql), ok, "{sql}");
+        }
+        let not_plain = Err("sql.filter_not_plain");
+        for sql in [
+            // An alias onto a column the result does not show.
+            "SELECT kunde_anonym AS kunde FROM t WHERE $__filter",
+            "SELECT kunde_anonym kunde FROM t WHERE $__filter",
+            "SELECT upper(kunde) AS kunde FROM t WHERE $__filter",
+            "SELECT kunde, kunde_anonym AS kunde FROM t WHERE $__filter",
+            "SELECT max(kunde) AS kunde FROM t WHERE $__filter",
+            // The name could be in both tables.
+            "SELECT t.kunde FROM t JOIN u ON t.id = u.id WHERE $__filter",
+            "SELECT * FROM t JOIN u ON t.id = u.id WHERE $__filter",
+            "SELECT t.kunde FROM t, u WHERE $__filter",
+            // No table or view by its name.
+            "WITH q AS (SELECT kunde_anonym AS kunde FROM t) SELECT kunde FROM q WHERE $__filter",
+            "WITH q AS (SELECT kunde FROM t WHERE $__filter) SELECT kunde FROM q",
+            "SELECT kunde FROM (SELECT kunde_anonym AS kunde FROM t) q WHERE $__filter",
+            "SELECT kunde FROM t JOIN (SELECT id FROM u) v ON t.id = v.id WHERE $__filter",
+            "SELECT kunde FROM lies('t') WHERE $__filter",
+            // Another scope, or not every row passes the filter.
+            "SELECT kunde FROM (SELECT kunde_anonym AS kunde FROM t WHERE $__filter) q",
+            "SELECT kunde FROM t WHERE id IN (SELECT id FROM u WHERE $__filter)",
+            "SELECT kunde FROM t WHERE $__filter OR betrag > 1",
+            "SELECT kunde FROM t WHERE NOT $__filter",
+            "SELECT kunde FROM t WHERE $__filter UNION ALL SELECT kunde_anonym FROM t",
+            "SELECT kunde FROM t WHERE $__filter AND $__filter",
+            "SELECT kunde FROM t GROUP BY kunde HAVING $__filter",
+            "SELECT betrag FROM t WHERE $__filter",
+            "SELECT *, kunde_anonym AS kunde FROM t WHERE $__filter",
+            "SELECT *, lower(kunde) FROM t WHERE $__filter",
+            "SELECT ${spalte:identifier} FROM t WHERE $__filter",
+            "SELECT kunde FROM t WHERE $__filter AND kalzit__filter = 1",
+        ] {
+            assert_eq!(pg(sql), not_plain, "{sql}");
+        }
+        assert_eq!(pg("SELECT kunde FROM t"), Err("sql.filter_missing"));
+        // Each engine folds names without quotes its own way.
+        assert_eq!(find("SELECT kunde FROM t WHERE $__filter", Engine::Oracle, "KUNDE"), Ok("KUNDE".into()));
+        assert_eq!(find("SELECT kunde FROM t WHERE $__filter", Engine::Oracle, "kunde"), not_plain);
+        assert_eq!(find("SELECT \"kunde\" FROM t WHERE $__filter", Engine::Snowflake, "kunde"), ok);
+        assert_eq!(find("SELECT Kunde FROM t WHERE $__filter", Engine::MsSql, "Kunde"), Ok("Kunde".into()));
+        assert_eq!(find("SELECT [Kunde] FROM t WHERE $__filter", Engine::MsSql, "Kunde"), Ok("Kunde".into()));
+        // ClickHouse names expressions in WITH, and columns are taken out of `*`.
+        assert_eq!(find("WITH 1 AS kunde SELECT kunde FROM t WHERE $__filter", Engine::ClickHouse, "kunde"), not_plain);
+        assert_eq!(find("SELECT * EXCEPT (id) FROM t WHERE $__filter", Engine::ClickHouse, "kunde"), not_plain);
+        assert_eq!(find("SELECT kunde FROM t PREWHERE $__filter WHERE 1 = 1", Engine::ClickHouse, "kunde"), ok);
     }
 
     #[test]

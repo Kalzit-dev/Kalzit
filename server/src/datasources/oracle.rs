@@ -519,6 +519,10 @@ impl DataSourcePlugin for Oracle {
         true
     }
 
+    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        sql::filter_key(shown, Engine::Oracle)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

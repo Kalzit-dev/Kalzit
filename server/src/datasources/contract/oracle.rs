@@ -8,7 +8,9 @@ use oracle_rs::Connection;
 use reqwest::Url;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin};
+use super::{
+    Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, WrongLogin, sql_selections,
+};
 use crate::shapes::Shape;
 
 pub(super) struct Oracle;
@@ -163,6 +165,10 @@ impl Endpoint for Database {
         ]);
         let sql = format!("SELECT id, name, hoehe, stufe, doc, text FROM orte_{} ORDER BY id", self.suffix);
         vec![(self.asked(sql), fields)]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        sql_selections(&format!("orte_{}", self.suffix), ["NAME", "HOEHE"], |sql| self.asked(sql))
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {
