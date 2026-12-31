@@ -1,4 +1,1 @@
-[
-  { "name": "shell-a", "args": "hunt/shell-session --repeat-each 2", "services": false },
-  { "name": "shell-b", "args": "hunt/shell-tasks --repeat-each 2", "services": false }
-]
+[{ "name": "shell-a", "args": "hunt/shell-more --repeat-each 2", "services": false }]
