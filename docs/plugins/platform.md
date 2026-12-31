@@ -1,9 +1,10 @@
 # Kalzit plugin platform (concept, M9)
 
-Status: approved by the owner on 2026-12-08 with every recommended option (D1 to D22). Nothing
-here is built yet; building starts in M9 (docs/PLAN.md, section 10). The board is
-`docs/design/blueprint/PluginPlatform.dc.html`; its frame 22 lists the decisions D1 to D22 as
-taken, the same list as "Decisions" at the end of this page.
+Status: approved by the owner on 2026-12-08 with every recommended option (D1 to D22), and again
+on 2026-12-31 with the updated board and the decisions D23 to D32. Nothing here is built yet;
+building starts in M9, after 0.9.2 (docs/PLAN.md, section 10). The board is
+`docs/design/blueprint/PluginPlatform.dc.html`; its frames 22 and 23 list the decisions as taken,
+the same lists as "Decisions" at the end of this page.
 
 The owner decided on 2026-12-08 that M9 brings an own service in the style of Modrinth or
 CurseForge, not only a Git registry: sign-in with GitHub, plugin pages with versions, changelogs,
@@ -153,8 +154,9 @@ rollback, and delegations [56][57]. None of the seven uses TUF-style metadata as
   project [6].
 - Antivirus as the only gate: fractureiser got through [10][15]; scans only prepare a human review.
 - Long-lived upload tokens (Open VSX 2025) [26].
-- Badges that sound like quality but prove only a domain [22]: "Verifiziert" on Kalzit's platform
-  says exactly what it proves and nothing more (D12).
+- Badges that sound like quality but prove only a domain [22]: Kalzit's platform says exactly what
+  is proven and nothing more (D12), in the words "Namensraum nachgewiesen" on the publisher and
+  with no badge on the plugin (D27).
 - Downloads counted by stored IP addresses (Modrinth's policy [12][13][14]) and ad or points
   money, which rewards download botting.
 
@@ -301,6 +303,9 @@ plugins, later app backends) is listed only when:
   a tag and the commit,
 - the platform verifies the attestation at upload, keeps the bundle, and shows the commit and
   workflow on the version page.
+
+One repository may be bound to several plugins when each plugin has its own tags. Kalzit's own
+plugins use the main repository this way (`plugin-panel-kpi-v0.1.0`, D24).
 
 Reproducible builds are welcome but not required in M9: Rust builds on Windows are hard to make
 bit-identical, and the attestation already ties the binary to a commit and a workflow run on
@@ -579,11 +584,13 @@ through the API with a token or, in GitHub Actions, with OIDC.
    the published catalog; every existing plugin and version is created with its history, marked
    "aus dem Git-Register übernommen", and the publishers get an invitation to claim their
    namespace by GitHub sign-in (their GitHub account is the one that owns `source`).
-4. **Countersign the existing versions** in one signing run after a review pass by the owner, so
-   they install without the manual key step in the first M9 release.
+4. **Versions from before the service** stay valid in catalog format 1 and are shown as "vor dem
+   Dienst veröffentlicht"; they get no countersignature afterwards. Kalzit's own two plugins are
+   rebuilt as 0.1.1 and go through the regular checks and review (D25), so they install without
+   the manual key step in the first M9 release.
 5. **Switch**: the first M9 release's catalog suggestion points at `plugins.kalzit.dev`; the GitHub Pages
-   catalog keeps being signed for one year for older Kalzit versions, then ends with a final index
-   that says where to go.
+   catalog keeps being signed in format 1 for 12 months after the start for older Kalzit versions
+   (D28), then ends with a final index that says where to go.
 6. **Pull requests become optional**: authors may keep submitting by pull request in the first
    phase; the registry then becomes the ledger only (section 8.1), written by the platform.
 
@@ -603,7 +610,7 @@ Each phase ends with something usable; the boards are approved before UI work.
 
 ## 15. Decisions
 
-Taken by the owner on 2026-12-08: every recommended option. The board's last frame shows the same
+Taken by the owner on 2026-12-08: every recommended option. The board's frame 22 shows the same
 list.
 
 | # | Question | Decided | Not chosen |
@@ -619,9 +626,9 @@ list.
 | D9 | Who reviews | Owner and appointed reviewers; first versions of new publishers and new native code from them need an admin. | Owner alone · Any reviewer for everything |
 | D10 | Sign-in | GitHub only, two-factor authentication on GitHub required to publish. | GitHub plus e-mail accounts · GitHub plus GitLab and Codeberg |
 | D11 | Upload paths | Web upload, scoped API tokens and trusted publishing from GitHub Actions (OIDC). | Web upload only · Pull requests only, as today |
-| D12 | Ids and verified publishers | Namespaces: `io.github.<login>` by sign-in, own domains by DNS TXT record; "Verifiziert" means the namespace is proven, nothing more. | Manual verification by an admin · No verification badge |
+| D12 | Ids and verified publishers | Namespaces: `io.github.<login>` by sign-in, own domains by DNS TXT record; "Verifiziert" means the namespace is proven, nothing more (the words on screen: D27). | Manual verification by an admin · No verification badge |
 | D13 | Revocation and kill switch | Two severities: withdrawn (warning, no new installs) and blocked (Kalzit stops the plugin at once and tells the admins). | Warning only, admins decide · Stop on every revocation |
-| D14 | Download counts | Anonymous counts per version and day, no personal data stored, shown publicly as total and last 30 days. | Visible to authors only · No counts |
+| D14 | Download counts | Anonymous counts per version and day, no personal data stored, shown publicly as total and last 30 days (from 100 downloads on: D26). | Visible to authors only · No counts |
 | D15 | Ratings and comments | None in M9; a link to the source's issues; reports always possible. | Follows and stars · Written reviews with moderation |
 | D16 | Money | No paid plugins; one optional donation link per plugin. | No money links at all · Paid plugins later (licensing, payments, taxes) |
 | D17 | Compatibility | Kalzit range from `min_kalzit` and the API versions, platforms from the binaries, plus a sandboxed start check on Windows and Linux before review. | Static checks only, author declares · Full end-to-end test per Kalzit release |
@@ -630,6 +637,21 @@ list.
 | D20 | Air-gapped installs | Signed release files and a catalog file import, both checked like the catalog. | Plain package files only (today) |
 | D21 | Store pages | Served by the platform at `plugins.kalzit.dev`; the website links there and drops its store pages. | Website renders the store from the API at build time · Both |
 | D22 | Words | "Plugin" for a listing (not "Projekt"), "Version", "Herausgeber" for the account or organization, "Prüfung" for review, "Zurückgezogen" and "Gesperrt" for the severities. | "Projekt" as on Modrinth · "Erweiterung" |
+
+Taken by the owner on 2026-12-31 with the updated board (its frame 23): every recommended option.
+
+| # | Question | Decided | Not chosen |
+|---|---|---|---|
+| D23 | Ids of Kalzit's own plugins | The ids `dev.kalzit.*` stay; the DNS TXT record for kalzit.dev is set when the service starts; Kalzit is a publisher like any other, with no special mark. | An own "by Kalzit" mark |
+| D24 | Bound repository of Kalzit's own plugins | The main repository counts as the bound repository, with tags per plugin; D5 and D6 hold unchanged. | Own repositories per plugin |
+| D25 | The two versions from before the service | Both plugins are rebuilt as 0.1.1 and go through checks and review at the start; 0.1.0 stays valid in catalog format 1 and is shown as "vor dem Dienst veröffentlicht". | Countersign 0.1.0 afterwards without a new build |
+| D26 | Download figures at the start | Counted from the first day; a figure is shown only once a plugin has 100 downloads, below that nothing; the sort "Meiste Downloads" comes at the same threshold. D14 holds. | Show every figure from day one |
+| D27 | The word "Verifiziert" | On screen: "Namensraum nachgewiesen" on the publisher, nothing on the plugin; "geprüft am ..." stands for the review. The badge "Verifiziert" is dropped, in Kalzit too. D12 holds in substance. | The badge on the plugin |
+| D28 | Old catalog address | The GitHub Pages address and the service are fed from the same registry; format 1 stays at the old address for 12 months after the start, then a notice in Kalzit; new Kalzit versions propose `https://plugins.kalzit.dev/v1/catalog.json`. | Redirect the old address at once |
+| D29 | Start with few plugins | Up to 12 plugins the start is the plain list; from 13 on it gets the rows "Zuletzt aktualisiert" and "Neu" and the list moves to search. No tiles with figures. | |
+| D30 | Domain proof over time | The DNS proof of a namespace is checked daily; after seven days without it the namespace rests: no new versions, existing ones stay valid. | |
+| D31 | Fresh sign-in | New tokens, keys, namespaces and members, and blocks, need a GitHub sign-in at most 10 minutes old. | |
+| D32 | Deleted account | A deleted account keeps its published versions and ids; the publisher is then shown as "gelöschtes Konto". Ids are never given out again. | |
 
 ## 16. Sources
 
