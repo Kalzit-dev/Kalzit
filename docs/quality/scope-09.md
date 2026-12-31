@@ -1,8 +1,8 @@
 # 0.9 work list (2026-12-22)
 
 0.9 is for bugs and speed, every small thing, and comes as three releases (owner decisions
-2026-12-22). A small patch came in between (owner decision 2026-12-30), so the second and third are
-0.9.2 and 0.9.3 instead of 0.9.1 and 0.9.2:
+2026-12-22). A small patch came in between (owner decision 2026-12-30), and the third release was
+merged into the second (owner decision 2026-12-31), so what was planned for later is all 0.9.2:
 
 - **0.9.0** data source tests, bugs and performance, and first of all the phone layout of the
   dashboard list and the dashboard view (M-7 to M-13, approved for 0.8.9 and not built).
@@ -11,12 +11,13 @@
 - **0.9.2** the whole UI on the own UI kit; the customisable Start page (moved from 0.9.3), the
   redesign of Ask (the AI chat, board `Ask091.dc.html`) and of Explore (board `Explore091.dc.html`),
   and a design pass over every screen, whose findings are shown to the owner and then built with the
-  kit move (owner decisions 2026-12-30).
-- **0.9.3** the other three features: chart picker, more freedom for the sign-in page, all queries of
-  a report in one CSV (#677).
+  kit move (owner decisions 2026-12-30). Since 2026-12-31 (owner decisions) also the three features
+  that were planned for 0.9.3: chart picker, more freedom for the sign-in page, all queries of a
+  report in one CSV (#677); and every page on the full width (board `FullWidth.dc.html`, #1043), a UI
+  that feels faster to the touch, and a bug hunt over the whole UI.
+- **0.9.3** has no planned features.
 
-On 2026-12-30 a patch for Windows took the number 0.9.1. Where this file says 0.9.1, the work ships
-in 0.9.2, and where it says 0.9.2, in 0.9.3. The database schema of 0.9.1 is that of 0.9.0.
+The database schema of 0.9.1 is that of 0.9.0.
 
 AI for graphs (#616) and the VictoriaLogs and VictoriaTraces sources move to 0.10.
 
@@ -31,7 +32,7 @@ Release "0.9.2 (kit)": a fix that needs the kit move of the same part and may wa
 
 | Group | Rows | 0.9.0 | 0.9.2 | 0.9.3 | High | Medium | Low |
 |---|---|---|---|---|---|---|---|
-| Features | 4 | 0 | 1 | 3 | - | - | - |
+| Features | 4 | 0 | 4 | 0 | - | - | - |
 | UI kit | 15 | 0 | 15 | 0 | - | - | - |
 | Performance | 14 | 14 | 0 | 0 | 4 | 5 | 5 |
 | Reliability | 6 | 6 | 0 | 0 | 0 | 3 | 3 |
@@ -40,15 +41,17 @@ Release "0.9.2 (kit)": a fix that needs the kit move of the same part and may wa
 | Tests and CI | 76 | 75 | 1 | 0 | 8 | 38 | 30 |
 | Dependencies | 11 | 11 | 0 | 0 | 0 | 2 | 9 |
 | Data source tests | see `tests/datasources-09.md` | yes | - | - | - | - | - |
-| Total | 221 | 193 | 24 | 3 | 17 | 76 | 109 |
+| Total | 221 | 193 | 27 | 0 | 17 | 76 | 109 |
 
-The counts are from the day of the list, except that the Start page has moved to 0.9.2. Since then seven rows of 0.9.0 were settled in 0.8.9 (TR-3,
-TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2), and five UI rows were added for what 0.8.9 left open of
-FR-44, FR-47, FR-88, FR-92 and FR-97; the table counts neither. With the release of 0.9.0, the 114
-rows it did not get to moved to 0.9.2 and say so in their row; the reviews of its last pull requests
-added the rows UW-D1a to UW-D1c, RO-3, 914-3 to 919-6. Two rows are owner questions (TG-6,
-#680) and have no release. One row may stand for several ids or many places (the known lists). No open exploitable security hole was found in these sources; this was no
-security review.
+The counts are from the day of the list, except that the four features have moved to 0.9.2. The
+three topics added on 2026-12-31 (full width, faster to the touch, bug hunt) are not counted. Since
+then seven rows of 0.9.0 were settled in 0.8.9 (TR-3, TR-4, TR-6, 748-N2, 752-7, 754-R1, 754-R2),
+and five UI rows were added for what 0.8.9 left open of FR-44, FR-47, FR-88, FR-92 and FR-97; the
+table counts neither. With the release of 0.9.0, the 114 rows it did not get to moved to 0.9.2 and
+say so in their row; the reviews of its last pull requests added the rows UW-D1a to UW-D1c, RO-3,
+914-3 to 919-6. Two rows are owner questions (TG-6, #680) and have no release. One row may stand for
+several ids or many places (the known lists). No open exploitable security hole was found in these
+sources; this was no security review.
 
 Suggested order per release: at the end of this file.
 
@@ -56,9 +59,9 @@ Suggested order per release: at the end of this file.
 
 | Feature | Board | State (`docs/design/blueprint/README.md`) | Effort | Release |
 |---|---|---|---|---|
-| Chart picker with live previews, variants, new panel types | `ChartPicker09.dc.html` | draft, needs approval | L | 0.9.3 |
-| More freedom for the sign-in page | `SignIn09.dc.html` | draft, needs approval | L | 0.9.3 |
-| All queries of a report in one CSV (#677) | none; `Reports.dc.html` and `Redesign089.dc.html` do not draw it | no board | S | 0.9.3 |
+| Chart picker with live previews, variants, new panel types | `ChartPicker09.dc.html` | approved 2026-12-19 (D1 to D19) | L | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
+| More freedom for the sign-in page | `SignIn09.dc.html` | approved 2026-12-19 (D1 to D21) | L | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
+| All queries of a report in one CSV (#677) | none; `Reports.dc.html` and `Redesign089.dc.html` do not draw it | no board | S | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
 | Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; no `start_blocks` switch or code on main yet; plan below | L | 0.9.2 |
 
 ## Start page: build plan (0.9.2)
@@ -514,9 +517,12 @@ Next to these:
   finished before step 9.
 - Ask: board first, then built only from the kit. It replaces the rest of K-11 on the Ask page.
 - The design pass: its findings are built with the kit PR of their area.
+- One CSV per report (#677), after K-3.
+- Chart picker, after K-1; sign-in freedom, after K-2. Both boards are approved.
+- Full width: the three PRs of its board, after #1002.
+- Faster to the touch, and the bug hunt: measured and searched on GitHub's runners; what they find is
+  fixed in small PRs.
 
 ### 0.9.3
 
-1. One CSV per report (#677), after K-3.
-2. Chart picker, after K-1; sign-in freedom, after K-2. Both boards are drafts: ask for approval
-   during 0.9.0 or 0.9.2.
+Nothing is planned.
