@@ -13,6 +13,7 @@ on_both_databases! {
     files_that_are_no_fitting_picture_are_refused: |_| {};
     own_pages_are_public_versioned_and_limited: |_| {};
     methods_keep_their_order_and_never_leave_the_page_without_a_way_in: |_| {};
+    two_admins_do_not_overwrite_each_others_ways_in: |_| {};
     a_reset_from_the_command_line_brings_the_standard_page_back: |_| {};
     the_environment_ignores_the_settings_and_keeps_them: |c| c.sign_in_page_default = true;
 }
@@ -399,6 +400,37 @@ async fn methods_keep_their_order_and_never_leave_the_page_without_a_way_in(t: T
     let ben = t.member("Ben", "admin").await;
     assert_eq!(t.get(path, &ben).await.status, StatusCode::FORBIDDEN);
     assert!(t.actions().await.contains(&"sso.methods_changed".to_string()));
+}
+
+/// Two admins, one on the sign-in page's methods and one on the local sign-in: whoever saves from
+/// what the other has changed since is refused, whichever of the two settings it was.
+async fn two_admins_do_not_overwrite_each_others_ways_in(t: TestApp) {
+    let (methods, local) = ("/admin/sign-in/methods", "/admin/sign-in/local");
+    let form = |form: &str, version: &Value| json!({ "methods": [], "passwordForm": form, "version": version });
+    let of_local =
+        |form: &str, version: &Value| json!({ "localPassword": "on", "passwordForm": form, "version": version });
+    let seen = t.get(methods, &t.owner).await.body["version"].clone();
+    assert_eq!(t.get(local, &t.owner).await.body["version"], seen);
+
+    // Only the form is written, the methods stay: the second of the two is refused all the same.
+    let first = t.put(methods, form("expanded", &seen), &t.owner).await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    let second = t.put(methods, form("collapsed", &seen), &t.owner).await;
+    assert_eq!((second.status, second.code()), (StatusCode::CONFLICT, "version_conflict"), "{}", second.body);
+    assert_eq!(second.body["current"]["passwordForm"], "expanded");
+    let other = t.put(local, of_local("collapsed", &seen), &t.owner).await;
+    assert_eq!((other.status, other.code()), (StatusCode::CONFLICT, "version_conflict"), "{}", other.body);
+    assert_eq!(other.body["current"]["passwordForm"], "expanded");
+
+    // And the other way round: changed in the local sign-in, refused in the methods.
+    let seen = first.body["version"].clone();
+    let saved = t.put(local, of_local("collapsed", &seen), &t.owner).await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+    let late = t.put(methods, form("expanded", &seen), &t.owner).await;
+    assert_eq!((late.status, late.code()), (StatusCode::CONFLICT, "version_conflict"), "{}", late.body);
+    // A script that names no version works as before.
+    let script = json!({ "localPassword": "on", "passwordForm": "expanded" });
+    assert_eq!(t.put(local, script, &t.owner).await.status, StatusCode::OK);
 }
 
 async fn a_reset_from_the_command_line_brings_the_standard_page_back(t: TestApp) {

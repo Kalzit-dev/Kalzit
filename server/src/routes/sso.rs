@@ -2158,6 +2158,7 @@ async fn local_value(state: &AppState, me: &str) -> ApiResult<Value> {
     Ok(json!({
         "localPassword": if policy.local_on { "on" } else { "off" },
         "passwordForm": policy.password_form,
+        "version": crate::sign_in_page::ways_version(state).await?,
         "breakGlass": break_glass,
         "readOnly": read_only,
         "checks": {
@@ -2180,6 +2181,9 @@ struct LocalBody {
     password_form: String,
     #[serde(default)]
     break_glass_user_id: Option<String>,
+    /// The `version` this change was made from; left out, the change is not compared.
+    #[serde(default)]
+    version: Option<i64>,
 }
 
 /// Refuses a change that takes the last way in off the sign-in page: the password form hidden
@@ -2251,6 +2255,13 @@ async fn set_local(
     ];
     let stored = stored_settings(&state, &values).await?;
     let mut tx = crate::db::begin(&state.db).await?;
+    if let Some(version) = body.version
+        && crate::sign_in_page::stored_ways_version(&mut tx).await? != version
+    {
+        tx.rollback().await?;
+        crate::settings::cache(&state).invalidate(None);
+        return Err(ApiError::version_conflict(local_value(&state, &admin.id).await?));
+    }
     store_settings(&mut tx, &values, &stored, &admin.id, now).await?;
     let actor = Actor { user_id: &admin.id, info: &info, at_ms: now };
     let summary = json!({ "localPassword": body.local_password, "passwordForm": body.password_form,

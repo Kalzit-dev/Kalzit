@@ -59,6 +59,7 @@ function readStored<T extends string>(
 export const PRE_SIGN_IN_PATHS = [
   "/login",
   "/anmelden",
+  "/seite",
   "/setup",
   "/invite",
   "/reset-password",
