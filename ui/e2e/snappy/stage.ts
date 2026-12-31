@@ -39,11 +39,17 @@ export async function rest(page: Page): Promise<void> {
 
 /** Elements of the main area at rest. */
 export function elements(page: Page): Promise<number> {
-  return page.evaluate(() => document.getElementById("main")?.getElementsByTagName("*").length ?? 0);
+  return page.evaluate(
+    () => document.getElementById("main")?.getElementsByTagName("*").length ?? 0,
+  );
 }
 
 /** A step that may fail without ending the run: the report lists what was not measured. */
-export async function attempt(part: string, name: string, run: () => Promise<unknown>): Promise<void> {
+export async function attempt(
+  part: string,
+  name: string,
+  run: () => Promise<unknown>,
+): Promise<void> {
   try {
     await run();
   } catch (error) {
@@ -84,7 +90,9 @@ export async function load(browser: Browser, name: string, path: string, signedO
   await conditions(page);
   await page.goto(path);
   const sample = await page.evaluate(
-    () => (window as unknown as { __snap: { done: Promise<Omit<Sample, "name" | "variant">> } }).__snap.done,
+    () =>
+      (window as unknown as { __snap: { done: Promise<Omit<Sample, "name" | "variant">> } }).__snap
+        .done,
   );
   await context.close();
   return { name, variant: "cold", ...sample };

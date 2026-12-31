@@ -59,13 +59,21 @@ function installCensus(): void {
     actualDuration?: number;
   }
   const own = window as unknown as {
-    __census: { count: boolean; commits: number; drawn: Map<string, [number, number, number]>; moves: Map<string, number> };
+    __census: {
+      count: boolean;
+      commits: number;
+      drawn: Map<string, [number, number, number]>;
+      moves: Map<string, number>;
+    };
     __REACT_DEVTOOLS_GLOBAL_HOOK__: unknown;
   };
   own.__census = { count: false, commits: 0, drawn: new Map(), moves: new Map() };
   const nameOf = (type: unknown): string => {
     const one = type as { displayName?: string; name?: string; render?: unknown; type?: unknown };
-    return one.displayName ?? (one.name || (one.render ? nameOf(one.render) : one.type ? nameOf(one.type) : "?"));
+    return (
+      one.displayName ??
+      (one.name || (one.render ? nameOf(one.render) : one.type ? nameOf(one.type) : "?"))
+    );
   };
   const same = (a: Record<string, unknown> | null, b: Record<string, unknown> | null) => {
     if (a === b) return true;
@@ -88,12 +96,21 @@ function installCensus(): void {
       while (stack.length > 0) {
         const fiber = stack.pop() as Fiber;
         seen.add(fiber);
-        if (census.count && [0, 1, 11, 14, 15].includes(fiber.tag) && (fiber.flags & 1) !== 0 && !previous.has(fiber)) {
+        if (
+          census.count &&
+          [0, 1, 11, 14, 15].includes(fiber.tag) &&
+          (fiber.flags & 1) !== 0 &&
+          !previous.has(fiber)
+        ) {
           const row = census.drawn.get(nameOf(fiber.type)) ?? [0, 0, 0];
           let children = 0;
-          for (let child = fiber.child; child !== null; child = child.sibling) children += child.actualDuration ?? 0;
+          for (let child = fiber.child; child !== null; child = child.sibling)
+            children += child.actualDuration ?? 0;
           row[0] += 1;
-          if (fiber.alternate !== null && same(fiber.memoizedProps, fiber.alternate.memoizedProps)) {
+          if (
+            fiber.alternate !== null &&
+            same(fiber.memoizedProps, fiber.alternate.memoizedProps)
+          ) {
             // Same props as before: drawn for its own state or a context.
             row[1] += 1;
           }
@@ -112,7 +129,9 @@ function installCensus(): void {
     const what = (event as TransitionEvent).propertyName ?? (event as AnimationEvent).animationName;
     for (const animation of element.getAnimations()) {
       const timing = animation.effect?.getComputedTiming();
-      const label = (animation as CSSTransition).transitionProperty ?? (animation as CSSAnimation).animationName;
+      const label =
+        (animation as CSSTransition).transitionProperty ??
+        (animation as CSSAnimation).animationName;
       if (timing === undefined || label !== what) continue;
       const key = `${element.tagName.toLowerCase()}.${(element.getAttribute("class") ?? "").split(" ")[0]} | ${label} | ${Number(timing.duration)} ms${timing.iterations === Infinity ? ", without end" : ""} | delay ${timing.delay}`;
       own.__census.moves.set(key, (own.__census.moves.get(key) ?? 0) + 1);
@@ -129,9 +148,18 @@ interface ProfileNode {
 }
 
 /** Runs an action with the counters and the processor profile on, and keeps both. */
-async function census(page: Page, name: string, act: () => Promise<unknown>, event: "pointerdown" | "keydown" = "pointerdown") {
+async function census(
+  page: Page,
+  name: string,
+  act: () => Promise<unknown>,
+  event: "pointerdown" | "keydown" = "pointerdown",
+) {
   await page.evaluate(() => {
-    const own = (window as unknown as { __census: { count: boolean; commits: number; drawn: Map<string, unknown> } }).__census;
+    const own = (
+      window as unknown as {
+        __census: { count: boolean; commits: number; drawn: Map<string, unknown> };
+      }
+    ).__census;
     own.count = true;
     own.commits = 0;
     own.drawn.clear();
@@ -169,9 +197,17 @@ async function census(page: Page, name: string, act: () => Promise<unknown>, eve
   };
   if (profile.nodes[0] !== undefined) walk(profile.nodes[0], new Set());
   const top = (map: Map<string, number>, count: number) =>
-    [...map].filter(([key]) => !/^\((idle|program|root)\)/.test(key)).sort((a, b) => b[1] - a[1]).slice(0, count).map(([key, ms]) => `${ms.toFixed(1)} ${key}`);
+    [...map]
+      .filter(([key]) => !/^\((idle|program|root)\)/.test(key))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, count)
+      .map(([key, ms]) => `${ms.toFixed(1)} ${key}`);
   const drawn = await page.evaluate(() => {
-    const census = (window as unknown as { __census: { count: boolean; commits: number; drawn: Map<string, [number, number, number]> } }).__census;
+    const census = (
+      window as unknown as {
+        __census: { count: boolean; commits: number; drawn: Map<string, [number, number, number]> };
+      }
+    ).__census;
     census.count = false;
     return { commits: census.commits, rows: [...census.drawn] };
   });
@@ -195,7 +231,9 @@ async function census(page: Page, name: string, act: () => Promise<unknown>, eve
     self: top(functions, 25),
     whole: top(whole, 60),
   });
-  process.stdout.write(`snappy: census ${name}: ${drawn.commits} commits, ${sum(0)} components, ${sum(1)} with the same props, ${sum(2).toFixed(0)} ms in React\n`);
+  process.stdout.write(
+    `snappy: census ${name}: ${drawn.commits} commits, ${sum(0)} components, ${sum(1)} with the same props, ${sum(2).toFixed(0)} ms in React\n`,
+  );
 }
 
 test.skip(!existsSync(join(DIST, "index.html")), "needs `vite build -c e2e/snappy/vite.config.ts`");
@@ -203,11 +241,14 @@ test.skip(!existsSync(join(DIST, "index.html")), "needs `vite build -c e2e/snapp
 test("what is drawn and what takes the time", async ({ browser }) => {
   const seed = readSeed();
   const moves = async (page: Page) => {
-    const list = await page.evaluate(() => [...(window as unknown as { __census: { moves: Map<string, number> } }).__census.moves]);
+    const list = await page.evaluate(() => [
+      ...(window as unknown as { __census: { moves: Map<string, number> } }).__census.moves,
+    ]);
     for (const [what, count] of list) keep("census", { name: "motion", what, count });
   };
   const start = (path: string) => open(browser, path, { before: profiled });
-  const link = (page: Page, path: string) => page.locator(`a[href="${path}"]`).filter({ visible: true }).first();
+  const link = (page: Page, path: string) =>
+    page.locator(`a[href="${path}"]`).filter({ visible: true }).first();
 
   await attempt("census", "pages", async () => {
     const page = await start("/");
@@ -222,15 +263,29 @@ test("what is drawn and what takes the time", async ({ browser }) => {
       ["Dashboards again", "/dashboards"],
       ["Dashboard with 20 panels", `/dashboards/${seed.wideId}`],
     ] as const) {
-      await attempt("census", name, () => census(page, `Go to ${name}`, () => link(page, path).click()));
+      await attempt("census", name, () =>
+        census(page, `Go to ${name}`, () => link(page, path).click()),
+      );
       await rest(page);
     }
     await attempt("census", "refresh", () =>
-      census(page, "Refresh 20 panels", () => page.getByRole("button", { name: t("dashboards.refresh"), exact: true }).first().click()),
+      census(page, "Refresh 20 panels", () =>
+        page
+          .getByRole("button", { name: t("dashboards.refresh"), exact: true })
+          .first()
+          .click(),
+      ),
     );
     await attempt("census", "time", async () => {
-      await census(page, "Open the time picker", () => page.locator(".time-picker__button").first().click());
-      await census(page, "Choose a time range", () => page.getByRole("button", { name: t("dashboards.time.last1h"), exact: true }).first().click());
+      await census(page, "Open the time picker", () =>
+        page.locator(".time-picker__button").first().click(),
+      );
+      await census(page, "Choose a time range", () =>
+        page
+          .getByRole("button", { name: t("dashboards.time.last1h"), exact: true })
+          .first()
+          .click(),
+      );
     });
     await attempt("census", "edit", async () => {
       await census(page, "Edit mode on", () => startEditing(page));
@@ -240,15 +295,27 @@ test("what is drawn and what takes the time", async ({ browser }) => {
       await census(page, "Drag a panel", async () => {
         await page.mouse.move(title.x + 8, title.y + 8);
         await page.mouse.down();
-        for (let i = 1; i <= 40; i++) await page.mouse.move(title.x + 8 + i * 10, title.y + 8 + i * 3);
+        for (let i = 1; i <= 40; i++)
+          await page.mouse.move(title.x + 8 + i * 10, title.y + 8 + i * 3);
         await page.mouse.up();
       });
       const card = page.locator('[data-panel-id="p6"]');
       await card.locator("h2").first().hover();
-      await census(page, "Open a panel's menu", () => card.getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Panel 6" }) }).click());
-      await census(page, "Open the panel editor", () => page.getByRole("menuitem", { name: t("dashboards.panel.editNamed", { title: "Panel 6" }) }).click());
+      await census(page, "Open a panel's menu", () =>
+        card
+          .getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Panel 6" }) })
+          .click(),
+      );
+      await census(page, "Open the panel editor", () =>
+        page
+          .getByRole("menuitem", { name: t("dashboards.panel.editNamed", { title: "Panel 6" }) })
+          .click(),
+      );
       await rest(page);
-      const box = page.locator(".options-pane input[type=checkbox]:not(:disabled)").filter({ visible: true }).first();
+      const box = page
+        .locator(".options-pane input[type=checkbox]:not(:disabled)")
+        .filter({ visible: true })
+        .first();
       await census(page, "Change an option", () => box.click({ force: true }));
     });
     await moves(page);
@@ -265,14 +332,20 @@ test("what is drawn and what takes the time", async ({ browser }) => {
     await census(page, "A key in the command palette", () => page.keyboard.type("b"), "keydown");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
-    await census(page, "Collapse the sidebar", () => page.locator(".shell__toggle").first().click());
-    await census(page, "Open the dialog for a new dashboard", () => page.getByRole("button", { name: t("dashboards.new"), exact: true }).click());
+    await census(page, "Collapse the sidebar", () =>
+      page.locator(".shell__toggle").first().click(),
+    );
+    await census(page, "Open the dialog for a new dashboard", () =>
+      page.getByRole("button", { name: t("dashboards.new"), exact: true }).click(),
+    );
     await moves(page);
     await page.context().close();
   });
   await attempt("census", "members", async () => {
     const page = await start("/admin/org/members");
-    await census(page, "Open a member's role", () => page.locator('#main tbody [role="combobox"]').first().click());
+    await census(page, "Open a member's role", () =>
+      page.locator('#main tbody [role="combobox"]').first().click(),
+    );
     await page.keyboard.press("Escape");
     const field = page.locator("#main input[type=search]").first();
     await field.click();
@@ -283,12 +356,17 @@ test("what is drawn and what takes the time", async ({ browser }) => {
   await attempt("census", "table", async () => {
     const page = await start(`/dashboards/${seed.tableId}`);
     await rest(page);
-    await census(page, "Sort 10,000 rows", () => page.locator('[data-panel-id="p1"] thead button').first().click());
+    await census(page, "Sort 10,000 rows", () =>
+      page.locator('[data-panel-id="p1"] thead button').first().click(),
+    );
     await page.context().close();
   });
   await attempt("census", "explore", async () => {
     const page = await start(`/explore?source=${seed.world.sourceId}`);
-    const run = page.getByRole("button", { name: t("explore.run") }).filter({ visible: true }).first();
+    const run = page
+      .getByRole("button", { name: t("explore.run") })
+      .filter({ visible: true })
+      .first();
     await fillQuery(page, SQL.series);
     await rest(page);
     await census(page, "Run a query in Explore", () => run.click());

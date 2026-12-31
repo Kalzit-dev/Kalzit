@@ -32,13 +32,22 @@ for (const line of lines.filter((line) => line.settled !== undefined)) {
 }
 const print = (text) => process.stdout.write(`${text}\n`);
 
-print("| Action | Case | Profile | n | first | ready | settled | INP | longest task | shift | series |");
+print(
+  "| Action | Case | Profile | n | first | ready | settled | INP | longest task | shift | series |",
+);
 print("|---|---|---|---|---|---|---|---|---|---|---|");
 for (const [key, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
   const [name, variant, profile] = key.split("\u0000");
-  const shift = rank(rows.map((row) => row.shift), 0.5) ?? 0;
+  const shift =
+    rank(
+      rows.map((row) => row.shift),
+      0.5,
+    ) ?? 0;
   print(
-    `| ${name} | ${variant} | ${profile} | ${rows.length} | ${both(rows, "first")} | ${both(rows, "ready")} | ${both(rows, "settled")} | ${both(rows, "inp")} | ${both(rows, "longest")} | ${shift.toFixed(3)} | ${rank(rows.map((row) => row.series), 0.5)} |`,
+    `| ${name} | ${variant} | ${profile} | ${rows.length} | ${both(rows, "first")} | ${both(rows, "ready")} | ${both(rows, "settled")} | ${both(rows, "inp")} | ${both(rows, "longest")} | ${shift.toFixed(3)} | ${rank(
+      rows.map((row) => row.series),
+      0.5,
+    )} |`,
   );
 }
 
@@ -58,7 +67,11 @@ for (const [place, times] of [...flashes].sort((a, b) => b[1].length - a[1].leng
 
 print("\n## Layout shifts over 0.01 (median)\n");
 for (const [key, rows] of groups) {
-  const shift = rank(rows.map((row) => row.shift), 0.5) ?? 0;
+  const shift =
+    rank(
+      rows.map((row) => row.shift),
+      0.5,
+    ) ?? 0;
   if (shift > 0.01) {
     const what = [...new Set(rows.flatMap((row) => row.shifted))].slice(0, 6).join("; ");
     print(`- ${key.replaceAll("\u0000", " | ")}: ${shift.toFixed(3)}: ${what}`);
@@ -70,12 +83,16 @@ for (const [key, rows] of groups) {
   const row = rows[Math.floor(rows.length / 2)];
   if (row.requests.length === 0) continue;
   const list = row.requests.sort((a, b) => a.from - b.from).slice(0, 60);
-  print(`- ${key.replaceAll("\u0000", " | ")}: ${list.map((one) => `${one.url} ${one.from}-${one.to}`).join(", ")}`);
+  print(
+    `- ${key.replaceAll("\u0000", " | ")}: ${list.map((one) => `${one.url} ${one.from}-${one.to}`).join(", ")}`,
+  );
 }
 
 print("\n## Frames while dragging\n");
 for (const line of lines.filter((line) => line.frames !== undefined)) {
-  print(`- ${line.name} ${line.variant} ${line.profile}: p50 ${line.p50.toFixed(0)}, p95 ${line.p95.toFixed(0)}, max ${line.max.toFixed(0)}, over 34 ms ${line.slow} of ${line.frames}, longest task ${line.longest}`);
+  print(
+    `- ${line.name} ${line.variant} ${line.profile}: p50 ${line.p50.toFixed(0)}, p95 ${line.p95.toFixed(0)}, max ${line.max.toFixed(0)}, over 34 ms ${line.slow} of ${line.frames}, longest task ${line.longest}`,
+  );
 }
 
 print("\n## Not measured\n");

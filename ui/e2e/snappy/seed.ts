@@ -20,7 +20,14 @@ export interface Seed {
   ai: boolean;
 }
 
-export const SIZES = { dashboards: 300, folders: 12, members: 200, sources: 60, analyses: 200, rules: 150 };
+export const SIZES = {
+  dashboards: 300,
+  folders: 12,
+  members: 200,
+  sources: 60,
+  analyses: 200,
+  rules: 150,
+};
 
 const file = () => join(process.env.KALZIT_E2E_RUN ?? "", "snappy-seed.json");
 export const stateFile = () => join(process.env.KALZIT_E2E_RUN ?? "", "snappy-owner.json");
@@ -29,7 +36,8 @@ export const readSeed = (): Seed => JSON.parse(readFileSync(file(), "utf8")) as 
 const REGIONS = ["Nord", "Ost", "Süd", "West"] as const;
 const SERIES = (region: string) =>
   `SELECT ts AS time, amount FROM sales WHERE region = '${region}' AND $__timeFilter(ts) ORDER BY ts`;
-const SUMS = "SELECT region, ROUND(SUM(amount)) AS total FROM sales WHERE $__timeFilter(ts) GROUP BY region ORDER BY region";
+const SUMS =
+  "SELECT region, ROUND(SUM(amount)) AS total FROM sales WHERE $__timeFilter(ts) GROUP BY region ORDER BY region";
 export const ROWS = "SELECT ts AS time, a, b FROM dense ORDER BY ts LIMIT 10000";
 
 /** Twenty panels: ten time series, four numbers, two bar charts, a gauge, a bar gauge, a pie, a table. */
@@ -101,7 +109,9 @@ async function provider(): Promise<string> {
         response.write(`data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`);
         await new Promise((done) => setTimeout(done, 10));
       }
-      response.write(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\n`);
+      response.write(
+        `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\n`,
+      );
       response.write(
         `data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 50, completion_tokens: 12 } })}\n\n`,
       );
@@ -128,7 +138,9 @@ async function turnOnAi(owner: Api): Promise<boolean> {
       items: { key: string; version: number }[];
     };
     const version = list.items.find((item) => item.key === "ai.enabled")?.version ?? 0;
-    const on = await context.patch("/api/admin/settings/ai.enabled", { data: { value: true, version } });
+    const on = await context.patch("/api/admin/settings/ai.enabled", {
+      data: { value: true, version },
+    });
     if (!on.ok()) throw new Error(`ai.enabled: HTTP ${on.status()} ${await on.text()}`);
     const seen = await context.post(`/api/orgs/${orgId}/ai/notice`, { data: { providerId } });
     if (!seen.ok()) throw new Error(`notice: HTTP ${seen.status()} ${await seen.text()}`);
@@ -162,9 +174,14 @@ export async function seed(): Promise<Seed> {
         },
       }),
     );
-    await many(SIZES.members, (i) => owner.createMember(`Person ${String(i + 1).padStart(3, "0")}`, "editor"));
+    await many(SIZES.members, (i) =>
+      owner.createMember(`Person ${String(i + 1).padStart(3, "0")}`, "editor"),
+    );
     await many(SIZES.sources, (i) =>
-      owner.createSqliteSource(`Warehouse ${String(i + 1).padStart(2, "0")}`, join(fixturesDir(), "sales.db")),
+      owner.createSqliteSource(
+        `Warehouse ${String(i + 1).padStart(2, "0")}`,
+        join(fixturesDir(), "sales.db"),
+      ),
     );
     await many(SIZES.analyses, (i) =>
       owner.createAnalysis({

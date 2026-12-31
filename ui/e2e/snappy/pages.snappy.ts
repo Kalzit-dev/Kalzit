@@ -76,9 +76,15 @@ test("changing pages for the first time", async ({ browser }) => {
           }
           took(
             "pages",
-            await measure(page, stop.name, { ...target(stop.path), elements: Math.floor(full * 0.9) }, () => link.click(), {
-              variant,
-            }),
+            await measure(
+              page,
+              stop.name,
+              { ...target(stop.path), elements: Math.floor(full * 0.9) },
+              () => link.click(),
+              {
+                variant,
+              },
+            ),
           );
           await page.context().close();
         }
@@ -127,7 +133,10 @@ test("the first load of the app", async ({ browser }) => {
     await attempt("pages", "First load", async () => {
       took("pages", await load(browser, "First load: sign-in page", "/login", true));
       took("pages", await load(browser, "First load: Start", "/", false));
-      took("pages", await load(browser, "First load: dashboard", `/dashboards/${readSeed().wideId}`, false));
+      took(
+        "pages",
+        await load(browser, "First load: dashboard", `/dashboards/${readSeed().wideId}`, false),
+      );
     });
   }
 });

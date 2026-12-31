@@ -96,7 +96,8 @@ export function installProbe(): void {
     if (!armed || t0 === null) return;
     // An icon's own motion is no answer to a click.
     const real = records.some((record) => {
-      const element = record.target instanceof Element ? record.target : record.target.parentElement;
+      const element =
+        record.target instanceof Element ? record.target : record.target.parentElement;
       return element !== null && element.closest("svg") === null;
     });
     if (!real) return;
@@ -323,7 +324,10 @@ export const PHONE = PROFILE.startsWith("390");
 export const CPU = PROFILE.includes("4x") ? 4 : 1;
 export const FAR = PROFILE.endsWith("-net");
 
-const OUT = join(process.env.KALZIT_E2E_OUTPUT || join(import.meta.dirname, "..", ".output"), "snappy");
+const OUT = join(
+  process.env.KALZIT_E2E_OUTPUT || join(import.meta.dirname, "..", ".output"),
+  "snappy",
+);
 
 /** Keeps one line of the run, for `report.mjs`. */
 export function keep(part: string, line: object): void {
