@@ -316,12 +316,17 @@ async function options(page: Page) {
       );
     });
   }
-  const choices = pane.locator('[role="radio"][aria-checked="false"]:not(:disabled)').filter({ visible: true });
+  const choices = pane
+    .locator('.options-pane__list [role="radio"][aria-checked="false"]:not(:disabled)')
+    .filter({ visible: true });
   for (let i = 0; i < Math.min(5, await choices.count()); i++) {
     await attempt(PART, "Option: one of a few", async () => {
       const field = choices.nth(i);
       const name = await field.evaluate(label);
-      took(PART, await measure(page, "Option: one of a few", {}, () => field.click(), { variant: name }));
+      took(
+        PART,
+        await measure(page, "Option: one of a few", {}, () => field.click(), { variant: name }),
+      );
     });
   }
   const texts = pane
@@ -368,7 +373,10 @@ async function options(page: Page) {
     }
     for (const type of ["bar", "stat", "timeseries"]) {
       const card = pane.locator(`.picker__card:has(input[value="${type}"])`);
-      took(PART, await measure(page, "Choose another panel type", {}, () => card.click(), { variant: type }));
+      took(
+        PART,
+        await measure(page, "Choose another panel type", {}, () => card.click(), { variant: type }),
+      );
     }
   });
 }

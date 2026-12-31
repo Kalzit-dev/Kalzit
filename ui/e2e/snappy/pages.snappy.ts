@@ -69,7 +69,12 @@ test("changing pages for the first time", async ({ browser }) => {
   const stops: Stop[] = [
     ...MAIN.filter((stop) => stop.path !== "/"),
     ...(seed.ai ? [{ name: "Ask", path: "/ask" }] : []),
-    { name: "Dashboard with 20 panels", path: `/dashboards/${seed.wideId}`, css: ".dash-grid .panel-card", from: "/dashboards" },
+    {
+      name: "Dashboard with 20 panels",
+      path: `/dashboards/${seed.wideId}`,
+      css: ".dash-grid .panel-card",
+      from: "/dashboards",
+    },
     ...INNER,
   ];
   for (const stop of stops) {
@@ -109,7 +114,11 @@ test("changing pages again", async ({ browser }) => {
   const page = await open(browser, "/");
   const stops: Stop[] = [
     MAIN[0] as Stop,
-    { name: "Dashboard with 20 panels", path: `/dashboards/${seed.wideId}`, css: ".dash-grid .panel-card" },
+    {
+      name: "Dashboard with 20 panels",
+      path: `/dashboards/${seed.wideId}`,
+      css: ".dash-grid .panel-card",
+    },
     ...MAIN.slice(1, 3),
     ...(seed.ai ? [{ name: "Ask", path: "/ask" }] : []),
     ...MAIN.slice(3, 7),
