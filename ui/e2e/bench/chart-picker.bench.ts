@@ -32,13 +32,19 @@ test("the chart picker's pictures over 100,000 rows", async ({ page }) => {
     `sample ${middle(cost.sample).toFixed(1)} ms (${cost.sample.map((v) => v.toFixed(1)).join(", ")}); ` +
       `pictures ${Object.entries(cost.pictures)
         .map(([type, took]) => `${type} ${took.toFixed(1)}`)
-        .join(
-          ", ",
-        )} ms; first ${cost.first.toFixed(0)} ms, all ${cost.live} in view ${cost.all.toFixed(0)} ms\n`,
+        .join(", ")} ms; numbers ${cost.numbers.toFixed(1)} ms\n`,
   );
-  expect(cost.live).toBeGreaterThan(2);
+  for (const [name, { first, all, live }] of Object.entries({
+    suggested: cost.suggested,
+    every: cost.every,
+  })) {
+    process.stdout.write(
+      `${name}: first ${first.toFixed(0)} ms, all ${live} in view ${all.toFixed(0)} ms\n`,
+    );
+    expect(live).toBeGreaterThan(2);
+    expect(first).toBeLessThan(100 * ROOM);
+    expect(all).toBeLessThan(300 * ROOM);
+  }
   expect(middle(cost.sample)).toBeLessThan(10 * ROOM);
   expect(slowest).toBeLessThan(6 * ROOM);
-  expect(cost.first).toBeLessThan(100 * ROOM);
-  expect(cost.all).toBeLessThan(300 * ROOM);
 });
