@@ -187,3 +187,70 @@ for (const [type, sql] of TYPES) {
     expect(found, `options that differ after ${other} and back`).toEqual([]);
   });
 }
+
+for (const [seed, type, sql] of [
+  [4711, "timeseries", "SELECT ts AS time, a, b FROM waves ORDER BY ts"],
+  [4712, "bar", "SELECT name, big, neg FROM kinds ORDER BY name"],
+  [4713, "table", "SELECT name, big, neg FROM kinds ORDER BY name"],
+  [4714, "piechart", "SELECT name, big, neg FROM kinds ORDER BY name"],
+  [4715, "xy", "SELECT a, b, a * 2 AS c FROM waves"],
+  [4716, "map", "SELECT a AS lat, a AS lon, b FROM waves"],
+] as const) {
+  test(`PANELS-RANDOM ${type}, seed ${seed}: 45 changes in any order, saved and opened again`, async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    let state = seed;
+    const random = (n: number) => {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff;
+      return Math.floor((state / 0x80000000) * n);
+    };
+    const id = await board([{ id: "p", type, targets: [targetFor(type, sql)] }]);
+    await signInOwner(page);
+    await openEditor(page, id, "p");
+    const steps: string[] = [];
+    for (let i = 0; i < 45; i++) {
+      await expandAll(page);
+      const all = (await controls(page)).filter(relevant);
+      const next = all[random(all.length)] as Control;
+      const el = control(page, next.key);
+      if (!(await el.isEnabled()) || !(await el.isVisible())) continue;
+      try {
+        steps.push(`${next.key} = ${await change(page, next)}`);
+      } catch (error) {
+        steps.push(`${next.key} FAILED ${String(error).slice(0, 120)}`);
+        await page.keyboard.press("Escape");
+      }
+    }
+    console.log(`HUNT random ${type}\n${steps.join("\n")}`);
+    const before = pick(await controls(page));
+    await saveFromEditor(page);
+    await openEditor(page, id, "p");
+    await page.waitForTimeout(1_000);
+    await expandAll(page);
+    const found = differences(before, pick(await controls(page)));
+    console.log(`HUNT diff ${type}\n${found.join("\n")}`);
+    expect(found, "options that differ after saving and opening again").toEqual([]);
+  });
+}
+
+test("PANELS-27 a small graph grouped by choice does not say it has more than 2,000 nodes", async ({
+  page,
+}) => {
+  const id = await board([
+    {
+      id: "p",
+      type: "network",
+      targets: [targetFor("network", SHOP)],
+      options: { cluster: "label" },
+    },
+  ]);
+  await signInOwner(page);
+  await page.goto(`/dashboards/${id}`);
+  const card = page.getByRole("article", { name: "p", exact: true });
+  await expect(card).toContainText("17 nodes", { timeout: 20_000 });
+  await page.waitForTimeout(1_500);
+  expect(await card.innerText(), "17 nodes, grouped because the form says so").not.toContain(
+    "More than 2,000 nodes",
+  );
+});
