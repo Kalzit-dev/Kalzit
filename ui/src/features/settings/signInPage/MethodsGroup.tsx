@@ -103,7 +103,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
               change.mutate({
                 change: () => ({
                   methods: before.methods,
-                    arranged: before.arranged,
+                  arranged: before.arranged,
                   passwordForm: before.passwordForm,
                 }),
                 undoable: false,
