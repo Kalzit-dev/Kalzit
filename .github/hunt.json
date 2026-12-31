@@ -1,1 +1,5 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[
+  { "name": "shell-a", "args": "hunt/shell-connection --repeat-each 2", "services": false },
+  { "name": "shell-b", "args": "hunt/shell-session --repeat-each 2", "services": false },
+  { "name": "shell-c", "args": "hunt/shell-input hunt/shell-time --repeat-each 2", "services": false }
+]
