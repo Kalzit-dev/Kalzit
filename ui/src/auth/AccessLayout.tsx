@@ -225,7 +225,7 @@ export function AccessLayout({
   const mark = (at: BrandPlace) => (
     <Link to="/" className={`access__brand access__brand--${at} access__brand--${design.logoSize}`}>
       <span className="access__mark brand-tile">
-        <BrandMark />
+        <BrandMark size={design.logoSize === "small" ? undefined : "xl"} />
       </span>
       <span className="access__product">{brand.productName}</span>
       {context === undefined ? null : <span className="access__context">{context}</span>}

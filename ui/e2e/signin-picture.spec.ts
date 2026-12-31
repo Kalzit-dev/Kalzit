@@ -2,6 +2,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { Api, baseUrl, OWNER, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
+import { png } from "./support/png";
 import { expect, test } from "./support/test";
 
 /**
@@ -270,6 +271,101 @@ test.describe("sign-in picture, the server's switch", () => {
       };
       expect(branding.signIn.backdrop).toBe(true);
       await anonymous.dispose();
+    } finally {
+      await owner.dispose();
+    }
+  });
+
+  test("an own picture, footer and text page reach visitors, and going back leaves none", async ({
+    page,
+    consoleGuard,
+  }, testInfo) => {
+    // The page asks who is signed in, and at the end the text page and the picture are gone.
+    consoleGuard.allow(/status of 40[14]/);
+    const owner = await Api.owner();
+    const slug = unique("imprint").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+    const set = async (changes: Record<string, unknown>) => {
+      const list = (await (await owner.context.get("/api/admin/settings")).json()) as {
+        items: { key: string; version: number }[];
+      };
+      const answer = await owner.context.post("/api/admin/settings/batch", {
+        data: {
+          changes: Object.entries(changes).map(([key, value]) => ({
+            key,
+            value,
+            version: list.items.find((item) => item.key === key)?.version ?? 0,
+          })),
+        },
+      });
+      expect(answer.ok(), await answer.text()).toBe(true);
+    };
+    try {
+      const uploaded = await owner.context.put("/api/admin/branding/sign-in-picture", {
+        data: {
+          data: png(640, 360, (x) => [x % 256, 90, 140, 255]).toString("base64"),
+          fileName: "harbor.png",
+        },
+      });
+      expect(uploaded.ok(), await uploaded.text()).toBe(true);
+      const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString("base64");
+      const refused = await owner.context.put("/api/admin/branding/sign-in-picture", {
+        data: { data: drawing, fileName: "harbor.png" },
+      });
+      expect(refused.status()).toBe(422);
+      const written = await owner.context.put(`/api/admin/pages/${slug}`, {
+        data: {
+          title: { de: "Impressum", en: "Imprint" },
+          text: { de: "Basalt GmbH", en: "Basalt Works\n\n<b>as typed</b>" },
+          version: 0,
+        },
+      });
+      expect(written.ok(), await written.text()).toBe(true);
+      await set({
+        "signin.layout": "full",
+        "signin.form_side": "center",
+        "signin.links": { imprint: { target: `/seite/${slug}`, shown: true } },
+      });
+
+      await openSignIn(page);
+      await expect(page.locator(".access--full .access-photo__img")).toBeVisible();
+      expect(
+        await page
+          .locator(".access-photo__img")
+          .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+      ).toBe(640);
+      await attach(page, testInfo, "sign-in with an own picture from the server");
+      await page.getByRole("link", { name: t("access.legal.imprint") }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Imprint" })).toBeVisible();
+      // Never HTML: what looks like a tag is text.
+      await expect(page.getByText("<b>as typed</b>")).toBeVisible();
+      await attach(page, testInfo, "own text page");
+    } finally {
+      await set({ "signin.layout": "split", "signin.form_side": "left", "signin.links": {} });
+      await owner.context.delete(`/api/admin/pages/${slug}`);
+      await owner.context.delete("/api/admin/branding/sign-in-picture");
+      await owner.dispose();
+    }
+    await openSignIn(page);
+    await expect(page.locator(".access-photo")).toHaveCount(0);
+    await expect(page.locator(".access-art")).toBeVisible();
+  });
+
+  test("the last way in cannot be taken off the page", async () => {
+    const owner = await Api.owner();
+    try {
+      const before = (await (await owner.context.get("/api/admin/sign-in/methods")).json()) as {
+        methods: { id: string; kind: string; label: unknown; shown: boolean }[];
+        version: number;
+      };
+      const refused = await owner.context.put("/api/admin/sign-in/methods", {
+        data: {
+          methods: before.methods.map(({ id, label }) => ({ id, label, shown: false })),
+          passwordForm: "hidden",
+          version: before.version,
+        },
+      });
+      expect(refused.status()).toBe(409);
+      expect(await refused.text()).toContain("sign_in_page.last_method");
     } finally {
       await owner.dispose();
     }

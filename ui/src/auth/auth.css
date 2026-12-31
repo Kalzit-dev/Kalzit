@@ -1356,11 +1356,6 @@
     height: var(--size-access-logo-large);
   }
 
-  .access__brand:is(.access__brand--medium, .access__brand--large) .icon {
-    width: var(--icon-size-xl);
-    height: var(--icon-size-xl);
-  }
-
   /* Above the form, at the head of the column. */
   .access__brand--column {
     align-self: start;
@@ -1398,7 +1393,7 @@
   .access-photo::after {
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--bg) var(--access-photo-veil), transparent);
+    background: var(--access-veil);
     content: "";
   }
 
@@ -1422,7 +1417,7 @@
   .access--full .access__panel {
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: var(--z-below);
     display: block;
   }
 
@@ -1493,7 +1488,7 @@
     }
 
     .access--full .access-photo::after {
-      background: color-mix(in srgb, var(--bg) var(--access-photo-veil-small), transparent);
+      background: var(--access-veil-small);
     }
   }
 

@@ -36,13 +36,13 @@ export function LogoImage({
 
 /**
  * The logo an admin uploaded, or the Kalzit mark (also when the logo cannot be loaded).
- * Decorative: the product or organization name next to it carries the meaning.
+ * `size` is the Kalzit mark's; a logo fills its tile. Decorative: the product or organization name next to it carries the meaning.
  */
-export function BrandMark() {
+export function BrandMark({ size }: { size?: "xl" | undefined }) {
   const { logoUrl } = useBrand();
   const [failed, setFailed] = useState<string | null>(null);
   if (logoUrl === null || failed === logoUrl) {
-    return <Icon name="logo" />;
+    return <Icon name="logo" size={size} />;
   }
   return <LogoImage src={withBase(logoUrl)} alt="" onError={() => setFailed(logoUrl)} />;
 }
