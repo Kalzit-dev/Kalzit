@@ -38,8 +38,7 @@ async function dashboardWith(sourceId: string, sql: string, type = "timeseries")
 }
 
 const picker = (page: Page) => page.locator(".chart-picker");
-const tile = (page: Page, name: string) =>
-  picker(page).getByRole("radio", { name, exact: true });
+const tile = (page: Page, name: string) => picker(page).getByRole("radio", { name, exact: true });
 
 test.beforeEach(async ({ page }) => {
   await enableSwitches(page, "chart_picker");
@@ -56,11 +55,16 @@ test("shows the types with the panel's own data and asks the source nothing for 
   page.on("request", (request) => {
     if (request.method() === "POST") runs.push(request.url());
   });
-  const change = page.getByRole("button", { name: t("dashboards.editor.pickerChange"), exact: true });
+  const change = page.getByRole("button", {
+    name: t("dashboards.editor.pickerChange"),
+    exact: true,
+  });
   await change.click();
   await expect(tile(page, t("dashboards.panels.timeseries"))).toBeChecked();
   await expect(picker(page).locator("[data-live]").first()).toBeVisible();
-  await picker(page).getByRole("radio", { name: t("picker.view.all") }).click();
+  await picker(page)
+    .getByRole("radio", { name: t("picker.view.all") })
+    .click();
   await expect(tile(page, t("panels.type.histogram"))).toBeVisible();
   await expect(tile(page, t("panels.type.histogram"))).toBeEnabled();
   expect(runs).toEqual([]);
@@ -84,7 +88,9 @@ test("a type that does not fit says why, is reached but not chosen, and offers i
   await expect(
     page.locator(".panel-editor__preview").getByRole("cell", { name: "Nord", exact: true }).first(),
   ).toBeVisible();
-  await picker(page).getByRole("radio", { name: t("picker.view.all") }).click();
+  await picker(page)
+    .getByRole("radio", { name: t("picker.view.all") })
+    .click();
   await page.keyboard.press("/");
   await page.keyboard.type("torte");
   const pie = tile(page, t("panels.type.piechart"));
@@ -101,10 +107,9 @@ test("a type that does not fit says why, is reached but not chosen, and offers i
   await expect(offer).toBeFocused();
   await page.keyboard.press("Enter");
   // The step is in the list, and with it the type fits.
-  await expect(page.getByRole("tab", { name: new RegExp(`^${t("analysis.steps.title")}`) })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await expect(
+    page.getByRole("tab", { name: new RegExp(`^${t("analysis.steps.title")}`) }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(pie).not.toHaveAttribute("aria-disabled", "true");
 });
 

@@ -32,7 +32,9 @@ test("the chart picker's pictures over 100,000 rows", async ({ page }) => {
     `sample ${middle(cost.sample).toFixed(1)} ms (${cost.sample.map((v) => v.toFixed(1)).join(", ")}); ` +
       `pictures ${Object.entries(cost.pictures)
         .map(([type, took]) => `${type} ${took.toFixed(1)}`)
-        .join(", ")} ms; first ${cost.first.toFixed(0)} ms, all ${cost.live} in view ${cost.all.toFixed(0)} ms\n`,
+        .join(
+          ", ",
+        )} ms; first ${cost.first.toFixed(0)} ms, all ${cost.live} in view ${cost.all.toFixed(0)} ms\n`,
   );
   expect(cost.live).toBeGreaterThan(2);
   expect(middle(cost.sample)).toBeLessThan(10 * ROOM);

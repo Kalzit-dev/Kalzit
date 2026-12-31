@@ -41,7 +41,11 @@ const RANGE = { from: START, to: START + rows * 1000 };
 function resultOf(): PickerResult {
   const frame: Frame = {
     fields: [
-      { name: "time", type: "time", values: Array.from({ length: rows }, (_, i) => START + i * 1000) },
+      {
+        name: "time",
+        type: "time",
+        values: Array.from({ length: rows }, (_, i) => START + i * 1000),
+      },
       ...[1, 2, 3, 4].map((n) => ({
         name: `value ${n}`,
         type: "number" as const,

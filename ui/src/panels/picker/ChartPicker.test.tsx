@@ -68,7 +68,7 @@ describe("the open chart picker", () => {
 
   it("does not choose a type that does not fit, but offers its step", async () => {
     const { user, onChange, onAddStep } = show({ value: "documents", result: RESULTS.documents });
-    await user.type(screen.getByRole("searchbox"), "pie");
+    await user.type(screen.getByRole("searchbox"), "torte");
     const pie = await screen.findByRole("radio", { name: "Pie chart" });
     expect(pie.getAttribute("aria-disabled")).toBe("true");
     await user.click(pie);
@@ -130,7 +130,7 @@ describe("the open chart picker", () => {
     again({ result: RESULTS.empty });
     expect(screen.getByText(/^The query returns no rows/)).toBeTruthy();
     again({ loading: true });
-    expect(screen.getByText(/^Running/)).toBeTruthy();
+    expect(screen.getByText(/^The query is running/)).toBeTruthy();
   });
 
   it("names the query of a suggestion where the queries differ in shape", () => {

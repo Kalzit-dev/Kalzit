@@ -12,8 +12,7 @@ function mini({ sample, options, config }: MiniInput<{ reducer: Reducer; orienta
   const [frame] = sample.bars;
   // One bar per row of a table of categories, else one per field: as the panel decides it.
   const byRow =
-    frame !== undefined &&
-    frame.fields.some((field) => field.type === "string") &&
+    frame?.fields.some((field) => field.type === "string") &&
     !frame.fields.some((field) => field.type === "time" || field.type === "date");
   const items = (
     byRow

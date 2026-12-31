@@ -93,7 +93,11 @@ const DOCUMENTS = [
   { _id: "1", name: "Pumpe", price: 12, maker: { city: "Ulm" } },
   { _id: "2", name: "Ventil", price: 7, maker: { city: "Bonn" } },
 ];
-export const DOCUMENT_SET: DocumentSet = { documents: DOCUMENTS, schema: sampleSchema(DOCUMENTS), notices: [] };
+export const DOCUMENT_SET: DocumentSet = {
+  documents: DOCUMENTS,
+  schema: sampleSchema(DOCUMENTS),
+  notices: [],
+};
 
 export const GRAPH: GraphSet = generateGraph(120, 200);
 
