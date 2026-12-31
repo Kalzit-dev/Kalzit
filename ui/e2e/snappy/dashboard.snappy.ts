@@ -250,7 +250,9 @@ test("selecting a panel while editing", async ({ browser }) => {
         await measure(
           page,
           "Select a panel (20 panels)",
-          { css: `[data-panel-id="${id}"] .panel-card--selected, .panel-card--selected[data-panel-id="${id}"]` },
+          {
+            css: `[data-panel-id="${id}"] .panel-card--selected, .panel-card--selected[data-panel-id="${id}"]`,
+          },
           () => title.click(),
         ),
       );
