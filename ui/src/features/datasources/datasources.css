@@ -323,7 +323,14 @@
   /* The kinds as small cards: mark, name, one line on what it is, a check on the chosen one. */
   .ds-kinds__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-tile-min)), 1fr));
+    /* Two beside each other in a half page too, where a tile of the full least width would not. */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        min(100%, max(var(--size-field), min(var(--size-tile-min), 50% - var(--space-2)))),
+        1fr
+      )
+    );
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -483,6 +490,16 @@
 
   .ds-card--empty {
     padding: var(--space-4);
+  }
+
+  /* The empty page brings its own frame there (EmptyState); two would stand in each other. */
+  @media (width >= 48rem) {
+    .ds-card--empty {
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
   }
 
   .ds-card__head {
