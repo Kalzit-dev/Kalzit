@@ -171,6 +171,8 @@
   "serverAdmin.auditField.kind": "Kind",
   "serverAdmin.auditField.fields": "Fields",
   "serverAdmin.auditField.role": "Role",
+  "serverAdmin.auditField.job": "Task",
+  "serverAdmin.auditField.showPresence": "Show presence",
   "serverAdmin.auditField.from": "Before",
   "serverAdmin.auditField.to": "After",
   "serverAdmin.auditField.reason": "Reason",
