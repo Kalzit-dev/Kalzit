@@ -1,6 +1,6 @@
 # Bug hunt through the UI before 0.9.2
 
-Work in progress: the areas below are complete, the others and the summary follow.
+Work in progress: the areas below are complete, the crawler and the summary follow.
 
 ## Dashboards and sharing
 
@@ -239,6 +239,246 @@ Runs: R1 = 52969790605, R2 = 52971515123, R3 = 52972692975, R4 = 52973039451. "2
 - Redo: dashboard editing has none, only Undo in toasts
 - Mouse dragging in the random series (keys only; an existing spec drags), adding a panel or a row in them, and changing variables other than by label
 - Live mode beyond the existing spec; library panels in the browser; sharing of explorations; repeated panels; dashboard links; team spaces and folder rights; phone widths; German texts; Firefox and WebKit; Windows server
+
+## Panels and steps
+
+Lines at feebb6ac0. Specs on branch `check/bughunt-panels`, `ui/e2e/hunt/panels-*.hunt.ts`.
+Runs: A = 52970351707 (forms, sweep), B = 52971569493 (data, sweep; its `forms` job does not count, see PANELS-8),
+C = 52987084124 (pictures, freeze, random steps), D = 52989362153, E = 52990531413.
+
+#### PANELS-1: Typing a threshold overwrites another threshold and loses it
+- Where: panel editor, Thresholds (every panel type with thresholds); `ui/src/panels/fieldConfig/FieldConfigEditor.tsx:195-222`, `ui/src/panels/fieldConfig/fieldConfig.ts:219-245`
+- Steps: a panel with a threshold at 80; add a step, type 50 over its value, save. Or with 50 (warning) and 80 (critical): type 120 over the 80.
+- Expected: 50 and 80 are stored; 50 warning and 120 critical.
+- Actual: 5 and 50 are stored, the 80 is gone, while the form shows 80 and 50. In the second case 1 critical and 120 warning are stored: the 50 is lost and the colours are swapped.
+- Severity: high (wrong thresholds and colours stored without a sign)
+- Cause: the stored options are parsed again on every render and parsing sorts the steps by value. As soon as the first typed digit changes the order, the row with this index is another step; the fields are uncontrolled and keyed by index, so the next digit goes into the wrong step.
+- Proposed fix: sort only when the thresholds are used (drawing), not in the options handed to the editor, or keep a draft with ids in `ThresholdsEditor` and sort when the field is left (`fieldConfig.ts`, `FieldConfigEditor.tsx`).
+- Proof: `PANELS-1 a threshold typed over a new step keeps the other steps`, `PANELS-1b editing one of three thresholds changes only that one`, run A, 2 of 2 each
+
+#### PANELS-2: "Reset" of an override's option leaves the old number in the field
+- Where: panel editor, Overrides; `ui/src/panels/fieldConfig/FieldConfigEditor.tsx` (reset chips, about line 660), `ui/src/panels/shared.tsx:124` (`defaultValue`)
+- Steps: override with Decimals 3; press its reset.
+- Expected: the field Decimals is empty.
+- Actual: the preview uses the default again, the field still shows 3.
+- Severity: medium
+- Cause: `NumberField` is uncontrolled and does not notice a value changed from outside.
+- Proposed fix: let `NumberField` keep its own text and take over the value when it changes from outside (`shared.tsx`). Also fixes PANELS-3, 4 and 12.
+- Proof: `PANELS-2 resetting an override's option empties its field`, run A, 2 of 2
+
+#### PANELS-3: A number above the maximum is stored as its first digits, without a word
+- Where: every number option of a panel; `ui/src/panels/shared.tsx:126-140`
+- Steps: Decimals (at most 10): type 15 and save. Table, rows per page (at most 1,000): type 2000 and save.
+- Expected: an error at the field, or the largest allowed value.
+- Actual: 1 and 200 are stored; the field shows 15 and 2000 and is not marked wrong.
+- Severity: medium
+- Cause: every key stroke in range is stored, one out of range is dropped silently, so the prefix stays.
+- Proposed fix: mark the field and say the range while it is out of range; do not leave the prefix stored (`shared.tsx`).
+- Proof: `PANELS-3 a number above the maximum is not stored as its first digits`, `PANELS-3b the table's rows per page above the maximum`, run A, 2 of 2 each
+
+#### PANELS-4: XY chart: typing the largest point size changes the smallest one unseen
+- Where: panel editor, XY chart; `ui/src/panels/xy/index.tsx:254-266`
+- Steps: sizes 3 to 9; type 12 as the largest size, save.
+- Expected: 3 to 12.
+- Actual: 1 to 12 is stored; the form still shows 3.
+- Severity: medium
+- Cause: the first digit "1" is taken as the largest size and pulls the smallest down to 1; the field of the smallest size does not follow (PANELS-2).
+- Proposed fix: adjust the other bound only when the field is left (`xy/index.tsx`).
+- Proof: `PANELS-4 the largest point size leaves the smallest alone`, run A, 2 of 2
+
+#### PANELS-5: Time series over rows in falling time order shows wrong values in tooltip, legend and readout
+- Where: time series panel; `ui/src/panels/timeseries/series.ts:170` (`nearestIndex`), `ui/src/panels/timeseries/ChartShell.tsx:219`
+- Steps: a query with `ORDER BY ts DESC` (newest first); values rise from 10 to 69. Move the pointer over the chart.
+- Expected: the same values as with `ORDER BY ts`: 25 and 50 at the two places tested, Last = 69.
+- Actual: the line is drawn right, but the tooltip says 69 and 10 at these places, the legend says Last = 10, and the keyboard readout starts with 69 and ends with 10. No hint that the order is the reason.
+- Severity: high (wrong values under a right picture)
+- Cause: the search for the nearest time assumes rising times; the series are not sorted.
+- Proposed fix: sort each series by time when it is built, or show the hint the trend panel has for falling X (`timeseries/series.ts`).
+- Proof: `PANELS-5 a time series over rows in falling time order reads out like the rising one`, run D, 2 of 2
+
+#### PANELS-6: Table: a column filter does not find the text the cell shows
+- Where: table panel with column filters; `ui/src/panels/table/index.tsx:306` (`parseFilter`)
+- Steps: type the text of a cell into its column's filter: `1,234.5` or `3/1/26, 10:00:00 AM`; in German `1.234,5` or `01.03.26, 10:00:00`.
+- Expected: the row stays.
+- Actual: the table is empty.
+- Severity: medium
+- Cause: the filter compares with the raw value, not with the shown text or a number in the person's format.
+- Proposed fix: match the displayed text as well, and read numbers in the person's language (`table/index.tsx`).
+- Proof: `PANELS-6 a column filter finds the text the cell shows (en)` and `(de)`, run A, 2 of 2 each
+
+#### PANELS-7: Histogram with a decimal bucket size counts values in the wrong bucket
+- Where: histogram panel; `ui/src/panels/histogram/index.tsx` (`Math.floor((v - low) / size)`)
+- Steps: values 0.1, 0.2, 0.3, 0.3, 0.4, 0.5, 0.6, 0.6, 0.6, 0.7; bucket size 0.1.
+- Expected: 1, 1, 2, 1, 1, 3, 1.
+- Actual: 1, 3, 0, 1, 1, 4, 0: the bucket 0.3 to 0.4 is empty although two values are 0.3.
+- Severity: high (wrong counts)
+- Cause: rounding of the division (0.2 / 0.1 is 1.9999...).
+- Proposed fix: nudge the quotient to the nearest whole number within a small tolerance (`histogram/index.tsx`).
+- Proof: `PANELS-7 a histogram with bucket size 0.1 counts each value in its bucket`, run A, 2 of 2
+
+#### PANELS-8: Numbers that lie very close together freeze the browser tab, also 0.3 next to 0.1 + 0.2
+- Where: time series and XY chart; `ui/src/panels/timeseries/series.ts:191-203` (`niceTicks`), used by `axis.ts` and `axisScale.ts`
+- Steps: open a dashboard with a time series over the two values 0.3 and 0.30000000000000004 (0.1 + 0.2, an ordinary rounding rest of sums), or over 1.7e18 and 1.7e18 + 256 (time stamps in nanoseconds, long ids).
+- Expected: a flat line.
+- Actual: the page hangs for many seconds while memory fills. For 0.3 it ends (once within 15 s, once later) in "This panel could not be drawn"; the large numbers did not answer within 15 s in any try.
+- Severity: high (page unusable, on every refresh again)
+- Cause: the step between two ticks is smaller than the distance of two neighbouring numbers, so `tick += step` never moves on and the loop adds ticks until the array is full (`RangeError: Invalid array length`).
+- Proposed fix: count the ticks by a whole number with an upper limit, and treat a range below the precision of the numbers as one value (`series.ts`).
+- Proof: `PANELS-8 a time series of very large, close numbers does not freeze the page`, `PANELS-8b ... in the xy chart ...`, run A, 2 of 2 each; `PANELS-8c 0.3 and 0.1 + 0.2 in one time series do not freeze the page`, run C, 2 of 2. The bar chart is fine (run A). In run B the frozen pages starved the whole `forms` job, so its results are not used.
+
+#### PANELS-9: Very small numbers are shown as 0
+- Where: table, stat, gauge, bar gauge, pie legend; `ui/src/panels/frame.ts:189`
+- Steps: show 0.0000001 without a decimals option.
+- Expected: the number, or 1E-7.
+- Actual: "0", next to a chart whose axis reads 0.0000001.
+- Severity: medium
+- Cause: at most six decimals, also when nothing else is left.
+- Proposed fix: significant digits for values below 0.000001 (`frame.ts`).
+- Proof: `PANELS-9 a very small number is not shown as 0`, run A, 2 of 2
+
+#### PANELS-10: Step fields: deleting a number and typing a new one gives another number
+- Where: panel editor and Explore, steps (Limit, rows); `ui/src/analysis/stepFields.tsx:31-66`
+- Steps: Limit step with 10 rows; delete with Backspace, type 25.
+- Expected: 25.
+- Actual: 125.
+- Severity: medium
+- Cause: the empty field is turned into the minimum 1 at once, so the typing goes on behind this 1.
+- Proposed fix: keep the typed text while the field has the focus and clamp when it is left (`stepFields.tsx`).
+- Proof: `PANELS-10 clearing a step's number and typing a new one gives the new one`, run A, 2 of 2
+
+#### PANELS-11: A date unit does nothing on a time column
+- Where: panel editor, table, Unit of a time column; `ui/src/panels/fieldConfig/fieldConfig.ts` (`displayValue`)
+- Steps: override for the time column with the ISO date unit.
+- Expected: 2026-03-01.
+- Actual: unchanged, 3/1/26, 10:00:00 AM.
+- Severity: low
+- Cause: units are applied to number fields only.
+- Proposed fix: apply the date units to time fields, or do not offer units for them (`fieldConfig.ts`).
+- Proof: `PANELS-11 an override's date unit shows on a time column`, run A, 2 of 2
+
+#### PANELS-12: Map: after moving a layer the size fields show the other layer's numbers
+- Where: panel editor, map, layers; `ui/src/panels/map/MapEditor.tsx:59`
+- Steps: two point layers with different sizes, the second 12 to 28; move the first one down.
+- Expected: the layer now first shows 12 to 28.
+- Actual: it shows the sizes of the other layer; typing there changes a layer whose real values are not seen.
+- Severity: medium
+- Cause: layers are keyed by position and the number fields keep their old text.
+- Proposed fix: a stable key per layer, or PANELS-2's fix (`MapEditor.tsx`, `shared.tsx`).
+- Proof: `PANELS-12 moving a map layer moves its sizes in the form`, run B, 2 of 2
+
+#### PANELS-17: Percentiles typed as "90,99" become one percentile, 90.99
+- Where: steps, Reduce, percentiles; `ui/src/analysis/StepsEditor.tsx:2042-2074`
+- Steps: English interface, type `90,99`.
+- Expected: p90 and p99.
+- Actual: one column p90.99 with a plausible but unwanted value.
+- Severity: low
+- Cause: a comma without a space is read as a decimal mark in every language.
+- Proposed fix: read it as a decimal mark only in languages that write it so, or show the values read as chips (`StepsEditor.tsx`).
+- Proof: `PANELS-17 percentiles written as 90,99 are two percentiles`, run B, 2 of 2
+
+#### PANELS-18: Map of documents is empty when the first document has no coordinates
+- Where: map panel over documents; `ui/src/panels/map/points.ts:401, 512`
+- Steps: four documents, three with `lat` and `lon`, the first without.
+- Expected: "3 of 4 rows on the map".
+- Actual: "No place found. None of the 4 rows has coordinates". With the same gap in the last document three are drawn.
+- Severity: high (data there, map empty, false statement)
+- Cause: the place fields are looked for among the keys of the first document only.
+- Proposed fix: use the keys of all (sampled) documents (`map/points.ts`).
+- Proof: `PANELS-18 a map places the documents that have coordinates though the first has none`, run B, 2 of 2
+
+#### PANELS-19: Text panel: a numbered list with blank lines shows 1. 1. 1.
+- Where: text panel, handbook-like texts; `ui/src/components/markdown.tsx` (lists in `markdown`)
+- Steps: Markdown `1. one`, blank line, `2. two`, blank line, `3. three`.
+- Expected: 1, 2, 3.
+- Actual: 1, 1, 1.
+- Severity: medium
+- Cause: a blank line ends the list, every point becomes its own list, and the typed number is dropped.
+- Proposed fix: go on with the list over single blank lines and set `start` from the first number (`markdown.tsx`).
+- Proof: `PANELS-19 a numbered list with blank lines between its points counts on`, run C, 2 of 2
+
+#### PANELS-20: Histogram with small counts: the count axis reads 0, 0, 1, 1, 1
+- Where: histogram panel; `ui/src/panels/histogram/index.tsx` (`number` with no decimals, `ValueAxisMarks`)
+- Steps: a histogram whose highest bucket holds 1 value.
+- Expected: lines at whole counts, each named once.
+- Actual: five evenly spaced lines named 0, 0, 1, 1, 1. With a highest count of 10 the lines at 2.5 and 7.5 are named 3 and 8 (seen in a picture of run A).
+- Severity: medium (wrong axis)
+- Cause: the axis picks fractional steps and the labels are rounded.
+- Proposed fix: whole steps of at least 1 for counts (`histogram/index.tsx`, `barAxis`).
+- Proof: `PANELS-20 a histogram's count axis names each line with its own count`, run C, 2 of 2
+
+#### PANELS-21: Heatmap: row names lose the minus sign or first digit at the left edge
+- Where: heatmap panel; `ui/src/panels/heatmap/index.tsx` (`AXIS_LEFT = 96`, names cut to 16 characters)
+- Steps: values from -200,000 to -141,000.
+- Expected: `-200,000` readable, or shortened as a whole.
+- Actual: the name stands up to 6 px outside of the drawing, so the minus is gone and it reads "200,000 - -194...".
+- Severity: medium (reads as another number)
+- Cause: a fixed width of 96 px, and shortening by count of characters instead of measured width.
+- Proposed fix: measure the names as the other axes do, or use short numbers (200 k) (`heatmap/index.tsx`).
+- Proof: `PANELS-21 a heatmap's row names keep their first digits`, run C, 2 of 2 (positive numbers of six digits fit)
+
+#### PANELS-22: Gauge cuts long numbers on both sides: 21,474,836,480 reads "1,474,836,48"
+- Where: gauge panel; `ui/src/panels/gauge/index.tsx:111`, `ui/src/panels/viz.css:477`
+- Steps: a gauge with 1,234,567,890 and 21,474,836,480 without a unit.
+- Expected: the whole number, smaller if need be, as the stat panel does.
+- Actual: the number runs over the ring and is cut at both ends without a sign.
+- Severity: high (a wrong number is read)
+- Cause: a fixed font size, no fitting to the ring.
+- Proposed fix: fit the size to the inner width of the ring, or shorten the number (`gauge/index.tsx`, `measure.ts`).
+- Proof: `PANELS-22 a gauge shows the whole number`, run C, 2 of 2
+
+#### PANELS-24: XY chart cuts the points at its edges in half
+- Where: XY panel; `ui/src/panels/xy/XYChart.tsx:329` (clip at the plot), axis bounds without room
+- Steps: any XY chart whose smallest or largest value is a round number; or a single row.
+- Expected: whole points.
+- Actual: points on the edge are cut by half, one in a corner to a quarter; with one row this quarter dot in the corner is all there is to see.
+- Severity: low (medium with one row)
+- Cause: the axis ends at the value itself and the drawing is clipped there.
+- Proposed fix: widen the clip by the point size, and give a single value room on both sides (`XYChart.tsx`).
+- Proof: `PANELS-24 an XY chart draws the points at its edges whole`, run C, 2 of 2
+
+#### PANELS-25: Last names of the lower axis are cut at the right edge
+- Where: status history (`ui/src/panels/state/index.tsx`, `TimeAxis`), histogram (`ui/src/panels/histogram/index.tsx`, bucket names)
+- Steps: status history over several hours; histogram up to 6,900,000.
+- Expected: whole names, or none, as the heatmap does.
+- Actual: "2:00 P" without its M (20 px cut); "6,900,000" loses 20 px, "200" its last digit in part.
+- Severity: medium for the histogram (digits missing), low for the time
+- Cause: names are centred on the last mark without room to its right.
+- Proposed fix: the heatmap's rule for the last name (`TIME_LABEL_OVERHANG`) in both (`state/index.tsx`, `histogram/index.tsx`).
+- Proof: `PANELS-25 the last names of the axes are whole`, run C, 2 of 2
+
+#### PANELS-26: Pie chart of negative numbers says "No number fields in the result"
+- Where: pie chart; `ui/src/panels/piechart/index.tsx:258, 270, 425`
+- Steps: names with negative numbers.
+- Expected: a sentence that a pie needs numbers above zero.
+- Actual: "No number fields in the result.", which is not true and sends people to the query.
+- Severity: low
+- Cause: values of 0 and below are skipped; the empty state has only this one reason.
+- Proposed fix: an own reason for it (`piechart/index.tsx`, catalogs).
+- Proof: `PANELS-26 a pie over negative numbers does not say that there are no numbers`, run C, 2 of 2
+
+#### PANELS-27: A graph of 17 nodes says "More than 2,000 nodes or 8,000 edges"
+- Where: network panel with Group = label; `ui/src/panels/graph/GraphPanelBody.tsx:3360`
+- Steps: small graph, choose grouping by label in the form.
+- Expected: "Nodes are grouped by label."
+- Actual: "17 nodes, 16 edges" and right below "More than 2,000 nodes or 8,000 edges: nodes are grouped by label."
+- Severity: low
+- Cause: the sentence hangs on "there are groups", not on the automatic grouping.
+- Proposed fix: own sentence when the grouping was chosen (`GraphPanelBody.tsx`, catalogs).
+- Proof: `PANELS-27 a small graph grouped by choice does not say it has more than 2,000 nodes`, run C, 2 of 2
+
+### Checked and fine
+- Every option of the form changed once, saved, opened again, form equal to before; and changed to another type and back without loss: time series, stat, gauge, bar gauge, bar, table, pie, histogram, XY, trend, heatmap, state timeline, status history, text (no switch), documents, document, distribution, schema, map, path. One run. In network and hierarchy the only differences were number fields the test had filled with text; the form marks these as wrong. The heatmap's colour scale differed after opening again; its time buckets move with "last 6 hours".
+- 45 random changes, saved and opened again: time series (seed 4711), bar (4712), table (4713), pie (4714), XY (4715), map (4716), 2 of 2 each.
+- 14 panel types over empty, one row, all null, partly null, negative, huge, tiny, equal, duplicate names, very long names, mixed types and gaps: no NaN, Infinity or undefined, no page error.
+- Steps with an error in the middle: later ones wait, removing it runs them. CSV after sort and limit equals the table. Ticks on both clock changes (Europe/Berlin) stand right. The table footer's date follows the regional format.
+
+### Not proven
+- PANELS-23: a trend over one row draws nothing: grid and legend, no point (a time series shows a dot). It is plain in the pictures of runs C and D, and the code draws a path with a single "move to" (`ui/src/panels/timeseries/SvgTimeSeriesChart.tsx`, `linePath`), but the test is green in runs D and E because it counts the invisible area under the point. Medium if confirmed.
+
+### Not covered
+- Undo and redo (the panel editor has none for options; the dashboard's undo belongs to DASH), links, repeat and own time of a panel, colour pickers.
+- Logs panel and `ui/src/logs`, traces, data tables of graph results, saving as a picture: read only or not tested in the browser. Projections of documents and graphs, reordering of steps: only read. Names that are null or empty: that query failed in the test, so nothing is said about them.
+- Number of rows, NaN from a source other than SQLite, phones, Firefox and WebKit.
 
 ## Explore, data sources, plugins, AI
 
