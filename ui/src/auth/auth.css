@@ -11,12 +11,25 @@
  * weight.
  */
 @layer features {
+  /*
+   * The page follows the width and height of this frame, not of the window: the settings show the
+   * same page in a smaller frame (docs/api/sign-in-page.md), which sets the height and the edge.
+   */
+  .access-frame {
+    --access-height: 100dvh;
+
+    display: flex;
+    flex-direction: column;
+    min-height: var(--access-height);
+    container: access / inline-size;
+  }
+
   .access {
     position: relative;
     isolation: isolate;
     display: flex;
+    flex: 1;
     flex-direction: column;
-    min-height: 100dvh;
     overflow-x: clip;
     background: var(--bg);
     color: var(--text);
@@ -1109,7 +1122,7 @@
    * rows: the top bar (language, theme and help stand in the window's corner, on the panel), what
    * stands above the heading, the page, the fine print.
    */
-  @media (min-width: 64rem) {
+  @container access (min-width: 64rem) {
     .access--split {
       display: grid;
       grid-template-rows: auto minmax(var(--space-12), auto) minmax(0, 1fr) auto;
@@ -1145,7 +1158,7 @@
       grid-column: 3 / -1;
       align-self: start;
       justify-content: flex-end;
-      height: calc(100dvh - var(--space-6));
+      height: calc(var(--access-height) - var(--space-6));
       margin: var(--space-3) var(--space-3) var(--space-3) 0;
       overflow: clip;
       border: var(--border-width) solid var(--border);
@@ -1182,7 +1195,7 @@
       grid-row: 1 / -1;
       grid-column: 1;
       align-self: start;
-      height: calc(100dvh - var(--space-6) - var(--border-width) * 2);
+      height: calc(var(--access-height) - var(--space-6) - var(--border-width) * 2);
     }
 
     /* The notice stands at the top of the panel: the picture moves down, clear of a short one. */
@@ -1240,24 +1253,296 @@
       padding-inline: var(--space-access-edge) var(--space-6);
       text-align: start;
     }
+
+    /* The form on the right: the same sheet, mirrored; language, theme and help stand over the
+       panel in the other corner. */
+    .access--split.access--right {
+      grid-template-columns:
+        minmax(0, 1fr)
+        calc(min(100%, var(--size-access-split)) * 6 / 11)
+        calc(min(100%, var(--size-access-split)) * 5 / 11)
+        minmax(0, 1fr);
+    }
+
+    .access--split.access--right .access__top {
+      grid-column: 3 / -1;
+    }
+
+    .access--split.access--right .access__panel {
+      grid-column: 1 / 3;
+      margin: var(--space-3) 0 var(--space-3) var(--space-3);
+    }
+
+    .access--split.access--right :is(.access__column, .access__fine) {
+      grid-column: 3;
+    }
+
+    .access--split.access--right .access__tools {
+      inset-inline: var(--space-6) auto;
+    }
+
+    /* The mark in the page's corner, opposite language, theme and help. */
+    .access--split .access__top:has(.access__brand--corner) {
+      grid-column: 1 / -1;
+      padding-inline: var(--space-6);
+    }
+
+    .access--split.access--right .access__top:has(.access__brand--corner) {
+      justify-content: end;
+    }
+
+    /* The mark in the panel's upper corner; the one in the bar is for narrow pages. */
+    .access--split .access__brand--panel {
+      position: absolute;
+      inset-block-start: var(--space-6);
+      inset-inline-start: var(--space-6);
+      z-index: 1;
+      display: flex;
+      padding: var(--space-2) var(--space-3);
+    }
+
+    .access--split.access--right .access__brand--panel {
+      inset-inline: auto var(--space-6);
+    }
+
+    .access--split .access__panel:has(> .access__brand--panel) ~ .access__tools {
+      z-index: var(--z-sticky);
+    }
+
+    .access--split:has(.access__brand--panel) .access__top .access__brand {
+      visibility: hidden;
+    }
+
+    /* A picture of the admin's own: the panel is that picture. */
+    .access--split .access-photo {
+      display: block;
+    }
+
+    .access--photo.access--split .access__tools {
+      inset-block-start: var(--space-5);
+      height: auto;
+      padding: var(--space-1);
+    }
+
+    .access--split .access__fine .legal-links ul {
+      justify-content: start;
+    }
   }
 
   /*
-   * No picture in the contrast theme and in forced colors: the panel is a plain surface there,
-   * with its hairline in the text color.
+   * What an admin arranged (docs/api/sign-in-page.md, board SignIn09). The standard page, the split
+   * layout with the form on the left, needs none of it.
    */
-  :root[data-theme="contrast"] .access--split .access-bd {
+
+  /* The announcement: above the whole page, as wide as it. */
+  .access__banner {
+    padding: var(--space-3) var(--space-3) 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* The mark in its larger sizes: the picture keeps its shape, up to the widest there is. */
+  .access__brand--medium .access__mark {
+    width: auto;
+    min-width: var(--size-access-logo-medium);
+    max-width: var(--size-access-logo-widest);
+    height: var(--size-access-logo-medium);
+  }
+
+  .access__brand--large .access__mark {
+    width: auto;
+    min-width: var(--size-access-logo-large);
+    max-width: var(--size-access-logo-widest);
+    height: var(--size-access-logo-large);
+  }
+
+  .access__brand:is(.access__brand--medium, .access__brand--large) .icon {
+    width: var(--size-access-logo-medium);
+    height: var(--size-access-logo-medium);
+  }
+
+  /* Above the form, at the head of the column. */
+  .access__brand--column {
+    align-self: start;
+    max-width: 100%;
+  }
+
+  /* In the picture area; narrow pages, which have none, show it in the bar. */
+  .access__brand--panel {
+    display: none;
+  }
+
+  /*
+   * An admin's own picture: it fills its place, cropped around the focus point and never
+   * stretched. The veil has the page's surface color, so it dims in dark themes and lightens in
+   * light ones. On a page longer than the window it stays in view.
+   */
+  .access-photo {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+  }
+
+  .access-photo__img {
+    position: sticky;
+    inset-block-start: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: var(--access-height);
+    object-fit: cover;
+    object-position: var(--access-photo-x) var(--access-photo-y);
+  }
+
+  .access-photo::after {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    opacity: var(--access-photo-dim);
+    content: "";
+  }
+
+  /* What stands over a picture has a surface of its own, so its contrast never hangs on it. */
+  .access--full :is(.access__tools, .access__fine, .access__brand--corner),
+  .access--photo :is(.access__tools, .access__brand--panel) {
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+  }
+
+  /* Without a panel, and over a picture: the column at the side the admin chose. */
+  .access--none.access--left .access__column,
+  .access--full.access--left .access__column {
+    margin-inline-start: var(--space-access-edge);
+  }
+
+  .access--none.access--right .access__column,
+  .access--full.access--right .access__column {
+    margin-inline-end: var(--space-access-edge);
+  }
+
+  .access--none .access__fine,
+  .access--full .access__fine {
+    margin-inline: auto;
+  }
+
+  /* The picture fills the page; the form stands on an opaque card over it. */
+  .access--full {
+    background: var(--bg-surface);
+  }
+
+  .access--full .access__panel {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+  }
+
+  .access--full :is(.access-photo, .access-bd) {
+    display: block;
+  }
+
+  .access--full .access__top {
+    padding-inline: var(--space-3);
+    padding-block-start: var(--space-3);
+  }
+
+  .access--full .access__brand--corner {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .access--full .access__tools {
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    height: auto;
+    padding: var(--space-1);
+  }
+
+  .access--full .access__column {
+    flex: none;
+    width: calc(100% - var(--space-8));
+    max-width: calc(var(--size-access-column) + var(--space-8) * 2);
+    margin: auto;
+    padding: var(--space-8);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .access--full .access__fine {
+    width: fit-content;
+    max-width: calc(100% - var(--space-8));
+    margin-block: var(--space-4) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  @container access (width < 48rem) {
+    .access--full .access__column {
+      margin-block: var(--space-4);
+      padding: var(--space-5) var(--space-4) var(--space-6);
+    }
+
+    .access--full.access--left .access__column,
+    .access--full.access--right .access__column {
+      margin-inline: auto;
+    }
+
+    .access--none.access--left .access__column,
+    .access--none.access--right .access__column {
+      margin-inline: auto;
+    }
+
+    /* A small screen shows little of the picture around the card: at least this calm. */
+    .access--full .access-photo::after {
+      opacity: max(var(--access-photo-dim), 30%);
+    }
+  }
+
+  /* No picture in high contrast and forced colors, whoever's it is. */
+  :root[data-theme="contrast"] .access :is(.access-photo, .access-bd) {
     display: none;
   }
 
   @media (forced-colors: active) {
-    .access--split .access-bd {
+    .access :is(.access-photo, .access-bd) {
       display: none;
     }
   }
 
+  .access__fine .legal-links ul {
+    justify-content: center;
+  }
+
+  /* An own text page: headings, paragraphs and lists to read. */
+  .access__text {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .access__text h1 {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-tight);
+    letter-spacing: var(--letter-spacing-display);
+  }
+
+  .access__text h2 {
+    margin-block-start: var(--space-3);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .access__text :is(h3, h4) {
+    margin-block-start: var(--space-2);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+  }
+
   /* Phones: icon buttons in the top bar, tighter cards, full-width buttons. */
-  @media (max-width: 40rem) {
+  @container access (max-width: 40rem) {
     .access__top {
       padding: 0 var(--space-3) 0 var(--space-4);
     }
@@ -1281,8 +1566,8 @@
     }
 
     /* The name stays the link's name for screen readers; only the mark shows. */
-    .access__product,
-    .access__context {
+    .access__top .access__product,
+    .access__top .access__context {
       position: absolute;
       width: var(--border-width);
       height: var(--border-width);

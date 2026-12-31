@@ -2,7 +2,8 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * Text an admin wrote for the sign-in page, with a few Markdown marks: paragraphs (a blank line),
- * line breaks, **strong**, *emphasis* and [links](https://...) to http, https and mailto. It is
+ * line breaks, lists ("- " and "1. "), **strong**, *emphasis* and [links](https://...) to http,
+ * https and mailto; own text pages have headings ("# ") too. It is
  * built from React elements, never parsed as HTML, so nothing in the text can run or style the
  * page; anything else stays as it was typed.
  */
@@ -75,25 +76,92 @@ function inline(text: string): ReactNode[] {
   );
 }
 
-export function LimitedMarkdown({ text, className }: { text: string; className?: string }) {
-  const paragraphs = text
-    .replace(/\r\n?/g, "\n")
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph !== "");
+type Block =
+  | { kind: "paragraph"; lines: string[] }
+  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "heading"; level: 2 | 3 | 4; text: string };
+
+const BULLET = /^\s{0,3}[-*]\s+(.+)$/;
+const NUMBER = /^\s{0,3}\d{1,3}[.)]\s+(.+)$/;
+const HEADING = /^(#{1,3})\s+(.+)$/;
+
+/** The blocks of a text; headings only where the page has room for them (own text pages). */
+function blocksOf(text: string, headings: boolean): Block[] {
+  const blocks: Block[] = [];
+  let open: Block | null = null;
+  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const heading = headings ? HEADING.exec(line) : null;
+    const bullet = BULLET.exec(line);
+    const item = bullet ?? NUMBER.exec(line);
+    if (line.trim() === "") {
+      open = null;
+    } else if (heading !== null) {
+      // The page's own heading is the first level.
+      const level = ((heading[1] ?? "").length + 1) as 2 | 3 | 4;
+      blocks.push({ kind: "heading", level, text: (heading[2] ?? "").trim() });
+      open = null;
+    } else if (item !== null) {
+      const ordered = bullet === null;
+      if (open?.kind !== "list" || open.ordered !== ordered) {
+        open = { kind: "list", ordered, items: [] };
+        blocks.push(open);
+      }
+      open.items.push((item[1] ?? "").trim());
+    } else {
+      if (open?.kind !== "paragraph") {
+        open = { kind: "paragraph", lines: [] };
+        blocks.push(open);
+      }
+      open.lines.push(line.trim());
+    }
+  }
+  return blocks;
+}
+
+function BlockView({ block }: { block: Block }) {
+  if (block.kind === "heading") {
+    const Heading = `h${block.level}` as const;
+    return <Heading>{inline(block.text)}</Heading>;
+  }
+  if (block.kind === "list") {
+    const List = block.ordered ? "ol" : "ul";
+    return (
+      <List>
+        {block.items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: items of a fixed text
+          <li key={index}>{inline(item)}</li>
+        ))}
+      </List>
+    );
+  }
+  return (
+    <p>
+      {block.lines.map((line, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: lines of a fixed text
+        <Fragment key={index}>
+          {index === 0 ? null : <br />}
+          {inline(line)}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+export function LimitedMarkdown({
+  text,
+  className,
+  headings = false,
+}: {
+  text: string;
+  className?: string;
+  /** Lines starting with one to three "#" are headings (own text pages). */
+  headings?: boolean;
+}) {
   return (
     <div className={className}>
-      {paragraphs.map((paragraph, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: paragraphs of a fixed text
-        <p key={index}>
-          {paragraph.split("\n").map((line, lineIndex) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: lines of a fixed text
-            <Fragment key={lineIndex}>
-              {lineIndex === 0 ? null : <br />}
-              {inline(line)}
-            </Fragment>
-          ))}
-        </p>
+      {blocksOf(text, headings).map((block, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: blocks of a fixed text
+        <BlockView key={index} block={block} />
       ))}
     </div>
   );

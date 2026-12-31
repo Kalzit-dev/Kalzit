@@ -8,8 +8,10 @@ import type {
   QueryResponse,
   TimeRange,
 } from "../../api/generated/shapes";
+import { useBranding } from "../../appearance/api";
 import { BrandMark } from "../../appearance/BrandMark";
 import { useBrand } from "../../appearance/brand";
+import { LegalLinks } from "../../appearance/LegalLinks";
 import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
 import { Icon } from "../../components/Icon";
@@ -68,6 +70,11 @@ export function useTitle(title: string | undefined) {
   }, [title, productName]);
 }
 
+/** The imprint, privacy and other links an admin put into the footer of every public page. */
+function useFooterLinks() {
+  return useBranding().data?.signIn.design.links ?? [];
+}
+
 export function Shell({
   title,
   tools,
@@ -83,6 +90,7 @@ export function Shell({
 }) {
   const { t } = useI18n();
   const { productName } = useBrand();
+  const links = useFooterLinks();
   return (
     <div className="share-page">
       <header className="share-page__top">
@@ -100,6 +108,7 @@ export function Shell({
       <main className="share-page__main">{children}</main>
       <footer className="share-page__footer">
         <span>{t("sharing.viewer.provided", { product: productName })}</span>
+        <LegalLinks links={links} />
         <span>{footer}</span>
       </footer>
     </div>
@@ -113,6 +122,7 @@ export function Shell({
 export function Unavailable() {
   const { t } = useI18n();
   const { productName } = useBrand();
+  const links = useFooterLinks();
   useTitle(undefined);
   return (
     <main className="status-page share-unavailable">
@@ -123,6 +133,7 @@ export function Unavailable() {
         <span className="share-unavailable__product">{productName}</span>
         <h1>{t("sharing.viewer.unavailable")}</h1>
         <p className="status-page__text">{t("sharing.viewer.unavailableText")}</p>
+        <LegalLinks links={links} />
       </div>
     </main>
   );

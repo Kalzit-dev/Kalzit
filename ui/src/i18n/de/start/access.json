@@ -10,5 +10,12 @@
   "access.setup.stepDone": ", erledigt",
   "access.ssoTest.title": "Testanmeldung abgeschlossen",
   "access.ssoTest.text": "Testanmeldung abgeschlossen. Du kannst dieses Fenster schließen.",
-  "access.top.skip": "Zum Inhalt"
+  "access.top.skip": "Zum Inhalt",
+  "access.legal.label": "Rechtliches",
+  "access.legal.imprint": "Impressum",
+  "access.legal.privacy": "Datenschutz",
+  "access.legal.support": "Support",
+  "access.banner.label": "Ankündigung",
+  "access.ownPage.toLogin": "Zurück zur Anmeldung",
+  "access.ownPage.back": "Zurück zu {product}"
 }

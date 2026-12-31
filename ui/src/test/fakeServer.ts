@@ -214,6 +214,8 @@ export interface FakeServer {
     preferences: FakePreferences;
     /** `GET /api/branding`, before and after sign-in (docs/api/settings-dashboards.md). */
     branding: Record<string, unknown>;
+    /** `GET /api/pages/{slug}`: own text pages (docs/api/sign-in-page.md). */
+    pages: Record<string, { slug: string; title: string; text: string }>;
     /** `GET /api/orgs/{orgId}/appearance` for every organization. */
     appearance: Record<string, unknown>;
     /**
@@ -325,6 +327,7 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
         fontSize: 14,
         handbook: true,
       },
+      pages: {},
       appearance: {
         accent: "copper",
         density: "balanced",
@@ -584,8 +587,12 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
       }
       return preferences(method, input);
     }
-    if (path === "/api/branding" && method === "GET") {
+    if (path.split("?")[0] === "/api/branding" && method === "GET") {
       return json(200, state.branding);
+    }
+    if (path.startsWith("/api/pages/") && method === "GET") {
+      const page = state.pages[path.slice("/api/pages/".length).split("?")[0] ?? ""];
+      return page === undefined ? error(404, "not_found") : json(200, page);
     }
     if (path === "/api/about" && method === "GET") {
       if (!state.signedIn) {

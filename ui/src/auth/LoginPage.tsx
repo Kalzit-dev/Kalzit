@@ -18,7 +18,8 @@ import {
   type Me,
   meQuery,
   type SignInProvider,
-  signInProvidersQuery,
+  type SignInProviders,
+  signInProvidersIn,
   ssoStartUrl,
 } from "../api/auth";
 import { type ErrorCode, isApiError } from "../api/client";
@@ -40,7 +41,13 @@ import { type Translate, useI18n } from "../i18n/i18n";
 import { leavePage } from "../lib/leavePage";
 import { readPreference, writePreference } from "../lib/storage";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
-import { AccessAlert, AccessEnd, AccessLayout, AccessNotice } from "./AccessLayout";
+import {
+  AccessAlert,
+  AccessEnd,
+  AccessLayout,
+  AccessNotice,
+  AccessNoticePlace,
+} from "./AccessLayout";
 import { formatWait, useCountdown, waitUntil } from "./countdown";
 import { PasswordField } from "./PasswordField";
 import { type PasskeyFailure, usePasskeySignIn } from "./passkeySignIn";
@@ -90,6 +97,9 @@ function errorCode(error: unknown): ErrorCode {
  * action, and the password form follows open, folded or not at all, as the server says. Where a
  * passkey alone may sign in, "Mit Passkey anmelden" stands above the form (the main action
  * without providers, next to them otherwise) and the address field suggests saved passkeys.
+ *
+ * Once an admin arranged the ways to sign in (docs/api/sign-in-page.md), they stand in that order
+ * with the labels written for them, and the first one is the main action.
  */
 export function LoginPage() {
   const search = loginRoute.useSearch();
@@ -108,23 +118,58 @@ export function LocalLoginPage() {
 /** How the password form shows: alone (no providers), open, folded behind a button, or not. */
 type FormMode = "plain" | "expanded" | "collapsed" | "hidden";
 
+/** A way to sign in on the page: a provider's button, the passkey's, or the password form. */
+type Way =
+  | { kind: "provider"; provider: SignInProvider }
+  | { kind: "passkey"; label: string }
+  | { kind: "password"; label: string };
+
+/** The ways an admin put in order, as the page can show them; null where nobody did. */
+function arrangedWays(
+  answer: SignInProviders | undefined,
+  passkeyOffered: boolean,
+  mode: FormMode,
+): Way[] | null {
+  if (answer?.arranged !== true || answer.methods === undefined) {
+    return null;
+  }
+  return answer.methods.flatMap((method): Way[] => {
+    if (method.kind === "passkey") {
+      return passkeyOffered ? [{ kind: "passkey", label: method.label }] : [];
+    }
+    if (method.kind === "password") {
+      return mode === "hidden" ? [] : [{ kind: "password", label: method.label }];
+    }
+    const provider = answer.providers.find((candidate) => candidate.slug === method.slug);
+    return provider === undefined
+      ? []
+      : [{ kind: "provider", provider: { ...provider, label: method.label } }];
+  });
+}
+
 /**
  * Wrong credentials keep the email and select the password; after too many failures the button
  * counts down the wait the server names, and only its end is announced.
  */
 function SignInPage({ variant, search }: { variant: "main" | "local"; search: LoginSearch }) {
-  const { t, dateLocale } = useI18n();
+  const { t, language, dateLocale } = useI18n();
   useDocumentTitle(variant === "local" ? "access.login.localTitle" : "access.login.title");
   const router = useRouter();
   const queryClient = useQueryClient();
-  const branding = useBrandingSync();
+  const branding = useBrandingSync(variant === "local");
   const welcome = branding?.signIn.welcome.trim() ?? "";
   const notice = branding?.signIn.notice.trim() ?? "";
   const organization = branding?.signIn.organization ?? "";
   const serverName = branding?.signIn.serverName ?? "";
   const maxFailures = branding?.signIn.maxFailures ?? null;
   const lockMinutes = branding?.signIn.lockMinutes ?? null;
-  const providersQuery = useQuery({ ...signInProvidersQuery, enabled: variant === "main" });
+  // A way that is not on the page comes with its address; so does the name of the provider whose
+  // sign-in just failed.
+  const providersQuery = useQuery({
+    ...signInProvidersIn(language, search.weg ?? search.provider),
+    enabled: variant === "main",
+    placeholderData: (before) => before,
+  });
   const signUp = useQuery({
     queryKey: registrationKey,
     queryFn: getRegistration,
@@ -280,8 +325,13 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   }
   const passwordOff = errorReason(signIn.error)?.reason === PASSWORD_OFF;
   // An answer about the password (it is off for the account) keeps the form where it was typed.
+  const ways = arrangedWays(providersQuery.data, passkey.offered, mode);
   const formShown =
-    mode === "plain" || mode === "expanded" || (mode === "collapsed" && (opened || !signIn.isIdle));
+    mode === "plain" ||
+    mode === "expanded" ||
+    (mode === "collapsed" &&
+      ((opened && (ways === null || ways.some((way) => way.kind === "password"))) ||
+        !signIn.isIdle));
   // Until the server said which providers there are, the card waits instead of flashing a form
   // that then folds away.
   const ready = variant === "local" || providersQuery.data !== undefined || providersQuery.isError;
@@ -524,6 +574,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
     };
     return (
       <AccessLayout
+        standard={variant === "local"}
         notice={
           notice === "" ? undefined : <LimitedMarkdown text={notice} className="limited-markdown" />
         }
@@ -547,7 +598,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   const orgLine = <OrgLine organization={organization} serverName={serverName} />;
   if (signIn.isIdle && ssoArrival === "disabled") {
     return (
-      <AccessLayout above={orgLine}>
+      <AccessLayout above={orgLine} standard={variant === "local"}>
         <AccessEnd
           icon="lock"
           title={t("access.login.disabledTitle")}
@@ -574,10 +625,18 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   }
   // Copper is on one button only: the first provider's, unless the form stands open below; without
   // providers the passkey's, where a passkey alone may sign in (board frame 5).
-  const passkeyIsMain = mode === "plain" && passkey.offered;
-  const submitIsMain = (mode === "plain" && !passkey.offered) || mode === "expanded";
+  // The form counts as the main way only while it stands open; folded, its button does.
+  const first = ways?.[0]?.kind;
+  const passkeyIsMain =
+    ways === null ? mode === "plain" && passkey.offered : first === "passkey";
+  const submitIsMain =
+    ways === null
+      ? (mode === "plain" && !passkey.offered) || mode === "expanded"
+      : first === "password";
+  const passkeyLabel = ways?.find((way) => way.kind === "passkey")?.label ?? "";
   const passkeyButton = passkey.offered ? (
     <Button
+      key="passkey"
       variant={passkeyIsMain ? "primary" : "secondary"}
       block
       aria-disabled={busy || undefined}
@@ -588,14 +647,67 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
       }}
     >
       {finished === "passkey" ? <Icon name="check" play /> : <Icon name="passkey" />}
-      {t("access.passkey.button")}
+      {passkeyLabel === "" ? t("access.passkey.button") : passkeyLabel}
     </Button>
   ) : null;
   const returnTo = search.redirect ?? "/";
+  const providerButton = (provider: SignInProvider, main: boolean) => {
+    const going = leaving?.slug === provider.slug;
+    return (
+      <LinkButton
+        key={provider.slug}
+        href={ssoStartUrl(provider.slug, returnTo)}
+        variant={main ? "primary" : "secondary"}
+        block
+        // A long provider name wraps (auth.css): not held to one line.
+        data-layout={undefined}
+        aria-disabled={leaving === null ? undefined : true}
+        onClick={(event) => startSso(event, provider)}
+      >
+        {going ? <Icon name="refresh" className="icon--busy" /> : null}
+        {going
+          ? t("access.sso.leaving", { provider: provider.name })
+          : provider.label === undefined || provider.label === ""
+            ? t("access.sso.button", { provider: provider.name })
+            : provider.label}
+      </LinkButton>
+    );
+  };
+  const passwordButton = (main: boolean, label: string) => (
+    <Button
+      key="password"
+      block
+      variant={main ? "primary" : "secondary"}
+      className="access__submit"
+      aria-expanded={false}
+      onClick={openForm}
+    >
+      {label === "" ? t("access.sso.withPassword") : label}
+    </Button>
+  );
+
+  // The open password form stands at its place in the order, with the other ways around it;
+  // folded, it is one of the buttons.
+  const listedAt = ways?.findIndex((way) => way.kind === "password") ?? -1;
+  const formAt = formShown && listedAt >= 0 ? listedAt : Number.POSITIVE_INFINITY;
+  const wayButtons = (list: readonly Way[], fromTop: boolean) =>
+    list.length === 0 ? null : (
+      <div className="access__sso">
+        {list.map((way, index) => {
+          const main = fromTop && index === 0;
+          if (way.kind === "provider") {
+            return providerButton(way.provider, main);
+          }
+          return way.kind === "passkey" ? passkeyButton : passwordButton(main, way.label);
+        })}
+      </div>
+    );
 
   return (
     <AccessLayout
       above={orgLine}
+      standard={variant === "local"}
+      announcement={variant === "main" ? branding?.signIn.design.banner : null}
       notice={
         notice === "" ? undefined : <LimitedMarkdown text={notice} className="limited-markdown" />
       }
@@ -616,6 +728,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
           <LimitedMarkdown text={welcome} className="access__lead limited-markdown" />
         )}
       </div>
+      <AccessNoticePlace />
       <form
         className="access__form"
         noValidate
@@ -633,7 +746,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
             {t("access.passkey.cancel")}
           </Button>
         ) : null}
-        {passkeyView !== "idle" ? null : mode === "plain" ? (
+        {passkeyView !== "idle" || ways !== null ? null : mode === "plain" ? (
           ready && passkeyButton !== null ? (
             <>
               {passkeyButton}
@@ -642,41 +755,25 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
           ) : null
         ) : (
           <div className="access__sso">
-            {providers.map((provider, index) => {
-              const going = leaving?.slug === provider.slug;
-              const main = index === 0 && !submitIsMain;
-              return (
-                <LinkButton
-                  key={provider.slug}
-                  href={ssoStartUrl(provider.slug, returnTo)}
-                  variant={main ? "primary" : "secondary"}
-                  block
-                  // A long provider name wraps (auth.css): not held to one line.
-                  data-layout={undefined}
-                  aria-disabled={leaving === null ? undefined : true}
-                  onClick={(event) => startSso(event, provider)}
-                >
-                  {going ? <Icon name="refresh" className="icon--busy" /> : null}
-                  {going
-                    ? t("access.sso.leaving", { provider: provider.name })
-                    : t("access.sso.button", { provider: provider.name })}
-                </LinkButton>
-              );
-            })}
+            {providers.map((provider, index) =>
+              providerButton(provider, index === 0 && !submitIsMain),
+            )}
             {passkeyButton}
           </div>
         )}
-        {passkeyView !== "idle" ? null : mode === "expanded" ||
+        {passkeyView !== "idle" || ways !== null ? null : mode === "expanded" ||
           (mode === "collapsed" && formShown) ? (
           <p className="access__or">{t("access.sso.orPassword")}</p>
         ) : mode === "collapsed" ? (
           <>
             <p className="access__or">{t("access.sso.or")}</p>
-            <Button block className="access__submit" aria-expanded={false} onClick={openForm}>
-              {t("access.sso.withPassword")}
-            </Button>
+            {passwordButton(false, "")}
           </>
         ) : null}
+        {passkeyView !== "idle" || ways === null ? null : wayButtons(ways.slice(0, formAt), true)}
+        {passkeyView !== "idle" || ways === null || !formShown || formAt === 0 ? null : (
+          <p className="access__or">{t("access.sso.orPassword")}</p>
+        )}
         {ready && formShown && passkeyView === "idle" ? (
           <>
             <TextField
@@ -753,6 +850,12 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
             </Button>
           </>
         ) : null}
+        {passkeyView !== "idle" || ways === null || formAt >= ways.length - 1 ? null : (
+          <>
+            <p className="access__or">{t("access.sso.or")}</p>
+            {wayButtons(ways.slice(formAt + 1), false)}
+          </>
+        )}
       </form>
       {signUp.data?.available === true ? (
         // Registration is on (docs/api/mail.md): the way to an account of one's own.

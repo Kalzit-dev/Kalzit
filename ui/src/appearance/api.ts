@@ -1,6 +1,7 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { expectShape, isRecord, request } from "../api/client";
+import { type Language, useI18n } from "../i18n/i18n";
 import {
   type RegionalFormat,
   regionalFormatOf,
@@ -8,10 +9,11 @@ import {
 } from "../lib/regionalFormat";
 import { writePreference } from "../lib/storage";
 import { setDefaultTimeSettings, WEEK_STARTS, type WeekStart } from "../lib/timeSettings";
-import { applyDefaultTheme } from "../theme/theme";
+import { applyDefaultTheme, showSignInScheme } from "../theme/theme";
 import { DEFAULT_PRODUCT_NAME, logoUrlFor, setBrand } from "./brand";
 import { START_PAGES, type StartPage } from "./contrast";
-import { lookFrom, setLook } from "./look";
+import { lookFrom, setLook, showLook } from "./look";
+import { type SignInDesign, STANDARD_DESIGN, signInDesignFrom } from "./signInDesign";
 
 /**
  * The brand and look from the server (docs/api/settings-dashboards.md, "Appearance and brand"):
@@ -47,6 +49,8 @@ export interface SignInTexts {
   /** Failed sign-ins before a lockout, and the minutes it lasts; null from older servers. */
   maxFailures: number | null;
   lockMinutes: number | null;
+  /** Layout, picture, colors, footer and announcement (docs/api/sign-in-page.md). */
+  design: SignInDesign;
 }
 
 export interface OrgAppearance {
@@ -71,10 +75,11 @@ function count(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
 }
 
-export async function fetchBranding(): Promise<Branding> {
+/** The brand, with the texts of the sign-in page in one language. */
+export async function fetchBranding(language: Language): Promise<Branding> {
   // Sessionless: the sign-in page shows it, also while a session ends.
   const value = expectShape(
-    await request("GET", "/api/branding", undefined, { sessionless: true }),
+    await request("GET", `/api/branding?lang=${language}`, undefined, { sessionless: true }),
     isRecord,
     "branding",
   );
@@ -96,6 +101,7 @@ export async function fetchBranding(): Promise<Branding> {
       backdrop: signIn.backdrop !== false,
       maxFailures: count(signIn.maxFailures),
       lockMinutes: count(signIn.lockMinutes),
+      design: signInDesignFrom(signIn),
     },
     defaultTheme: text(value.defaultTheme, "system"),
     defaultThemeLight: text(value.defaultThemeLight, "light"),
@@ -133,16 +139,28 @@ export async function fetchOrgAppearance(
 }
 
 /**
- * The browser's note of whether the server shows the picture next to the sign-in form, for the
- * first paint of the next visit: a copy of the last answer, never a preference.
+ * The browser's note of whether the server shows Kalzit's picture next to the sign-in form ("on"),
+ * none ("off") or an own one or no panel ("own"), for the first paint of the next visit: a copy of
+ * the last answer, never a preference.
  */
 export const SIGN_IN_PICTURE_KEY = "kalzit.signInPicture";
 
-export const brandingQuery = queryOptions({
-  queryKey: ["branding"],
-  queryFn: fetchBranding,
-  staleTime: 60_000,
-});
+/** The brand in every language, for a change that makes the answers old. */
+export const BRANDING_KEY = ["branding"] as const;
+
+export function brandingIn(language: Language) {
+  return queryOptions({
+    queryKey: [...BRANDING_KEY, language],
+    queryFn: () => fetchBranding(language),
+    staleTime: 60_000,
+  });
+}
+
+/** The brand in the language the page shows; while another language loads, the one before. */
+export function useBranding(): UseQueryResult<Branding> {
+  const { language } = useI18n();
+  return useQuery({ ...brandingIn(language), placeholderData: (before) => before });
+}
 
 export function orgAppearanceQuery(orgId: string) {
   return queryOptions({
@@ -161,15 +179,39 @@ function applyBranding(branding: Branding): void {
   });
 }
 
-/** For the pages before sign-in: the server's brand and look. */
-export function useBrandingSync(): Branding | undefined {
-  const branding = useQuery(brandingQuery);
+/** The design of a page before sign-in: the admin's, or the standard one with the same links. */
+export function designOf(branding: Branding | undefined, standard: boolean): SignInDesign {
+  if (branding === undefined) {
+    return STANDARD_DESIGN;
+  }
+  const { design } = branding.signIn;
+  return standard ? { ...STANDARD_DESIGN, links: design.links } : design;
+}
+
+/**
+ * For the pages before sign-in: the server's brand and look, with the accent and the light or
+ * dark an admin chose for these pages alone. `standard` leaves both out (`/anmelden/lokal`,
+ * setup, errors).
+ */
+export function useBrandingSync(standard = false): Branding | undefined {
+  const branding = useBranding();
   useEffect(() => {
     if (branding.data !== undefined) {
       applyBranding(branding.data);
-      setLook(lookFrom(branding.data));
+      const { accent, scheme } = designOf(branding.data, standard);
+      if (accent === null) {
+        setLook(lookFrom(branding.data));
+      } else {
+        // Not remembered: after sign-in the app has the server's accent from its first frame.
+        showLook(lookFrom({ ...branding.data, accent }), scheme === "visitor" ? undefined : scheme);
+      }
+      showSignInScheme(scheme === "visitor" ? null : scheme, !standard);
       // A cached server fact, not a choice of the person: the storage helper only keeps it safe.
-      writePreference(SIGN_IN_PICTURE_KEY, branding.data.signIn.backdrop ? "on" : "off");
+      const { backdrop, design } = branding.data.signIn;
+      writePreference(
+        SIGN_IN_PICTURE_KEY,
+        design.picture !== null || design.layout === "none" ? "own" : backdrop ? "on" : "off",
+      );
       // Before sign-in there are no account preferences: the server's default theme and its
       // variants stand in for a visitor who chose none in this browser. The language stays the
       // browser's own, which says more about an unknown visitor; after sign-in the server's
@@ -180,7 +222,9 @@ export function useBrandingSync(): Branding | undefined {
         branding.data.defaultThemeDark,
       );
     }
-  }, [branding.data]);
+  }, [branding.data, standard]);
+  // The app and the other pages follow the visitor's own choice again.
+  useEffect(() => () => showSignInScheme(null, false), []);
   return branding.data;
 }
 
@@ -189,7 +233,7 @@ export function useBrandingSync(): Branding | undefined {
  * works in (the server's where they belong to none).
  */
 export function useAppearanceSync(orgId: string | undefined): void {
-  const branding = useQuery(brandingQuery);
+  const branding = useBranding();
   const org = useQuery({ ...orgAppearanceQuery(orgId ?? ""), enabled: orgId !== undefined });
   useEffect(() => {
     if (branding.data !== undefined) {

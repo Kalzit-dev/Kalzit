@@ -72,6 +72,8 @@ export interface FakeSsoState {
   syncs: Record<string, FakeSync>;
   /** Whether a passkey alone signs in (`passkeySignIn` of `GET /auth/providers`). */
   passkeySignIn: boolean;
+  /** The methods an admin put in order, as the public list names them (docs/api/sso.md). */
+  publicMethods?: { kind: string; slug?: string; label: string }[];
   /** How `POST /auth/passkey` answers: `ok` signs the test user in, `refused` refuses. */
   passkeyAnswer: "ok" | "refused";
   /** The bodies of `POST /auth/passkey`, and how many dialogs were started. */
@@ -753,6 +755,9 @@ export function handleSsoRoute(
       passwordForm: state.passwordForm,
       localSignIn: state.localPassword === "on",
       passkeySignIn: state.passkeySignIn,
+      ...(state.publicMethods === undefined
+        ? {}
+        : { arranged: true, methods: state.publicMethods }),
     });
   }
   if (path === "/api/auth/passkey/options" && method === "POST") {

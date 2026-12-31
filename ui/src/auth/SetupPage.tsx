@@ -397,7 +397,7 @@ export function SetupPage() {
 
   if (prompt !== null) {
     return (
-      <AccessLayout context={t("access.top.setupContext")} helpInNewTab>
+      <AccessLayout standard context={t("access.top.setupContext")} helpInNewTab>
         <SecondFactorSetup
           prompt={prompt}
           onSignedIn={(me) => {
@@ -418,7 +418,7 @@ export function SetupPage() {
   // Kalzit is set up (by someone else, or before this page was opened): only that, no steps.
   if (status.data?.needed === false && done === null && !taken) {
     return (
-      <AccessLayout context={t("access.top.setupContext")} helpInNewTab>
+      <AccessLayout standard context={t("access.top.setupContext")} helpInNewTab>
         <AccessEnd
           icon="check"
           title={t("access.setup.already.title")}
@@ -595,7 +595,7 @@ export function SetupPage() {
   }
 
   return (
-    <AccessLayout
+    <AccessLayout standard
       context={t("access.top.setupContext")}
       helpInNewTab
       above={<Stepper step={step} />}

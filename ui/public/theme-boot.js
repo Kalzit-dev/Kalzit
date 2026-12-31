@@ -36,6 +36,16 @@
   const preSignIn = preSignInPaths.some((page) => path === page || path.startsWith(`${page}/`));
   const root = document.documentElement;
   root.dataset.theme = read("kalzit.theme", themes, "system");
+  // An admin has these pages always light or always dark, as last seen; high contrast stays. Not
+  // on the pages that never follow the design (STANDARD_SIGN_IN_PATHS).
+  if (
+    preSignIn &&
+    root.dataset.theme !== "contrast" &&
+    path !== "/setup" &&
+    path !== "/anmelden/lokal"
+  ) {
+    root.dataset.theme = read("kalzit.signInScheme", ["light", "dark"], root.dataset.theme);
+  }
   root.dataset.light = preSignIn
     ? read("kalzit.defaultThemeLight", lightVariants, "light")
     : read("kalzit.themeLight", lightVariants, "light");

@@ -1044,6 +1044,10 @@
     --size-access-column-wide: 35rem;
     --size-access-column-done: 47.5rem;
     --size-access-top: 3.75rem;
+    /* The larger sizes of the mark an admin may choose, and the widest a logo gets. */
+    --size-access-logo-medium: 2.5rem;
+    --size-access-logo-large: 4rem;
+    --size-access-logo-widest: 15rem;
     /* The split layout: the widest the sheet of form and panel gets, and the left edge the mark,
        the form and the fine print share, which grows with the window. */
     --size-access-split: 96rem;

@@ -1,18 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { createContext, type ReactNode, useContext, useRef, useState } from "react";
+import {
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
-import { brandingQuery, SIGN_IN_PICTURE_KEY, useBrandingSync } from "../appearance/api";
+import { designOf, SIGN_IN_PICTURE_KEY, useBranding, useBrandingSync } from "../appearance/api";
 import { BrandMark } from "../appearance/BrandMark";
 import { DEFAULT_PRODUCT_NAME, useBrand } from "../appearance/brand";
+import { LegalLinks } from "../appearance/LegalLinks";
+import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
+import type { Announcement, LogoPosition, SignInDesign, SignInPicture } from "../appearance/signInDesign";
 import { buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { Notice } from "../components/Notice";
 import { SkipLink } from "../components/SkipLink";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
 import { LANGUAGES, setLanguage, useI18n } from "../i18n/i18n";
+import { withBase } from "../lib/basePath";
 import { recordChoice } from "../lib/localChoice";
 import { readPreference } from "../lib/storage";
-import { setTheme, THEMES, useTheme } from "../theme/theme";
+import { setTheme, showSignInScheme, THEMES, type Theme, useTheme } from "../theme/theme";
 import "../appearance/appearance.css";
 import "./auth.css";
 import { Backdrop } from "./Backdrop";
@@ -41,6 +52,31 @@ export function AccessAbove({ children }: { children: ReactNode }) {
   return slot === null ? null : createPortal(children, slot);
 }
 
+/** The admin's notice where it stands in the column; null where the panel shows it or none is set. */
+const ColumnNotice = createContext<ReactNode>(null);
+
+/**
+ * The place of the admin's notice in a page's column, between the heading and the ways to sign
+ * in. It is empty in the split layout, whose panel shows the notice.
+ */
+export function AccessNoticePlace() {
+  return useContext(ColumnNotice);
+}
+
+/** Where the mark stands: in the bar above the page, at the head of the column or in the panel. */
+type BrandPlace = "bar" | "corner" | "column" | "panel";
+
+function brandPlace(layout: SignInDesign["layout"], position: LogoPosition): BrandPlace {
+  if (layout === "split") {
+    // The bar of the split layout begins where the form does, so its mark stands above the form.
+    return position === "form" ? "bar" : position;
+  }
+  if (position === "corner" || (position === "panel" && layout === "full")) {
+    return "corner";
+  }
+  return "column";
+}
+
 /**
  * The frame of the pages before the app shell: sign in, setup, the pages behind mailed links,
  * errors and help (board Auth.dc.html, frame 2). A slim top bar with the mark, language, theme and
@@ -51,6 +87,13 @@ export function AccessAbove({ children }: { children: ReactNode }) {
  * the picture alone, and a plain surface where the server turned the picture off
  * (`signIn.backdrop`). Narrow screens and help keep one centred column without a picture, the
  * notice above the page.
+ *
+ * That is the standard page. An admin may arrange it (docs/api/sign-in-page.md, board SignIn09):
+ * the form left or right of the panel, on a card over a picture that fills the page, or without a
+ * panel; a picture of their own with a focus point, dimmed; the size and place of the mark; the
+ * links of the footer. Setup, the emergency sign-in and errors are always the standard page
+ * (`standard`). The layout follows the width of its frame, not of the window, so the preview in
+ * the settings is the same page.
  *
  * Every page in it has one anatomy, top to bottom: the context (`above`: organization and server,
  * the account in the second step, the steps of setup) in a row of its own, so the heading starts
@@ -68,6 +111,8 @@ export function AccessLayout({
   helpInNewTab = false,
   above,
   notice,
+  announcement,
+  standard = false,
   children,
 }: {
   /** A word next to the mark, such as "Setup". */
@@ -79,24 +124,45 @@ export function AccessLayout({
   above?: ReactNode;
   /** The admin's notice for everyone who signs in; it takes the panel's place of the product line. */
   notice?: ReactNode;
+  /** The admin's announcement above the whole page; the sign-in page alone has it. */
+  announcement?: Announcement | null;
+  /** Always the standard look, whatever an admin arranged: setup, `/anmelden/lokal`, errors. */
+  standard?: boolean;
   children: ReactNode;
 }) {
   const { t, language } = useI18n();
   // Product name, logo and default theme from the server's appearance settings.
-  const branding = useBrandingSync();
+  const branding = useBrandingSync(standard);
   const brand = useBrand();
   const theme = useTheme();
   const noticed = notice !== undefined && notice !== null;
+  const noticeCard = (
+    <div className="access__notice" role="note">
+      <Icon name="info" />
+      {notice}
+    </div>
+  );
   const [aboveSlot, setAboveSlot] = useState<HTMLElement | null>(null);
   const main = useRef<HTMLElement>(null);
-  const productLine = !noticed && branding?.signIn.productLine === true;
-  const picture = usePicture(branding?.signIn.backdrop);
+  const design = designOf(branding, standard);
+  // Help reads better in one wide column, whatever the layout.
+  const layout = width === "done" ? "none" : design.layout;
+  const side = width === "done" ? "center" : design.formSide;
+  const photo = layout === "none" ? null : design.picture;
+  // Kalzit's line about itself does not stand next to a picture of the organization's own.
+  const productLine =
+    layout === "split" && photo === null && !noticed && branding?.signIn.productLine === true;
+  const drawn = usePicture(
+    branding === undefined ? undefined : photo === null && branding.signIn.backdrop,
+  );
   // A server with its own name or logo keeps the picture, fainter (frame 3B).
   const ownBrand = brand.productName !== DEFAULT_PRODUCT_NAME || brand.logoUrl !== null;
   // With nothing to say the panel is decoration, not a landmark. One element either way, so the
   // backdrop is not built anew once the server's answer says which it is.
   // The role and its name come together: a name without a role says nothing.
-  const landmark = noticed
+  const landmark = layout !== "split"
+    ? {}
+    : noticed
     ? { role: "complementary", "aria-label": t("access.panel.noticeLabel") }
     : productLine
       ? {
@@ -118,52 +184,80 @@ export function AccessLayout({
   // The mode only; the light and dark variants are chosen only in the account settings, and here
   // the server's default variants apply (board Themes, frame 7). Chosen here, the mode holds for
   // this browser and becomes the account's choice on signing in.
+  // Where an admin has these pages always light or always dark, only high contrast is left to choose.
+  const { scheme } = design;
+  const modes: readonly Theme[] = scheme === "visitor" ? THEMES : [scheme, "contrast"];
   const themes: ToolbarMenuEntry[] = [
     { kind: "heading", key: "mode-heading", label: t("theme.mode") },
-    ...THEMES.map(
+    ...modes.map(
       (option): ToolbarMenuEntry => ({
         kind: "radio",
         key: option,
         label: t(`theme.${option}`),
         checked: option === theme,
         onSelect: () => {
-          setTheme(option);
-          recordChoice({ theme: option });
+          if (option === scheme) {
+            // Back from high contrast to the page's own scheme; the app follows the system.
+            setTheme("system");
+            recordChoice({ theme: "system" });
+            showSignInScheme(scheme, false);
+          } else {
+            setTheme(option);
+            recordChoice({ theme: option });
+          }
         },
       }),
     ),
   ];
 
-  return (
-    <div className={width === "done" ? "access" : "access access--split"}>
-      <SkipLink target={main}>{t("access.top.skip")}</SkipLink>
+  const place = width === "done" ? "bar" : brandPlace(layout, design.logoPosition);
+  const mark = (at: BrandPlace) => (
+    <Link to="/" className={`access__brand access__brand--${at} access__brand--${design.logoSize}`}>
+      <span className="access__mark brand-tile">
+        <BrandMark />
+      </span>
+      <span className="access__product">{brand.productName}</span>
+      {context === undefined ? null : <span className="access__context">{context}</span>}
+    </Link>
+  );
+  const classes = ["access"];
+  if (width !== "done") {
+    classes.push(`access--${layout}`, `access--${side}`);
+  }
+  if (photo !== null) {
+    classes.push("access--photo");
+  }
+
+  const page = (
+    <div className={classes.join(" ")}>
       <header className="access__top">
-        <Link to="/" className="access__brand">
-          <span className="access__mark brand-tile">
-            <BrandMark />
-          </span>
-          <span className="access__product">{brand.productName}</span>
-          {context === undefined ? null : <span className="access__context">{context}</span>}
-        </Link>
+        {/* The panel's mark is there only while the panel is: narrow pages have it in the bar. */}
+        {place === "column" ? null : mark(place === "panel" ? "bar" : place)}
       </header>
       <main ref={main} tabIndex={-1} className={`access__column access__column--${width}`}>
+        {place === "column" ? mark("column") : null}
         <div className="access__above" ref={setAboveSlot}>
           {above}
         </div>
         <div className="access__flow">
-          <AboveSlot value={aboveSlot}>{children}</AboveSlot>
+          <AboveSlot value={aboveSlot}>
+            <ColumnNotice value={noticed && layout !== "split" ? noticeCard : null}>
+              {children}
+            </ColumnNotice>
+          </AboveSlot>
         </div>
       </main>
-      <div className="access__panel" {...landmark}>
-        {picture ? <Backdrop quiet={ownBrand} /> : null}
-        {noticed ? (
-          <div className="access__panel-body">
-            <div className="access__notice" role="note">
-              <Icon name="info" />
-              {notice}
-            </div>
-          </div>
-        ) : productLine ? (
+      {layout === "none" ? null : (
+        <div className="access__panel" {...landmark}>
+          {photo !== null ? (
+            <Photo picture={photo} />
+          ) : drawn ? (
+            <Backdrop quiet={ownBrand} />
+          ) : null}
+          {place === "panel" ? mark("panel") : null}
+          {layout !== "split" ? null : noticed ? (
+            <div className="access__panel-body">{noticeCard}</div>
+          ) : productLine ? (
           <div className="access__panel-body">
             <div className="access__say">
               <p className="access__say-title">{t("access.panel.title")}</p>
@@ -171,7 +265,8 @@ export function AccessLayout({
             </div>
           </div>
         ) : null}
-      </div>
+        </div>
+      )}
       {/* After the page in the source, so the keyboard reaches the form first; on screen in the
           corner of the top bar. */}
       <div className="access__tools">
@@ -200,7 +295,55 @@ export function AccessLayout({
           <span className="icon-button__text">{t("access.top.help")}</span>
         </Link>
       </div>
-      <p className="access__fine">{t("access.fineprint")}</p>
+      <div className="access__fine">
+        <LegalLinks links={design.links} />
+        <p>{t("access.fineprint")}</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="access-frame">
+      <SkipLink target={main}>{t("access.top.skip")}</SkipLink>
+      {announcement === undefined || announcement === null ? null : (
+        <section className="access__banner" aria-label={t("access.banner.label")}>
+          <Notice tone={announcement.kind === "warning" ? "warning" : "info"}>
+            <LimitedMarkdown text={announcement.text} className="limited-markdown" />
+          </Notice>
+        </section>
+      )}
+      {page}
+    </div>
+  );
+}
+
+/**
+ * An admin's own picture (`signin-page` settings): it fills its place, cropped around the focus
+ * point and never stretched, under a veil in the page's surface color that dims it in dark themes
+ * and lightens it in light ones. The page never waits for it, and nothing fades in; one that does
+ * not load leaves the plain surface. Not shown in high contrast and forced colors.
+ */
+function Photo({ picture }: { picture: SignInPicture }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (failed === picture.url) {
+    return null;
+  }
+  const look = {
+    "--access-photo-x": `${picture.x}%`,
+    "--access-photo-y": `${picture.y}%`,
+    "--access-photo-dim": `${picture.dim}%`,
+  } as CSSProperties;
+  return (
+    <div className="access-photo" style={look} aria-hidden="true">
+      {/* Lazy: a phone, whose split page has no picture, does not load it. */}
+      <img
+        className="access-photo__img"
+        src={withBase(picture.url)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(picture.url)}
+      />
     </div>
   );
 }
@@ -213,12 +356,12 @@ export function AccessLayout({
  * page while the server is down).
  */
 function usePicture(answer: boolean | undefined): boolean {
-  const failed = useQuery(brandingQuery).isError;
+  const failed = useBranding().isError;
   if (answer !== undefined) {
     return answer;
   }
   const noted = readPreference(SIGN_IN_PICTURE_KEY);
-  return noted === null ? failed : noted !== "off";
+  return noted === null ? failed : noted === "on";
 }
 
 /**

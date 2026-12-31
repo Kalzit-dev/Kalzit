@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
-import { brandingQuery } from "../../appearance/api";
+import { BRANDING_KEY, useBranding } from "../../appearance/api";
 import { LogoImage } from "../../appearance/BrandMark";
 import { logoUrlFor } from "../../appearance/brand";
 import { isAccentName } from "../../appearance/contrast";
@@ -180,7 +180,7 @@ function LookPreview({
 function LogoRow({ found }: { found: boolean }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const branding = useQuery(brandingQuery);
+  const branding = useBranding();
   const notice = useNotice();
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -190,7 +190,7 @@ function LogoRow({ found }: { found: boolean }) {
   function undoLogo() {
     void restoreLogo().then(
       async () => {
-        await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+        await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
         notice.show({ message: t("settings.logo.restored") });
       },
       (failure: unknown) => notice.showError(errorText(t, failure)),
@@ -210,7 +210,7 @@ function LogoRow({ found }: { found: boolean }) {
     setBusy(true);
     try {
       await uploadLogo(file.type, await fileToBase64(file));
-      await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
       notice.show({ message: t("settings.logo.saved"), undo: undoLogo });
     } catch (failure) {
       setError(errorText(t, failure));
@@ -223,7 +223,7 @@ function LogoRow({ found }: { found: boolean }) {
     setBusy(true);
     try {
       await removeLogo();
-      await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
       notice.show({ message: t("settings.logo.removed"), undo: undoLogo });
     } catch (failure) {
       if (!isApiError(failure, "not_found")) {
@@ -339,7 +339,7 @@ function SignInDialog({
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["admin", "server", "settings"] });
-    await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+    await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
   }
 
   async function save() {

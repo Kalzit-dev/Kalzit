@@ -26,6 +26,9 @@ export const DARK_VARIANT_STORAGE_KEY = "kalzit.themeDark";
 // paint there, not a preference, never adopted by an account.
 export const DEFAULT_LIGHT_CACHE_KEY = "kalzit.defaultThemeLight";
 export const DEFAULT_DARK_CACHE_KEY = "kalzit.defaultThemeDark";
+// "light" or "dark" while an admin has the pages before sign-in always that way (`signin.scheme`),
+// as last seen: a cache for the first paint there too.
+export const SIGN_IN_SCHEME_CACHE_KEY = "kalzit.signInScheme";
 
 export function isTheme(value: unknown): value is Theme {
   return (THEMES as readonly unknown[]).includes(value);
@@ -72,6 +75,13 @@ function onPreSignInPage(): boolean {
   return typeof window !== "undefined" && isPreSignInPath(withoutBase(window.location.pathname));
 }
 
+/** The pages before sign-in that never follow the admin's design (docs/api/sign-in-page.md). */
+export const STANDARD_SIGN_IN_PATHS = ["/setup", "/anmelden/lokal"] as const;
+
+function isScheme(value: unknown): value is "light" | "dark" {
+  return value === "light" || value === "dark";
+}
+
 let current: Theme = readStored(THEME_STORAGE_KEY, isTheme, "system");
 // Before sign-in the server's default variants as last seen, so no account's variant flashes.
 let lightVariant: LightVariant = onPreSignInPage()
@@ -81,8 +91,21 @@ let darkVariant: DarkVariant = onPreSignInPage()
   ? readStored(DEFAULT_DARK_CACHE_KEY, isDarkVariant, "dark")
   : readStored(DARK_VARIANT_STORAGE_KEY, isDarkVariant, "dark");
 // A theme shown on top of the current one without being remembered (the setup's defaults).
-let preview: Theme | null = null;
+let preview: Theme | null = initialSignInScheme();
 const listeners = new Set<() => void>();
+
+/** The admin's light or dark as last seen, from the first frame; high contrast stays. */
+function initialSignInScheme(): Theme | null {
+  if (!onPreSignInPage() || current === "contrast") {
+    return null;
+  }
+  const path = withoutBase(window.location.pathname);
+  if (STANDARD_SIGN_IN_PATHS.some((page) => path === page)) {
+    return null;
+  }
+  const stored = readPreference(SIGN_IN_SCHEME_CACHE_KEY);
+  return isScheme(stored) ? stored : null;
+}
 
 function applyToDocument(): void {
   const root = document.documentElement;
@@ -157,6 +180,30 @@ export function setDarkVariant(variant: DarkVariant): void {
 export function previewTheme(theme: Theme | null): void {
   change(() => {
     preview = theme;
+  });
+}
+
+/** The scheme `showSignInScheme` put in place, so only that one is taken back. */
+let signInScheme: Theme | null = preview;
+
+/**
+ * The pages before sign-in are always light or always dark (`signin.scheme`); null: as the
+ * visitor has it. Someone who chose high contrast keeps it. `note` keeps the answer for the first
+ * paint of the next visit.
+ */
+export function showSignInScheme(scheme: "light" | "dark" | null, note: boolean): void {
+  if (note) {
+    writePreference(SIGN_IN_SCHEME_CACHE_KEY, scheme ?? "");
+  }
+  const next = current === "contrast" ? null : scheme;
+  // A preview of another part (the setup's choice of a theme) is not this one's to end.
+  if (next === null && preview !== signInScheme) {
+    signInScheme = null;
+    return;
+  }
+  signInScheme = next;
+  change(() => {
+    preview = next;
   });
 }
 
