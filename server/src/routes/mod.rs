@@ -18,6 +18,7 @@ pub mod audit;
 pub mod auth;
 pub mod backups;
 pub mod branding;
+pub mod comments;
 pub mod dashboards;
 pub mod datasources;
 pub mod email_confirmation;
@@ -132,6 +133,7 @@ pub fn all() -> Vec<table::RouteDef> {
         admin_orgs::routes(),
         me::routes(),
         profiles::routes(),
+        comments::routes(),
         sign_ins::routes(),
         home::routes(),
         start::routes(),

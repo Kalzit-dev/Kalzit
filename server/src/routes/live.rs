@@ -31,7 +31,9 @@ use crate::error::{ApiError, ApiResult};
 use crate::live::{FeedState, Hold, Limits, MAX_REFRESH, RangeRule, Slot, Spec};
 use crate::net::RequestInfo;
 use crate::presence::{self, Place};
-use crate::shapes::{ErrorBody, LiveDoing, LiveJoin, LiveMessage, LiveSubscribe, LiveUnsubscribe, PresenceState};
+use crate::shapes::{
+    ErrorBody, LiveComments, LiveDoing, LiveJoin, LiveMessage, LiveSubscribe, LiveUnsubscribe, PresenceState,
+};
 
 pub fn routes() -> Vec<RouteDef> {
     // Membership by the access layer; every subscription is authorized in the handler.
@@ -239,6 +241,12 @@ impl Drop for Joined {
     }
 }
 
+/// A dashboard whose comments this connection hears about (`crate::comments`).
+struct Commented {
+    dashboard_id: String,
+    failures: u32,
+}
+
 /// Sends who is on a dashboard to the connection whenever it looks different to it.
 async fn forward_presence(
     id: String,
@@ -277,6 +285,7 @@ struct Connection {
     subscriptions: HashMap<String, Subscription>,
     followed: HashMap<String, Followed>,
     joined: HashMap<String, Joined>,
+    commented: HashMap<String, Commented>,
     /// Checks of the session in a row that could not be done.
     failures: u32,
     ended_tx: mpsc::UnboundedSender<(String, ErrorBody)>,
@@ -304,6 +313,7 @@ impl Connection {
             subscriptions: HashMap::new(),
             followed: HashMap::new(),
             joined: HashMap::new(),
+            commented: HashMap::new(),
             failures: 0,
             ended_tx: mpsc::unbounded_channel().0,
             slot,
@@ -346,6 +356,7 @@ impl Connection {
         self.ended_tx = ended_tx;
         let mut stop = self.state.live.stopping();
         let wake = self.slot.wake.clone();
+        let mut comments = self.state.comments.listen();
         let start = Instant::now();
         let mut ping = tokio::time::interval_at(start + self.limits.ping, self.limits.ping);
         let mut recheck = tokio::time::interval_at(start + self.limits.recheck, self.limits.recheck);
@@ -415,12 +426,21 @@ impl Connection {
                         break Some(close);
                     }
                 }
+                changed = comments.recv(), if !self.commented.is_empty() => {
+                    use tokio::sync::broadcast::error::RecvError;
+                    match changed {
+                        Ok(changed) => self.comments_changed(Some(&changed), &out),
+                        // Some were missed: any thread may have changed.
+                        Err(RecvError::Lagged(_)) => self.comments_changed(None, &out),
+                        Err(RecvError::Closed) => break None,
+                    }
+                }
                 () = sleep_until(doing_at) => self.tell_waiting(),
                 () = sleep_until(idle_at) => {
                     break Some(close_with(CLOSE_IDLE, ApiError::busy().because("live.idle_timeout")));
                 }
             }
-            let unused = self.subscriptions.is_empty() && self.joined.is_empty();
+            let unused = self.held() == 0;
             idle_since = if unused { idle_since.or(Some(Instant::now())) } else { None };
         };
         // The feeds of this connection stop unless others hold them.
@@ -456,6 +476,13 @@ impl Connection {
                     None
                 }
             },
+            Some("comments") => match serde_json::from_value::<LiveComments>(value) {
+                Ok(comments) => self.comments(comments, out).await,
+                Err(e) => {
+                    out.push(text(&LiveMessage::Error { id: message_id(raw), error: invalid(&e.to_string()) }));
+                    None
+                }
+            },
             Some("doing") => {
                 match serde_json::from_value::<LiveDoing>(value) {
                     Ok(doing) => self.doing(doing, out),
@@ -469,6 +496,7 @@ impl Connection {
                 match serde_json::from_value::<LiveUnsubscribe>(value) {
                     Ok(un) => {
                         self.joined.remove(&un.id);
+                        self.commented.remove(&un.id);
                         self.remove(&un.id);
                     }
                     Err(e) => {
@@ -480,21 +508,26 @@ impl Connection {
             _ => {
                 out.push(text(&LiveMessage::Error {
                     id: None,
-                    error: invalid("type must be subscribe, unsubscribe, join or doing"),
+                    error: invalid("type must be subscribe, unsubscribe, join, doing or comments"),
                 }));
                 None
             }
         }
     }
 
+    /// Subscriptions of every kind.
+    fn held(&self) -> usize {
+        self.subscriptions.len() + self.joined.len() + self.commented.len()
+    }
+
     /// Whether the connection takes another subscription or dashboard named `id`.
     fn check_new(&self, id: &str) -> ApiResult<()> {
-        if self.subscriptions.contains_key(id) || self.joined.contains_key(id) {
+        if self.subscriptions.contains_key(id) || self.joined.contains_key(id) || self.commented.contains_key(id) {
             let e = ApiError::validation(format!("a subscription {id:?} exists already"));
             return Err(e.because("live.duplicate_id"));
         }
         let max = self.limits.subscriptions_per_connection;
-        if self.subscriptions.len() + self.joined.len() >= max {
+        if self.held() >= max {
             let e = ApiError::validation(format!("at most {max} subscriptions per connection"));
             return Err(e.because("live.too_many_subscriptions").param("max", max));
         }
@@ -556,6 +589,55 @@ impl Connection {
         None
     }
 
+    /// Lets the connection hear when comments of a dashboard change.
+    async fn comments(&mut self, wanted: LiveComments, out: &Out) -> Option<Close> {
+        let LiveComments { id, dashboard_id, .. } = wanted;
+        let refuse = |id: String, e: ApiError| {
+            out.push(text(&LiveMessage::Error { id: Some(id), error: api_error_body(e) }));
+            None
+        };
+        if let Err(e) = check_id(&id).and_then(|()| self.check_new(&id)) {
+            return refuse(id, e);
+        }
+        let ctx = match self.fresh_ctx().await {
+            Ok(ctx) => ctx,
+            Err(CtxError::Ended(close)) => return Some(close),
+            Err(CtxError::Failed(e)) => return refuse(id, e),
+        };
+        if let Err(e) = super::comments::check_readable(&self.state, &ctx, &dashboard_id).await {
+            return refuse(id, e);
+        }
+        // The client reads the threads after this, so it misses none that changed before.
+        out.push(text(&LiveMessage::Comments { id: id.clone(), thread_id: None }));
+        self.commented.insert(id, Commented { dashboard_id, failures: 0 });
+        None
+    }
+
+    /// Passes a changed thread on (`None`: some thread of any dashboard).
+    fn comments_changed(&self, changed: Option<&crate::comments::Changed>, out: &Out) {
+        for (id, commented) in &self.commented {
+            if changed.is_none_or(|c| c.dashboard_id == commented.dashboard_id) {
+                let thread_id = changed.map(|c| c.thread_id.clone());
+                out.push(text(&LiveMessage::Comments { id: id.clone(), thread_id }));
+            }
+        }
+    }
+
+    /// Whether the caller may still read the comments of a dashboard.
+    async fn recheck_commented(&mut self, ctx: &OrgCtx, id: String, out: &Out) {
+        let Some(commented) = self.commented.get_mut(&id) else { return };
+        match super::comments::check_readable(&self.state, ctx, &commented.dashboard_id).await {
+            Ok(()) => commented.failures = 0,
+            Err(e) => {
+                let failures = &mut commented.failures;
+                if let Some(error) = still_refused(e, failures, self.limits.check_failures, "comments.off") {
+                    self.commented.remove(&id);
+                    out.push(text(&LiveMessage::Error { id: Some(id), error }));
+                }
+            }
+        }
+    }
+
     /// Something else is done on a joined dashboard; an unknown `id` is ignored, it may just have
     /// been left.
     fn doing(&mut self, doing: LiveDoing, out: &Out) {
@@ -605,20 +687,12 @@ impl Connection {
                 });
                 return;
             }
-            Err(e) if matches!(e.code, "busy" | "internal") => {
-                joined.failures += 1;
-                if joined.failures < self.limits.check_failures {
-                    return;
-                }
-                api_error_body(check_failed())
-            }
-            // Switched off meanwhile: said as at joining.
-            Err(e) if e.reason.as_ref().is_some_and(|r| r.code == "live.presence_off") => api_error_body(e),
             Err(e) => {
-                let mut error = api_error_body(e);
-                error.reason = Some("live.forbidden".into());
-                error.params = None;
-                error
+                let failures = &mut joined.failures;
+                match still_refused(e, failures, self.limits.check_failures, "live.presence_off") {
+                    Some(error) => error,
+                    None => return,
+                }
             }
         };
         self.joined.remove(&id);
@@ -739,6 +813,10 @@ impl Connection {
         for id in ids {
             self.recheck_joined(&ctx, id, out).await;
         }
+        let ids: Vec<String> = self.commented.keys().cloned().collect();
+        for id in ids {
+            self.recheck_commented(&ctx, id, out).await;
+        }
         let ids: Vec<String> = self.subscriptions.keys().cloned().collect();
         for id in ids {
             let Some(sub) = self.subscriptions.get(&id) else { continue };
@@ -784,6 +862,23 @@ impl Connection {
         }
         None
     }
+}
+
+/// What to tell a client whose access to a dashboard was refused at a check; `None` while a check
+/// that could not be done may still succeed the next time. `off` is the reason of a switch that
+/// was turned off: said as when subscribing.
+fn still_refused(e: ApiError, failures: &mut u32, max: u32, off: &str) -> Option<ErrorBody> {
+    if matches!(e.code, "busy" | "internal") {
+        *failures += 1;
+        return (*failures >= max).then(|| api_error_body(check_failed()));
+    }
+    let is_off = e.reason.as_ref().is_some_and(|r| r.code == off);
+    let mut error = api_error_body(e);
+    if !is_off {
+        error.reason = Some("live.forbidden".into());
+        error.params = None;
+    }
+    Some(error)
 }
 
 /// Resolves once the server stops.

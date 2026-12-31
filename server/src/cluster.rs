@@ -363,13 +363,16 @@ pub enum Signal {
     /// A person's sessions ended, or whether they are shown changed: their live connections
     /// are checked now (`live::check_person`), not only at the next check.
     Person(String),
+    /// A comment thread changed (`comments::changed`).
+    Comments(crate::comments::Changed),
 }
 
 impl Signal {
     fn encode(&self, origin: &str) -> String {
         let (kind, id) = match self {
-            Signal::Presence(id) => ("presence", id),
-            Signal::Person(id) => ("person", id),
+            Signal::Presence(id) => ("presence", id.clone()),
+            Signal::Person(id) => ("person", id.clone()),
+            Signal::Comments(c) => ("comments", format!("{} {}", c.dashboard_id, c.thread_id)),
         };
         format!("{origin} {kind} {id}")
     }
@@ -382,6 +385,11 @@ impl Signal {
             _ if origin == own => None,
             "presence" => Some(Signal::Presence(id)),
             "person" => Some(Signal::Person(id)),
+            "comments" => {
+                let (dashboard_id, thread_id) = id.split_once(' ')?;
+                let (dashboard_id, thread_id) = (dashboard_id.to_string(), thread_id.to_string());
+                Some(Signal::Comments(crate::comments::Changed { dashboard_id, thread_id }))
+            }
             _ => None,
         }
     }
@@ -390,6 +398,7 @@ impl Signal {
         match self {
             Signal::Presence(dashboard) => state.presence.changed_elsewhere(&dashboard),
             Signal::Person(user) => state.live.wake_person(&user),
+            Signal::Comments(changed) => state.comments.changed_here(changed),
         }
     }
 }

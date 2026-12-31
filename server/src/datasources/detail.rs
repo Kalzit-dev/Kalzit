@@ -52,6 +52,8 @@ mod tests {
         "start",
         // Profile pictures (docs/api/profiles.md).
         "pictures",
+        // Comments on dashboards (docs/api/comments.md).
+        "comments",
         // The quick actions of the graph canvas (docs/api/settings-dashboards.md).
         "graph_actions",
         // Reports (docs/api/reports.md).
@@ -529,6 +531,7 @@ mod tests {
             "network.md",
             "start.md",
             "profiles.md",
+            "comments.md",
         ] {
             let doc = std::fs::read_to_string(root.join("../docs/api").join(file)).unwrap().replace("\r\n", "\n");
             docs.extend(reasons_in_docs(&doc));

@@ -57,14 +57,6 @@ impl TestApp {
         self.raw(Method::GET, &format!("/api/users/{}/picture", of.user_id), vec![], &[], who).await.status
     }
 
-    async fn set(&self, list: &str, key: &str, value: Value, who: &Session) {
-        let all = self.get(list, who).await;
-        let version =
-            all.body["items"].as_array().unwrap().iter().find(|s| s["key"] == key).unwrap()["version"].clone();
-        let r = self.patch(&format!("{list}/{key}"), json!({ "value": value, "version": version }), who).await;
-        assert_eq!(r.status, StatusCode::OK, "{key}: {}", r.body);
-    }
-
     /// What `who` reads about `of`: the task and whether a picture shows; `None` for nothing.
     async fn about(&self, of: &Session, who: &Session) -> Option<(String, bool)> {
         let r = self.get(&format!("/api/people?ids={}", of.user_id), who).await;

@@ -120,10 +120,27 @@ async fn list_people(
     if ids.is_empty() {
         return Ok(Json(json!({ "items": [] })));
     }
-    let seen = visible(&state, &user, &ids).await?;
+    let mut about = about(&state, &user, ids).await?.into_iter().collect::<Vec<_>>();
+    about.sort();
+    let items: Vec<PersonView> =
+        about.into_iter().map(|(user_id, (job, picture))| PersonView { user_id, job, picture }).collect();
+    Ok(Json(json!({ "items": items })))
+}
+
+/// The task and the version of the picture that shows, of those of `ids` the viewer may read
+/// about (at most `MAX_PEOPLE`).
+pub(super) async fn about(
+    state: &AppState,
+    viewer: &SessionUser,
+    mut ids: Vec<String>,
+) -> ApiResult<HashMap<String, (String, Option<String>)>> {
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let seen = visible(state, viewer, &ids).await?;
     ids.retain(|id| seen.contains_key(id));
     if ids.is_empty() {
-        return Ok(Json(json!({ "items": [] })));
+        return Ok(HashMap::new());
     }
     let marks = marks(ids.len(), 0);
     let sql = format!("SELECT user_id, job FROM profile_details WHERE user_id IN ({marks})");
@@ -133,7 +150,7 @@ async fn list_people(
     }
     let mut jobs: HashMap<String, String> = query.fetch_all(&state.read_db).await?.into_iter().collect();
     let mut stored: HashMap<String, Vec<(String, String)>> = HashMap::new();
-    if is_on(&state, pictures::ENABLED).await? {
+    if is_on(state, pictures::ENABLED).await? {
         let sql = format!("SELECT user_id, origin, sha256 FROM profile_pictures WHERE user_id IN ({marks})");
         let mut query = sqlx::query_as::<_, (String, String, String)>(sqlx::AssertSqlSafe(sql));
         for id in &ids {
@@ -143,16 +160,16 @@ async fn list_people(
             stored.entry(id).or_default().push((origin, sha));
         }
     }
-    let from_sign_in = is_on(&state, pictures::FROM_SIGN_IN).await?;
-    let items: Vec<PersonView> = ids
+    let from_sign_in = is_on(state, pictures::FROM_SIGN_IN).await?;
+    let known = ids
         .into_iter()
         .map(|id| {
             let rows = stored.get(&id).filter(|_| seen[&id]);
             let picture = rows.and_then(|r| shown(r, from_sign_in)).map(|(_, sha)| version(sha));
-            PersonView { job: jobs.remove(&id).unwrap_or_default(), picture, user_id: id }
+            (id.clone(), (jobs.remove(&id).unwrap_or_default(), picture))
         })
         .collect();
-    Ok(Json(json!({ "items": items })))
+    Ok(known)
 }
 
 /// The part of the picture's hash that stands in its address.
@@ -185,7 +202,7 @@ async fn get_picture(
         return Err(ApiError::not_found());
     }
     let ids = [user_id];
-    if visible(&state, &user, &ids).await?.get(&ids[0]) != Some(&true) {
+    if visible(state, viewer, &ids).await?.get(&ids[0]) != Some(&true) {
         return Err(ApiError::not_found());
     }
     let sql = format!("SELECT origin, sha256, {column} FROM profile_pictures WHERE user_id = $1");

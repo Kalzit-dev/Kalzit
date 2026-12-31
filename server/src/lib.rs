@@ -19,6 +19,7 @@ pub mod base_path;
 pub mod clock;
 pub mod cluster;
 pub mod collation;
+pub mod comments;
 pub mod config;
 pub mod cors;
 pub mod dashboards;

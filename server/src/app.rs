@@ -129,6 +129,8 @@ pub struct AppState {
     pub pictures: Arc<crate::pictures::Pictures>,
     /// Who has which dashboard open right now (`presence`).
     pub presence: Arc<crate::presence::Presence>,
+    /// Comments: their limits, and which threads changed (`comments`).
+    pub comments: Arc<crate::comments::Comments>,
 }
 
 impl AppState {
@@ -251,6 +253,7 @@ impl AppState {
             map: Arc::default(),
             pictures: Arc::default(),
             presence: Arc::default(),
+            comments: Arc::default(),
         };
         let live = state.live.clone();
         state.datasources.query_cache().on_rights_change(move |org_id| live.wake_org(org_id));

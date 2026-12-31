@@ -86,9 +86,10 @@ Automatic installation needs a restart Kalzit can do safely by itself:
   of its own does not need that backup.
 
   Going back from 0.9.2 to 0.9.1: the database stays as it is, with everything in it, and the stars
-  of analyses, the views of the start page, profile pictures and tasks are there again after the next
-  update. 0.9.1 does not show them, and its `kalzit db copy` refuses such a database; use the one of
-  0.9.2.
+  of analyses, the views of the start page, profile pictures, tasks and comments are there again after
+  the next update. 0.9.1 does not show them, and its `kalzit db copy` refuses such a database; use the
+  one of 0.9.2. 0.9.1 does not know the permission `comments:write`: saving a custom role there takes
+  it out of the role, and it does not come back with the next update; add it again then.
 
 The Updates page says why a server does not install on its own (`mode`).
 

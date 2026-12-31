@@ -218,3 +218,27 @@ async fn presence_counts_as_a_subscription() {
     assert_eq!(next_of(&mut ws, "close").await["close"], 4008);
     t.finish().await;
 }
+
+/// A live connection hears that a thread changed, never what it says, and no more once the right
+/// to read is gone.
+#[tokio::test]
+async fn comments_are_announced_without_their_text() {
+    let t = T::with_presence().await;
+    let dashboard = t.dashboard().await;
+    let viewer = t.session(Some("viewer")).await;
+    let mut ws = t.connect(&viewer).await;
+    let wanted = json!({ "type": "comments", "id": "c", "dashboardId": dashboard });
+    say(&mut ws, wanted.clone()).await;
+    assert_eq!(next_of(&mut ws, "error").await["error"]["reason"], "comments.off");
+    t.setting("/admin/settings/collaboration.comments_enabled", json!(true), 0).await;
+    say(&mut ws, wanted).await;
+    assert_eq!(next_of(&mut ws, "comments").await, json!({ "type": "comments", "id": "c" }));
+    let path = format!("/dashboards/{dashboard}/comments");
+    let made = t.post(&path, json!({ "text": "Geheimes" })).await;
+    let heard = next(&mut ws).await;
+    assert_eq!(heard, json!({ "type": "comments", "id": "c", "threadId": made["thread"]["id"] }));
+    let member = format!("/api/orgs/{}/members/{}", t.org, t.id(&viewer).await);
+    assert_eq!(t.send(Method::DELETE, &member, None, Some(&t.owner)).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(next_of(&mut ws, "close").await["close"], 4003);
+    t.finish().await;
+}

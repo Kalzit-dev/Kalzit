@@ -90,10 +90,11 @@ Automatisches Installieren braucht einen Neustart, den Kalzit sicher selbst ausf
   Tabellen hinzufügt, braucht diese Sicherung nicht.
 
   Zurück von 0.9.2 auf 0.9.1: Die Datenbank bleibt mit allem, was darin steht, wie sie ist, und die
-  Sterne von Auswertungen, die Ansichten der Startseite, Profilbilder und Aufgaben sind nach dem
-  nächsten Update wieder da.
+  Sterne von Auswertungen, die Ansichten der Startseite, Profilbilder, Aufgaben und Kommentare sind
+  nach dem nächsten Update wieder da.
   0.9.1 zeigt sie nicht, und sein `kalzit db copy` lehnt eine solche Datenbank ab; nimm dafür das von
-  0.9.2.
+  0.9.2. 0.9.1 kennt das Recht `comments:write` nicht: Wer dort eine eigene Rolle speichert, nimmt es
+  ihr, und es kommt mit dem nächsten Update nicht wieder; gib es der Rolle dann neu.
 
 Die Seite Updates sagt, warum ein Server nicht selbst installiert (`mode`).
 

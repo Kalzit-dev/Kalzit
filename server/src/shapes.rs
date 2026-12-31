@@ -1059,6 +1059,25 @@ pub enum PresenceState {
     Editing,
 }
 
+/// Hears when a comment thread of a dashboard changes (docs/api/comments.md, "Live"). An
+/// `unsubscribe` with the same `id` ends it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveComments {
+    #[serde(rename = "type")]
+    pub kind: LiveCommentsType,
+    pub id: String,
+    pub dashboard_id: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum LiveCommentsType {
+    Comments,
+}
+
 /// Someone who has the dashboard open; several windows of one person are one.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -1117,6 +1136,14 @@ pub enum LiveMessage {
     /// the latest arrivals; at most 50 people, `total` counts them all. `hidden`: the caller does
     /// not want to be shown, so only people who edit together with them are here.
     Presence { id: String, people: Vec<PresentPerson>, total: u32, hidden: bool },
+    /// A comment thread changed or went away: ask for it. Without `threadId`, any of them may
+    /// have; also sent once at the start. Never a text.
+    Comments {
+        id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        thread_id: Option<String>,
+    },
     /// A refused subscription, or one that ended (access revoked). Without `id`, a message that
     /// was not understood.
     Error {
@@ -1844,6 +1871,8 @@ mod tests {
             LiveJoinType::decl(&cfg),
             LiveDoing::decl(&cfg),
             LiveDoingType::decl(&cfg),
+            LiveComments::decl(&cfg),
+            LiveCommentsType::decl(&cfg),
             PresenceState::decl(&cfg),
             PresentPerson::decl(&cfg),
             LiveMode::decl(&cfg),

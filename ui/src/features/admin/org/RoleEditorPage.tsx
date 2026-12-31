@@ -33,6 +33,7 @@ import {
   isBuiltInRole,
   isKnownPermission,
   OWNER_ONLY,
+  HIDDEN_PERMISSIONS,
   PERMISSION_GROUPS,
   PERMISSION_TEXT,
   roleLabel,
@@ -532,7 +533,7 @@ function PermissionPicker({
     <div className="admin-permissions">
       {PERMISSION_GROUPS.map((group) => (
         <PermissionGroupView key={group.title} title={t(group.title)}>
-          {group.permissions.map((permission) => {
+          {group.permissions.filter((p) => !HIDDEN_PERMISSIONS.has(p)).map((permission) => {
             const checked = selected.includes(permission);
             const blocked = !checked && !isAllowed(permission);
             let note: string | undefined;

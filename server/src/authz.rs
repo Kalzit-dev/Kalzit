@@ -47,6 +47,8 @@ permissions! {
     AnalysesWrite => "analyses:write",
     DataExport => "data:export",
     AnnotationsWrite => "annotations:write",
+    // Comments on dashboards one may read (docs/api/comments.md).
+    CommentsWrite => "comments:write",
     AlertsRead => "alerts:read",
     AlertsWrite => "alerts:write",
     AlertsContacts => "alerts:contacts",
@@ -111,7 +113,7 @@ impl BuiltinRole {
     /// explicit edit here.
     pub fn permissions(self) -> BTreeSet<Permission> {
         use Permission::*;
-        let viewer = [DashboardsRead, FoldersRead, AnalysesRead, TeamsRead, AlertsRead];
+        let viewer = [DashboardsRead, FoldersRead, AnalysesRead, CommentsWrite, TeamsRead, AlertsRead];
         let editor_extra = [
             DashboardsWrite,
             DashboardsDelete,
@@ -1195,6 +1197,14 @@ pub async fn dashboard_reader(
     Ok(Some((held, outsider)))
 }
 
+/// Whether someone else may read the dashboard, for offering them there. Nobody read it, so a
+/// reach into restricted content is not recorded as `dashboard_reader` does.
+pub async fn could_read_dashboard(db: &sqlx::AnyPool, person: &OrgCtx, dashboard_id: &str) -> ApiResult<bool> {
+    let facts = resource_facts(db, person, Resource::Dashboard(dashboard_id)).await?;
+    let held = permissions_on(&person.permissions, ResourceType::Dashboard, &facts);
+    Ok(held.is_some_and(|held| held.contains(&Permission::DashboardsRead)))
+}
+
 /// Checks `permission` on one resource: `not_found` when the caller may not even see it (a
 /// restricted folder they have no grant for), `forbidden` when they see it but may not do this.
 pub async fn check_resource(
@@ -1479,13 +1489,16 @@ mod tests {
     #[test]
     fn role_sets_are_pinned() {
         let names = |r: BuiltinRole| r.permissions().iter().map(|p| p.as_str()).collect::<Vec<_>>().join(" ");
-        assert_eq!(names(BuiltinRole::Viewer), "dashboards:read folders:read analyses:read alerts:read teams:read");
+        assert_eq!(
+            names(BuiltinRole::Viewer),
+            "dashboards:read folders:read analyses:read comments:write alerts:read teams:read"
+        );
         assert_eq!(
             names(BuiltinRole::Editor),
             concat!(
                 "dashboards:read dashboards:write dashboards:delete dashboards:share folders:read folders:write ",
                 "datasources:query datasources:read analyses:read analyses:write data:export annotations:write ",
-                "alerts:read alerts:write reports:read reports:write teams:read users:read"
+                "comments:write alerts:read alerts:write reports:read reports:write teams:read users:read"
             )
         );
         // The whole catalog by name: a new permission fails this test until someone decides which
@@ -1497,7 +1510,8 @@ mod tests {
                 "dashboards:read dashboards:write dashboards:delete dashboards:share dashboards:public ",
                 "folders:read folders:write folders:permissions ",
                 "datasources:query datasources:read datasources:write datasources:permissions ",
-                "analyses:read analyses:write data:export annotations:write alerts:read alerts:write alerts:contacts ",
+                "analyses:read analyses:write data:export annotations:write comments:write ",
+                "alerts:read alerts:write alerts:contacts ",
                 "reports:read reports:write teams:read teams:write teams:members ",
                 "users:read users:invite users:write roles:read roles:write serviceaccounts:write audit:read ",
                 "plugins:configure settings:read settings:write provisioning:read provisioning:write rights:automate ",

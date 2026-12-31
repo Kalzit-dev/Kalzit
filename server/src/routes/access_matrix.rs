@@ -599,6 +599,41 @@ fn folders_and_dashboards() -> Vec<Row> {
             "dashboards:read=404 annotations:write|dashboards:write",
             204,
         ),
+        r("GET /orgs/{orgId}/dashboards/{dashboardId}/comments", DASHBOARD, 200).people_only(),
+        r("POST /orgs/{orgId}/dashboards/{dashboardId}/comments", "dashboards:read=404 comments:write", 201)
+            .body(r#"{"text":"Neu"}"#)
+            .people_only(),
+        r("GET /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}", DASHBOARD, 200).people_only(),
+        // An empty text, refused after the rights; only who wrote a comment changes it
+        // (server/tests/access/comments.rs).
+        r(
+            "PATCH /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}",
+            "dashboards:read=404 comments:write",
+            422,
+        )
+        .body(r#"{"text":""}"#)
+        .people_only(),
+        // Someone else's; one's own needs only the read access.
+        r(
+            "DELETE /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}",
+            "dashboards:read=404 dashboards:write",
+            200,
+        )
+        .people_only(),
+        r(
+            "POST /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}/resolve",
+            "dashboards:read=404 comments:write",
+            200,
+        )
+        .people_only(),
+        r(
+            "POST /orgs/{orgId}/dashboards/{dashboardId}/comments/{commentId}/reopen",
+            "dashboards:read=404 comments:write",
+            200,
+        )
+        .people_only(),
+        r("GET /orgs/{orgId}/dashboards/{dashboardId}/mentionable", "dashboards:read=404 comments:write", 200)
+            .people_only(),
         r("POST /orgs/{orgId}/dashboards/{dashboardId}/annotation-queries/{queryId}/query", DASHBOARD, 200).body(RANGE),
         r("GET /orgs/{orgId}/dashboards/{dashboardId}/star", DASHBOARD, 200),
         r("PUT /orgs/{orgId}/dashboards/{dashboardId}/star", DASHBOARD, 204),

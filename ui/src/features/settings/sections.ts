@@ -259,6 +259,8 @@ export const SECTIONS: readonly SectionDef[] = [
       "collaboration.picture_max_bytes",
       "collaboration.presence_enabled",
       "collaboration.presence_idle_minutes",
+      "collaboration.comments_enabled",
+      "collaboration.comments_keep_resolved_days",
     ],
     visible: () => false,
   },
@@ -586,7 +588,12 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.orgCollaboration.label",
     lead: "settings.section.orgCollaboration.lead",
     keywords: "settings.section.orgCollaboration.keywords",
-    keys: ["collaboration.org_pictures_enabled", "collaboration.org_presence_enabled"],
+    keys: [
+      "collaboration.org_pictures_enabled",
+      "collaboration.org_presence_enabled",
+      "collaboration.org_comments_enabled",
+      "collaboration.comments_from",
+    ],
     visible: () => false,
   },
   {

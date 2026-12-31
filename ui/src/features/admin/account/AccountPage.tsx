@@ -33,7 +33,12 @@ import {
   type Session,
   updateMyName,
 } from "../api";
-import { membershipRoleLabel, PERMISSION_GROUPS, PERMISSION_TEXT } from "../catalog";
+import {
+  HIDDEN_PERMISSIONS,
+  membershipRoleLabel,
+  PERMISSION_GROUPS,
+  PERMISSION_TEXT,
+} from "../catalog";
 import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
@@ -563,7 +568,9 @@ function PermissionsSection() {
   if (org === undefined) {
     return null;
   }
-  const all = PERMISSION_GROUPS.flatMap((group) => group.permissions);
+  const all = PERMISSION_GROUPS.flatMap((group) => group.permissions).filter(
+    (permission) => !HIDDEN_PERMISSIONS.has(permission),
+  );
   const held = all.filter((permission) => permissions.has(permission));
   const missing = all.filter((permission) => !permissions.has(permission));
   return (

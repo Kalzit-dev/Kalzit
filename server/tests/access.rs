@@ -260,6 +260,15 @@ impl TestApp {
     }
 
     /// Audit actions in the order they were written.
+    /// Changes a setting of the list at `list` (`/api/admin/settings`, or an organization's).
+    async fn set(&self, list: &str, key: &str, value: Value, who: &Session) {
+        let all = self.get(list, who).await;
+        let version =
+            all.body["items"].as_array().unwrap().iter().find(|s| s["key"] == key).unwrap()["version"].clone();
+        let r = self.patch(&format!("{list}/{key}"), json!({ "value": value, "version": version }), who).await;
+        assert_eq!(r.status, StatusCode::OK, "{key}: {}", r.body);
+    }
+
     async fn audit_actions(&self) -> Vec<String> {
         let rows: Vec<(String,)> = sqlx::query_as("SELECT action FROM audit_events ORDER BY created_at, id")
             .fetch_all(&self.state.db)
@@ -2034,3 +2043,6 @@ async fn store_org_setting(state: &kalzit::app::AppState, org: &str, key: &str, 
 
 #[path = "access/profiles.rs"]
 mod profiles;
+
+#[path = "access/comments.rs"]
+mod comments;

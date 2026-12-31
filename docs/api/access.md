@@ -606,6 +606,10 @@ the set). Errors: `403` (a built-in role id, or the current or new permissions e
 caller's), `404` (unknown id), validation and name conflicts as for `POST`. Audit `role.updated`
 with the changed field names.
 
+A new version may bring new permissions. The built-in roles get them, custom roles do not: a custom
+role keeps exactly what it was given. A version that does not know a permission of a role leaves it
+out when reading, and saving the role there removes it for good.
+
 **`DELETE`** removes the role, its use as a team role and the grants to it. With `?moveTo=<role
 key>` its holders get that role instead, in the same transaction: members and service accounts as
 their org role, teams as a team role (once); the caller must hold every permission of that role

@@ -74,6 +74,9 @@ grants, teams, members), when a session of the person ends (signing out, "sign o
 new password, a disabled account), and when they change whether they are shown; other servers on the
 same database hear of it too. The 30 seconds are what remains when such a message is lost.
 
+A `comments` subscription, which announces changed comment threads, is described in
+docs/api/comments.md, "Live".
+
 ## Presence
 
 Who has a dashboard open right now (`server/src/presence.rs`). Off until the server setting
@@ -218,7 +221,7 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 |---|---|
 | Live connections per user | 16 (`live.too_many`) |
 | Live connections on the server | 2000 (`live.server_busy`) |
-| Subscriptions and joined dashboards per connection | 50 (`live.too_many_subscriptions`) |
+| Subscriptions of every kind per connection | 50 (`live.too_many_subscriptions`) |
 | Different feeds one user follows | 100 (`live.too_many_feeds`) |
 | Feeds on the server | 500 (`live.feeds_busy`) |
 | Latest results kept | 8 MiB per result, 32 MiB per user, 128 MiB per organization, 256 MiB in all (`live.memory_limit`) |
@@ -226,7 +229,7 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 | Change streams per MongoDB source | 8 (`live.streams_limit`) |
 | Shortest `refreshMs`, and shortest time between runs after changes | 5 s |
 | Messages waiting for a slow client | 32; one more closes it (`live.slow_client`), as does a message that takes over 10 s to send |
-| Without subscriptions and joined dashboards | closed after 5 minutes (`live.idle_timeout`) |
+| Without any subscription | closed after 5 minutes (`live.idle_timeout`) |
 | Silent client | the server pings every 30 s; a client that sends nothing (no pong) for 90 s is closed (`live.idle_timeout`) |
 
 A window beyond the limit per user is refused with `live.too_many` before it can subscribe or join:

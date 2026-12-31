@@ -982,6 +982,35 @@ pub const REGISTRY: &[SettingDef] = &[
         description: "Show who has a dashboard open in this organization, while the server allows it.",
     },
     SettingDef {
+        key: crate::comments::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Comments on dashboards and panels. Off, they are kept and not shown.",
+    },
+    SettingDef {
+        key: crate::comments::KEEP_RESOLVED_DAYS,
+        scope: Scope::Server,
+        default: || json!(0),
+        ui_editable: true,
+        description: "Delete comment threads this many days after they were marked as done; 0 keeps them.",
+    },
+    SettingDef {
+        key: crate::comments::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Comments on this organization's dashboards, while the server allows them.",
+    },
+    SettingDef {
+        key: crate::comments::ORG_FROM,
+        scope: Scope::Org,
+        default: || json!("view"),
+        ui_editable: true,
+        description: "Who may comment, next to the permission comments:write: whoever may view the dashboard, or \
+                      only who may edit it.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -1956,6 +1985,9 @@ fn rule(key: &str) -> Option<Rule> {
         "sharing.public_enabled" | "sharing.org_public_enabled" => Rule::Bool,
         crate::pictures::ENABLED | crate::pictures::FROM_SIGN_IN | crate::pictures::ORG_ENABLED => Rule::Bool,
         crate::presence::ENABLED | crate::presence::ORG_ENABLED => Rule::Bool,
+        crate::comments::ENABLED | crate::comments::ORG_ENABLED => Rule::Bool,
+        crate::comments::KEEP_RESOLVED_DAYS => Rule::Int { min: 0, max: 3_650 },
+        crate::comments::ORG_FROM => Rule::OneOf(&["view", "edit"]),
         crate::presence::IDLE_MINUTES => Rule::Int { min: 1, max: 60 },
         crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
