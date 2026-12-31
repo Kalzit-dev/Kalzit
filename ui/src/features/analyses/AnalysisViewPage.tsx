@@ -95,9 +95,9 @@ export function AnalysisViewPage() {
   }, [openedOrg, openedId]);
   const orgLoad = useOrgLoadFailure();
   const failure = loadFailure(analysis);
-  /** The analysis itself is on the page and names its own way back. */
   const openVersions = () =>
     void navigate({ to: "/explore/saved/$analysisId/versions", params: { analysisId } });
+  /** The analysis itself is on the page and names its own way back. */
   let shown = false;
   let body = null;
   if (org === undefined) {
