@@ -1,6 +1,57 @@
 # Bug hunt through the UI before 0.9.2
 
-Work in progress: the areas below are complete, the crawler and the summary follow.
+Base: `ux/kit-all-2` (pull request #1002) at feebb6ac0. Findings only; nothing of the product is changed here. All tests ran on GitHub's Linux runners with Chromium against the built program. A finding is listed only when its test was red twice; where a part comes from reading, the entry says so.
+
+156 entries: 33 high, 87 medium, 36 low (some are one cause seen in several places, listed below).
+
+Six areas were hunted by hand-written tests and random series, and a crawler (`ui/e2e/hunt`) opened every page in every role, language, theme and width.
+
+## One cause, several entries
+
+- Changes without a connection wait silently and are sent later: SHELL-1, ALERTS-10, DATA-8, part of DASH-2.
+- A failed background read replaces what is on screen: DASH-3, DASH-4, DASH-26, SHELL-4, ALERTS-28.
+- What is typed while a save runs is lost: ALERTS-4, 33, 43, DATA-14, ADMIN-13.
+- Unsaved dashboard changes are gone after the session ended: DASH-14, SHELL-6.
+- Number fields store what was typed so far: PANELS-2, 3, 4, 10, 12, ALERTS-9.
+
+## The ten worst
+
+1. SHELL-1 (ALERTS-10, DATA-8): a change without a connection says nothing and is stored later, even after Cancel.
+2. DASH-1: unsaved dashboard changes vanish when the page reads a newer version.
+3. DATA-10: a data source opened from the search keeps the form of the one before, so one source can get the other's settings.
+4. PANELS-8: values that lie very close together freeze the browser tab.
+5. ALERTS-9: a threshold typed as "10,000" is stored as 10.
+6. ALERTS-20: "Silence" on a firing instance is refused with the conditions the page filled in.
+7. ALERTS-41: saving a report whose dashboard did not load turns several values into one.
+8. PANELS-5 and PANELS-22: wrong values in tooltip and legend for rows in falling order; a gauge that cuts digits off.
+9. SHELL-24: switching the organization in one tab switches the other tabs.
+10. ADMIN-1, 6, 13: settings that are not saved, without a word.
+
+## Fix pull requests
+
+Each group keeps to its own files, so they can be built side by side. A finding that names a file of
+another group is fixed by the group listed here.
+
+| Group | Files | Findings |
+|---|---|---|
+| G1 Shell, connection, session | `app/`, `api/`, `auth/`, `shell/`, session and draft storage | SHELL-1 (with ALERTS-10, DATA-8, ADMIN-26), SHELL-2, 3, 4 (the page-level rule for a failed background read, used by DASH-3 and DASH-26), 6 (with DASH-14), 10, 12, 14, 21, 22, 24, ADMIN-25 |
+| G2 Kit parts and time | time range picker, calendar, select, save bar, tag and toast styles, popover placement, `markdown.tsx`, `lib/clipboard.ts` | SHELL-13, 16, 17, 18, 19, ALERTS-12, PANELS-19, CRAWL-3, 5 (the helper and all its callers), 10 |
+| G3 Dashboard page and editing | dashboard page, save dialogs, settings, versions, trash | DASH-1, 2, 3, 5, 6, 7, 12, 25, 26, CRAWL-11 |
+| G4 Dashboard lists, import, sharing | playlists, library panels, export and import, Grafana import, sharing | DASH-4, 8, 9, 10, 11, 13, 15, 16, 17, 19, 21, CRAWL-1, 2 |
+| G5 Alert rules, silences, history | `features/alerting` without contact points and policies | ALERTS-1, 1b, 2 to 9, 13, 20 to 29, CRAWL-6 |
+| G6 Contact points, policies, reports | their folders under `features/alerting`, `features/reports` | ALERTS-30 to 36, 40 to 43 |
+| G7 Administration and account | `features/settings`, `features/admin`, `features/account` and what belongs to them | ADMIN-1 to 14, 16, 18 to 24, 27, CRAWL-7, 8 |
+| G8 Explore, analyses, patterns, AI | `features/explore`, `features/analyses`, `features/ai`, the leave guard | DATA-1 to 7, 9, 20 to 25, 30 to 33 |
+| G9 Data sources and catalog | `features/datasources`, `features/plugins` | DATA-10 to 16, 18, 26 |
+| G10 Panel options and steps | `panels/shared.tsx`, `panels/fieldConfig`, `analysis/`, `panels/map/MapEditor.tsx`, `panels/xy/index.tsx` | PANELS-1, 2, 3, 4, 10, 11, 12, 17 |
+| G11 Panel drawing | the other files of `panels/` | PANELS-5, 6, 7, 8, 9, 18, 20, 21, 22, 24, 25, 26, 27, CRAWL-9 |
+| G12 Scroll boxes, last | the guard test and one line in about 40 style sheets | CRAWL-4 |
+
+Order: G1, G3 and G8 first (lost work), then G5, G9, G10 and G11 (wrong numbers and settings); G12 after the others, because it touches a line in many of their style sheets. Files that two groups name: `DashboardPage.tsx` belongs to G3 (with the session's part of SHELL-6 and DASH-14 agreed with G1), `ServiceAccountsPage.tsx` to G7 (CRAWL-5's caller there with ADMIN-18). `HistoryPanel.tsx` and `DashboardPage.tsx` of CRAWL-6 go with G8 and G3.
+
+## Not covered
+
+Firefox, WebKit and Safari; a Windows server; real mail, LDAP, SAML and passkeys; live MongoDB, Neo4j, Memgraph, TigerGraph and OpenSearch in the interaction tests; typing on a phone's keyboard; German in the interaction tests (the crawler covers it). Each area lists its own gaps at its end.
 
 ## Dashboards and sharing
 
@@ -1651,3 +1702,127 @@ Read to the end in the code, no fault found: clock-change arithmetic (zonedTime.
 - 12 h clock input and German date input beyond reading; typing in the phone's own keyboard.
 - An update of the server's version (existing specs cover it); the shortcuts help, handbook and sign-in pages beyond a short read.
 - Firefox, WebKit and Windows.
+
+## Crawler
+
+Runs: the whole crawl 52989839610 (15 jobs), panels with their sheets 52987903584 and 53001670753, pictures of each kind 53001670753, confirmations 53004191826. The crawler opened 164 kinds of page in 32 combinations of role, language, theme and width (4,696 openings), used about 37,000 controls in ten of them and opened about 8,000 menus, lists and dialogs. No uncaught exception, no error of our own in the console, no missing translation key, no focus lost after Escape and no layer that Escape does not close.
+
+#### CRAWL-1: The time range cannot be changed while a playlist plays
+- Where: `/dashboards/playlists/{id}/play`; `ui/src/features/dashboards/PlaylistPlayer.tsx:80-86`
+- Steps: play a playlist; choose "Last hour", or press the buttons to go back, forward or zoom out
+- Expected: the dashboard shows the chosen range
+- Actual: nothing happens; the range stays "Last 6 hours". Desktop and phone, every role
+- Severity: medium
+- Cause: `onDisplay` takes only `viewPanel` and `mode`; `from` and `to` are dropped (by reading, `editPanel` and `edit` too: "Edit" in a panel's menu)
+- Proposed fix: keep `from` and `to` in the player's state (for the dashboard shown, or for the whole playlist) and pass them in `display`; leave out what the player cannot do. File: `PlaylistPlayer.tsx`
+- Proof: "the time controls work while a playlist plays", "the time range chosen while a playlist plays is used", run 53004191826, 2 of 2 each; the crawler in every "use" variant that reached the page
+
+#### CRAWL-2: "Previous" and "Next" do nothing in a playlist with one dashboard
+- Where: the same page; `PlaylistPlayer.tsx:97-101`
+- Steps: play a playlist with one entry, press Next
+- Expected: the buttons are not offered, or are disabled
+- Actual: both look usable and do nothing
+- Severity: low
+- Cause: the step counts modulo one
+- Proposed fix: hide or disable them for fewer than two entries. File: `PlaylistPlayer.tsx`
+- Proof: crawler, dead-control, each tried twice, runs 52989839610 and 53001670753
+
+#### CRAWL-3: A long label makes the policies page wider than a phone
+- Where: `/alerting/policies` at 390 px, "Check way"; `ui/src/features/alerting/PolicyTree.tsx:385-456`, `ui/src/components/tag.css:18`
+- Steps: choose a rule with a long name in "Rule or labels"
+- Expected: the labels wrap or are shortened inside the card
+- Actual: the label with the rule's name reaches 422 px; the page scrolls sideways and the top bar is wider than the window
+- Severity: medium
+- Cause: `.tag` has `white-space: nowrap` and no greatest width, so `overflow-wrap: anywhere` of the box around it has no effect
+- Proposed fix: in the kit, `max-width: 100%` and an ellipsis with the whole text as tooltip, or wrapping for labels. File: `tag.css`
+- Proof: crawler, overflow, runs 53001670753 and 53004191826 (4 openings, German dark and English light)
+
+#### CRAWL-4: 78 scroll boxes let hidden texts stretch the box around them
+- Where: 78 of the 106 classes with `overflow: auto` or `scroll` have no `position` (70 once `fix/kit-joint-run` is in). Outside the kit among others: `.panel-card .graph` with its parts `.graph-table`, `.graph__state`, `.paths`, `.graph-timebar`, `.graph-held-table`, `.graph-filterbar__groups`; `.ask__messages` (`chat.css:1007`), `.ask-result__scroll`; `.logs__list` (`logs.css:288`); `.trace`, `.trace-list`, `.trace-grid` (`trace.css:20, 275, 593`); `.doc-tree__list`, `.doc-card`, `.dist` (`documents.css:88, 316, 227`); `.vt` (`panels.css:613`), `.ts__legend`, `.viz-legend`, `.map-table`, `.map-legend`, `.text-panel`; `.hb-nav`, `.hb-toc__list`, `.hb-table` (`handbook.css:73, 140, 332`); `.time-picker__presets`, `.dash-inspector` (`toolbar.css:470, 365`); `.explore-history__list`, `.explore-schema__list`; `.settings-nav__list`; `.help-panel__list`, `.shortcuts-help__nav`, `.shortcuts-help__list`, `.pin-picker`; `.plugin-log`, `.plugin-manifest`; `.steps__table`
+- Steps: put an element with `.visually-hidden` (position absolute) far down in such a box, as rows with a control for screen readers have
+- Expected: only that box scrolls
+- Actual: the text is placed against the next positioned box outside, which then scrolls into nothing. This was the empty graph panel; the crawler found no second case that reaches 32 px outside the graph panel in the seeded data, so for the others this is a cause waiting for content, found by reading the style sheets
+- Severity: medium
+- Cause: nothing asks for `position: relative` on a box that scrolls
+- Proposed fix: one guard, not 78 single finds. A test `ui/src/styles/scrollBoxes.test.ts` with the reader in `ui/src/test/cssCascade.ts` (`readSheets`, `subjectOf`): each class that sets `overflow`, `overflow-x` or `overflow-y` to `auto` or `scroll` must have a `position` other than `static` in some rule for the same class; exceptions stand in a list with a reason (code blocks that hold plain text). Then add `position: relative` where the test is red. Check two things while doing so: popovers and menus placed inside such a box, and sticky heads. A test fits better than a stylelint rule: the project has no stylelint, and the position often stands in another rule or sheet than the overflow. The crawler's `empty-scroll` rule stays as the check in the browser
+- Proof: count of the style sheets of feebb6ac0 and of `fix/kit-joint-run`; not a browser proof
+
+#### CRAWL-5: A copy that fails says nothing
+- Where: span details of a trace, "Copy" (`ui/src/panels/trace/SpanDetail.tsx:245`); SCIM address (`ServiceAccountsPage.tsx:1013-1021`); by reading also the redirect address of a sign-in provider (`ProviderDialog.tsx:554`, `SamlDialog.tsx:532`), the pattern's text (`PatternBuilder.tsx:516`) and code in the handbook (`Article.tsx:269`)
+- Steps: open Kalzit where the browser refuses the clipboard, as on `http://` with a host name; press Copy
+- Expected: a message that copying is not possible here, as links of dashboards and analyses give it
+- Actual: nothing; the person pastes what was in the clipboard before
+- Severity: medium
+- Cause: `writeClipboard` answers `false` and the callers show something only for `true`
+- Proposed fix: one helper that copies and shows both messages, used by every caller. Files: `ui/src/lib/clipboard.ts` and the callers. Belongs with ADMIN-18
+- Proof: crawler, dead-control, each tried twice, in four variants (trace) and three (SCIM)
+
+#### CRAWL-6: "1 Zeilen", "1 Reihen", "its 1 instances"
+- Where: history in Explore (`HistoryPanel.tsx:198`), preview of an alert rule (`RulePreview.tsx:154, 161`), dialog to delete a rule (`RulesPage.tsx:138`, `RuleOverviewPage.tsx:389`); by reading also `analyses.export.missing` (`DashboardPage.tsx:2020`)
+- Steps: run a query with one row and open the history; evaluate a rule with one series; delete a rule with one instance
+- Expected: singular
+- Actual: "1 Zeilen", "1 rows", "1 Reihen", "The rule and its 1 instances are removed"
+- Severity: low
+- Cause: one text for every count
+- Proposed fix: `.one` and `.other` as elsewhere, in both languages. A check that a text with `{count}` before a noun has a singular form would find the rest. Files: the ones above and the catalogs `alerting.json`, `explore.json`, `analyses.json`
+- Proof: crawler, text rule "plural", in four variants each (history: two)
+
+#### CRAWL-7: "Send confirmation" with an empty address does nothing
+- Where: `/admin/server/users/{id}`, "Change…"; `ui/src/features/admin/server/AccountDialogs.tsx:56-61`
+- Steps: open the dialog, press "Send confirmation" without an address
+- Expected: the field says that it needs an address
+- Actual: nothing
+- Severity: low
+- Cause: `submit` returns without a word when the field is empty
+- Proposed fix: set the field's error. File: `AccountDialogs.tsx`
+- Proof: crawler, dead-control, each tried twice, in four variants
+
+#### CRAWL-8: Turning off the tips fails without a word
+- Where: a tip in Explore, "Turn off tips" and "Close tip"; `ui/src/help/tips.ts:84`
+- Steps: press "Turn off tips" while the server answers with an error
+- Expected: a message; the tips are still on
+- Actual: the tip closes, nothing is said, and the tips come back later
+- Severity: low
+- Cause: `usePreferenceChange(userId, {})` without `onFailed`
+- Proposed fix: show the usual message for "Turn off tips"; "Close tip" may stay quiet. File: `tips.ts`
+- Proof: crawler, silent-refusal, each tried twice, runs 52989839610 and 53001670753
+
+#### CRAWL-9: In a narrow trace panel the bars have no room
+- Where: trace panel, 6 columns wide on a desktop; `ui/src/panels/trace/trace.css:602`
+- Steps: make a trace panel 6 columns wide
+- Expected: bars that can be compared, or the list without them
+- Actual: about 10 px for the bars; both ends of the time axis lie on each other, and the panel scrolls sideways
+- Severity: low
+- Cause: the narrow form is chosen for every panel, not by its width
+- Proposed fix: a container rule for small widths, as on the trace list. File: `trace.css`
+- Proof: crawler with sheets, empty-scroll sideways, 6x5 and 6x10, runs 52987903584 and 53001670753 (3 of 3)
+
+#### CRAWL-10: The period list of the audit log lies on the window's edge
+- Where: audit log at 1280 px, "Period"; the popover of the filter
+- Steps: open the list
+- Expected: the usual distance to the edge
+- Actual: it reaches the edge, over the scroll bar's room
+- Severity: low
+- Cause: not looked up; the placement seems to count the window's width without the scroll bar's gutter
+- Proposed fix: clamp to the width beside the gutter in the shared placement
+- Proof: crawler, overflow, seven openings in three variants
+
+#### CRAWL-11: On a phone "Refresh" covers the time range in a playlist
+- Where: a playlist at 390 px, after "View … alone" in a panel's menu; `ui/src/features/dashboards/toolbar.css:162`
+- Steps: play a playlist, open a panel's menu, "View … alone"
+- Expected: the two buttons stand beside each other
+- Actual: they share 9 px
+- Severity: low
+- Cause: not looked up; the phone's toolbar holds the player as well
+- Proposed fix: let the time range shrink or wrap there. File: `toolbar.css`
+- Proof: crawler, overlap, two variants (server admin and editor, English)
+
+### Looked at and no fault
+- Two scroll bars side by side in small graph and trace panels: deliberate (`data-scroll-nested` says why); the sheet scrolls inside a panel that is lower than its least height. With the graph sheet's fix applied in the test page, no graph, map, table or documents panel scrolls into nothing in five sizes and two widths.
+- The room at the lower edge of editors belongs to the save bar.
+- "Overlaps" of links in the handbook on a phone are the finger room of links in running text.
+
+### Not covered
+- 512 controls in 73 openings were not reached within the time of a test; menus were followed one level deep.
+- What a control does after the server accepts it: the crawler refuses every change. The other areas drive those.
+- Pages a role may not see count as opened, with only the refusal on them.
