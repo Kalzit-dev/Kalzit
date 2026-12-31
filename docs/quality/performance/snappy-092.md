@@ -85,6 +85,14 @@ marks a change of approved look or behaviour.
 | SN-13 | Many small measurements of the layout while a page is built | in the census: Alerting 52 ms, panel editor 33, Data sources 24, dashboard 22 and 75 | 10 to 30 ms, three to four times that at 4x | M | medium | no |
 | SN-14 | The last parts of Start come late when many people sign in | 4 audit requests one after another, 235 ms at 40 ms latency | up to three round trips | S | low | no |
 
+Fixed so far:
+
+| Id | State |
+|---|---|
+| SN-3 | parts 1 and 2 fixed in #1063 (`fix/snappy-redraws`): alert rules warm 133 to 76 ms, at 4x 698 to 353; longest task 117 to 58, at 4x 667 to 314. Part 3 (rows in view first) not fixed: decided with the third pull request |
+| SN-7 | fixed in #1063: components drawn on Refresh 3,263 to 1,205, on a new time range 2,934 to 1,317; at 4x 610 to 532 ms and 666 to 608, at 1x no measurable change |
+| SN-8 | fixed in #1063: 150 ms everywhere; dashboards 278 to 174 ms after the last key, saved analyses 277 to 172 |
+
 ### SN-1 Code that loads for the first time is held back by React
 
 `ui/src/components/LazyPiece.tsx:52-70` (`pieceSource`, 51 uses) and `:150-205`. The first mount of a
