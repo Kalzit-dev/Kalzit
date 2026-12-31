@@ -12,7 +12,7 @@ use sqlx::AnyConnection;
 use tokio::sync::broadcast;
 
 use crate::app::AppState;
-use crate::auth::ratelimit::{Capacity, RateLimiter};
+use crate::auth::ratelimit::{Capacity, InFlight, RateLimiter};
 use crate::cluster::Signal;
 use crate::dashboards::model::DashboardModel;
 use crate::error::{ApiError, ApiResult};
@@ -32,6 +32,8 @@ pub const MAX_REPLIES: i64 = 200;
 /// Comments written or changed per person and minute, and searches for someone to mention.
 pub const WRITES_PER_MINUTE: u32 = 30;
 pub const SEARCHES_PER_MINUTE: u32 = 60;
+/// How long a search waits for the same person's one before it.
+pub const SEARCH_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// A thread that changed on a dashboard.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +46,8 @@ pub struct Changed {
 pub struct Comments {
     pub writes: RateLimiter,
     pub searches: RateLimiter,
+    /// The search a person has running, by their id: one at a time.
+    pub searching: InFlight,
     changes: broadcast::Sender<Option<Changed>>,
 }
 
@@ -52,6 +56,7 @@ impl Default for Comments {
         Self {
             writes: RateLimiter::new(WRITES_PER_MINUTE, 60, Capacity::SMALL),
             searches: RateLimiter::new(SEARCHES_PER_MINUTE, 60, Capacity::SMALL),
+            searching: InFlight::default(),
             changes: broadcast::Sender::new(256),
         }
     }

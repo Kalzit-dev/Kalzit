@@ -446,3 +446,23 @@ async fn a_new_organization_starts_with_the_servers_default() {
     assert_eq!(from(&after).await, "view");
     w.t.finish().await;
 }
+
+#[tokio::test]
+async fn a_person_searches_for_people_one_at_a_time() {
+    let w = World::new(None).await;
+    let ada = w.member("Ada", "viewer").await;
+    let path = w.at("/mentionable");
+    let running = w.t.state.comments.searching.enter(&ada.user_id, 1, std::time::Duration::ZERO).await.unwrap();
+    // The next one waits for it and then gives up; somebody else is not held up.
+    let (waited, other) = tokio::join!(w.t.get(&path, &ada), w.t.get(&path, &w.owner));
+    assert_eq!(reason(&waited), (StatusCode::TOO_MANY_REQUESTS, "comments.too_many_searches"));
+    assert_eq!(other.status, StatusCode::OK, "{}", other.body);
+    // The one before it ends: the next goes on, and leaves the place free again.
+    let (next, ()) = tokio::join!(w.t.get(&path, &ada), async {
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        drop(running);
+    });
+    assert_eq!(next.status, StatusCode::OK, "{}", next.body);
+    assert_eq!(w.t.get(&path, &ada).await.status, StatusCode::OK);
+    w.t.finish().await;
+}

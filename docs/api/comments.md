@@ -142,7 +142,7 @@ one a second (docs/api/live.md, "Limits").
 | Text | 4,000 characters; a mention counts as one |
 | Mentions in a comment | 20 |
 | Comments written, changed or marked per person | 30 a minute |
-| Searches for someone to mention per person | 60 a minute |
+| Searches for someone to mention per person | 60 a minute, one at a time: the next waits up to 5 seconds for the one before it |
 | Open threads per dashboard | 500 |
 | Answers in a thread | 200 |
 
@@ -165,4 +165,4 @@ dashboard, with `commentId` and `threadId`; never a text.
 | `comments.thread_full` | `max` | `409 conflict` | the thread has too many answers |
 | `comments.too_many_threads` | `max` | `409 conflict` | the dashboard has too many open threads |
 | `comments.too_many` | `max` | `429 rate_limited` | too many comments in a minute |
-| `comments.too_many_searches` | `max` | `429 rate_limited` | too many searches in a minute |
+| `comments.too_many_searches` | `max` | `429 rate_limited` | too many searches in a minute, or one before it still runs |

@@ -838,11 +838,16 @@ async fn mentionable(
         return Err(ApiError::validation("q has at most 100 characters").with_field("q"));
     }
     let network = info.client_ip.to_string();
-    state.comments.searches.try_acquire(&ctx.user.id, &network, state.clock.monotonic_ms()).map_err(|wait| {
+    let too_many = |wait| {
         ApiError::rate_limited("too many searches", wait)
             .because("comments.too_many_searches")
             .param("max", rules::SEARCHES_PER_MINUTE)
-    })?;
+    };
+    state.comments.searches.try_acquire(&ctx.user.id, &network, state.clock.monotonic_ms()).map_err(too_many)?;
+    // One at a time per person: a search asks for the rights of many people.
+    let Some(_searching) = state.comments.searching.enter(&ctx.user.id, 1, rules::SEARCH_WAIT).await else {
+        return Err(too_many(std::time::Duration::from_secs(1)));
+    };
     let members: Vec<(String, String)> = sqlx::query_as(
         "SELECT u.id, u.name FROM org_members m JOIN users u ON u.id = m.user_id WHERE m.org_id = $1 AND u.id <> $2 \
          AND u.disabled = 0 AND u.service_account = 0 AND u.technical = 0",
