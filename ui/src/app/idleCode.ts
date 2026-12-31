@@ -69,7 +69,7 @@ async function loadAreas(router: AppRouter, queryClient: QueryClient): Promise<b
     try {
       await Promise.all(routes.map((route) => router.loadRouteChunk(route)));
     } catch {
-      // Offline, or a server that was updated: the page itself says so when someone opens it.
+      // The page asks for its code again when someone opens it, and says what is wrong.
       return true;
     }
   }
