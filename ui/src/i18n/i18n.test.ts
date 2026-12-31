@@ -161,6 +161,10 @@ describe("catalogs", () => {
       "Layout",
       "Links",
       "TLS",
+      "STARTTLS",
+      // The names of the two ACME challenges.
+      "HTTP-01",
+      "TLS-ALPN-01",
       // Jira's product and query terms, as Jira itself shows them in German.
       "Jira Cloud",
       "Jira",

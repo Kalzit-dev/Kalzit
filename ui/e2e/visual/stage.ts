@@ -297,19 +297,26 @@ export async function settle(page: Page): Promise<void> {
  * script adopts (CodeMirror's style-mod) come after every sheet of the document anyway.
  *
  * Every element's computed style is kept from before, so a reversed picture that differs can name
- * the elements and properties that depend on the order (orderChanges).
+ * the elements and properties that depend on the order (orderChanges). `keepStyles: false` leaves
+ * that out where nobody asks for it: on the kit gallery with its thousands of elements it takes
+ * several seconds.
  */
-export async function reverseSheets(page: Page): Promise<string[]> {
-  const before = await page.evaluate(async () => {
-    const styles = new Map<Element, string[]>();
-    for (const element of document.querySelectorAll("body *")) {
-      const style = getComputedStyle(element);
-      styles.set(
-        element,
-        Array.from(style, (name) => `${name}: ${style.getPropertyValue(name)}`),
-      );
+export async function reverseSheets(
+  page: Page,
+  { keepStyles = true }: { keepStyles?: boolean } = {},
+): Promise<string[]> {
+  const before = await page.evaluate(async (keepStyles) => {
+    if (keepStyles) {
+      const styles = new Map<Element, string[]>();
+      for (const element of document.querySelectorAll("body *")) {
+        const style = getComputedStyle(element);
+        styles.set(
+          element,
+          Array.from(style, (name) => `${name}: ${style.getPropertyValue(name)}`),
+        );
+      }
+      (window as unknown as { __kalzitStyles: Map<Element, string[]> }).__kalzitStyles = styles;
     }
-    (window as unknown as { __kalzitStyles: Map<Element, string[]> }).__kalzitStyles = styles;
     const sheets = [...document.querySelectorAll('link[rel~="stylesheet"], style')].filter(
       (sheet) => !(sheet instanceof HTMLLinkElement && /\/layers\.css$/.test(sheet.href)),
     );
@@ -329,7 +336,7 @@ export async function reverseSheets(page: Page): Promise<string[]> {
     return sheets.map((sheet) =>
       sheet instanceof HTMLLinkElement ? new URL(sheet.href).pathname : "<style>",
     );
-  });
+  }, keepStyles);
   await settle(page);
   return before;
 }
