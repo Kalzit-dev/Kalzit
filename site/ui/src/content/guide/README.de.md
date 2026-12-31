@@ -229,6 +229,11 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **SplitButton**: zwei Tab-Halte, jeder mit seinem Namen; der zweite öffnet ein Menü.
 - **Tabs**: ein Tab-Halt (wandernder Tabindex); Pfeiltasten, Pos1 und Ende bewegen und wählen und
   überspringen deaktivierte Reiter.
+  Auf dem Telefon sind sie eine Auswahl, wo sie nicht hineinpassen; `showCounts` nennt darunter die
+  Zahlen der anderen Reiter, für Zahlen, die man ohne Öffnen der Liste kennen soll.
+- **Row**: mehrere kurze Angaben als `facts` übergeben, nicht als ein zusammengesetztes `meta`: Eine
+  Zeile bricht dann nur zwischen zweien um, und `strong` hebt die hervor, die nicht untergehen darf.
+  Ein `entry` zeigt auf dem Telefon eine Zeile davon, deshalb stehen die wichtigen vorn.
 - **SegmentedControl**: eine `radiogroup` mit einem Tab-Halt; Pfeiltasten bewegen und wählen.
   Ein Teil mit einem `name` zeigt ihn als Tooltip des Kits, wenn der Zeiger oder der Tastaturfokus
   darauf steht.

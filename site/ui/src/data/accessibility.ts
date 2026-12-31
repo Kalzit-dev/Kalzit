@@ -34,6 +34,7 @@ export const KEYBOARD_EXAMPLES: Readonly<Record<string, string>> = {
   Toolbar: "toolbar",
   SplitButton: "split-button",
   Tabs: "tabs",
+  Row: "list",
   SegmentedControl: "segmented-control",
   MultiSelect: "multi-select",
   PagedSelect: "paged-select",
