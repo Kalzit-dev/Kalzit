@@ -7,6 +7,7 @@ import {
   registrationsKey,
   rejectRegistration,
 } from "../../../auth/registrationApi";
+import { shareColumns } from "../../../components/ListArea";
 import { Button } from "../../../components/Button";
 import { ConfirmDialog } from "../../../components/Dialog";
 import { EmptyState } from "../../../components/EmptyState";
@@ -111,13 +112,13 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
         <Hint>{t("serverAdmin.requests.lead")}</Hint>
         <div className="admin-table-card">
           <TableScroll title={t("serverAdmin.requests.title")}>
-            <table className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
+            <table ref={shareColumns} className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
               <thead>
                 <tr>
-                  <th scope="col">{t("admin.members.colPerson")}</th>
+                  <th data-share="name" scope="col">{t("admin.members.colPerson")}</th>
                   <th scope="col">{t("serverAdmin.requests.asked")}</th>
                   <th scope="col">{t("admin.members.colRole")}</th>
-                  <th scope="col">
+                  <th data-share="fit" scope="col">
                     <span className="visually-hidden">{t("admin.members.colActions")}</span>
                   </th>
                 </tr>

@@ -872,9 +872,8 @@
   /*
    * One column for the page's header and body, up to the content width and on the main area's
    * starting edge (final UI run FR-1, FR-2): lists, tables, forms and notices stop there, and the
-   * header's actions stay above them instead of at the window's far edge. Canvases (Explore) and
-   * galleries of cards (the dashboards page with cards) take `.page--full`; dashboards are no
-   * `.page`.
+   * header's actions stay above them instead of at the window's far edge. Lists, tiles and canvases
+   * use the whole width (`.page--full`, board FullWidth); dashboards are no `.page`.
    */
   .page {
     display: grid;
@@ -885,6 +884,17 @@
 
   .page--full {
     max-width: none;
+  }
+
+  /*
+   * The area of the page beside the sidebar: what a page lays out by its room measures this, not
+   * the window. Lists and tables measure themselves (styles/utilities.css). A phone has one
+   * column and no such box.
+   */
+  @media (width >= 48rem) {
+    .page {
+      container: page / inline-size;
+    }
   }
 
   /*

@@ -9,6 +9,7 @@ import {
 import { getRouteApi, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import type { Page as ResultPage } from "../../api/generated/shapes";
+import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { CutText } from "../../components/CutText";
@@ -110,13 +111,7 @@ export function DashboardsPage() {
     writePreference(displayKey(userId), next);
   };
   return (
-    // Cards take the whole width. It follows the chosen display, not what the list holds, so the
-    // actions stay in place while cards load and when a search finds none.
-    <Page
-      title={t("dashboards.title")}
-      lead={t("dashboards.lead")}
-      width={org !== undefined && display === "tiles" ? "full" : "content"}
-    >
+    <Page title={t("dashboards.title")} lead={t("dashboards.lead")} width="full">
       {org === undefined ? (
         <EmptyState icon="dashboards" title={t("dashboards.noOrg.title")}>
           {t("dashboards.noOrg.text")}
@@ -917,19 +912,26 @@ function DashboardList({
           })}
         </ul>
       ) : (
-        <div className="dashboard-table-frame">
+        <ListArea className="dashboard-table-frame">
           <table
+            ref={shareColumns}
             className="data-table data-table--stack dashboard-table"
             {...STACK_ROLES.table}
             {...rowMenu.trigger}
           >
             <thead {...STACK_ROLES.rowgroup}>
               <tr {...STACK_ROLES.row}>
-                <th scope="col" {...STACK_ROLES.columnheader} className="dashboard-table__star">
+                <th
+                  scope="col"
+                  data-share="fit"
+                  {...STACK_ROLES.columnheader}
+                  className="dashboard-table__star"
+                >
                   <span className="visually-hidden">{t("dashboards.column.star")}</span>
                 </th>
                 <th
                   scope="col"
+                  data-share="name"
                   {...STACK_ROLES.columnheader}
                   aria-sort={filter.sort === "title" ? "ascending" : undefined}
                 >
@@ -948,7 +950,29 @@ function DashboardList({
                 >
                   {t("dashboards.column.changed")}
                 </th>
-                <th scope="col" {...STACK_ROLES.columnheader} className="dashboard-table__actions">
+                <ListStep from={2}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("dashboards.column.changedBy")}
+                  </th>
+                </ListStep>
+                <ListStep from={3}>
+                  <th scope="col" {...STACK_ROLES.columnheader}>
+                    {t("dashboards.column.team")}
+                  </th>
+                  <th
+                    scope="col"
+                    {...STACK_ROLES.columnheader}
+                    aria-sort={filter.sort === "opened" ? "descending" : undefined}
+                  >
+                    {t("dashboards.column.opened")}
+                  </th>
+                </ListStep>
+                <th
+                  scope="col"
+                  data-share="fit"
+                  {...STACK_ROLES.columnheader}
+                  className="dashboard-table__actions"
+                >
                   <span className="visually-hidden">{t("dashboards.history.actions")}</span>
                 </th>
               </tr>
@@ -982,7 +1006,7 @@ function DashboardList({
                           {titleOf(item)}
                         </Link>
                       </span>
-                      {teamNote(item)}
+                      <ListStep until={3}>{teamNote(item)}</ListStep>
                     </td>
                     {/* Optional: a dashboard outside any folder leaves no empty line on a phone. */}
                     <td
@@ -1028,9 +1052,22 @@ function DashboardList({
                           className={trail.length === 0 ? "dashboard-row__by" : "visually-hidden"}
                         >{`\u00a0·\u00a0${by}`}</span>
                       ) : (
-                        ` · ${by}`
+                        <ListStep until={2}>{` · ${by}`}</ListStep>
                       )}
                     </td>
+                    <ListStep from={2}>
+                      <td {...STACK_ROLES.cell} className="data-table__muted">
+                        {item.updatedByName ?? "–"}
+                      </td>
+                    </ListStep>
+                    <ListStep from={3}>
+                      <td {...STACK_ROLES.cell}>{teamNote(item) ?? "–"}</td>
+                      <td {...STACK_ROLES.cell} className="data-table__muted">
+                        {item.openedAt === undefined
+                          ? "–"
+                          : relativeTime(relative, item.openedAt, now, t("dashboards.justNow"))}
+                      </td>
+                    </ListStep>
                     <td {...STACK_ROLES.cell} className="dashboard-table__actions">
                       {moreButton(item)}
                     </td>
@@ -1039,7 +1076,7 @@ function DashboardList({
               })}
             </tbody>
           </table>
-        </div>
+        </ListArea>
       )}
       {list.hasNextPage ? (
         <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>

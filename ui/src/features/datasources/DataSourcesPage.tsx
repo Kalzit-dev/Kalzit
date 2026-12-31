@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
@@ -51,7 +52,7 @@ import {
   restoreDatasource,
   sourceAccess,
 } from "./api";
-import { DataSourceDrawer, type DrawerTab } from "./DataSourceDrawer";
+import { DataSourceDrawer, type DrawerTab, SHAPE_TEXT } from "./DataSourceDrawer";
 import { KindLabel, KindMark } from "./kindMarks";
 import { ChangedCell, StatusCell, TeamCell, UsageCell } from "./listCells";
 import {
@@ -128,6 +129,7 @@ export function DataSourcesPage() {
           </BackLink>
         ) : undefined
       }
+      width="full"
     >
       <Breadcrumbs
         crumbs={
@@ -344,10 +346,10 @@ function TrashTable({
   const { t } = useI18n();
   const dateLabel = t("datasources.column.deleted");
   return (
-    <table className="data-table data-table--stack" {...STACK_ROLES.table}>
+    <ListArea><table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
       <thead {...STACK_ROLES.rowgroup}>
         <tr {...STACK_ROLES.row}>
-          <th scope="col" {...STACK_ROLES.columnheader}>
+          <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
             {t("datasources.column.name")}
           </th>
           <th scope="col" {...STACK_ROLES.columnheader}>
@@ -356,7 +358,7 @@ function TrashTable({
           <th scope="col" {...STACK_ROLES.columnheader}>
             {dateLabel}
           </th>
-          <th scope="col" {...STACK_ROLES.columnheader}>
+          <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
             <span className="visually-hidden">{t("datasources.column.actions")}</span>
           </th>
         </tr>
@@ -396,7 +398,7 @@ function TrashTable({
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></ListArea>
   );
 }
 
@@ -494,6 +496,8 @@ function SourceOverview({
   const rows = filterSources(items, filter, kindName, statusById, language);
   const current = items.find((source) => source.id === selected);
   const teams = listedTeams(items, language);
+  // A column only where at least one source tells its address to this person.
+  const addresses = items.some((source) => source.details?.address !== undefined);
   // The selection keeps to the shown rows: a filter hides nothing that stays selected.
   const chosen = rows.filter((source) => checked.has(source.id));
   const trash = useTrash(orgId);
@@ -762,9 +766,11 @@ function SourceOverview({
               {partial ? t("datasources.filter.noneLoading") : t("datasources.filter.noneText")}
             </EmptyState>
           ) : (
-            <div className="ds-table-frame">
+            <ListArea className="ds-table-frame">
               <ContextMenu {...rowMenu.props} />
               <table
+                ref={shareColumns}
+                data-columns="own"
                 className="data-table data-table--stack ds-table"
                 {...STACK_ROLES.table}
                 {...rowMenu.trigger}
@@ -774,15 +780,28 @@ function SourceOverview({
                   <col className="ds-table__col-check" />
                   <col />
                   <col className="ds-table__col-kind" />
+                  <ListStep from={2}>
+                    <col className="ds-table__col-step" />
+                    {addresses ? <col className="ds-table__col-step" /> : null}
+                  </ListStep>
                   {teams.length > 0 ? <col className="ds-table__col-team" /> : null}
                   <col className="ds-table__col-status" />
                   <col className="ds-table__col-used" />
                   <col className="ds-table__col-changed" />
+                  <ListStep from={3}>
+                    <col className="ds-table__col-step" />
+                    <col className="ds-table__col-step" />
+                  </ListStep>
                   <col className="ds-table__col-actions" />
                 </colgroup>
                 <thead {...STACK_ROLES.rowgroup}>
                   <tr {...STACK_ROLES.row}>
-                    <th scope="col" className="ds-table__check" {...STACK_ROLES.columnheader}>
+                    <th
+                      scope="col"
+                      data-share="fit"
+                      className="ds-table__check"
+                      {...STACK_ROLES.columnheader}
+                    >
                       <label className="check-target" htmlFor={`${ids.check}-all`}>
                         <Checkbox
                           id={`${ids.check}-all`}
@@ -796,12 +815,22 @@ function SourceOverview({
                         />
                       </label>
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <th scope="col" data-share="name" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.name")}
                     </th>
                     <th scope="col" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.kind")}
                     </th>
+                    <ListStep from={2}>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("datasources.column.shape")}
+                      </th>
+                      {addresses ? (
+                        <th scope="col" {...STACK_ROLES.columnheader}>
+                          {t("datasources.column.address")}
+                        </th>
+                      ) : null}
+                    </ListStep>
                     {teams.length > 0 ? (
                       <th scope="col" className="ds-table__team" {...STACK_ROLES.columnheader}>
                         {t("datasources.column.team")}
@@ -816,7 +845,15 @@ function SourceOverview({
                     <th scope="col" className="ds-table__date" {...STACK_ROLES.columnheader}>
                       {t("datasources.column.changed")}
                     </th>
-                    <th scope="col" {...STACK_ROLES.columnheader}>
+                    <ListStep from={3}>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("datasources.column.changedBy")}
+                      </th>
+                      <th scope="col" {...STACK_ROLES.columnheader}>
+                        {t("datasources.column.created")}
+                      </th>
+                    </ListStep>
+                    <th scope="col" data-share="fit" {...STACK_ROLES.columnheader}>
                       <span className="visually-hidden">{t("datasources.column.actions")}</span>
                     </th>
                   </tr>
@@ -869,7 +906,9 @@ function SourceOverview({
                                 <CutText text={source.name} className="ds-table__lines" lines />
                               )}
                               {details?.address === undefined ? null : (
-                                <CutText text={details.address} className="ds-table__address" />
+                                <ListStep until={2}>
+                                  <CutText text={details.address} className="ds-table__address" />
+                                </ListStep>
                               )}
                             </span>
                           </span>
@@ -909,6 +948,20 @@ function SourceOverview({
                             </span>
                           </span>
                         </td>
+                        <ListStep from={2}>
+                          <td {...STACK_ROLES.cell}>
+                            {shapesOf(source.kind)
+                              .map((shape) => t(SHAPE_TEXT[shape]))
+                              .join(", ")}
+                          </td>
+                          {addresses ? (
+                            <td {...STACK_ROLES.cell}>
+                              {details?.address === undefined ? null : (
+                                <CutText text={details.address} className="ds-table__address" />
+                              )}
+                            </td>
+                          ) : null}
+                        </ListStep>
                         {teams.length > 0 ? (
                           <td
                             {...STACK_ROLES.cell}
@@ -953,6 +1006,10 @@ function SourceOverview({
                             date={(at) => changedFormat.format(at)}
                           />
                         </td>
+                        <ListStep from={3}>
+                          <td {...STACK_ROLES.cell}>{details?.updatedBy ?? "–"}</td>
+                          <td {...STACK_ROLES.cell}>{added(source)}</td>
+                        </ListStep>
                         <td {...STACK_ROLES.cell} className="data-table__actions">
                           <IconButton
                             icon="chevron"
@@ -976,7 +1033,7 @@ function SourceOverview({
                   })}
                 </tbody>
               </table>
-            </div>
+            </ListArea>
           )}
           {more}
         </div>

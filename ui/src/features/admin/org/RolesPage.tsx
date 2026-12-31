@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ListArea } from "../../../components/ListArea";
 import { Badge } from "../../../components/Badge";
 import { buttonClass } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
@@ -110,7 +111,7 @@ export function RolesPage() {
       {roles.data === undefined ? (
         <LoadState error={roles.error} onRetry={() => void roles.refetch()} />
       ) : (
-        <List label={t("admin.roles.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
+        <ListArea><List columns label={t("admin.roles.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {list.map((role, index) => (
             <Row
               key={role.id}
@@ -146,7 +147,7 @@ export function RolesPage() {
               }
             />
           ))}
-        </List>
+        </List></ListArea>
       )}
       <ConfirmDialog
         open={deleting !== null}

@@ -6,6 +6,7 @@ import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
 import { listPendingRegistrations, registrationsKey } from "../../../auth/registrationApi";
 import { trimWhitespace } from "../../../auth/validation";
+import { shareColumns } from "../../../components/ListArea";
 import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
@@ -378,7 +379,7 @@ export function MembersPage() {
         <div className="admin-table-card admin-members-card">
           <TableScroll title={t("admin.members.cardTitle")}>
             <ContextMenu {...rowMenu.props} />
-            <table
+            <table ref={shareColumns}
               className="admin-table admin-members"
               aria-label={t("admin.members.cardTitle")}
               {...STACK_ROLES.table}
@@ -386,7 +387,7 @@ export function MembersPage() {
             >
               <thead {...STACK_ROLES.rowgroup}>
                 <tr {...STACK_ROLES.row}>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
+                  <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
                     {t("admin.members.colPerson")}
                   </th>
                   <th scope="col" {...STACK_ROLES.columnheader}>
@@ -404,7 +405,7 @@ export function MembersPage() {
                   <th scope="col" {...STACK_ROLES.columnheader}>
                     {t("admin.members.colActive")}
                   </th>
-                  <th scope="col" {...STACK_ROLES.columnheader}>
+                  <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
                     <span className="visually-hidden">{t("admin.members.colActions")}</span>
                   </th>
                 </tr>

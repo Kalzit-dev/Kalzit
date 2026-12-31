@@ -4,7 +4,14 @@ import { translate } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
 import { stubPhone } from "../../test/matchMedia";
 import { openAdmin } from "../admin/test/openAdmin";
-import { FRAME_SECTIONS, findFrameSection, framePath, frameSectionAt, type Level } from "./frame";
+import {
+  columnWidth,
+  FRAME_SECTIONS,
+  findFrameSection,
+  framePath,
+  frameSectionAt,
+  type Level,
+} from "./frame";
 import { legacyAddress, SETTINGS_ADDRESSES } from "./legacy";
 import { SECTIONS, type SettingsAccess } from "./sections";
 
@@ -481,5 +488,23 @@ describe("Konto and Verwaltung on a phone (board SettingsRedesign2, frame 13)", 
     await openAdmin("/admin/org/teams/t1", { isServerAdmin: true });
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: "Back to Analytical Engines" })).toBeNull();
+  });
+});
+
+describe("the width of the column", () => {
+  it("is the whole room for a list, the content width for one entry of it and for settings", () => {
+    for (const path of [
+      "/admin/org/members",
+      "/admin/org/audit",
+      "/admin/server/users",
+      "/admin/server/instances/",
+    ]) {
+      expect(columnWidth(path), path).toBe("full");
+    }
+    expect(columnWidth("/admin/org/teams/t1")).toBe("list");
+    expect(columnWidth("/admin/server/organizations/o1")).toBe("list");
+    expect(columnWidth("/admin/server/updates")).toBe("list");
+    expect(columnWidth("/admin/server/network")).toBe("settings");
+    expect(columnWidth("/admin")).toBe("settings");
   });
 });

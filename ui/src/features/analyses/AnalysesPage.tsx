@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../components/ContextMenu";
@@ -106,7 +107,7 @@ export function AnalysesPage() {
     );
   }
   return (
-    <Page title={t("analyses.list.title")} lead={t("analyses.list.lead")}>
+    <Page title={t("analyses.list.title")} lead={t("analyses.list.lead")} width="full">
       <Breadcrumbs
         crumbs={[
           { label: t("explore.nav"), link: { to: "/explore", search: {} } },
@@ -489,7 +490,7 @@ export function AnalysisList({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const permissions = useOrgPermissions();
-  const tableRef = useRef<HTMLTableElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
   const [dialog, setDialog] = useState<RowDialog | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
   const list = useInfiniteQuery({
@@ -861,15 +862,15 @@ export function AnalysisList({
     <>
       <FormAlert>{rowError}</FormAlert>
       <ContextMenu {...rowMenu.props} />
-      <table
-        ref={tableRef}
+      <ListArea ref={tableRef}>      <table
+        ref={shareColumns}
         className="data-table data-table--stack analysis-table"
         {...STACK_ROLES.table}
         {...withTrigger({ onKeyDown }, rowMenu.trigger)}
       >
         <thead {...STACK_ROLES.rowgroup}>
           <tr {...STACK_ROLES.row}>
-            <th scope="col" {...STACK_ROLES.columnheader}>
+            <th scope="col" data-share="name" {...STACK_ROLES.columnheader}>
               {t("analyses.column.name")}
             </th>
             <th scope="col" {...STACK_ROLES.columnheader}>
@@ -891,7 +892,27 @@ export function AnalysisList({
             >
               {t("analyses.column.updated")}
             </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
+            <ListStep from={2}>
+              <th scope="col" {...STACK_ROLES.columnheader}>
+                {t("analyses.column.folder")}
+              </th>
+              <th scope="col" {...STACK_ROLES.columnheader}>
+                {t("analyses.column.updatedBy")}
+              </th>
+            </ListStep>
+            <ListStep from={3}>
+              <th scope="col" {...STACK_ROLES.columnheader}>
+                {t("analyses.column.created")}
+              </th>
+              <th
+                scope="col"
+                {...STACK_ROLES.columnheader}
+                aria-sort={sort === "opened" ? "descending" : undefined}
+              >
+                {t("analyses.column.opened")}
+              </th>
+            </ListStep>
+            <th scope="col" data-share="fit" {...STACK_ROLES.columnheader}>
               <span className="visually-hidden">{t("analyses.column.actions")}</span>
             </th>
           </tr>
@@ -931,7 +952,7 @@ export function AnalysisList({
                       </Link>
                     )}
                     <span className="analysis-row__detail">
-                      {placeLabel(t, folders, item.folderId)}
+                      <ListStep until={2}>{placeLabel(t, folders, item.folderId)}</ListStep>
                       {item.ownerTeam === null
                         ? ""
                         : ` · ${t(item.teamOnly ? "analyses.list.teamOnly" : "analyses.list.ownedBy", { team: item.ownerTeam.name })}`}
@@ -1031,14 +1052,30 @@ export function AnalysisList({
                       {relativeTime(relative, item.updatedAt, now, t("analyses.justNow"))}
                     </span>
                     {updatedBy === "" ? null : (
-                      <span className="analysis-row__detail">
-                        {item.updatedBy === meId
-                          ? t("analyses.list.byYou")
-                          : t("analyses.list.by", { name: updatedBy })}
-                      </span>
+                      <ListStep until={2}>
+                        <span className="analysis-row__detail">
+                          {item.updatedBy === meId
+                            ? t("analyses.list.byYou")
+                            : t("analyses.list.by", { name: updatedBy })}
+                        </span>
+                      </ListStep>
                     )}
                   </span>
                 </td>
+                <ListStep from={2}>
+                  <td {...STACK_ROLES.cell}>{placeLabel(t, folders, item.folderId)}</td>
+                  <td {...STACK_ROLES.cell}>{updatedBy === "" ? "–" : updatedBy}</td>
+                </ListStep>
+                <ListStep from={3}>
+                  <td {...STACK_ROLES.cell}>
+                    {relativeTime(relative, item.createdAt, now, t("analyses.justNow"))}
+                  </td>
+                  <td {...STACK_ROLES.cell}>
+                    {item.openedAt === null
+                      ? "–"
+                      : relativeTime(relative, item.openedAt, now, t("analyses.justNow"))}
+                  </td>
+                </ListStep>
                 <td {...STACK_ROLES.cell} className="data-table__actions">
                   <span className="analysis-row__actions">
                     <span className="analysis-table__open">
@@ -1074,7 +1111,7 @@ export function AnalysisList({
             );
           })}
         </tbody>
-      </table>
+      </table></ListArea>
       <div className="analysis-table__foot">
         <span>
           {t(items.length === 1 ? "analyses.list.countOne" : "analyses.list.countMany", {

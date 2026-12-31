@@ -50,4 +50,86 @@
     gap: var(--space-3);
     padding-block-start: var(--space-2);
   }
+
+  .empty-state__main {
+    display: contents;
+  }
+
+  .empty-state__steps {
+    display: none;
+  }
+
+  /*
+   * From a tablet's width on: one frame as wide as the list it stands in for, the text at its left
+   * edge, the way to the first entry under it, and beside it where the page is 1200 px wide (board
+   * FullWidth, frame 7). A phone keeps the centred field above.
+   */
+  @media (width >= 48rem) {
+    .empty-state {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: stretch;
+      align-content: start;
+      gap: var(--space-6);
+      padding: var(--space-6);
+      border: var(--border-width) solid var(--border);
+      background: var(--bg-raised);
+      text-align: start;
+    }
+
+    .card .empty-state {
+      border: 0;
+      background: none;
+    }
+
+    .empty-state__main {
+      display: grid;
+      align-content: start;
+      justify-items: start;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .empty-state__icon {
+      display: none;
+    }
+
+    .empty-state__actions {
+      justify-content: flex-start;
+    }
+
+    .empty-state__steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(var(--size-row-detail-min), 100%), 1fr));
+      gap: var(--space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .empty-state__step {
+      display: grid;
+      align-content: start;
+      gap: var(--space-1);
+      padding: var(--space-4);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    .empty-state__number,
+    .empty-state__step-text {
+      color: var(--text-muted);
+      font-size: var(--font-size-sm);
+    }
+
+    .empty-state__step-title {
+      font-weight: var(--font-weight-medium);
+    }
+  }
+
+  @container page (width >= 75rem) {
+    .empty-state:has(> .empty-state__steps) {
+      grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    }
+  }
 }

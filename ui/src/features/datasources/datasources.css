@@ -323,7 +323,7 @@
   /* The kinds as small cards: mark, name, one line on what it is, a check on the chosen one. */
   .ds-kinds__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-field)), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-tile-min)), 1fr));
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -835,15 +835,6 @@
     font-size: var(--font-size-sm);
   }
 
-  /*
-   * With the side panel open the page takes the whole width, as before the content cap (final
-   * UI run FR-1): table and panel side by side need more than the capped page, and the table
-   * would scroll sideways on a wide screen.
-   */
-  .page:has(.ds-list .ds-layout--drawer) {
-    max-width: none;
-  }
-
   /* Beside the table only where both fit next to the sidebar; below it before. */
   @media (min-width: 80rem) {
     .ds-layout--drawer {
@@ -910,6 +901,21 @@
       2 *
       var(--space-3)
     );
+  }
+
+  /*
+   * Over the whole width the columns share it (board FullWidth, frame 3): one share each, the
+   * name the two that are left; the check box and the actions keep their width.
+   */
+  [data-list-room] > .ds-table > colgroup > col:is(
+    .ds-table__col-kind,
+    .ds-table__col-team,
+    .ds-table__col-status,
+    .ds-table__col-used,
+    .ds-table__col-changed,
+    .ds-table__col-step
+  ) {
+    width: calc(100% / var(--columns));
   }
 
   /*

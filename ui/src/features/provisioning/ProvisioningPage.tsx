@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Provisioned, ResourceKind } from "../../api/generated/shapes";
+import { shareColumns } from "../../components/ListArea";
 import { Badge } from "../../components/Badge";
 import { Button, buttonClass } from "../../components/Button";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
@@ -292,7 +293,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
               ) : (
                 <div className="admin-table-card prov-applies-card">
                   <TableScroll title={t("provisioning.applies.title")}>
-                    <table className="admin-table prov-stack" {...STACK_ROLES.table}>
+                    <table ref={shareColumns} className="admin-table prov-stack" {...STACK_ROLES.table}>
                       <thead {...STACK_ROLES.rowgroup}>
                         <tr {...STACK_ROLES.row}>
                           <th scope="col" {...STACK_ROLES.columnheader}>
@@ -382,10 +383,10 @@ kalzit provision plan ./kalzit-config --server ${server}`}
             </div>
             <div className="admin-table-card prov-resources-card">
               <TableScroll title={t("provisioning.list.title")}>
-                <table className="admin-table prov-resources prov-stack" {...STACK_ROLES.table}>
+                <table ref={shareColumns} className="admin-table prov-resources prov-stack" {...STACK_ROLES.table}>
                   <thead {...STACK_ROLES.rowgroup}>
                     <tr {...STACK_ROLES.row}>
-                      <th scope="col" {...STACK_ROLES.columnheader}>
+                      <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
                         {t("provisioning.list.resource")}
                       </th>
                       <th scope="col" {...STACK_ROLES.columnheader}>
@@ -400,7 +401,7 @@ kalzit provision plan ./kalzit-config --server ${server}`}
                       <th scope="col" {...STACK_ROLES.columnheader}>
                         {t("provisioning.list.state")}
                       </th>
-                      <th scope="col" {...STACK_ROLES.columnheader}>
+                      <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
                         <span className="visually-hidden">{t("provisioning.list.actions")}</span>
                       </th>
                     </tr>

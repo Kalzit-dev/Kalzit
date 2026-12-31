@@ -12,8 +12,12 @@ import { findSection, type SettingsAccess } from "./sections";
 
 export type Level = "org" | "server" | "account";
 
-/** How wide the content column is: 44rem for settings, 72rem for lists and tables (D10). */
-export type ColumnWidth = "settings" | "list";
+/**
+ * How wide the content column is: the whole room for lists and tables (`full`, board FullWidth);
+ * settings and the pages between the two (`list`: usage, updates, plugins, apps) keep the content
+ * width until their own parts fill it.
+ */
+export type ColumnWidth = "settings" | "list" | "full";
 
 export interface FrameSection {
   level: Level;
@@ -91,7 +95,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "members",
     group: ORG_PEOPLE,
     label: "admin.members.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("users:read")),
   },
   {
@@ -99,7 +103,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "teams",
     group: ORG_PEOPLE,
     label: "admin.teams.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("teams:read")),
   },
   {
@@ -107,7 +111,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "roles",
     group: ORG_PEOPLE,
     label: "admin.roles.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("roles:read")),
   },
   {
@@ -115,7 +119,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "service-accounts",
     group: ORG_PEOPLE,
     label: "admin.serviceAccounts.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("serviceaccounts:write")),
   },
   settings("org", "general", "organization", "settings.section.general.label", ORG_SETTINGS),
@@ -131,7 +135,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "shares",
     group: ORG_OPERATIONS,
     label: "admin.shares.title",
-    width: "list",
+    width: "full",
     // The server lists everyone's links and snapshots for organization admins only.
     visible: inOrg((p) => p.has("org:write")),
   },
@@ -140,7 +144,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "provisioning",
     group: ORG_OPERATIONS,
     label: "admin.provisioning.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("provisioning:read")),
   },
   {
@@ -148,7 +152,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "audit",
     group: ORG_OPERATIONS,
     label: "admin.audit.title",
-    width: "list",
+    width: "full",
     visible: inOrg((p) => p.has("audit:read")),
   },
   {
@@ -180,7 +184,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "users",
     group: SERVER_PEOPLE,
     label: "admin.users.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   {
@@ -188,7 +192,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "organizations",
     group: SERVER_PEOPLE,
     label: "admin.orgs.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   settings("server", "signin", "signin", "settings.section.signin.label", SERVER_ACCESS),
@@ -258,7 +262,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "instances",
     group: SERVER_OPERATIONS,
     label: "admin.instances.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   {
@@ -266,7 +270,7 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     slug: "audit",
     group: SERVER_OPERATIONS,
     label: "admin.audit.title",
-    width: "list",
+    width: "full",
     visible: serverAdmin,
   },
   {
@@ -372,4 +376,18 @@ export function settingsSectionPath(id: string, access: SettingsAccess): string 
   const places = FRAME_SECTIONS.filter((section) => section.settings === id);
   const place = places.find((section) => section.visible(access)) ?? places[0];
   return place === undefined ? undefined : framePath(place);
+}
+
+/**
+ * The width of the column at an address: a list fills its room, one entry of it (a team, a person)
+ * keeps the content width of a detail page.
+ */
+export function columnWidth(pathname: string): ColumnWidth {
+  const section = frameSectionAt(pathname);
+  if (section === undefined) {
+    return "settings";
+  }
+  return section.width === "full" && pathname.replace(/\/$/, "") !== framePath(section)
+    ? "list"
+    : section.width;
 }

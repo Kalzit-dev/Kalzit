@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { shareColumns } from "../../components/ListArea";
 import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
@@ -275,12 +276,12 @@ export function HistoryView({
       {entries.length === 0 ? null : (
         <div className="alert-card alert-table-wrap">
           <TableScroll title={t("alerting.tab.history")}>
-            <table className="alert-table">
+            <table ref={shareColumns} className="alert-table">
               <caption className="visually-hidden">{t("alerting.history.tableCaption")}</caption>
               <thead>
                 <tr>
                   <th scope="col">{t("alerting.history.column.time")}</th>
-                  <th scope="col">{t("alerting.history.column.rule")}</th>
+                  <th data-share="name" scope="col">{t("alerting.history.column.rule")}</th>
                   <th scope="col">{t("alerting.history.column.change")}</th>
                   <th scope="col" className="alert-num">
                     {t("alerting.history.column.value")}

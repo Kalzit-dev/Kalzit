@@ -11,6 +11,7 @@ import {
   trimWhitespace,
   validateSetup,
 } from "../../../auth/validation";
+import { ListArea } from "../../../components/ListArea";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
@@ -390,7 +391,7 @@ export function UsersPage() {
       {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
-        <List label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
+        <ListArea><List columns label={t("admin.users.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {users.map((user, index) => (
             <Row
               key={user.id}
@@ -413,16 +414,18 @@ export function UsersPage() {
               }
               // A phone shows one line: what matters first, the address last.
               facts={[
-                lacksSecondFactor(user)
-                  ? { text: t("security.admin.none"), strong: true }
-                  : undefined,
-                (user.orgs ?? []).length === 0
-                  ? t("admin.users.noOrg")
-                  : (user.orgs ?? [])
-                      .map((org) =>
-                        t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
-                      )
-                      .join(", "),
+                [
+                  ...(lacksSecondFactor(user)
+                    ? [{ text: t("security.admin.none"), strong: true }]
+                    : []),
+                  (user.orgs ?? []).length === 0
+                    ? t("admin.users.noOrg")
+                    : (user.orgs ?? [])
+                        .map((org) =>
+                          t("admin.users.orgRole", { org: org.name, role: roleText(t, org) }),
+                        )
+                        .join(", "),
+                ],
                 user.lastActiveAt == null
                   ? t("admin.users.neverActive")
                   : t("admin.users.lastActive", {
@@ -431,9 +434,9 @@ export function UsersPage() {
                 user.signInProvider == null
                   ? t("admin.users.viaPassword")
                   : t("admin.users.viaProvider", { provider: user.signInProvider }),
-                secondFactorFact(t, user),
+                secondFactorFact(t, user) ?? null,
                 user.email,
-              ].filter((fact) => fact !== undefined)}
+              ]}
               actions={
                 <ToolbarMenu
                   label={t("admin.users.moreFor", { name: user.name })}
@@ -443,7 +446,7 @@ export function UsersPage() {
               }
             />
           ))}
-        </List>
+        </List></ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {creating ? (

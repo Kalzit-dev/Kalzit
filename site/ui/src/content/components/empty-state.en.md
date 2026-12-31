@@ -5,7 +5,7 @@ accessibility:
   - term: "Region"
     text: "A `section` named by its title, which is a heading, so it can be found and read as one piece."
   - term: "Icon"
-    text: "Only for the eyes; the title and the text say everything."
+    text: "Only for the eyes; the title and the text say everything. It shows on phones only."
   - term: "Action"
     text: "One action in the kit’s look: primary where the empty state leads the screen, secondary where the page header already holds the main action."
 rules:

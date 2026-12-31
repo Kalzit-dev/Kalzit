@@ -14,6 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableScroll,
 } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
@@ -58,6 +59,7 @@ export function TrashPage() {
     <Page
       title={t("dashboards.trash.title")}
       lead={t("dashboards.trash.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards", search: {} }}>{t("dashboards.backToList")}</BackLink>
       }
@@ -171,13 +173,14 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   return (
     <div className="versions">
       <FormAlert>{failed === null ? null : errorMessage(t, failed)}</FormAlert>
-      <Table stack>
+      <TableScroll title={t("dashboards.trash.title")}>
+      <Table stack shared>
         <TableHead>
           <TableRow>
-            <TableHeader>{t("dashboards.trash.name")}</TableHeader>
+            <TableHeader share="name">{t("dashboards.trash.name")}</TableHeader>
             <TableHeader>{t("dashboards.trash.kind")}</TableHeader>
             <TableHeader>{t("dashboards.trash.deletedAt")}</TableHeader>
-            <TableHeader>
+            <TableHeader actions>
               <span className="visually-hidden">{t("dashboards.history.actions")}</span>
             </TableHeader>
           </TableRow>
@@ -216,6 +219,7 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
           ))}
         </TableBody>
       </Table>
+      </TableScroll>
       {dashboards.hasNextPage ? (
         <Button
           onClick={() => void dashboards.fetchNextPage()}

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type FormEvent, useDeferredValue, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
+import { ListArea } from "../../../components/ListArea";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Field } from "../../../components/Field";
@@ -190,7 +191,7 @@ export function OrgsPage() {
       {list.items === undefined ? (
         <LoadState error={list.query.error} onRetry={() => void list.query.refetch()} />
       ) : (
-        <List label={t("admin.orgs.title")} {...keys.listProps}>
+        <ListArea><List columns label={t("admin.orgs.title")} {...keys.listProps}>
           {orgs.map((org, index) => (
             <Row
               key={org.id}
@@ -246,7 +247,7 @@ export function OrgsPage() {
               }
             />
           ))}
-        </List>
+        </List></ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {quotas === null ? null : (

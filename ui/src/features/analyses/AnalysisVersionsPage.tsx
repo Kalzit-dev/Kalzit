@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
+import { ListArea, shareColumns } from "../../components/ListArea";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
@@ -46,6 +47,7 @@ export function AnalysisVersionsPage() {
     <Page
       title={t("analyses.versions.title")}
       lead={t("analyses.versions.lead")}
+      width="full"
       back={
         // To the analysis's page, as the breadcrumbs. Until it is known, or when it is gone, the
         // list.
@@ -126,7 +128,7 @@ function VersionList({ orgId }: { orgId: string }) {
           {t("analyses.versions.emptyText")}
         </EmptyState>
       ) : (
-        <table className="data-table data-table--stack" {...STACK_ROLES.table}>
+        <ListArea><table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
           <thead {...STACK_ROLES.rowgroup}>
             <tr {...STACK_ROLES.row}>
               <th scope="col" {...STACK_ROLES.columnheader}>
@@ -135,7 +137,7 @@ function VersionList({ orgId }: { orgId: string }) {
               <th scope="col" {...STACK_ROLES.columnheader}>
                 {t("analyses.versions.saved")}
               </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
+              <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
                 <span className="visually-hidden">{t("analyses.column.actions")}</span>
               </th>
             </tr>
@@ -196,7 +198,7 @@ function VersionList({ orgId }: { orgId: string }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></ListArea>
       )}
       {compare === null || analysis.data?.model === undefined ? null : (
         <VersionCompare

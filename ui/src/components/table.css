@@ -132,6 +132,15 @@
     text-align: end;
   }
 
+  /* Numbers stand right-aligned under their heading; a stacked row reads them as any value. */
+  @media (width >= 48rem) {
+    .table th.table__number,
+    .table td.table__number {
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+  }
+
   /*
    * The name that opens a row: text color and weight, underlined on hover. A column of underlined
    * names read as a page of links rather than a list.

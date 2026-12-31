@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ListArea, shareColumns } from "../../components/ListArea";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
@@ -42,6 +43,7 @@ export function AnalysesTrashPage() {
     <Page
       title={t("analyses.trash.title")}
       lead={t("analyses.trash.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/explore/saved", search: {} }}>{t("analyses.trash.back")}</BackLink>
       }
@@ -107,16 +109,16 @@ function TrashList({ orgId }: { orgId: string }) {
   return (
     <div className="versions">
       <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
-      <table className="data-table data-table--stack" {...STACK_ROLES.table}>
+      <ListArea><table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
         <thead {...STACK_ROLES.rowgroup}>
           <tr {...STACK_ROLES.row}>
-            <th scope="col" {...STACK_ROLES.columnheader}>
+            <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
               {t("analyses.column.name")}
             </th>
             <th scope="col" {...STACK_ROLES.columnheader}>
               {t("analyses.trash.deletedAt")}
             </th>
-            <th scope="col" {...STACK_ROLES.columnheader}>
+            <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
               <span className="visually-hidden">{t("analyses.column.actions")}</span>
             </th>
           </tr>
@@ -166,7 +168,7 @@ function TrashList({ orgId }: { orgId: string }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></ListArea>
       {list.hasNextPage ? (
         <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("analyses.list.loadMore")}

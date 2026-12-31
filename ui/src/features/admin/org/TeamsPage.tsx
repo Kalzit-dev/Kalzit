@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { ListArea } from "../../../components/ListArea";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
 import { ConfirmDialog } from "../../../components/Dialog";
@@ -98,7 +99,7 @@ export function TeamsPage() {
       ) : teams.length === 0 ? (
         <p className="admin-empty">{t("admin.teams.empty")}</p>
       ) : (
-        <List label={t("admin.teams.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
+        <ListArea><List columns label={t("admin.teams.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
           {teams.map((team, index) => (
             <Row
               key={team.id}
@@ -123,7 +124,7 @@ export function TeamsPage() {
               }
             />
           ))}
-        </List>
+        </List></ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {creating ? (

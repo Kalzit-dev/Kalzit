@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
+import { ListArea, shareColumns } from "../../components/ListArea";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
@@ -48,6 +49,7 @@ export function VersionsPage() {
     <Page
       title={t("dashboards.history.title")}
       lead={t("dashboards.history.lead")}
+      width="full"
       back={
         <BackLink link={{ to: "/dashboards/$dashboardId", params: { dashboardId }, search: {} }}>
           {title === ""
@@ -150,7 +152,7 @@ export function VersionHistory({
           {t("dashboards.history.emptyText")}
         </EmptyState>
       ) : (
-        <table className="data-table data-table--stack" {...STACK_ROLES.table}>
+        <ListArea><table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
           <thead {...STACK_ROLES.rowgroup}>
             <tr {...STACK_ROLES.row}>
               <th scope="col" {...STACK_ROLES.columnheader}>
@@ -162,7 +164,7 @@ export function VersionHistory({
               <th scope="col" {...STACK_ROLES.columnheader}>
                 {t("dashboards.history.message")}
               </th>
-              <th scope="col" {...STACK_ROLES.columnheader}>
+              <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
                 <span className="visually-hidden">{t("dashboards.history.actions")}</span>
               </th>
             </tr>
@@ -227,7 +229,7 @@ export function VersionHistory({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></ListArea>
       )}
       {compare === null || dashboard.data === undefined ? null : (
         <VersionCompare

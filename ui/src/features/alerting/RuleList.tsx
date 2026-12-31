@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useState } from "react";
+import { useListRoom } from "../../components/ListArea";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ContextMenu, type useRowContextMenu } from "../../components/ContextMenu";
@@ -182,16 +183,23 @@ export function RuleList(props: RuleListProps) {
       ) : (
         <TableScroll title={t("alerting.tab.rules")}>
           <ContextMenu {...props.rowMenu.props} />
-          <Table stack className="rule-list__table" {...props.rowMenu.trigger}>
+          <Table stack shared className="rule-list__table" {...props.rowMenu.trigger}>
             <TableHead>
               <TableRow>
-                <TableHeader>
+                <TableHeader share="fit">
                   <span className="visually-hidden">{t("alerting.rules.column.expand")}</span>
                 </TableHeader>
                 <TableHeader>{t("alerting.rules.column.state")}</TableHeader>
-                <TableHeader>{t("alerting.rules.column.rule")}</TableHeader>
+                <TableHeader share="name">{t("alerting.rules.column.rule")}</TableHeader>
+                {/* Only when at least one source is known to this person. */}
+                {named ? (
+                  <TableHeader step={2}>{t("alerting.rules.column.source")}</TableHeader>
+                ) : null}
+                <TableHeader step={2}>{t("alerting.rules.column.interval")}</TableHeader>
                 <TableHeader>{t("alerting.list.col.since")}</TableHeader>
                 <TableHeader>{t("alerting.list.col.checked")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changed")}</TableHeader>
+                <TableHeader step={3}>{t("alerting.list.col.changedBy")}</TableHeader>
                 <TableHeader actions>
                   <span className="visually-hidden">{t("alerting.rules.column.actions")}</span>
                 </TableHeader>
@@ -246,6 +254,11 @@ export function stateSince(
   };
 }
 
+/** Whether this person may see the name of the source of at least one rule. */
+function namesSources({ shown, sources }: Pick<RuleListProps, "shown" | "sources">): boolean {
+  return shown.some((rule) => sources.has(rule.datasourceId));
+}
+
 function RuleRow({
   rule,
   expanded,
@@ -259,6 +272,9 @@ function RuleRow({
   const since = stateSince(rule);
   const source = props.sources.get(rule.datasourceId);
   const sentence = listSentence(t, language, rule);
+  const room = useListRoom();
+  const named = namesSources(props);
+  const columns = 6 + (room >= 2 ? (named ? 2 : 1) : 0) + (room >= 3 ? 2 : 0);
   const instancesId = `rule-instances-${rule.id}`;
   return (
     <Fragment>
@@ -287,7 +303,7 @@ function RuleRow({
           </span>
           <CutText
             className="rule-list__sub"
-            text={source === undefined ? sentence : `${sentence} · ${source.name}`}
+            text={source === undefined || room >= 2 ? sentence : `${sentence} · ${source.name}`}
           />
           <RouteLine rule={rule} points={props.points} />
           {rule.lastError === null || rule.paused ? null : (
@@ -296,6 +312,8 @@ function RuleRow({
             </span>
           )}
         </TableCell>
+        {named ? <TableCell step={2}>{source?.name}</TableCell> : null}
+        <TableCell step={2}>{scheduleText(t, rule.intervalSecs, rule.forSecs)}</TableCell>
         <TableCell label={t("alerting.list.col.since")}>
           {rule.paused ? (
             <span className="rule-list__sub">
@@ -337,13 +355,15 @@ function RuleRow({
             </span>
           )}
         </TableCell>
+        <TableCell step={3}>{time(rule.updatedAt)}</TableCell>
+        <TableCell step={3}>{rule.updatedByName ?? "–"}</TableCell>
         <TableCell actions>
           <ToolbarMenu label={props.menuLabel(rule)} icon="more" entries={props.entries(rule)} />
         </TableCell>
       </TableRow>
       {expanded ? (
         <TableRow>
-          <TableCell colSpan={6} id={instancesId}>
+          <TableCell colSpan={columns} id={instancesId}>
             <Instances rule={rule} detail={detail} canWrite={props.canWrite} language={language} />
           </TableCell>
         </TableRow>

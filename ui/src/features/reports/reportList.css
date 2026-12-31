@@ -75,7 +75,7 @@
    * Every column but the report's keeps the width of its one line, so a row is as tall as its
    * name and content. Narrower than the columns need this way, the cells wrap.
    */
-  @container report-list (width >= 44rem) {
+  @container report-list (44rem <= width < 72rem) {
     .report-list__table :is(th, td):not(:first-child) {
       white-space: nowrap;
     }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ListArea, ListStep, shareColumns } from "../../../components/ListArea";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
@@ -89,7 +90,7 @@ export function ChatHistoryPage() {
       : t("ai.chat.confirmDeleteMany.text");
 
   return (
-    <Page title={t("ai.chat.history")} {...(lead === undefined ? {} : { lead })}>
+    <Page title={t("ai.chat.history")} width="full" {...(lead === undefined ? {} : { lead })}>
       <Breadcrumbs
         crumbs={[
           { label: t("ai.chat.title"), link: { to: "/ask", search: {} } },
@@ -138,15 +139,19 @@ export function ChatHistoryPage() {
           )
         ) : null}
         {items.length === 0 ? null : (
-          <table className="ask-history-page__table">
+          <ListArea><table ref={shareColumns} className="ask-history-page__table">
             <thead>
               <tr>
-                <th scope="col">
+                <th data-share="fit" scope="col">
                   <span className="visually-hidden">{t("ai.chat.column.select")}</span>
                 </th>
-                <th scope="col">{t("ai.chat.column.chat")}</th>
+                <th data-share="name" scope="col">{t("ai.chat.column.chat")}</th>
+                <ListStep from={2}>
+                  <th scope="col">{t("ai.chat.column.updated")}</th>
+                  <th scope="col">{t("ai.chat.column.sources")}</th>
+                </ListStep>
                 <th scope="col">{t("ai.chat.column.deletedIn")}</th>
-                <th scope="col">
+                <th data-share="fit" scope="col">
                   <span className="visually-hidden">{t("ai.chat.column.actions")}</span>
                 </th>
               </tr>
@@ -172,10 +177,20 @@ export function ChatHistoryPage() {
                       >
                         {title}
                       </Link>
-                      <div className="ask-result__note">
-                        {[when(chat.updatedAt), ...chat.datasources.map((s) => s.name)].join(" · ")}
-                      </div>
+                      <ListStep until={2}>
+                        <div className="ask-result__note">
+                          {[when(chat.updatedAt), ...chat.datasources.map((s) => s.name)].join(
+                            " · ",
+                          )}
+                        </div>
+                      </ListStep>
                     </td>
+                    <ListStep from={2}>
+                      <td className="ask-result__note">{when(chat.updatedAt)}</td>
+                      <td className="ask-result__note">
+                        {chat.datasources.map((s) => s.name).join(", ")}
+                      </td>
+                    </ListStep>
                     <td className="ask-result__note">
                       {left === 0
                         ? t("ai.chat.lessThanDay")
@@ -198,7 +213,7 @@ export function ChatHistoryPage() {
                 );
               })}
             </tbody>
-          </table>
+          </table></ListArea>
         )}
       </div>
       <ConfirmDialog

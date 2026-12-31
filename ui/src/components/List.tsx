@@ -9,6 +9,7 @@ import {
 } from "react";
 import { CutText } from "./CutText";
 import { Icon } from "./Icon";
+import { type ColumnStep, type ListRoom, useListRoom } from "./ListArea";
 import { useEllipsisTitle } from "./useEllipsisTitle";
 
 const FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
@@ -69,14 +70,34 @@ interface ListProps extends Omit<HTMLAttributes<HTMLUListElement>, "className"> 
   label?: string | undefined;
   /** Inside a card, which draws the frame: no frame of its own. */
   flush?: boolean;
+  /**
+   * A list over the whole width, in a `ListArea`: from 72rem of its width on, the title, `meta`,
+   * every fact and `detail` stand in columns, the title with two shares, and facts with a `step`
+   * join. Every row names the same facts in the same order, `null` for one it does not have.
+   */
+  columns?: boolean;
   className?: string | undefined;
   ref?: Ref<HTMLUListElement>;
   children: ReactNode;
 }
 
 /** A framed list of rows that sit flush against each other, divided by a line. */
-export function List({ label, flush = false, className, ref, children, ...rest }: ListProps) {
-  const classes = ["list", flush ? "list--flush" : null, className ?? null]
+export function List({
+  label,
+  flush = false,
+  columns = false,
+  className,
+  ref,
+  children,
+  ...rest
+}: ListProps) {
+  const room = useListRoom();
+  const classes = [
+    "list",
+    flush ? "list--flush" : null,
+    columns && room > 0 ? "list--columns" : null,
+    className ?? null,
+  ]
     .filter((part) => part !== null)
     .join(" ");
   return (
@@ -93,10 +114,21 @@ export type RowFact =
       /** The words, also where `node` draws them. */
       text: string;
       /** The words as an element of their own (a `<time>`). */
-      node?: ReactNode;
+      node?: ReactNode | undefined;
       /** One that should not be missed (no second factor): in the text's colour and weight. */
-      strong?: boolean;
+      strong?: boolean | undefined;
+      /**
+       * Only where the facts stand in columns (`List columns`): from 72rem (1), 1500 px (2) or
+       * 2600 px (3) of the list's width on.
+       */
+      step?: 1 | ColumnStep | undefined;
     };
+
+/**
+ * What stands at one place of a row: a fact, several that share a column, or `null` for a fact the
+ * row does not have, whose column stays empty.
+ */
+export type RowFactPlace = RowFact | readonly RowFact[] | null;
 
 export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "className" | "title"> {
   /** The record's name. */
@@ -109,7 +141,7 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
    * Several short facts in place of `meta`, the ones that matter first: a line breaks only between
    * two of them, and an `entry` on a phone shows one line.
    */
-  facts?: readonly RowFact[];
+  facts?: readonly RowFactPlace[];
   /** A quiet fact in a column of its own, after the title (a count, a date). */
   detail?: ReactNode;
   /** An icon or picture before the title. */
@@ -148,30 +180,54 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
   children?: ReactNode;
 }
 
+/** The facts that show in this room, each with its place in the whole run (0 has no dot). */
+function factPlaces(facts: readonly RowFactPlace[], room: ListRoom) {
+  let count = 0;
+  return facts.flatMap((fact, index) => {
+    const group = fact === null || Array.isArray(fact);
+    const all = (fact === null ? [] : group ? fact : [fact]) as readonly RowFact[];
+    const parts = all
+      .map((part) => (typeof part === "string" ? { text: part } : part))
+      .filter((part) => part.step === undefined || part.step <= room)
+      .map((part) => ({ ...part, place: count++ }));
+    // A fact of a later step takes no column before it; one the row does not have keeps its own.
+    return parts.length === 0 && !group ? [] : [{ key: `${index}`, group, parts }];
+  });
+}
+
 /**
  * The facts of a row in one quiet run with a dot between them. A line breaks only between two
  * facts, and the dot stands with the fact after it: at the start of a line it lies in the part
  * the run hides, so no line ends or starts with one.
  */
-function RowFacts({ facts }: { facts: readonly RowFact[] }) {
+function RowFacts({ facts }: { facts: readonly RowFactPlace[] }) {
   // Two facts may say the same (the audit log): the place in the row tells them apart.
-  const parts = facts.map((fact, index) => ({
-    ...(typeof fact === "string" ? { text: fact } : fact),
-    place: `${index}`,
-  }));
-  const cut = useEllipsisTitle<HTMLSpanElement>(parts.map((part) => part.text).join(" · "));
+  const room = useListRoom();
+  const places = factPlaces(facts, room);
+  const cut = useEllipsisTitle<HTMLSpanElement>(
+    places.flatMap((place) => place.parts.map((part) => part.text)).join(" · "),
+  );
   return (
     <span className="list__meta list__facts" title={cut.title}>
       <span ref={cut.ref} className="list__facts-run">
-        {parts.map((part) => (
-          <span
-            key={part.place}
-            className={part.strong === true ? "list__fact list__fact--strong" : "list__fact"}
-          >
-            {part.place === "0" ? null : <span className="list__dot">{" · "}</span>}
-            {part.node ?? part.text}
-          </span>
-        ))}
+        {places.map(({ key, group, parts }) => {
+          const drawn = parts.map((part) => (
+            <span
+              key={part.place}
+              className={part.strong === true ? "list__fact list__fact--strong" : "list__fact"}
+            >
+              {part.place === 0 ? null : <span className="list__dot">{" · "}</span>}
+              {part.node ?? part.text}
+            </span>
+          ));
+          return group ? (
+            <span key={key} className="list__fact-group">
+              {drawn}
+            </span>
+          ) : (
+            drawn
+          );
+        })}
       </span>
     </span>
   );

@@ -499,5 +499,9 @@
   "kitGallery.openedByHover": "Opened by the pointer",
   "kitGallery.theFocusStays": "The focus stays where it is until you press the button.",
   "kitGallery.openTheRow": "Open the row",
-  "kitGallery.closeTheRow": "Close the row"
+  "kitGallery.closeTheRow": "Close the row",
+  "kitGallery.wideLists": "Lists over the whole width",
+  "kitGallery.stepSources": "Connect first where the data comes from.",
+  "kitGallery.stepPanels": "Show the data as a chart, a table or a graph.",
+  "kitGallery.stepMembers": "Share the dashboard with your team."
 }

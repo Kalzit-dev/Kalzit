@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { ListArea } from "../../../components/ListArea";
 import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { FilterPopover } from "../../../components/FilterPopover";
@@ -275,7 +276,7 @@ export function AuditLog({
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
       ) : (
-        <List label={t("admin.audit.events")}>
+        <ListArea><List columns label={t("admin.audit.events")}>
           {events.map((event) => (
             <AuditRow
               key={event.id}
@@ -289,7 +290,7 @@ export function AuditLog({
               phone={phone}
             />
           ))}
-        </List>
+        </List></ListArea>
       )}
 
       {/* Below the entries, so it comes with them. */}
@@ -350,16 +351,20 @@ function AuditRow({
   const at = formatDateTime(event.createdAt, dateLocale, timeZone);
   const time = <time dateTime={new Date(event.createdAt).toISOString()}>{at}</time>;
   const facts = [
-    phone ? { text: at, node: time } : null,
+    ...(phone ? [{ text: at, node: time }] : []),
     event.actorAddress === null
       ? actor
       : t("admin.audit.actorFrom", { name: actor, address: event.actorAddress }),
     details.about,
-    ...details.facts,
-    orgName !== undefined && event.orgId !== null
-      ? t("admin.serverAudit.org", { name: orgName(event.orgId) })
-      : null,
-  ].filter((fact) => fact !== null);
+    details.facts,
+    ...(orgName === undefined
+      ? []
+      : [
+          event.orgId === null
+            ? null
+            : t("admin.serverAudit.org", { name: orgName(event.orgId) }),
+        ]),
+  ];
   const raw = [`${t("admin.audit.action")}: ${event.action}`, ...details.raw];
   return (
     <Row

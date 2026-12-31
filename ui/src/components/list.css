@@ -148,6 +148,11 @@
     text-align: center;
   }
 
+  /* Facts that share a column, or the empty place of one: in a run they are like any others. */
+  .list__fact-group {
+    display: contents;
+  }
+
   .list__detail {
     display: grid;
     flex: 1 1 var(--size-row-detail-min);
@@ -213,6 +218,71 @@
     padding: 0 var(--space-4) var(--space-3);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
+  }
+
+  /*
+   * A list over the whole width (`columns`; board FullWidth, frame 3): the title with two shares,
+   * then every fact in a column of its own instead of one run beside a lot of nothing. Only
+   * where the list is wide enough (ListArea.tsx), never on a phone.
+   */
+  .list--columns .list__row,
+  .list--columns .list__summary {
+    flex-wrap: nowrap;
+  }
+
+  .list--columns :is(.list__main, .list__facts, .list__facts-run) {
+    display: contents;
+  }
+
+  .list--columns .list__title {
+    flex: 2 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .list--columns :is(.list__fact, .list__fact-group),
+  .list--columns .list__main > .list__meta,
+  .list--columns .list__row > .list__meta,
+  .list--columns .list__summary > .list__meta {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .list--columns .list__fact {
+    display: block;
+    max-width: none;
+    padding-inline-start: 0;
+  }
+
+  .list--columns .list__facts-run > .list__fact > .list__dot,
+  .list--columns .list__fact-group > .list__fact:first-child > .list__dot {
+    display: none;
+  }
+
+  /* Several facts in one column: a run again, its dots in the text. */
+  .list--columns .list__fact-group {
+    display: block;
+  }
+
+  .list--columns .list__fact-group > .list__fact {
+    display: inline;
+  }
+
+  .list--columns .list__fact-group .list__dot {
+    position: static;
+  }
+
+  /* A row without actions keeps their place while others have some. */
+  .list--columns:has(.list__actions) .list__row:not(:has(.list__actions))::after {
+    content: "";
+    flex: 0 0 var(--size-tag-input);
+  }
+
+  /* One width in every row, so the columns before it line up. */
+  .list--columns .list__actions {
+    flex: 0 0 var(--size-tag-input);
+    justify-content: flex-end;
   }
 
   /*
