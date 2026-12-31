@@ -296,7 +296,7 @@ async fn a_release_belongs_to_the_source_and_the_variables() {
             "variables": [
                 { "name": "quelle", "type": "datasource", "datasourceKind": "sqlite", "current": source },
                 { "name": "spalte", "type": "constant", "label": label, "current": column },
-                { "name": "bis", "type": "textbox", "current": limit },
+                { "name": "bis", "type": "constant", "current": limit },
                 { "name": "frei", "type": "textbox", "current": unused }
             ],
             "panels": [{ "id": "p", "type": "table", "title": "p", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
@@ -343,7 +343,6 @@ async fn a_release_belongs_to_the_source_and_the_variables() {
 }
 
 /// A search cluster, a Prometheus and a Loki in one server, which records what it is asked.
-#[expect(clippy::disallowed_methods, reason = "a fake upstream server, not an API route")]
 async fn fake_sources(seen: Arc<std::sync::Mutex<Vec<String>>>) -> SocketAddr {
     let app = Router::new().fallback(move |uri: axum::http::Uri, body: String| {
         let seen = seen.clone();
@@ -391,7 +390,7 @@ async fn a_released_field_is_one_the_source_can_compare() {
     let mut releases = serde_json::Map::new();
     let fields = json!([{ "field": "ort" }, { "field": "notiz" }, { "field": "fehlt" }]);
     for (kind, query) in [
-        ("elasticsearch", json!({ "lucene": "*" })),
+        ("elasticsearch", json!({ "lucene": "*", "index": "logs-1" })),
         ("prometheus", json!({ "expr": "up" })),
         ("loki", json!({ "logql": "{app=\"a\"} | json" })),
     ] {
@@ -434,14 +433,13 @@ async fn a_released_field_is_one_the_source_can_compare() {
         assert_eq!(asked, reason.is_none(), "{kind} {field}: {:?}", seen.lock().unwrap());
         seen.lock().unwrap().retain(|s| s.contains("labels") || s.contains("_mapping"));
     }
-    let seen = seen.lock().unwrap();
+    let seen = seen.lock().unwrap().clone();
     for read in ["/_mapping", "/api/v1/labels", "/loki/api/v1/labels"] {
         let path = |s: &str| s.split(' ').next().unwrap().to_string();
         let count =
             seen.iter().map(|s| path(s)).filter(|p| p == read || (read == "/_mapping" && p.ends_with(read))).count();
         assert_eq!(count, 1, "{read}: {seen:?}");
     }
-    drop(seen);
     t.finish().await;
 }
 
