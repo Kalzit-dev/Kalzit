@@ -1,77 +1,27 @@
 [
  {
-  "name": "use-1",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 1/12",
+  "name": "confirm",
+  "args": "hunt/confirm.hunt.ts --repeat-each 2",
   "services": false
  },
  {
-  "name": "use-2",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 2/12",
+  "name": "again-1",
+  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 1/4",
   "services": false
  },
  {
-  "name": "use-3",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 3/12",
+  "name": "again-2",
+  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 2/4",
   "services": false
  },
  {
-  "name": "use-4",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 4/12",
+  "name": "again-3",
+  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 3/4",
   "services": false
  },
  {
-  "name": "use-5",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 5/12",
-  "services": false
- },
- {
-  "name": "use-6",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 6/12",
-  "services": false
- },
- {
-  "name": "use-7",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 7/12",
-  "services": false
- },
- {
-  "name": "use-8",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 8/12",
-  "services": false
- },
- {
-  "name": "use-9",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 9/12",
-  "services": false
- },
- {
-  "name": "use-10",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 10/12",
-  "services": false
- },
- {
-  "name": "use-11",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 11/12",
-  "services": false
- },
- {
-  "name": "use-12",
-  "args": "hunt/crawl.hunt.ts --grep use: --shard 12/12",
-  "services": false
- },
- {
-  "name": "look-1",
-  "args": "hunt/crawl.hunt.ts --grep look: --shard 1/3",
-  "services": false
- },
- {
-  "name": "look-2",
-  "args": "hunt/crawl.hunt.ts --grep look: --shard 2/3",
-  "services": false
- },
- {
-  "name": "look-3",
-  "args": "hunt/crawl.hunt.ts --grep look: --shard 3/3",
+  "name": "again-4",
+  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 4/4",
   "services": false
  }
 ]

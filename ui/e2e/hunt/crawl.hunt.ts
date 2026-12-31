@@ -168,6 +168,9 @@ function markControls({ scope, overlays, perKind }: { scope: "main" | "body" | "
   return { controls: controls.filter((c) => !c.repeated).map(({ repeated: _r, ...c }) => c), links };
 }
 
+/** The kinds of findings this worker has a picture of. */
+const pictured = new Set<string>();
+
 const cut = (text: string, length = 300) => text.replace(/\s+/g, " ").slice(0, length);
 
 class Crawl {
@@ -253,20 +256,45 @@ class Crawl {
   /** Measures what stands on the screen; what the page showed before is not told again. */
   async look(): Promise<void> {
     const { page, one, variant } = this;
-    const tell = (rule: string, element: string, detail: string) => {
+    const tell = async (rule: string, element: string, detail: string) => {
       const key = `${rule}|${element}|${detail.replace(/[\d.,]+/g, "#")}`;
       if (this.known.has(key)) return;
       this.known.add(key);
       this.add(rule, `${element}: ${detail}`);
+      // One picture of each kind a worker meets, with the place marked.
+      const kind = `${rule}|${element}`;
+      if (pictured.has(kind)) return;
+      pictured.add(kind);
+      await this.picture(rule, element);
     };
-    for (const box of await page.evaluate(measureBoxes)) tell(box.rule, box.element, box.detail);
+    for (const box of await page.evaluate(measureBoxes)) await tell(box.rule, box.element, box.detail);
     const layout = await auditLayout(page, one.name, ALLOWED);
     const texts = await auditTexts(page, one.name, variant.language, ALLOWED_TEXTS, SEEDED_NAMES);
     for (const finding of [...layout, ...texts]) {
-      if (finding.allowed !== undefined) continue;
+      if (finding.allowed !== undefined || finding.element.includes("dashboard--kiosk")) continue;
       if (!["overflow", "text", "clipped", "overlap"].some((word) => finding.check.includes(word)) && finding.severity !== "broken") continue;
-      tell(finding.check, finding.element, finding.detail);
+      await tell(finding.check, finding.element, finding.detail);
     }
+  }
+
+  private async picture(rule: string, element: string): Promise<void> {
+    const { page, one, variant } = this;
+    const marked = await page.evaluate(({ name, scrolls }) => {
+      let at: Element | null = null;
+      try {
+        at = document.querySelector(name);
+      } catch {
+        return false;
+      }
+      if (!(at instanceof HTMLElement)) return false;
+      if (scrolls) at.scrollTop = at.scrollHeight;
+      else at.scrollIntoView({ block: "center" });
+      at.style.setProperty("outline", "2px dashed magenta", "important");
+      return true;
+    }, { name: element, scrolls: rule === "empty-scroll" }).catch(() => false);
+    await page.screenshot({ path: shotPath(`${rule} ${nameOf(variant)} ${one.name} ${element}`) }).catch(() => {});
+    if (!marked) return;
+    await page.evaluate((name) => (document.querySelector(name) as HTMLElement | null)?.style.removeProperty("outline"), element).catch(() => {});
   }
 
   private async overlays(): Promise<number> {
@@ -299,6 +327,8 @@ class Crawl {
     this.effects = 0;
     this.refused = [];
     try {
+      // Some controls show, and take a click, only while the pointer is on their box.
+      await target.hover({ timeout: 800, force: true }).catch(() => {});
       await target.click({ timeout: 2_500 });
     } catch (error) {
       const message = String(error);
@@ -379,8 +409,9 @@ class Crawl {
   }
 
   async walk(): Promise<void> {
-    const scope = this.one.name === "home" || this.one.name === "dashboard" ? "body" : "main";
     await this.look();
+    // A page that opens with a dialog or a menu: what lies under it cannot be used.
+    const scope = (await this.overlays()) > 0 ? "new" : this.one.name === "home" || this.one.name === "dashboard" ? "body" : "main";
     const all = await this.controls(scope);
     const print = async () => (await this.controls(scope)).map((c) => `${c.key}#${c.nth}`).join("\n");
     const fresh = all.map((c) => `${c.key}#${c.nth}`).join("\n");

@@ -75,12 +75,18 @@ export function measureBoxes(): Box[] {
           if (rect.bottom > bottom) furthest = nameOf(child);
           continue;
         }
-        if (paints(child)) {
+        // The room a virtual list keeps for the rows it does not draw: scrolled there, they come.
+        if (paints(child) || /spacer/.test(String(child.className))) {
           bottom = Math.max(bottom, rect.bottom);
           right = Math.max(right, rect.right);
         }
-        // What a clipping child holds does not reach past it.
-        if (style.overflowX === "visible" || style.overflowY === "visible") walk(child);
+        // What a clipping child holds does not reach past it, but shows up to its edge.
+        if (style.overflowX === "visible" || style.overflowY === "visible") {
+          walk(child);
+        } else if ([...child.querySelectorAll("*")].some(paints)) {
+          bottom = Math.max(bottom, rect.bottom);
+          right = Math.max(right, rect.right);
+        }
       }
     };
     walk(box);
