@@ -18,7 +18,7 @@ use super::branding::etag_matches;
 use super::support::{Actor, QueryParams, audit};
 use super::table::{RouteDef, route};
 use crate::app::AppState;
-use crate::auth::SessionUser;
+use crate::auth::{SessionUser, org_gate};
 use crate::authz::{Access, OrgCtx, Permission};
 use crate::error::{ApiError, ApiResult};
 use crate::net::RequestInfo;
@@ -49,30 +49,64 @@ async fn is_on(state: &AppState, key: &'static str) -> ApiResult<bool> {
 }
 
 /// Of `ids`, the people `viewer` may read about, each with whether their picture shows too: some
-/// organization the two share must have pictures on.
-async fn visible(state: &AppState, viewer: &SessionUser, ids: &[String]) -> ApiResult<HashMap<String, bool>> {
-    let marks = marks(ids.len(), 1);
-    let sql = if viewer.is_server_admin != 0 {
-        format!("SELECT id, 1 FROM users WHERE id <> $1 AND id IN ({marks})")
+/// organization the two share must have pictures on. An organization whose sign-in rules refuse the
+/// session (`auth::org_gate`) counts for nothing, as in every request into it.
+async fn visible(
+    state: &AppState,
+    viewer: &SessionUser,
+    session_hash: &str,
+    ids: &[String],
+) -> ApiResult<HashMap<String, bool>> {
+    let mut seen: HashMap<String, bool> = HashMap::new();
+    if viewer.is_server_admin != 0 {
+        let sql = format!("SELECT id FROM users WHERE id IN ({})", marks(ids.len(), 0));
+        let mut query = sqlx::query_as::<_, (String,)>(sqlx::AssertSqlSafe(sql));
+        for id in ids {
+            query = query.bind(id);
+        }
+        seen.extend(query.fetch_all(&state.read_db).await?.into_iter().map(|(id,)| (id, true)));
     } else {
-        format!(
-            "SELECT b.user_id, MAX(CASE WHEN s.value = 'false' THEN 0 ELSE 1 END) FROM org_members a \
+        let sql = format!(
+            "SELECT a.org_id, a.role, CASE WHEN s.value = 'false' THEN 0 ELSE 1 END, b.user_id FROM org_members a \
              JOIN org_members b ON b.org_id = a.org_id JOIN orgs o ON o.id = a.org_id \
              LEFT JOIN org_settings s ON s.org_id = o.id AND s.key = '{}' \
-             WHERE a.user_id = $1 AND o.deleted_at IS NULL AND b.user_id IN ({marks}) GROUP BY b.user_id",
-            pictures::ORG_ENABLED
-        )
-    };
-    let mut query = sqlx::query_as::<_, (String, i64)>(sqlx::AssertSqlSafe(sql)).bind(&viewer.id);
-    for id in ids {
-        query = query.bind(id);
+             WHERE a.user_id = $1 AND o.deleted_at IS NULL AND b.user_id IN ({}) ORDER BY a.org_id",
+            pictures::ORG_ENABLED,
+            marks(ids.len(), 1)
+        );
+        let mut query = sqlx::query_as::<_, (String, String, i64, String)>(sqlx::AssertSqlSafe(sql)).bind(&viewer.id);
+        for id in ids {
+            query = query.bind(id);
+        }
+        let mut open: HashMap<String, bool> = HashMap::new();
+        for (org_id, role, shows, id) in query.fetch_all(&state.read_db).await? {
+            let lets_in = match open.get(&org_id) {
+                Some(known) => *known,
+                None => {
+                    let known = match org_gate::check(state, viewer, session_hash, &org_id, &role).await {
+                        Ok(()) => true,
+                        Err(e) if org_gate::is_gate_error(&e) => false,
+                        Err(e) => return Err(e),
+                    };
+                    open.insert(org_id, known);
+                    known
+                }
+            };
+            if lets_in {
+                *seen.entry(id).or_default() |= shows != 0;
+            }
+        }
     }
-    let rows = query.fetch_all(&state.read_db).await?;
-    let mut seen: HashMap<String, bool> = rows.into_iter().map(|(id, shows)| (id, shows != 0)).collect();
     if ids.contains(&viewer.id) {
         seen.insert(viewer.id.clone(), true);
     }
     Ok(seen)
+}
+
+/// The session of a request, for the sign-in rules of organizations.
+pub(super) fn session_hash(headers: &HeaderMap, info: &RequestInfo) -> ApiResult<String> {
+    let token = crate::auth::session::read_cookie(headers, info.https).ok_or_else(ApiError::unauthenticated)?;
+    Ok(crate::auth::session::hash_token(&token))
 }
 
 /// `$n` marks for `count` values after `before` others.
@@ -109,6 +143,8 @@ struct PersonView {
 async fn list_people(
     State(state): State<AppState>,
     Extension(user): Extension<SessionUser>,
+    Extension(info): Extension<RequestInfo>,
+    headers: HeaderMap,
     QueryParams(query): QueryParams<PeopleQuery>,
 ) -> ApiResult<Json<Value>> {
     let mut ids: Vec<String> = query.ids.split(',').map(str::trim).filter(|i| !i.is_empty()).map(Into::into).collect();
@@ -120,7 +156,7 @@ async fn list_people(
     if ids.is_empty() {
         return Ok(Json(json!({ "items": [] })));
     }
-    let seen = visible(&state, &user, &ids).await?;
+    let seen = visible(&state, &user, &session_hash(&headers, &info)?, &ids).await?;
     ids.retain(|id| seen.contains_key(id));
     if ids.is_empty() {
         return Ok(Json(json!({ "items": [] })));
@@ -164,13 +200,16 @@ fn version(sha: &str) -> String {
 #[serde(deny_unknown_fields)]
 struct PictureQuery {
     size: Option<u32>,
-    v: Option<String>,
+    /// Makes the address differ with every picture, for the page that shows it; not read here.
+    #[serde(rename = "v")]
+    _v: Option<String>,
 }
 
 /// `GET /users/{userId}/picture`. Every reason not to show it answers the same `404`.
 async fn get_picture(
     State(state): State<AppState>,
     Extension(user): Extension<SessionUser>,
+    Extension(info): Extension<RequestInfo>,
     Path(user_id): Path<String>,
     QueryParams(query): QueryParams<PictureQuery>,
     headers: HeaderMap,
@@ -185,7 +224,7 @@ async fn get_picture(
         return Err(ApiError::not_found());
     }
     let ids = [user_id];
-    if visible(&state, &user, &ids).await?.get(&ids[0]) != Some(&true) {
+    if visible(&state, &user, &session_hash(&headers, &info)?, &ids).await?.get(&ids[0]) != Some(&true) {
         return Err(ApiError::not_found());
     }
     let sql = format!("SELECT origin, sha256, {column} FROM profile_pictures WHERE user_id = $1");
@@ -208,12 +247,10 @@ async fn get_picture(
     };
     let h = res.headers_mut();
     h.insert(header::ETAG, HeaderValue::from_str(&etag).map_err(|e| ApiError::internal("profile picture", e))?);
-    // Only in the person's own browser, and not for long: whoever may no longer see it, or signs in
-    // after them, gets nothing from there.
-    let current = query.v.as_deref() == Some(version(sha).as_str());
-    let cache = if current { "private, max-age=3600" } else { "private, no-cache" };
     for (name, value) in [
-        (header::CACHE_CONTROL, cache),
+        // The browser asks every time, so whoever may no longer see it, or signs in after them, gets
+        // nothing from its cache.
+        (header::CACHE_CONTROL, "private, no-cache"),
         (header::VARY, "Cookie"),
         (header::CONTENT_TYPE, "image/jpeg"),
         (header::CONTENT_DISPOSITION, "inline; filename=\"picture.jpg\""),
@@ -298,14 +335,21 @@ struct CropQuery {
     size: Option<u32>,
 }
 
+/// A size for people, exact and without decimals: `5 MB`, `1536 KB`.
+fn size_text(bytes: usize) -> String {
+    let kb = bytes / 1024;
+    if kb >= 1024 && kb.is_multiple_of(1024) { format!("{} MB", kb / 1024) } else { format!("{kb} KB") }
+}
+
 fn too_large(max: usize) -> ApiError {
     ApiError::new(
         StatusCode::PAYLOAD_TOO_LARGE,
         "payload_too_large",
-        format!("the file is larger than {} KiB", max / 1024),
+        format!("the file is larger than {}", size_text(max)),
     )
     .because("pictures.too_large")
     .param("maxBytes", max)
+    .param("max", size_text(max))
 }
 
 /// `PUT /me/picture`: the body is the file itself. Its kind is read from its content; the name and

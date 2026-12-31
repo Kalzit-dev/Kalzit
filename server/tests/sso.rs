@@ -161,6 +161,13 @@ async fn fake_idp() -> Idp {
             [header::AUTHORIZATION, header::COOKIE].iter().filter(|h| headers.contains_key(*h)).count();
         idp.picture.clone()
     }
+    /// Sends a byte a second, so no single read takes long.
+    async fn slow() -> Body {
+        Body::from_stream(futures_util::stream::unfold(0, |n| async move {
+            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+            (n < 30).then_some((Ok::<_, std::convert::Infallible>("x"), n + 1))
+        }))
+    }
     async fn moved(State(idp): State<Idp>) -> (StatusCode, [(header::HeaderName, String); 1]) {
         (StatusCode::FOUND, [(header::LOCATION, idp.lock().unwrap().moved.clone())])
     }
@@ -173,6 +180,7 @@ async fn fake_idp() -> Idp {
         .route("/userinfo", get(userinfo))
         .route("/picture", get(picture))
         .route("/moved", get(moved))
+        .route("/slow", get(slow))
         .with_state(idp.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     idp.lock().unwrap().issuer = format!("http://{}", listener.local_addr().unwrap());
@@ -2579,6 +2587,13 @@ async fn a_picture_is_asked_only_where_it_may_be() {
     ] {
         assert!(matches!(ask(private, Some(&issuer), 64).await, Err(kalzit::http::HttpError::Blocked(_))), "{private}");
     }
+    // One limit for everything, and one for the size whatever uploads may have.
+    let started = std::time::Instant::now();
+    assert!(matches!(ask(&format!("{issuer}slow"), Some(&issuer), 64).await, Err(kalzit::http::HttpError::Timeout)));
+    assert!(started.elapsed() < std::time::Duration::from_secs(10), "{:?}", started.elapsed());
+    idp.lock().unwrap().picture = vec![1; 5 * 1024 * 1024 + 1];
+    assert!(ask(&own, Some(&issuer), 20 * 1024 * 1024).await.is_err());
+    idp.lock().unwrap().picture = vec![1; 64];
     let moved = format!("{issuer}moved");
     idp.lock().unwrap().moved = elsewhere;
     assert!(matches!(ask(&moved, Some(&issuer), 64).await, Err(kalzit::http::HttpError::Refused(_))));
