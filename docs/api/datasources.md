@@ -2904,7 +2904,7 @@ filter names a field excluded from AI (`ai.query_names_excluded_field`), as they
 that names one.
 
 **Comparisons with a list.** `in`, `not_in` and `between` take `values` (texts, or `null` for no
-value) instead of `value`: 1 to 1,000 for `in` and `not_in`, exactly two for `between`, none of
+value) and an empty `value`: 1 to 1,000 for `in` and `not_in`, exactly two for `between`, none of
 them `null`. All values of a request's filters together have at most 64 KiB. `between` takes the
 lower end in and leaves the upper one out; `upperIncluded: true` takes it in too, for the last bar
 of a histogram. `not_in` keeps rows without a value unless `null` is in the list.
