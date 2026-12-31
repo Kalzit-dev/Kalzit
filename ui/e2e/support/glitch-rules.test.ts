@@ -199,9 +199,9 @@ describe("double-frame", () => {
 
   it("leaves the button of a bar across the window, flush with its lower or upper edge", () => {
     expect(judgeGlitch(bar)).toEqual([]);
-    expect(
-      judgeGlitch({ ...bar, box: box(16, 8, 328, 44), frameBox: box(0, 0, 360, 61) }),
-    ).toEqual([]);
+    expect(judgeGlitch({ ...bar, box: box(16, 8, 328, 44), frameBox: box(0, 0, 360, 61) })).toEqual(
+      [],
+    );
   });
 
   it("reports the same button in a box: in the page, off the edge, or not as wide", () => {

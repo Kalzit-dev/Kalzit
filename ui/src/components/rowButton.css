@@ -98,7 +98,7 @@
       position: absolute;
       inset: 0;
       border: var(--border-width) solid CanvasText;
-      border-radius: inherit;
+      border-radius: var(--radius-sm);
       pointer-events: none;
     }
 
