@@ -22,6 +22,7 @@
   const preSignInPaths = [
     "/login",
     "/anmelden",
+    "/seite",
     "/setup",
     "/invite",
     "/reset-password",
