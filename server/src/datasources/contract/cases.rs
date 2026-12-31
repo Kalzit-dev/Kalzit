@@ -396,7 +396,7 @@ impl Test<'_> {
         let (whole, text) = self.panel(&dashboard, &asked, json!([])).await;
         assert!(whole["result"].is_object() && whole.get("selection").is_none(), "{text}");
         let unknown = json!([{ "key": "nirgends", "operator": "=", "value": "1" },
-                             { "key": "n) OR (1=1", "operator": "in", "values": ["' OR 1=1 --"] }]);
+                             { "key": "n) OR (1=1", "operator": "in", "value": "", "values": ["' OR 1=1 --"] }]);
         let (answer, text) = self.panel(&dashboard, &asked, unknown).await;
         let reason = if supported { "selection.field_not_shown" } else { "query.filters_unsupported" };
         for filter in answer["selection"]["filters"].as_array().unwrap() {

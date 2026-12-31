@@ -378,7 +378,7 @@ struct Selected {
 /// none) and `hoehe` (12.5 and 7.25). `keys` are `name` and `hoehe` as the engine spells them.
 fn sql_selections(table: &str, keys: [&'static str; 2], asked: impl Fn(String) -> Asked) -> Vec<Selected> {
     let [name, hoehe] = keys;
-    let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+    let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
     let plain = || asked(format!("SELECT id, name, hoehe FROM {table} WHERE $__filter"));
     vec![
         Selected {
@@ -402,7 +402,10 @@ fn sql_selections(table: &str, keys: [&'static str; 2], asked: impl Fn(String) -
             key: hoehe,
             checks: vec![
                 (list("between", json!(["7.25", "12.5"])), Ok(1)),
-                (json!({ "operator": "between", "values": ["7.25", "12.5"], "upperIncluded": true }), Ok(2)),
+                (
+                    json!({ "operator": "between", "value": "", "values": ["7.25", "12.5"], "upperIncluded": true }),
+                    Ok(2),
+                ),
                 (list("in", json!(["7.25", "12.5"])), Ok(2)),
             ],
         },

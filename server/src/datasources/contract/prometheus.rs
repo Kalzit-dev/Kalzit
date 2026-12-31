@@ -182,7 +182,7 @@ impl Endpoint for Server {
 
     fn selections(&self) -> Vec<Selected> {
         let up = |expr: &str| Asked { query: json!({ "expr": expr, "minStepMs": STEP_MS }), ..self.scraped() };
-        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
         vec![
             Selected {
                 asked: up("up"),

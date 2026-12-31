@@ -180,7 +180,7 @@ impl Endpoint for Cluster {
     }
 
     fn selections(&self) -> Vec<Selected> {
-        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "value": "", "values": values });
         let hits = || self.asked("orte", json!({ "sort": [{ "lage.hoehe": "desc" }] }));
         let highest = json!({ "ort": { "terms": { "field": "ort", "missing": "keiner" },
                                        "aggs": { "hoehe": { "max": { "field": "lage.hoehe" } } } } });
@@ -201,7 +201,10 @@ impl Endpoint for Cluster {
                 key: "_source.lage.hoehe",
                 checks: vec![
                     (list("between", json!(["7.25", "12.5"])), Ok(1)),
-                    (json!({ "operator": "between", "values": ["7.25", "12.5"], "upperIncluded": true }), Ok(2)),
+                    (
+                        json!({ "operator": "between", "value": "", "values": ["7.25", "12.5"], "upperIncluded": true }),
+                        Ok(2),
+                    ),
                 ],
             },
             // The highest value of a group, and a group for the documents without the field.
