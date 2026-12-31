@@ -1,0 +1,30 @@
+name: Bug hunt static (throwaway)
+on:
+  push:
+    branches: [check/bughunt-static]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx biome check --write --error-on-warnings e2e/hunt e2e/hunt.config.ts e2e/sweep/server-admin.ts || true
+      - run: git diff > /tmp/format.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patch
+          path: /tmp/format.patch
+      - run: npx biome check --error-on-warnings e2e/hunt e2e/hunt.config.ts e2e/sweep/server-admin.ts
+      - if: always()
+        run: npm run typecheck
