@@ -1,1 +1,5 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[
+  { "name": "explore", "args": "hunt/data-explore hunt/data-random --repeat-each 2", "services": false },
+  { "name": "sources", "args": "hunt/data-sources hunt/data-ai --repeat-each 2", "services": false },
+  { "name": "services", "args": "hunt/data-services --repeat-each 2", "services": true }
+]
