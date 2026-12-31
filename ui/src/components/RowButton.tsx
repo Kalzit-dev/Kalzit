@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import { CutText } from "./CutText";
 import "./rowButton.css";
 
 export interface RowButtonProps
@@ -11,9 +12,12 @@ export interface RowButtonProps
   /**
    * `line` (default): name and details on one line that wraps. `stack`: under each other, for an
    * entry of two or three lines, each cut where it is too long. `entry`: an icon, a name with a
-   * line under it, and keys at the end, on one line that never wraps: what can be added.
+   * line under it, and keys at the end, on one line that never wraps: what can be added. Its name
+   * alone, as a string, is cut with an ellipsis where it is too long, whole in its title.
    */
   layout?: "line" | "stack" | "entry";
+  /** A quieter fact at the row's end, never cut (a property's values). Part of the row's name. */
+  detail?: ReactNode;
   /** `danger` for a row that removes something: its words in the danger tone. */
   tone?: "danger" | undefined;
   /**
@@ -32,6 +36,7 @@ export interface RowButtonProps
 export function RowButton({
   pressed,
   layout = "line",
+  detail,
   tone,
   className,
   ref,
@@ -48,7 +53,16 @@ export function RowButton({
     .join(" ");
   return (
     <button ref={ref} type="button" className={classes} aria-pressed={pressed} {...rest}>
-      {children}
+      {layout === "entry" && typeof children === "string" ? (
+        <CutText className="row-button__name" text={children} />
+      ) : (
+        children
+      )}
+      {/* The space keeps name and fact apart in the row's name; the gap draws it. */}
+      {detail === undefined || detail === null ? null : " "}
+      {detail === undefined || detail === null ? null : (
+        <span className="row-button__detail">{detail}</span>
+      )}
     </button>
   );
 }

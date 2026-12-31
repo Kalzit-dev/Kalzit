@@ -33,6 +33,7 @@ import { familyOf, queryText } from "../datasources/queryKinds";
 import "../../help/help.css";
 import "./explore.css";
 import { Button, buttonClass } from "../../components/Button";
+import { Disclosure } from "../../components/Disclosure";
 import { Field, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Skeleton } from "../../components/Skeleton";
@@ -283,13 +284,17 @@ export function SchemaList({
           });
           return (
             <li key={`${object.kind}:${label}`} className="explore-schema__item">
-              <details className="explore-schema__details">
-                <summary>
-                  <span className="explore-schema__name">{label}</span>{" "}
-                  <span className="explore-schema__kind">
-                    {t(`explore.schema.kind.${object.kind}`)}
-                  </span>
-                </summary>
+              <Disclosure
+                className="explore-schema__details"
+                summary={
+                  <>
+                    <span className="explore-schema__name">{label}</span>{" "}
+                    <span className="explore-schema__kind">
+                      {t(`explore.schema.kind.${object.kind}`)}
+                    </span>
+                  </>
+                }
+              >
                 {/* An installed query's parameters are shown by the editor when it is picked. */}
                 {object.fields.length === 0 || object.kind === "installed" ? null : (
                   <ul className="explore-schema__fields">
@@ -305,7 +310,7 @@ export function SchemaList({
                     ))}
                   </ul>
                 )}
-              </details>
+              </Disclosure>
               {actions.length === 0 ? null : (
                 <div className="explore-schema__actions">
                   {actions.map(({ action, value }) => (

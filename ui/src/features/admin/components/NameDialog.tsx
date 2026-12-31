@@ -1,10 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { trimWhitespace } from "../../../auth/validation";
-import { Button } from "../../../components/Button";
-import { Dialog } from "../../../components/Dialog";
-import { Notice } from "../../../components/Notice";
+import { FormDialog } from "../../../components/Dialog";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { type ErrorTexts, errorText } from "../errors";
@@ -59,11 +57,7 @@ export function NameDialog({
     onClose();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (save.isPending) {
-      return;
-    }
+  function submit() {
     const problem = nameMessage(name);
     setFieldError(problem === undefined ? undefined : t(problem.key, problem.params));
     if (problem !== undefined) {
@@ -80,20 +74,15 @@ export function NameDialog({
   }
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       title={title}
       onClose={close}
       initialFocus={inputRef}
       onSubmit={submit}
-      footer={
-        <>
-          <Button onClick={close}>{t("admin.common.cancel")}</Button>
-          <Button type="submit" variant="primary" aria-disabled={save.isPending}>
-            {submitLabel}
-          </Button>
-        </>
-      }
+      submitLabel={submitLabel}
+      busy={save.isPending}
+      error={save.error === null || nameProblem ? null : errorText(t, save.error, errors)}
     >
       <TextField
         ref={inputRef}
@@ -106,11 +95,6 @@ export function NameDialog({
         }}
         error={fieldError}
       />
-      {save.error === null || nameProblem ? null : (
-        <Notice tone="danger" role="alert">
-          {errorText(t, save.error, errors)}
-        </Notice>
-      )}
-    </Dialog>
+    </FormDialog>
   );
 }

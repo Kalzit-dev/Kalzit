@@ -59,9 +59,9 @@ page says when to use which.
 | Actions on a right click or long press                 | `ContextMenu` with `useContextMenu` / `useRowContextMenu`                                                                                                       | an own `onContextMenu`                      |
 | A menu's entries                                       | `MenuEntry` (`action`, `radio`, `checkbox`, `link`, `separator`) through `MenuEntries`                                                                          | hand-built `menu__item` rows                |
 
-`Button variant="entry"` is one entry of a list in a popover (a property to filter by, a time
+`RowButton layout="entry"` is one entry of a list in a popover (a property to filter by, a time
 source): the name at the start, cut with an ellipsis where it is too long, a quieter fact at the end
-(`detail`), `aria-pressed` for the chosen one. A `MenuItem` with children draws content of its own
+(`detail`), `pressed` for the chosen one. A `MenuItem` with children draws content of its own
 instead of a label with its icon slot (`current` marks a step of a history): text, icons and spans
 only, nothing that takes focus or a click of its own.
 
@@ -146,7 +146,7 @@ only, nothing that takes focus or a click of its own.
 | Two to four ways to go on, a sentence each                              | `ChoiceCard` in a `RadioGroup` (`mark` for an icon, `onConfirm` for a double click)                                                                                                                                                                                                                    | buttons with `role="radio"`                                                  |
 | A choice judged by its look (a theme)                                   | `PictureTile` in a `RadioGroup`, whose `columns` lays them out                                                                                                                                                                                                                                         | a radio in a label with a picture                                            |
 | Actions as tiles, icon over name                                        | `ActionTile`                                                                                                                                                                                                                                                                                           | a tile button by hand                                                        |
-| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines, `tone="danger"`)                                                                                                                                                                                                                           | a full-width button by hand                                                  |
+| A row of a list that is a button as a whole                             | `RowButton` (`pressed`, `layout="stack"` for several lines, `entry` in a popover, `tone="danger"`)                                                                                                                                                                                                     | a full-width button by hand                                                  |
 | A badge that opens what it stands for                                   | `BadgeButton` (`target` for where it stands, `bare` for a calm note in a header)                                                                                                                                                                                                                       | a pill button by hand                                                        |
 | The line that opens a part laid out elsewhere (a grid, rows of a table) | `DisclosureButton`; where the part unfolds right below, in one block, `Disclosure` or `DisclosureSection`                                                                                                                                                                                              | a button with a chevron by hand                                              |
 | The chevron of a tree's row (a tree grid, rows of a fixed height)       | `TreeToggle`, and `TreeLeaf` in a row with nothing under it                                                                                                                                                                                                                                            | a button with a chevron by hand                                              |
@@ -198,6 +198,7 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Popover**: a non-modal dialog; focus to its heading (or `initialFocus`); Escape returns focus to
   the button, a click outside or Tab out closes it. `detached`: Tab past either end closes it and
   goes back to the button. `takesFocus={false}`: the focus stays, and Escape closes it all the same.
+  `returnsToOpener`: the focus goes back to the control it was opened from, not always the button.
 - **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
   keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
   (`open`), and then modal. `onClose` says which one was closed: `column` clears `docked`, `modal`

@@ -18,6 +18,7 @@ import { focusables } from "../../../components/focus";
 import { Icon } from "../../../components/Icon";
 import { Popover } from "../../../components/Popover";
 import { RangeSlider } from "../../../components/RangeSlider";
+import { RowButton } from "../../../components/RowButton";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
@@ -564,15 +565,15 @@ function AddFilter({
           <section key={key} className="graph-filterbar__group" aria-label={group.title}>
             <h3 className="graph-filterbar__group-title">{group.title}</h3>
             {group.entries.map((entry) => (
-              <Button
+              <RowButton
                 key={entry.key}
-                variant="entry"
+                layout="entry"
                 data-entry=""
                 detail={entryText(t, format, entry)}
                 onClick={() => onPick(entry)}
               >
                 {propertyName(t, entry.property)}
-              </Button>
+              </RowButton>
             ))}
           </section>
         ))}

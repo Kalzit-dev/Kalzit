@@ -54,6 +54,21 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  .row-button__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-button__detail {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* The list around it often scrolls and would cut a ring outside. */
   .row-button:focus-visible {
     outline-offset: calc(var(--focus-ring-width) * -1);
@@ -66,6 +81,16 @@
   }
 
   @media (forced-colors: active) {
+    /* The fill of the chosen row is gone here: a frame over the row says it, so nothing moves. */
+    .row-button[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: var(--border-width) solid CanvasText;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
     .row-button:is(:disabled, [aria-disabled="true"]) {
       color: GrayText;
     }

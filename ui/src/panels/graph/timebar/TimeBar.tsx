@@ -13,6 +13,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
 import { Input, NativeSelect } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
+import { RowButton } from "../../../components/RowButton";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { matchesShortcut } from "../../../shortcuts/registry";
@@ -1439,11 +1440,11 @@ function SourceMenu({
     };
     const pressed = sourceKey(source) === activeKey;
     return (
-      <Button
+      <RowButton
         key={e.key}
-        variant="entry"
+        layout="entry"
         data-entry=""
-        aria-pressed={pressed}
+        pressed={pressed}
         detail={t("graphCanvas.time.entryCount", {
           count: number.format(e.withValue),
           total: number.format(e.inScope),
@@ -1451,7 +1452,7 @@ function SourceMenu({
         onClick={() => onPick(source)}
       >
         {filterName(t, e)}
-      </Button>
+      </RowButton>
     );
   };
   const ownTargetEntries =
@@ -1477,19 +1478,19 @@ function SourceMenu({
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.life")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.life")}</h3>
           {lives.map((life) => (
-            <Button
+            <RowButton
               key={sourceKey(life)}
-              variant="entry"
+              layout="entry"
               data-entry=""
-              aria-pressed={sourceKey(life) === activeKey}
+              pressed={sourceKey(life) === activeKey}
               onClick={() => onPick(life)}
             >
               {sourceName(t, life)}
-            </Button>
+            </RowButton>
           ))}
           {own === null ? (
-            <Button
-              variant="entry"
+            <RowButton
+              layout="entry"
               data-entry=""
               disabled={targets.length === 0}
               detail={t("graphCanvas.time.ownLifeHint")}
@@ -1499,7 +1500,7 @@ function SourceMenu({
               }}
             >
               {t("graphCanvas.time.ownLife")}
-            </Button>
+            </RowButton>
           ) : (
             <OwnLifetime
               targets={targets}
@@ -1513,14 +1514,14 @@ function SourceMenu({
         </section>
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.readAs")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.readAs")}</h3>
-          <Button
-            variant="entry"
+          <RowButton
+            layout="entry"
             data-entry=""
             detail={t("graphCanvas.time.readAsHint")}
             onClick={onReadAs}
           >
             {t("graphCanvas.time.readAs")}
-          </Button>
+          </RowButton>
         </section>
         {bar.sources.length > 1 ? (
           <section
@@ -1560,17 +1561,17 @@ function SourceMenu({
         <section className="graph-filterbar__group" aria-label={t("graphCanvas.time.group.step")}>
           <h3 className="graph-filterbar__group-title">{t("graphCanvas.time.group.step")}</h3>
           {STEP_CHOICES.map((step) => (
-            <Button
+            <RowButton
               key={step}
-              variant="entry"
+              layout="entry"
               data-entry=""
-              aria-pressed={bar.step === step}
+              pressed={bar.step === step}
               onClick={() => onStep(step)}
             >
               {step === "auto"
                 ? t("graphCanvas.time.unitAuto", { unit: t(`graphCanvas.time.unit.${unit}`) })
                 : t(`graphCanvas.time.unit.${step}`)}
-            </Button>
+            </RowButton>
           ))}
           <p className="graph-filterbar__note">{t("graphCanvas.time.stepNote")}</p>
         </section>
