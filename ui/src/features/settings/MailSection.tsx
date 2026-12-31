@@ -356,8 +356,18 @@ function MailCards({ view }: { view: MailView }) {
           value={draft.security}
           onChange={(security) => change({ security })}
         >
-          <Radio value="starttls" label="STARTTLS" disabled={locked} aria-describedby={lockedBy} />
-          <Radio value="tls" label="TLS" disabled={locked} aria-describedby={lockedBy} />
+          <Radio
+            value="starttls"
+            label={t("settings.mail.starttlsName")}
+            disabled={locked}
+            aria-describedby={lockedBy}
+          />
+          <Radio
+            value="tls"
+            label={t("settings.mail.tlsName")}
+            disabled={locked}
+            aria-describedby={lockedBy}
+          />
           <Radio
             value="none"
             label={t("settings.mail.unencrypted")}
