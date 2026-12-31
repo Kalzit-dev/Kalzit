@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Graph from "graphology";
 import { createRef } from "react";
 import type { CameraState } from "sigma/types";
@@ -793,7 +793,7 @@ describe("one drawing for changes that come together", () => {
           <button type="button" onClick={() => quick?.step(1)}>
             Next
           </button>
-          <output>{quick?.emphasis == null ? "" : [...quick.emphasis.strong].join(",")}</output>
+          <output data-testid="strong">{[...(quick?.emphasis?.strong ?? [])].join(",")}</output>
           <SigmaCanvas {...props} emphasis={quick?.emphasis ?? null} />
         </section>
       );
@@ -801,14 +801,14 @@ describe("one drawing for changes that come together", () => {
     const panel = render(<Panel title="Kunden" />);
     try {
       fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-      await vi.waitFor(() => expect(screen.getByRole("status").textContent).toBe("0"));
+      await waitFor(() => expect(screen.getByTestId("strong").textContent).toBe("0"));
       refresh.mockClear();
       panel.rerender(<Panel title="Kundinnen" />);
       expect(screen.getByRole("region", { name: "Kundinnen" })).toBeTruthy();
       expect(refresh).not.toHaveBeenCalled();
       // Another path of the answer is another drawing.
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
-      expect(screen.getByRole("status").textContent).toBe("1");
+      expect(screen.getByTestId("strong").textContent).toBe("1");
       expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
       panel.unmount();
