@@ -154,12 +154,13 @@ pub trait DataSourcePlugin: Send + Sync {
     fn filter_key_asks(&self, _released: bool) -> bool {
         false
     }
-    /// Whether another value of `variable` can make `query` read something else than other rows
-    /// of the same tables: a name (`${name:identifier}`), or any place that is not known to take
-    /// a value only. A field released for the stored value is then not released
-    /// (`selection::settings::Following`). SQL binds every other variable as a value.
-    fn variable_names(&self, query: &Value, variable: &str) -> bool {
-        query.get("sql").and_then(Value::as_str).is_none_or(|sql| sql.contains(&format!("${{{variable}:")))
+    /// Whether the kind can prove that `query` takes `variable` only as a value: the query does not
+    /// use it, or only compares with it, so another value reads other rows of what the query names
+    /// itself. Without that proof a field released for the stored value is not released for
+    /// another one (`selection::settings::Following`). Asked for every variable with another
+    /// value, since only the kind knows how a variable gets into its queries.
+    fn only_a_value(&self, _query: &Value, _variable: &str) -> bool {
+        false
     }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the

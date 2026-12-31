@@ -331,7 +331,7 @@ async fn source_name(
         Some(known) => ask(known.labels.contains(name), false).await,
     };
     match found {
-        Err(_) if following.releases(item, name, |v| kind.plugin.variable_names(&item.query, v)) => {
+        Err(_) if following.releases(item, name, |v| kind.plugin.only_a_value(&item.query, v)) => {
             ask(false, true).await
         }
         found => found,

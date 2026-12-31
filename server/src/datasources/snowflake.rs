@@ -331,6 +331,10 @@ impl DataSourcePlugin for Snowflake {
         sql::filter_key(shown, Engine::Snowflake)
     }
 
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        sql::only_a_value(query, Engine::Snowflake, variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

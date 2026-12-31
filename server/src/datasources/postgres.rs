@@ -256,6 +256,10 @@ impl DataSourcePlugin for Postgres {
         sql::filter_key(shown, Engine::Postgres)
     }
 
+    fn only_a_value(&self, query: &Value, variable: &str) -> bool {
+        sql::only_a_value(query, Engine::Postgres, variable)
+    }
+
     fn shapes(&self) -> &'static [Shape] {
         &[Shape::Frame]
     }

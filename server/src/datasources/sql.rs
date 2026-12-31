@@ -567,6 +567,8 @@ fn filter_sql(
 /// Stands for `$__filter` in the text `plain_column` reads, and for a name a variable gives.
 const FILTER_MARKER: &str = "kalzit__filter";
 const NAME_MARKER: &str = "kalzit__name";
+/// Stands for the variable `only_a_value` asks about.
+const VALUE_MARKER: &str = "kalzit__value";
 
 /// `DataSourcePlugin::filter_key` of the SQL kinds.
 pub fn filter_key(shown: &super::Shown<'_>, engine: Engine) -> Result<String, super::SourceError> {
@@ -653,6 +655,118 @@ pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Re
         return Err(not_plain());
     }
     selected_column(select, query.order_by.as_ref(), places_known, engine, shown).ok_or_else(not_plain)
+}
+
+/// `DataSourcePlugin::only_a_value` of the SQL kinds: the statement does not use `$variable`, or only
+/// compares with it in a `WHERE` or `HAVING`, or limits the rows by it. A bound value can name
+/// something too (`IDENTIFIER($x)`, a table function, the text of another query), so every other
+/// place is none.
+pub fn only_a_value(query: &serde_json::Value, engine: Engine, variable: &str) -> bool {
+    let Some(sql) = query.get("sql").and_then(serde_json::Value::as_str) else { return false };
+    let Ok(pieces) = scan(sql, engine) else { return false };
+    if pieces.iter().any(|p| matches!(p, Piece::Identifier(name) if *name == variable)) {
+        return false;
+    }
+    let used = pieces.iter().filter(|p| matches!(p, Piece::Variable(name) if *name == variable)).count();
+    if used == 0 {
+        // The interval of a grouping macro is a checked length.
+        return true;
+    }
+    if sql.to_ascii_lowercase().contains("kalzit__") {
+        return false;
+    }
+    let mut text = String::with_capacity(sql.len());
+    for piece in &pieces {
+        match piece {
+            Piece::Text(t) => text.push_str(t),
+            Piece::Comment(_) => text.push(' '),
+            Piece::Variable(name) if *name == variable => text.push_str(VALUE_MARKER),
+            Piece::Variable(_) => text.push('1'),
+            Piece::Identifier(_) => text.push_str(NAME_MARKER),
+            Piece::Filter | Piece::TimeFilter(_) | Piece::UnixEpochFilter { .. } => text.push_str("(1 = 1)"),
+            Piece::TimeColumn { .. }
+            | Piece::TimeGroup { alias: true, .. }
+            | Piece::UnixEpochGroup { alias: true, .. } => {
+                text.push_str(&format!("1 AS {}", time_alias(engine)));
+            }
+            _ => text.push_str("1.0"),
+        }
+    }
+    match Parser::parse_sql(dialect(engine).as_ref(), &text).as_deref() {
+        Ok([Statement::Query(query)]) => compared_in_query(query) == used,
+        _ => false,
+    }
+}
+
+/// How often `sql` has the value marker.
+fn markers(sql: &impl std::fmt::Display) -> usize {
+    sql.to_string().matches(VALUE_MARKER).count()
+}
+
+/// How often `query` has the value marker where it only decides which rows pass (`only_a_value`).
+fn compared_in_query(query: &Query) -> usize {
+    let with: usize = query.with.iter().flat_map(|w| &w.cte_tables).map(|t| compared_in_query(&t.query)).sum();
+    with + compared_in_set(&query.body) + query.limit_clause.as_ref().map_or(0, markers)
+}
+
+fn compared_in_set(set: &SetExpr) -> usize {
+    match set {
+        SetExpr::Query(query) => compared_in_query(query),
+        SetExpr::SetOperation { left, right, .. } => compared_in_set(left) + compared_in_set(right),
+        SetExpr::Select(select) => {
+            let conditions = [&select.selection, &select.prewhere, &select.having];
+            let from: usize = select.from.iter().map(compared_in_from).sum();
+            from + conditions.into_iter().flatten().map(compared_in_condition).sum::<usize>()
+        }
+        _ => 0,
+    }
+}
+
+fn compared_in_from(from: &TableWithJoins) -> usize {
+    let inside = |relation: &TableFactor| match relation {
+        TableFactor::Derived { subquery, .. } => compared_in_query(subquery),
+        TableFactor::NestedJoin { table_with_joins, .. } => compared_in_from(table_with_joins),
+        _ => 0,
+    };
+    inside(&from.relation) + from.joins.iter().map(|join| inside(&join.relation)).sum::<usize>()
+}
+
+fn compared_in_condition(condition: &Expr) -> usize {
+    use BinaryOperator::{And, Eq, Gt, GtEq, Lt, LtEq, NotEq, Or};
+    let sides: Vec<&Expr> = match condition {
+        Expr::Nested(inner) | Expr::UnaryOp { expr: inner, .. } => return compared_in_condition(inner),
+        Expr::BinaryOp { left, op: And | Or, right } => {
+            return compared_in_condition(left) + compared_in_condition(right);
+        }
+        Expr::Exists { subquery, .. } | Expr::InSubquery { subquery, .. } => return compared_in_query(subquery),
+        Expr::BinaryOp { left, op: Eq | NotEq | Lt | LtEq | Gt | GtEq, right }
+        | Expr::AnyOp { left, right, .. }
+        | Expr::Like { expr: left, pattern: right, .. }
+        | Expr::ILike { expr: left, pattern: right, .. } => vec![left, right],
+        Expr::Between { expr, low, high, .. } => vec![expr, low, high],
+        Expr::InList { expr, list, .. } => std::iter::once(expr.as_ref()).chain(list).collect(),
+        _ => return 0,
+    };
+    if sides.iter().all(|side| names_nothing(side)) { sides.into_iter().map(markers).sum() } else { 0 }
+}
+
+/// Whether `expr` is worked out from columns and values of the row alone, none of which says which
+/// table the row is from (`_TABLE_SUFFIX`, `_table`, `tableoid`).
+fn names_nothing(expr: &Expr) -> bool {
+    let column =
+        |name: &Ident| !name.value.starts_with(['_', '@', '$']) && !name.value.eq_ignore_ascii_case("tableoid");
+    let check = |expr: &Expr| {
+        let fine = match expr {
+            Expr::Function(function) => matches!(function.name.0.as_slice(), [ObjectNamePart::Identifier(name)]
+                if ROW_FUNCTIONS.contains(&name.value.to_ascii_lowercase().as_str())),
+            Expr::Subquery(_) | Expr::Exists { .. } | Expr::InSubquery { .. } => false,
+            Expr::Identifier(name) => column(name),
+            Expr::CompoundIdentifier(parts) => parts.iter().all(column),
+            _ => true,
+        };
+        if fine { ControlFlow::Continue(()) } else { ControlFlow::Break(()) }
+    };
+    visit_expressions(expr, check).is_continue()
 }
 
 /// Whether a `FROM` item is a table or view by name, joined with nothing else.
@@ -3228,6 +3342,40 @@ mod tests {
     fn accepted(sql: &str, engine: Engine) -> Prepared {
         let vars = BTreeMap::from([("land".to_string(), json!("Österreich")), ("ids".to_string(), json!([1, 2, 3]))]);
         prepare(sql, engine, &ctx(&vars)).unwrap_or_else(|e| panic!("{engine:?} rejected {sql}: {e}"))
+    }
+
+    /// A release holds for another value only where the statement compares with it.
+    #[test]
+    fn a_variable_is_a_value_where_rows_are_compared_with_it() {
+        let value = |sql: &str, engine| only_a_value(&serde_json::json!({ "sql": sql }), engine, "x");
+        for sql in [
+            "SELECT * FROM kunden WHERE ort = $x AND $__filter",
+            "SELECT * FROM kunden WHERE (ort IN ($x) OR $x = '') AND lower(name) LIKE '%' || lower($x) || '%'",
+            "SELECT * FROM kunden k JOIN orte o ON o.id = k.ort WHERE NOT o.hoehe BETWEEN $x AND 9 LIMIT $x",
+            "WITH a AS (SELECT * FROM kunden WHERE id < $x) SELECT * FROM a UNION ALL SELECT * FROM b WHERE id > $x",
+            "SELECT ort, count(*) FROM (SELECT * FROM kunden WHERE ort = $x) k GROUP BY ort HAVING ort <> $x",
+            "SELECT * FROM kunden WHERE id IN (SELECT id FROM gut WHERE art = $x)",
+            "SELECT ${y:identifier}, $y FROM kunden -- $x",
+        ] {
+            assert!(value(sql, Engine::Postgres), "{sql}");
+        }
+        for sql in [
+            "SELECT * FROM ${x:identifier} WHERE ort = $x",
+            "SELECT * FROM lese($x)",
+            "SELECT * FROM lese((SELECT t FROM namen WHERE art = $x))",
+            "SELECT query_to_xml($x, true, false, '') FROM kunden",
+            "SELECT CASE WHEN ort = $x THEN name ELSE gehalt END FROM kunden",
+            "SELECT * FROM kunden WHERE tableoid = $x",
+            "SELECT * FROM kunden WHERE id = geheim($x)",
+            "SELECT * FROM kunden WHERE id = (SELECT max(id) FROM lese($x))",
+            "SELECT * FROM kunden ORDER BY $x",
+            "SELECT * FROM kunden WHERE ort = $x AND",
+        ] {
+            assert!(!value(sql, Engine::Postgres), "{sql}");
+        }
+        assert!(!value("SELECT * FROM IDENTIFIER($x)", Engine::Databricks));
+        assert!(!value("SELECT * FROM `p.d.verkauf_*` WHERE _TABLE_SUFFIX = $x", Engine::BigQuery));
+        assert!(!only_a_value(&serde_json::json!({}), Engine::Postgres, "x"));
     }
 
     #[test]
