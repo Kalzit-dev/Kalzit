@@ -555,7 +555,12 @@ weekStart?: "monday" | "sunday" | "saturday",
  */
 graph?: GraphExportScope, };
 
-export type PanelExportRequest = { timeRange: TimeRange, intervalMs?: number, maxDataPoints?: number, variables: Record<string, unknown>, format: ExportFormat, language: ExportLanguage, 
+export type PanelExportRequest = { timeRange: TimeRange, intervalMs?: number, maxDataPoints?: number, variables: Record<string, unknown>, 
+/**
+ * The filters of a selection, as in `PanelQueryRequest::filters`. The file says which of
+ * them did not narrow it.
+ */
+filters?: AdhocFilter[], format: ExportFormat, language: ExportLanguage, 
 /**
  * The result to export, by `refId`, as for the free export.
  */
