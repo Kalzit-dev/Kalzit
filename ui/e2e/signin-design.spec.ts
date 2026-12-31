@@ -105,6 +105,10 @@ for (const colorScheme of ["light", "dark"] as const) {
           await expect(footer.getByRole("link")).toHaveCount(LINKS.length);
           await page.waitForLoadState("networkidle");
           await fits(page);
+          if (size.width >= 1024) {
+            // The announcement takes its height from the page, so nothing has to be scrolled.
+            await expect(footer).toBeInViewport({ ratio: 1 });
+          }
 
           // The form stands where the admin put it; a phone has one column.
           const flow = await page.locator(".access__flow").boundingBox();

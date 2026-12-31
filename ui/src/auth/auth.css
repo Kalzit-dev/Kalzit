@@ -1198,6 +1198,20 @@
       height: calc(var(--access-height) - var(--space-6) - var(--border-width) * 2);
     }
 
+    /* Below an announcement the panel is as tall as what is left, so the footer stays in view. */
+    .access__banner ~ .access--split .access__panel {
+      position: relative;
+      inset-block-start: auto;
+      align-self: stretch;
+      height: auto;
+    }
+
+    .access__banner ~ .access--split .access__panel .access-bd {
+      position: absolute;
+      inset: 0;
+      height: auto;
+    }
+
     /* The notice stands at the top of the panel: the picture moves down, clear of a short one. */
     .access--split .access__panel:has(.access__notice) .access-art {
       inset-block-start: 58%;
