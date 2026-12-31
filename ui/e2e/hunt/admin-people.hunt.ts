@@ -204,10 +204,11 @@ test("ADMIN-14 a quota whose save failed stays in its field", async ({ page }) =
   await api.dispose();
 });
 
-test("ADMIN-16 the own-role question does not open with an older error", async ({ page }) => {
+test("ADMIN-16 the own-role question does not open with an older error", async ({ pageAs }) => {
   const api = await Api.owner();
   const other = await api.createMember(unique("Hunt Other"), "viewer");
-  await signInOwner(page);
+  const me = await api.createMember(unique("Hunt Self"), "admin");
+  const page = await pageAs(me.email, me.password);
   await page.goto("/admin/org/members");
   let refuse = true;
   await page.route(/\/members\/[^/]+$/, (route) =>
@@ -220,8 +221,8 @@ test("ADMIN-16 the own-role question does not open with an older error", async (
   await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
   await page.waitForTimeout(1500);
   refuse = false;
-  await selectOption(page.getByRole("row").filter({ hasText: "owner@kalzit.test" }).getByRole("combobox"), {
-    value: "admin",
+  await selectOption(page.getByRole("row").filter({ hasText: me.email }).getByRole("combobox"), {
+    value: "editor",
   });
   const dialog = page.getByRole("dialog", { name: t("admin.members.ownRoleTitle") });
   await expect(dialog).toBeVisible();

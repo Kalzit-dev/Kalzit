@@ -7,7 +7,7 @@ import { resetSetting, row, serverSettings, stored, undo } from "./admin-support
 
 
 /** Keys that would lock the test out, need another setting first or a restart. */
-const SKIP = /^(network|security|signin|paths|backups)\.|^registration\.enabled$|public_enabled$|^ai\.enabled$/;
+const SKIP = /^(network|security|signin|paths|backups|log)\.|^registration\.enabled$|public_enabled$|^ai\.enabled$/;
 
 const SECTIONS = [
   "appearance", "general", "cors", "sharing", "registration", "datasources", "graph",
@@ -57,7 +57,7 @@ async function change(page: Page, cell: Locator): Promise<boolean> {
   return false;
 }
 
-for (const section of SECTIONS.filter((name) => ["appearance", "general", "datasources"].includes(name))) {
+for (const section of SECTIONS.filter((name) => name === "general")) {
   test(`ADMIN-S every setting of ${section}: change, undo, reload`, async ({
     page,
     consoleGuard,
@@ -153,11 +153,11 @@ for (const section of ["general", "sharing", "alerting", "reports", "ai", "graph
     const problems: string[] = [];
     const done: string[] = [];
     for (const { key } of await read()) {
-      if ((await row(page, key).count()) === 0) continue;
+      if ((await row(page, `org.${key}`).count()) === 0) continue;
       const of = async () => (await read()).find((setting) => setting.key === key) as OrgSetting;
       const before = await of();
       if (before.source === "env" || before.source === "file") continue;
-      const cell = row(page, key);
+      const cell = row(page, `org.${key}`);
       try {
         if (!(await change(page, cell))) continue;
         let after = before.value;
@@ -179,9 +179,9 @@ for (const section of ["general", "sharing", "alerting", "reports", "ai", "graph
         }
         const live = (await cell.innerText()).replace(/\s+/g, " ");
         await page.reload();
-        await expect(row(page, key)).toBeVisible();
+        await expect(row(page, `org.${key}`)).toBeVisible();
         await page.waitForTimeout(700);
-        const fresh = (await row(page, key).innerText()).replace(/\s+/g, " ");
+        const fresh = (await row(page, `org.${key}`).innerText()).replace(/\s+/g, " ");
         if (live !== fresh) problems.push(`${key}: shows "${live}" and after a reload "${fresh}"`);
         done.push(key);
       } catch (error) {

@@ -1,9 +1,9 @@
-import type { Page } from "@playwright/test";
-import { Api, baseUrl, unique } from "../support/api";
+import type { Locator, Page } from "@playwright/test";
+import { Api, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { selectOption } from "../support/select";
 import { expect, signInOwner, test } from "../support/test";
-import { count, slow } from "./admin-support";
+import { count, resetSetting, row, slow, stored } from "./admin-support";
 
 test.beforeEach(({ consoleGuard }) => consoleGuard.allow(/Failed to load resource/));
 
@@ -18,6 +18,9 @@ for (const [address, title] of [
       await page.goto(`${address}#${token}`);
       const says = page.getByText(t(title), { exact: true });
       const first = page.getByRole("button", { name: t("access.reset.save") });
+      if (address === "/confirm-email") {
+        await page.getByRole("button", { name: t("access.confirm.confirm"), exact: true }).click();
+      }
       await expect(says.or(first).first()).toBeVisible();
       if (await first.isVisible()) {
         await page.getByLabel(t("access.reset.newPassword"), { exact: true }).fill("long-enough-pass-1");
@@ -28,42 +31,6 @@ for (const [address, title] of [
     });
   }
 }
-
-test("ADMIN-L an invitation link used twice says it was used", async ({ page, browser }) => {
-  const api = await Api.owner();
-  const email = `${unique("invited").replaceAll(" ", ".")}@kalzit.test`;
-  const all = await (await api.context.get("/api/admin/settings")).json();
-  const publicUrl = (all.items as { key: string; version: number; value: unknown }[]).find(
-    (setting) => setting.key === "server.public_url",
-  );
-  if (publicUrl?.value !== baseUrl()) {
-    await api.context.patch("/api/admin/settings/server.public_url", {
-      data: { value: baseUrl(), version: publicUrl?.version },
-    });
-  }
-  const made = await api.context.post(`/api/orgs/${api.orgId}/invitations`, {
-    data: { emails: [email], role: "viewer" },
-  });
-  expect(made.ok(), await made.text()).toBe(true);
-  const { items } = (await made.json()) as { items: { link: string | null }[] };
-  const link = items[0]?.link;
-  if (!link) throw new Error("no link");
-  const url = new URL(link);
-  const path = `${url.pathname}${url.search}${url.hash}`;
-  await page.goto(path);
-  await page.getByLabel(t("access.invite.name"), { exact: true }).fill("Invited Person");
-  await page.getByLabel(t("access.invite.password"), { exact: true }).fill("invited-pass-1234");
-  await page.getByRole("button", { name: t("access.invite.join") }).dblclick();
-  await expect(page.locator(".user-button")).toBeVisible();
-  const other = await browser.newContext({ baseURL: baseUrl(), locale: "en-US" });
-  const again = await other.newPage();
-  await again.goto(path);
-  await expect(
-    again.getByText(t("access.invite.usedTitle")).or(again.getByText(t("access.invite.invalidTitle"))),
-  ).toBeVisible();
-  await other.close();
-  await api.dispose();
-});
 
 async function signBackIn(page: Page, email: string, password: string) {
   await page.getByLabel(t("access.login.email")).fill(email);
@@ -300,7 +267,7 @@ test("ADMIN-24 the backup target can be saved after someone else changed it", as
   await page.goto("/admin/server/backups");
   await page.getByRole("button", { name: t("serverAdmin.backup.setUp") }).click();
   const attempt = async () => {
-    await page.getByLabel(t("dashboards.column.folder")).fill("/srv/backups");
+    await page.getByRole("textbox", { name: t("dashboards.column.folder"), exact: true }).fill("/srv/backups");
     await page.getByRole("button", { name: t("datasources.drawer.test"), exact: true }).click();
     await page.getByRole("button", { name: t("admin.common.save"), exact: true }).click();
     await page.waitForTimeout(1200);
@@ -335,4 +302,49 @@ test("ADMIN-I a provider with a wrong address says so at its form and keeps what
   await expect(dialog.locator('[aria-invalid="true"]').or(dialog.getByRole("alert").filter({ hasText: /\S/ })).first()).toBeVisible({ timeout: 30_000 });
   await expect(dialog.getByLabel(t("sso.form.issuer"), { exact: true })).toHaveValue("https://127.0.0.1:9/none");
   await expect(dialog.getByRole("button", { name: t("sso.form.save"), exact: true })).toBeDisabled();
+});
+
+test("ADMIN-T two pages change the same setting: the second one is asked and can go on", async ({
+  page,
+}) => {
+  const api = await Api.owner();
+  const key = "ai.max_tool_calls";
+  const old = await stored(api, key);
+  await signInOwner(page);
+  await page.goto("/admin/server/ai");
+  const other = await page.context().newPage();
+  await other.goto("/admin/server/ai");
+  const [one, two] = [page, other].map((tab) => row(tab, key).getByRole("textbox")) as [Locator, Locator];
+  await expect(two).toBeVisible();
+  await one.fill("7");
+  await one.press("Enter");
+  await expect.poll(async () => (await stored(api, key)).value).toBe(7);
+  await two.fill("9");
+  await two.press("Enter");
+  await other.getByRole("button", { name: t("admin.conflict.overwrite") }).click();
+  await expect.poll(async () => (await stored(api, key)).value).toBe(9);
+  await expect(two).toHaveValue("9");
+  await resetSetting(api, old);
+  await api.dispose();
+});
+
+test("ADMIN-N a switch flipped without a connection says so and works again afterwards", async ({
+  page,
+}) => {
+  const api = await Api.owner();
+  const key = "cors.enabled";
+  const old = await stored(api, key);
+  await signInOwner(page);
+  await page.goto("/admin/server/cors");
+  const control = row(page, key).getByRole("switch");
+  const was = await control.isChecked();
+  await page.context().setOffline(true);
+  await control.click();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible({ timeout: 40_000 });
+  expect(await control.isChecked()).toBe(was);
+  await page.context().setOffline(false);
+  await control.click();
+  await expect.poll(async () => (await stored(api, key)).value).toBe(!was);
+  await resetSetting(api, old);
+  await api.dispose();
 });

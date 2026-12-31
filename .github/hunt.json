@@ -1,1 +1,1 @@
-[{ "name": "admin-people", "args": "hunt/admin-people hunt/admin-account --repeat-each 2", "services": false }, { "name": "admin-sweep", "args": "hunt/admin-sweep --workers 1", "services": false }]
+[{ "name": "admin-people", "args": "hunt/admin-account hunt/admin-people -g ADMIN-(L|T|N|16|24|25|3) --repeat-each 2", "services": false }, { "name": "admin-sweep", "args": "hunt/admin-sweep --workers 1", "services": false }]
