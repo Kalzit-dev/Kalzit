@@ -125,14 +125,15 @@ where it is more specific.
   2026-12-31, board `FullWidth.dc.html`); only a line of running text and a single field keep a
   largest width. Phone, sign-in, setup and dialogs stay as they are.
 - Cross-filtering (owner decision 2026-12-31, board `CrossFilter092.dc.html`): a mark in one panel
-  filters the others; on by default, off per dashboard. The selection lives only in the page
+  filters the others; on by default, can be turned off per server, organization and dashboard. The selection lives only in the page
   address. Viewers send filters to stored queries, never a query. Without a release by an editor a
   filter reaches the source only where the server can show that the field is a plain column the
   panel displays; otherwise it filters the loaded rows. A panel that cannot follow says why.
 - Working together (owner decision 2026-12-31, board `Together092.dc.html`): profile pictures only
   in Kalzit's own database, from the sign-in provider only when an admin switches it on. Presence
   on dashboards only, never stored; who hides sees nobody, but people editing the same dashboard
-  see each other. Comments need read rights and `comments:write` (viewer and up by default) and
+  see each other. Comments need read rights and `comments:write` (viewer and up by default; an
+  organization may require write access to the dashboard as well) and
   never appear in public links, snapshots, reports, exports, files or AI; audited without their
   text. One shared draft per dashboard, merged per property, long texts locked while somebody
   types; draft queries run only with the rights of the person looking; viewers see only saved
