@@ -400,6 +400,8 @@ export function PanelEditor({
     [look, targets, steps],
   );
   const latest = useRef(compose);
+  // The same for the buttons of the bar, never a new function: typing a query leaves them alone.
+  const composeNow = useCallback(() => latest.current(), []);
   const isChanged = useCallback(
     () =>
       JSON.stringify(compose()) !==
@@ -961,6 +963,7 @@ export function PanelEditor({
   useEffect(() => {
     backRef.current = back;
   });
+  const goBack = useCallback(() => backRef.current(), []);
   // Esc goes back, unless something inside took it first (a completion list, a menu, a dialog,
   // the chart's readout): those stop the event or hold an escape layer.
   useEffect(() => {
@@ -1202,7 +1205,7 @@ export function PanelEditor({
           aria-label={
             fromView === undefined ? t("dashboards.editor.back") : fromView.dashboardTitle
           }
-          onClick={back}
+          onClick={goBack}
           title={
             fromView === undefined
               ? t("dashboards.editor.backHint", { keys: shortcutText("panelEditor.back") })
@@ -1231,7 +1234,7 @@ export function PanelEditor({
                 {t("dashboards.editor.discard")}
               </Button>
               <Button
-                onClick={back}
+                onClick={goBack}
                 disabled={cannotApply}
                 title={t("dashboards.editor.applyHint")}
               >
@@ -1239,7 +1242,7 @@ export function PanelEditor({
               </Button>
               <Button
                 variant="primary"
-                onClick={() => onSave(compose())}
+                onClick={() => onSave(composeNow())}
                 disabled={cannotApply}
                 aria-describedby={blocked ? `${titleId}-blocked` : undefined}
               >
@@ -1255,7 +1258,7 @@ export function PanelEditor({
               )}
               <Button
                 variant="primary"
-                onClick={() => fromView.onSave(compose())}
+                onClick={() => fromView.onSave(composeNow())}
                 disabled={viewSaveDisabled}
                 loading={fromView.saving}
                 title={
@@ -1287,7 +1290,7 @@ export function PanelEditor({
                     key: "continueInEdit",
                     label: t("dashboards.editor.continueInEdit"),
                     description: t("dashboards.editor.continueInEditHint"),
-                    onSelect: () => fromView.onContinueInEdit(compose()),
+                    onSelect: () => fromView.onContinueInEdit(composeNow()),
                     reason: cannotApply ? t("dashboards.editor.problem") : undefined,
                   },
                 ]}
@@ -1310,7 +1313,7 @@ export function PanelEditor({
                   <Button
                     variant="secondary"
                     size="small"
-                    onClick={() => fromView.onCopy?.(compose())}
+                    onClick={() => fromView.onCopy?.(composeNow())}
                   >
                     {t("dashboards.editor.copyChange")}
                   </Button>
