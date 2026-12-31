@@ -133,7 +133,7 @@ describe("SettingRow", () => {
     expect(screen.getByRole("alert").textContent).toBe("Too high.");
   });
 
-  it.each(["inline", "stacked"] as const)("puts the reason after the control (%s)", (layout) => {
+  it.each(["beside", "stacked"] as const)("puts the reason after the control (%s)", (layout) => {
     render(
       <SettingRow label="Port" error="Too high." layout={layout} width="number">
         <Input defaultValue="99999" />
