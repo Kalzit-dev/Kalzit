@@ -487,9 +487,7 @@ const PhoneRuleRow = memo(function PhoneRuleRow({
             <>
               <StateLabel state={rule.state} />
               {since === null ? null : (
-                <span className="rule-list__sub">
-                  {t("alerting.rules.since", { since })}
-                </span>
+                <span className="rule-list__sub">{t("alerting.rules.since", { since })}</span>
               )}
             </>
           )}
@@ -535,10 +533,7 @@ function RuleState({
         </span>
       ) : null}
       {until === null ? null : (
-        <span
-          className="rule-list__sub"
-          title={t("alerting.rules.silencedUntil", { at: endFull })}
-        >
+        <span className="rule-list__sub" title={t("alerting.rules.silencedUntil", { at: endFull })}>
           <time dateTime={new Date(until).toISOString()} aria-hidden="true">
             {t("alerting.rules.silencedUntil", { at: end })}
           </time>

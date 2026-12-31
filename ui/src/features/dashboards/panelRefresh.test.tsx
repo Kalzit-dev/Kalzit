@@ -218,17 +218,19 @@ describe("a panel that refreshes", () => {
   });
 });
 
+/** Notes what the hook says at every draw. */
+function RunProbe({ drawn }: { drawn: boolean[] }) {
+  drawn.push(useRunLoading("o1", "d1", 3));
+  return null;
+}
+
 describe("useRunLoading", () => {
   it("is drawn when a run starts and when its last panel is done, not for each panel", async () => {
     const client = new QueryClient();
     const drawn: boolean[] = [];
-    function Probe() {
-      drawn.push(useRunLoading("o1", "d1", 3));
-      return null;
-    }
     render(
       <QueryClientProvider client={client}>
-        <Probe />
+        <RunProbe drawn={drawn} />
       </QueryClientProvider>,
     );
     const finish: (() => void)[] = [];

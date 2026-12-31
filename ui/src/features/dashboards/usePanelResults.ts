@@ -1,4 +1,9 @@
-import { notifyManager, type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  notifyManager,
+  type UseQueryResult,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRef, useSyncExternalStore } from "react";
 import { graphStepsByQuery } from "../../analysis/panel";
 import { asSteps, stepFrames } from "../../analysis/steps";
