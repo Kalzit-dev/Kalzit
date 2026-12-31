@@ -41,7 +41,6 @@ const EXCEPTIONS: readonly Exception[] = [
   // Forms and details.
   { path: /^\/data-sources\/(new|[^/]+)$/, part: 2, what: "a data source and its form" },
   { path: /^\/dashboards\/(import\/grafana|[^/]+\/import-report)$/, part: 2, what: "an import" },
-  { path: /^\/explore\/saved\/(?!trash$)[^/]+$/, part: 2, what: "one saved analysis" },
   { path: /^\/alerting\/(rules|contact-points|policies)\/.+$/, part: 2, what: "alerting forms" },
   { path: /^\/reports\/(?!.*\/runs$).+$/, part: 2, what: "a report and its preview" },
   { path: /^\/dashboards\/[^/]+\/settings$/, part: 2, what: "a dashboard's settings" },
@@ -105,11 +104,12 @@ function measure(page: Page): Promise<Measured> {
     };
     for (const el of frame.querySelectorAll(blocks)) {
       const one = el.getBoundingClientRect();
-      // The title's block ends where the page's actions begin: both together are the header.
-      const actions = el.matches(".page__header") ? el.nextElementSibling : null;
-      const end = actions?.matches(".page__actions:not(:empty)")
-        ? actions.getBoundingClientRect().right
-        : one.right;
+      // The title's block ends where the page's actions begin: both together are the header, and
+      // without actions the title's block is as long as its text.
+      const header = el.matches(".page__header");
+      const actions = header ? el.nextElementSibling?.getBoundingClientRect() : undefined;
+      const shown = actions !== undefined && actions.width > 0;
+      const end = shown ? actions.right : header ? own.right : one.right;
       const box = { left: one.left, right: end, width: one.width, height: one.height };
       if (box.width === 0 || box.height === 0) continue;
       // A list in a card, a dialog or another list ends where that ends.

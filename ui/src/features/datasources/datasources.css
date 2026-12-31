@@ -325,12 +325,12 @@
     display: grid;
     /* Two beside each other in a half page too, where a tile of the full least width would not. */
     grid-template-columns: repeat(
-      auto-fill,
-      minmax(
-        min(100%, max(var(--size-field), min(var(--size-tile-min), 50% - var(--space-2)))),
-        1fr
-      )
-    );
+        auto-fill,
+        minmax(
+          min(100%, max(var(--size-field), min(var(--size-tile-min), 50% - var(--space-2)))),
+          1fr
+        )
+      );
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -995,10 +995,14 @@
     min-width: 0;
   }
 
-  /* In a wide column the link, and its focus ring, is as wide as the name in it. */
+  /* Where the mark and the name are alone in a cell, one focus ring lies around both. */
+  [data-list-room] .ds-table__name:has(.ds-table__link:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
   [data-list-room] .ds-table__link {
-    align-self: flex-start;
-    max-width: 100%;
+    --focus-outline: none;
   }
 
   /* A name takes a second and a third line before it is cut. */

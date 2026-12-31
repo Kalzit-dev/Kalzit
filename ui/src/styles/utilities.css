@@ -106,7 +106,7 @@
    * FullWidth, frame 3): the name two shares, a column of controls only what it needs. Here, over
    * the areas, whose tables give single columns a width for a narrower place.
    */
-  [data-list-room] [data-columns=""] > thead > tr > th {
+  [data-list-room] [data-columns=""] > thead > tr > th:not([data-share="fit"]) {
     width: calc(100% / var(--columns));
   }
 
@@ -114,7 +114,8 @@
     width: calc(200% / var(--columns));
   }
 
-  [data-list-room] [data-columns=""] > thead > tr > th[data-share="fit"] {
+  /* The last one takes what is left; one before the name (a star) keeps the width its area gives. */
+  [data-list-room] [data-columns=""] > thead > tr > th[data-share="fit"]:not(:first-child) {
     width: auto;
   }
 }
