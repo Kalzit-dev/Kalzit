@@ -991,6 +991,7 @@
   .page__lead {
     max-width: var(--content-max-width);
     color: var(--text-muted);
+    text-wrap: pretty;
   }
 
   /* User menu */

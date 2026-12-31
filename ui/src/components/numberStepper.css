@@ -9,6 +9,11 @@
     gap: var(--space-1);
   }
 
+  /* Square, so the number and its unit keep their line in a narrow pane. */
+  .number-stepper__button {
+    padding-inline: 0;
+  }
+
   .number-stepper__input {
     width: var(--size-number-short);
     appearance: textfield;

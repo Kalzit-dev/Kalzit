@@ -10,10 +10,19 @@
     gap: var(--space-1);
   }
 
-  /* The handbook link reads as part of the lead: its colour, told apart by the underline. */
+  /*
+   * The handbook link reads as part of the lead: its colour, told apart by the underline. It stays
+   * inline, as a link in running text; where there is room it keeps to one line.
+   */
   .page-header__help > a {
     color: inherit;
     text-decoration: underline;
+  }
+
+  @media (width >= 48rem) {
+    .page-header__help > a {
+      white-space: nowrap;
+    }
   }
 
   .page-header__help > a:hover {

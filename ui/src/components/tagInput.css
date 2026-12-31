@@ -10,7 +10,12 @@
     padding: var(--space-1) var(--space-2);
     border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
-    background: var(--bg);
+    background: var(--bg-raised);
+  }
+
+  /* Read only: the look of the other fields that cannot be changed. */
+  .tag-input--read-only {
+    background: var(--bg-surface);
   }
 
   /* Keyboard focus rings the field, tags included; the input inside draws no ring. */

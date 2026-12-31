@@ -901,7 +901,10 @@ function Data() {
             >
               <Hint>{g("kitGallery.contentOfTheCard")}</Hint>
             </Card>
-            <Card title={g("kitGallery.withABody")}>
+            <Card
+              title={g("kitGallery.withABody")}
+              description={g("kitGallery.settingsApplyAtOnce")}
+            >
               <CardBody>
                 <Hint>{g("kitGallery.contentInTheCard")}</Hint>
               </CardBody>

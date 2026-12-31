@@ -109,7 +109,7 @@ export function PanelInspector({
   return (
     <aside className="inspector" aria-labelledby={`${id}-title`}>
       <div className="inspector__top">
-        <p className="inspector__caps">{t("dashboardTools.inspector.selected")}</p>
+        <p className="inspector__selected">{t("dashboardTools.inspector.selected")}</p>
         <IconButton
           icon="close"
           label={t("dashboardTools.inspector.close")}
@@ -262,6 +262,7 @@ export function PanelInspector({
                 return (
                   <IconButton
                     key={type}
+                    size="small"
                     icon={panelIcon(type)}
                     label={label}
                     aria-pressed={panel.type === type}
@@ -415,7 +416,7 @@ function TimeOverride({
   );
 }
 
-/** A section of the inspector: a disclosure with its title and, closed, a short summary. */
+/** A section of the inspector: a disclosure with its title and a short summary. */
 function InspectorSection({
   title,
   summary,
@@ -430,8 +431,9 @@ function InspectorSection({
   const [open, setOpen] = useState(initiallyOpen);
   return (
     <DisclosureSection
-      size="small"
+      size="dense"
       title={title}
+      summaryStays
       summary={
         summary === undefined ? undefined : (
           <span className="truncate" title={summary}>

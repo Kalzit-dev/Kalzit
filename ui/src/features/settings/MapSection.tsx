@@ -273,7 +273,7 @@ function MapCards({ view }: { view: MapAdminView }) {
       </SettingRow>
       {/* The bundled outlines: always there, no setting. */}
       <SettingRow label={t("map.admin.outlines")} help={t("map.admin.outlinesText")}>
-        {() => <Badge>{t("map.admin.builtIn")}</Badge>}
+        {() => <Badge tone="quiet">{t("map.admin.builtIn")}</Badge>}
       </SettingRow>
     </SettingCard>
   );

@@ -1,13 +1,13 @@
 /*
  * A form with one Save in a card (FormCard.tsx, board SettingsRedesign2, frame 7): stacked fields
- * as wide as a form, then a line with what the last test said and the buttons.
+ * across the card's inset, then a line with what the last test said and the buttons, which end
+ * where the fields end.
  */
 @layer kit.composed {
   .form-card__fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    max-inline-size: calc(var(--size-form) + 2 * var(--space-4));
     padding: var(--space-1) var(--space-4) var(--space-4);
   }
 

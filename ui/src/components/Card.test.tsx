@@ -37,6 +37,22 @@ describe("Card", () => {
     ).toBeTruthy();
   });
 
+  it("has its sentence under the title, both beside the action", () => {
+    render(
+      <Card
+        title="Mitglieder"
+        description="Alle in der Organisation."
+        headerEnd={<button type="button">Hinzufügen…</button>}
+      />,
+    );
+    const card = screen.getByRole("region", { name: "Mitglieder" });
+    const [titles, action] = [...(card.querySelector(".card__head")?.children ?? [])];
+    expect(titles?.className).toBe("card__titles");
+    expect(titles?.lastElementChild?.className).toBe("card__description");
+    expect(titles?.lastElementChild?.textContent).toBe("Alle in der Organisation.");
+    expect(action?.tagName).toBe("BUTTON");
+  });
+
   it("holds inset content next to its rows in a CardBody", () => {
     render(
       <Card title="Team-Rollen">

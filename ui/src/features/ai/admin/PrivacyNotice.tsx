@@ -34,7 +34,6 @@ export function PrivacyNotice({
   rowId: string;
 }) {
   const { t, language } = useI18n();
-  const titleId = useId();
   const rows = new Intl.NumberFormat(language).format(maxRows);
   const functions = [
     { name: t("ai.admin.privacy.explain"), text: t("ai.admin.privacy.explainText") },
@@ -44,14 +43,11 @@ export function PrivacyNotice({
     { name: t("ai.admin.privacy.never"), text: t("ai.admin.privacy.neverText") },
   ];
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="ai-card__head">
-        <div className="ai-card__title">
-          <h3 id={titleId}>{t("ai.admin.privacy.title")}</h3>
-          <p className="settings-hint">{t("ai.admin.privacy.lead")}</p>
-        </div>
-        <span className="ai-chip">{t("ai.admin.privacy.forEveryone")}</span>
-      </div>
+    <Card
+      title={t("ai.admin.privacy.title")}
+      description={t("ai.admin.privacy.lead")}
+      headerEnd={<span className="ai-chip">{t("ai.admin.privacy.forEveryone")}</span>}
+    >
       <div className="ai-table-wrap">
         <TableScroll title={t("ai.admin.privacy.title")}>
           <table className="ai-table ai-table--plain">

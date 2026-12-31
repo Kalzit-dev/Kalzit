@@ -451,7 +451,13 @@ export function MultiSelect({
                             )
                           }
                           note={option.detail}
-                          description={off ? option.disabledReason : undefined}
+                          description={
+                            !off ? undefined : option.leading === undefined ? (
+                              option.disabledReason
+                            ) : (
+                              <span className="multi-select__reason">{option.disabledReason}</span>
+                            )
+                          }
                           disabled={off || (full && !on)}
                           reason={full && !on && !off ? maxHint : undefined}
                           onSelect={() => toggle(option.value)}

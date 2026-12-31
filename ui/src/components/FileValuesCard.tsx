@@ -51,8 +51,11 @@ export function FileValuesCard({
     return null;
   }
   return (
-    <Card title={title ?? t("common.fileValues.title")} titleAs="h2">
-      <p className="file-values__lead">{lead ?? t("common.fileValues.lead")}</p>
+    <Card
+      title={title ?? t("common.fileValues.title")}
+      titleAs="h2"
+      description={lead ?? t("common.fileValues.lead")}
+    >
       <dl className="file-values">
         {values.map((entry) => {
           const unset = entry.value === null;

@@ -206,9 +206,41 @@
     }
   }
 
-  /* Once a kind is chosen the form takes the page; "Change kind" leads back. */
+  /*
+   * Once a kind is chosen the form takes the page; what the kind is and "Change kind" stand over
+   * it, on a wide window in a card beside it that ends where the steps above end.
+   */
   .ds-new.ds-new--chosen {
-    grid-template-columns: minmax(0, var(--size-settings-column));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-new__kind {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .ds-new__kind > .ds-side__title {
+    display: none;
+  }
+
+  @media (min-width: 72rem) {
+    .ds-new.ds-new--chosen {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--size-drawer));
+    }
+
+    .ds-new__kind {
+      grid-row: 1;
+      grid-column: 2;
+      padding: var(--space-4);
+      border: var(--border-width) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--bg-raised);
+    }
+
+    .ds-new__kind > .ds-side__title {
+      display: block;
+    }
   }
 
   .ds-new__form {
@@ -1183,11 +1215,9 @@
     text-transform: uppercase;
   }
 
-  /* The headings of the teams and the people read like the card's other headings. */
+  /* In the card on the page the teams and the people are parts under its title. */
   .ds-side .ds-drawer__section {
-    color: var(--text);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-sm);
     letter-spacing: normal;
     text-transform: none;
   }
@@ -1195,6 +1225,11 @@
   .ds-access {
     display: grid;
     gap: var(--space-3);
+  }
+
+  /* The people start a part of their own after the teams. */
+  .ds-access > .ds-team-access + .ds-drawer__section {
+    margin-block-start: var(--space-3);
   }
 
   .ds-access__manage {

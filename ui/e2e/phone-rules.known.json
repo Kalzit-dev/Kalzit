@@ -112,13 +112,6 @@
     "reason": "seed 2026-12-18 (M-20); 182 px x 20 px (\"The whole guide on GitHub\"), under 24 x 24 px (light)"
   },
   {
-    "page": "network settings",
-    "width": 360,
-    "rule": "tap-target-tiny",
-    "element": "a.settings-planned__link",
-    "reason": "seed 2026-12-18 (M-20); 184 px x 21 px (\"Open outbound connections\"), under 24 x 24 px (light)"
-  },
-  {
     "page": "new panel",
     "width": 360,
     "rule": "tap-target",

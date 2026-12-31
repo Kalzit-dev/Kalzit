@@ -87,9 +87,11 @@
     position: absolute;
   }
 
+  /* The icon's drawing, not its box, stands on the edge of the text above it. */
   .setting-row__state > .icon {
     flex: none;
     align-self: center;
+    margin-inline-start: calc(-1 * var(--space-half));
   }
 
   .setting-row__state > .icon + span {
@@ -98,14 +100,18 @@
   }
 
   /* "Reset" and "Discard" are controls, not words in a text: a full target on touch. */
-  .setting-row__text .link-button {
+  .setting-row :is(.setting-row__text, .setting-row__error) .link-button {
     min-width: var(--size-tap);
     min-height: var(--size-tap);
   }
 
+  /* Under the control: across the row, or in the column of a control with a shared width. */
   .setting-row__error {
     display: grid;
+    flex: 1 1 100%;
     gap: var(--space-1);
+    min-width: 0;
+    margin-block-start: calc(-1 * var(--space-2));
   }
 
   .setting-row__control {
@@ -154,22 +160,47 @@
   }
 
   .setting-row--stacked > .setting-row__text,
-  .setting-row--stacked > .setting-row__control {
+  .setting-row--stacked > .setting-row__control,
+  .setting-row--stacked > .setting-row__error {
     flex: none;
     max-width: none;
   }
 
+  /*
+   * A refused value beside its text: the reason stands under the control, in its column.
+   * A stacked row has it there already, across the row.
+   */
+  @container setting-rows (width >= 32rem) {
+    .setting-row--field:not(.setting-row--stacked):has(> .setting-row__error),
+    .setting-row--number:not(.setting-row--stacked):has(> .setting-row__error) {
+      display: grid;
+      /* The second line takes what a long text needs: the reason stays under the control. */
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) var(--size-settings-control);
+    }
+
+    .setting-row--number:not(.setting-row--stacked):has(> .setting-row__error) {
+      grid-template-columns: minmax(0, 1fr) var(--size-settings-number);
+    }
+
+    .setting-row:has(> .setting-row__error) > .setting-row__text {
+      grid-row: 1 / span 2;
+    }
+
+    .setting-row--field:not(.setting-row--stacked) > .setting-row__error,
+    .setting-row--number:not(.setting-row--stacked) > .setting-row__error {
+      grid-column: 2;
+      align-self: start;
+    }
+  }
+
+  /* The sentence of a card without a title; with one it stands under it (Card, `description`). */
   .setting-card__lead,
   .setting-card__footnote {
     margin: 0;
-    padding: 0 var(--space-4) var(--space-3);
+    padding: var(--space-3) var(--space-4);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-  }
-
-  .setting-card__lead:first-child,
-  .setting-card__footnote {
-    padding-block-start: var(--space-3);
   }
 
   .setting-card__footnote {
@@ -189,8 +220,10 @@
 
     .setting-row--field > .setting-row__text,
     .setting-row--field > .setting-row__control,
+    .setting-row--field > .setting-row__error,
     .setting-row--number > .setting-row__text,
-    .setting-row--number > .setting-row__control {
+    .setting-row--number > .setting-row__control,
+    .setting-row--number > .setting-row__error {
       flex: none;
       max-width: none;
     }

@@ -4,13 +4,6 @@
  * narrow card one below the other.
  */
 @layer kit.composed {
-  .file-values__lead {
-    margin: 0;
-    padding: 0 var(--space-4) var(--space-3);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
   .file-values {
     container: file-values / inline-size;
     display: grid;
@@ -21,7 +14,8 @@
 
   .file-values__row {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    /* The value takes what it needs up to two fifths; the text has the rest, as in the rows above. */
+    grid-template-columns: minmax(0, 1fr) fit-content(40%);
     grid-template-areas:
       "label value"
       "help source";

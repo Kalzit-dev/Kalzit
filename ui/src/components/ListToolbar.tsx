@@ -5,6 +5,7 @@ import { Button } from "./Button";
 import { CutText } from "./CutText";
 import { Drawer } from "./Drawer";
 import { Icon } from "./Icon";
+import { SearchClear } from "./SearchClear";
 import { Select, type SelectProps } from "./Select";
 import "./listToolbar.css";
 
@@ -111,7 +112,10 @@ export function ListToolbar({
   );
 }
 
-/** The search field of a list: a magnifier in the field, its label for screen readers only. */
+/**
+ * The search field of a list: a magnifier in the field, its label for screen readers only, and a
+ * button that empties it while something is typed.
+ */
 export function ListSearch({
   label,
   value,
@@ -170,6 +174,7 @@ export function ListSearch({
         spellCheck={spellCheck}
         aria-controls={controls}
       />
+      <SearchClear fieldId={fieldId} value={value} onClear={() => onChange("")} />
     </div>
   );
 }
