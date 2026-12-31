@@ -465,8 +465,12 @@
     white-space: nowrap;
   }
 
+  /*
+   * Where the columns share the width, the actions take what is left: with a width of their own
+   * the star would get a part of it, by their content, and every name move when "…" comes in.
+   */
   .dashboard-table__star,
-  .dashboard-table__actions {
+  .dashboard-table-frame:not([data-list-room]) .dashboard-table__actions {
     width: calc(var(--size-target-min) + var(--space-4));
   }
 
