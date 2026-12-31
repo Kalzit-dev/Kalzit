@@ -38,6 +38,7 @@
 
   .signin-page__languages {
     display: grid;
+    width: 100%;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-settings-control)), 1fr));
     gap: var(--space-3);
     align-items: start;
