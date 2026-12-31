@@ -14,12 +14,12 @@ import {
 
 /** Boxes of one width, and the observers that hear when it changes. */
 function boxes(width: number) {
-  const heard = new Set<() => void>();
+  const heard = new Set<(entries: []) => void>();
   let now = width;
   vi.stubGlobal(
     "ResizeObserver",
     class {
-      constructor(private readonly tell: () => void) {}
+      constructor(private readonly tell: (entries: []) => void) {}
       observe() {
         heard.add(this.tell);
       }
@@ -33,7 +33,7 @@ function boxes(width: number) {
   return (next: number) =>
     act(() => {
       now = next;
-      for (const tell of heard) tell();
+      for (const tell of heard) tell([]);
     });
 }
 
