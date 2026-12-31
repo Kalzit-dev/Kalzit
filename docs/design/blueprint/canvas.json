@@ -513,6 +513,14 @@
       "w": 1440,
       "x": 82080,
       "y": 0
+    },
+    "Widgets092.dc.html": {
+      "expand": "fill",
+      "h": 32940,
+      "title": "Widgets: one family at every size (0.9.2, draft for approval)",
+      "w": 1440,
+      "x": 83600,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -597,7 +605,8 @@
     "Explore091.dc.html",
     "FullWidth.dc.html",
     "Together092.dc.html",
-    "CrossFilter092.dc.html"
+    "CrossFilter092.dc.html",
+    "Widgets092.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
