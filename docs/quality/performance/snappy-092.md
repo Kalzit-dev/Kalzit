@@ -41,7 +41,7 @@ SNAPPY_PROFILE=1280-4x npm run bench:snappy -- pages.snappy.ts
 node e2e/snappy/report.mjs e2e/.output/snappy
 ```
 
-`SNAPPY_PROFILE` is `<width>-<slowdown>x`, with `-net` for the latency;
+`SNAPPY_PROFILE` is `<width>-<slowdown>x`, with `-net` for the latency; `SNAPPY_ONLY="Alerting|Refresh"` runs only the steps whose name matches;
 the parts are `pages`, `overlays`, `dashboard`, `explore`, `census` (what React draws) and `guard`.
 The census needs a second build of the UI, with React's profiling: `npx vite build -c e2e/snappy/vite.config.ts`. It is slower, so
 no time in the tables below comes from it.

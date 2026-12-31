@@ -44,12 +44,16 @@ export function elements(page: Page): Promise<number> {
   );
 }
 
+/** Only the steps whose name matches `SNAPPY_ONLY` (a regular expression) run; all without it. */
+const ONLY = new RegExp(process.env.SNAPPY_ONLY ?? "", "i");
+
 /** A step that may fail without ending the run: the report lists what was not measured. */
 export async function attempt(
   part: string,
   name: string,
   run: () => Promise<unknown>,
 ): Promise<void> {
+  if (!ONLY.test(name)) return;
   try {
     await run();
   } catch (error) {
