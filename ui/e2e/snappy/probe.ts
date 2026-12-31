@@ -147,7 +147,11 @@ export function installProbe(): void {
   watch("layout-shift", (entry) => {
     const shift = entry as PerformanceEntry & {
       value: number;
-      sources?: { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[];
+      sources?: {
+        node: Node | null;
+        previousRect: DOMRectReadOnly;
+        currentRect: DOMRectReadOnly;
+      }[];
     };
     const place = (box: DOMRectReadOnly) =>
       [box.x, box.y, box.width, box.height].map(Math.round).join(" ");
