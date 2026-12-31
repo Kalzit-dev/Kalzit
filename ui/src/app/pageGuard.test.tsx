@@ -1,17 +1,41 @@
 import { act, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Rule, rulesQuery } from "../features/alerting/api";
 import { FAKE_STATUS_ON } from "../features/alerting/test/fakeAlerting";
 import { emptyModel } from "../features/dashboards/model";
 import { addDashboard } from "../features/dashboards/test/fakeDashboards";
+import { resetBasePath } from "../lib/basePath";
+import { markEntered } from "../preferences/startDashboard";
 import { installFakeServer, TEST_USER } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
-import { PAGE_WAIT_MS } from "./primePage";
+import { PAGE_WAIT_MS, RIGHTS_WAIT_MS } from "./primePage";
 
 const DASHBOARD = "/api/orgs/o1/dashboards/sales";
 
 let stopWatching = () => {};
-afterEach(() => stopWatching());
+let leaveBase = () => {};
+afterEach(() => {
+  stopWatching();
+  leaveBase();
+  leaveBase = () => {};
+});
+
+/** Puts the app under `base`, as behind a reverse proxy; the fake server answers without it. */
+function serveUnder(base: string) {
+  const meta = document.createElement("meta");
+  meta.name = "kalzit-base-path";
+  meta.content = base;
+  document.head.append(meta);
+  resetBasePath();
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: string, init?: RequestInit) =>
+    answer(input.startsWith(`${base}/`) ? input.slice(base.length) : input, init),
+  );
+  leaveBase = () => {
+    meta.remove();
+    resetBasePath();
+  };
+}
 
 /** Where `text` stands on the page or in its title, with what is around it; null when nowhere. */
 function place(text: string): string | null {
@@ -31,7 +55,11 @@ function watch(text: string): () => string | null {
   };
   const observer = new MutationObserver(look);
   observer.observe(document, { childList: true, subtree: true, characterData: true });
-  stopWatching = () => observer.disconnect();
+  const before = stopWatching;
+  stopWatching = () => {
+    before();
+    observer.disconnect();
+  };
   return () => {
     look();
     return seen;
@@ -39,7 +67,7 @@ function watch(text: string): () => string | null {
 }
 
 /** Someone who opened the dashboard, so its answer is in the cache, and is on another page now. */
-async function leftDashboard() {
+async function leftDashboard(base = "") {
   const server = installFakeServer({
     signedIn: true,
     user: {
@@ -50,7 +78,9 @@ async function leftDashboard() {
   });
   server.areas.alerting.status = { ...FAKE_STATUS_ON };
   addDashboard(server.areas.dashboards, "sales", emptyModel("Secret sales"));
-  const view = renderApp("/dashboards/sales");
+  server.state.preferences.startDashboard = { orgId: "o1", dashboardId: "sales" };
+  if (base !== "") serveUnder(base);
+  const view = renderApp(`${base}/dashboards/sales`);
   await screen.findByRole("heading", { level: 1, name: "Secret sales" });
   await act(() => view.app.router.navigate({ to: "/reports" }));
   await waitFor(() => expect(place("Secret sales")).toBeNull());
@@ -149,4 +179,56 @@ describe("a right that was taken while the app was open", () => {
     expect(screen.queryByRole("link", { name: "New rule" })).toBeNull();
     expect(list()).toBeNull();
   });
+
+  it.each(["", "/kalzit"])(
+    "asks the server before a dashboard an address leads on to, too (base path '%s')",
+    async (base) => {
+      const { server, app, asked } = await leftDashboard(base);
+      const seen = watch("Secret sales");
+      const before = asked();
+      server.areas.dashboards.dashboards = [];
+      const data = server.holdNext(DASHBOARD);
+      // As when someone enters at "/": it leads on to their start dashboard.
+      markEntered(false);
+      void app.router.navigate({ to: "/" });
+      await waitFor(() => expect(asked()).toBe(before + 1));
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 2 * PAGE_WAIT_MS)));
+      expect(app.router.state.resolvedLocation?.pathname).toBe("/dashboards/sales");
+      expect(seen()).toBeNull();
+      data();
+      expect(await screen.findByText("Dashboard not found")).toBeTruthy();
+      expect(seen()).toBeNull();
+    },
+  );
+
+  it.each(["hang", "fail"] as const)(
+    "opens a page without any rights when the permissions %s, never with the earlier ones",
+    async (how) => {
+      const { server, app } = await leftDashboard();
+      app.queryClient.setQueryData(rulesQuery("o1").queryKey, [
+        { id: "r1", name: "Secret rule", state: "firing", paused: false } as unknown as Rule,
+      ]);
+      const list = watch("Secret rule");
+      const lead = watch("New rule");
+      server.state.user = {
+        ...TEST_USER,
+        isServerAdmin: false,
+        orgs: [{ id: "o1", name: "Org", role: "nothing" }],
+      };
+      if (how === "fail") server.failNext("/api/orgs/o1", 500, "internal");
+      const rights = how === "hang" ? server.holdNext("/api/orgs/o1") : () => {};
+      void app.router.navigate({ to: "/alerting" });
+      await waitFor(
+        () => expect(app.router.state.resolvedLocation?.pathname).toBe("/alerting"),
+        { timeout: RIGHTS_WAIT_MS + 1_000 },
+      );
+      expect(list()).toBeNull();
+      expect(lead()).toBeNull();
+      rights();
+      expect(await screen.findByText("No access to alerting")).toBeTruthy();
+      expect(list()).toBeNull();
+      expect(lead()).toBeNull();
+    },
+    10_000,
+  );
 });

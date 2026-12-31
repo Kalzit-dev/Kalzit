@@ -36,6 +36,9 @@ declare module "@tanstack/react-router" {
  */
 export const PAGE_WAIT_MS = 200;
 
+/** The longest a new page waits for the person's permissions, before it opens without any. */
+export const RIGHTS_WAIT_MS = 3_000;
+
 /** An answer asked for ahead counts as fresh for this long, so the page does not ask again. */
 const JUST_ASKED_MS = 2_000;
 
@@ -78,19 +81,49 @@ export async function pagePrimed(queryClient: QueryClient): Promise<void> {
 
 /**
  * Reads the person's permissions again, beside the check of the session: a page decides by them
- * what it shows, and must not decide by a right that is gone. When that fails they are read again
- * in the background, as any failed read.
+ * what it shows, and must not decide by a right that is gone. When they do not come, or not within
+ * `RIGHTS_WAIT_MS`, the earlier ones are forgotten: the page opens and waits for them itself.
  */
 export async function freshRights(queryClient: QueryClient): Promise<void> {
   const me = queryClient.getQueryData(meQuery.queryKey);
   const org = me === undefined || me === null ? undefined : currentOrgOf(me);
   const again = () => void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
-  if (org === undefined || queryClient.getQueryData(orgQuery(org.id).queryKey) === undefined) {
+  const known =
+    org === undefined
+      ? undefined
+      : queryClient.getQueryCache().find({ queryKey: orgQuery(org.id).queryKey });
+  if (org === undefined || known?.state.data === undefined) {
     // Nothing is known to be allowed: the pages wait for the answer themselves.
     again();
     return;
   }
-  await queryClient.fetchQuery({ ...orgQuery(org.id), staleTime: 0, retry: false }).catch(again);
+  // As if it was never asked, failures included: those would count as an answer (org/useOrg.ts).
+  const forget = () =>
+    known.setState({
+      data: undefined,
+      dataUpdatedAt: 0,
+      status: "pending",
+      error: null,
+      errorUpdateCount: 0,
+    });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<"late">((resolve) => {
+    timer = setTimeout(() => resolve("late"), RIGHTS_WAIT_MS);
+  });
+  const answer = queryClient.fetchQuery({ ...orgQuery(org.id), staleTime: 0, retry: false }).then(
+    () => "here" as const,
+    () => "failed" as const,
+  );
+  const outcome = await Promise.race([answer, limit]);
+  clearTimeout(timer);
+  if (outcome === "here") {
+    return;
+  }
+  forget();
+  if (outcome === "failed") {
+    again();
+  }
+  // Late: the request is still on its way, and its answer goes to the page that waits for it.
 }
 
 /** Asks for the first data of the page at `pathname`, for the signed-in person `me`. */
