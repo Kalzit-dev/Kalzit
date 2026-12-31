@@ -504,7 +504,7 @@
   "admin.settings.cross_filter.org_enabled.label": "Auswahl an der Quelle in dieser Organisation",
   "admin.settings.cross_filter.org_enabled.description": "Aus heißt: Eine Auswahl grenzt in dieser Organisation keine Abfrage ein, auch wenn der Server es erlaubt.",
   "admin.settings.cross_filter.requests_per_minute.label": "Auswahlen je Person und Minute",
-  "admin.settings.cross_filter.requests_per_minute.description": "So viele verschiedene Auswahlen darf eine Person in einer Minute treffen. Alle Panels, die einer Auswahl folgen, zählen zusammen als eine.",
+  "admin.settings.cross_filter.requests_per_minute.description": "So viele verschiedene Auswahlen darf eine Person auf einem Dashboard in einer Minute treffen. Panels, die einer Auswahl unter denselben Feldnamen folgen, zählen zusammen als eine.",
   "admin.settings.sharing.public_enabled.label": "Öffentliche Links und Snapshots",
   "admin.settings.sharing.public_enabled.description": "Aus heißt: Öffentliche Links und Snapshots lassen sich weder anlegen noch öffnen; sie bleiben erhalten und funktionieren nach dem Einschalten wieder.",
   "admin.settings.sharing.max_expiry_days.label": "Längste Laufzeit beim Teilen (Tage)",

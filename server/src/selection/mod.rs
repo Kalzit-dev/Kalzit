@@ -24,15 +24,15 @@ use crate::datasources::cache::canonical;
 use crate::datasources::{self, Shown};
 use crate::error::{ApiError, ApiResult};
 use crate::shapes::{
-    AdhocFilter, ErrorBody, FilterOutcome, FilterStatus, QueryItem, QueryOutcome, QueryResponse, QueryResult,
-    SelectionOutcome, TimeRange,
+    AdhocFilter, ErrorBody, FilterOutcome, FilterStatus, Notice, NoticeSeverity, QueryItem, QueryOutcome,
+    QueryResponse, QueryResult, SelectionOutcome, TimeRange,
 };
 use settings::{Following, Release, ValueType};
 
 /// Queries whose result fields are remembered at most, and names of one of them.
 const MAX_REMEMBERED: usize = 2_000;
 const MAX_REMEMBERED_NAMES: usize = 500;
-/// People whose selections of the last minute are counted at most.
+/// People, each on one dashboard, whose selections of the last minute are counted at most.
 const MAX_COUNTED: usize = 10_000;
 const MINUTE_MS: i64 = 60_000;
 
@@ -108,7 +108,12 @@ impl Memory {
         self.fields.lock().unwrap_or_else(PoisonError::into_inner).by_query.get(key).cloned()
     }
 
-    fn remember(&self, key: Key, fields: Fields) {
+    /// Keeps the names of a result. One without rows may lack names the query has, so it never
+    /// replaces what is known, and without any name it says nothing.
+    fn remember(&self, key: Key, fields: Fields, empty: bool) {
+        if empty && (fields == Fields::default() || self.fields(&key).is_some()) {
+            return;
+        }
         let mut kept = self.fields.lock().unwrap_or_else(PoisonError::into_inner);
         if kept.by_query.insert(key, Arc::new(fields)).is_none() {
             kept.order.push_back(key);
@@ -120,8 +125,8 @@ impl Memory {
         }
     }
 
-    /// Counts a selection of `person` once a minute, however many panels follow it; the wait when
-    /// it is one more than `most`.
+    /// Counts a selection of `person` (on one dashboard) once a minute, however many panels follow
+    /// it; the wait when it is one more than `most`.
     fn count(&self, person: &str, selection: Key, most: usize, now_ms: i64) -> Result<(), Duration> {
         let mut counted = self.counted.lock().unwrap_or_else(PoisonError::into_inner);
         if counted.len() >= MAX_COUNTED && !counted.contains_key(person) {
@@ -141,21 +146,30 @@ impl Memory {
     }
 }
 
+fn no_rows(result: &QueryResult) -> bool {
+    match result {
+        QueryResult::Frame { frame } => frame.rows() == 0,
+        QueryResult::Documents { documents } => documents.documents.is_empty(),
+        QueryResult::Graph { .. } | QueryResult::Trace { .. } => false,
+    }
+}
+
 fn digest(value: &Value) -> Key {
     Sha256::digest(value.to_string()).into()
 }
 
 /// Refuses a selection beyond the ones a person may make in a minute
-/// (`cross_filter.requests_per_minute`). A selection is its values on one dashboard: each panel
-/// may call the field by another name.
+/// (`cross_filter.requests_per_minute`). A selection is a set of filters on one dashboard; the
+/// panels that follow it under the same names count once.
 async fn count(state: &AppState, ctx: &OrgCtx, asked: &Asked<'_>) -> ApiResult<()> {
     let most = crate::settings::get(state, "cross_filter.requests_per_minute").await?.as_u64().unwrap_or(120);
     let mut parts: Vec<Value> =
-        asked.filters.iter().map(|f| json!([f.operator, f.value, f.values, f.upper_included])).collect();
+        asked.filters.iter().map(|f| json!([f.key, f.operator, f.value, f.values, f.upper_included])).collect();
     parts.sort_by_cached_key(Value::to_string);
-    let selection = digest(&json!([asked.dashboard_id, parts]));
+    let selection = digest(&json!(parts));
+    let person = json!([ctx.user.id, asked.dashboard_id]).to_string();
     let most = usize::try_from(most).unwrap_or(usize::MAX);
-    state.selection.count(&ctx.user.id, selection, most, state.clock.now_ms()).map_err(|wait| {
+    state.selection.count(&person, selection, most, state.clock.now_ms()).map_err(|wait| {
         ApiError::rate_limited("too many selections in a minute", wait).because("selection.too_many").param("max", most)
     })
 }
@@ -249,15 +263,16 @@ pub async fn plan(
         let mut outcomes = Vec::with_capacity(asked.filters.len());
         let (mut taken, mut bound) = (Vec::new(), Vec::new());
         for (i, f) in asked.filters.iter().enumerate() {
-            let release = following.released.iter().find(|r| r.field == f.key);
+            let release = following.release(item, &f.key);
             let done = if let Some((release, name)) = release.and_then(|r| Some((r, r.parameter.as_deref()?))) {
                 let free = parameters.contains(name) && !bound.iter().any(|(_, n, _)| n == name);
-                let values = bound_values(state, source.as_ref(), item, f, release, name, free).await;
+                let values = bound_values(state, ctx, source.as_ref(), item, f, release, name, free).await;
                 values.map(|v| bound.push((i, name.to_string(), v)))
             } else {
                 if !names.contains_key(f.key.as_str()) {
                     let known = known.as_deref();
-                    let name = source_name(state, source.as_ref(), item, known, release.is_some(), &f.key, range).await;
+                    let name =
+                        source_name(state, ctx, source.as_ref(), item, known, release.is_some(), &f.key, range).await;
                     names.insert(&f.key, name);
                 }
                 let name = names[f.key.as_str()].clone();
@@ -296,8 +311,10 @@ fn tidy(mut filter: AdhocFilter) -> AdhocFilter {
 
 /// The values of `filter` as the list its parameter `name` takes, where the query has one.
 /// `free`: the dashboard declares the parameter, and no other filter has it.
+#[expect(clippy::too_many_arguments, reason = "what decides about one parameter, passed through")]
 async fn bound_values(
     state: &AppState,
+    ctx: &OrgCtx,
     source: Option<&(datasources::Datasource, Arc<datasources::Kind>)>,
     item: &QueryItem,
     filter: &AdhocFilter,
@@ -335,11 +352,7 @@ async fn bound_values(
         return refused("selection.parameter_values", "the parameter takes only numbers");
     };
     let values = Value::Array(typed);
-    let found = match state.datasources.connection(state, ds).await {
-        Ok(conn) => kind.plugin.filter_parameter(&conn, &item.query, name, &values).await,
-        Err(e) => Err(e),
-    };
-    match found {
+    match datasources::filter_parameter(state, &ctx.user.id, ds, kind, &item.query, name, &values).await {
         Ok(()) => Ok(values),
         Err(datasources::SourceError::Rejected(d)) if about_the_filter(d.reason) => Err(refused_by(&filter.key, &d)),
         Err(_) => refused(REFUSED.0, REFUSED.1),
@@ -347,9 +360,12 @@ async fn bound_values(
 }
 
 /// The name the source has for the field `name`, or what to answer when the query cannot be
-/// filtered by it. `released`: an editor said that it can.
+/// filtered by it. A released name goes through the source's own mapping too: a name it does not
+/// have, or cannot compare as a whole value, would filter by something else.
+#[expect(clippy::too_many_arguments, reason = "what decides about one name, passed through")]
 async fn source_name(
     state: &AppState,
+    ctx: &OrgCtx,
     source: Option<&(datasources::Datasource, Arc<datasources::Kind>)>,
     item: &QueryItem,
     known: Option<&Fields>,
@@ -362,32 +378,31 @@ async fn source_name(
         let message = "this data source cannot apply filters to a stored query";
         return Err(not_applied(name, "query.filters_unsupported", message));
     }
-    let registry = &state.datasources;
-    let released = released.then(|| name.to_string());
-    let Some(known) = known else {
-        let message = "the fields of this panel are not known yet; ask again after this answer";
-        return released.ok_or_else(|| not_applied(name, "selection.fields_unknown", message));
+    let ask = async |label: bool, released: bool| {
+        let shown = Shown { query: &item.query, range, name, label, released };
+        datasources::filter_key(state, &ctx.user.id, ds, kind, &shown).await.map_err(|e| match e {
+            datasources::SourceError::Rejected(d) if about_the_filter(d.reason) => refused_by(name, &d),
+            _ => not_applied(name, REFUSED.0, REFUSED.1),
+        })
     };
-    let label = known.labels.contains(name);
-    if !label && !known.names.contains(name) {
+    let found = match known {
+        None => {
+            let message = "the fields of this panel are not known yet; ask again after this answer";
+            Err(not_applied(name, "selection.fields_unknown", message))
+        }
         // The same words for a field the source has and for one nobody has.
-        let message = "the panel shows no field of this name";
-        return released.ok_or_else(|| not_applied(name, "selection.field_not_shown", message));
-    }
-    // A graph step makes other rows of the query's own.
-    if !item.steps.is_empty() {
-        let message = "the panel's steps change what its query reads";
-        return released.ok_or_else(|| not_applied(name, "selection.steps", message));
-    }
-    let shown = Shown { query: &item.query, range, name, label };
-    let found = match registry.connection(state, ds).await {
-        Ok(conn) => kind.plugin.filter_key(&conn, &shown).await,
-        Err(e) => Err(e),
+        Some(known) if !known.labels.contains(name) && !known.names.contains(name) => {
+            Err(not_applied(name, "selection.field_not_shown", "the panel shows no field of this name"))
+        }
+        // A graph step makes other rows of the query's own.
+        Some(_) if !item.steps.is_empty() => {
+            Err(not_applied(name, "selection.steps", "the panel's steps change what its query reads"))
+        }
+        Some(known) => ask(known.labels.contains(name), false).await,
     };
-    match (found, released) {
-        (Ok(name), _) | (Err(_), Some(name)) => Ok(name),
-        (Err(datasources::SourceError::Rejected(d)), None) if about_the_filter(d.reason) => Err(refused_by(name, &d)),
-        (Err(_), None) => Err(not_applied(name, REFUSED.0, REFUSED.1)),
+    match found {
+        Err(_) if released => ask(false, true).await,
+        found => found,
     }
 }
 
@@ -530,7 +545,7 @@ impl Plan {
             let narrowed = self.taken.get(ref_id).is_some_and(|t| !t.is_empty())
                 || self.bound.get(ref_id).is_some_and(|b| !b.is_empty());
             if let Some(key) = self.keys.get(ref_id).filter(|_| !narrowed) {
-                state.selection.remember(*key, Fields::of(result));
+                state.selection.remember(*key, Fields::of(result), no_rows(result));
             }
             if let Some(filters) = self.outcomes.remove(ref_id) {
                 *selection = Some(SelectionOutcome { filters, cut: result.is_cut() });
@@ -541,24 +556,53 @@ impl Plan {
 
 /// The filters that did not narrow `outcome`.
 pub fn not_narrowed(outcome: &QueryOutcome) -> impl Iterator<Item = &FilterOutcome> {
-    let selection = match outcome {
+    left_out(match outcome {
         QueryOutcome::Ok { selection, .. } => selection.as_ref(),
         QueryOutcome::Err { .. } => None,
-    };
+    })
+}
+
+/// The filters of `selection` that did not narrow its result.
+pub fn left_out(selection: Option<&SelectionOutcome>) -> impl Iterator<Item = &FilterOutcome> {
     selection.into_iter().flat_map(|s| &s.filters).filter(|f| f.status == FilterStatus::NotApplied)
 }
 
-/// Says in the notices of each result which filters did not narrow it, for a file that leaves
-/// Kalzit; answers the results concerned.
+/// The code of the notices `notes` makes.
+pub const NOTE: &str = "selection.filter_not_applied";
+
+/// A notice for each filter that did not narrow the result, for a file that leaves Kalzit.
+pub fn notes<'a>(left: impl Iterator<Item = &'a FilterOutcome>) -> Vec<Notice> {
+    let keys: BTreeSet<&str> = left.map(|f| f.key.as_str()).collect();
+    let note = |key| {
+        let message = format!("the filter on {key} does not narrow this result");
+        datasources::Detail::new(NOTE, message).with("key", key).notice(NoticeSeverity::Warning)
+    };
+    keys.into_iter().map(note).collect()
+}
+
+/// Refuses a file that would look filtered by the fields of `left` and is not, unless the request
+/// accepts that.
+pub fn refuse_unfiltered<'a>(left: impl Iterator<Item = &'a FilterOutcome>, accepted: bool) -> ApiResult<()> {
+    let keys: BTreeSet<&str> = left.map(|f| f.key.as_str()).collect();
+    if keys.is_empty() || accepted {
+        return Ok(());
+    }
+    let fields = keys.into_iter().collect::<Vec<_>>().join(", ");
+    Err(ApiError::validation(format!("the filters on {fields} do not narrow every result of this file"))
+        .with_field("filters")
+        .because("selection.export_unfiltered")
+        .param("fields", fields))
+}
+
+/// Says in the notices of each result which filters did not narrow it; answers the results
+/// concerned.
 pub fn note_not_narrowed(response: &mut QueryResponse) -> BTreeSet<String> {
     let mut concerned = BTreeSet::new();
     for (ref_id, outcome) in &mut response.results {
-        let keys: Vec<String> = not_narrowed(outcome).map(|f| f.key.clone()).collect();
+        let notes = notes(not_narrowed(outcome));
         let QueryOutcome::Ok { result, .. } = outcome else { continue };
-        for key in keys {
-            let message = format!("the filter on {key} does not narrow this result");
-            let detail = datasources::Detail::new("selection.filter_not_applied", message).with("key", key);
-            result.add_notice(detail.notice(crate::shapes::NoticeSeverity::Warning));
+        for note in notes {
+            result.add_notice(note);
             concerned.insert(ref_id.clone());
         }
     }

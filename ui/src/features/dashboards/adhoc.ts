@@ -10,7 +10,7 @@ import type * as shapes from "../../api/generated/shapes";
  * before a request.
  */
 
-/** The comparisons with a single value: those with a list are never kept, only sent for one run. */
+/** The comparisons with a single value: those with a list belong to the selection. */
 export type FilterOperator = Exclude<shapes.FilterOperator, "in" | "not_in" | "between">;
 export type AdhocFilter = Pick<shapes.AdhocFilter, "key" | "value"> & { operator: FilterOperator };
 

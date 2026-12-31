@@ -879,8 +879,8 @@ async fn create_link(
     let variables = body.variables.unwrap_or_else(|| default_variables(&model));
     check_variables(&variables)?;
     // A saved or shared "All" is filled in when the panels run (`expand_all`).
-    resolve_variables(&model, &without_all(&model, &variables))?;
     crate::routes::query::no_lists_kept(&model, &variables)?;
+    resolve_variables(&model, &without_all(&model, &variables))?;
     // A data source the shared values pick needs the creator's own query right (as it runs).
     crate::routes::query::picked_sources(&state, &ctx, &model, &variables).await?;
     let panels = shared_panels(&state, &ctx.org_id, &model).await?;
@@ -1742,8 +1742,8 @@ async fn create_snapshot(
     let variables = body.variables.clone().unwrap_or_else(|| default_variables(&model));
     check_variables(&variables)?;
     // A saved or shared "All" is filled in when the panels run (`expand_all`).
-    resolve_variables(&model, &without_all(&model, &variables))?;
     crate::routes::query::no_lists_kept(&model, &variables)?;
+    resolve_variables(&model, &without_all(&model, &variables))?;
     // A data source the shared values pick needs the creator's own query right (as it runs).
     crate::routes::query::picked_sources(&state, &ctx, &model, &variables).await?;
     let panels = shared_panels(&state, &ctx.org_id, &model).await?;
@@ -1825,7 +1825,7 @@ async fn create_snapshot(
             };
             let parts = match view {
                 Some(view) => {
-                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values);
+                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values, &[]);
                     held_snapshot::kept_parts(&state, &ctx, &dashboard_id, &p.panel.id, view, &request).await?
                 }
                 None => crate::graph_hold::frozen::Parts::None,

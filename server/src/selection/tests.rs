@@ -9,13 +9,28 @@ fn key(n: usize) -> Key {
 fn fields_are_remembered_for_so_many_queries() {
     let memory = Memory::default();
     for n in 0..=MAX_REMEMBERED {
-        memory.remember(key(n), Fields::default());
+        memory.remember(key(n), Fields::default(), false);
     }
     assert!(memory.fields(&key(0)).is_none());
     assert!(memory.fields(&key(1)).is_some() && memory.fields(&key(MAX_REMEMBERED)).is_some());
-    memory.remember(key(1), Fields { names: ["a".to_string()].into(), labels: BTreeSet::new() });
+    memory.remember(key(1), Fields { names: ["a".to_string()].into(), labels: BTreeSet::new() }, false);
     assert!(memory.fields(&key(1)).unwrap().names.contains("a"), "a newer result replaces the older one");
     assert!(memory.fields(&key(2)).is_some());
+}
+
+/// A result without rows teaches only what is not known better.
+#[test]
+fn an_empty_result_replaces_no_known_fields() {
+    let memory = Memory::default();
+    let named = |name: &str| Fields { names: [name.to_string()].into(), labels: BTreeSet::new() };
+    memory.remember(key(1), Fields::default(), true);
+    assert!(memory.fields(&key(1)).is_none(), "nothing is known, not that there is no field");
+    memory.remember(key(1), named("a"), true);
+    assert_eq!(*memory.fields(&key(1)).unwrap(), named("a"), "a table names its columns without rows");
+    memory.remember(key(1), named("b"), true);
+    assert_eq!(*memory.fields(&key(1)).unwrap(), named("a"));
+    memory.remember(key(1), named("b"), false);
+    assert_eq!(*memory.fields(&key(1)).unwrap(), named("b"));
 }
 
 /// Another source, query, variable or a source saved again is another entry.

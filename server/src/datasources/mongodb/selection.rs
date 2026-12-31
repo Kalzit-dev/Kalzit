@@ -22,6 +22,10 @@ fn not_plain() -> SourceError {
     )
 }
 
+fn no_field(name: &str) -> SourceError {
+    SourceError::rejected("mongodb.filter_key", "a filter names no field of the collection").with("key", name)
+}
+
 /// `name` where it is a path of the collection's documents that the query's results hold
 /// unchanged. Anything the check does not know counts as a change.
 pub fn plain_field(query: &Value, name: &str) -> Result<String, SourceError> {
@@ -40,6 +44,17 @@ pub fn plain_field(query: &Value, name: &str) -> Result<String, SourceError> {
         },
     };
     if kept { Ok(name.to_string()) } else { Err(not_plain()) }
+}
+
+/// The collection whose field `name` an editor released for `query`, where `name` can be a path
+/// of its documents.
+pub fn released_from(query: &Value, name: &str) -> Result<String, SourceError> {
+    let query: Query = serde_json::from_value(query.clone()).map_err(|_| not_plain())?;
+    if !is_path(name) {
+        return Err(no_field(name));
+    }
+    pipeline::check_collection(&query.collection)?;
+    Ok(query.collection)
 }
 
 /// A path of plain keys: no operator, no array element (`posten[].id`).
@@ -139,8 +154,7 @@ pub fn matches(filters: &[AdhocFilter]) -> Result<Option<Document>, SourceError>
 
 fn condition(filter: &AdhocFilter) -> Result<Document, SourceError> {
     if !is_path(&filter.key) {
-        return Err(SourceError::rejected("mongodb.filter_key", "a filter names no field of the collection")
-            .with("key", &filter.key));
+        return Err(no_field(&filter.key));
     }
     let one = [Some(filter.value.clone())];
     let list = |values: &[Option<String>]| -> Vec<Bson> {

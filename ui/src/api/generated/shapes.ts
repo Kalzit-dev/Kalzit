@@ -557,10 +557,13 @@ graph?: GraphExportScope, };
 
 export type PanelExportRequest = { timeRange: TimeRange, intervalMs?: number, maxDataPoints?: number, variables: Record<string, unknown>, 
 /**
- * The filters of a selection, as in `PanelQueryRequest::filters`. The file says which of
- * them did not narrow it.
+ * The filters of a selection, as in `PanelQueryRequest::filters`.
  */
-filters?: AdhocFilter[], format: ExportFormat, language: ExportLanguage, 
+filters?: AdhocFilter[], 
+/**
+ * Makes the file although some of the filters do not narrow it; refused otherwise.
+ */
+acceptUnfiltered?: boolean, format: ExportFormat, language: ExportLanguage, 
 /**
  * The result to export, by `refId`, as for the free export.
  */

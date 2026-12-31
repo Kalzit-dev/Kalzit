@@ -442,6 +442,8 @@ async fn make_panel(
         }
         None => run(items, variables, identifiers).await,
     };
+    let left = response.results.values().flat_map(crate::selection::not_narrowed);
+    crate::selection::refuse_unfiltered(left, req.accept_unfiltered == Some(true))?;
     let not_narrowed = crate::selection::note_not_narrowed(&mut response);
     // A source's error text only for people who may read or query it, as when the panel runs
     // (`query::for_reader`).

@@ -9,11 +9,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
+use std::sync::Arc;
 
 use serde_json::Value;
 use sqlparser::ast::{
-    BinaryOperator, Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, SetExpr, Statement, TableAlias,
-    TableFactor, TableWithJoins, Visit, Visitor, WildcardAdditionalOptions,
+    BinaryOperator, Distinct, Expr, Function, GroupByExpr, Ident, ObjectName, ObjectNamePart, OrderBy, Query, Select,
+    SelectItem, SetExpr, Statement, TableAlias, TableFactor, TableWithJoins, Visit, Visitor, WildcardAdditionalOptions,
+    WindowType, visit_expressions,
 };
 use sqlparser::dialect::{
     BigQueryDialect, ClickHouseDialect, DatabricksDialect, Dialect, MsSqlDialect, MySqlDialect, OracleDialect,
@@ -343,10 +345,15 @@ pub async fn prepare_query(
 ) -> Result<Prepared, super::SourceError> {
     let query: SqlQuery = req.parse()?;
     let filtered = !req.filters.is_empty() && uses_filter(&query.sql, engine);
-    let schema =
-        if filtered || uses_identifier_variables(&query.sql, engine) { Some(plugin.schema(conn).await?) } else { None };
-    let identifiers = schema.as_ref().map(super::SourceSchema::identifiers);
-    let column_types = schema.as_ref().filter(|_| filtered).map(super::SourceSchema::column_types);
+    let schema = if filtered {
+        Some(conn.filter_schema((0, 0), || plugin.schema(conn)).await?)
+    } else if uses_identifier_variables(&query.sql, engine) {
+        Some(Arc::new(plugin.schema(conn).await?))
+    } else {
+        None
+    };
+    let identifiers = schema.as_ref().map(|s| s.identifiers());
+    let column_types = schema.as_ref().filter(|_| filtered).map(|s| s.column_types());
     let ctx = Context {
         range: req.range,
         interval_ms: req.interval_ms,
@@ -566,7 +573,15 @@ pub fn filter_key(shown: &super::Shown<'_>, engine: Engine) -> Result<String, su
     use serde::Deserialize;
     let query = SqlQuery::deserialize(shown.query)
         .map_err(|e| super::SourceError::rejected("query.invalid_form", format!("the query is not valid: {e}")))?;
-    Ok(plain_column(&query.sql, engine, shown.name)?)
+    if !shown.released {
+        return Ok(plain_column(&query.sql, engine, shown.name)?);
+    }
+    // The run checks the name against the schema (`filter_sql`).
+    if uses_filter(&query.sql, engine) { Ok(shown.name.to_string()) } else { Err(no_place(shown.name).into()) }
+}
+
+fn no_place(field: &str) -> Rejected {
+    Rejected::new("sql.filter_missing", "the query has no $__filter in its WHERE clause").with("key", field)
 }
 
 /// The column a filter on the result field `shown` narrows, when the statement shows that the
@@ -576,7 +591,8 @@ pub fn filter_key(shown: &super::Shown<'_>, engine: Engine) -> Result<String, su
 /// their names. Both are then read in the same scope, so the filter can only reach what the result
 /// shows. An alias, an expression, a join that could hold the name twice, a subquery, `WITH` or
 /// `UNION` answers `sql.filter_not_plain`: the alias of one column may be the
-/// name of another one the result does not show.
+/// name of another one the result does not show. So does a value worked out over rows the filter
+/// would take away (`rows_stand_alone`).
 pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Rejected> {
     let not_plain = || {
         Rejected::new(
@@ -587,10 +603,7 @@ pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Re
     };
     let pieces = scan(sql, engine)?;
     match pieces.iter().filter(|p| matches!(p, Piece::Filter)).count() {
-        0 => {
-            return Err(Rejected::new("sql.filter_missing", "the query has no $__filter in its WHERE clause")
-                .with("key", shown));
-        }
+        0 => return Err(no_place(shown)),
         1 => {}
         _ => return Err(not_plain()),
     }
@@ -598,19 +611,29 @@ pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Re
         return Err(not_plain());
     }
     let mut text = String::with_capacity(sql.len());
+    // A variable may stand for several values or names, which moves the items after it.
+    let mut places_known = true;
     for piece in &pieces {
         match piece {
             Piece::Text(t) => text.push_str(t),
             Piece::Comment(_) => text.push(' '),
             Piece::Filter => text.push_str(&format!("({FILTER_MARKER} = 1)")),
-            Piece::Identifier(_) => text.push_str(&format!("{NAME_MARKER}()")),
+            Piece::Identifier(_) => {
+                places_known = false;
+                text.push_str(&format!("{NAME_MARKER}()"));
+            }
+            Piece::Variable(_) => {
+                places_known = false;
+                text.push('1');
+            }
             Piece::TimeFilter(_) | Piece::UnixEpochFilter { .. } => text.push_str("(1 = 1)"),
             Piece::TimeColumn { .. }
             | Piece::TimeGroup { alias: true, .. }
             | Piece::UnixEpochGroup { alias: true, .. } => {
                 text.push_str(&format!("1 AS {}", time_alias(engine)));
             }
-            _ => text.push('1'),
+            // No whole number: `GROUP BY 1` names an item of the list.
+            _ => text.push_str("1.0"),
         }
     }
     let statements = Parser::parse_sql(dialect(engine).as_ref(), &text).map_err(|_| not_plain())?;
@@ -629,7 +652,7 @@ pub fn plain_column(sql: &str, engine: Engine, shown: &str) -> Result<String, Re
     if ![&select.selection, &select.prewhere].into_iter().flatten().any(narrows_by_the_filter) {
         return Err(not_plain());
     }
-    selected_column(select, engine, shown).ok_or_else(not_plain)
+    selected_column(select, query.order_by.as_ref(), places_known, engine, shown).ok_or_else(not_plain)
 }
 
 /// Whether a `FROM` item is a table or view by name, joined with nothing else.
@@ -653,7 +676,13 @@ fn narrows_by_the_filter(condition: &Expr) -> bool {
 }
 
 /// The column of `select`'s tables that its result shows as `shown` (`plain_column`).
-fn selected_column(select: &Select, engine: Engine, shown: &str) -> Option<String> {
+fn selected_column(
+    select: &Select,
+    order_by: Option<&OrderBy>,
+    places_known: bool,
+    engine: Engine,
+    shown: &str,
+) -> Option<String> {
     // The name as the engine reads it: it folds a name without quotes.
     let read = |ident: &Ident| match engine {
         _ if ident.quote_style.is_some() => ident.value.clone(),
@@ -705,7 +734,202 @@ fn selected_column(select: &Select, engine: Engine, shown: &str) -> Option<Strin
         }
     }
     let from_star = (star && !unnamed && one_table.is_some()).then(|| shown.to_string());
-    found.or(from_star)
+    let name = found.or(from_star)?;
+    let is_column = |expr: &Expr| bare(expr).is_some_and(|n| is_shown(&n));
+    rows_stand_alone(select, order_by, places_known && !star, engine, is_column).then_some(name)
+}
+
+/// Functions that read nothing but their arguments. Any other may be an aggregate, one a user
+/// made included, or count rows.
+const ROW_FUNCTIONS: &[&str] = &[
+    "abs",
+    "ascii",
+    "atan",
+    "bit_length",
+    "btrim",
+    "ceil",
+    "ceiling",
+    "char_length",
+    "character_length",
+    "chr",
+    "coalesce",
+    "concat",
+    "concat_ws",
+    "convert",
+    "cos",
+    "date",
+    "date_add",
+    "date_diff",
+    "date_format",
+    "date_part",
+    "date_sub",
+    "date_trunc",
+    "dateadd",
+    "datediff",
+    "datename",
+    "datepart",
+    "datetime",
+    "datetrunc",
+    "day",
+    "dayofmonth",
+    "dayofweek",
+    "decode",
+    "exp",
+    "extract",
+    "floor",
+    "format",
+    "format_date",
+    "format_datetime",
+    "format_timestamp",
+    "from_unixtime",
+    "greatest",
+    "hex",
+    "hour",
+    "if",
+    "ifnull",
+    "iif",
+    "initcap",
+    "instr",
+    "isnull",
+    "julianday",
+    "lcase",
+    "least",
+    "left",
+    "len",
+    "length",
+    "ln",
+    "log",
+    "log10",
+    "log2",
+    "lower",
+    "lpad",
+    "ltrim",
+    "md5",
+    "minute",
+    "mod",
+    "month",
+    "nullif",
+    "nvl",
+    "nvl2",
+    "octet_length",
+    "pow",
+    "power",
+    "quarter",
+    "regexp_replace",
+    "regexp_substr",
+    "repeat",
+    "replace",
+    "reverse",
+    "right",
+    "round",
+    "rpad",
+    "rtrim",
+    "safe_cast",
+    "second",
+    "sign",
+    "sin",
+    "split_part",
+    "sqrt",
+    "str_to_date",
+    "strftime",
+    "substr",
+    "substring",
+    "tan",
+    "timestamp_diff",
+    "timestamp_trunc",
+    "to_char",
+    "to_date",
+    "to_number",
+    "to_timestamp",
+    "tochar",
+    "todate",
+    "tofloat64",
+    "tohour",
+    "toint64",
+    "tostartofday",
+    "tostartofhour",
+    "tostartofinterval",
+    "tostartofminute",
+    "tostartofmonth",
+    "tostartofweek",
+    "tostring",
+    "tounixtimestamp",
+    "toyear",
+    "translate",
+    "trim",
+    "trunc",
+    "truncate",
+    "try_cast",
+    "try_convert",
+    "typeof",
+    "ucase",
+    "unix_timestamp",
+    "upper",
+    "week",
+    "weekday",
+    "year",
+    NAME_MARKER,
+];
+
+/// Whether each row of the result comes from rows that hold one value of the column (`is_column`)
+/// only, so that a filter on it takes whole rows away and changes none of the others: a sum over
+/// the table, or a rank in it, would be another number next to the same rows. Grouped or
+/// `DISTINCT ON`, the column is one of those named there; a window has it in its `PARTITION BY`.
+/// `GROUP BY 1` counts while the places in the list are known.
+fn rows_stand_alone(
+    select: &Select,
+    order_by: Option<&OrderBy>,
+    places_known: bool,
+    engine: Engine,
+    is_column: impl Fn(&Expr) -> bool,
+) -> bool {
+    // `GROUP BY ALL` and the totals of `WITH ROLLUP` are left out.
+    let GroupByExpr::Expressions(groups, modifiers) = &select.group_by else { return false };
+    if !modifiers.is_empty() {
+        return false;
+    }
+    let at_place = |expr: &Expr| {
+        let place = expr.to_string().parse::<usize>().ok().filter(|_| places_known);
+        match place.and_then(|n| select.projection.get(n.checked_sub(1)?)) {
+            Some(SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. }) => is_column(expr),
+            _ => false,
+        }
+    };
+    let names_it = |exprs: &[Expr]| exprs.iter().any(|e| is_column(e) || at_place(e));
+    let grouped = !groups.is_empty();
+    if grouped && !names_it(groups) {
+        return false;
+    }
+    if matches!(&select.distinct, Some(Distinct::On(exprs)) if !names_it(exprs)) {
+        return false;
+    }
+    let of_its_row = |function: &Function| match &function.over {
+        Some(WindowType::WindowSpec(window)) => {
+            window.window_name.is_none() && window.partition_by.iter().any(&is_column)
+        }
+        Some(WindowType::NamedWindow(_)) => false,
+        None => {
+            grouped
+                || matches!(function.name.0.as_slice(), [ObjectNamePart::Identifier(name)]
+                    if ROW_FUNCTIONS.contains(&name.value.to_ascii_lowercase().as_str()))
+        }
+    };
+    let check = |expr: &Expr| {
+        let alone = match expr {
+            Expr::Function(function) => of_its_row(function),
+            // Oracle numbers the rows that pass, MySQL counts in its own variables.
+            Expr::Identifier(name) => {
+                !(engine == Engine::Oracle && name.value.eq_ignore_ascii_case("rownum")
+                    || engine == Engine::MySql && name.value.starts_with('@'))
+            }
+            _ => true,
+        };
+        if alone { ControlFlow::Continue(()) } else { ControlFlow::Break(()) }
+    };
+    visit_expressions(&select.projection, check).is_continue()
+        && visit_expressions(&select.having, check).is_continue()
+        && visit_expressions(&select.qualify, check).is_continue()
+        && order_by.is_none_or(|o| visit_expressions(o, check).is_continue())
 }
 
 /// Expands macros and variables into bind parameters and checks the statement.
@@ -3611,6 +3835,7 @@ mod tests {
             assert_eq!(pg(sql), not_plain, "{sql}");
         }
         assert_eq!(pg("SELECT kunde FROM t"), Err("sql.filter_missing"));
+        assert_eq!(pg("SELECT kunde, ${spalte:identifier} FROM t WHERE $__filter"), ok);
         // Each engine folds names without quotes its own way.
         assert_eq!(find("SELECT kunde FROM t WHERE $__filter", Engine::Oracle, "KUNDE"), Ok("KUNDE".into()));
         assert_eq!(find("SELECT kunde FROM t WHERE $__filter", Engine::Oracle, "kunde"), not_plain);
@@ -3621,6 +3846,90 @@ mod tests {
         assert_eq!(find("WITH 1 AS kunde SELECT kunde FROM t WHERE $__filter", Engine::ClickHouse, "kunde"), not_plain);
         assert_eq!(find("SELECT * EXCEPT (id) FROM t WHERE $__filter", Engine::ClickHouse, "kunde"), not_plain);
         assert_eq!(find("SELECT kunde FROM t PREWHERE $__filter WHERE 1 = 1", Engine::ClickHouse, "kunde"), ok);
+    }
+
+    /// A filter may take rows away, never change what the others say.
+    #[test]
+    fn a_value_over_many_rows_keeps_the_filter_out() {
+        const EVERY: [Engine; 10] = [
+            Engine::Postgres,
+            Engine::DataFusion,
+            Engine::MySql,
+            Engine::Sqlite,
+            Engine::MsSql,
+            Engine::ClickHouse,
+            Engine::Oracle,
+            Engine::BigQuery,
+            Engine::Snowflake,
+            Engine::Databricks,
+        ];
+        let find = |sql: &str, engine: Engine| {
+            // As a result spells the name.
+            let shown = if matches!(engine, Engine::Oracle | Engine::Snowflake) { "KUNDE" } else { "kunde" };
+            plain_column(&sql.replace("WHERE", "WHERE $__filter AND"), engine, shown).map(|_| ()).map_err(|e| e.reason)
+        };
+        for engine in EVERY {
+            for sql in [
+                "SELECT kunde, upper(land) AS l, coalesce(land, 'x') AS m FROM t WHERE 1 = 1",
+                "SELECT DISTINCT kunde, land FROM t WHERE 1 = 1",
+                "SELECT kunde, land, sum(betrag) AS s FROM t WHERE 1 = 1 GROUP BY land, kunde ORDER BY sum(betrag)",
+                "SELECT t.kunde, my_total(betrag) AS s FROM t WHERE 1 = 1 GROUP BY kunde HAVING count(*) > 1",
+                "SELECT kunde, sum(betrag) OVER (PARTITION BY land, kunde ORDER BY id) AS s FROM t WHERE 1 = 1",
+                "SELECT kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY 1",
+            ] {
+                assert_eq!(find(sql, engine), Ok(()), "{engine:?}: {sql}");
+            }
+            for sql in [
+                // Bare columns beside an aggregate, as SQLite and MySQL allow.
+                "SELECT kunde, sum(betrag) FROM t WHERE 1 = 1",
+                "SELECT kunde, count(*) AS n FROM t WHERE 1 = 1",
+                "SELECT kunde, 1 + max(betrag) AS n FROM t WHERE 1 = 1",
+                "SELECT kunde, my_total(betrag) AS n FROM t WHERE 1 = 1",
+                "SELECT kunde, werk.upper(betrag) AS n FROM t WHERE 1 = 1",
+                "SELECT kunde FROM t WHERE 1 = 1 HAVING count(*) > 1",
+                "SELECT kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY land",
+                "SELECT kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY 2",
+                "SELECT kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY upper(kunde)",
+                "SELECT kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY $x, 1",
+                "SELECT $x, kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY 2",
+                "SELECT kunde, max(betrag) AS s FROM t WHERE 1 = 1 GROUP BY $__timeGroup(am, 1h)",
+                "SELECT kunde, sum(betrag) OVER () AS s FROM t WHERE 1 = 1",
+                "SELECT kunde, rank() OVER (ORDER BY betrag) AS s FROM t WHERE 1 = 1",
+                "SELECT kunde, sum(betrag) OVER (PARTITION BY land) AS s FROM t WHERE 1 = 1",
+                "SELECT kunde, sum(betrag) OVER (PARTITION BY kunde), count(*) OVER () AS s FROM t WHERE 1 = 1",
+                "SELECT kunde, sum(sum(betrag)) OVER () AS s FROM t WHERE 1 = 1 GROUP BY kunde",
+                "SELECT kunde FROM t WHERE 1 = 1 ORDER BY count(*) OVER ()",
+            ] {
+                assert_eq!(find(sql, engine), Err("sql.filter_not_plain"), "{engine:?}: {sql}");
+            }
+        }
+        for (engine, sql, taken) in [
+            (Engine::Postgres, "SELECT *, count(*) OVER () AS n FROM t WHERE 1 = 1", false),
+            (Engine::Postgres, "SELECT DISTINCT ON (kunde) kunde, land FROM t WHERE 1 = 1", true),
+            (Engine::Postgres, "SELECT DISTINCT ON (land) kunde, land FROM t WHERE 1 = 1", false),
+            (Engine::Postgres, "SELECT kunde, count(*) AS n FROM t WHERE 1 = 1 GROUP BY ROLLUP (kunde)", false),
+            (Engine::Postgres, "SELECT kunde, sum(b) OVER w AS n FROM t WHERE 1 = 1 WINDOW w AS (ORDER BY b)", false),
+            (Engine::Postgres, "SELECT kunde, sum(betrag) FILTER (WHERE betrag > 1) AS n FROM t WHERE 1 = 1", false),
+            (Engine::MySql, "SELECT kunde, count(*) AS n FROM t WHERE 1 = 1 GROUP BY kunde WITH ROLLUP", false),
+            (Engine::MySql, "SELECT kunde, group_concat(land) AS n FROM t WHERE 1 = 1", false),
+            (Engine::MsSql, "SELECT kunde, string_agg(land, ',') AS n FROM t WHERE 1 = 1", false),
+            (Engine::ClickHouse, "SELECT kunde, count() AS n FROM t WHERE 1 = 1 GROUP BY kunde WITH TOTALS", false),
+            (Engine::ClickHouse, "SELECT kunde, count() AS n FROM t WHERE 1 = 1 GROUP BY ALL", false),
+            (Engine::ClickHouse, "SELECT kunde, rowNumberInAllBlocks() AS n FROM t WHERE 1 = 1", false),
+            (Engine::Oracle, "SELECT kunde, ROWNUM AS n FROM t WHERE 1 = 1", false),
+            (
+                Engine::Snowflake,
+                "SELECT kunde FROM t WHERE 1 = 1 QUALIFY row_number() OVER (PARTITION BY kunde ORDER BY am) = 1",
+                true,
+            ),
+            (
+                Engine::Snowflake,
+                "SELECT kunde FROM t WHERE 1 = 1 QUALIFY row_number() OVER (PARTITION BY land ORDER BY am) = 1",
+                false,
+            ),
+        ] {
+            assert_eq!(find(sql, engine).is_ok(), taken, "{engine:?}: {sql}");
+        }
     }
 
     #[test]

@@ -47,8 +47,9 @@ use crate::extract::JsonBody;
 use crate::graph_hold::share::{Done, Found};
 use crate::graph_hold::tap::{RefTap, StreamTap};
 use crate::graph_hold::{self, HOLD_FROM_EDGES, HOLD_FROM_NODES, Held, HoldLimits, Origin, Owner, groups};
-use crate::routes::query::{self, AllRights, readable_model, wants_refresh};
-use crate::shapes::{PanelQueryRequest, QueryOutcome, QueryRequest, QueryResponse, QueryResult};
+use crate::routes::query::{self, readable_model, wants_refresh};
+use crate::selection::Asked;
+use crate::shapes::{PanelQueryRequest, QueryOutcome, QueryRequest, QueryResponse, QueryResult, SelectionOutcome};
 
 /// How often a running query reports its counts.
 pub const PROGRESS_EVERY: Duration = Duration::from_millis(250);
@@ -366,6 +367,8 @@ async fn panel(
             graph_hold::share::key(&(&ctx.org_id, &ctx.user.id, &dashboard_id, token, &model, content, request))
         });
     req.refresh = Some(wants_refresh(&headers, req.refresh));
+    let filters = std::mem::take(&mut req.filters);
+    Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters: filters.clone(), counted: false }.check()?;
     let limits = HoldLimits::load(&state, &ctx.org_id).await?;
     let owner = Owner::Person { org_id: ctx.org_id.clone(), user_id: ctx.user.id.clone() };
     let replaces = replaced(&state, &owner, params.replaces.as_deref());
@@ -392,6 +395,7 @@ async fn panel(
         &shown,
         &req.time_range,
         &crate::sharing::current_variables(&model, &req.variables),
+        &filters,
     );
     let origins = Origins::Panel {
         dashboard_id: dashboard_id.clone(),
@@ -405,7 +409,8 @@ async fn panel(
         Box::pin(async move {
             use crate::locks::MutexExt;
             let started = Instant::now();
-            let ran = query::run_stored_panel_sourced(&state, &ctx, &model, &shown, req, AllRights::Reader).await;
+            let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters, counted: false };
+            let ran = query::run_asked_panel(&state, &ctx, &model, &shown, req, &asked).await;
             if let Ok((_, ran_sources)) = &ran {
                 *sources.lock_or_recover() = ran_sources.clone();
             }
@@ -674,11 +679,13 @@ impl Driver {
         id: String,
         graph: crate::shapes::GraphSet,
         complete: bool,
+        selection: Option<SelectionOutcome>,
     ) -> ApiResult<Arc<Held>> {
         let origin = self.hold.origins.of(ref_id);
         let held = Held::new(id, ref_id.to_string(), self.hold.owner.clone(), origin, graph, complete, self.ms())
             .with_source(self.hold.origins.source(ref_id))
-            .with_request(self.hold.origins.request());
+            .with_request(self.hold.origins.request())
+            .with_selection(selection);
         let (now, read_at) = (self.state.clock.monotonic_ms(), self.state.clock.now_ms());
         let replaces = self.hold.replaces.as_deref();
         let results = &self.state.graph_results;
@@ -713,13 +720,13 @@ impl Driver {
             }
             other => other,
         };
-        let (mut graph, steps, cache, elapsed_ms) = match outcome {
+        let (mut graph, steps, cache, elapsed_ms, selection) = match outcome {
             QueryOutcome::Err { error } => {
                 self.send(&json!({ "type": "error", "refId": ref_id, "error": error })).await;
                 return;
             }
-            QueryOutcome::Ok { result: QueryResult::Graph { graph }, steps, cache, elapsed_ms, .. } => {
-                (graph, steps, cache, elapsed_ms)
+            QueryOutcome::Ok { result: QueryResult::Graph { graph }, steps, cache, elapsed_ms, selection } => {
+                (graph, steps, cache, elapsed_ms, selection)
             }
             other => {
                 self.send(&json!({ "type": "result", "refId": ref_id, "outcome": other })).await;
@@ -746,6 +753,7 @@ impl Driver {
         put(&mut end, "steps", steps.as_ref().and_then(|s| serde_json::to_value(s).ok()));
         put(&mut end, "cache", cache.as_ref().and_then(|c| serde_json::to_value(c).ok()));
         put(&mut end, "elapsedMs", elapsed_ms.map(Value::from));
+        put(&mut end, "selection", selection.as_ref().and_then(|s| serde_json::to_value(s).ok()));
         if graph.nodes.len() <= HOLD_FROM_NODES && graph.edges.len() <= HOLD_FROM_EDGES {
             for chunk in graph.nodes.chunks(NODES_PER_LINE) {
                 self.send(&json!({ "type": "nodes", "refId": ref_id, "items": chunk })).await;
@@ -770,7 +778,12 @@ impl Driver {
         if self.gone && !self.hold.keep_partial {
             return;
         }
-        let held = match self.hold_graph(ref_id, result_id, graph, complete) {
+        // For its files; the lines say it in `selection`.
+        let notes = crate::selection::notes(crate::selection::left_out(selection.as_ref()));
+        if !notes.is_empty() {
+            graph.notices.get_or_insert_with(Vec::new).extend(notes);
+        }
+        let held = match self.hold_graph(ref_id, result_id, graph, complete, selection) {
             Ok(held) => held,
             Err(e) => {
                 let error = crate::datasources::api_error_body(e);
@@ -889,6 +902,9 @@ async fn replay_lines(state: &AppState, helds: Vec<Arc<Held>>, filters: Option<&
         if let Some(t) = held.graph.truncated.as_ref().and_then(|t| serde_json::to_value(t).ok()) {
             end["truncated"] = t;
         }
+        if let Some(s) = held.selection.as_ref().and_then(|s| serde_json::to_value(s).ok()) {
+            end["selection"] = s;
+        }
         match overview {
             Overview::Refused(e) => {
                 let error = crate::datasources::api_error_body(e);
@@ -952,7 +968,7 @@ async fn drive(state: AppState, hold: Hold, job: Job, tx: mpsc::Sender<Bytes>) {
             for (ref_id, rt) in tap.refs() {
                 rt.clear_read();
                 let (Some(graph), Some(a)) = (rt.take_salvage(), driver.announced.get(&ref_id)) else { continue };
-                if let Err(e) = driver.hold_graph(&ref_id, a.result_id.clone(), graph, false) {
+                if let Err(e) = driver.hold_graph(&ref_id, a.result_id.clone(), graph, false, None) {
                     tracing::debug!("keeping a cancelled graph result: {}", e.message);
                 }
             }
