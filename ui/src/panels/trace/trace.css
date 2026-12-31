@@ -58,12 +58,12 @@
   }
 
   /*
-   * On a phone the search takes what the views leave of the line, so a low panel keeps the actions
-   * under them in sight; where the views' words are long, it has a line of its own.
+   * On a phone the search stands beside the views only while it has room to be read, else it
+   * wraps: a low panel keeps the actions under it in sight.
    */
   @media (width < 48rem) {
     .trace__find {
-      flex: 1 1 6rem;
+      flex: 1 1 10rem;
     }
   }
 

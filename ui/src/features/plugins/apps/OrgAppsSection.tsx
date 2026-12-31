@@ -90,12 +90,10 @@ function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
   });
   return (
     <SettingCard
-      title={
-        <span className="app-setting__title">
-          <span className="app-mark" aria-hidden="true">
-            {appInitials(app.name)}
-          </span>
-          {app.name}
+      title={app.name}
+      mark={
+        <span className="app-mark" aria-hidden="true">
+          {appInitials(app.name)}
         </span>
       }
       titleAs="h3"

@@ -124,8 +124,8 @@ export function Results() {
         {Object.keys(KIND_FAMILIES).map((type) => (
           <SourceMark key={type} type={type} size="small" />
         ))}
-        <SourceMark type="com.example.hana" size="small" label="SAP HANA" />
-        <SourceMark type="com.example.hana" name="SAP HANA" />
+        <SourceMark type="com.example.hana" size="small" label={g("kitGallery.sapHana")} />
+        <SourceMark type="com.example.hana" name={g("kitGallery.sapHana")} />
         <SourceMark type="com.example.hana" />
         <SourceMark type="unknown" />
       </Case>
