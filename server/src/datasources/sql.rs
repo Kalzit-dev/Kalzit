@@ -442,12 +442,14 @@ fn filter_time(v: &str) -> Option<i64> {
 }
 
 /// Bind parameters one statement takes, where that is less than a filter with all its values may
-/// need: 2,100 on SQL Server (two of them belong to the call itself), 255 on Databricks and 10,000
-/// on BigQuery. Oracle takes 1,000 values in one list, which is `shapes::MAX_FILTER_VALUES`.
+/// need: 2,100 on SQL Server (two of them belong to the call itself), 255 on Databricks, 10,000
+/// on BigQuery, and in ClickHouse the 1,000 fields of a request (`http_max_fields`), of which
+/// Kalzit's settings take a few. Oracle takes 1,000 values in one list, which is `shapes::MAX_FILTER_VALUES`.
 fn most_binds(engine: Engine) -> usize {
     match engine {
         Engine::MsSql => 2_098,
         Engine::Databricks => 255,
+        Engine::ClickHouse => 950,
         Engine::BigQuery => 10_000,
         _ => usize::MAX,
     }

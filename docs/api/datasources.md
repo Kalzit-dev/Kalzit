@@ -2911,7 +2911,7 @@ of a histogram. `not_in` keeps rows without a value unless `null` is in the list
 
 - SQL: `key IN (?, ...)`, `IS NULL` for `null`, `key >= ? AND key < ?`, every value bound. More
   values than the engine binds in one statement answer `sql.filter_too_many_values` with `max`:
-  SQL Server 2,098, Databricks 255, BigQuery 10,000. In Oracle an empty text is `NULL`.
+  SQL Server 2,098, Databricks 255, ClickHouse 950, BigQuery 10,000. In Oracle an empty text is `NULL`.
 - Prometheus and Loki: one anchored regular expression of the escaped values; `null` is the empty
   label. `between` is refused (`query.filter_operator`), as labels are texts.
 - Elasticsearch and OpenSearch: `terms`, `exists` for `null`, and `range`.
