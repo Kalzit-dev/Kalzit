@@ -155,7 +155,7 @@
   "settings.signInPage.picture.remove": "Remove picture",
   "settings.signInPage.picture.restore": "Bring back the previous picture",
   "settings.signInPage.picture.restored": "The previous picture is back.",
-  "settings.signInPage.picture.small": "The picture has only {width} × {height} pixels and looks blurred on large screens. From 1,600 × 900 it is sharp.",
+  "settings.signInPage.picture.small": "The picture has only {width} × {height} pixels and looks blurred on large screens. From 1,280 × 720 it is sharp.",
   "settings.signInPage.focus.area": "Focus point, {x}% from the left, {y}% from the top. Move it with the arrow keys.",
   "settings.signInPage.focus.numbers": "Focus point in numbers",
   "settings.signInPage.focus.x": "From the left (%)",

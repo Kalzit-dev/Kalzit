@@ -32,6 +32,7 @@ describe("settings shell", () => {
     const sections = await nav();
     for (const name of [
       "Appearance and brand",
+      "Sign-in page",
       "General",
       "Network and HTTPS",
       "Outbound connections",
@@ -117,7 +118,7 @@ describe("settings shell", () => {
     const sections = await nav();
     within(sections).getByRole("link", { name: "Appearance and brand" }).focus();
     await user.keyboard("{ArrowDown}");
-    expect(document.activeElement?.textContent).toBe("Network and HTTPS");
+    expect(document.activeElement?.textContent).toBe("Sign-in page");
   });
 
   it("finds a setting by a German word in the English UI and jumps to its row", async () => {
@@ -539,65 +540,6 @@ describe("server settings rows", () => {
     expect(server.state.preferences.defaults.themeLight).toBe("paper");
     // Someone without a variant of their own sees the new default at once.
     await waitFor(() => expect(document.documentElement.dataset.light).toBe("paper"));
-  });
-
-  it("turns the line on the product before sign-in off at once, with undo", async () => {
-    const { user, admin } = await openAdmin("/admin/server/appearance", {
-      isServerAdmin: true,
-      setup: (state) => {
-        state.serverSettings.push({
-          key: "signin.product_line",
-          scope: "server",
-          value: true,
-          default: true,
-          source: "default",
-          editable: true,
-          version: 0,
-          description: "The setting signin.product_line",
-          updatedAt: null,
-          updatedBy: null,
-        });
-      },
-    });
-    const line = await screen.findByRole("switch", { name: "Product line before sign-in" });
-    expect((line as HTMLInputElement).checked).toBe(true);
-    await user.click(line);
-    expect(await screen.findByText("“Product line before sign-in” was saved.")).toBeTruthy();
-    const stored = admin.serverSettings.find((s) => s.key === "signin.product_line");
-    expect(stored).toMatchObject({ value: false, version: 1 });
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(stored).toMatchObject({ value: true, version: 2 }));
-  });
-
-  it("turns the picture next to the sign-in form off at once, with undo", async () => {
-    const { user, admin } = await openAdmin("/admin/server/appearance", {
-      isServerAdmin: true,
-      setup: (state) => {
-        state.serverSettings.push({
-          key: "signin.backdrop",
-          scope: "server",
-          value: true,
-          default: true,
-          source: "default",
-          editable: true,
-          version: 0,
-          description: "The setting signin.backdrop",
-          updatedAt: null,
-          updatedBy: null,
-        });
-      },
-    });
-    const picture = await screen.findByRole("switch", { name: "Picture next to the sign-in form" });
-    expect((picture as HTMLInputElement).checked).toBe(true);
-    expect(
-      screen.getByText(/The calcite crystal with a table, a document and a graph/),
-    ).toBeTruthy();
-    await user.click(picture);
-    expect(await screen.findByText("“Picture next to the sign-in form” was saved.")).toBeTruthy();
-    const stored = admin.serverSettings.find((s) => s.key === "signin.backdrop");
-    expect(stored).toMatchObject({ value: false, version: 1 });
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(stored).toMatchObject({ value: true, version: 2 }));
   });
 
   it("sends a change made while another is saving afterwards, instead of dropping it", async () => {

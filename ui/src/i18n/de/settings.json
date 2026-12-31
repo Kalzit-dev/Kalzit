@@ -155,7 +155,7 @@
   "settings.signInPage.picture.remove": "Bild entfernen",
   "settings.signInPage.picture.restore": "Vorheriges Bild zurückholen",
   "settings.signInPage.picture.restored": "Das vorherige Bild ist zurück.",
-  "settings.signInPage.picture.small": "Das Bild hat nur {width} × {height} Pixel und wirkt auf großen Bildschirmen unscharf. Ab 1.600 × 900 ist es scharf.",
+  "settings.signInPage.picture.small": "Das Bild hat nur {width} × {height} Pixel und wirkt auf großen Bildschirmen unscharf. Ab 1.280 × 720 ist es scharf.",
   "settings.signInPage.focus.area": "Schwerpunkt, {x} % von links, {y} % von oben. Mit den Pfeiltasten verschieben.",
   "settings.signInPage.focus.numbers": "Schwerpunkt in Zahlen",
   "settings.signInPage.focus.x": "Von links (%)",

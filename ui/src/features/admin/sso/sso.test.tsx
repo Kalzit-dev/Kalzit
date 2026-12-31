@@ -259,12 +259,9 @@ describe("sign-in administration, local sign-in", () => {
     expect(screen.getByText("No valid break-glass admin chosen")).toBeTruthy();
   });
 
-  it("changes where the password form stands at once, with undo", async () => {
-    const { user, server } = await openSignIn("/admin/server/signin#local");
-    await user.click(await screen.findByRole("radio", { name: "Hidden" }));
-    expect(await screen.findByText("The password form is now: Hidden.")).toBeTruthy();
-    expect(server.areas.sso.passwordForm).toBe("hidden");
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(server.areas.sso.passwordForm).toBe("collapsed"));
+  it("leads to the sign-in page's settings for the place of the password form", async () => {
+    await openSignIn("/admin/server/signin#local");
+    const link = await screen.findByRole("link", { name: "Design the sign-in page" });
+    expect(link.getAttribute("href")).toBe("/admin/server/signin-page#signin.password_form");
   });
 });

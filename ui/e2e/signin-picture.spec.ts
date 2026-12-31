@@ -371,7 +371,7 @@ test.describe("sign-in picture, the server's switch", () => {
     }
   });
 
-  test("Settings > Appearance turns it off at once, and Undo brings it back", async ({
+  test("Settings > Sign-in page turns it off at once, and Undo brings it back", async ({
     page,
     pageAs,
     consoleGuard,
@@ -382,7 +382,7 @@ test.describe("sign-in picture, the server's switch", () => {
       viewport: { width: 1440, height: 900 },
     });
     try {
-      await admin.goto("/admin/server/appearance");
+      await admin.goto("/admin/server/signin-page");
       const picture = admin.getByRole("switch", { name: label });
       await expect(picture).toBeChecked();
       await picture.click();
