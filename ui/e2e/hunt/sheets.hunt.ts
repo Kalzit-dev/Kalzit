@@ -72,7 +72,7 @@ for (const kind of KINDS) {
   for (const size of SIZES) {
     for (const width of [1280, 390]) {
       const name = `${kind} ${size.w}x${size.h} at ${width}`;
-      test(`boxes: ${name}`, async ({ page, world, consoleGuard }) => {
+      test(`boxes: ${name}`, async ({ page, world, consoleGuard }, testInfo) => {
         test.setTimeout(200_000);
         consoleGuard.allow(/./);
         const id = await make(kind, world, size);
@@ -116,7 +116,7 @@ for (const kind of KINDS) {
           await look([...path, label]);
         };
         const labelOf = (part: Locator) =>
-          part.evaluate((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 50)).catch(() => "?");
+          part.evaluate((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 50), undefined, { timeout: 1_000 }).catch(() => "?");
         const until = Date.now() + 120_000;
         const count = Math.min(await panel.locator(controls).count(), 25);
         for (let i = 0; i < count && Date.now() < until; i += 1) {
@@ -126,7 +126,7 @@ for (const kind of KINDS) {
           if ((await panel.count()) !== 1 || !page.url().includes(id)) await open();
         }
         if (kind === "graph") await nodeSheets(page, panel, look, open);
-        writeFound(`boxes ${name}`, { variant: name, page: kind, found, opened });
+        writeFound(`boxes ${name} ${testInfo.repeatEachIndex}`, { variant: name, page: kind, found, opened });
         expect(opened.length, "something of the panel was opened").toBeGreaterThan(0);
       });
     }

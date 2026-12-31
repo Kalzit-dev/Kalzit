@@ -80,8 +80,13 @@ export function measureBoxes(): Box[] {
           bottom = Math.max(bottom, rect.bottom);
           right = Math.max(right, rect.right);
         }
-        // What a clipping child holds does not reach past it.
-        if (style.overflowX === "visible" || style.overflowY === "visible") walk(child);
+        // What a clipping child holds does not reach past it, but shows up to its edge.
+        if (style.overflowX === "visible" || style.overflowY === "visible") {
+          walk(child);
+        } else if ([...child.querySelectorAll("*")].some(paints)) {
+          bottom = Math.max(bottom, rect.bottom);
+          right = Math.max(right, rect.right);
+        }
       }
     };
     walk(box);
