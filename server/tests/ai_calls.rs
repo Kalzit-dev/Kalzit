@@ -785,7 +785,7 @@ async fn summaries_refuse_filters_on_excluded_fields() {
     t.setting("cross_filter.enabled", json!(true), &owner).await;
     let selected = |key: &str| {
         json!({ "timeRange": range(), "variables": { "filter": [] },
-                "filters": [{ "key": key, "operator": "in", "values": ["bo@geheim.example"] }] })
+                "filters": [{ "key": key, "operator": "in", "value": "", "values": ["bo@geheim.example"] }] })
     };
     let before = mock.requests();
     let r = t.post(&panel, selected("email"), &viewer).await;

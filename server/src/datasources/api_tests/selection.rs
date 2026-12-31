@@ -342,7 +342,7 @@ async fn a_file_holds_what_the_selection_left() {
     let r = export(json!([is("betrag", "1")])).await;
     assert!(r.text.contains("Schweiz") && r.text.contains("Deutschland"), "{}", r.text);
     assert!(r.text.contains("selection.filter_not_applied"), "{}", r.text);
-    let r = export(json!([{ "key": "land", "operator": "in", "values": [] }])).await;
+    let r = export(json!([{ "key": "land", "operator": "in", "value": "", "values": [] }])).await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text);
     t.finish().await;
 }
