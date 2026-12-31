@@ -1065,7 +1065,7 @@
     --size-access-end: 2.5rem;
     --size-access-facet: 0.5rem;
     --size-access-tile: 1.875rem;
-    --size-access-preview: 2.75rem;
+    --size-access-preview: 2.25rem;
     /* The picture in the panel. Its drawing is 2500 by 1200 units, of which the 720 by 900 around
        the crystal always fit into the panel (auth/doppelbrechung.ts, VIEW and CORE): the height
        is the smaller of 1200 / 900 of the panel's height and 1200 / 720 of its width. */

@@ -551,8 +551,6 @@ function FileValues({ section, settings }: { section: SectionDef; settings: read
         label: label ?? key,
         help: description,
         value: unset ? null : shown,
-        // Words ("On", a choice by its name) stay in the text font.
-        mono: typeof value === "number" || Array.isArray(value) || shown === value,
         source: setting.source === "env" ? environmentName(key) : key,
         isDefault: setting.source === "default",
         found: found === id,

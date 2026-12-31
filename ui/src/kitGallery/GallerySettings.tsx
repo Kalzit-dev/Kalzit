@@ -219,7 +219,6 @@ export function Settings() {
                 label: g("kitGallery.port"),
                 help: g("kitGallery.fileValuesHelp"),
                 value: "0.0.0.0:3000",
-                mono: true,
                 source: "server.http_addr",
                 isDefault: true,
               },

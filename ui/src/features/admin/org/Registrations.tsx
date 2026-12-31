@@ -107,72 +107,74 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
   return (
     <>
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <Hint>{t("serverAdmin.requests.lead")}</Hint>
-      <div className="admin-table-card">
-        <TableScroll title={t("serverAdmin.requests.title")}>
-          <table className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
-            <thead>
-              <tr>
-                <th scope="col">{t("admin.members.colPerson")}</th>
-                <th scope="col">{t("serverAdmin.requests.asked")}</th>
-                <th scope="col">{t("admin.members.colRole")}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{t("admin.members.colActions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((request) => (
-                <tr key={request.id} className="admin-table__row">
-                  <td>
-                    <span className="signups__name">{request.name}</span>
-                    <span className="signups__address">{request.email}</span>
-                  </td>
-                  <td className="admin-table__nowrap">
-                    {formatDateTime(request.confirmedAt ?? request.createdAt, dateLocale, timeZone)}
-                  </td>
-                  <td>
-                    <Select
-                      value={roleOf(request)}
-                      aria-label={t("serverAdmin.requests.roleFor", { name: request.name })}
-                      onChange={(role) =>
-                        setRoles((current) => ({ ...current, [request.id]: role }))
-                      }
-                    >
-                      {ROLES.map((role) => (
-                        <option key={role} value={role}>
-                          {t(`admin.role.${role}`)}
-                        </option>
-                      ))}
-                    </Select>
-                  </td>
-                  <td className="admin-table__actions">
-                    {/* Hairline and ghost: the page's one filled button stays "Invite". */}
-                    <div className="signups__actions">
-                      <Button
-                        size="small"
-                        disabled={approve.isPending || settings.isPending}
-                        onClick={() => approve.mutate(request)}
-                      >
-                        {t("serverAdmin.requests.approve")}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        onClick={() => {
-                          decline.reset();
-                          setDeclining(request);
-                        }}
-                      >
-                        {t("serverAdmin.requests.decline")}
-                      </Button>
-                    </div>
-                  </td>
+      <div className="admin-section">
+        <Hint>{t("serverAdmin.requests.lead")}</Hint>
+        <div className="admin-table-card">
+          <TableScroll title={t("serverAdmin.requests.title")}>
+            <table className="admin-table signups" aria-label={t("serverAdmin.requests.title")}>
+              <thead>
+                <tr>
+                  <th scope="col">{t("admin.members.colPerson")}</th>
+                  <th scope="col">{t("serverAdmin.requests.asked")}</th>
+                  <th scope="col">{t("admin.members.colRole")}</th>
+                  <th scope="col">
+                    <span className="visually-hidden">{t("admin.members.colActions")}</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+              </thead>
+              <tbody>
+                {items.map((request) => (
+                  <tr key={request.id} className="admin-table__row">
+                    <td>
+                      <span className="signups__name">{request.name}</span>
+                      <span className="signups__address">{request.email}</span>
+                    </td>
+                    <td className="admin-table__nowrap">
+                      {formatDateTime(request.confirmedAt ?? request.createdAt, dateLocale, timeZone)}
+                    </td>
+                    <td>
+                      <Select
+                        value={roleOf(request)}
+                        aria-label={t("serverAdmin.requests.roleFor", { name: request.name })}
+                        onChange={(role) =>
+                          setRoles((current) => ({ ...current, [request.id]: role }))
+                        }
+                      >
+                        {ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {t(`admin.role.${role}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </td>
+                    <td className="admin-table__actions">
+                      {/* Hairline and ghost: the page's one filled button stays "Invite". */}
+                      <div className="signups__actions">
+                        <Button
+                          size="small"
+                          disabled={approve.isPending || settings.isPending}
+                          onClick={() => approve.mutate(request)}
+                        >
+                          {t("serverAdmin.requests.approve")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          onClick={() => {
+                            decline.reset();
+                            setDeclining(request);
+                          }}
+                        >
+                          {t("serverAdmin.requests.decline")}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </div>
       </div>
       <ConfirmDialog
         alert

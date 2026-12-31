@@ -12,7 +12,6 @@ describe("FileValuesCard", () => {
             label: "Address",
             help: "Where the server listens.",
             value: "0.0.0.0:3000",
-            mono: true,
             source: "KALZIT_SERVER_HTTP_ADDR",
           },
           {

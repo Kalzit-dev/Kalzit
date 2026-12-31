@@ -510,6 +510,10 @@ function EditDataSource({ orgId }: { orgId: string }) {
               <AccessSection orgId={orgId} source={source.data} />
             </section>
           ) : null}
+          <p className="ds-drawer__note">
+            <Icon name="shieldCheck" />
+            <span>{t("datasources.drawer.note")}</span>
+          </p>
         </aside>
       </div>
       {confirmDelete ? (
