@@ -702,8 +702,9 @@ impl World {
         let note = json!({ "time": T0 - DAY, "text": format!("{name} Umbau") });
         let annotations = at(&format!("/dashboards/{dash}/annotations"));
         set("annotationId", text(&self.made(who, post.clone(), &annotations, note).await, "id"));
-        let comment = self.made(who, post.clone(), &at(&format!("/dashboards/{dash}/comments")), json!({ "text": "Notiz" }));
-        set("commentId", text(&comment.await["thread"], "id"));
+        let comments = at(&format!("/dashboards/{dash}/comments"));
+        let comment = self.made(who, post.clone(), &comments, json!({ "text": "Notiz" })).await;
+        set("commentId", text(&comment["thread"], "id"));
         let grant = json!({ "subjectType": "user", "subjectId": in_team, "resourceType": "dashboard",
                             "resourceId": dash, "level": "view" });
         set("grantId", text(&self.made(who, post.clone(), &at("/grants"), grant).await, "id"));
