@@ -202,6 +202,7 @@ async fn postgres_a_killed_notification_connection_comes_back() {
     })
     .await;
     b.state.cluster.set_options(Options { poll: Duration::from_secs(60), ..fast() });
+    let window = b.state.live.admit("u-1", "org-1", 10).unwrap();
     let killed = b.state.cluster.listen_backend();
     let (ended,): (bool,) = sqlx::query_as("SELECT pg_terminate_backend(CAST($1 AS INTEGER))")
         .bind(killed)
@@ -213,6 +214,10 @@ async fn postgres_a_killed_notification_connection_comes_back() {
         b.state.cluster.is_listening() && ![0, killed].contains(&b.state.cluster.listen_backend())
     })
     .await;
+
+    // A session may have ended on the other server in between, which nobody says twice.
+    let woken = tokio::time::timeout(Duration::from_secs(10), window.wake.notified()).await;
+    assert!(woken.is_ok(), "live connections are checked once the server listens again");
 
     let stamp = b.state.datasources.query_cache().stamp("org-1", "ds-1");
     a.state.datasources.query_cache().rights_changed(Some("org-1"));
@@ -324,6 +329,7 @@ async fn postgres_a_change_on_one_server_wakes_the_connections_of_the_other() {
     let b = Server::start(&schema.url).await;
     let both = || async { a.state.cluster.has_peers() && b.state.cluster.has_peers() };
     eventually("each server knows the other", common::HANG_GUARD, both).await;
+    eventually("the second server listens", common::HANG_GUARD, || async { b.state.cluster.is_listening() }).await;
     let one = b.state.live.admit("u-1", "o-1", 10).unwrap();
     let two = b.state.live.admit("u-2", "o-2", 10).unwrap();
     let woken = async |slot: &kalzit::live::Slot, within: u64| {

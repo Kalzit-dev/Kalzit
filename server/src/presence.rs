@@ -286,6 +286,12 @@ impl Presence {
         }
     }
 
+    /// Any of the dashboards here may have changed on another server.
+    pub fn missed(&self) {
+        let dashboards: Vec<String> = self.rooms.lock_or_recover().keys().cloned().collect();
+        dashboards.iter().for_each(|d| self.changed_elsewhere(d));
+    }
+
     fn set_elsewhere(&self, dashboard_id: &str, entries: Vec<Entry>) {
         if let Some(room) = self.rooms.lock_or_recover().get_mut(dashboard_id)
             && room.elsewhere != entries
