@@ -8,14 +8,12 @@ import type { AppRouter } from "./router";
 
 /** A router that notes which address's code is asked for. */
 function fakeRouter(load: (path: string) => Promise<void> = async () => {}) {
-  let resolved = () => {};
+  const listeners = new Map<string, () => void>();
   const asked: string[] = [];
   const router = {
-    subscribe: (_event: string, listener: () => void) => {
-      resolved = listener;
-      return () => {
-        resolved = () => {};
-      };
+    subscribe: (event: string, listener: () => void) => {
+      listeners.set(event, listener);
+      return () => listeners.delete(event);
     },
     getMatchedRoutes: (path: string) => [[path]],
     loadRouteChunk: (path: string) => {
@@ -23,7 +21,12 @@ function fakeRouter(load: (path: string) => Promise<void> = async () => {}) {
       return load(path);
     },
   } as unknown as AppRouter;
-  return { router, asked, resolve: () => resolved() };
+  return {
+    router,
+    asked,
+    leave: () => listeners.get("onBeforeNavigate")?.(),
+    resolve: () => listeners.get("onResolved")?.(),
+  };
 }
 
 function signedIn(permissions: string[]) {
@@ -61,6 +64,26 @@ describe("the areas' code in idle time", () => {
     resolve();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(asked).toEqual(all);
+  });
+
+  it("waits while someone opens another page", async () => {
+    let arrive = () => {};
+    const { router, asked, leave, resolve } = fakeRouter(
+      () =>
+        new Promise((done) => {
+          arrive = done;
+        }),
+    );
+    loadCodeWhenIdle(router, signedIn([]));
+    resolve();
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 10_000);
+    expect(asked).toEqual(["/dashboards"]);
+    leave();
+    arrive();
+    await vi.advanceTimersByTimeAsync(QUIET_MS - 1);
+    expect(asked).toEqual(["/dashboards"]);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(asked).toEqual(["/dashboards", "/dashboards/any"]);
   });
 
   it("loads nothing before someone signed in, and begins then", async () => {

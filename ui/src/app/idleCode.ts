@@ -11,7 +11,7 @@ import type { AppRouter } from "./router";
  * give no way to. The files are cached for good, so a later page load has them too.
  */
 
-/** Not before the page had this long to finish. */
+/** Not before the page had this long to finish: the first one, and any opened meanwhile. */
 export const QUIET_MS = 2_000;
 
 /** The longest one area waits for an idle moment. */
@@ -41,8 +41,13 @@ function savesData(): boolean {
   );
 }
 
-function idle(): Promise<void> {
-  return new Promise((resolve) => {
+/** An idle moment, once the last page change began long enough ago (`since` tells when). */
+async function quiet(since: () => number): Promise<void> {
+  for (let left = 1; left > 0; ) {
+    left = since() + QUIET_MS - Date.now();
+    if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+  }
+  await new Promise<void>((resolve) => {
     if (typeof requestIdleCallback === "function") {
       requestIdleCallback(() => resolve(), { timeout: IDLE_LIMIT_MS });
     } else {
@@ -52,9 +57,13 @@ function idle(): Promise<void> {
 }
 
 /** Loads the areas' code for the person signed in now; false when nobody is, yet. */
-async function loadAreas(router: AppRouter, queryClient: QueryClient): Promise<boolean> {
+async function loadAreas(
+  router: AppRouter,
+  queryClient: QueryClient,
+  since: () => number,
+): Promise<boolean> {
   for (const area of AREAS) {
-    await idle();
+    await quiet(since);
     const me = queryClient.getQueryData(meQuery.queryKey);
     const org = me === undefined || me === null ? undefined : currentOrgOf(me);
     const details =
@@ -82,16 +91,23 @@ export function loadCodeWhenIdle(router: AppRouter, queryClient: QueryClient): v
     return;
   }
   let running = false;
+  let changed = 0;
+  // The page someone opens comes first: its files would share the few connections with these.
+  const stopFollowing = router.subscribe("onBeforeNavigate", () => {
+    changed = Date.now();
+  });
   const stop = router.subscribe("onResolved", () => {
+    changed = Date.now();
     if (running || !queryClient.getQueryData(meQuery.queryKey)) {
       return;
     }
     running = true;
-    setTimeout(() => {
-      void loadAreas(router, queryClient).then((done) => {
-        running = false;
-        if (done) stop();
-      });
-    }, QUIET_MS);
+    void loadAreas(router, queryClient, () => changed).then((done) => {
+      running = false;
+      if (done) {
+        stop();
+        stopFollowing();
+      }
+    });
   });
 }
