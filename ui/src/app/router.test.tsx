@@ -198,7 +198,7 @@ describe("route guards", () => {
   it("asks for a page's data beside the check, and shows the page only after both", async () => {
     const server = installFakeServer({ signedIn: true });
     const id = "sales";
-    addDashboard(server.areas.dashboards, id, { ...emptyModel(), title: "Sales" });
+    addDashboard(server.areas.dashboards, id, emptyModel("Sales"));
     const { app } = renderApp("/dashboards");
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
@@ -223,7 +223,7 @@ describe("route guards", () => {
   it("never shows a page whose data came with a session that then turned out ended", async () => {
     const server = installFakeServer({ signedIn: true });
     const id = "sales";
-    addDashboard(server.areas.dashboards, id, { ...emptyModel(), title: "Sales" });
+    addDashboard(server.areas.dashboards, id, emptyModel("Sales"));
     const { app } = renderApp("/dashboards");
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     await waitFor(() => expect(app.queryClient.isFetching()).toBe(0));
