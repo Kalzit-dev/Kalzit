@@ -17,6 +17,8 @@ export interface FileValue {
   help?: ReactNode;
   /** The value as text; `null` says "not set", which is a value too. */
   value: ReactNode;
+  /** The value is an address, a path or a number: the code font. */
+  mono?: boolean | undefined;
   /** Its key in the file, or the variable that holds it: what one searches for to change it. */
   source: string;
   /** Neither the file nor the environment sets it: the value is Kalzit's own default. */
@@ -68,7 +70,11 @@ export function FileValuesCard({
               <dt className="file-values__label">{entry.label}</dt>
               <dd
                 className={
-                  unset ? "file-values__value file-values__value--unset" : "file-values__value"
+                  unset
+                    ? "file-values__value file-values__value--unset"
+                    : entry.mono === true
+                      ? "file-values__value file-values__value--mono"
+                      : "file-values__value"
                 }
               >
                 {unset ? t("common.fileValues.unset") : entry.value}

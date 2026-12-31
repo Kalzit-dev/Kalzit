@@ -219,8 +219,8 @@
   }
 
   /*
-   * A side path that stays behind the main action ("Use a recovery code"): small muted text,
-   * underlined as every link in words; the pointer brings the text color.
+   * A side path that stays behind the main action ("Use a recovery code"): small muted text; the
+   * pointer brings the text color and the line.
    */
   .link-button--muted {
     display: inline-flex;
@@ -229,12 +229,13 @@
     padding: 0;
     color: var(--text-muted);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
-    text-decoration-line: underline;
-    text-decoration-thickness: var(--link-underline);
+    font-weight: var(--font-weight-medium);
+    text-decoration-line: none;
   }
 
   .link-button--muted:hover {
     color: var(--text);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--link-underline);
   }
 }

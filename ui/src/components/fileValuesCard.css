@@ -72,6 +72,12 @@
     grid-area: source;
   }
 
+  .file-values__value--mono {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    font-variant-ligatures: none;
+  }
+
   .file-values__value--unset,
   .file-values__default,
   .file-values__source {
@@ -79,6 +85,7 @@
   }
 
   .file-values__default {
+    font-family: var(--font-sans);
     font-size: var(--font-size-xs);
   }
 
