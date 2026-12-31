@@ -643,8 +643,7 @@ through the API with a token or, in GitHub Actions, with OIDC. A token carries o
    configured. Kalzit versions released before that cannot show a new notice: when signing at the
    old address ends after the 12 months, they report an expired catalog (`catalog.expired`),
    offer nothing for installation from it, and installed plugins keep running. From then on
-   these older versions also receive no more withdrawals or blocks; who wants them updates Kalzit
-   or imports a catalog file.
+   these older versions also receive no more withdrawals or blocks; who wants them updates Kalzit.
 6. **Pull requests become optional**: authors may keep submitting by pull request in the first
    phase; the registry then becomes the ledger only (section 8.1), written by the platform.
 
