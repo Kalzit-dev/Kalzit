@@ -1,5 +1,1 @@
-[
-  { "name": "dash-saving", "args": "hunt/dash-saving --repeat-each 2", "services": false },
-  { "name": "dash-parts", "args": "hunt/dash-parts --repeat-each 2", "services": false },
-  { "name": "dash-series", "args": "hunt/dash-series --repeat-each 2", "services": false }
-]
+[{ "name": "dash-more", "args": "hunt/dash-more --repeat-each 2", "services": false }]
