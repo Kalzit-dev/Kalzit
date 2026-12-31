@@ -1577,7 +1577,7 @@ folgenden Versionen rückten um eine Nummer weiter. Am 31.12.2026 zog der Inhabe
   CSV (Issue #677). Neu dazu kommen: Jede Seite nutzt immer die volle Breite (Board
   `FullWidth.dc.html`, #1043), die Oberfläche reagiert spürbar schneller, eine Fehlersuche geht über
   alle Seiten, eine Markierung in einem Panel filtert alle anderen (Board `CrossFilter092.dc.html`,
-  #1048, Freigabe steht aus), und Personen arbeiten zusammen: Profilbilder, Anwesenheit als Bubbles,
+  #1048, vom Inhaber am 31.12.2026 freigegeben), und Personen arbeiten zusammen: Profilbilder, Anwesenheit als Bubbles,
   Kommentare und gleichzeitiges Bearbeiten eines Dashboards (Board `Together092.dc.html`, #1046, vom
   Inhaber am 31.12.2026 freigegeben).
 - **0.9.3:** ein eigenes Zeichen-Panel als Hauptfunktion: eigene Schaubilder, zum Beispiel

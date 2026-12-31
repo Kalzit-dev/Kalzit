@@ -16,7 +16,7 @@ the features planned for 0.9.3 into 0.9.2, added more to it, and gave 0.9.3 a ma
   report in one CSV (#677). New the same day: every page on the full width (board
   `FullWidth.dc.html`, #1043); a UI that feels faster to the touch; a bug hunt over the whole UI;
   cross-filtering, where a mark in one panel filters the others (board `CrossFilter092.dc.html`,
-  #1048, approval pending); and working together, with profile pictures, presence bubbles, comments
+  #1048, approved 2026-12-31); and working together, with profile pictures, presence bubbles, comments
   and several people editing a dashboard at once (board `Together092.dc.html`, #1046, approved
   2026-12-31).
 - **0.9.3** a drawing panel of our own: people draw their own diagrams, such as network plans, and tie
@@ -68,8 +68,8 @@ Suggested order per release: at the end of this file.
 | Chart picker with live previews, variants, new panel types | `ChartPicker09.dc.html` | approved 2026-12-19 (D1 to D19) | L | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
 | More freedom for the sign-in page | `SignIn09.dc.html` | approved 2026-12-19 (D1 to D21) | L | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
 | All queries of a report in one CSV (#677) | none; `Reports.dc.html` and `Redesign089.dc.html` do not draw it | no board | S | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
-| Cross-filtering between panels | `CrossFilter092.dc.html` (#1048) | draft, approval pending | L | 0.9.2 (added 2026-12-31) |
-| Working together: profile pictures, presence, comments, editing at the same time | `Together092.dc.html` (#1046) | approved 2026-12-31 | L | 0.9.2 (added 2026-12-31) |
+| Cross-filtering between panels | `CrossFilter092.dc.html` (#1048) | approved 2026-12-31 (D1 to D15) | L | 0.9.2 (added 2026-12-31) |
+| Working together: profile pictures, presence, comments, editing at the same time | `Together092.dc.html` (#1046) | approved 2026-12-31 (D1 to D20) | L | 0.9.2 (added 2026-12-31) |
 | Drawing panel: own diagrams such as network plans, tied to live data | DrawPanel, to come | no board | L | 0.9.3 (added 2026-12-31) |
 | Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; no `start_blocks` switch or code on main yet; plan below | L | 0.9.2 |
 
@@ -533,7 +533,7 @@ Next to these:
 - Faster to the touch, and the bug hunt: measured and searched on GitHub's runners; what they find is
   fixed in small PRs.
 - Working together: 15 PRs, order in frame 20 of its board.
-- Cross-filtering: once its board is approved, 11 PRs, order in frame 14.
+- Cross-filtering: 11 PRs, order in frame 14 of its board.
 
 ### 0.9.3
 
