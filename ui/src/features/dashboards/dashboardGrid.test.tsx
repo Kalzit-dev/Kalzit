@@ -27,6 +27,7 @@ const panel = (id: string, title: string, x: number): PanelModel => ({
   title,
   grid: { x, y: 0, w: 8, h: 8 },
   targets: [{ refId: "A", datasourceId: PG_ID, query: { sql: "SELECT 1" } }],
+  transformations: [],
   options: {},
   fieldConfig: {},
 });
