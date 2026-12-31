@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ListArea } from "../../../components/ListArea";
 import { Button } from "../../../components/Button";
 import { CutText } from "../../../components/CutText";
 import { FilterPopover } from "../../../components/FilterPopover";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { LabelledSelect, ListToolbar } from "../../../components/ListToolbar";
 import { Radio, RadioGroup } from "../../../components/Radio";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
@@ -276,21 +276,23 @@ export function AuditLog({
       ) : events.length === 0 ? (
         <p className="admin-empty">{t("admin.audit.empty")}</p>
       ) : (
-        <ListArea><List columns label={t("admin.audit.events")}>
-          {events.map((event) => (
-            <AuditRow
-              key={event.id}
-              event={event}
-              orgName={
-                orgId === null
-                  ? (id) => orgs?.options?.find((option) => option.id === id)?.label ?? id
-                  : undefined
-              }
-              dateLocale={dateLocale}
-              phone={phone}
-            />
-          ))}
-        </List></ListArea>
+        <ListArea>
+          <List columns label={t("admin.audit.events")}>
+            {events.map((event) => (
+              <AuditRow
+                key={event.id}
+                event={event}
+                orgName={
+                  orgId === null
+                    ? (id) => orgs?.options?.find((option) => option.id === id)?.label ?? id
+                    : undefined
+                }
+                dateLocale={dateLocale}
+                phone={phone}
+              />
+            ))}
+          </List>
+        </ListArea>
       )}
 
       {/* Below the entries, so it comes with them. */}
@@ -359,11 +361,7 @@ function AuditRow({
     details.facts,
     ...(orgName === undefined
       ? []
-      : [
-          event.orgId === null
-            ? null
-            : t("admin.serverAudit.org", { name: orgName(event.orgId) }),
-        ]),
+      : [event.orgId === null ? null : t("admin.serverAudit.org", { name: orgName(event.orgId) })]),
   ];
   const raw = [`${t("admin.audit.action")}: ${event.action}`, ...details.raw];
   return (

@@ -907,14 +907,17 @@
    * Over the whole width the columns share it (board FullWidth, frame 3): one share each, the
    * name the two that are left; the check box and the actions keep their width.
    */
-  [data-list-room] > .ds-table > colgroup > col:is(
-    .ds-table__col-kind,
-    .ds-table__col-team,
-    .ds-table__col-status,
-    .ds-table__col-used,
-    .ds-table__col-changed,
-    .ds-table__col-step
-  ) {
+  [data-list-room]
+    > .ds-table
+    > colgroup
+    > col:is(
+      .ds-table__col-kind,
+      .ds-table__col-team,
+      .ds-table__col-status,
+      .ds-table__col-used,
+      .ds-table__col-changed,
+      .ds-table__col-step
+    ) {
     width: calc(100% / var(--columns));
   }
 

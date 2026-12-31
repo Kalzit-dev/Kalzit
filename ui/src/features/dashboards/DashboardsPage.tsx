@@ -9,7 +9,6 @@ import {
 import { getRouteApi, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import type { Page as ResultPage } from "../../api/generated/shapes";
-import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { Breadcrumbs, folderTrail } from "../../components/Breadcrumbs";
 import { Button } from "../../components/Button";
 import { CutText } from "../../components/CutText";
@@ -20,6 +19,7 @@ import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon, type IconName } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
+import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import {
   FilterSheet,
   LabelledSelect,

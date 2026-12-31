@@ -255,6 +255,10 @@
     padding-inline-start: 0;
   }
 
+  .list--columns .list__fact-group .list__dot {
+    position: static;
+  }
+
   .list--columns .list__facts-run > .list__fact > .list__dot,
   .list--columns .list__fact-group > .list__fact:first-child > .list__dot {
     display: none;
@@ -267,10 +271,6 @@
 
   .list--columns .list__fact-group > .list__fact {
     display: inline;
-  }
-
-  .list--columns .list__fact-group .list__dot {
-    position: static;
   }
 
   /* A row without actions keeps their place while others have some. */

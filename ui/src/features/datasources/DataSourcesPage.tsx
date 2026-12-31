@@ -16,7 +16,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
@@ -28,6 +27,7 @@ import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
+import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Page, PageActions } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -346,59 +346,61 @@ function TrashTable({
   const { t } = useI18n();
   const dateLabel = t("datasources.column.deleted");
   return (
-    <ListArea><table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
-      <thead {...STACK_ROLES.rowgroup}>
-        <tr {...STACK_ROLES.row}>
-          <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
-            {t("datasources.column.name")}
-          </th>
-          <th scope="col" {...STACK_ROLES.columnheader}>
-            {t("datasources.column.kind")}
-          </th>
-          <th scope="col" {...STACK_ROLES.columnheader}>
-            {dateLabel}
-          </th>
-          <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
-            <span className="visually-hidden">{t("datasources.column.actions")}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody {...STACK_ROLES.rowgroup}>
-        {items.map((source) => (
-          <tr key={source.id} {...STACK_ROLES.row}>
-            <td {...STACK_ROLES.cell}>{source.name}</td>
-            <td {...STACK_ROLES.cell} data-label={t("datasources.column.kind")}>
-              <KindLabel kind={source.kind} name={kindName(source.kind)} />
-            </td>
-            <td {...STACK_ROLES.cell} data-label={dateLabel}>
-              {date(source)}
-              {purgeDate(source) === null ? null : (
-                <span className="ds-trash__purge">
-                  {t("datasources.trash.purgeOn", { date: purgeDate(source) ?? "" })}
-                </span>
-              )}
-            </td>
-            <td {...STACK_ROLES.cell} className="data-table__actions">
-              <Button
-                size="small"
-                onClick={() => onRestore(source.id)}
-                aria-label={t("datasources.restoreNamed", { name: source.name })}
-              >
-                {t("datasources.restore")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="small"
-                onClick={() => onPurge(source)}
-                aria-label={t("datasources.purgeNamed", { name: source.name })}
-              >
-                {t("datasources.purge")}
-              </Button>
-            </td>
+    <ListArea>
+      <table ref={shareColumns} className="data-table data-table--stack" {...STACK_ROLES.table}>
+        <thead {...STACK_ROLES.rowgroup}>
+          <tr {...STACK_ROLES.row}>
+            <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
+              {t("datasources.column.name")}
+            </th>
+            <th scope="col" {...STACK_ROLES.columnheader}>
+              {t("datasources.column.kind")}
+            </th>
+            <th scope="col" {...STACK_ROLES.columnheader}>
+              {dateLabel}
+            </th>
+            <th data-share="fit" scope="col" {...STACK_ROLES.columnheader}>
+              <span className="visually-hidden">{t("datasources.column.actions")}</span>
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table></ListArea>
+        </thead>
+        <tbody {...STACK_ROLES.rowgroup}>
+          {items.map((source) => (
+            <tr key={source.id} {...STACK_ROLES.row}>
+              <td {...STACK_ROLES.cell}>{source.name}</td>
+              <td {...STACK_ROLES.cell} data-label={t("datasources.column.kind")}>
+                <KindLabel kind={source.kind} name={kindName(source.kind)} />
+              </td>
+              <td {...STACK_ROLES.cell} data-label={dateLabel}>
+                {date(source)}
+                {purgeDate(source) === null ? null : (
+                  <span className="ds-trash__purge">
+                    {t("datasources.trash.purgeOn", { date: purgeDate(source) ?? "" })}
+                  </span>
+                )}
+              </td>
+              <td {...STACK_ROLES.cell} className="data-table__actions">
+                <Button
+                  size="small"
+                  onClick={() => onRestore(source.id)}
+                  aria-label={t("datasources.restoreNamed", { name: source.name })}
+                >
+                  {t("datasources.restore")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  onClick={() => onPurge(source)}
+                  aria-label={t("datasources.purgeNamed", { name: source.name })}
+                >
+                  {t("datasources.purge")}
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ListArea>
   );
 }
 

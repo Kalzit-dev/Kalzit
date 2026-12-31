@@ -174,51 +174,51 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
     <div className="versions">
       <FormAlert>{failed === null ? null : errorMessage(t, failed)}</FormAlert>
       <TableScroll title={t("dashboards.trash.title")}>
-      <Table stack shared>
-        <TableHead>
-          <TableRow>
-            <TableHeader share="name">{t("dashboards.trash.name")}</TableHeader>
-            <TableHeader>{t("dashboards.trash.kind")}</TableHeader>
-            <TableHeader>{t("dashboards.trash.deletedAt")}</TableHeader>
-            <TableHeader actions>
-              <span className="visually-hidden">{t("dashboards.history.actions")}</span>
-            </TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={`${item.kind}:${item.id}`}>
-              <TableCell>{item.name}</TableCell>
-              <TableCell label={t("dashboards.trash.kind")}>
-                {item.kind === "folder"
-                  ? t("dashboards.trash.kindFolder")
-                  : t("dashboards.trash.kindDashboard")}
-              </TableCell>
-              <TableCell label={t("dashboards.trash.deletedAt")}>
-                {item.deletedAt === null ? "" : format.format(item.deletedAt)}
-              </TableCell>
-              <TableCell actions>
-                <Button
-                  size="small"
-                  onClick={() => restore.mutate(item)}
-                  disabled={restore.isPending}
-                  aria-label={t("dashboards.trash.restoreNamed", { title: item.name })}
-                >
-                  {t("dashboards.trash.restore")}
-                </Button>{" "}
-                <Button
-                  variant="ghost"
-                  size="small"
-                  onClick={() => setPurging(item)}
-                  aria-label={t("dashboards.trash.purgeNamed", { title: item.name })}
-                >
-                  {t("dashboards.trash.purge")}
-                </Button>
-              </TableCell>
+        <Table stack shared>
+          <TableHead>
+            <TableRow>
+              <TableHeader share="name">{t("dashboards.trash.name")}</TableHeader>
+              <TableHeader>{t("dashboards.trash.kind")}</TableHeader>
+              <TableHeader>{t("dashboards.trash.deletedAt")}</TableHeader>
+              <TableHeader actions>
+                <span className="visually-hidden">{t("dashboards.history.actions")}</span>
+              </TableHeader>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={`${item.kind}:${item.id}`}>
+                <TableCell>{item.name}</TableCell>
+                <TableCell label={t("dashboards.trash.kind")}>
+                  {item.kind === "folder"
+                    ? t("dashboards.trash.kindFolder")
+                    : t("dashboards.trash.kindDashboard")}
+                </TableCell>
+                <TableCell label={t("dashboards.trash.deletedAt")}>
+                  {item.deletedAt === null ? "" : format.format(item.deletedAt)}
+                </TableCell>
+                <TableCell actions>
+                  <Button
+                    size="small"
+                    onClick={() => restore.mutate(item)}
+                    disabled={restore.isPending}
+                    aria-label={t("dashboards.trash.restoreNamed", { title: item.name })}
+                  >
+                    {t("dashboards.trash.restore")}
+                  </Button>{" "}
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    onClick={() => setPurging(item)}
+                    aria-label={t("dashboards.trash.purgeNamed", { title: item.name })}
+                  >
+                    {t("dashboards.trash.purge")}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </TableScroll>
       {dashboards.hasNextPage ? (
         <Button

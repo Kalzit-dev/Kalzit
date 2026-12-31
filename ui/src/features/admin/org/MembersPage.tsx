@@ -6,7 +6,6 @@ import { isApiError } from "../../../api/client";
 import { orgQuery } from "../../../api/orgs";
 import { listPendingRegistrations, registrationsKey } from "../../../auth/registrationApi";
 import { trimWhitespace } from "../../../auth/validation";
-import { shareColumns } from "../../../components/ListArea";
 import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
@@ -16,6 +15,7 @@ import { ConfirmDialog, FormDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { LazyPiece, pieceSource } from "../../../components/LazyPiece";
+import { shareColumns } from "../../../components/ListArea";
 import { LabelledSelect, ListToolbar } from "../../../components/ListToolbar";
 import { STACK_ROLES } from "../../../components/stackTable";
 import { TableScroll } from "../../../components/Table";
@@ -379,7 +379,8 @@ export function MembersPage() {
         <div className="admin-table-card admin-members-card">
           <TableScroll title={t("admin.members.cardTitle")}>
             <ContextMenu {...rowMenu.props} />
-            <table ref={shareColumns}
+            <table
+              ref={shareColumns}
               className="admin-table admin-members"
               aria-label={t("admin.members.cardTitle")}
               {...STACK_ROLES.table}

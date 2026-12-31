@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { ListArea } from "../../../components/ListArea";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu, withTrigger } from "../../../components/ContextMenu";
 import { ConfirmDialog } from "../../../components/Dialog";
 import { Field } from "../../../components/Field";
 import { List, Row } from "../../../components/List";
+import { ListArea } from "../../../components/ListArea";
 import { Select } from "../../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
@@ -99,32 +99,41 @@ export function TeamsPage() {
       ) : teams.length === 0 ? (
         <p className="admin-empty">{t("admin.teams.empty")}</p>
       ) : (
-        <ListArea><List columns label={t("admin.teams.title")} {...withTrigger(keys.listProps, rowMenu.trigger)}>
-          {teams.map((team, index) => (
-            <Row
-              key={team.id}
-              {...keys.rowProps(index)}
-              {...rowMenu.row(team.id)}
-              title={
-                <Link className="admin-title-link" to={links.team(team.id)}>
-                  {team.name}
-                </Link>
-              }
-              meta={t(team.memberCount === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany", {
-                count: team.memberCount,
-              })}
-              actions={
-                entriesOf(team).length > 0 ? (
-                  <ToolbarMenu
-                    label={t("admin.teams.moreFor", { name: team.name })}
-                    icon="more"
-                    entries={entriesOf(team)}
-                  />
-                ) : null
-              }
-            />
-          ))}
-        </List></ListArea>
+        <ListArea>
+          <List
+            columns
+            label={t("admin.teams.title")}
+            {...withTrigger(keys.listProps, rowMenu.trigger)}
+          >
+            {teams.map((team, index) => (
+              <Row
+                key={team.id}
+                {...keys.rowProps(index)}
+                {...rowMenu.row(team.id)}
+                title={
+                  <Link className="admin-title-link" to={links.team(team.id)}>
+                    {team.name}
+                  </Link>
+                }
+                meta={t(
+                  team.memberCount === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany",
+                  {
+                    count: team.memberCount,
+                  },
+                )}
+                actions={
+                  entriesOf(team).length > 0 ? (
+                    <ToolbarMenu
+                      label={t("admin.teams.moreFor", { name: team.name })}
+                      icon="more"
+                      entries={entriesOf(team)}
+                    />
+                  ) : null
+                }
+              />
+            ))}
+          </List>
+        </ListArea>
       )}
       {list.hasMore ? <Button onClick={list.loadMore}>{t("admin.common.showMore")}</Button> : null}
       {creating ? (

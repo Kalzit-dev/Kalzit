@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { shareColumns } from "../../../components/ListArea";
 import { Badge } from "../../../components/Badge";
+import { shareColumns } from "../../../components/ListArea";
 import { type MessageKey, useI18n } from "../../../i18n/i18n";
 import { formatDateTime } from "../components/format";
 import { LoadState, Section } from "../components/Section";
@@ -134,7 +134,11 @@ function Table({ data }: { data: ClusterView }) {
       </div>
       <div className="updates-table-wrap">
         <TableScroll title={t("admin.instances.list")}>
-          <table ref={shareColumns} className="updates-table updates-table--stack" {...STACK_ROLES.table}>
+          <table
+            ref={shareColumns}
+            className="updates-table updates-table--stack"
+            {...STACK_ROLES.table}
+          >
             <thead {...STACK_ROLES.rowgroup}>
               <tr {...STACK_ROLES.row}>
                 <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>

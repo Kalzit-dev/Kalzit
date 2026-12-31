@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Provisioned, ResourceKind } from "../../api/generated/shapes";
-import { shareColumns } from "../../components/ListArea";
 import { Badge } from "../../components/Badge";
 import { Button, buttonClass } from "../../components/Button";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
 import { Icon } from "../../components/Icon";
+import { shareColumns } from "../../components/ListArea";
 import { Select } from "../../components/Select";
 import { STACK_ROLES } from "../../components/stackTable";
 import { HandbookLink } from "../../help/handbook";
@@ -182,7 +182,7 @@ export function ProvisioningPage() {
         <LoadState error={records.error} onRetry={() => void records.refetch()} />
       ) : list.length === 0 ? (
         <section className="prov-empty" aria-labelledby="prov-empty-title">
-          <div className="empty-state__icon">
+          <div className="empty-state__icon prov-empty__icon">
             <Icon name="file" />
           </div>
           <h2 className="empty-state__title" id="prov-empty-title">
@@ -293,7 +293,11 @@ kalzit provision plan ./kalzit-config --server ${server}`}
               ) : (
                 <div className="admin-table-card prov-applies-card">
                   <TableScroll title={t("provisioning.applies.title")}>
-                    <table ref={shareColumns} className="admin-table prov-stack" {...STACK_ROLES.table}>
+                    <table
+                      ref={shareColumns}
+                      className="admin-table prov-stack"
+                      {...STACK_ROLES.table}
+                    >
                       <thead {...STACK_ROLES.rowgroup}>
                         <tr {...STACK_ROLES.row}>
                           <th scope="col" {...STACK_ROLES.columnheader}>
@@ -383,7 +387,11 @@ kalzit provision plan ./kalzit-config --server ${server}`}
             </div>
             <div className="admin-table-card prov-resources-card">
               <TableScroll title={t("provisioning.list.title")}>
-                <table ref={shareColumns} className="admin-table prov-resources prov-stack" {...STACK_ROLES.table}>
+                <table
+                  ref={shareColumns}
+                  className="admin-table prov-resources prov-stack"
+                  {...STACK_ROLES.table}
+                >
                   <thead {...STACK_ROLES.rowgroup}>
                     <tr {...STACK_ROLES.row}>
                       <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>

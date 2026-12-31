@@ -18,9 +18,9 @@ describe("EmptyState", () => {
       </EmptyState>,
     );
     const steps = screen.getAllByRole("listitem");
-    expect(steps.map((step) => step.querySelector(".empty-state__step-title")?.textContent)).toEqual(
-      ["Dashboard wählen", "Zeitplan setzen"],
-    );
+    expect(
+      steps.map((step) => step.querySelector(".empty-state__step-title")?.textContent),
+    ).toEqual(["Dashboard wählen", "Zeitplan setzen"]);
     expect(steps[1]?.querySelector("[aria-hidden]")?.textContent).toBe("2");
   });
 

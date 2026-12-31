@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
-import { shareColumns } from "../../../components/ListArea";
 import { Badge } from "../../../components/Badge";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
@@ -11,6 +10,7 @@ import { Field, FieldError, FieldHint, FieldLabel, Textarea } from "../../../com
 import { FigureTile, FigureTiles } from "../../../components/FigureTile";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
+import { shareColumns } from "../../../components/ListArea";
 import { Notice } from "../../../components/Notice";
 import { SegmentedControl } from "../../../components/SegmentedControl";
 import { Switch } from "../../../components/Switch";
@@ -117,7 +117,11 @@ export function ServiceAccountsPage() {
       ) : (
         <div className="admin-table-card">
           <TableScroll title={t("admin.serviceAccounts.title")}>
-            <table ref={shareColumns} className="admin-table admin-table--stack" {...STACK_ROLES.table}>
+            <table
+              ref={shareColumns}
+              className="admin-table admin-table--stack"
+              {...STACK_ROLES.table}
+            >
               <thead {...STACK_ROLES.rowgroup}>
                 <tr {...STACK_ROLES.row}>
                   <th data-share="name" scope="col" {...STACK_ROLES.columnheader}>
@@ -385,7 +389,8 @@ function AccountDetail({
         ) : (
           <div className="admin-table-card">
             <TableScroll title={t("admin.serviceAccounts.tokens")}>
-              <table ref={shareColumns}
+              <table
+                ref={shareColumns}
                 className="admin-table admin-table--stack"
                 {...STACK_ROLES.table}
                 aria-label={t("admin.serviceAccounts.tokens")}

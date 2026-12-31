@@ -1,5 +1,5 @@
-import { ListStep } from "../../components/ListArea";
 import { CutText } from "../../components/CutText";
+import { ListStep } from "../../components/ListArea";
 import { useI18n } from "../../i18n/i18n";
 import { relativeTime } from "../../shell/startData";
 import type { LatencyPoint, TeamShare } from "./api";

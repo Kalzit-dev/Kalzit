@@ -368,7 +368,7 @@
       text-align: start;
     }
 
-    .prov-empty > .empty-state__icon {
+    .prov-empty__icon {
       display: none;
     }
 

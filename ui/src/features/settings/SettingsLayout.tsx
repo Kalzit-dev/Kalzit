@@ -41,7 +41,8 @@ import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/u
 import { useCrumbTitle } from "../../shell/crumbTitle";
 import { usePhone } from "../../styles/breakpoints";
 import { canOpenAdministration } from "../admin/visibility";
-import { columnWidth,
+import {
+  columnWidth,
   FRAME_SECTIONS,
   type FrameSection,
   framePath,

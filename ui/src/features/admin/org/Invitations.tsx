@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
-import { shareColumns } from "../../../components/ListArea";
 import { Button, buttonClass } from "../../../components/Button";
 import { ConfirmDialog, Dialog, DialogText, FormDialog } from "../../../components/Dialog";
 import { EmptyState } from "../../../components/EmptyState";
 import { Field, Input, Textarea } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
+import { shareColumns } from "../../../components/ListArea";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { writeClipboard } from "../../../lib/clipboard";
 import { KEYS_SLOT, KeysInText } from "../../../shortcuts/Keys";
@@ -162,10 +162,16 @@ export function PendingInvitations({
       <Hint>{t("admin.invitations.lead")}</Hint>
       <div className="admin-table-card">
         <TableScroll title={t("admin.invitations.title")}>
-          <table ref={shareColumns} className="admin-table" aria-label={t("admin.invitations.title")}>
+          <table
+            ref={shareColumns}
+            className="admin-table"
+            aria-label={t("admin.invitations.title")}
+          >
             <thead>
               <tr>
-                <th data-share="name" scope="col">{t("admin.invitations.colEmail")}</th>
+                <th data-share="name" scope="col">
+                  {t("admin.invitations.colEmail")}
+                </th>
                 <th scope="col">{t("admin.invitations.colRole")}</th>
                 <th scope="col">{t("admin.invitations.colInvitedBy")}</th>
                 <th scope="col">{t("admin.invitations.colValid")}</th>

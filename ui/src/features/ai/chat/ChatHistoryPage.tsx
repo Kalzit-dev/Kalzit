@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ListArea, ListStep, shareColumns } from "../../../components/ListArea";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
@@ -9,6 +8,7 @@ import { ConfirmDialog } from "../../../components/Dialog";
 import { EmptyState } from "../../../components/EmptyState";
 import { FormAlert } from "../../../components/FormAlert";
 import { Icon } from "../../../components/Icon";
+import { ListArea, ListStep, shareColumns } from "../../../components/ListArea";
 import { Page, PageActions } from "../../../components/Page";
 import { useI18n } from "../../../i18n/i18n";
 import { useDocumentTitle } from "../../../lib/useDocumentTitle";
@@ -139,81 +139,85 @@ export function ChatHistoryPage() {
           )
         ) : null}
         {items.length === 0 ? null : (
-          <ListArea><table ref={shareColumns} className="ask-history-page__table">
-            <thead>
-              <tr>
-                <th data-share="fit" scope="col">
-                  <span className="visually-hidden">{t("ai.chat.column.select")}</span>
-                </th>
-                <th data-share="name" scope="col">{t("ai.chat.column.chat")}</th>
-                <ListStep from={2}>
-                  <th scope="col">{t("ai.chat.column.updated")}</th>
-                  <th scope="col">{t("ai.chat.column.sources")}</th>
-                </ListStep>
-                <th scope="col">{t("ai.chat.column.deletedIn")}</th>
-                <th data-share="fit" scope="col">
-                  <span className="visually-hidden">{t("ai.chat.column.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((chat) => {
-                const title = chat.title || t("ai.chat.newChat");
-                const left = daysLeft(chat.expiresAt, now);
-                return (
-                  <tr key={chat.id}>
-                    <td>
-                      <Checkbox
-                        checked={chosen.has(chat.id)}
-                        onChange={() => toggle(chat.id)}
-                        aria-label={t("ai.chat.selectChat", { title })}
-                      />
-                    </td>
-                    <td>
-                      <Link
-                        to="/ask"
-                        search={{ chat: chat.id }}
-                        className="ask-history-page__title"
-                      >
-                        {title}
-                      </Link>
-                      <ListStep until={2}>
-                        <div className="ask-result__note">
-                          {[when(chat.updatedAt), ...chat.datasources.map((s) => s.name)].join(
-                            " · ",
-                          )}
-                        </div>
-                      </ListStep>
-                    </td>
-                    <ListStep from={2}>
-                      <td className="ask-result__note">{when(chat.updatedAt)}</td>
-                      <td className="ask-result__note">
-                        {chat.datasources.map((s) => s.name).join(", ")}
+          <ListArea>
+            <table ref={shareColumns} className="ask-history-page__table">
+              <thead>
+                <tr>
+                  <th data-share="fit" scope="col">
+                    <span className="visually-hidden">{t("ai.chat.column.select")}</span>
+                  </th>
+                  <th data-share="name" scope="col">
+                    {t("ai.chat.column.chat")}
+                  </th>
+                  <ListStep from={2}>
+                    <th scope="col">{t("ai.chat.column.updated")}</th>
+                    <th scope="col">{t("ai.chat.column.sources")}</th>
+                  </ListStep>
+                  <th scope="col">{t("ai.chat.column.deletedIn")}</th>
+                  <th data-share="fit" scope="col">
+                    <span className="visually-hidden">{t("ai.chat.column.actions")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((chat) => {
+                  const title = chat.title || t("ai.chat.newChat");
+                  const left = daysLeft(chat.expiresAt, now);
+                  return (
+                    <tr key={chat.id}>
+                      <td>
+                        <Checkbox
+                          checked={chosen.has(chat.id)}
+                          onChange={() => toggle(chat.id)}
+                          aria-label={t("ai.chat.selectChat", { title })}
+                        />
                       </td>
-                    </ListStep>
-                    <td className="ask-result__note">
-                      {left === 0
-                        ? t("ai.chat.lessThanDay")
-                        : left === 1
-                          ? t("ai.chat.dayLeft")
-                          : t("ai.chat.daysLeft", { count: left })}
-                    </td>
-                    <td className="ask-history-page__actions">
-                      <Button
-                        variant="ghost"
-                        size="small"
-                        aria-label={t("ai.chat.deleteChat", { title })}
-                        title={t("ai.chat.deleteChat", { title })}
-                        onClick={() => setPending({ kind: "one", chat })}
-                      >
-                        <Icon name="trash" />
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table></ListArea>
+                      <td>
+                        <Link
+                          to="/ask"
+                          search={{ chat: chat.id }}
+                          className="ask-history-page__title"
+                        >
+                          {title}
+                        </Link>
+                        <ListStep until={2}>
+                          <div className="ask-result__note">
+                            {[when(chat.updatedAt), ...chat.datasources.map((s) => s.name)].join(
+                              " · ",
+                            )}
+                          </div>
+                        </ListStep>
+                      </td>
+                      <ListStep from={2}>
+                        <td className="ask-result__note">{when(chat.updatedAt)}</td>
+                        <td className="ask-result__note">
+                          {chat.datasources.map((s) => s.name).join(", ")}
+                        </td>
+                      </ListStep>
+                      <td className="ask-result__note">
+                        {left === 0
+                          ? t("ai.chat.lessThanDay")
+                          : left === 1
+                            ? t("ai.chat.dayLeft")
+                            : t("ai.chat.daysLeft", { count: left })}
+                      </td>
+                      <td className="ask-history-page__actions">
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          aria-label={t("ai.chat.deleteChat", { title })}
+                          title={t("ai.chat.deleteChat", { title })}
+                          onClick={() => setPending({ kind: "one", chat })}
+                        >
+                          <Icon name="trash" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ListArea>
         )}
       </div>
       <ConfirmDialog

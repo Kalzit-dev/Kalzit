@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { readRouteSeed } from "./support/routeSeed";
-import { settle } from "./sweep/visit";
-import { SWEEP_PAGES } from "./sweep/pages";
 import { expect, signInOwner, test } from "./support/test";
+import { SWEEP_PAGES } from "./sweep/pages";
+import { settle } from "./sweep/visit";
 
 /**
  * One left and one right edge on every page (board FullWidth, frame 1): the header, the toolbar,
@@ -50,7 +50,8 @@ const EXCEPTIONS: readonly Exception[] = [
 ];
 
 /** Without a page frame: a canvas over the whole area (a dashboard, Explore, an app). */
-const CANVAS = /^\/(explore|dashboards\/[^/]+(\/(panels|snapshots)\/.*)?|dashboards\/playlists\/.+\/play|apps\/.+)$/;
+const CANVAS =
+  /^\/(explore|dashboards\/[^/]+(\/(panels|snapshots)\/.*)?|dashboards\/playlists\/.+\/play|apps\/.+)$/;
 
 /** What has to reach both edges where it is drawn. */
 const BLOCKS = [
@@ -83,7 +84,8 @@ function measure(page: Page): Promise<Measured> {
         right: box.right - Number.parseFloat(style.paddingRight),
       };
     };
-    const area = document.querySelector(".settings-main") ?? document.querySelector(".shell__content");
+    const area =
+      document.querySelector(".settings-main") ?? document.querySelector(".shell__content");
     const frame = document.querySelector(".settings-column, .page");
     if (area === null || frame === null) return { frame: null, short: [], over: [] };
     const edges = inner(area);
@@ -151,7 +153,8 @@ test("every page's header, toolbar, content and save bar share the page's edges"
         if (short.length > 0) said.push(`not at both edges: ${short.join("; ")}`);
       }
       // Nothing sticks out of a page, whatever its width.
-      if (over.length > 0) wrong.push(`${one.name} (${path}) at ${width}: over: ${over.join("; ")}`);
+      if (over.length > 0)
+        wrong.push(`${one.name} (${path}) at ${width}: over: ${over.join("; ")}`);
       if (said.length === 0) continue;
       if (exception !== undefined) needed.add(exception);
       else wrong.push(`${one.name} (${path}) at ${width}: ${said.join(", ")}`);

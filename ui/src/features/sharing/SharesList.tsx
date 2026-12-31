@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
-import { shareColumns } from "../../components/ListArea";
 import { ContextMenu, useRowContextMenu } from "../../components/ContextMenu";
 import { Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
+import { shareColumns } from "../../components/ListArea";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { Select } from "../../components/Select";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -181,7 +181,9 @@ export function SharesList({
           <table ref={shareColumns} className="admin-table share-table" {...rowMenu.trigger}>
             <thead>
               <tr>
-                <th data-share="name" scope="col">{t("sharing.list.name")}</th>
+                <th data-share="name" scope="col">
+                  {t("sharing.list.name")}
+                </th>
                 <th scope="col" className="share-table__wide">
                   {t("sharing.list.kindColumn")}
                 </th>

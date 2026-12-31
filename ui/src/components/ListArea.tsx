@@ -122,8 +122,7 @@ export function ListStep({
 /** The shares of a header row: the name counts twice, a column of controls not at all. */
 export function countShares(headers: ArrayLike<HTMLElement>): number {
   return Array.from(headers).reduce(
-    (sum, { dataset }) =>
-      sum + (dataset.share === "fit" ? 0 : dataset.share === "name" ? 2 : 1),
+    (sum, { dataset }) => sum + (dataset.share === "fit" ? 0 : dataset.share === "name" ? 2 : 1),
     0,
   );
 }

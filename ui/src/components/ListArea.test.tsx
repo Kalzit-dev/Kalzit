@@ -2,7 +2,15 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { List, Row } from "./List";
 import { countShares, ListArea, ListStep, listRoom, shareColumns } from "./ListArea";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableScroll } from "./Table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from "./Table";
 
 /** Boxes of one width, and the observers that hear when it changes. */
 function boxes(width: number) {

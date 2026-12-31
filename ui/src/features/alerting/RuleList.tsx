@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode, useState } from "react";
-import { useListRoom } from "../../components/ListArea";
 import { Button, buttonClass } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ContextMenu, type useRowContextMenu } from "../../components/ContextMenu";
@@ -10,6 +9,7 @@ import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { List, Row } from "../../components/List";
+import { useListRoom } from "../../components/ListArea";
 import { FilterSheet, ListSearch, ListToolbar } from "../../components/ListToolbar";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
@@ -36,7 +36,14 @@ import {
   type Silence,
 } from "./api";
 import { alertingErrorText, evalErrorText } from "./reasons";
-import { durationText, formatNumber, labelPairs, STATE_ORDER, silenceEnd } from "./ruleModel";
+import {
+  durationText,
+  formatNumber,
+  labelPairs,
+  STATE_ORDER,
+  scheduleText,
+  silenceEnd,
+} from "./ruleModel";
 import { listSentence } from "./sentence";
 import { LabelChips, StateLabel, stateKey, useAgo, useAlertTime, useShortEnd } from "./shared";
 import "./ruleList.css";
@@ -192,7 +199,7 @@ export function RuleList(props: RuleListProps) {
                 <TableHeader>{t("alerting.rules.column.state")}</TableHeader>
                 <TableHeader share="name">{t("alerting.rules.column.rule")}</TableHeader>
                 {/* Only when at least one source is known to this person. */}
-                {named ? (
+                {namesSources(props) ? (
                   <TableHeader step={2}>{t("alerting.rules.column.source")}</TableHeader>
                 ) : null}
                 <TableHeader step={2}>{t("alerting.rules.column.interval")}</TableHeader>

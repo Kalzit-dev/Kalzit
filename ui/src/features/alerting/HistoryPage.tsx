@@ -1,10 +1,10 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { shareColumns } from "../../components/ListArea";
 import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { shareColumns } from "../../components/ListArea";
 import { FilterSheet } from "../../components/ListToolbar";
 import { Select } from "../../components/Select";
 import { StateStrip, type StripTone } from "../../components/StateStrip";
@@ -281,7 +281,9 @@ export function HistoryView({
               <thead>
                 <tr>
                   <th scope="col">{t("alerting.history.column.time")}</th>
-                  <th data-share="name" scope="col">{t("alerting.history.column.rule")}</th>
+                  <th data-share="name" scope="col">
+                    {t("alerting.history.column.rule")}
+                  </th>
                   <th scope="col">{t("alerting.history.column.change")}</th>
                   <th scope="col" className="alert-num">
                     {t("alerting.history.column.value")}

@@ -2,14 +2,7 @@ import { EmptyState } from "../components/EmptyState";
 import { IconButton } from "../components/IconButton";
 import { List, Row } from "../components/List";
 import { ListArea, ListRoomProvider, ListStep } from "../components/ListArea";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "../components/Table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/Table";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
