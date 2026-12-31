@@ -89,7 +89,7 @@
     height: calc(var(--preview-height) * var(--preview-scale));
     overflow: clip;
     border-radius: var(--radius-lg);
-    outline: var(--border-width) solid var(--border);
+    border: var(--border-width) solid var(--border);
   }
 
   .signin-preview__page {
