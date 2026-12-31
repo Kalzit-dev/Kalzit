@@ -1,1 +1,5 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[
+  { "name": "dash-saving", "args": "hunt/dash-saving --repeat-each 2", "services": false },
+  { "name": "dash-parts", "args": "hunt/dash-parts --repeat-each 2", "services": false },
+  { "name": "dash-series", "args": "hunt/dash-series --repeat-each 2", "services": false }
+]
