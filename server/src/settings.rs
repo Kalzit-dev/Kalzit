@@ -1966,7 +1966,10 @@ fn rule(key: &str) -> Option<Rule> {
         crate::pictures::ENABLED | crate::pictures::FROM_SIGN_IN | crate::pictures::ORG_ENABLED => Rule::Bool,
         crate::presence::ENABLED | crate::presence::ORG_ENABLED => Rule::Bool,
         crate::presence::IDLE_MINUTES => Rule::Int { min: 1, max: 60 },
-        crate::live::MAX_CONNECTIONS => Rule::Int { min: 10, max: 10_000 },
+        crate::live::MAX_CONNECTIONS => {
+            // Below the connections of every kind the server takes, so requests keep finding room.
+            Rule::Int { min: 10, max: 3 * crate::http_limits::MAX_CONNECTIONS as i64 / 4 }
+        }
         crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },
