@@ -211,7 +211,9 @@ async function walk(
       const url = new URL(opened.url()).pathname;
       // Another role may be led elsewhere, but never out of the app.
       const strayed =
-        answer === null ? url === "/login" : !endedRight(name, path, url, { answered: answer === "empty" });
+        answer === null
+          ? url === "/login"
+          : !endedRight(name, path, url, { answered: answer === "empty" });
       if (strayed) {
         const kind = "the page led to another address";
         const why = `opened ${path}, ended at ${url}`;
