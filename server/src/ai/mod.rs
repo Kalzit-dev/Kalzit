@@ -15,6 +15,7 @@
 
 pub mod anthropic;
 pub mod chats;
+pub mod follow_ups;
 pub mod openai;
 pub mod prompts;
 pub mod redact;

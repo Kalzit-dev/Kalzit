@@ -82,7 +82,12 @@ Automatic installation needs a restart Kalzit can do safely by itself:
   `/var/lib/kalzit` first. To go back, install the older package (`apt install
   ./kalzit-<older>.deb --allow-downgrades`, `dnf downgrade ./kalzit-<older>.rpm`) with the backup
   taken before the update, since an older version cannot open a database a newer one migrated
-  (docs/guide/installation.md, "Debian, Ubuntu, Fedora, RHEL").
+  (docs/guide/installation.md, "Debian, Ubuntu, Fedora, RHEL"). A version that only adds tables
+  of its own does not need that backup.
+
+  Going back from 0.9.2 to 0.9.1: the database stays as it is, with everything in it, and the stars
+  of analyses and the views of the start page are there again after the next update. 0.9.1 does not
+  show them, and its `kalzit db copy` refuses such a database; use the one of 0.9.2.
 
 The Updates page says why a server does not install on its own (`mode`).
 
@@ -164,6 +169,9 @@ An earlier version does not know every choice of a newer one:
 - Alerting, back to 0.8.9 or earlier: a message that still waits and names a value Kalzit could not
   read is given up there, with the other alerts of the same message. Before you go back, let waiting
   messages go out; after an hour at the latest none is left.
+- Ask, back to 0.9.1 or earlier: chats open as before, but without the suggested questions and
+  the results of queries you changed; an answer shows the first result only. Both are kept and are
+  back after the next update.
 
 ### When a new version is not healthy
 

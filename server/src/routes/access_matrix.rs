@@ -371,6 +371,20 @@ fn organization() -> Vec<Row> {
         r("GET /orgs/{orgId}/pins", "member", 200),
         r("PUT /orgs/{orgId}/pins", "member", 200).body(r#"{"dashboardIds":[]}"#),
         r("GET /orgs/{orgId}/recents", "member", 200),
+        r("GET /orgs/{orgId}/start", "member", 200).people_only(),
+        r("POST /orgs/{orgId}/start/views", "member", 201).body(r#"{"name":"Neu","from":"default"}"#).people_only(),
+        r("GET /orgs/{orgId}/start/views/{viewId}", "holder", 200).people_only(),
+        r("PUT /orgs/{orgId}/start/views/{viewId}", "holder", 200)
+            .body(r#"{"version":1,"name":"Neu","doc":{"schema":1,"blocks":[]}}"#)
+            .people_only(),
+        // The owner has a second view; the last one stays (409).
+        r("DELETE /orgs/{orgId}/start/views/{viewId}", "holder", 204).people_only(),
+        r("POST /orgs/{orgId}/start/views/{viewId}/reset", "holder", 200).people_only(),
+        // Every view of the caller: the owner has some, nobody else.
+        r("PUT /orgs/{orgId}/start/order", "member", 200)
+            .body(r#"{"viewIds":[]}"#)
+            .but(Caller::Owner, 422)
+            .people_only(),
         r("GET /orgs/{orgId}/team-context", "member", 200),
         r("PUT /orgs/{orgId}/team-context", "member", 200).body(r#"{"teamId":null}"#),
     ]
@@ -633,6 +647,9 @@ fn analyses() -> Vec<Row> {
         .people_only(),
         r("GET /orgs/{orgId}/analyses/{analysisId}/uses", ANALYSIS, 200),
         r("POST /orgs/{orgId}/analyses/{analysisId}/opens", ANALYSIS, 204),
+        r("PUT /orgs/{orgId}/analyses/{analysisId}/star", ANALYSIS, 204),
+        // As for dashboards: needs nothing, and says nothing about the id.
+        r("DELETE /orgs/{orgId}/analyses/{analysisId}/star", "member", 204),
         r("GET /orgs/{orgId}/analyses/{analysisId}/versions", ANALYSIS, 200),
         r("GET /orgs/{orgId}/analyses/{analysisId}/versions/{version}", ANALYSIS, 200),
         r("POST /orgs/{orgId}/analyses/{analysisId}/versions/{version}/restore", ANALYSIS_WRITE, 200),
@@ -867,6 +884,8 @@ fn ai_and_plugins() -> Vec<Row> {
         r("POST /orgs/{orgId}/ai/chats/{chatId}/messages", "holder", 409).body(r#"{"text":"Hallo"}"#),
         r("PUT /orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/feedback", "holder", 204)
             .body(r#"{"rating":"helpful"}"#),
+        r("POST /orgs/{orgId}/ai/chats/{chatId}/messages/{seq}/query", "holder", 409)
+            .body(r#"{"callId":"call_1","query":{"sql":"SELECT 1"}}"#),
         r("GET /orgs/{orgId}/panel-plugins", "member", 200),
         r("GET /orgs/{orgId}/panel-plugins/{pluginId}/frame", "dashboards:write", 404).at("pluginId", "unknown"),
         r("GET /orgs/{orgId}/apps", "member", 200),
