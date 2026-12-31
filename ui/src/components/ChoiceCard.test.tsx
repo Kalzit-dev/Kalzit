@@ -84,4 +84,45 @@ describe("PictureTile", () => {
     await userEvent.click(radio("Slate"));
     expect(onChange).toHaveBeenCalledWith("slate");
   });
+
+  it("reaches an unavailable one with its reason, but never chooses it", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <RadioGroup label="Type" value="bar" onChange={onChange}>
+        <PictureTile value="bar" label="Bar chart" picture={<i />} badge="New" hint="One bar" />
+        <PictureTile
+          value="network"
+          label="Network"
+          picture={<i />}
+          hint="Needs a graph."
+          unavailable
+          action={
+            <button type="button" onClick={onAction}>
+              Add the step
+            </button>
+          }
+        />
+      </RadioGroup>,
+    );
+    const network = radio("Network");
+    expect(network.disabled).toBe(false);
+    expect(network.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(network.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Needs a graph.",
+    );
+    await user.click(screen.getByText("Network"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(network.checked).toBe(false);
+    // The button is its own target: it does not stand in the radio's label.
+    await user.click(screen.getByRole("button", { name: "Add the step" }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+    const described = (radio("Bar chart").getAttribute("aria-describedby") ?? "").split(" ");
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual([
+      "New",
+      "One bar",
+    ]);
+  });
 });
