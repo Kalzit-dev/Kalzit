@@ -102,9 +102,21 @@
     min-width: 0;
   }
 
-  /* Only quiet buttons are pulled to the start: the choice's frame stays whole where a row begins with it. */
-  .graph__toolbar > .graph__choice {
+  /*
+   * Only quiet buttons are pulled to the start. A choice that begins a row, as the first control
+   * or where the row wraps, takes the pull back, so its frame stays whole. After a control on the
+   * same row that control's margin takes the inset back, and the gap stays as it is.
+   */
+  .graph__toolbar > .graph__choice:first-child {
     padding-inline-start: var(--space-ghost-inset);
+  }
+
+  .graph__toolbar > :not(:first-child).graph__choice {
+    margin-inline-start: var(--space-ghost-inset);
+  }
+
+  .graph__toolbar > :has(+ .graph__choice) {
+    margin-inline-end: var(--space-ghost-pull);
   }
 
   .graph__summary-hint {

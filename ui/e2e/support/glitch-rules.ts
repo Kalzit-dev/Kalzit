@@ -12,7 +12,8 @@
  *   while an outer bordered box draws a second frame (the Add pane's search of 2026-12-15).
  * - `double-frame`: a button or chip alone in a bordered or filled box only a little larger than
  *   itself, with uneven room around it or a frame of its own (the graph canvas' "Most important
- *   nodes" of 2026-12-15).
+ *   nodes" of 2026-12-15). A bar across the whole window, flush with its upper or lower edge (a
+ *   phone's action bar), is part of the window and no frame round its button.
  * - `overlap`: two visible sibling controls or texts on top of each other.
  * - `text-clipped`: text cut by its own box (`scrollWidth > clientWidth`) without an ellipsis, or
  *   cut at the bottom without a line clamp.
@@ -138,6 +139,9 @@ export interface MeasuredChrome {
   box: Box;
   /** The framed box around the control. */
   frame: string;
+  frameBox: Box;
+  /** The window, without its scrollbar. */
+  view: { width: number; height: number };
   /** Room between the control and the frame's inner edge, per side. */
   gaps: { left: number; right: number; top: number; bottom: number };
   /** The control draws a frame of its own (a border, a fill, a shadow). */
@@ -326,7 +330,16 @@ function judgeRingField(one: MeasuredRingField): GlitchViolation[] {
   return [];
 }
 
+/** A bar from one side of the window to the other, flush with its upper or lower edge. */
+function windowBar(frame: Box, view: { width: number; height: number }): boolean {
+  const across = Math.abs(frame.x) <= 1 && Math.abs(right(frame) - view.width) <= 1;
+  return across && (Math.abs(frame.y) <= 1 || Math.abs(bottom(frame) - view.height) <= 1);
+}
+
 function judgeChrome(one: MeasuredChrome): GlitchViolation[] {
+  if (windowBar(one.frameBox, one.view)) {
+    return [];
+  }
   const gaps = [one.gaps.left, one.gaps.right, one.gaps.top, one.gaps.bottom];
   const most = Math.max(...gaps);
   const least = Math.min(...gaps);
@@ -923,6 +936,11 @@ export function measureGlitches(options: {
           element: nameOf(control),
           box: boxOf(rect),
           frame: nameOf(box),
+          frameBox: boxOf(outer),
+          view: {
+            width: document.documentElement.clientWidth,
+            height: document.documentElement.clientHeight,
+          },
           gaps: {
             left: rect.x - inner.x,
             right: inner.right - rect.right,
