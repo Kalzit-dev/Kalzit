@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import {
   createContext,
-  type CSSProperties,
   type ReactNode,
   useContext,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -13,7 +13,12 @@ import { BrandMark } from "../appearance/BrandMark";
 import { DEFAULT_PRODUCT_NAME, useBrand } from "../appearance/brand";
 import { LegalLinks } from "../appearance/LegalLinks";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
-import type { Announcement, LogoPosition, SignInDesign, SignInPicture } from "../appearance/signInDesign";
+import type {
+  Announcement,
+  LogoPosition,
+  SignInDesign,
+  SignInPicture,
+} from "../appearance/signInDesign";
 import { buttonClass } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
@@ -125,7 +130,7 @@ export function AccessLayout({
   /** The admin's notice for everyone who signs in; it takes the panel's place of the product line. */
   notice?: ReactNode;
   /** The admin's announcement above the whole page; the sign-in page alone has it. */
-  announcement?: Announcement | null;
+  announcement?: Announcement | null | undefined;
   /** Always the standard look, whatever an admin arranged: setup, `/anmelden/lokal`, errors. */
   standard?: boolean;
   children: ReactNode;
@@ -160,16 +165,17 @@ export function AccessLayout({
   // With nothing to say the panel is decoration, not a landmark. One element either way, so the
   // backdrop is not built anew once the server's answer says which it is.
   // The role and its name come together: a name without a role says nothing.
-  const landmark = layout !== "split"
-    ? {}
-    : noticed
-    ? { role: "complementary", "aria-label": t("access.panel.noticeLabel") }
-    : productLine
-      ? {
-          role: "complementary",
-          "aria-label": t("access.panel.aboutLabel", { product: brand.productName }),
-        }
-      : {};
+  const landmark =
+    layout !== "split"
+      ? {}
+      : noticed
+        ? { role: "complementary", "aria-label": t("access.panel.noticeLabel") }
+        : productLine
+          ? {
+              role: "complementary",
+              "aria-label": t("access.panel.aboutLabel", { product: brand.productName }),
+            }
+          : {};
 
   const languages: ToolbarMenuEntry[] = LANGUAGES.map((option) => ({
     kind: "radio",
@@ -258,13 +264,13 @@ export function AccessLayout({
           {layout !== "split" ? null : noticed ? (
             <div className="access__panel-body">{noticeCard}</div>
           ) : productLine ? (
-          <div className="access__panel-body">
-            <div className="access__say">
-              <p className="access__say-title">{t("access.panel.title")}</p>
-              <p className="access__say-text">{t("access.panel.text")}</p>
+            <div className="access__panel-body">
+              <div className="access__say">
+                <p className="access__say-title">{t("access.panel.title")}</p>
+                <p className="access__say-text">{t("access.panel.text")}</p>
+              </div>
             </div>
-          </div>
-        ) : null}
+          ) : null}
         </div>
       )}
       {/* After the page in the source, so the keyboard reaches the form first; on screen in the
@@ -325,16 +331,22 @@ export function AccessLayout({
  */
 function Photo({ picture }: { picture: SignInPicture }) {
   const [failed, setFailed] = useState<string | null>(null);
+  const place = useRef<HTMLDivElement>(null);
+  const { x, y, dim } = picture;
+  // Through the CSSOM, which the CSP allows, before the first paint.
+  useLayoutEffect(() => {
+    const style = place.current?.style;
+    style?.setProperty("--access-photo-x", `${x}%`);
+    style?.setProperty("--access-photo-y", `${y}%`);
+    style?.setProperty("--access-photo-veil", `${dim}%`);
+    // A small screen shows little of the picture around the card: at least this calm.
+    style?.setProperty("--access-photo-veil-small", `${Math.max(dim, 30)}%`);
+  }, [x, y, dim]);
   if (failed === picture.url) {
     return null;
   }
-  const look = {
-    "--access-photo-x": `${picture.x}%`,
-    "--access-photo-y": `${picture.y}%`,
-    "--access-photo-dim": `${picture.dim}%`,
-  } as CSSProperties;
   return (
-    <div className="access-photo" style={look} aria-hidden="true">
+    <div ref={place} className="access-photo" aria-hidden="true">
       {/* Lazy: a phone, whose split page has no picture, does not load it. */}
       <img
         className="access-photo__img"

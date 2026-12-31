@@ -627,8 +627,7 @@ function SignInPage({ variant, search }: { variant: "main" | "local"; search: Lo
   // providers the passkey's, where a passkey alone may sign in (board frame 5).
   // The form counts as the main way only while it stands open; folded, its button does.
   const first = ways?.[0]?.kind;
-  const passkeyIsMain =
-    ways === null ? mode === "plain" && passkey.offered : first === "passkey";
+  const passkeyIsMain = ways === null ? mode === "plain" && passkey.offered : first === "passkey";
   const submitIsMain =
     ways === null
       ? (mode === "plain" && !passkey.offered) || mode === "expanded"

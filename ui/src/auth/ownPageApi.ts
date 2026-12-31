@@ -24,12 +24,9 @@ export function ownPageIn(slug: string, language: Language) {
     queryKey: ["ownPage", slug, language],
     queryFn: async () =>
       expectShape(
-        await request(
-          "GET",
-          `/api/pages/${encodeURIComponent(slug)}?lang=${language}`,
-          undefined,
-          { sessionless: true },
-        ),
+        await request("GET", `/api/pages/${encodeURIComponent(slug)}?lang=${language}`, undefined, {
+          sessionless: true,
+        }),
         isOwnPage,
         "page",
       ),

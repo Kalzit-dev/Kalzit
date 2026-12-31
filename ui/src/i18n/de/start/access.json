@@ -15,7 +15,5 @@
   "access.legal.imprint": "Impressum",
   "access.legal.privacy": "Datenschutz",
   "access.legal.support": "Support",
-  "access.banner.label": "Ankündigung",
-  "access.ownPage.toLogin": "Zurück zur Anmeldung",
-  "access.ownPage.back": "Zurück zu {product}"
+  "access.banner.label": "Ankündigung"
 }

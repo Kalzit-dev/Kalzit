@@ -404,7 +404,9 @@ describe("user menu", () => {
     const after = server.calls
       .slice(logoutAt + 1)
       .map((call) => call.path)
-      .filter((path) => !PUBLIC_PATHS.has(path.split("?")[0] ?? "") && !path.startsWith("/api/auth/"));
+      .filter(
+        (path) => !PUBLIC_PATHS.has(path.split("?")[0] ?? "") && !path.startsWith("/api/auth/"),
+      );
     expect(after).toEqual([]);
   });
 

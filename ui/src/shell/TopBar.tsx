@@ -1,12 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useRef } from "react";
+import { useBranding } from "../appearance/api";
 import { BrandMark } from "../appearance/BrandMark";
+import { legalLabel, legalTarget } from "../appearance/LegalLinks";
 import { DialogTrigger } from "../components/DialogTrigger";
 import { Icon, type IconName } from "../components/Icon";
 import { NavToggle } from "../components/NavToggle";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
-import { useBranding } from "../appearance/api";
-import { legalLabel, legalTarget } from "../appearance/LegalLinks";
 import { REPOSITORY_URL } from "../help/docs";
 import { HANDBOOK_START, handbookLocation, useHandbookEnabled } from "../help/handbook";
 import { useI18n } from "../i18n/i18n";
@@ -242,7 +242,11 @@ export function TopBar({
             entries={create}
           />
         )}
-        {wide ? <ToolbarMenu label={t("shell.top.help")} icon="help" entries={helpMenu} /> : account}
+        {wide ? (
+          <ToolbarMenu label={t("shell.top.help")} icon="help" entries={helpMenu} />
+        ) : (
+          account
+        )}
       </div>
     </div>
   );

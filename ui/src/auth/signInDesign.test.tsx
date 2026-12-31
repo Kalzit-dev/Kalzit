@@ -1,13 +1,13 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
 import { legalTarget } from "../appearance/LegalLinks";
+import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
 import { applyLook, DEFAULT_LOOK } from "../appearance/look";
 import { STANDARD_DESIGN, signInDesignFrom } from "../appearance/signInDesign";
 import { sampleProvider } from "../features/admin/sso/test/fakeSso";
 import { installFakeServer } from "../test/fakeServer";
 import { renderApp } from "../test/renderApp";
-import { setTheme, showSignInScheme, SIGN_IN_SCHEME_CACHE_KEY } from "../theme/theme";
+import { SIGN_IN_SCHEME_CACHE_KEY, setTheme, showSignInScheme } from "../theme/theme";
 
 /** The freely designed sign-in page (board SignIn09.dc.html, docs/api/sign-in-page.md). */
 
@@ -58,7 +58,7 @@ describe("the layout of the pages before sign-in", () => {
     const photo = document.querySelector(".access-photo") as HTMLElement;
     expect(photo.getAttribute("aria-hidden")).toBe("true");
     expect(photo.style.getPropertyValue("--access-photo-x")).toBe("70%");
-    expect(photo.style.getPropertyValue("--access-photo-dim")).toBe("40%");
+    expect(photo.style.getPropertyValue("--access-photo-veil")).toBe("40%");
     expect(photo.querySelector("img")?.getAttribute("src")).toBe(
       "/api/branding/sign-in-picture?v=abababababababab",
     );
@@ -194,7 +194,13 @@ describe("the announcement and the footer", () => {
   });
 
   it("follows no target that leaves for another scheme or host unseen", () => {
-    for (const bad of ["javascript:alert(1)", "data:text/html,x", "//evil.example", "/\\evil", ""]) {
+    for (const bad of [
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "//evil.example",
+      "/\\evil",
+      "",
+    ]) {
       expect(legalTarget(bad), bad).toBeNull();
     }
     expect(legalTarget("/seite/../admin")).toBeNull();
@@ -242,7 +248,10 @@ describe("own text pages", () => {
 });
 
 describe("the ways to sign in, in the admin's order", () => {
-  function arranged(server: Server, publicMethods: { kind: string; slug?: string; label: string }[]) {
+  function arranged(
+    server: Server,
+    publicMethods: { kind: string; slug?: string; label: string }[],
+  ) {
     server.areas.sso.providers = [
       sampleProvider(),
       sampleProvider({ id: "p2", slug: "partner", name: "Partner" }),

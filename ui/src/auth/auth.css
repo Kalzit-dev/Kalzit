@@ -1296,13 +1296,19 @@
       position: absolute;
       inset-block-start: var(--space-6);
       inset-inline-start: var(--space-6);
-      z-index: 1;
+      z-index: var(--z-sticky);
       display: flex;
       padding: var(--space-2) var(--space-3);
     }
 
     .access--split.access--right .access__brand--panel {
       inset-inline: auto var(--space-6);
+    }
+
+    .access--photo.access--split .access__tools {
+      inset-block-start: var(--space-5);
+      height: auto;
+      padding: var(--space-1);
     }
 
     .access--split .access__panel:has(> .access__brand--panel) ~ .access__tools {
@@ -1316,12 +1322,6 @@
     /* A picture of the admin's own: the panel is that picture. */
     .access--split .access-photo {
       display: block;
-    }
-
-    .access--photo.access--split .access__tools {
-      inset-block-start: var(--space-5);
-      height: auto;
-      padding: var(--space-1);
     }
 
     .access--split .access__fine .legal-links ul {
@@ -1357,8 +1357,8 @@
   }
 
   .access__brand:is(.access__brand--medium, .access__brand--large) .icon {
-    width: var(--size-access-logo-medium);
-    height: var(--size-access-logo-medium);
+    width: var(--icon-size-xl);
+    height: var(--icon-size-xl);
   }
 
   /* Above the form, at the head of the column. */
@@ -1398,8 +1398,7 @@
   .access-photo::after {
     position: absolute;
     inset: 0;
-    background: var(--bg);
-    opacity: var(--access-photo-dim);
+    background: color-mix(in srgb, var(--bg) var(--access-photo-veil), transparent);
     content: "";
   }
 
@@ -1408,17 +1407,6 @@
   .access--photo :is(.access__tools, .access__brand--panel) {
     border-radius: var(--radius-lg);
     background: var(--bg);
-  }
-
-  /* Without a panel, and over a picture: the column at the side the admin chose. */
-  .access--none.access--left .access__column,
-  .access--full.access--left .access__column {
-    margin-inline-start: var(--space-access-edge);
-  }
-
-  .access--none.access--right .access__column,
-  .access--full.access--right .access__column {
-    margin-inline-end: var(--space-access-edge);
   }
 
   .access--none .access__fine,
@@ -1470,6 +1458,17 @@
     box-shadow: var(--shadow-raised);
   }
 
+  /* Without a panel, and over a picture: the column at the side the admin chose. */
+  .access--none.access--left .access__column,
+  .access--full.access--left .access__column {
+    margin-inline-start: var(--space-access-edge);
+  }
+
+  .access--none.access--right .access__column,
+  .access--full.access--right .access__column {
+    margin-inline-end: var(--space-access-edge);
+  }
+
   .access--full .access__fine {
     width: fit-content;
     max-width: calc(100% - var(--space-8));
@@ -1493,9 +1492,8 @@
       margin-inline: auto;
     }
 
-    /* A small screen shows little of the picture around the card: at least this calm. */
     .access--full .access-photo::after {
-      opacity: max(var(--access-photo-dim), 30%);
+      background: color-mix(in srgb, var(--bg) var(--access-photo-veil-small), transparent);
     }
   }
 
@@ -1551,18 +1549,9 @@
       inset-inline-end: var(--space-3);
     }
 
-    /* Tap targets at least 44 px wide (the height is the kit button's); 16 px text in fields, so
-       iOS does not zoom in. */
+    /* Tap targets at least 44 px wide (the height is the kit button's). */
     .access__tool {
       min-width: var(--size-access-target);
-    }
-
-    .access .input {
-      font-size: var(--font-size-access-input);
-    }
-
-    .access__tool .icon-button__text {
-      display: none;
     }
 
     /* The name stays the link's name for screen readers; only the mark shows. */
@@ -1579,10 +1568,6 @@
     .access__column,
     .access__column--done {
       padding: var(--space-5) var(--space-4) var(--space-8);
-    }
-
-    .access .button {
-      min-height: var(--size-access-field);
     }
 
     .access__foot {
@@ -1602,6 +1587,21 @@
 
     .code-well__copy-text {
       display: none;
+    }
+  }
+
+  /* 16 px text in fields, so iOS does not zoom in. */
+  @media (max-width: 40rem) {
+    .access .input {
+      font-size: var(--font-size-access-input);
+    }
+
+    .access__tool .icon-button__text {
+      display: none;
+    }
+
+    .access .button {
+      min-height: var(--size-access-field);
     }
   }
 }

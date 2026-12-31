@@ -59,6 +59,7 @@ export const START_ONLY_AREAS: readonly string[] = [];
  * their keys are in the start catalog, so one it lacks does not exist.
  */
 export const START_FAMILIES: readonly string[] = [
+  "access.legal.*",
   "admin.auditAction.*",
   "admin.role.*",
   "admin.settings.*.*",

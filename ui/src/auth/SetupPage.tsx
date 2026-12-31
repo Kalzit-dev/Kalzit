@@ -595,7 +595,8 @@ export function SetupPage() {
   }
 
   return (
-    <AccessLayout standard
+    <AccessLayout
+      standard
       context={t("access.top.setupContext")}
       helpInNewTab
       above={<Stepper step={step} />}

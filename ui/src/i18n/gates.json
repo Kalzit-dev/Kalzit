@@ -4,6 +4,7 @@
   "auth/ConfirmEmailPage.tsx": ["access"],
   "auth/InvitePage.tsx": ["access", "core", "security"],
   "auth/LoginPage.tsx": ["access", "core", "security"],
+  "auth/OwnPage.tsx": ["access"],
   "auth/RegisterPage.tsx": ["access", "core", "serverAdmin"],
   "auth/ResetPasswordPage.tsx": ["access", "core"],
   "auth/SetupPage.tsx": ["access", "core", "security"],

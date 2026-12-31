@@ -316,6 +316,8 @@ describe("catalogs", () => {
       "In Kalzit",
       // The product and a version number, as a release's notes name it (the About page).
       "Kalzit {version}",
+      // The link to an organization's own help desk in the footer of the sign-in page (SignIn09).
+      "Support",
       // The glossary word for a site on the web is the same in both languages (About088 board).
       "Website",
       // The license by its own name (About page).

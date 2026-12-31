@@ -60,7 +60,10 @@ export function LegalLinks({
     return null;
   }
   return (
-    <nav className={["legal-links", className].filter(Boolean).join(" ")} aria-label={t("access.legal.label")}>
+    <nav
+      className={["legal-links", className].filter(Boolean).join(" ")}
+      aria-label={t("access.legal.label")}
+    >
       <ul>
         {shown.map(({ key, link, target }) => (
           <li key={key}>
