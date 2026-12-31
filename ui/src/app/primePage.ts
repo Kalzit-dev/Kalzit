@@ -2,7 +2,6 @@ import type { FetchQueryOptions, Query, QueryClient, QueryKey } from "@tanstack/
 import { type Me, meQuery } from "../api/auth";
 import { ORG_QUERY_KEY, orgQuery } from "../api/orgs";
 import { orgAppearanceQuery } from "../appearance/api";
-import { isMissing } from "../lib/loadFailure";
 import { currentOrgOf, type OrgPermissions, orgPermissionsOf } from "../org/useOrg";
 import { preferencesQuery } from "../preferences/preferences";
 import { primeShell } from "../shell/primeShell";
@@ -129,7 +128,7 @@ export function primePage(
         open.delete(query);
         if (query.state.status === "success") {
           askedAhead.set(query, query.state.dataUpdatedAt);
-        } else if (isMissing(query.state.error)) {
+        } else {
           forgetAnswer(query);
         }
       }),
