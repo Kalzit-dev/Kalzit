@@ -9,6 +9,7 @@ export interface BackLinkProps {
   children: ReactNode;
   /** The link's whole name where what shows is only where it leads. */
   label?: string | undefined;
+  /** What else following it does (the settings remember where to put the focus). */
   onClick?: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined;
 }
 

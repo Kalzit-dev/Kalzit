@@ -109,7 +109,10 @@ test.describe("graph sheets in a panel", () => {
 
     await test.step("a node", async () => {
       await view(panel, "table");
-      await panel.getByRole("button", { name: /^Clara\b/ }).first().click();
+      await panel
+        .getByRole("button", { name: /^Clara\b/ })
+        .first()
+        .click();
       await view(panel, "graph");
       const sheet = panel.getByRole("region", {
         name: t("graph.details", { name: "Clara" }),
