@@ -293,7 +293,9 @@ async function options(page: Page) {
       .trim()
       .slice(0, 40);
   const closed = pane
-    .locator('.option-group > :first-child button[aria-expanded="false"], .option-group > button[aria-expanded="false"]')
+    .locator(
+      '.option-group > :first-child button[aria-expanded="false"], .option-group > button[aria-expanded="false"]',
+    )
     .filter({ visible: true });
   for (let i = 0; i < 6 && (await closed.count()) > 0; i++) {
     await closed.first().click();
@@ -314,7 +316,9 @@ async function options(page: Page) {
       );
     });
   }
-  const selects = pane.locator('[role="combobox"]').filter({ visible: true });
+  const selects = pane
+    .locator('[role="combobox"]:not([aria-disabled="true"], :disabled)')
+    .filter({ visible: true });
   for (let i = 0; i < Math.min(5, await selects.count()); i++) {
     await attempt(PART, "Option: a select", async () => {
       const field = selects.nth(i);
@@ -323,12 +327,7 @@ async function options(page: Page) {
       const choice = page
         .locator('[role="listbox"] [role="option"][aria-selected="false"]')
         .first();
-      try {
-        await choice.waitFor({ timeout: 1_500 });
-      } catch (error) {
-        await page.keyboard.press("Escape");
-        throw new Error(`no other choice in "${name}"`, { cause: error });
-      }
+      await choice.waitFor();
       took(
         PART,
         await measure(

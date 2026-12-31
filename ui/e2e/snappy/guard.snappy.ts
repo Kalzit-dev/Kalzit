@@ -122,7 +122,10 @@ test("the interactions of every day answer in time", async ({ browser }) => {
     field: "first",
     ready: () => ({}),
     act: () =>
-      page.getByRole("button", { name: t("dashboards.refresh"), exact: true }).first().click(),
+      page
+        .getByRole("button", { name: t("dashboards.refresh"), exact: true })
+        .first()
+        .click(),
   });
   await page.locator(".time-picker__button").first().click();
   await guard(page, {
