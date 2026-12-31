@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { CutText } from "./CutText";
+import { Icon, type IconName } from "./Icon";
 import "./rowButton.css";
 
 export interface RowButtonProps
@@ -16,6 +17,11 @@ export interface RowButtonProps
    * alone, as a string, is cut with an ellipsis where it is too long, whole in its title.
    */
   layout?: "line" | "stack" | "entry";
+  /**
+   * A muted icon before the words, in a list whose other rows are links with an icon: the row is
+   * then as high as a control, and its words stay beside the icon.
+   */
+  icon?: IconName | undefined;
   /** A quieter fact at the row's end, never cut (a property's values). Part of the row's name. */
   detail?: ReactNode;
   /** `danger` for a row that removes something: its words in the danger tone. */
@@ -36,6 +42,7 @@ export interface RowButtonProps
 export function RowButton({
   pressed,
   layout = "line",
+  icon,
   detail,
   tone,
   className,
@@ -46,6 +53,7 @@ export function RowButton({
   const classes = [
     "row-button",
     layout === "line" ? null : `row-button--${layout}`,
+    icon === undefined ? null : "row-button--icon",
     tone === "danger" ? "row-button--danger" : null,
     className ?? null,
   ]
@@ -53,6 +61,7 @@ export function RowButton({
     .join(" ");
   return (
     <button ref={ref} type="button" className={classes} aria-pressed={pressed} {...rest}>
+      {icon === undefined ? null : <Icon name={icon} className="row-button__icon" />}
       {layout === "entry" && typeof children === "string" ? (
         <CutText className="row-button__name" text={children} />
       ) : (

@@ -23,6 +23,12 @@ describe("RowButton", () => {
     expect(onKeyDown).toHaveBeenLastCalledWith("ArrowDown");
   });
 
+  it("shows an icon before its words, which stay its whole name", () => {
+    render(<RowButton icon="plus">New folder</RowButton>);
+    const row = screen.getByRole("button", { name: "New folder" });
+    expect(row.firstElementChild?.tagName).toBe("svg");
+  });
+
   it("says whether it is chosen only where it can be", () => {
     const { rerender } = render(<RowButton>Load</RowButton>);
     const row = screen.getByRole("button", { name: "Load" });

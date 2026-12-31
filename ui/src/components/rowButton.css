@@ -41,6 +41,17 @@
     font-size: var(--font-size-sm);
   }
 
+  .row-button--icon {
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: var(--control-height);
+  }
+
+  .row-button__icon {
+    flex: none;
+    color: var(--text-muted);
+  }
+
   .row-button--danger {
     color: var(--danger-text);
   }
