@@ -184,8 +184,7 @@ for (const seed of [5, 17, 29, 43]) {
         await page
           .locator("section.variable-editor")
           .first()
-          .getByRole("textbox", { name: t("dashboards.variables.label") })
-          .or(page.locator("section.variable-editor").first().getByLabel("Label", { exact: true }))
+          .getByRole("textbox", { name: t("dashboards.variables.labelField") })
           .first()
           .fill(label);
         await page.getByRole("button", { name: t("dashboards.editor.apply"), exact: true }).click();
