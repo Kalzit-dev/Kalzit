@@ -12,6 +12,12 @@ import { expect, test } from "./support/test";
  */
 
 const GROUPS = ["picture", "layout", "content", "methods"] as const;
+const FIRST_ROW = {
+  picture: "signin.picture",
+  layout: "signin.form_side",
+  content: "signin.links",
+  methods: "signin.methods",
+};
 const REGION = "signInPage.preview.region";
 
 async function fits(page: Page): Promise<void> {
@@ -34,9 +40,8 @@ for (const [width, height] of [
       });
       for (const group of GROUPS) {
         await page.goto(`/admin/server/signin-page#${group}`);
-        await expect(
-          page.getByRole("tab", { name: t(`signInPage.group.${group}`) }),
-        ).toHaveAttribute("aria-selected", "true");
+        // On a phone the row of tabs is one select, so what the group shows says that it is open.
+        await expect(page.locator(`[id="${FIRST_ROW[group]}"]`)).toBeVisible();
         if (width >= 768) {
           await expect(page.locator(".signin-preview__stage form").first()).toBeAttached();
         }

@@ -76,6 +76,15 @@ export function SavedLanguageFields({
   onSave: (value: Texts) => void;
 } & Omit<Parameters<typeof LanguageFields>[0], "value" | "onChange" | "onLeave">) {
   const [value, setValue] = useState(stored);
+  // What is stored now shows in a field, unless something else was typed there meanwhile.
+  const [seen, setSeen] = useState(stored);
+  if (seen.de !== stored.de || seen.en !== stored.en) {
+    setSeen(stored);
+    setValue({
+      de: value.de === seen.de ? stored.de : value.de,
+      en: value.en === seen.en ? stored.en : value.en,
+    });
+  }
   return (
     <LanguageFields
       {...rest}

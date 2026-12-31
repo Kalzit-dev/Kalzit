@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { BRANDING_KEY } from "../../../appearance/api";
 import { SettingRow, type SettingRowProps } from "../../../components/SettingRow";
 import { type Translate, useI18n } from "../../../i18n/i18n";
@@ -20,9 +20,17 @@ export function pageError(t: Translate, error: unknown): string {
 /** A new value for a setting, or `reset` for its default. */
 export type Edit = { setting: Setting; value: unknown } | { setting: Setting; reset: true };
 
+type Edits = readonly Edit[] | ((current: Current) => readonly Edit[]);
+
+/** The settings as they are stored now, by their key. */
+export type Current = ReadonlyMap<string, Setting>;
+
+const byKeyOf = (settings: readonly Setting[]): Current =>
+  new Map(settings.map((setting) => [setting.key, setting]));
+
 /** What every group of the page works with. */
 export interface PageContext {
-  byKey: ReadonlyMap<string, Setting>;
+  byKey: Current;
   changes: Changes;
   /** The row a search or a link led to. */
   found: string | null;
@@ -30,9 +38,10 @@ export interface PageContext {
   problem: { row: string; message: string } | null;
   /**
    * Applies the edits together, or none of them, and offers Undo. False when the server refused:
-   * the reason then stands at `row`.
+   * the reason then stands at `row`. Changes made while another is saving wait for it; one that
+   * changes a part of a value works it out from what is stored by then.
    */
-  save: (row: string, edits: readonly Edit[], message?: string) => Promise<boolean>;
+  save: (row: string, edits: Edits, message?: string) => Promise<boolean>;
 }
 
 /** The page's changes: several settings that belong together are one step, also for Undo. */
@@ -52,8 +61,25 @@ export function usePageChanges(
       queryClient.invalidateQueries({ queryKey: BRANDING_KEY }),
     ]);
 
-  async function save(row: string, edits: readonly Edit[], message?: string): Promise<boolean> {
-    const real = edits.filter(
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  function save(row: string, edits: Edits, message?: string): Promise<boolean> {
+    const turn = queue.current.then(() => apply(row, edits, message));
+    queue.current = turn;
+    return turn;
+  }
+
+  async function apply(row: string, edits: Edits, message?: string): Promise<boolean> {
+    const current = byKeyOf(
+      queryClient.getQueryData<readonly Setting[]>(adminKeys.serverSettings) ?? settings,
+    );
+    const asked =
+      typeof edits === "function"
+        ? edits(current)
+        : edits.map((edit) => ({
+            ...edit,
+            setting: current.get(edit.setting.key) ?? edit.setting,
+          }));
+    const real = asked.filter(
       (edit) =>
         "reset" in edit || JSON.stringify(edit.value) !== JSON.stringify(edit.setting.value),
     );
@@ -95,7 +121,7 @@ export function usePageChanges(
   }
 
   return {
-    byKey: new Map(settings.map((setting) => [setting.key, setting])),
+    byKey: byKeyOf(settings),
     changes,
     found,
     problem,

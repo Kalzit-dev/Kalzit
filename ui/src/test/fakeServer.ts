@@ -520,6 +520,13 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
         return json(200, { secondFactor: await answer.json() });
       }
     }
+    const signInPage =
+      state.signedIn && state.user.isServerAdmin
+        ? handleSignInPageRoute(areaStates.signInPage, path, method, input)
+        : undefined;
+    if (signInPage !== undefined) {
+      return signInPage;
+    }
     const sso = handleSsoRoute(areaStates.sso, server, path, method, input, password);
     if (sso !== undefined) {
       return sso;
@@ -719,7 +726,6 @@ export function installFakeServer(options: FakeServerOptions = {}): FakeServer {
     return (
       handle075Route(areaStates.server075, path, method, input) ??
       handleMapRoute(areaStates.map, path, method, input) ??
-      handleSignInPageRoute(areaStates.signInPage, path, method, input) ??
       handleNetworkRoute(areaStates.network, path, method, input) ??
       handleSharingPublicRoute(areaStates.sharing, path.split("?")[0] ?? path, method, input) ??
       handleCatalogRoute(areaStates.pluginCatalog, path, method, input) ??

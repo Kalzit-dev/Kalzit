@@ -31,6 +31,8 @@ import { LanguageFields } from "./LanguageFields";
 import { type PageContext, pageError } from "./page";
 import "./signInPage.css";
 
+type MethodsChange = (now: PageMethods) => Partial<Omit<MethodsInput, "version">>;
+
 export const METHODS_ROW = "signin.methods";
 export const FORM_ROW = "signin.password_form";
 const EMERGENCY_PATH = "/anmelden/lokal";
@@ -81,17 +83,31 @@ export function MethodsGroup({ page }: { page: PageContext }) {
     ]);
 
   const change = useMutation({
-    mutationFn: (input: { next: MethodsInput; undo: Omit<MethodsInput, "version"> | null }) =>
-      setMethods(input.next),
-    onSuccess: async (saved, { undo }) => {
+    // One after the other: each works on what the one before it left.
+    scope: { id: "signin-methods" },
+    mutationFn: async ({ change: next }: { change: MethodsChange; undoable: boolean }) => {
+      const before = queryClient.getQueryData<PageMethods>(signInPageKeys.methods);
+      const now = before ?? (await getMethods());
+      const { methods, passwordForm } = now;
+      const saved = await setMethods({ methods, passwordForm, ...next(now), version: now.version });
       queryClient.setQueryData(signInPageKeys.methods, saved);
+      return { before: now, saved };
+    },
+    onSuccess: async ({ before }, { undoable }) => {
       await refresh();
       notice.show({
         message: t("signInPage.methods.saved"),
         undo:
-          undo === null
+          !undoable
             ? undefined
-            : () => change.mutate({ next: { ...undo, version: saved.version }, undo: null }),
+            : () =>
+                change.mutate({
+                  change: () => ({
+                    methods: before.arranged ? before.methods : [],
+                    passwordForm: before.passwordForm,
+                  }),
+                  undoable: false,
+                }),
       });
     },
     onError: () => void refresh(),
@@ -102,25 +118,34 @@ export function MethodsGroup({ page }: { page: PageContext }) {
   }
   const data = query.data;
   const { methods, passwordForm } = data;
-  const off = data.readOnly || change.isPending;
+  const off = data.readOnly;
   const error = change.error === null ? undefined : pageError(t, change.error);
   const firstShown = methods.find((method) => visible(method, data));
 
-  function apply(next: Partial<Omit<MethodsInput, "version">>) {
+  function apply(next: MethodsChange) {
     if (!off) {
-      change.mutate({
-        next: { methods, passwordForm, version: data.version, ...next },
-        undo: { methods: data.arranged ? methods : [], passwordForm },
-      });
+      change.mutate({ change: next, undoable: true });
     }
   }
 
-  function move(id: string, to: number) {
-    const from = methods.findIndex((method) => method.id === id);
-    const method = methods[from];
-    if (method !== undefined && to >= 0 && to < methods.length && to !== from) {
-      apply({ methods: methods.toSpliced(from, 1).toSpliced(to, 0, method) });
+  const replace = (id: string, part: Partial<PageMethod>) =>
+    apply((now) => ({
+      methods: now.methods.map((one) => (one.id === id ? { ...one, ...part } : one)),
+    }));
+
+  /** Puts a method in the place another one has. */
+  function move(id: string, place: string | undefined) {
+    if (place === undefined || place === id) {
+      return;
     }
+    apply((now) => {
+      const from = now.methods.findIndex((method) => method.id === id);
+      const to = now.methods.findIndex((method) => method.id === place);
+      const method = now.methods[from];
+      return method === undefined || to < 0
+        ? {}
+        : { methods: now.methods.toSpliced(from, 1).toSpliced(to, 0, method) };
+    });
   }
 
   function facts(method: PageMethod): string {
@@ -171,7 +196,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
                     onDrop={(event: DragEvent) => {
                       event.preventDefault();
                       if (dragged !== null) {
-                        move(dragged, index);
+                        move(dragged, method.id);
                       }
                       setDragged(null);
                     }}
@@ -191,13 +216,13 @@ export function MethodsGroup({ page }: { page: PageContext }) {
                           icon="arrowUp"
                           label={t("signInPage.methods.up", { name })}
                           disabled={off || index === 0}
-                          onClick={() => move(method.id, index - 1)}
+                          onClick={() => move(method.id, methods[index - 1]?.id)}
                         />
                         <IconButton
                           icon="arrowDown"
                           label={t("signInPage.methods.down", { name })}
                           disabled={off || index === methods.length - 1}
-                          onClick={() => move(method.id, index + 1)}
+                          onClick={() => move(method.id, methods[index + 1]?.id)}
                         />
                         <IconButton
                           icon="edit"
@@ -210,14 +235,9 @@ export function MethodsGroup({ page }: { page: PageContext }) {
                             checked={method.shown}
                             aria-label={t("signInPage.links.show", { name })}
                             disabled={data.readOnly}
-                            onChange={(event) => {
-                              const shown = event.currentTarget.checked;
-                              apply({
-                                methods: methods.map((one) =>
-                                  one.id === method.id ? { ...one, shown } : one,
-                                ),
-                              });
-                            }}
+                            onChange={(event) =>
+                              replace(method.id, { shown: event.currentTarget.checked })
+                            }
                           />
                         )}
                       </>
@@ -249,7 +269,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
             value,
             label: t(`signInPage.methods.form.${value}`),
           }))}
-          onChange={(value) => apply({ passwordForm: value })}
+          onChange={(value) => apply(() => ({ passwordForm: value }))}
         />
       </SettingRow>
       <EmergencyRow />
@@ -259,9 +279,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
           onClose={() => setEditing(null)}
           onSave={(label) => {
             setEditing(null);
-            apply({
-              methods: methods.map((one) => (one.id === editing.id ? { ...one, label } : one)),
-            });
+            replace(editing.id, { label });
           }}
         />
       )}

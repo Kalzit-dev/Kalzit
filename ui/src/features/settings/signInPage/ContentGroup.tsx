@@ -108,7 +108,11 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
   }
   const locked = lockHint(t, setting) !== undefined;
   const links = linksFrom(setting.value);
-  const save = (next: Links) => page.save(LINKS_KEY, [{ setting, value: next }]);
+  const save = (change: (links: Links) => Links) =>
+    page.save(LINKS_KEY, (current) => {
+      const now = current.get(LINKS_KEY) ?? setting;
+      return [{ setting: now, value: change(linksFrom(now.value)) }];
+    });
   const missing =
     !locked &&
     !links.hintHidden &&
@@ -133,7 +137,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
               label={t("signInPage.links.remove", { name })}
               disabled={locked}
               onClick={() =>
-                void save({ ...links, own: links.own.filter((_, i) => i !== at.index) })
+                void save((now) => ({ ...now, own: now.own.filter((_, i) => i !== at.index) }))
               }
             />
           ) : null}
@@ -143,7 +147,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
             disabled={locked || link.target === ""}
             onChange={(event) => {
               const next = { ...link, shown: event.currentTarget.checked };
-              void save(withLink(links, at, next));
+              void save((now) => withLink(now, at, next));
             }}
           />
         </>
@@ -173,7 +177,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
           {missing ? (
             <Notice
               actions={
-                <Button variant="link" onClick={() => void save({ ...links, hintHidden: true })}>
+                <Button variant="link" onClick={() => void save((now) => ({ ...now, hintHidden: true }))}>
                   {t("signInPage.links.hintHide")}
                 </Button>
               }
@@ -193,7 +197,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
               problem={page.problem?.row === LINKS_KEY ? page.problem.message : undefined}
               onClose={() => setEditing(null)}
               onSave={async (next) => {
-                if (await save(withLink(links, editing, next))) {
+                if (await save((now) => withLink(now, editing, next))) {
                   setEditing(null);
                 }
               }}
@@ -600,7 +604,6 @@ function TextRowView({ page, row }: { page: PageContext; row: TextRow }) {
     >
       {() => (
         <SavedLanguageFields
-          key={`${stored.de}\n${stored.en}`}
           label={t(`signInPage.texts.${row.field}`)}
           stored={stored}
           max={row.max}
@@ -609,7 +612,14 @@ function TextRowView({ page, row }: { page: PageContext; row: TextRow }) {
           onSave={(next) =>
             void page.save(
               row.key,
-              textEdits(row, next, texts, single, standard),
+              (current) =>
+                textEdits(
+                  row,
+                  next,
+                  current.get("signin.texts") ?? texts,
+                  current.get(row.key),
+                  standard,
+                ),
               t("admin.settings.saved", { name: t(`signInPage.texts.${row.field}`) }),
             )
           }
@@ -789,15 +799,17 @@ function BannerDialog({
           onChange={(event) => setUntil(event.currentTarget.value)}
         />
       </Field>
-      <SegmentedControl
-        label={t("signInPage.banner.kind")}
-        value={kind}
-        options={(["note", "warning"] as const).map((value) => ({
-          value,
-          label: t(`signInPage.banner.${value}`),
-        }))}
-        onChange={setKind}
-      />
+      <div className="signin-page__cell">
+        <SegmentedControl
+          label={t("signInPage.banner.kind")}
+          value={kind}
+          options={(["note", "warning"] as const).map((value) => ({
+            value,
+            label: t(`signInPage.banner.${value}`),
+          }))}
+          onChange={setKind}
+        />
+      </div>
     </FormDialog>
   );
 }

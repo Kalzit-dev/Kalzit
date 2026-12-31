@@ -94,35 +94,41 @@ export function SignInPreview({
   return (
     <section className="signin-preview" aria-label={t("signInPage.preview.region")}>
       <div className="signin-preview__bar">
-        <SegmentedControl
-          size="small"
-          label={t("signInPage.preview.device")}
-          value={device}
-          options={DEVICES.map((value) => ({
-            value,
-            label: t(`signInPage.preview.${value}`),
-          }))}
-          onChange={setDevice}
-        />
-        <SegmentedControl
-          size="small"
-          label={t("signInPage.preview.scheme")}
-          value={scheme}
-          disabled={fixed !== "visitor"}
-          options={SCHEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
-          onChange={setChosen}
-        />
-        <SegmentedControl
-          size="small"
-          label={t("signInPage.preview.language")}
-          value={language}
-          options={LANGUAGES.map((value) => ({
-            value,
-            label: value.toUpperCase(),
-            name: t(`language.${value}`),
-          }))}
-          onChange={setLanguage}
-        />
+        <div className="signin-preview__cell">
+          <SegmentedControl
+            size="small"
+            label={t("signInPage.preview.device")}
+            value={device}
+            options={DEVICES.map((value) => ({
+              value,
+              label: t(`signInPage.preview.${value}`),
+            }))}
+            onChange={setDevice}
+          />
+        </div>
+        <div className="signin-preview__cell">
+          <SegmentedControl
+            size="small"
+            label={t("signInPage.preview.scheme")}
+            value={scheme}
+            disabled={fixed !== "visitor"}
+            options={SCHEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
+            onChange={setChosen}
+          />
+        </div>
+        <div className="signin-preview__cell">
+          <SegmentedControl
+            size="small"
+            label={t("signInPage.preview.language")}
+            value={language}
+            options={LANGUAGES.map((value) => ({
+              value,
+              label: value.toUpperCase(),
+              name: t(`language.${value}`),
+            }))}
+            onChange={setLanguage}
+          />
+        </div>
       </div>
       <Field label={t("signInPage.preview.state")}>
         <Select value={state} onChange={(value) => setState(value as PreviewState)}>
