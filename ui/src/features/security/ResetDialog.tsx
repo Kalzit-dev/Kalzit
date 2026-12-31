@@ -50,9 +50,7 @@ export function SecondFactorBadge({
     >
       {summary.methods.length === 0 && summary.required ? <Icon name="alert" /> : null}
       {named && summary.methods.length === 0 ? null : (
-        <span className={named ? undefined : "visually-hidden"}>
-          {t("security.admin.label")}:{" "}
-        </span>
+        <span className={named ? undefined : "visually-hidden"}>{t("security.admin.label")}: </span>
       )}
       {text}
       {summary.lockedUntil === null ? null : (

@@ -49,9 +49,7 @@ describe("server users", () => {
     expect(facts(rows[1])).toMatch(/^No second factor · /);
     // Required and not set up: a warning beside the name, not one fact of many.
     expect(facts(rows[2])).not.toMatch(/second factor/i);
-    expect(rows[2]?.querySelector(".list__title")?.textContent).toContain(
-      "Second factor missing",
-    );
+    expect(rows[2]?.querySelector(".list__title")?.textContent).toContain("Second factor missing");
   });
 
   it("makes someone a server admin after confirming, with undo", async () => {

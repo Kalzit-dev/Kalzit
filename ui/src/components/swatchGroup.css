@@ -2,8 +2,9 @@
 @layer kit.parts {
   .swatch-group {
     /* How far a swatch's target reaches past its chip on each side. */
-    --swatch-reach: calc(
-      (max(var(--size-color-swatch), var(--size-tap)) - var(--size-color-swatch)) / 2
+    --space-swatch-reach: calc(
+      (max(var(--size-color-swatch), var(--size-tap)) - var(--size-color-swatch)) /
+      2
     );
 
     display: grid;
@@ -28,12 +29,12 @@
     align-items: center;
     gap: var(--space-2);
     /* On touch the target reaches past the chip: the chips still start on the text's edge. */
-    margin-inline-start: calc(-1 * var(--swatch-reach));
+    margin-inline-start: calc(-1 * var(--space-swatch-reach));
   }
 
   /* The action after the swatches is as wide as it looks: wrapped, it keeps to that edge too. */
   .swatch-group__options > :not(.swatch-group__option) {
-    margin-inline-start: var(--swatch-reach);
+    margin-inline-start: var(--space-swatch-reach);
   }
 
   .swatch-group--compact .swatch-group__options {
@@ -45,14 +46,14 @@
     display: inline-grid;
   }
 
-  /* Not seen, but as large as its swatch: the radio is a target of the same size as its label. */
+  /* Without a look of its own, but as large as its swatch: the radio is a target of the same size as its label. */
   .swatch-group__input {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     margin: 0;
-    opacity: 0;
+    appearance: none;
     cursor: pointer;
   }
 

@@ -64,11 +64,7 @@ export function UsagePage() {
       ? undefined
       : { kind: "org", orgId: access.orgId };
   return (
-    <Section
-      title="usage.title"
-      lead="usage.lead"
-      allowed={allowedWhen(access, allowed)}
-    >
+    <Section title="usage.title" lead="usage.lead" allowed={allowedWhen(access, allowed)}>
       {allowed && scope !== undefined ? (
         <UsageView
           scope={scope}

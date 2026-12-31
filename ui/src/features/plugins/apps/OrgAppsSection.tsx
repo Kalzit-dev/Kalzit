@@ -114,9 +114,7 @@ function AppCard({ orgId, app }: { orgId: string; app: AppSetting }) {
         <Select
           value={app.minRole}
           disabled={app.blocked || change.isPending}
-          onChange={(role) =>
-            change.mutate({ patch: { minRole: role as AppRole }, undo: false })
-          }
+          onChange={(role) => change.mutate({ patch: { minRole: role as AppRole }, undo: false })}
         >
           {APP_ROLES.map((role) => (
             <option key={role} value={role}>
