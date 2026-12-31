@@ -96,7 +96,7 @@ describe("the settings of the sign-in page", () => {
 
   it("says that a weak accent is applied, and offers a clearer tone for every kind of page", async () => {
     for (const scheme of ["light", "visitor"]) {
-      const { user, admin, unmount } = await open("#signin.accent", {
+      const { user, admin, view } = await open("#signin.accent", {
         "signin.accent": "#7a8f3a",
         "signin.scheme": scheme,
       });
@@ -106,7 +106,7 @@ describe("the settings of the sign-in page", () => {
       await user.click(accent.getByRole("button", { name: /^Use #/ }));
       await waitFor(() => expect(stored(admin, "signin.accent")).not.toBe("#7a8f3a"));
       expect(stored(admin, "signin.accent")).toMatch(/^#[0-9a-f]{6}$/);
-      unmount();
+      view.unmount();
     }
   });
 
@@ -138,9 +138,9 @@ describe("the settings of the sign-in page", () => {
       [{ imprint: link }, "No privacy notice."],
       [{ privacy: link }, "No imprint."],
     ] as const) {
-      const { unmount } = await open("#content", { "signin.links": links });
+      const { view } = await open("#content", { "signin.links": links });
       expect((await row("signin.links")).getByText(title)).toBeTruthy();
-      unmount();
+      view.unmount();
     }
     await open("#content", { "signin.links": { imprint: link, privacy: link } });
     expect((await row("signin.links")).queryByText(/usually needs both/)).toBeNull();
