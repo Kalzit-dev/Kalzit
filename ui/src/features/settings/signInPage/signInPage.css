@@ -4,7 +4,7 @@
  * smaller; its own look comes from auth/auth.css.
  */
 @layer features {
-  .signin-page {
+  .signin-page__body {
     display: grid;
     gap: var(--space-cards);
     min-width: 0;

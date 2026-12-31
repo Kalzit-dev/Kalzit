@@ -215,6 +215,13 @@ export const FRAME_SECTIONS: readonly FrameSection[] = [
     "settings.section.appearance.label",
     SERVER_BASICS,
   ),
+  settings(
+    "server",
+    "signin-page",
+    "signin-page",
+    "settings.section.signInPage.label",
+    SERVER_BASICS,
+  ),
   settings("server", "network", "network", "settings.section.network.label", SERVER_BASICS),
   settings("server", "outbound", "outbound", "settings.section.outbound.label", SERVER_BASICS),
   settings("server", "cors", "cors", "settings.section.cors.label", SERVER_BASICS),

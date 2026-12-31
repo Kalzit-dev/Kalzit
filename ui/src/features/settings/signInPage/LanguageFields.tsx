@@ -3,6 +3,7 @@ import { Field, FieldGroup, Input, Textarea } from "../../../components/Field";
 import { LANGUAGES, type Language, useI18n } from "../../../i18n/i18n";
 import type { Texts } from "./api";
 import { otherLanguage } from "./texts";
+import "./signInPage.css";
 
 /**
  * A text with one field per language. An empty one says which text visitors see in its place:

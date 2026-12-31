@@ -29,6 +29,7 @@ import {
 } from "./api";
 import { LanguageFields } from "./LanguageFields";
 import { type PageContext, pageError } from "./page";
+import "./signInPage.css";
 
 export const METHODS_ROW = "signin.methods";
 export const FORM_ROW = "signin.password_form";
@@ -148,9 +149,7 @@ export function MethodsGroup({ page }: { page: PageContext }) {
       >
         {() => (
           <div className="signin-page__stack">
-            {data.readOnly ? (
-              <Notice icon="lock">{t("signInPage.methods.readOnly")}</Notice>
-            ) : null}
+            {data.readOnly ? <Notice icon="lock">{t("signInPage.methods.readOnly")}</Notice> : null}
             <List label={t("signInPage.methods.label")}>
               {methods.map((method, index) => {
                 const name = methodName(t, method);
@@ -297,9 +296,7 @@ function EmergencyRow() {
       note={
         <>
           <span className="signin-page__address">{address}</span>
-          {admin === undefined
-            ? null
-            : ` · ${t("signInPage.emergency.admin", { name: admin })}`}
+          {admin === undefined ? null : ` · ${t("signInPage.emergency.admin", { name: admin })}`}
         </>
       }
     >

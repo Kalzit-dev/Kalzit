@@ -32,6 +32,7 @@ import {
 } from "./api";
 import { closerAccent } from "./closerAccent";
 import { type PageContext, PageRow, pageError } from "./page";
+import "./signInPage.css";
 
 export const PICTURE_ROW = "signin.picture";
 
@@ -178,8 +179,7 @@ function AccentRow({ page }: { page: PageContext }) {
           : Math.min(check.onLight, check.onDark);
   const weak = weakest !== null && weakest < 4.5;
   const better = weak && own !== null && scheme !== "visitor" ? closerAccent(own, scheme) : null;
-  const name = (value: unknown) =>
-    value === "" ? t("signInPage.accentServer") : String(value);
+  const name = (value: unknown) => (value === "" ? t("signInPage.accentServer") : String(value));
   return (
     <PageRow
       page={page}
@@ -304,9 +304,7 @@ function PictureRow({ page }: { page: PageContext }) {
                 ? undefined
                 : {
                     name:
-                      current.fileName === ""
-                        ? t("signInPage.picture.unnamed")
-                        : current.fileName,
+                      current.fileName === "" ? t("signInPage.picture.unnamed") : current.fileName,
                     detail: t("signInPage.picture.facts", {
                       width: current.width,
                       height: current.height,

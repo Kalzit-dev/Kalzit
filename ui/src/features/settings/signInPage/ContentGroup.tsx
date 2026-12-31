@@ -46,6 +46,7 @@ import {
 } from "./links";
 import { type PageContext, PageRow, pageError } from "./page";
 import { otherLanguage, TEXT_ROWS, type TextRow, textEdits, textsOf } from "./texts";
+import "./signInPage.css";
 
 const LINKS_KEY = "signin.links";
 const BANNER_KEY = "signin.banner";
@@ -177,8 +178,7 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
                 </Button>
               }
             >
-              <b>{t("signInPage.links.hintTitle")}</b>{" "}
-              {t("signInPage.links.hintText")}
+              <b>{t("signInPage.links.hintTitle")}</b> {t("signInPage.links.hintText")}
             </Notice>
           ) : null}
           {editing === null ? null : (
@@ -311,9 +311,7 @@ function LinkDialog({
           onValueChange={setAddress}
           hint={t("signInPage.links.addressHint")}
           error={
-            tried && (badAddress || noAddress)
-              ? t("signInPage.links.addressWrong")
-              : undefined
+            tried && (badAddress || noAddress) ? t("signInPage.links.addressWrong") : undefined
           }
           autoCapitalize="none"
           spellCheck={false}
@@ -678,11 +676,7 @@ function BannerRow({ page }: { page: PageContext }) {
           )}
           <div className="signin-page__actions">
             <Button disabled={locked} onClick={() => setOpen(true)}>
-              {t(
-                banner === null
-                  ? "signInPage.banner.add"
-                  : "signInPage.banner.edit",
-              )}
+              {t(banner === null ? "signInPage.banner.add" : "signInPage.banner.edit")}
             </Button>
             {banner === null ? null : (
               <Button
@@ -776,10 +770,7 @@ function BannerDialog({
         max={300}
         error={tried && noText ? t("signInPage.banner.textMissing") : undefined}
       />
-      <Field
-        label={t("signInPage.banner.from")}
-        hint={t("signInPage.banner.fromHint")}
-      >
+      <Field label={t("signInPage.banner.from")} hint={t("signInPage.banner.fromHint")}>
         <Input
           type="datetime-local"
           value={from}

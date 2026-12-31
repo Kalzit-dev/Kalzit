@@ -109,7 +109,7 @@ export function SignInPageSection({
   const announcement = banner === null ? null : { de: announce("de"), en: announce("en") };
 
   return (
-    <div className="signin-page">
+    <div className="signin-page__body">
       <ResetAll settings={settings} />
       {methods.data?.ignored === true ? (
         <Notice tone="warning">{t("signInPage.ignored")}</Notice>
