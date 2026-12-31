@@ -1,0 +1,1 @@
+[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
