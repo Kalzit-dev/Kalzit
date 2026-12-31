@@ -931,6 +931,36 @@ pub const REGISTRY: &[SettingDef] = &[
                       they answer as not available; they are kept.",
     },
     SettingDef {
+        key: crate::pictures::ENABLED,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Profile pictures. Off, everyone is shown with their initials; stored pictures are kept.",
+    },
+    SettingDef {
+        key: crate::pictures::FROM_SIGN_IN,
+        scope: Scope::Server,
+        default: || json!(false),
+        ui_editable: true,
+        description: "Take a person's picture from their sign-in service when they sign in. Their own picture goes \
+                      first.",
+    },
+    SettingDef {
+        key: crate::pictures::MAX_BYTES,
+        scope: Scope::Server,
+        default: || json!(5 * 1024 * 1024),
+        ui_editable: true,
+        description: "The largest file a person may upload as their picture, in bytes. Kalzit keeps only small copies.",
+    },
+    SettingDef {
+        key: crate::pictures::ORG_ENABLED,
+        scope: Scope::Org,
+        default: || json!(true),
+        ui_editable: true,
+        description: "Profile pictures in this organization, while the server allows them. Off, its members see each \
+                      other's initials.",
+    },
+    SettingDef {
         key: "paths.plugins_dir",
         scope: Scope::Server,
         // The folder in use is shown, so the default is `plugins` in the default data directory.
@@ -1903,6 +1933,8 @@ fn rule(key: &str) -> Option<Rule> {
         "reports.history_retention_days" => Rule::Int { min: 1, max: 3_650 },
         // An organization may only turn public sharing off; the server's switch decides first.
         "sharing.public_enabled" | "sharing.org_public_enabled" => Rule::Bool,
+        crate::pictures::ENABLED | crate::pictures::FROM_SIGN_IN | crate::pictures::ORG_ENABLED => Rule::Bool,
+        crate::pictures::MAX_BYTES => Rule::Int { min: 100 * 1024, max: 20 * 1024 * 1024 },
         "sharing.max_expiry_days" => Rule::Int { min: 1, max: 3_650 },
         "sharing.snapshot_max_bytes" => Rule::Int { min: 64 * 1024, max: 256 * 1024 * 1024 },
         "sharing.snapshots_per_org" => Rule::Int { min: 1, max: 100_000 },

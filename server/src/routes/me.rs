@@ -34,8 +34,12 @@ pub fn routes() -> Vec<RouteDef> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct UpdateRequest {
-    name: String,
+    name: Option<String>,
+    /// What the person does, in their own words; empty for nothing.
+    job: Option<String>,
 }
+
+const MAX_JOB_CHARS: usize = 80;
 
 async fn update(
     State(state): State<AppState>,
@@ -43,16 +47,46 @@ async fn update(
     Extension(info): Extension<RequestInfo>,
     JsonBody(req): JsonBody<UpdateRequest>,
 ) -> ApiResult<Json<Me>> {
-    let name = super::clean_name(&req.name, "name").map_err(|e| e.with_field("name"))?;
+    let name = req.name.map(|n| super::clean_name(&n, "name")).transpose().map_err(|e| e.with_field("name"))?;
+    let job = req.job.map(|j| clean_job(&j)).transpose()?;
+    if name.is_none() && job.is_none() {
+        return Err(ApiError::validation("name the field to change: name or job"));
+    }
+    let now = state.clock.now_ms();
+    let mut fields = Vec::new();
     let mut tx = crate::db::begin(&state.db).await?;
-    sqlx::query("UPDATE users SET name = $1 WHERE id = $2").bind(&name).bind(&user.id).execute(&mut *tx).await?;
-    let actor = Actor { user_id: &user.id, info: &info, at_ms: state.clock.now_ms() };
-    let summary = json!({ "userId": user.id, "fields": ["name"] });
+    if let Some(name) = &name {
+        sqlx::query("UPDATE users SET name = $1 WHERE id = $2").bind(name).bind(&user.id).execute(&mut *tx).await?;
+        fields.push("name");
+    }
+    if let Some(job) = &job {
+        sqlx::query(
+            "INSERT INTO profile_details (user_id, job, updated_at) VALUES ($1, $2, $3) \
+             ON CONFLICT (user_id) DO UPDATE SET job = excluded.job, updated_at = excluded.updated_at",
+        )
+        .bind(&user.id)
+        .bind(job)
+        .bind(now)
+        .execute(&mut *tx)
+        .await?;
+        fields.push("job");
+    }
+    let actor = Actor { user_id: &user.id, info: &info, at_ms: now };
+    let summary = json!({ "userId": user.id, "fields": fields });
     audit(&mut tx, &actor, None, "user.updated", ("user", &user.id), summary).await?;
     // Read before the commit: once it is committed, nothing may fail as "busy, nothing changed".
-    let answer = me(&mut tx, SessionUser { name, ..user }).await?;
+    let answer = me(&mut tx, SessionUser { name: name.unwrap_or(user.name.clone()), ..user }).await?;
     crate::db::commit(tx).await?;
     Ok(Json(answer))
+}
+
+/// One line of at most `MAX_JOB_CHARS` characters.
+fn clean_job(raw: &str) -> ApiResult<String> {
+    let job = super::support::clean_text(raw, "the task", MAX_JOB_CHARS).map_err(|e| e.with_field("job"))?;
+    if job.contains('\n') {
+        return Err(ApiError::validation("the task is one line").with_field("job"));
+    }
+    Ok(job)
 }
 
 #[derive(Deserialize)]

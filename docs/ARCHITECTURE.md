@@ -2080,6 +2080,7 @@ Numbered and never edited after release (`engineering/data-and-apis.md`).
 | 0028 | second factor: app keys, passkeys, recovery codes, lockouts, half-signed-in states; sessions' confirmation and ceremonies | m5/two-factor |
 | additions 0001 | stars of saved analyses (docs/api/analyses.md) | feat/analysis-stars |
 | additions 0002 | views of the start page (docs/api/start.md) | feat/start-views |
+| additions 0005 | profile pictures and tasks (docs/api/profiles.md) | feat/profile-pictures-server |
 
 ## M1 work streams
 

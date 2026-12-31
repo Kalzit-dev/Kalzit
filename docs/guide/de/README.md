@@ -64,6 +64,7 @@ Die HTTP-API hinter jeder Funktion ist in [docs/api](../../api) beschrieben (auf
 [Dashboard-Funktionen](../../api/dashboard-features.md), [Auswertungen](../../api/analyses.md),
 [Erkundungen](../../api/explorations.md), [Explore-Verlauf](../../api/explore-history.md),
 [Live-Aktualisierung](../../api/live.md), [Shell](../../api/shell.md), [Startseite](../../api/start.md),
+[Profile](../../api/profiles.md),
 [Nutzung](../../api/usage.md), [Anmeldeanbieter](../../api/sso.md), [SCIM](../../api/scim.md), [Mail](../../api/mail.md),
 [Updates](../../api/updates.md), [Plugins](../../api/plugins.md), [KI](../../api/ai.md),
 [Teilen](../../api/sharing.md), [Berichte](../../api/reports.md),

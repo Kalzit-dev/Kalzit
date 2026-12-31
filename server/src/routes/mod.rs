@@ -55,6 +55,7 @@ pub mod password_reset;
 pub mod playlists;
 pub mod plugins;
 pub mod preferences;
+pub mod profiles;
 pub mod provisioning;
 pub mod query;
 pub mod query_cache;
@@ -130,6 +131,7 @@ pub fn all() -> Vec<table::RouteDef> {
         admin_accounts::routes(),
         admin_orgs::routes(),
         me::routes(),
+        profiles::routes(),
         sign_ins::routes(),
         home::routes(),
         start::routes(),
@@ -175,6 +177,8 @@ pub struct Me {
     pub id: String,
     pub email: String,
     pub name: String,
+    /// What the person says they do, for others to read next to their name; empty for nothing.
+    pub job: String,
     pub is_server_admin: bool,
     /// False for an account made from an invitation link that was passed on rather than mailed,
     /// until its owner confirms the address (`routes::email_confirmation`).
@@ -199,8 +203,12 @@ pub struct OrgMembership {
 /// Reads through `db`: a pooled connection, or, after a change, the change's transaction before
 /// its commit.
 pub async fn me(db: &mut sqlx::AnyConnection, user: SessionUser) -> ApiResult<Me> {
-    let (confirmed,): (i64,) =
-        sqlx::query_as("SELECT email_confirmed FROM users WHERE id = $1").bind(&user.id).fetch_one(&mut *db).await?;
+    let (confirmed, job): (i64, Option<String>) = sqlx::query_as(
+        "SELECT u.email_confirmed, d.job FROM users u LEFT JOIN profile_details d ON d.user_id = u.id WHERE u.id = $1",
+    )
+    .bind(&user.id)
+    .fetch_one(&mut *db)
+    .await?;
     let mut orgs: Vec<OrgMembership> = sqlx::query_as(
         "SELECT o.id, o.name, m.role, COALESCE(r.name, m.role) AS role_name FROM org_members m \
          JOIN orgs o ON o.id = m.org_id LEFT JOIN roles r ON r.org_id = m.org_id AND r.id = m.role \
@@ -219,6 +227,7 @@ pub async fn me(db: &mut sqlx::AnyConnection, user: SessionUser) -> ApiResult<Me
         id: user.id,
         email: user.email,
         name: user.name,
+        job: job.unwrap_or_default(),
         is_server_admin: user.is_server_admin != 0,
         email_confirmed: confirmed != 0,
         orgs,

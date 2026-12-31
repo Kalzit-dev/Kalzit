@@ -2031,3 +2031,6 @@ async fn store_org_setting(state: &kalzit::app::AppState, org: &str, key: &str, 
     .unwrap();
     kalzit::settings::cache(state).invalidate(Some(org));
 }
+
+#[path = "access/profiles.rs"]
+mod profiles;

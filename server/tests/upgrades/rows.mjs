@@ -88,6 +88,34 @@ export function rows(made) {
   return [
     ["acme_shared", [{ name: "upgrade-state", envelope: "{}", updated_at: before }]],
     ["acme_challenges", [{ kind: "http-01", name: "a", value: "b", order_id: "c", created_at: now }]],
+    [
+      "profile_pictures",
+      [
+        {
+          user_id: editor,
+          origin: "own",
+          provider_id: null,
+          sha256: hash("picture"),
+          source_sha256: hash("picture file"),
+          small: Buffer.from("small").toString("base64"),
+          medium: Buffer.from("medium").toString("base64"),
+          large: Buffer.from("large").toString("base64"),
+          updated_at: before,
+        },
+      ],
+    ],
+    [
+      "profile_details",
+      [
+        {
+          user_id: editor,
+          job: "Leitung Instandhaltung",
+          picture_removed_at: null,
+          refused_source: hash("removed picture"),
+          updated_at: before,
+        },
+      ],
+    ],
     ["cluster_jobs", [{ name: "upgrade-state", holder: null, lease_until: 0, last_done_at: before }]],
     ["plugin_catalog", [{ id: "catalog", accepted: "{}", source_url: null, checked_at: before }]],
     [

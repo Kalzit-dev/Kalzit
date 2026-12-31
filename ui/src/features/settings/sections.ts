@@ -245,6 +245,22 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: serverAdmin,
   },
   {
+    // The board docs/design/blueprint/Together092.dc.html, frame 4. Not shown yet: the pages
+    // these switches are for follow.
+    id: "collaboration",
+    group: "server",
+    kind: "settings",
+    label: "settings.section.collaboration.label",
+    lead: "settings.section.collaboration.lead",
+    keywords: "settings.section.collaboration.keywords",
+    keys: [
+      "collaboration.pictures_enabled",
+      "collaboration.pictures_from_sign_in",
+      "collaboration.picture_max_bytes",
+    ],
+    visible: () => false,
+  },
+  {
     // The board docs/design/blueprint/Identity.dc.html, frames 5A to 5G: providers, group
     // mapping, the local sign-in and the second factor's policy on the server.
     id: "signin",
@@ -558,6 +574,18 @@ export const SECTIONS: readonly SectionDef[] = [
     keywords: "settings.section.orgSharing.keywords",
     keys: ["sharing.org_public_enabled"],
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
+  },
+  {
+    // The board docs/design/blueprint/Together092.dc.html, frame 4. Not shown yet: the pages
+    // these switches are for follow.
+    id: "org-collaboration",
+    group: "org",
+    kind: "settings",
+    label: "settings.section.orgCollaboration.label",
+    lead: "settings.section.orgCollaboration.lead",
+    keywords: "settings.section.orgCollaboration.keywords",
+    keys: ["collaboration.org_pictures_enabled"],
+    visible: () => false,
   },
   {
     id: "org-ai",

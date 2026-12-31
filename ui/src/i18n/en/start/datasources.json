@@ -1201,5 +1201,12 @@
   "datasources.reason.start.queries_full": "A view holds at most {max} panels and graphs. Remove one first.",
   "datasources.reason.start.view_too_large": "This view is larger than {max} KB. Shorten the notes or remove blocks.",
   "datasources.reason.start.last_view": "You cannot delete your last view. Reset it to follow the default again.",
-  "datasources.reason.start.view_unreadable": "This version of Kalzit cannot read the view; a newer one may have saved it. Reset it or delete it."
+  "datasources.reason.start.view_unreadable": "This version of Kalzit cannot read the view; a newer one may have saved it. Reset it or delete it.",
+  "datasources.reason.pictures.off": "Profile pictures are off on this server.",
+  "datasources.reason.pictures.too_large": "The file is too large. At most {maxBytes} bytes.",
+  "datasources.reason.pictures.format": "This format does not work. Kalzit takes PNG, JPEG and WebP.",
+  "datasources.reason.pictures.animated": "Animated pictures do not work. Use a still one.",
+  "datasources.reason.pictures.dimensions": "The picture needs sides of {min} to {max} pixels and at most {megapixels} megapixels.",
+  "datasources.reason.pictures.unreadable": "Kalzit cannot read the picture. The file may be damaged.",
+  "datasources.reason.pictures.too_many": "You already uploaded {max} pictures in the last hour. Try again later."
 }

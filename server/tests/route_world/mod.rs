@@ -405,6 +405,7 @@ impl World {
         let allowed = json!([self.sources.path().to_string_lossy()]);
         self.server_setting("datasources.sqlite_dirs", allowed).await;
         self.server_setting("sharing.public_enabled", json!(true)).await;
+        self.server_setting("collaboration.pictures_enabled", json!(true)).await;
         self.server_setting("registration.allowed_domains", json!(["example.de"])).await;
 
         let key = SigningKey::from_bytes(&[9; 32]);
@@ -611,6 +612,12 @@ impl World {
         set("memberSession", session);
         set("userId", member.clone());
         set("memberId", member.clone());
+        self.insert(
+            "profile_pictures",
+            json!({ "user_id": member, "origin": "own", "sha256": "0".repeat(64), "source_sha256": "0".repeat(64),
+                    "small": "/9j/", "medium": "/9j/", "large": "/9j/", "updated_at": T0 }),
+        )
+        .await;
         set("memberEmail", mail(word::EMAIL));
         set("teamMember", in_team.clone());
         // As if a group of a provider had led them in: only then does a removal by hand hold.

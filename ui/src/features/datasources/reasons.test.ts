@@ -25,6 +25,7 @@ function documentedReasons(): Map<string, Set<string>> {
     // Outbound connections: their refusals reach source saves, tests and queries.
     ["network.md", "\n## Reasons"],
     ["start.md", "\n## Reasons"],
+    ["profiles.md", "\n## Reasons"],
   ] as const) {
     const doc = readFileSync(resolve(import.meta.dirname, "../../../../docs/api", file), "utf8");
     readReasons(doc, reasons, heading);

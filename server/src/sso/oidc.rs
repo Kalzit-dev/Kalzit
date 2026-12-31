@@ -72,6 +72,46 @@ impl Fetcher {
         http.send_checked(Method::GET, url, headers, None, Some(&hop)).await
     }
 
+    /// The person's picture at `url`, at most `max` bytes (`crate::pictures`). The provider sends
+    /// the address, and at some providers the person chooses it, so it decides nothing: at the
+    /// provider's own address (the origin of `issuer`) it is asked like the provider itself and
+    /// may not lead anywhere else; every other address must be HTTPS and public, after each
+    /// redirect too, as resolved here. Nothing of the sign-in is sent along, no token and no cookie.
+    pub async fn picture(&self, url: Url, issuer: Option<&Url>, max: usize) -> Result<Vec<u8>, HttpError> {
+        let refused = |why: &str| crate::datasources::Detail::new("target.not_allowed", why);
+        let home = issuer.filter(|i| i.origin() == url.origin());
+        let http = if home.is_some() {
+            self.client(&url).await?.0
+        } else {
+            let proxy = crate::network::proxy_for(&self.state, "oidc").await.map_err(|e| {
+                HttpError::Connection(crate::datasources::Detail::new("network.profile_unavailable", e.message))
+            })?;
+            // A proxy that looks the name up itself could be led into the internal network.
+            if proxy.as_ref().is_some_and(|p| p.resolves_names() && !p.bypasses(&url)) {
+                return Err(HttpError::Refused(refused("the proxy resolves names, so the address cannot be checked")));
+            }
+            let private = refused("the picture is not at a public address");
+            let guard = crate::http::LocalGuard { refused: private.clone(), private: Some(private) };
+            let opts = HttpOptions {
+                timeout: self.timeout,
+                extra_root_pem: None,
+                skip_tls_verify: false,
+                policy: self.policy.clone(),
+            };
+            crate::http::client_proxied(opts, Some(guard), proxy)?.labelled("oidc", None)
+        };
+        let hop = |_: &Method, next: &Url| match home {
+            Some(home) if next.origin() != home.origin() => Err(refused("the provider sends the picture elsewhere")),
+            None if next.scheme() != "https" => Err(refused("the picture is not at an HTTPS address")),
+            _ => Ok(()),
+        };
+        let response = http.send_checked(Method::GET, url, HeaderMap::new(), None, Some(&hop)).await?;
+        if response.status() != reqwest::StatusCode::OK {
+            return Err(HttpError::Other(format!("the answer was {}", response.status())));
+        }
+        crate::http::read_limited(response, max).await
+    }
+
     /// One POST that does not follow redirects (a token request carries the client secret).
     pub async fn post_once(&self, url: Url, headers: HeaderMap, body: Vec<u8>) -> Result<reqwest::Response, HttpError> {
         let (http, _) = self.client(&url).await?;
@@ -515,6 +555,9 @@ pub struct Person {
     /// When the person last signed in at the provider (the ID token's `auth_time`, seconds).
     #[serde(skip)]
     pub auth_time: Option<i64>,
+    /// Where the person's picture is, when the provider names one (`crate::pictures`).
+    #[serde(skip)]
+    pub picture: Option<crate::pictures::Source>,
 }
 
 /// Reads the person from the checked ID token's claims, with the userinfo claims added (the ID
@@ -568,6 +611,7 @@ pub fn person(config: &OidcConfig, id_claims: &Map<String, Value>, userinfo: &Ma
         groups,
         mfa_done: several_factors(&amr),
         auth_time: id_claims.get("auth_time").and_then(Value::as_f64).map(|t| t as i64),
+        picture: claim("picture").and_then(Value::as_str).and_then(crate::pictures::Source::parse),
     }
 }
 
