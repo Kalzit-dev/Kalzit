@@ -542,7 +542,7 @@
   "admin.settings.collaboration.comments_enabled.description": "Menschen können Dashboards und einzelne Panels kommentieren. Aus heißt: Kommentare bleiben erhalten, werden aber nicht gezeigt.",
   "admin.settings.collaboration.comments_keep_resolved_days.label": "Erledigte Kommentare löschen nach (Tage)",
   "admin.settings.collaboration.comments_keep_resolved_days.description": "So lange bleiben erledigte Kommentare erhalten. 0 heißt: nie löschen.",
-  "admin.settings.collaboration.comments_from_default.label": "Kommentieren ab",
+  "admin.settings.collaboration.comments_from_default.label": "Kommentieren ab (neue Organisationen)",
   "admin.settings.collaboration.comments_from_default.description": "Vorgabe für neue Organisationen; jede Organisation stellt es für sich. Bestehende behalten ihre Einstellung.",
   "admin.settings.collaboration.org_comments_enabled.label": "Kommentare in dieser Organisation",
   "admin.settings.collaboration.org_comments_enabled.description": "Aus heißt: Niemand sieht oder schreibt Kommentare, auch wenn der Server sie erlaubt. Vorhandene bleiben erhalten.",

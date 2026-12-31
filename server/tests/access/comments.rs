@@ -295,9 +295,9 @@ async fn a_mention_never_gives_a_dashboard_away() {
         w.t.join(&w.org, &id, "viewer").await;
         team(&format!("Mitte {n:02}"), &id).await;
     }
-    let last = w.member("Mia Zuletzt", "admin").await;
+    let last = w.member("Miz", "admin").await;
     team("Mitte Zuletzt", &last.user_id).await;
-    assert_eq!(w.offered("mi", &ada).await, (vec!["Mia Zuletzt".to_string()], vec!["Mitte Zuletzt".to_string()]));
+    assert_eq!(w.offered("mi", &ada).await, (vec!["Miz".to_string()], vec!["Mitte Zuletzt".to_string()]));
     w.t.finish().await;
 }
 

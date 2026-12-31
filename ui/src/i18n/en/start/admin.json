@@ -542,7 +542,7 @@
   "admin.settings.collaboration.comments_enabled.description": "People can comment on dashboards and single panels. Off means comments are kept and not shown.",
   "admin.settings.collaboration.comments_keep_resolved_days.label": "Delete resolved comments after (days)",
   "admin.settings.collaboration.comments_keep_resolved_days.description": "How long resolved comments are kept. 0 means never delete them.",
-  "admin.settings.collaboration.comments_from_default.label": "Who may comment",
+  "admin.settings.collaboration.comments_from_default.label": "Who may comment (new organizations)",
   "admin.settings.collaboration.comments_from_default.description": "Default for new organizations; each organization sets it for itself. Existing ones keep their setting.",
   "admin.settings.collaboration.org_comments_enabled.label": "Comments in this organization",
   "admin.settings.collaboration.org_comments_enabled.description": "Off means nobody sees or writes comments, even while the server allows them. Existing ones are kept.",
