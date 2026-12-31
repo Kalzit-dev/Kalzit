@@ -102,7 +102,8 @@ async fn a_reader_narrows_a_panel_by_what_it_shows() {
     let schweiz = || json!([is("land", "Schweiz")]);
     let whole = |reason: &str| (ALL.map(String::from).to_vec(), vec![format!("not_applied {reason}")]);
 
-    assert_eq!(b.select(&viewer, "offen", schweiz()).await, whole("selection.off"));
+    // Another query, so that the fields of `offen` stay unknown.
+    assert_eq!(b.select(&viewer, "ohne", schweiz()).await, whole("selection.off"));
     switched_on(&t).await;
     assert_eq!(b.select(&viewer, "offen", schweiz()).await, whole("selection.fields_unknown"));
     let one = (vec!["Schweiz".to_string()], vec!["applied".to_string()]);
@@ -395,7 +396,7 @@ async fn filters_with_lists_are_kept_nowhere() {
     // A visitor sends no filters, and other routes take none.
     let r = t.post(&format!("/dashboards/{}/public-links", b.id), json!({})).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
-    let token = r.body["url"].as_str().unwrap().rsplit('/').next().unwrap().to_string();
+    let token = r.body["token"].as_str().unwrap().to_string();
     let path = format!("/api/public/dashboards/{token}/panels/offen/query");
     let body = json!({ "timeRange": range, "filters": [is("land", "Schweiz")] });
     let r = t.send(Method::POST, &path, Some(body), None).await;

@@ -124,6 +124,7 @@ const ALSO_STORED: &[&str] = &[
     "routes/playlists.rs Item",
     "routes/saml.rs Draft",
     "routes/sso.rs Draft",
+    "selection/settings.rs StoredPanelSelection",
     "selection/settings.rs StoredSelection",
     // The results in snapshots.
     "shapes.rs QueryResult",
