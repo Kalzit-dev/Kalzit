@@ -219,6 +219,19 @@ const ENDS: Readonly<Record<string, RegExp>> = {
   "earlier settings address": /^\/(?:account|admin\/(?:org|server))\/[^/]+$/,
 };
 
+/**
+ * On a phone the settings list and a section are two pages: a start address stays on its list, and
+ * the search stands there, a step back from the section.
+ */
+const PHONE_ENDS: Readonly<Record<string, RegExp>> = {
+  "account start": /^\/account$/,
+  administration: /^\/admin$/,
+  "organization start": /^\/admin\/org$/,
+  "server start": /^\/admin\/server$/,
+  "earlier settings address": /^\/admin$/,
+  "settings search": /^\/admin\/server$/,
+};
+
 /** Where a Grafana address stands or ends when the server does not say which dashboard it is. */
 const GRAFANA_UNANSWERED = /^\/(?:d\/.+|dashboards(?:\/[^/]+)?)$/;
 
@@ -238,9 +251,15 @@ const clean = (path: string) => (path.split(/[?#]/)[0] ?? "").replace(/(.)\/$/, 
  * Whether the page ended where it should, given the address it was opened at; `answered` is false
  * when the server's answers are held back, refused or failing.
  */
-export function endedRight(name: string, path: string, url: string, answered = true): boolean {
+export function endedRight(
+  name: string,
+  path: string,
+  url: string,
+  { answered = true, phone = false } = {},
+): boolean {
   if (!answered && name.startsWith("Grafana address")) return GRAFANA_UNANSWERED.test(clean(url));
-  return ENDS[name]?.test(clean(url)) ?? clean(path) === clean(url);
+  const ends = (phone ? PHONE_ENDS[name] : undefined) ?? ENDS[name];
+  return ends?.test(clean(url)) ?? clean(path) === clean(url);
 }
 
 /** Records that exist nowhere, to name the addresses without a server. */
