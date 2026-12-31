@@ -149,8 +149,10 @@ async fn panel_distribution(
     check_range(req.time_range)?;
     check_interval(req.interval_ms)?;
     let spec = DistributionSpec::new(&req.path, req.top, req.bins)?;
-    // The queries the panel route runs, resolved and authorized the same way (`panel_run`).
-    let run = panel_run(&state, &ctx, &dashboard_id, &panel_id, &req.variables, None).await?;
+    // The queries the panel route runs, resolved and authorized the same way (`panel_run`). A
+    // distribution takes no selection: it counts the query's whole result.
+    let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters: Vec::new(), counted: false };
+    let (run, _) = panel_run(&state, &ctx, &asked, &req.variables, None, req.time_range).await?;
     Ok(Json(stored_distribution(&state, &ctx, run, &req.ref_id, req.time_range, req.interval_ms, &spec).await?))
 }
 

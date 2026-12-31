@@ -2783,7 +2783,8 @@ rules of the panel route below for variables and dashboards the caller cannot re
 links a library panel or a saved analysis answers for the linked queries. Body
 `PanelDistributionRequest`: `refId`, `timeRange`, optional `intervalMs`, `variables`, `path`,
 `top`, `bins`. An unknown panel or `refId`, and a hidden target that no analysis step reads (the
-panel route does not run it either), is `404 not_found`.
+panel route does not run it either), is `404 not_found`. It takes no `filters` of a selection
+("Selection" below): while one narrows the panel, its values are counted in the rows shown.
 
 A saved analysis has its own: `POST /orgs/{orgId}/analyses/{analysisId}/distribution`, with the
 rights of its query route (docs/api/analyses.md).
