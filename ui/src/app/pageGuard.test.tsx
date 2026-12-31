@@ -52,7 +52,7 @@ async function leftDashboard() {
   addDashboard(server.areas.dashboards, "sales", emptyModel("Secret sales"));
   const view = renderApp("/dashboards/sales");
   await screen.findByRole("heading", { level: 1, name: "Secret sales" });
-  await act(() => view.app.router.navigate({ to: "/account" }));
+  await act(() => view.app.router.navigate({ to: "/reports" }));
   await waitFor(() => expect(place("Secret sales")).toBeNull());
   await waitFor(() => expect(view.app.queryClient.isFetching()).toBe(0));
   expect(view.app.queryClient.getQueryData(["dashboards", "o1", "one", "sales"])).toBeDefined();

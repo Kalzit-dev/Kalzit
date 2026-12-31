@@ -46,15 +46,16 @@
    */
   .skeleton-group {
     transition: visibility var(--duration-busy-delay) step-end;
-
-    @starting-style {
-      visibility: hidden;
-    }
-
     display: grid;
     align-content: start;
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  @starting-style {
+    .skeleton-group {
+      visibility: hidden;
+    }
   }
 
   .skeleton-group__line:nth-child(3n + 2) {

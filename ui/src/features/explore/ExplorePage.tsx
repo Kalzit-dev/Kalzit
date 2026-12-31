@@ -517,7 +517,7 @@ function Explore({
     const kind = list.find((d) => d.id === run.datasourceId)?.kind;
     return kind !== undefined && GRAPH_STREAM_KINDS.has(kind);
   };
-  const result = useQuery({
+  const result = useQuery<TargetOutcome[]>({
     queryKey: [EXPLORE_KEY, orgId, submitted],
     enabled: submitted !== null,
     staleTime: Number.POSITIVE_INFINITY,
@@ -527,7 +527,7 @@ function Explore({
     // A new run keeps the result before it until its own is there; an error takes its place. Not
     // from another data source, and not for graphs: those show how far they are read, and a held
     // graph ends with its run.
-    placeholderData: (last: TargetOutcome[] | undefined) =>
+    placeholderData: (last) =>
       submitted !== null &&
       shownRun?.datasourceId === submitted.datasourceId &&
       !streamed(submitted)
