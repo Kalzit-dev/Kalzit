@@ -329,6 +329,7 @@ mod tests {
         "sso.mapping_deleted",
         "sso.mapping_updated",
         "sso.memberships_changed",
+        "sso.methods_changed",
         "sso.provider_created",
         "sso.provider_deleted",
         "sso.provider_identities_removed",

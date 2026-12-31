@@ -476,7 +476,8 @@ async fn oidc_sign_in_with_mapping_and_break_glass() {
         sqlx::query_as("SELECT ciphertext FROM sso_provider_secrets").fetch_one(&app.state.db).await.unwrap();
     assert!(!stored.0.contains(CLIENT_SECRET), "the secret is stored encrypted");
     let r = app.send(Method::GET, "/api/auth/providers", None, None).await;
-    assert_eq!(r.body["providers"][0], json!({ "slug": "mueller-sso", "name": "Müller SSO", "kind": "oidc" }));
+    let public = json!({ "slug": "mueller-sso", "name": "Müller SSO", "kind": "oidc", "label": "" });
+    assert_eq!(r.body["providers"][0], public);
 
     // Mappings: admins decided by the provider, everyone else at least a viewer.
     let teams = app.post(&format!("/api/orgs/{org}/teams"), json!({ "name": "Plattform" }), &admin).await;
