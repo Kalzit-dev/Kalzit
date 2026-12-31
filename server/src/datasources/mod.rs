@@ -715,6 +715,8 @@ const FILTER_SCHEMA_HANGS: Duration = Duration::from_secs(5);
 
 /// What filters read of a source's schema for one time range, or how the read failed.
 type FilterSchema = Option<(Instant, Result<Arc<SourceSchema>, SourceError>)>;
+/// One of them with its time range.
+type FilterSchemaSlot = ((i64, i64), Arc<tokio::sync::Mutex<FilterSchema>>);
 
 fn is_fresh(kept: &FilterSchema) -> bool {
     kept.as_ref().is_some_and(|(at, answer)| {
@@ -725,7 +727,7 @@ fn is_fresh(kept: &FilterSchema) -> bool {
 /// The schemas filters read (`Connection::filter_schema`), by time range, the oldest first. Each
 /// has a lock of its own, so a read that hangs holds up only those who need the same one.
 #[derive(Default)]
-struct FilterSchemas(Mutex<VecDeque<((i64, i64), Arc<tokio::sync::Mutex<FilterSchema>>)>>);
+struct FilterSchemas(Mutex<VecDeque<FilterSchemaSlot>>);
 
 impl FilterSchemas {
     async fn get<F, Fut>(&self, span: (i64, i64), hangs: Duration, read: F) -> Result<Arc<SourceSchema>, SourceError>

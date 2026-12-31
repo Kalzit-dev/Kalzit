@@ -1435,7 +1435,7 @@ mod tests {
             r#"{"$x", job="a"}"#,
             r#"label_replace(up{job="$x"}, "job", "$1", "$x", "(.*)")"#,
             r#"{app="a"} | json ort="$x""#,
-            r#"{app="a"$x"} | label_format ort="${x}""#,
+            r#"{app="a\"$x"} | label_format ort="${x}""#,
         ] {
             assert!(variable_names(expr, "x"), "{expr}");
         }
