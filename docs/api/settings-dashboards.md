@@ -126,7 +126,7 @@ Server settings:
 | `datasources.allowed_targets` | `[]` | up to 100 texts of 1 to 1024 characters |
 | `datasources.query_timeout_secs` | `30` | whole number 1 to 3600 |
 | `cross_filter.enabled` | `false` | `true` or `false`; a selection in one panel may narrow the queries of others (docs/api/datasources.md, "Selection") |
-| `cross_filter.requests_per_minute` | `120` | whole number; different selections one person may make in a minute |
+| `cross_filter.requests_per_minute` | `120` | whole number; different selections one person may make on a dashboard in a minute |
 | `datasources.max_rows` | `100000` | whole number 1 to 10,000,000 |
 | `datasources.max_response_bytes` | `134217728` (128 MiB) | whole number 1024 to 1 GiB; a memory budget: results count what they hold in memory, not their JSON text |
 | `datasources.cache_enabled` | `true` | `true`, `false`; the query cache (docs/api/datasources.md, "Query cache"); off lets go of every kept answer |
@@ -754,10 +754,11 @@ panel or dashboard starts without them. A panel that leaves the dashboard loses 
 **Releasing a field** lets everyone who reads the dashboard find out which of its values the
 panel's rows have, even if the panel does not show it. Adding one to `follows` therefore takes
 `datasources:query` on every data source of the panel (`403 forbidden`,
-`selection.release_forbidden`). It holds for the panel's queries as they are: after a change of
-one, `released` is `false` and the fields filter nothing until someone with that permission saves
-the panel's entry with `renew: true`. Keeping or shortening the list needs no permission on a
-source.
+`selection.release_forbidden`). It holds for the panel's queries as they are, on the source each
+runs on by default and with the variables they use as the dashboard stores them: after a change of
+one of these, `released` is `false` and the fields filter nothing until someone with that permission
+saves the panel's entry with `renew: true`. For a reader who picks another source the fields are not
+released. Keeping or shortening the list needs no permission on a source.
 
 Errors (`422 validation`, `field: selection`): `selection.off` (switched off),
 `selection.panel_unknown`, `selection.names` (at most 50 names of 1 to 200 characters a list).

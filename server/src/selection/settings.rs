@@ -13,6 +13,8 @@ use crate::authz::{DatasourceAccess, OrgCtx, Permission};
 use crate::dashboards::model::{DashboardModel, Panel};
 use crate::datasources::cache::canonical;
 use crate::error::{ApiError, ApiResult};
+use crate::routes::query::mentioned_names;
+use crate::shapes::QueryItem;
 
 /// Names a panel's row lists at most, for each of its lists.
 const MAX_NAMES: usize = 50;
@@ -130,16 +132,16 @@ pub struct StoredPanelSelection {
     pub follows: Vec<Release>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mappings: Vec<Mapping>,
-    /// The queries `follows` was released for (`fingerprint`): other queries make it void, since
-    /// the same name may be another column there.
+    /// The queries `follows` was released for, with their sources and variables (`fingerprint`):
+    /// others make it void, since the same name may be another column there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub released_for: Option<String>,
 }
 
 impl StoredPanelSelection {
     /// The fields released for the queries `panel` runs now.
-    fn released(&self, panel: &Panel) -> &[Release] {
-        if self.released_for.as_deref() == Some(fingerprint(panel).as_str()) { &self.follows } else { &[] }
+    fn released(&self, model: &DashboardModel, panel: &Panel) -> &[Release] {
+        if self.released_for.as_deref() == Some(fingerprint(model, panel).as_str()) { &self.follows } else { &[] }
     }
 }
 
@@ -178,17 +180,42 @@ pub struct Change {
     panels: BTreeMap<String, StoredPanelSelection>,
 }
 
-/// What decides which rows and columns a panel's queries read.
-fn fingerprint(panel: &Panel) -> String {
+/// What decides which rows and columns a panel's queries read: the queries, the source each runs
+/// on when nobody picks another, and the variables they use as the dashboard stores them.
+fn fingerprint(model: &DashboardModel, panel: &Panel) -> String {
     let targets: Vec<Value> = panel
         .targets
         .iter()
         .map(|t| {
             let steps = crate::routes::query::graph_steps_of(&panel.transformations, &t.ref_id);
-            json!([t.ref_id, t.datasource_id, canonical(&t.query), steps])
+            json!([t.ref_id, model.default_source(&t.datasource_id), canonical(&t.query), steps])
         })
         .collect();
-    hex::encode(Sha256::digest(Value::from(targets).to_string()))
+    let used = used_variables(model, crate::routes::query::panel_uses(panel));
+    hex::encode(Sha256::digest(json!([targets, used]).to_string()))
+}
+
+/// The variables that `uses` names, and those their own queries name, without how the bar shows
+/// them.
+fn used_variables(model: &DashboardModel, uses: Value) -> BTreeMap<&str, Value> {
+    let mut found = BTreeMap::new();
+    let mut open = vec![uses];
+    while let Some(text) = open.pop() {
+        let names = mentioned_names(&text);
+        for v in model.variables.iter().filter(|v| names.contains(&v.name)) {
+            if found.contains_key(v.name.as_str()) {
+                continue;
+            }
+            let mut stored = json!(v);
+            if let Some(fields) = stored.as_object_mut() {
+                fields.remove("label");
+                fields.remove("hide");
+            }
+            open.push(stored.clone());
+            found.insert(v.name.as_str(), canonical(&stored));
+        }
+    }
+    found
 }
 
 /// Whether the server and the organization have the selection on.
@@ -232,11 +259,13 @@ pub async fn view(
     }
     let stored = read(&mut *state.db.acquire().await?, dashboard_id).await?;
     let mut panels = BTreeMap::new();
+    // One this version cannot read runs no panel.
+    let model = crate::dashboards::model::parse(model.clone()).ok();
     for (id, row) in stored.panels {
-        let panel = model["panels"].as_array().into_iter().flatten().find(|p| p["id"] == id.as_str());
-        let Some(panel) = panel.and_then(|p| serde_json::from_value::<Panel>(p.clone()).ok()) else { continue };
+        let Some(model) = &model else { break };
+        let Some(panel) = model.panels.iter().find(|p| p.id == id) else { continue };
         let released = !row.follows.is_empty()
-            && resolved(state, ctx, &panel).await?.is_some_and(|p| !row.released(&p).is_empty());
+            && resolved(state, ctx, panel).await?.is_some_and(|p| !row.released(model, &p).is_empty());
         let StoredPanelSelection { role, gives, follows, mappings, .. } = row;
         panels.insert(id, PanelView { role, gives, follows, mappings, released });
     }
@@ -313,7 +342,7 @@ async fn check_panels(
         let mut row = StoredPanelSelection { role, gives, follows, mappings, released_for: None };
         if !row.follows.is_empty() {
             let panel = resolved(state, ctx, panel).await?.ok_or_else(ApiError::not_found)?;
-            let now = fingerprint(&panel);
+            let now = fingerprint(model, &panel);
             let old = before.panels.get(&id);
             let kept = old.is_some_and(|o| row.follows.iter().all(|r| o.follows.contains(r)));
             let old_stamp = old.and_then(|o| o.released_for.clone());
@@ -408,7 +437,21 @@ pub async fn write(
 pub struct Following {
     /// Why it does not.
     pub refused: Option<(&'static str, &'static str)>,
-    pub released: Vec<Release>,
+    released: Vec<Release>,
+    /// The source each query was released on, by `refId`: a reader may pick another one, where
+    /// the same name may be another column.
+    sources: BTreeMap<String, String>,
+}
+
+impl Following {
+    fn new(refused: Option<(&'static str, &'static str)>) -> Self {
+        Self { refused, released: Vec::new(), sources: BTreeMap::new() }
+    }
+
+    /// Whether an editor released `field` for the query and source that `item` runs.
+    pub fn releases(&self, item: &QueryItem, field: &str) -> bool {
+        self.sources.get(&item.ref_id) == Some(&item.datasource_id) && self.released.iter().any(|r| r.field == field)
+    }
 }
 
 /// The rules for a run of `panel` (with the queries it runs, `linked_content`) with the selection
@@ -417,15 +460,16 @@ pub async fn following(
     state: &AppState,
     org_id: &str,
     asked: &super::Asked<'_>,
+    model: &DashboardModel,
     panel: &Panel,
 ) -> ApiResult<Option<Following>> {
-    let refused = |reason, message| Following { refused: Some((reason, message)), released: Vec::new() };
+    let refused = |reason, message| Following::new(Some((reason, message)));
     let off = || refused("selection.off", "the selection is switched off");
     if !switched_on(state, org_id).await? {
         return Ok((!asked.filters.is_empty()).then(off));
     }
     if asked.filters.is_empty() {
-        return Ok(Some(Following { refused: None, released: Vec::new() }));
+        return Ok(Some(Following::new(None)));
     }
     let mut stored = read(&mut *state.db.acquire().await?, asked.dashboard_id).await?;
     let row = stored.panels.remove(asked.panel_id).unwrap_or_default();
@@ -436,6 +480,11 @@ pub async fn following(
     } else if !stored.dashboard.at_source {
         refused("selection.loaded_rows_only", "this dashboard filters only the rows it has loaded")
     } else {
-        Following { refused: None, released: row.released(panel).to_vec() }
+        let source = |id: &str| model.default_source(id).to_string();
+        Following {
+            refused: None,
+            released: row.released(model, panel).to_vec(),
+            sources: panel.targets.iter().map(|t| (t.ref_id.clone(), source(&t.datasource_id))).collect(),
+        }
     }))
 }

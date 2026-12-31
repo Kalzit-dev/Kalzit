@@ -967,7 +967,7 @@ pub fn validate_variable(at: &str, v: &Variable) -> Result<(), String> {
         }
         if let Some(filters) = adhoc_current(v) {
             crate::shapes::check_filters(&filters).map_err(|e| format!("{at}.current: {e}"))?;
-            // The release before cannot read them (docs/api/datasources.md, "Ad hoc filters").
+            // Not offered there (docs/api/datasources.md, "Ad hoc filters").
             if let Some(f) = filters.iter().find(|f| f.operator.takes_a_list()) {
                 return Err(format!("{at}.current: a filter with {} cannot be saved", f.operator.as_str()));
             }

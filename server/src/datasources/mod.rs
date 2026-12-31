@@ -71,7 +71,7 @@ pub mod warehouse;
 pub mod zabbix;
 
 use std::any::Any;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -148,6 +148,10 @@ pub trait DataSourcePlugin: Send + Sync {
     /// does not show. Only for kinds with `adhoc_filters`.
     async fn filter_key(&self, _conn: &Connection, _shown: &Shown<'_>) -> Result<String, SourceError> {
         Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply ad hoc filters"))
+    }
+    /// Whether `filter_key` may ask the source (`Connection::filter_schema`), which takes a slot.
+    fn filter_key_asks(&self) -> bool {
+        false
     }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the
@@ -600,6 +604,9 @@ pub struct Shown<'a> {
     pub name: &'a str,
     /// A label of the result's series, not a column of its own.
     pub label: bool,
+    /// An editor released `name` as the source's own: the query need not show it, but the source
+    /// must have it in a form that compares whole values.
+    pub released: bool,
 }
 
 impl SourceQuery {
@@ -667,6 +674,16 @@ impl OwnDatabase {
     }
 }
 
+/// How long filters use a schema they read, and for how many time ranges a connection keeps one.
+const FILTER_SCHEMA_TTL: Duration = Duration::from_secs(30);
+const MAX_FILTER_SCHEMAS: usize = 8;
+
+struct FilterSchema {
+    span: (i64, i64),
+    read: Instant,
+    schema: Arc<SourceSchema>,
+}
+
 /// One data source's settings, secrets and the plugin's pool (built on first use).
 pub struct Connection {
     datasource_id: String,
@@ -679,6 +696,8 @@ pub struct Connection {
     pushdown: PushdownMemo,
     /// The graph schema last read, and when (`Connection::graph_schema`).
     graph_schema: tokio::sync::Mutex<Option<(Instant, Arc<graph_schema::GraphSourceSchema>)>>,
+    /// What filters read of the schema (`Connection::filter_schema`), the oldest first.
+    filter_schemas: tokio::sync::Mutex<VecDeque<FilterSchema>>,
     /// Where the close of its SQLite pool runs when it is dropped (`DataSources::close` waits for
     /// it); `None` for a connection `DataSources` did not build.
     closes: Option<Arc<PoolCloses>>,
@@ -753,6 +772,7 @@ impl Connection {
             shared: OnceCell::new(),
             pushdown: PushdownMemo::default(),
             graph_schema: tokio::sync::Mutex::new(None),
+            filter_schemas: tokio::sync::Mutex::default(),
             closes: None,
             proxy: None,
             pin: None,
@@ -821,6 +841,28 @@ impl Connection {
         }
         let schema = Arc::new(read().await?);
         *slot = Some((Instant::now(), schema.clone()));
+        Ok(schema)
+    }
+
+    /// What a filter needs to know of the source, read with `read` at most once in
+    /// `FILTER_SCHEMA_TTL` for each `span` (Unix milliseconds; `(0, 0)` where the time does not
+    /// matter): many panels follow one selection. A connection belongs to one source with one
+    /// login, and so does what it keeps here. One read at a time; failures are not kept.
+    pub async fn filter_schema<F, Fut>(&self, span: (i64, i64), read: F) -> Result<Arc<SourceSchema>, SourceError>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<SourceSchema, SourceError>>,
+    {
+        let mut kept = self.filter_schemas.lock().await;
+        kept.retain(|k| k.read.elapsed() < FILTER_SCHEMA_TTL);
+        if let Some(k) = kept.iter().find(|k| k.span == span) {
+            return Ok(k.schema.clone());
+        }
+        let schema = Arc::new(read().await?);
+        if kept.len() >= MAX_FILTER_SCHEMAS {
+            kept.pop_front();
+        }
+        kept.push_back(FilterSchema { span, read: Instant::now(), schema: schema.clone() });
         Ok(schema)
     }
 
@@ -3783,6 +3825,30 @@ pub async fn check_unsaved(
     let detail = health.detail.scrubbed(|t| conn.scrub(t));
     let code = if health.ok { None } else { Some(health.code.unwrap_or("datasource_error")) };
     Ok(HealthReport { warnings, ..report(health.ok, detail, code) })
+}
+
+/// `DataSourcePlugin::filter_key` for `user_id`. Where it may ask the source it takes one of their
+/// query slots and ends at the source's time limit.
+pub async fn filter_key(
+    state: &AppState,
+    user_id: &str,
+    ds: &Datasource,
+    kind: &Kind,
+    shown: &Shown<'_>,
+) -> Result<String, SourceError> {
+    let registry = &state.datasources;
+    if !kind.plugin.filter_key_asks() {
+        return kind.plugin.filter_key(&*registry.connection(state, ds).await?, shown).await;
+    }
+    let internal = |e: ApiError| SourceError::failed("internal", e.message);
+    let budget = registry.response_budget(state).await.map_err(internal)?;
+    let timeout = registry.limits(state, ds, budget).await.map_err(internal)?.timeout;
+    let slots = registry.slots(state, user_id).await?;
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.filter_key(&*registry.connection(state, ds).await?, shown).await
+    };
+    tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
 }
 
 /// The schema for query editors, counted against the caller's query slots.
