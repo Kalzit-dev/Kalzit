@@ -1581,8 +1581,9 @@ folgenden Versionen rückten um eine Nummer weiter. Am 31.12.2026 zog der Inhabe
   Kommentare und gleichzeitiges Bearbeiten eines Dashboards (Board `Together092.dc.html`, #1046, vom
   Inhaber am 31.12.2026 freigegeben).
 - **0.9.3:** ein eigenes Zeichen-Panel als Hauptfunktion: eigene Schaubilder, zum Beispiel
-  Netzwerkpläne, verbunden mit Live-Daten (Entscheidung des Inhabers vom 31.12.2026; das Board
-  DrawPanel kommt noch).
+  Netzwerkpläne, verbunden mit Live-Daten (Board `DrawPanel093.dc.html`, #1050, vom Inhaber am
+  31.12.2026 freigegeben). Zeichnungen in Berichten, das Einlesen fremder Dateien und gemeinsames
+  Zeichnen folgen mit 0.9.4.
 
 Alle anderen neuen Funktionen kommen frühestens mit 0.10, darunter die KI für Graphen und die
 Quellen VictoriaLogs und VictoriaTraces. Die Arbeitsliste steht in `docs/quality/scope-09.md`.

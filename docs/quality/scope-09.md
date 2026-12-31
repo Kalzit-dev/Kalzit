@@ -20,7 +20,8 @@ the features planned for 0.9.3 into 0.9.2, added more to it, and gave 0.9.3 a ma
   and several people editing a dashboard at once (board `Together092.dc.html`, #1046, approved
   2026-12-31).
 - **0.9.3** a drawing panel of our own: people draw their own diagrams, such as network plans, and tie
-  them to live data (owner decision 2026-12-31; board DrawPanel to come).
+  them to live data (board `DrawPanel093.dc.html`, #1050, approved 2026-12-31). Drawings in reports,
+  file import and drawing together follow in 0.9.4.
 
 The database schema of 0.9.1 is that of 0.9.0.
 
@@ -70,7 +71,7 @@ Suggested order per release: at the end of this file.
 | All queries of a report in one CSV (#677) | none; `Reports.dc.html` and `Redesign089.dc.html` do not draw it | no board | S | 0.9.2 (moved from 0.9.3 on 2026-12-31) |
 | Cross-filtering between panels | `CrossFilter092.dc.html` (#1048) | approved 2026-12-31 (D1 to D15) | L | 0.9.2 (added 2026-12-31) |
 | Working together: profile pictures, presence, comments, editing at the same time | `Together092.dc.html` (#1046) | approved 2026-12-31 (D1 to D20) | L | 0.9.2 (added 2026-12-31) |
-| Drawing panel: own diagrams such as network plans, tied to live data | DrawPanel, to come | no board | L | 0.9.3 (added 2026-12-31) |
+| Drawing panel: own diagrams such as network plans, tied to live data | `DrawPanel093.dc.html` (#1050) | approved 2026-12-31 (D1 to D15) | L | 0.9.3 (added 2026-12-31); drawings in reports, file import and drawing together in 0.9.4 |
 | Customisable Start page | `Start089.dc.html` | approved 2026-12-15 (D1 to D25), changed 2026-12-29 to the grid and width of the dashboards; no `start_blocks` switch or code on main yet; plan below | L | 0.9.2 |
 
 ## Start page: build plan (0.9.2)
@@ -538,4 +539,10 @@ Next to these:
 
 ### 0.9.3
 
-1. The drawing panel: board DrawPanel first, then its PRs. Nothing else is planned.
+1. The drawing panel (board `DrawPanel093.dc.html`, approved 2026-12-31): PRs 1 to 11 and 15 behind
+   `draw_panel`, order in frame 16 of its board; PR 1 comes first. Nothing else is planned.
+
+### 0.9.4
+
+1. The drawing panel, second part: drawings in reports (PR 12), import of draw.io and Excalidraw
+   files (PR 13), drawing together (PR 14).
