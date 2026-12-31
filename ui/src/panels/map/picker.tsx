@@ -71,7 +71,7 @@ function mini({ sample }: MiniInput) {
 export const mapEntry: PickerEntry = {
   type: "map",
   group: "map",
-  needs: { frame: { place: true }, documents: true, graph: "any" },
+  needs: { frame: { place: true }, documents: "places", graph: "places" },
   words: "karte map geo orte places länder countries koordinaten coordinates lat lon",
   mini,
 };

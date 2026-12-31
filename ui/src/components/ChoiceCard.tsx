@@ -103,7 +103,10 @@ export interface PictureTileProps extends ChoiceProps {
    * with the keyboard, so the reason is read there.
    */
   unavailable?: boolean;
-  /** What makes an unavailable one available: a `Button` below it, a target of its own. */
+  /**
+   * What makes an unavailable one available: a `Button` below it, a target of its own. `null` for
+   * a tile that had one or may get one, so it keeps its place and the focus when that changes.
+   */
   action?: ReactNode;
   /** `row`: the picture at the start, name and hint beside it, for a narrow list. */
   layout?: "tile" | "row";

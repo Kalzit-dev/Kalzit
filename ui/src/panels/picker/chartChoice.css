@@ -31,6 +31,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* The start of the sheet, focused only when it opens. */
+  .chart-choice__sheet:focus-visible {
+    --focus-outline: none;
+  }
+
   .chart-choice__failed {
     display: grid;
     justify-items: start;

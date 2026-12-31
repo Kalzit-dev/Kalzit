@@ -12,6 +12,7 @@ import { RadioGroup } from "../../components/Radio";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { useEscapeLayer } from "../../lib/layers";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
 import { parseFieldConfig } from "../fieldConfig/fieldConfig";
@@ -154,7 +155,9 @@ export function ChartPicker({
   const plugins = useExternalPanels();
   const [search, setSearch] = useState("");
   const [chosenView, setChosenView] = useState<"suggested" | "all" | null>(null);
-  const [toggled, setToggled] = useState<ReadonlySet<PickerGroup>>(new Set());
+  const [opened, setOpened] = useState<Partial<Record<PickerGroup, boolean>>>({});
+  // The type the picker was opened with stays among the suggestions, so there is a way back.
+  const [before] = useState(value);
   const [said, setSaid] = useState("");
   const [slots] = useState(() => new LiveSlots(phone ? LIVE_PHONE : LIVE));
   const words = useDeferredValue(search).trim().toLocaleLowerCase();
@@ -183,15 +186,13 @@ export function ChartPicker({
     });
   }, [plugins, facts, t]);
   // The options each picture is drawn with: the panel's own, and the defaults of other types.
-  const optionsOf = useMemo(
-    () =>
-      new Map(
-        choices.map(({ panel }) => [
-          panel.type,
-          panel.options(panel.type === value ? options : {}) as unknown,
-        ]),
-      ),
-    [choices, value, options],
+  const defaults = useMemo(
+    () => new Map(ENTRIES.map(({ type }) => [type, getPanel(type)?.options({}) as unknown])),
+    [],
+  );
+  const ownOptions = useMemo(
+    () => getPanel(value, plugins)?.options(options) as unknown,
+    [value, plugins, options],
   );
   const suggestions = useMemo(() => (drawn ? suggestionsFor(facts) : []), [drawn, facts]);
   const view = suggestions.length === 0 ? "all" : (chosenView ?? "suggested");
@@ -208,6 +209,13 @@ export function ChartPicker({
           );
         });
 
+  function find(next: string) {
+    setSearch(next);
+    setSaid("");
+  }
+  // On a phone Escape goes to the sheet around the picker; text in the search goes first.
+  useEscapeLayer(phone && search !== "", () => find(""));
+
   function choose(type: string) {
     if (type === value) return;
     onChange(type);
@@ -221,11 +229,10 @@ export function ChartPicker({
     const typing = target === searchField.current;
     const { key } = event;
     if (key === "Escape") {
-      if (search === "" && phone) return; // The sheet around it closes itself.
       event.preventDefault();
       event.stopPropagation();
       if (search === "") onClose();
-      else setSearch("");
+      else find("");
       return;
     }
     const find = (event.ctrlKey || event.metaKey) && key.toLowerCase() === "f";
@@ -287,10 +294,20 @@ export function ChartPicker({
             }
           : {})}
         {...(step === undefined || onAddStep === undefined
-          ? {}
+          ? { action: null }
           : {
               action: (
-                <Button size="small" icon="plus" onClick={() => onAddStep(step.kind)}>
+                <Button
+                  size="small"
+                  icon="plus"
+                  onClick={(event) => {
+                    // The button goes once the type fits: the focus goes on to the type.
+                    const card = event.currentTarget.closest(".choice-card-with-action");
+                    card?.querySelector("input")?.focus();
+                    onAddStep(step.kind);
+                    setSaid(t("picker.stepAdded", { step: t(step.name) }));
+                  }}
+                >
                   {t("picker.addStep", { step: t(step.name) })}
                 </Button>
               ),
@@ -299,7 +316,7 @@ export function ChartPicker({
           <LivePicture
             entry={entry}
             sample={unfit === null ? sample : null}
-            options={optionsOf.get(entry.type)}
+            options={entry.type === value ? ownOptions : defaults.get(entry.type)}
             config={config}
             slots={slots}
           >
@@ -315,13 +332,12 @@ export function ChartPicker({
     const fit = own.filter((choice) => choice.unfit === null).length;
     return own.length === 0 ? [] : [{ group, own, fit }];
   });
-  const current = choices.find((choice) => choice.entry.type === value);
 
   const allGroups = [...groups.filter((g) => g.fit > 0), ...groups.filter((g) => g.fit === 0)].map(
     ({ group, own, fit }) => {
       // Folded where nothing fits, but never over the type the panel has.
       const folded = fit === 0 && !own.some((choice) => choice.entry.type === value);
-      const open = toggled.has(group) ? folded : !folded;
+      const open = opened[group] ?? !folded;
       return (
         <DisclosureSection
           key={group}
@@ -335,13 +351,7 @@ export function ChartPicker({
             </span>
           }
           open={open}
-          onToggle={() =>
-            setToggled((before) => {
-              const after = new Set(before);
-              if (!after.delete(group)) after.add(group);
-              return after;
-            })
-          }
+          onToggle={() => setOpened((last) => ({ ...last, [group]: !open }))}
         >
           <div className="chart-picker__tiles">{own.map((choice) => tile(choice))}</div>
         </DisclosureSection>
@@ -349,11 +359,21 @@ export function ChartPicker({
     },
   );
 
-  const suggested = suggestions.flatMap((suggestion) => {
-    const choice = choices.find(({ entry }) => entry.type === suggestion.type);
-    return choice === undefined ? [] : [tile(choice, suggestion)];
-  });
-  const currentIsSuggested = suggestions.some(({ type }) => type === value);
+  const rank = (type: string) => suggestions.findIndex((suggestion) => suggestion.type === type);
+  const suggested = [...new Set([before, value, ...suggestions.map(({ type }) => type)])]
+    // The types of the panel first, unless they are suggested anyway.
+    .sort((a, b) => rank(a) - rank(b))
+    .flatMap((type) => {
+      const choice = choices.find(({ entry }) => entry.type === type);
+      return choice === undefined
+        ? []
+        : [
+            tile(
+              choice,
+              suggestions.find((suggestion) => suggestion.type === type),
+            ),
+          ];
+    });
 
   const rows = totalRows(facts);
   const note = (): string | null => {
@@ -386,7 +406,7 @@ export function ChartPicker({
           size="small"
           label={t("picker.search")}
           value={search}
-          onChange={setSearch}
+          onChange={find}
           autoComplete="off"
           spellCheck={false}
         />
@@ -421,7 +441,7 @@ export function ChartPicker({
                 label: t("picker.clearSearch"),
                 look: "secondary",
                 onClick: () => {
-                  setSearch("");
+                  find("");
                   searchField.current?.focus();
                 },
               }}
@@ -433,7 +453,6 @@ export function ChartPicker({
           )
         ) : view === "suggested" ? (
           <div className="chart-picker__tiles">
-            {current === undefined || currentIsSuggested ? null : tile(current)}
             {suggested}
           </div>
         ) : (
@@ -441,7 +460,7 @@ export function ChartPicker({
         )}
       </RadioGroup>
       <p className="visually-hidden" role="status">
-        {matches === null ? said : found}
+        {said === "" ? found : said}
       </p>
     </div>
   );

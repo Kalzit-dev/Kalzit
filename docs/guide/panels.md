@@ -14,24 +14,10 @@ shapes, and a panel says which shapes it understands:
 
 **Text** needs no query.
 
-In the panel editor **Visualization** at the top of the options names the panel's type; **Change**
-opens the chart picker. It draws every type that fits with the result your panel already has, so
-you see your own data before you choose; no query runs for it. A click applies at once.
-
-- **Suggestions** shows up to six types that suit the result and says why, such as "One bar per
-  point in time". **All types** lists every type in groups.
-- A type that does not fit is greyed out with its reason, such as "Needs a time field. Your result
-  has none." Where a step would help, a button below adds it, such as **Add the step "Convert
-  type"**. Documents become a table only through such a step (see
-  [Documents as a table](calculated-fields.md#documents-as-a-table)); nothing is converted behind
-  your back.
-- The search finds types by name and by what they show, in English and German. With the keyboard,
-  `/` goes to the search, the arrow keys go through the types, and Escape empties the search and
-  then closes the picker.
-- The pictures show a sample of a long result and no axes. Before the first run, and when the query
-  fails, they show examples.
-
-Panels from plugins keep a fixed drawing.
+In the panel editor the **Visualization** picker shows each type with a small drawing and a short
+description, and offers the ones that fit the result first; **Show N more that do not fit this
+result** lists the rest. Documents become a table only through an explicit step (see
+[Documents as a table](calculated-fields.md#documents-as-a-table)); nothing is converted behind your back.
 How panels are placed, edited and saved is on the [Dashboards](dashboards.md) page.
 
 ![Text, grouped bar chart, bar gauge and pie panels](../screenshots/dashboard-panels-light.png)

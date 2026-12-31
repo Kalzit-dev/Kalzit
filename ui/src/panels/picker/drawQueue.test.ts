@@ -43,22 +43,12 @@ it("gives a place back to the first that waits", () => {
 });
 
 describe("a live picture", () => {
-  it("is drawn once per result and options", () => {
-    const mini = vi.fn(() => "picture");
-    const [sample, options] = [newSample(), {}];
-    expect(livePicture(entry(mini), sample, options, EMPTY_FIELD_CONFIG)).toBe("picture");
-    livePicture(entry(mini), sample, options, EMPTY_FIELD_CONFIG);
-    expect(mini).toHaveBeenCalledTimes(1);
-    livePicture(entry(mini), sample, {}, EMPTY_FIELD_CONFIG);
-    livePicture(entry(mini), newSample(), options, EMPTY_FIELD_CONFIG);
-    expect(mini).toHaveBeenCalledTimes(3);
-  });
-
   it("gives way to the fixed drawing when it fails or takes too long", () => {
     const failing = entry(() => {
       throw new Error("no");
     });
     expect(livePicture(failing, newSample(), {}, EMPTY_FIELD_CONFIG)).toBeNull();
+    expect(livePicture(entry(() => "picture"), newSample(), {}, EMPTY_FIELD_CONFIG)).toBe("picture");
     const times = [0, MAX_DRAW_MS + 1];
     const slow = entry(() => "picture");
     expect(

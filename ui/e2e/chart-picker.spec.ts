@@ -107,6 +107,7 @@ test("a type that does not fit says why, is reached but not chosen, and offers i
   });
   await expect(offer).toBeFocused();
   await page.keyboard.press("Enter");
+  await expect(pie).toBeFocused();
   // The step is in the list, and with it the type fits.
   await expect(
     page.getByRole("tab", { name: new RegExp(`^${t("analysis.steps.title")}`) }),
@@ -170,6 +171,12 @@ test("on a phone it is a sheet of rows that never scrolls sideways", async ({ pa
   // A tap chooses and leaves the sheet open.
   await tile(page, t("dashboards.panels.stat")).click();
   await expect(tile(page, t("dashboards.panels.stat"))).toBeChecked();
+  await expect(sheet).toBeVisible();
+  // Escape empties the search before it closes the sheet.
+  const search = sheet.getByRole("searchbox");
+  await search.fill("torte");
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);

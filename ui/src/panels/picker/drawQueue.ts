@@ -9,10 +9,8 @@ import type { Sample } from "./sample";
  * is given up for its result; the tile then keeps the fixed drawing and stays choosable.
  */
 
-/** A picture that takes longer than this is not tried again for the same result. */
+/** A picture that takes longer than this gives way to the fixed drawing. */
 export const MAX_DRAW_MS = 50;
-/** Finished pictures kept per result, so opening the picker again draws nothing twice. */
-export const MAX_KEPT = 40;
 
 const jobs = new Set<() => void>();
 let frame = 0;
@@ -62,15 +60,7 @@ export class LiveSlots {
   }
 }
 
-interface Kept {
-  options: unknown;
-  config: FieldConfig;
-  picture: ReactNode;
-}
-
-const kept = new WeakMap<Sample, Map<string, Kept>>();
-
-/** The picture of a type for a sample, drawn once; null where the fixed drawing stands in. */
+/** The picture of a type for a sample; null where the fixed drawing stands in. */
 export function livePicture(
   entry: PickerEntry,
   sample: Sample,
@@ -78,28 +68,12 @@ export function livePicture(
   config: FieldConfig,
   now: () => number = () => performance.now(),
 ): ReactNode {
-  let pictures = kept.get(sample);
-  if (pictures === undefined) {
-    pictures = new Map();
-    kept.set(sample, pictures);
-  }
-  const known = pictures.get(entry.type);
-  if (known !== undefined && known.options === options && known.config === config) {
-    return known.picture;
-  }
-  let picture: ReactNode = null;
   const start = now();
   try {
-    picture = entry.mini?.({ sample, options, config }) ?? null;
+    const picture = entry.mini?.({ sample, options, config }) ?? null;
+    return now() - start > MAX_DRAW_MS ? null : picture;
   } catch {
     // A type that cannot draw this result shows its fixed drawing; choosing it says why.
+    return null;
   }
-  if (now() - start > MAX_DRAW_MS) picture = null;
-  pictures.delete(entry.type);
-  pictures.set(entry.type, { options, config, picture });
-  if (pictures.size > MAX_KEPT) {
-    const [oldest] = pictures.keys();
-    if (oldest !== undefined) pictures.delete(oldest);
-  }
-  return picture;
 }

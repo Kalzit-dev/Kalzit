@@ -137,4 +137,34 @@ describe("the open chart picker", () => {
     show({ result: RESULTS.mixed });
     expect(describes(radio("Network"))).toContain("from query B");
   });
+
+  it("keeps the focus on the type whose step was added, and says so", async () => {
+    const { user, again } = show({ value: "table", result: RESULTS.words });
+    await user.type(screen.getByRole("searchbox"), "pie");
+    const pie = await screen.findByRole("radio", { name: "Pie chart" });
+    await user.click(screen.getByRole("button", { name: /^Add the step/ }));
+    expect(document.activeElement).toBe(pie);
+    expect(screen.getByRole("status").textContent).toMatch(/ added\.$/);
+    // The step ran and the type fits: its button is gone, the focus is not.
+    again({ value: "table", result: RESULTS.categories });
+    expect(screen.queryByRole("button", { name: /^Add the step/ })).toBeNull();
+    expect(radio("Pie chart")).toBe(pie);
+    expect(document.activeElement).toBe(pie);
+  });
+
+  it("keeps the type it was opened with among the suggestions", () => {
+    const { again } = show({ value: "text" });
+    again({ value: "bar" });
+    expect(radio("Text")).toBeTruthy();
+    expect(radio("Bar chart").checked).toBe(true);
+  });
+
+  it("empties the search with Escape on a phone before the sheet closes", async () => {
+    const { user, onClose } = show({ phone: true });
+    const search = screen.getByRole<HTMLInputElement>("searchbox");
+    await user.type(search, "pie");
+    await user.keyboard("{Escape}");
+    expect(search.value).toBe("");
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

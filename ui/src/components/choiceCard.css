@@ -41,9 +41,12 @@
 
   /* Not to be chosen, but reached, so its reason is read (`unavailable`). */
   .choice-card:has(> .choice-card__input[aria-disabled="true"]) {
-    background: transparent;
     color: var(--text-muted);
     cursor: default;
+  }
+
+  .choice-card:has(> .choice-card__input[aria-disabled="true"]:not(:checked)) {
+    background: transparent;
   }
 
   /* One ring, around the card and not around the radio in it (its own is off below). */
@@ -155,7 +158,7 @@
   /* A tile and the button that makes it fit: the button is no part of the label. */
   .choice-card-with-action {
     display: grid;
-    align-content: start;
+    grid-template-rows: 1fr;
     justify-items: stretch;
     gap: var(--space-1);
     min-width: 0;

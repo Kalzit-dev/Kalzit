@@ -21,6 +21,7 @@
   "picker.found": "Gefundene Typen: {count}",
   "picker.chosen": "{name} gewählt.",
   "picker.addStep": "Schritt „{step}“ hinzufügen",
+  "picker.stepAdded": "Schritt „{step}“ hinzugefügt.",
   "picker.fromQuery": "aus Abfrage {query}",
   "picker.note.noResult": "Noch kein Ergebnis. Die Bilder zeigen Beispiele; mit dem ersten Lauf zeigen sie deine Daten.",
   "picker.note.running": "Die Abfrage läuft. Die Bilder zeigen den Stand von {time}.",

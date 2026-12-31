@@ -34,7 +34,7 @@ export interface FrameNeeds {
   numbers?: number;
   /** A field beside the time, of any type (states are often text). */
   value?: boolean;
-  /** Something to place on a map: a text field (a code, a geohash) or two numbers. */
+  /** Something to place on a map, by the names the map finds it by. */
   place?: boolean;
   /** A number field that ascends, with another number field beside it. */
   ascending?: boolean;
@@ -45,10 +45,11 @@ export interface FrameNeeds {
 /** What a type needs, per shape it draws. A shape left out is one it does not draw. */
 export interface Needs {
   frame?: FrameNeeds;
-  documents?: boolean;
-  /** `paths`: the graph has to come with paths. */
-  graph?: "any" | "paths";
-  trace?: boolean;
+  /** `places`: at least one document says where it is. */
+  documents?: true | "places";
+  /** `paths`: the graph has to come with paths; `places`: with a node that says where it is. */
+  graph?: "any" | "paths" | "places";
+  trace?: true;
 }
 
 export interface MiniInput<Options = unknown> {
@@ -77,6 +78,6 @@ export interface PickerEntry {
 /** The shapes an entry's needs name. */
 export function neededShapes(needs: Needs): Shape[] {
   return (["frame", "documents", "graph", "trace"] as const).filter(
-    (shape) => needs[shape] !== undefined && needs[shape] !== false,
+    (shape) => needs[shape] !== undefined,
   );
 }

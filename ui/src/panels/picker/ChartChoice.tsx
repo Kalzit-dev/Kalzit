@@ -35,6 +35,7 @@ export function ChartChoice({
   const plugins = useExternalPanels();
   const phone = usePhone();
   const change = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const panel = getPanel(picker.value, plugins);
   const Preview = panel?.Preview ?? GenericPreview;
   const title = t("dashboards.editor.visualization");
@@ -90,8 +91,11 @@ export function ChartChoice({
         </Button>
       </div>
       {body !== null && phone ? (
-        <Dialog title={title} onClose={close}>
-          {body}
+        // The focus starts on the content, not in the search, which would open the keyboard.
+        <Dialog title={title} onClose={close} initialFocus={sheet}>
+          <div className="chart-choice__sheet" ref={sheet} tabIndex={-1}>
+            {body}
+          </div>
         </Dialog>
       ) : (
         body

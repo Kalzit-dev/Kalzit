@@ -99,6 +99,38 @@ export const DOCUMENT_SET: DocumentSet = {
   notices: [],
 };
 
+const documentsOf = (documents: Record<string, unknown>[]): DocumentSet => ({
+  documents,
+  schema: sampleSchema(documents),
+  notices: [],
+});
+
+/** Documents with a time and a number of their own. */
+const ORDERS = documentsOf([
+  { at: { $type: "date", value: "2026-12-01T08:00:00Z" }, amount: 3 },
+  { at: { $type: "date", value: "2026-12-02T08:00:00Z" }, amount: 5 },
+]);
+
+const CITIES = documentsOf([
+  { name: "Ulm", location: { type: "Point", coordinates: [9.99, 48.4] } },
+  { name: "Bonn", location: { type: "Point", coordinates: [7.1, 50.73] } },
+]);
+
+/** Falls, and has a value twice: sorted it still does not ascend strictly. */
+const FALLING_TWICE: Frame = {
+  fields: [
+    { name: "a", type: "number", values: [3, 1, 1] },
+    { name: "b", type: "number", values: [9, 4, 4] },
+  ],
+};
+
+const TWICE: Frame = {
+  fields: [
+    { name: "a", type: "number", values: [1, 1, 2] },
+    { name: "b", type: "number", values: [9, 4, 4] },
+  ],
+};
+
 export const GRAPH: GraphSet = generateGraph(120, 200);
 
 export const TREE: GraphSet = {
@@ -130,10 +162,14 @@ export const RESULTS = {
   textTimes: frames(TEXT_TIMES),
   rising: frames(RISING),
   falling: frames(FALLING),
+  fallingTwice: frames(FALLING_TWICE),
+  twice: frames(TWICE),
   one: frames(ONE),
   places: frames(PLACES),
   empty: frames(EMPTY),
   documents: result({ documents: [{ name: "A", documents: DOCUMENT_SET }] }),
+  orders: result({ documents: [{ name: "A", documents: ORDERS }] }),
+  cities: result({ documents: [{ name: "A", documents: CITIES }] }),
   graph: result({ graphs: [{ name: "A", graph: GRAPH }] }),
   tree: result({ graphs: [{ name: "A", graph: TREE }] }),
   paths: result({ graphs: [{ name: "A", graph: PATHS }] }),
