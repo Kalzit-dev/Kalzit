@@ -132,7 +132,7 @@ update without the field turns it off, as an update always sends the whole repor
 `csvFile` and each panel's `csv` then name that one file. The file is written up to
 `reports.max_attachment_bytes` and no further; a run beyond it fails with
 `reports.attachment_too_large`. The option stands in a table of its own, `report_csv_options`
-(`server/migrations/additions/0003_report_csv_options.sql`), so that 0.9.1 still reads the report.
+(`server/migrations/additions/0004_report_csv_options.sql`), so that 0.9.1 still reads the report.
 
 ## Outcome per panel
 
