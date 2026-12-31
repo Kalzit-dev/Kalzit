@@ -292,7 +292,9 @@ async function options(page: Page) {
     )
       .trim()
       .slice(0, 40);
-  const closed = pane.locator('button[aria-expanded="false"]:not([role])').filter({ visible: true });
+  const closed = pane
+    .locator('.option-group > :first-child button[aria-expanded="false"], .option-group > button[aria-expanded="false"]')
+    .filter({ visible: true });
   for (let i = 0; i < 6 && (await closed.count()) > 0; i++) {
     await closed.first().click();
   }

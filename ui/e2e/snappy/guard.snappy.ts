@@ -76,7 +76,7 @@ async function guard(page: Page, step: Step): Promise<void> {
 
 const link = (page: Page, path: string) =>
   page.locator(`.shell__sidebar a[href="${path}"]`).first();
-const escape = (page: Page) => page.keyboard.press("Escape");
+const close = (page: Page) => page.keyboard.press("Escape");
 
 test("the interactions of every day answer in time", async ({ browser }) => {
   const seed = readSeed();
@@ -86,14 +86,14 @@ test("the interactions of every day answer in time", async ({ browser }) => {
     field: "final",
     ready: () => ({ css: '[role="menu"]' }),
     act: () => page.locator(".user-button").first().click(),
-    back: escape,
+    back: close,
   });
   await guard(page, {
     name: "Open a dialog",
     field: "final",
     ready: () => ({ css: '[role="dialog"]:not(.shell__sidebar)' }),
     act: () => page.getByRole("button", { name: t("dashboards.new"), exact: true }).click(),
-    back: escape,
+    back: close,
   });
   await guard(page, {
     name: "Change to a list of 300",
@@ -124,6 +124,7 @@ test("the interactions of every day answer in time", async ({ browser }) => {
     act: () =>
       page.getByRole("button", { name: t("dashboards.refresh"), exact: true }).first().click(),
   });
+  await page.locator(".time-picker__button").first().click();
   await guard(page, {
     name: "Choose a time range: 20 panels drawn",
     field: "final",
@@ -142,7 +143,7 @@ test("the interactions of every day answer in time", async ({ browser }) => {
       await page.locator(".time-picker__button").first().click();
     },
   });
-  await escape(page);
+  await close(page);
   await startEditing(page);
   await rest(page);
   await guard(page, {
@@ -153,7 +154,7 @@ test("the interactions of every day answer in time", async ({ browser }) => {
       page
         .getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Panel 2" }) })
         .click(),
-    back: escape,
+    back: close,
   });
   await page.goto(`/explore?source=${seed.world.sourceId}`);
   await fillQuery(page, "SELECT 1");
