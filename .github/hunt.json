@@ -1,27 +1,22 @@
 [
  {
   "name": "confirm",
-  "args": "hunt/confirm.hunt.ts --repeat-each 2",
-  "services": false
+  "args": "hunt/confirm.hunt.ts hunt/sheets.hunt.ts --grep confirm|boxes:.(graph|map|trace.[0-9]) --repeat-each 2 --shard 1/2",
+  "services": true
+ },
+ {
+  "name": "confirm-2",
+  "args": "hunt/confirm.hunt.ts hunt/sheets.hunt.ts --grep confirm|boxes:.(graph|map|trace.[0-9]) --repeat-each 2 --shard 2/2",
+  "services": true
  },
  {
   "name": "again-1",
-  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 1/4",
+  "args": "hunt/crawl.hunt.ts --grep .(use).*(server.admin.de.dark.1280|server.admin.de.dark.390):.(alert.rules|new.alert.rule|report|contact.point|new.contact.point|notification.policies|new.notification.policy|explore.result|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.ask|users)$ --shard 1/2",
   "services": false
  },
  {
   "name": "again-2",
-  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 2/4",
-  "services": false
- },
- {
-  "name": "again-3",
-  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 3/4",
-  "services": false
- },
- {
-  "name": "again-4",
-  "args": "hunt/crawl.hunt.ts --grep .(use).*(de.dark.1280|de.dark.390|admin.en.dark.1280|admin.de.light.390):.(alert.rule.editor|new.alert.rule|report|new.report|contact.point|new.contact.point|notification.policies|new.notification.policy|data.sources|reports|explore.result|handbook:.overview|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.dashboard|user|ask|dashboard|home|users|organizations)$ --shard 4/4",
+  "args": "hunt/crawl.hunt.ts --grep .(use).*(server.admin.de.dark.1280|server.admin.de.dark.390):.(alert.rules|new.alert.rule|report|contact.point|new.contact.point|notification.policies|new.notification.policy|explore.result|cors.in.use|audit.log|members|provisioning|plugin.catalog|service.accounts|settings:./admin/server/about|playlist.playing|trace.panel.editor|trace.ask|users)$ --shard 2/2",
   "services": false
  }
 ]
