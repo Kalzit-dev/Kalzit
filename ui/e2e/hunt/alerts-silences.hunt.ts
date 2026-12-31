@@ -158,24 +158,29 @@ test("ALERTS-24 a failed look-up of the affected instances is not 'affects no in
 test("ALERTS-25 the history filtered by Firing does not say that it fires until now", async ({
   page,
 }) => {
+  test.setTimeout(300_000);
   const made = await rule(owner, sourceId);
   await untilState(owner, made.id, "firing");
   await changeRule(owner, made.id, { condition: { op: "gt", value: 1000 } });
   await untilState(owner, made.id, "ok");
   await signInOwner(page);
   await page.goto(`/alerting/rules/${made.id}/history`);
-  const now = page.locator(
-    'main :is([aria-label^="Firing from"], [title^="Firing from"])[aria-label$="now"], main [title^="Firing from"][title$="now"]',
-  );
-  const past = page.locator('main [aria-label^="Firing from"], main [title^="Firing from"]');
-  await expect(past.first(), "control: the timeline shows the firing time").toBeAttached();
-  await expect(now, "control: without the filter it ended").toHaveCount(0);
+  const strips = page.locator(".alert-timeline .state-strip .visually-hidden");
+  const fired = async () => {
+    await expect(strips.first()).toBeAttached();
+    return (await strips.allTextContents()).map((text) => /Firing from .*? to [^;]*/.exec(text)?.[0]);
+  };
+  const whole = await fired();
+  expect(whole[0], "control: the timeline shows the firing time").toMatch(/^Firing from/);
+  // Long enough that "now" reads as another minute than the end of the firing.
+  await page.waitForTimeout(65_000);
+  await page.reload();
+  expect(await fired(), "control: unfiltered, the firing time has its end").toEqual(whole);
   await page.goto(`/alerting/rules/${made.id}/history?state=firing`);
-  await expect(past.first()).toBeAttached();
-  await expect(
-    now,
+  expect(
+    await fired(),
     "with the filter the timeline says the resolved rule fires until now",
-  ).toHaveCount(0);
+  ).toEqual(whole);
 });
 
 test("ALERTS-26 Back takes the label filter out of its box too", async ({ page }) => {

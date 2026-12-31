@@ -295,6 +295,14 @@ export async function openRule(page: Page, id: string): Promise<void> {
   await expect(threshold(page)).toBeVisible();
 }
 
+/** The confirmation of a save lies over the bar's buttons (ALERTS-12): out of the way first. */
+export async function clearToasts(page: Page): Promise<void> {
+  const close = page.locator(".toaster .toast__close");
+  for (let i = 0; i < 5 && (await close.count()) > 0; i += 1) {
+    await close.first().click({ timeout: 2_000 }).catch(() => undefined);
+  }
+}
+
 /** The connection is lost for a moment and comes back. */
 export async function blip(page: Page): Promise<void> {
   await page.context().setOffline(true);

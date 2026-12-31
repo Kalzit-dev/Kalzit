@@ -1,5 +1,5 @@
 [
-  { "name": "rules", "args": "hunt/alerts-rules hunt/alerts-contacts --repeat-each 2", "services": false },
-  { "name": "silences", "args": "hunt/alerts-silences --repeat-each 2", "services": false },
-  { "name": "reports", "args": "hunt/alerts-reports hunt/alerts-random --repeat-each 2", "services": false }
+  { "name": "rules", "args": "hunt/alerts-rules hunt/alerts-silences --grep ALERTS-(9|12|13|25) --repeat-each 2", "services": false },
+  { "name": "random", "args": "hunt/alerts-random --grep RANDOM.rule|CHECK --repeat-each 2", "services": false },
+  { "name": "reports", "args": "hunt/alerts-reports --grep ALERTS-41|ALERTS-42|RANDOM --repeat-each 2", "services": false }
 ]

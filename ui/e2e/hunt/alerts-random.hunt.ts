@@ -6,6 +6,7 @@ import {
   alerting,
   bar,
   body,
+  clearToasts,
   nameField,
   openRule,
   policies,
@@ -42,6 +43,7 @@ for (const seed of [21, 22, 23]) {
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;
     const made = await rule(owner, first);
     await signInOwner(page);
+    page.on("dialog", (dialog) => void dialog.accept());
     await openRule(page, made.id);
     const description = page.getByLabel(t("alerting.editor.description"), { exact: true });
     const field = (key: string) => page.getByLabel(t(`alerting.editor.${key}`), { exact: true });
@@ -76,6 +78,7 @@ for (const seed of [21, 22, 23]) {
         "reload",
       ]);
       log.push(action);
+      await clearToasts(page);
       const about = `seed ${seed}: ${log.join(" ")}`;
       if (action === "name") {
         want.name = `${made.name} ${step}`;
@@ -99,7 +102,7 @@ for (const seed of [21, 22, 23]) {
         await selectOption(field("notifyAfter"), { value: String(secs) });
       } else if (action === "label" && rows.length < 5) {
         const row = { key: `k${step}`, value: `w${step}` };
-        await page.getByRole("button", { name: t("alerting.editor.addLabel") }).click();
+        await page.getByRole("button", { name: t("alerting.editor.addLabel"), exact: true }).click();
         const index = rows.length + 1;
         await page.getByLabel(t("alerting.editor.labelKeyNamed", { index })).fill(row.key);
         await page.getByLabel(t("alerting.editor.labelValueNamed", { index })).fill(row.value);
@@ -128,7 +131,6 @@ for (const seed of [21, 22, 23]) {
         want = structuredClone(saved);
         rows = [...savedRows];
       } else if (action === "reload") {
-        page.once("dialog", (dialog) => void dialog.accept());
         await page.reload();
         await expect(threshold(page), about).toBeVisible();
         want = structuredClone(saved);
@@ -189,6 +191,7 @@ for (const seed of [31, 32]) {
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;
     const made = await policy(owner);
     await signInOwner(page);
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto(`/alerting/policies/${made.id}`);
     const value = page.getByLabel(t("alerting.policies.matcherValueOf", { index: 1 }));
     await expect(value).toBeVisible();
@@ -204,6 +207,7 @@ for (const seed of [31, 32]) {
     for (let step = 0; step < 35; step += 1) {
       const action = pick(["name", "value", "save", "save", "discard", "reload", "away"]);
       log.push(action);
+      await clearToasts(page);
       const about = `seed ${seed}: ${log.join(" ")}`;
       if (action === "name") {
         want.name = `${made.name} ${step}`;
@@ -215,7 +219,6 @@ for (const seed of [31, 32]) {
         await bar(page).getByRole("button", { name: t("common.saveBar.discard") }).click();
         want = { ...saved };
       } else if (action === "reload") {
-        page.once("dialog", (dialog) => void dialog.accept());
         await page.reload();
         await expect(value, about).toBeVisible();
         want = { ...saved };
@@ -279,7 +282,6 @@ test("CHECK a rule from files is read only in its editor and the list", async ({
   await expect(page.getByRole("button", { name: t("provisioning.badge.managed") })).toBeVisible();
   await expect(nameField(page)).toHaveAttribute("readonly", "");
   await expect(threshold(page)).toHaveAttribute("readonly", "");
-  await expect(page.getByRole("switch", { name: t("alerting.editor.active") })).toBeDisabled();
   await expect(bar(page)).toHaveCount(0);
   await page.goto("/alerting");
   await page.getByRole("searchbox", { name: t("alerting.rules.search") }).fill(input.name);
@@ -287,12 +289,11 @@ test("CHECK a rule from files is read only in its editor and the list", async ({
     .getByRole("button", { name: t("alerting.rules.menu.label", { name: input.name }) })
     .click();
   await expect(page.getByRole("menuitem").first()).toBeVisible();
-  for (const key of ["delete", "pause"]) {
-    const item = page.getByRole("menuitem", { name: t(`alerting.rules.menu.${key}`) });
-    if ((await item.count()) > 0) {
-      await expect(item, `${key} is not offered for a rule from files`).toBeDisabled();
-    }
-  }
+  const remove = page.getByRole("menuitem", { name: t("alerting.rules.menu.delete") });
+  if ((await remove.count()) > 0) await expect(remove).toBeDisabled();
+  // Pausing is no part of the file and keeps working (provisioning.outside.alertRule).
+  await page.getByRole("menuitem", { name: t("alerting.rules.menu.pause") }).click();
+  await expect.poll(async () => (await readRule(owner, id)).paused).toBe(true);
 });
 
 test("CHECK a policy is deleted from its page and leaves the tree", async ({ page }) => {

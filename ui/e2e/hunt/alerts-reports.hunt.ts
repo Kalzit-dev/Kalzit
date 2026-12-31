@@ -6,6 +6,7 @@ import {
   bar,
   body,
   changeReport,
+  clearToasts,
   quiet,
   random,
   readReport,
@@ -20,6 +21,7 @@ test.use({ sentinels: false });
 let owner: Api;
 let dashboard: string;
 let title: string;
+let queried: string;
 test.beforeAll(async () => {
   owner = await Api.owner();
   const sourceId = await source(owner);
@@ -36,6 +38,33 @@ test.beforeAll(async () => {
         multi: true,
         options: ["Nord", "Süd", "Berlin, Mitte"],
         current: ["Nord"],
+      },
+    ],
+    panels: [
+      {
+        id: "p1",
+        type: "table",
+        title: "Zahl",
+        grid: { x: 0, y: 0, w: 12, h: 8 },
+        targets: [{ refId: "A", datasourceId: sourceId, query: { sql: "SELECT 5 AS n" } }],
+      },
+    ],
+  });
+});
+test.beforeAll(async () => {
+  const sourceId = await source(owner);
+  queried = await owner.createDashboard({
+    schemaVersion: 1,
+    title: unique("Jagd Abfrage"),
+    timeRange: { from: "now-6h", to: "now" },
+    variables: [
+      {
+        name: "gebiet",
+        label: "Gebiet",
+        type: "query",
+        multi: true,
+        datasourceId: sourceId,
+        query: { sql: "SELECT 'Nord' UNION SELECT 'Ost' UNION SELECT 'West'" },
       },
     ],
     panels: [
@@ -89,18 +118,18 @@ test("ALERTS-40 changes kept across a report's tabs do not overwrite a colleague
 test("ALERTS-41 saving a report whose dashboard did not load keeps its variables", async ({
   page,
 }) => {
-  const made = await report(owner, dashboard, { variables: { gebiet: ["Nord", "Süd"] } });
+  const made = await report(owner, queried, { variables: { gebiet: ["Nord", "West"] } });
   await signInOwner(page);
   await page.goto(`/reports/${made.id}`);
   await description(page).fill("eins");
-  await expect(page.getByLabel("Gebiet", { exact: true })).toHaveValue("Nord, Süd");
+  await expect(page.getByLabel("Gebiet", { exact: true })).toHaveValue("Nord, West");
   await saveButton(page).click();
   await expect.poll(async () => (await readReport(owner, made.id)).description).toBe("eins");
   expect(
     (await readReport(owner, made.id)).variables,
     "control: with the dashboard loaded the values stay",
-  ).toEqual({ gebiet: ["Nord", "Süd"] });
-  await page.route(new RegExp(`/dashboards/${dashboard}$`), (route) =>
+  ).toEqual({ gebiet: ["Nord", "West"] });
+  await page.route(new RegExp(`/dashboards/${queried}$`), (route) =>
     route.fulfill({
       status: 500,
       json: { error: { code: "internal", message: "internal error" } },
@@ -116,8 +145,8 @@ test("ALERTS-41 saving a report whose dashboard did not load keeps its variables
     .toBe("zwei");
   expect(
     (await readReport(owner, made.id)).variables,
-    "two values became the one text 'Nord, Süd', which matches nothing",
-  ).toEqual({ gebiet: ["Nord", "Süd"] });
+    "two values became the one text 'Nord, West', which matches nothing",
+  ).toEqual({ gebiet: ["Nord", "West"] });
 });
 
 test("ALERTS-42 a value with a comma stays one value when a report is saved", async ({ page }) => {
@@ -127,7 +156,12 @@ test("ALERTS-42 a value with a comma stays one value when a report is saved", as
   await expect(page.getByLabel("Gebiet", { exact: true })).toHaveValue("Berlin, Mitte");
   await description(page).fill("eins");
   await saveButton(page).click();
-  await expect.poll(async () => (await readReport(owner, made.id)).description).toBe("eins");
+  await expect
+    .poll(async () => (await readReport(owner, made.id)).description, {
+      message:
+        "the report cannot be saved any more: 'Berlin, Mitte' is sent as two values and refused",
+    })
+    .toBe("eins");
   expect(
     (await readReport(owner, made.id)).variables,
     "changing only the description split 'Berlin, Mitte' into two values",
@@ -176,7 +210,7 @@ test("CHECK a double click on Create makes one report", async ({ page }) => {
   expect(items.filter((item) => item.name === mine)).toHaveLength(1);
 });
 
-const ZONES = ["Europe/Berlin", "America/New_York", "Asia/Kolkata", "Pacific/Auckland", "UTC"];
+const ZONES = ["Europe/Berlin", "America/New_York", "Asia/Tokyo", "Pacific/Auckland", "UTC"];
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -187,6 +221,7 @@ for (const seed of [11, 12, 13]) {
     const pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)] as T;
     const made = await report(owner, dashboard);
     await signInOwner(page);
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto(`/reports/${made.id}`);
     await expect(description(page)).toBeVisible();
     const log: string[] = [];
@@ -218,6 +253,7 @@ for (const seed of [11, 12, 13]) {
         "reload",
       ]);
       log.push(action);
+      await clearToasts(page);
       if (action === "description") {
         want.description = `Text ${step}`;
         await description(page).fill(want.description);
@@ -251,7 +287,6 @@ for (const seed of [11, 12, 13]) {
         await page.goBack();
         await expect(description(page)).toBeVisible();
       } else if (action === "reload") {
-        page.once("dialog", (dialog) => void dialog.accept());
         await page.reload();
         await expect(description(page)).toBeVisible();
         want = structuredClone(saved);

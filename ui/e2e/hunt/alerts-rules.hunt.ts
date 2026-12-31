@@ -9,12 +9,14 @@ import {
   blip,
   body,
   changeRule,
+  clearToasts,
   nameField,
   openRule,
   optIn,
   quiet,
   readRule,
   rule,
+  ruleInput,
   saveButton,
   source,
   threshold,
@@ -277,6 +279,7 @@ test("ALERTS-9 a threshold with a thousands separator is not stored as another n
   await expect
     .poll(async () => (await readRule(owner, made.id)).condition.value, { message: "control" })
     .toBe(250);
+  await clearToasts(page);
   await threshold(page).fill("10,000");
   await saveButton(page).click();
   await page.waitForTimeout(3_000);
@@ -362,4 +365,60 @@ test("CHECK an ended session while editing leads to sign in with a reason", asyn
   expect(await ask.count(), "a question to leave stands over the ended session").toBe(0);
   await expect(page).toHaveURL(/sign-in|login/);
   expect((await readRule(owner, made.id)).condition.value).toBe(1);
+});
+
+test("ALERTS-12 Save stays free after a save", async ({ page }) => {
+  const made = await rule(owner, sourceId);
+  await signInOwner(page);
+  await openRule(page, made.id);
+  await threshold(page).fill("250");
+  await saveButton(page).click();
+  await expect
+    .poll(async () => (await readRule(owner, made.id)).condition.value, { message: "control" })
+    .toBe(250);
+  // The pointer rests where the person clicked; the next change is typed.
+  await threshold(page).fill("260");
+  await expect(saveButton(page), "control: there is something to save").toBeVisible();
+  // Longer than a confirmation stays.
+  await page.waitForTimeout(9_000);
+  const covered = await saveButton(page).evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return top?.closest(".toast") !== null;
+  });
+  expect(covered, "nine seconds after the save its confirmation still lies on Save").toBe(false);
+});
+
+test("ALERTS-13 a rule from files can be paused where the page says so", async ({ page }) => {
+  const set = unique("jagd").replace(/[^A-Za-z0-9._-]/g, "-");
+  const input = ruleInput(sourceId);
+  const content = JSON.stringify({
+    apiVersion: "kalzit/v1",
+    kind: "AlertRule",
+    uid: `${set}-regel`,
+    spec: input,
+  });
+  const applied = await owner.context.post(`/api/orgs/${owner.orgId}/provisioning/apply`, {
+    data: {
+      set,
+      prune: false,
+      secretValues: {},
+      files: [{ path: "rules/regel.json", content }],
+    },
+  });
+  expect(applied.ok(), await applied.text()).toBe(true);
+  const list = await owner.context.get(alerting(owner, "/rules"));
+  const { items } = (await list.json()) as { items: { id: string; name: string }[] };
+  const id = items.find((item) => item.name === input.name)?.id ?? "";
+  await signInOwner(page);
+  await openRule(page, id);
+  await page.getByRole("button", { name: t("provisioning.badge.managed") }).click();
+  await expect(
+    page.getByText(t("provisioning.outside.alertRule")),
+    "control: the page says that pausing keeps working",
+  ).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: t("alerting.editor.active") }),
+    "the switch to pause it is off limits all the same",
+  ).toBeEnabled();
 });
