@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -112,14 +113,20 @@ export function MapPanel({
   const [mode, setMode] = useState<Mode>("map");
   const info = useMapInfo();
   const [tilesFailed, setTilesFailed] = useState(false);
-  const input = { frames, documents, graphs: graphs?.map((g) => g.graph) };
-  const countries = useCountries(needsCountries(options.layers, input));
-  const layers = mapLayers(
-    input,
-    options.layers,
-    fieldConfig,
-    countries === "failed" ? EMPTY_INDEX : countries,
-    options.edges,
+  const countries = useCountries(needsCountries(options.layers, { frames, documents }));
+  // Memoized by hand: the React Compiler keeps nothing that is in use on both sides of a hook, as
+  // one input object for this and `needsCountries` was. New layers are new bundles and a new
+  // drawing, so a render with the same data (the answer about map images) hands on the same ones.
+  const layers = useMemo(
+    () =>
+      mapLayers(
+        { frames, documents, graphs: graphs?.map((g) => g.graph) },
+        options.layers,
+        fieldConfig,
+        countries === "failed" ? EMPTY_INDEX : countries,
+        options.edges,
+      ),
+    [frames, documents, graphs, options.layers, fieldConfig, countries, options.edges],
   );
   const number = new Intl.NumberFormat(language);
   const total = layers.reduce((sum, l) => sum + l.total, 0);

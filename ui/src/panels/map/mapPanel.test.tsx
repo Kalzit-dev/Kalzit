@@ -109,6 +109,23 @@ describe("map panel", () => {
     await waitFor(() => expect(drawn.clears).toBeGreaterThan(clears));
   });
 
+  it("leaves the drawing alone when it renders again with the same data", async () => {
+    const drawn = recordingCanvas();
+    const { Panel, options } = getPanel("map") as AnyPanelPlugin;
+    const props = {
+      frames: [CITIES],
+      options: options({ layers: [{ kind: "points", valueField: "umsatz" }] }),
+      timeRange: RANGE,
+    };
+    const view = render(<Panel {...props} title="Umsatz je Stadt" />);
+    await waitFor(() => expect(drawn.arcs).toBeGreaterThanOrEqual(2));
+    const [arcs, clears] = [drawn.arcs, drawn.clears];
+    // Only the title differs; the answer about map images renders the panel again the same way.
+    view.rerender(<Panel {...props} title="Umsatz je Ort" />);
+    expect(screen.getByRole("group", { name: "Map: Umsatz je Ort" })).toBeTruthy();
+    expect([drawn.arcs, drawn.clears]).toEqual([arcs, clears]);
+  });
+
   it("finds the place under the pointer and opens a bundle with a click", async () => {
     // Berlin and Potsdam lie a few pixels apart at the zoom that fits Paris too: one bundle.
     const near = frame([
