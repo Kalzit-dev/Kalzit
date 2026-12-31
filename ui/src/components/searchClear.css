@@ -28,9 +28,7 @@
    */
   :is(.list-toolbar__search, .combobox-field):has(> .search-clear)
     > .input::-webkit-search-cancel-button,
-  .combobox-field > .input::-webkit-search-cancel-button,
-  .multi-select__search::-webkit-search-cancel-button,
-  .select-popup__search::-webkit-search-cancel-button {
+  .combobox-field > .input::-webkit-search-cancel-button {
     display: none;
   }
 

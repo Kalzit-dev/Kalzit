@@ -99,6 +99,11 @@
     flex: none;
   }
 
+  /* The browser's own cross, in its own blue, is not drawn in a list over the page. */
+  .multi-select__search::-webkit-search-cancel-button {
+    display: none;
+  }
+
   /* An entry's mark before its name. */
   .multi-select__entry {
     display: flex;
