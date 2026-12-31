@@ -1329,6 +1329,61 @@ mod tests {
         call.params.iter().find(|(k, _)| *k == name).map(|(_, v)| v.as_str())
     }
 
+    #[test]
+    fn filters_with_lists_match_each_value_as_text() {
+        let run = |filter: Value| {
+            let filters: Vec<crate::shapes::AdhocFilter> = serde_json::from_value(json!([filter])).unwrap();
+            inject_filters("up", &filters, true)
+        };
+        let list = |op: &str, values: Value| json!({ "key": "job", "operator": op, "values": values });
+        assert_eq!(run(list("in", json!(["a.b", "c|d"]))).unwrap(), r#"up{job=~"a\\.b|c\\|d"}"#);
+        assert_eq!(run(list("not_in", json!(["x\"} or up{a=\""]))).unwrap(), r#"up{job!~"x\"\\} or up\\{a=\""}"#);
+        assert_eq!(run(list("in", json!([null, "a"]))).unwrap(), r#"up{job=~"|a"}"#);
+        let SourceError::Rejected(e) = run(list("between", json!(["1", "2"]))).unwrap_err() else { panic!() };
+        assert_eq!((e.reason, e.params["key"].as_str()), ("query.filter_operator", "job"));
+    }
+
+    /// A label of the result is a label of the series only where the query hands labels on.
+    #[test]
+    fn a_label_is_plain_where_the_query_hands_it_on() {
+        let find = |expr: &str, label: bool| plain_label(expr, "job", label, true).is_ok();
+        for expr in [
+            "up",
+            "sum by (job) (rate(http_requests_total{path=~\"on|info\"}[5m]))",
+            "rate(errors[5m]) / rate(requests[5m])",
+            "up # label_replace",
+        ] {
+            assert!(find(expr, true), "{expr}");
+            assert!(!find(expr, false), "a column, no label: {expr}");
+        }
+        for expr in [
+            r#"label_replace(up, "job", "$1", "instance", "(.*)")"#,
+            r#"label_join(up, "job", "-", "a", "b")"#,
+            r#"count_values("job", build)"#,
+            "a / on (job) group_left (team) b",
+            "sum by (job) (a) / ignoring (job) group_left sum(b)",
+            "sum by (job) (a) / scalar(sum(a))",
+            "Label_Replace(up)",
+        ] {
+            assert!(!find(expr, true), "{expr}");
+        }
+        assert!(plain_label("up", "__name__", true, true).is_err());
+        assert!(plain_label("up", "job\"} or up{a=\"", true, true).is_err());
+        let log = |stages: &str| plain_label(&format!("{{a=\"b\"}} {stages}"), "job", true, false).is_ok();
+        assert!(log("") && log("|= \"json\"") && log("| level=\"error\""));
+        for stage in [
+            "| json",
+            "| logfmt",
+            "| pattern `<job> <_>`",
+            "| regexp `(?P<job>x)`",
+            "| unpack",
+            "| label_format job=x",
+            "| line_format `{{.job}}`",
+        ] {
+            assert!(!log(stage), "{stage}");
+        }
+    }
+
     /// The four helpers ask the read-only label and query endpoints, with the selector built
     /// from metric, filter and variables, and show the query in the words of other tools.
     #[test]
@@ -1791,61 +1846,6 @@ mod property_tests {
         fn expand_never_panics_on_promql_like_text(expr in promql_like()) {
             let _ = expand(&expr, &req());
         }
-
-    /// A label of the result is a label of the series only where the query hands labels on.
-    #[test]
-    fn a_label_is_plain_where_the_query_hands_it_on() {
-        let find = |expr: &str, label: bool| plain_label(expr, "job", label, true).is_ok();
-        for expr in [
-            "up",
-            "sum by (job) (rate(http_requests_total{path=~\"on|info\"}[5m]))",
-            "rate(errors[5m]) / rate(requests[5m])",
-            "up # label_replace",
-        ] {
-            assert!(find(expr, true), "{expr}");
-            assert!(!find(expr, false), "a column, no label: {expr}");
-        }
-        for expr in [
-            r#"label_replace(up, "job", "$1", "instance", "(.*)")"#,
-            r#"label_join(up, "job", "-", "a", "b")"#,
-            r#"count_values("job", build)"#,
-            "a / on (job) group_left (team) b",
-            "sum by (job) (a) / ignoring (job) group_left sum(b)",
-            "sum by (job) (a) / scalar(sum(a))",
-            "Label_Replace(up)",
-        ] {
-            assert!(!find(expr, true), "{expr}");
-        }
-        assert!(plain_label("up", "__name__", true, true).is_err());
-        assert!(plain_label("up", "job\"} or up{a=\"", true, true).is_err());
-        let log = |stages: &str| plain_label(&format!("{{a=\"b\"}} {stages}"), "job", true, false).is_ok();
-        assert!(log("") && log("|= \"json\"") && log("| level=\"error\""));
-        for stage in [
-            "| json",
-            "| logfmt",
-            "| pattern `<job> <_>`",
-            "| regexp `(?P<job>x)`",
-            "| unpack",
-            "| label_format job=x",
-            "| line_format `{{.job}}`",
-        ] {
-            assert!(!log(stage), "{stage}");
-        }
-    }
-
-    #[test]
-    fn filters_with_lists_match_each_value_as_text() {
-        let run = |filter: Value| {
-            let filters: Vec<crate::shapes::AdhocFilter> = serde_json::from_value(json!([filter])).unwrap();
-            inject_filters("up", &filters, true)
-        };
-        let list = |op: &str, values: Value| json!({ "key": "job", "operator": op, "values": values });
-        assert_eq!(run(list("in", json!(["a.b", "c|d"]))).unwrap(), r#"up{job=~"a\\.b|c\\|d"}"#);
-        assert_eq!(run(list("not_in", json!(["x\"} or up{a=\""]))).unwrap(), r#"up{job!~"x\"\\} or up\\{a=\""}"#);
-        assert_eq!(run(list("in", json!([null, "a"]))).unwrap(), r#"up{job=~"|a"}"#);
-        let SourceError::Rejected(e) = run(list("between", json!(["1", "2"]))).unwrap_err() else { panic!() };
-        assert_eq!((e.reason, e.params["key"].as_str()), ("query.filter_operator", "job"));
-    }
 
         /// An answer shaped like Prometheus's, or broken in any part, is a frame or an error.
         #[test]
