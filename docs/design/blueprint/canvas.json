@@ -489,6 +489,14 @@
       "w": 1440,
       "x": 77520,
       "y": 0
+    },
+    "DrawPanel093.dc.html": {
+      "expand": "fill",
+      "h": 15520,
+      "title": "Zeichnung: a panel for drawing own plans, tied to data (0.9.3, draft)",
+      "w": 1440,
+      "x": 83600,
+      "y": 0
     }
   },
   "createdOnFiles": {
@@ -570,7 +578,8 @@
     "GraphTouch.dc.html",
     "ChartPicker09.dc.html",
     "Ask091.dc.html",
-    "Explore091.dc.html"
+    "Explore091.dc.html",
+    "DrawPanel093.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"
