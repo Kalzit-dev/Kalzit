@@ -46,9 +46,13 @@ test("ADMIN-12a two permissions ticked quickly are both saved", async ({ page })
   await expect(off.first()).toBeVisible();
   const first = await off.nth(0).elementHandle();
   const second = await off.nth(1).elementHandle();
-  await first?.click();
-  await page.waitForTimeout(250);
-  await second?.click();
+  // By hand: a person's click does not wait until the box takes clicks again.
+  await second?.scrollIntoViewIfNeeded();
+  const [one, two] = [await first?.boundingBox(), await second?.boundingBox()];
+  if (!one || !two) throw new Error("no boxes to tick");
+  await page.mouse.click(one.x + one.width / 2, one.y + one.height / 2);
+  await page.waitForTimeout(300);
+  await page.mouse.click(two.x + two.width / 2, two.y + two.height / 2);
   await page.waitForTimeout(4500);
   const roles = (await (await api.context.get(`/api/orgs/${api.orgId}/roles`)).json()) as {
     items: { id: string; permissions: string[] }[];
@@ -69,9 +73,14 @@ test("ADMIN-12b time zone and language chosen right after each other are both ke
   await selectOption(page.getByLabel(t("shell.preferences.timeZone"), { exact: true }), {
     value: "Europe/Paris",
   });
-  await selectOption(page.getByLabel(t("shell.preferences.regionalFormat"), { exact: true }), {
-    value: "de",
-  });
+  // By keyboard, as fast as a person: no waiting until the control takes a choice again.
+  const format = page.getByLabel(t("shell.preferences.regionalFormat"), { exact: true });
+  await format.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  const choice = page.locator('[role="option"]').filter({ hasText: /German|Deutsch/ }).first();
+  const offered = await choice.isVisible();
+  if (offered) await choice.click({ force: true });
   await page.waitForTimeout(5000);
   const mine = await Api.signIn(member.email, member.password);
   const now = (await (await mine.context.get("/api/me/preferences")).json()) as Record<
@@ -80,7 +89,7 @@ test("ADMIN-12b time zone and language chosen right after each other are both ke
   >;
   expect(
     { timeZone: now.timeZone, regionalFormat: now.regionalFormat },
-    "both choices are stored",
+    `both choices are stored (the list opened: ${offered})`,
   ).toEqual({ timeZone: "Europe/Paris", regionalFormat: "de" });
   await mine.dispose();
   await api.dispose();
@@ -145,7 +154,7 @@ async function newOrg(api: Api): Promise<string> {
     user?: { id: string };
   };
   const made = await api.context.post("/api/admin/orgs", {
-    data: { name: unique("Hunt org"), ownerUserId: me.id ?? me.user?.id },
+    data: { name: unique("Zz hunt org"), ownerUserId: me.id ?? me.user?.id },
   });
   expect(made.ok(), await made.text()).toBe(true);
   return ((await made.json()) as { id: string }).id;
@@ -197,12 +206,7 @@ test("ADMIN-14 a quota whose save failed stays in its field", async ({ page }) =
 
 test("ADMIN-16 the own-role question does not open with an older error", async ({ page }) => {
   const api = await Api.owner();
-  const org = await newOrg(api);
   const other = await api.createMember(unique("Hunt Other"), "viewer");
-  const added = await api.context.post(`/api/orgs/${org}/members`, {
-    data: { email: other.email, role: "viewer" },
-  });
-  expect(added.ok(), await added.text()).toBe(true);
   await signInOwner(page);
   const me = (await (await api.context.get("/api/me")).json()) as Record<string, unknown>;
   await page.goto("/admin/org/members");
@@ -234,7 +238,7 @@ test("ADMIN-18 copying a new token says so where a sighted person sees it", asyn
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const api = await Api.owner();
-  const name = unique("Hunt account");
+  const name = unique("hunt").replaceAll(" ", "-");
   const made = await api.context.post(`/api/orgs/${api.orgId}/service-accounts`, {
     data: { name, role: "viewer" },
   });

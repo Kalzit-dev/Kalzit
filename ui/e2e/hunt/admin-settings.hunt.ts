@@ -5,12 +5,10 @@ import { count, resetSetting, row, slow, stored } from "./admin-support";
 
 const SETTING = /\/api\/admin\/settings\/[a-z_.]+$/;
 
-test.describe.configure({ mode: "serial" });
 test.beforeEach(({ consoleGuard }) => consoleGuard.allow(/Failed to load resource/));
 
 test("ADMIN-1 a settings field saves again after a save that failed", async ({ page }) => {
   const api = await Api.owner();
-  const before = await stored(api, "datasources.max_response_bytes");
   const key = "sharing.max_expiry_days";
   const old = await stored(api, key);
   await signInOwner(page);
@@ -35,7 +33,6 @@ test("ADMIN-1 a settings field saves again after a save that failed", async ({ p
   await page.waitForTimeout(2000);
   const now = await stored(api, key);
   await resetSetting(api, old);
-  expect(before.key).toBe("datasources.max_response_bytes");
   expect(now.value, "Enter after the failed save stores the value the field shows").toBe(wanted);
   await api.dispose();
 });

@@ -5,7 +5,6 @@ import { expect, signInOwner, test } from "../support/test";
 import type { Locator, Page } from "@playwright/test";
 import { resetSetting, row, serverSettings, stored, undo } from "./admin-support";
 
-test.describe.configure({ mode: "serial" });
 
 /** Keys that would lock the test out, need another setting first or a restart. */
 const SKIP = /^(network|security|signin|paths|backups)\.|^registration\.enabled$|public_enabled$|^ai\.enabled$/;
@@ -76,6 +75,7 @@ for (const section of SECTIONS) {
     for (const key of keys) {
       if (SKIP.test(key) || (await row(page, key).count()) === 0) continue;
       const before = await stored(api, key);
+      if (before.source === "environment" || before.source === "file") continue;
       const cell = row(page, key);
       await cell.scrollIntoViewIfNeeded();
       try {

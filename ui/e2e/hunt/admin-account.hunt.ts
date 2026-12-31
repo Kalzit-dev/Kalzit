@@ -1,0 +1,242 @@
+import type { Page } from "@playwright/test";
+import { Api, baseUrl, unique } from "../support/api";
+import { t } from "../support/i18n";
+import { selectOption } from "../support/select";
+import { expect, signInOwner, test } from "../support/test";
+import { count, slow } from "./admin-support";
+
+test.beforeEach(({ consoleGuard }) => consoleGuard.allow(/Failed to load resource/));
+
+for (const [address, title] of [
+  ["/invite", "access.invite.invalidTitle"],
+  ["/reset-password", "access.reset.invalidTitle"],
+  ["/confirm-email", "access.confirm.invalidTitle"],
+] as const) {
+  for (const token of ["not-a-token", "a".repeat(64), "%E0%A4%A"]) {
+    test(`ADMIN-L ${address} with the bad link ${token.slice(0, 12)} says so`, async ({ page }) => {
+      await page.goto(`${address}#${token}`);
+      const says = page.getByText(t(title), { exact: true });
+      const first = page.getByRole("button", { name: t("access.reset.save") });
+      await expect(says.or(first).first()).toBeVisible();
+      if (await first.isVisible()) {
+        await page.getByLabel(t("access.reset.newPassword"), { exact: true }).fill("long-enough-pass-1");
+        await first.click();
+      }
+      await expect(says).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link").or(page.getByRole("button")).first()).toBeVisible();
+    });
+  }
+}
+
+test("ADMIN-L an invitation link used twice says it was used", async ({ page, browser }) => {
+  const api = await Api.owner();
+  const email = `${unique("invited").replaceAll(" ", ".")}@kalzit.test`;
+  const made = await api.context.post(`/api/orgs/${api.orgId}/invitations`, {
+    data: { emails: [email], role: "viewer" },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  const { items } = (await made.json()) as { items: { link: string | null }[] };
+  const link = items[0]?.link;
+  if (!link) throw new Error("no link");
+  const url = new URL(link);
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  await page.goto(path);
+  await page.getByLabel(t("access.invite.name"), { exact: true }).fill("Invited Person");
+  await page.getByLabel(t("access.invite.password"), { exact: true }).fill("invited-pass-1234");
+  await page.getByRole("button", { name: t("access.invite.join") }).dblclick();
+  await expect(page.getByRole("button", { name: t("userMenu.label") })).toBeVisible();
+  const other = await browser.newContext({ baseURL: baseUrl(), locale: "en-US" });
+  const again = await other.newPage();
+  await again.goto(path);
+  await expect(
+    again.getByText(t("access.invite.usedTitle")).or(again.getByText(t("access.invite.invalidTitle"))),
+  ).toBeVisible();
+  await other.close();
+  await api.dispose();
+});
+
+async function signBackIn(page: Page, email: string, password: string) {
+  await page.getByLabel(t("access.login.email")).fill(email);
+  await page.getByLabel(t("access.login.password"), { exact: true }).fill(password);
+  await page.getByRole("button", { name: t("access.login.submit") }).click();
+}
+
+for (const place of ["/admin/org/teams", "/admin/org/roles/new", "/account/profile", "/admin/org/audit"]) {
+  test(`ADMIN-E a session that ended on ${place} leads back there after signing in`, async ({ pageAs }) => {
+    const api = await Api.owner();
+    const member = await api.createMember(unique("Hunt Ended"), "admin");
+    const page = await pageAs(member.email, member.password);
+    await page.goto(place);
+    await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForTimeout(800);
+    await page.context().clearCookies();
+    if (place === "/account/profile") {
+      const name = page.getByLabel(t("admin.account.name"), { exact: true });
+      await name.fill("Changed After The End");
+      await name.press("Enter");
+    } else if (place === "/admin/org/roles/new") {
+      await page.getByLabel(t("admin.roles.name"), { exact: true }).fill("After the end");
+      await page.getByRole("button", { name: t("admin.roles.createSubmit") }).click();
+    } else {
+      await page.getByRole("link", { name: t("admin.roles.title"), exact: true }).first().click();
+    }
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(t("access.login.expired"))).toBeVisible();
+    await signBackIn(page, member.email, member.password);
+    await expect(page.getByRole("button", { name: t("userMenu.label") })).toBeVisible();
+    const expected = place.startsWith("/account") || place.endsWith("new") ? place : "/admin/org/roles";
+    await expect(page).toHaveURL(new RegExp(`${expected}$`));
+    await api.dispose();
+  });
+}
+
+test("ADMIN-D a double click creates one team", async ({ page }) => {
+  const api = await Api.owner();
+  await signInOwner(page);
+  await page.goto("/admin/org/teams");
+  await slow(page, /\/teams$/, "POST", 700);
+  const seen = count(page, /\/teams$/, "POST");
+  await page.getByRole("button", { name: t("admin.teams.create") }).click();
+  const dialog = page.getByRole("dialog", { name: t("admin.teams.createTitle") });
+  await dialog.getByLabel(t("admin.teams.name")).fill(unique("Hunt double"));
+  await dialog.getByRole("button", { name: t("admin.teams.createSubmit") }).dblclick();
+  await expect(dialog).toBeHidden();
+  expect(seen.sent.length).toBe(1);
+  await api.dispose();
+});
+
+test("ADMIN-O choosing another organization over an unsaved form asks, then switches", async ({
+  page,
+}) => {
+  const api = await Api.owner();
+  const me = (await (await api.context.get("/api/me")).json()) as Record<string, unknown>;
+  const name = unique("Zz switch");
+  const made = await api.context.post("/api/admin/orgs", {
+    data: { name, ownerUserId: me.id ?? (me.user as { id: string }).id },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  await signInOwner(page);
+  await page.goto("/admin/server/network");
+  await page.getByLabel(t("settings.acme.email.label"), { exact: true }).fill("draft@example.com");
+  await page.locator(".org-switcher").first().click();
+  await page.getByRole("menuitemradio", { name }).click();
+  const ask = page.getByRole("dialog").or(page.getByRole("alertdialog")).first();
+  await expect(ask).toBeVisible();
+  const buttons = await ask.getByRole("button").allInnerTexts();
+  await ask.getByRole("button", { name: /leave|discard/i }).first().click();
+  await expect(
+    page.locator(".org-switcher__name").first(),
+    `after leaving, the app is in the chosen organization (${buttons.join(" / ")})`,
+  ).toHaveText(name);
+  await api.dispose();
+});
+
+test("ADMIN-R random choices of language, zone, week and format end as stored", async ({ pageAs }) => {
+  test.setTimeout(240_000);
+  const api = await Api.owner();
+  const member = await api.createMember(unique("Hunt Random"), "viewer");
+  const page = await pageAs(member.email, member.password);
+  await page.goto("/account/profile");
+  let seed = 20261231;
+  const random = (max: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed % max;
+  };
+  const steps: string[] = [];
+  const mine = await Api.signIn(member.email, member.password);
+  const choices = {
+    timeZone: ["Europe/Berlin", "Asia/Tokyo", "America/New_York"],
+    regionalFormat: ["de", "iso", "en-GB", "en-US"],
+  } as const;
+  for (let index = 0; index < 20; index++) {
+    const key = random(2) === 0 ? "timeZone" : "regionalFormat";
+    const value = choices[key][random(choices[key].length)] as string;
+    steps.push(`${key}=${value}`);
+    const control = page.getByLabel(t(`shell.preferences.${key}`), { exact: true });
+    await selectOption(control, { value });
+    await expect
+      .poll(async () => ((await (await mine.context.get("/api/me/preferences")).json()) as Record<string, unknown>)[key], {
+        message: `seed 20261231, steps ${steps.join(", ")}`,
+      })
+      .toBe(value);
+    if (random(4) === 0) {
+      await page.reload();
+      await expect(control).toHaveAttribute("value", value);
+    }
+  }
+  await mine.dispose();
+  await api.dispose();
+});
+
+test("ADMIN-P the own password: wrong, too short, not repeated, then changed", async ({ pageAs, page }) => {
+  const api = await Api.owner();
+  const member = await api.createMember(unique("Hunt Password"), "viewer");
+  const own = await pageAs(member.email, member.password);
+  await own.goto("/account/security");
+  const [current, next, confirm] = [
+    "admin.account.currentPassword",
+    "admin.account.newPassword",
+    "admin.account.confirmPassword",
+  ].map((key) => own.getByLabel(t(key as never), { exact: true })) as [
+    ReturnType<Page["getByLabel"]>,
+    ReturnType<Page["getByLabel"]>,
+    ReturnType<Page["getByLabel"]>,
+  ];
+  const send = own.getByRole("button", { name: t("admin.account.changePassword") });
+  await current.fill("wrong-password-1");
+  await next.fill("a-new-long-password-2");
+  await confirm.fill("a-new-long-password-3");
+  await send.click();
+  await expect(own.getByText(t("admin.account.confirmMismatch"))).toBeVisible();
+  await confirm.fill("a-new-long-password-2");
+  await send.click();
+  await expect(own.getByText(t("admin.account.currentWrong"))).toBeVisible();
+  await current.fill(member.password);
+  await send.click();
+  await expect(own.getByText(t("admin.account.passwordChanged"))).toBeVisible();
+  await page.goto("/login");
+  await signBackIn(page, member.email, "a-new-long-password-2");
+  await expect(page.getByRole("button", { name: t("userMenu.label") })).toBeVisible();
+  await api.dispose();
+});
+
+test("ADMIN-U users: search, rename with undo, lock and unlock", async ({ page }) => {
+  const api = await Api.owner();
+  const member = await api.createMember(unique("Hunt Listed"), "viewer");
+  await signInOwner(page);
+  await page.goto("/admin/server/users");
+  await page.getByPlaceholder(t("admin.users.search")).or(page.getByLabel(t("admin.users.search"))).first().fill(member.email);
+  await expect(page.getByRole("link", { name: member.name })).toBeVisible();
+  await expect(page.getByRole("main").getByText("@kalzit.test")).toHaveCount(1);
+  await page.getByRole("link", { name: member.name }).click();
+  await expect(page.getByRole("heading", { name: member.name }).first()).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("h1").first()).toBeVisible();
+  await expect(
+    page.getByPlaceholder(t("admin.users.search")).or(page.getByLabel(t("admin.users.search"))).first(),
+  ).toBeVisible();
+  await api.dispose();
+});
+
+test("ADMIN-W the last owner cannot step down and the page says why", async ({ pageAs }) => {
+  const api = await Api.owner();
+  const member = await api.createMember(unique("Hunt Owner"), "viewer");
+  const me = await Api.signIn(member.email, member.password);
+  const made = await api.context.post("/api/admin/orgs", {
+    data: { name: unique("Zz alone"), ownerUserId: member.id },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  const org = ((await made.json()) as { id: string }).id;
+  const gone = await api.context.delete(`/api/orgs/${api.orgId}/members/${member.id}`);
+  expect(gone.ok(), await gone.text()).toBe(true);
+  const page = await pageAs(member.email, member.password);
+  await page.goto("/admin/org/members");
+  await selectOption(page.getByLabel(t("admin.members.roleOf", { name: member.name })), { value: "editor" });
+  const dialog = page.getByRole("dialog", { name: t("admin.members.ownRoleTitle") });
+  await dialog.getByRole("button", { name: t("admin.members.ownRoleConfirm") }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  const now = await me.context.get(`/api/orgs/${org}/members`);
+  expect(await now.text()).toContain('"role":"owner"');
+  await me.dispose();
+  await api.dispose();
+});
