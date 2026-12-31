@@ -243,6 +243,9 @@ async fn a_mention_never_gives_a_dashboard_away() {
     let sql = "UPDATE dashboards SET folder_id = $1 WHERE id = $2";
     sqlx::query(sql).bind(&folder).bind(&w.dash).execute(&w.t.state.db).await.unwrap();
 
+    // The owner reached into the restricted folder above, which is recorded.
+    let reached = async || w.t.audit_actions().await.iter().filter(|a| a.contains("admin_access")).count();
+    let before = reached().await;
     assert_eq!(w.t.get(&w.at("/comments"), &bob).await.status, StatusCode::NOT_FOUND);
     assert_eq!(w.t.get(&w.at("/mentionable"), &bob).await.status, StatusCode::NOT_FOUND);
     let (people, teams) = w.offered("", &ada).await;
@@ -268,8 +271,7 @@ async fn a_mention_never_gives_a_dashboard_away() {
     let mentions = r.body["thread"]["comments"][0]["mentions"].as_array().unwrap();
     assert_eq!(mentions.len(), 2);
     // Looking for people was no reading of the dashboard by them.
-    let reached = w.t.audit_actions().await.iter().filter(|a| a.contains("admin_access")).count();
-    assert_eq!(reached, 0);
+    assert_eq!(reached().await, before);
     w.t.finish().await;
 }
 
