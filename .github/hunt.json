@@ -1,1 +1,1 @@
-[{ "name": "try", "args": "hunt/crawl.hunt.ts --grep use:.*server.admin.en.light.1280:.(dashboard|home|alert.rules|silences|profile|members)$", "services": false }]
+[{ "name": "sheets-1", "args": "hunt/sheets.hunt.ts --shard 1/2", "services": true }, { "name": "sheets-2", "args": "hunt/sheets.hunt.ts --shard 2/2", "services": true }]
