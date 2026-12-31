@@ -159,6 +159,8 @@ describe("double-frame", () => {
     element: "div.graph-quick > button.button",
     box: box(500, 600, 160, 28),
     frame: "div.graph-canvas__middle > div.graph-quick",
+    frameBox: box(491, 597, 178, 34),
+    view: { width: 1280, height: 800 },
     gaps: { left: 8, right: 8, top: 2, bottom: 2 },
     framed: false,
   };
@@ -181,6 +183,32 @@ describe("double-frame", () => {
     expect(judgeGlitch({ ...top, gaps: { left: 0, right: 0, top: 0, bottom: 0 } })).toEqual([]);
     expect(judgeGlitch({ ...top, gaps: { left: 40, right: 40, top: 20, bottom: 20 } })).toEqual([]);
     expect(judgeGlitch({ ...top, gaps: { left: 6, right: 6, top: 5, bottom: 5 } })).toEqual([]);
+  });
+
+  // A phone's action bar with one button: 44 px high, 16 px at the sides, 8 px above and below.
+  const bar: MeasuredChrome = {
+    kind: "chrome",
+    element: "div.save-bar__actions > button.button",
+    box: box(16, 748, 328, 44),
+    frame: "section.save-bar",
+    frameBox: box(0, 739, 360, 61),
+    view: { width: 360, height: 800 },
+    gaps: { left: 16, right: 16, top: 8, bottom: 8 },
+    framed: true,
+  };
+
+  it("leaves the button of a bar across the window, flush with its lower or upper edge", () => {
+    expect(judgeGlitch(bar)).toEqual([]);
+    expect(
+      judgeGlitch({ ...bar, box: box(16, 8, 328, 44), frameBox: box(0, 0, 360, 61) }),
+    ).toEqual([]);
+  });
+
+  it("reports the same button in a box: in the page, off the edge, or not as wide", () => {
+    const boxes = [box(0, 300, 360, 61), box(0, 731, 360, 61), box(8, 739, 344, 61)];
+    for (const frameBox of boxes) {
+      expect(rules(judgeGlitch({ ...bar, frameBox }))).toEqual(["double-frame"]);
+    }
   });
 });
 

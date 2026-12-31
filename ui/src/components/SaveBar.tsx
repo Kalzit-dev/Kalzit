@@ -140,7 +140,7 @@ export function ActionBar({
   if (placement === "inline") {
     return (
       <section className="save-bar save-bar--actions save-bar--inline" aria-label={label}>
-        <footer className="save-bar__actions">{children}</footer>
+        <div className="save-bar__actions">{children}</div>
       </section>
     );
   }
@@ -149,9 +149,9 @@ export function ActionBar({
       {/* The bar's room at the page's end, which the fixed bar would cover otherwise. */}
       <div className="save-bar__room" aria-hidden="true" />
       <section className="save-bar save-bar--actions" aria-label={label}>
-        <footer className="save-bar__actions" data-layout="row" data-layout-part="actions">
+        <div className="save-bar__actions" data-layout="row" data-layout-part="actions">
           {children}
-        </footer>
+        </div>
       </section>
     </>
   );
