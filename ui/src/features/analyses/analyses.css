@@ -526,11 +526,12 @@
   }
 
   /* Where a saved analysis lies and what it asks: one quiet line under the page's title. */
+  /* The dot between two facts has the same room on both sides: a word space and this gap. */
   .analysis-view__meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-2);
+    gap: var(--space-1);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
   }

@@ -7,7 +7,7 @@ import { Field, Input, Textarea } from "../components/Field";
 import { FigureTile, FigureTiles } from "../components/FigureTile";
 import { FileValuesCard } from "../components/FileValuesCard";
 import { FilterPopover } from "../components/FilterPopover";
-import { FieldRow, FormCard } from "../components/FormCard";
+import { FieldRow, FormCard, FormLine } from "../components/FormCard";
 import { Hint } from "../components/Hint";
 import { IconButton } from "../components/IconButton";
 import { List, Row } from "../components/List";
@@ -207,6 +207,46 @@ export function Settings() {
                 <Button>{g("kitGallery.sendTest")}</Button>
               </FieldRow>
             </Field>
+          </FormCard>
+        </div>
+      </Case>
+      <Case name="FormCard with setting rows, FormLine: a choice, a wrong field, a check box">
+        <div className="kit-gallery__fill">
+          <FormCard
+            layout="rows"
+            title={g("kitGallery.mailServer")}
+            onSubmit={none}
+            actions={
+              <Button variant="primary" type="submit">
+                {g("kitGallery.save")}
+              </Button>
+            }
+          >
+            <SettingRow label={g("kitGallery.size")} help={g("kitGallery.languageHelp")}>
+              <SegmentedControl
+                value={size}
+                onChange={setSize}
+                options={[
+                  { value: "small", label: g("kitGallery.small") },
+                  { value: "large", label: g("kitGallery.large") },
+                ]}
+              />
+            </SettingRow>
+            <SettingRow
+              label={g("kitGallery.host")}
+              error={g("kitGallery.hostUnknown")}
+              announceError={false}
+              width="field"
+            >
+              <Input mono defaultValue="smtp.example.con" />
+            </SettingRow>
+            <FormLine>
+              <Checkbox
+                label={g("kitGallery.publicLinks")}
+                checked={on}
+                onChange={() => setOn(!on)}
+              />
+            </FormLine>
           </FormCard>
         </div>
       </Case>

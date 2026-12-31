@@ -102,6 +102,7 @@ export function NumberStepper({ lessLabel, moreLabel, ...field }: NumberStepperP
     <span className="number-stepper">
       <IconButton
         icon="minus"
+        className="number-stepper__button"
         framed
         label={lessLabel}
         disabled={disabled}
@@ -111,6 +112,7 @@ export function NumberStepper({ lessLabel, moreLabel, ...field }: NumberStepperP
       <NumberInput {...field} />
       <IconButton
         icon="plus"
+        className="number-stepper__button"
         framed
         label={moreLabel}
         disabled={disabled}

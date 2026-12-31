@@ -812,13 +812,10 @@
     gap: var(--space-2);
   }
 
-  .inspector__caps {
+  .inspector__selected {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: var(--letter-spacing-caps);
-    text-transform: uppercase;
+    font-size: var(--font-size-sm);
   }
 
   .inspector__head {
@@ -903,8 +900,9 @@
   }
 
   /*
-   * The visualization palette: icon buttons that switch the panel's type, a tool row that may
-   * wrap (the width above is the kit's segmented control).
+   * The visualization palette: small icon buttons that switch the panel's type, one line in the
+   * sheet at its first width; narrower and on touch it may wrap (the width above is the kit's
+   * segmented control).
    */
   .inspector__types {
     display: inline-flex;

@@ -4,11 +4,12 @@ import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Card, CardBody } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
-import { Field, FieldError, Input, Textarea } from "../../components/Field";
-import { FormCard } from "../../components/FormCard";
+import { FieldError, Input, Textarea } from "../../components/Field";
+import { FormCard, FormLine } from "../../components/FormCard";
 import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
-import { Radio, RadioGroup } from "../../components/Radio";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { SettingRow } from "../../components/SettingRow";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
 import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
@@ -191,6 +192,7 @@ function AcmeCards({ view }: { view: AcmeView }) {
       {leave.dialog}
       <StatusCard view={view} onRenew={() => renew.mutate()} renewing={renew.isPending} />
       <FormCard
+        layout="rows"
         title={t("settings.acme.title")}
         onSubmit={() => {
           if (!busy) {
@@ -233,37 +235,45 @@ function AcmeCards({ view }: { view: AcmeView }) {
         }
       >
         {view.server.certificateFiles ? (
-          <Notice icon="lock">{t("settings.acme.certificateFiles")}</Notice>
+          <FormLine>
+            <Notice icon="lock">{t("settings.acme.certificateFiles")}</Notice>
+          </FormLine>
         ) : view.server.httpsAddr === null ? (
-          <Notice icon="alert">{t("settings.acme.httpsOff")}</Notice>
+          <FormLine>
+            <Notice icon="alert">{t("settings.acme.httpsOff")}</Notice>
+          </FormLine>
         ) : null}
-        <Checkbox
-          label={t("settings.acme.enabled.label")}
-          description={t("settings.acme.enabled.description")}
-          error={errorFor("enabled")}
-          announceError
-          checked={draft.enabled}
-          onChange={(event) => change({ enabled: event.currentTarget.checked })}
-        />
-        <RadioGroup
+        <FormLine>
+          <Checkbox
+            label={t("settings.acme.enabled.label")}
+            description={t("settings.acme.enabled.description")}
+            error={errorFor("enabled")}
+            announceError
+            checked={draft.enabled}
+            onChange={(event) => change({ enabled: event.currentTarget.checked })}
+          />
+        </FormLine>
+        <SettingRow
           label={t("settings.acme.directory.label")}
-          layout="row"
-          hint={t(DIRECTORY_HINT[draft.directory])}
+          help={t(DIRECTORY_HINT[draft.directory])}
           error={errorFor("directory")}
-          value={draft.directory}
-          onChange={(directory) => change({ directory })}
         >
-          {DIRECTORIES.map((directory) => (
-            <Radio key={directory} value={directory} label={t(DIRECTORY_LABEL[directory])} />
-          ))}
-        </RadioGroup>
+          <SegmentedControl
+            value={draft.directory}
+            options={DIRECTORIES.map((directory) => ({
+              value: directory,
+              label: t(DIRECTORY_LABEL[directory]),
+            }))}
+            onChange={(directory) => change({ directory })}
+          />
+        </SettingRow>
         {draft.directory === "custom" ? (
           <>
-            <Field
+            <SettingRow
               label={t("settings.acme.directoryUrl.label")}
-              hint={t("settings.acme.directoryUrl.description")}
+              help={t("settings.acme.directoryUrl.description")}
               error={errorFor("directoryUrl")}
-              announceError
+              width="field"
             >
               <Input
                 mono
@@ -275,12 +285,12 @@ function AcmeCards({ view }: { view: AcmeView }) {
                 value={draft.directoryUrl}
                 onChange={(event) => change({ directoryUrl: event.currentTarget.value })}
               />
-            </Field>
-            <Field
+            </SettingRow>
+            <SettingRow
               label={t("settings.acme.directoryCa.label")}
-              hint={t("settings.acme.directoryCa.description")}
+              help={t("settings.acme.directoryCa.description")}
               error={errorFor("directoryCa")}
-              announceError
+              layout="stacked"
             >
               <Textarea
                 mono
@@ -290,14 +300,14 @@ function AcmeCards({ view }: { view: AcmeView }) {
                 value={draft.directoryCa}
                 onChange={(event) => change({ directoryCa: event.currentTarget.value })}
               />
-            </Field>
+            </SettingRow>
           </>
         ) : null}
-        <Field
+        <SettingRow
           label={t("settings.acme.domains.label")}
-          hint={t("settings.acme.domains.description")}
+          help={t("settings.acme.domains.description")}
           error={errorFor("domains")}
-          announceError
+          width="field"
         >
           <Textarea
             mono
@@ -307,12 +317,12 @@ function AcmeCards({ view }: { view: AcmeView }) {
             value={draft.domains}
             onChange={(event) => change({ domains: event.currentTarget.value })}
           />
-        </Field>
-        <Field
+        </SettingRow>
+        <SettingRow
           label={t("settings.acme.email.label")}
-          hint={t("settings.acme.email.description")}
+          help={t("settings.acme.email.description")}
           error={errorFor("email")}
-          announceError
+          width="field"
         >
           <Input
             type="email"
@@ -321,37 +331,42 @@ function AcmeCards({ view }: { view: AcmeView }) {
             value={draft.email}
             onChange={(event) => change({ email: event.currentTarget.value })}
           />
-        </Field>
-        <RadioGroup
+        </SettingRow>
+        <SettingRow
           label={t("settings.acme.challenge.label")}
-          layout="row"
-          hint={
+          help={
             draft.challenge === "http-01"
               ? t("settings.acme.challenge.http", { address: http })
               : t("settings.acme.challenge.alpn", { address: https })
           }
           error={errorFor("challenge")}
-          value={draft.challenge}
-          onChange={(challenge) => change({ challenge })}
         >
-          <Radio value="http-01" label="HTTP-01" />
-          <Radio value="tls-alpn-01" label="TLS-ALPN-01" />
-        </RadioGroup>
-        <Checkbox
-          label={t("settings.acme.terms.label")}
-          description={t("settings.acme.terms.description")}
-          error={errorFor("acceptTerms")}
-          announceError
-          checked={draft.acceptTerms}
-          onChange={(event) => change({ acceptTerms: event.currentTarget.checked })}
-        />
-        {checked?.termsOfService ? (
-          <Hint>
-            <a href={checked.termsOfService} target="_blank" rel="noreferrer noopener">
-              {t("settings.acme.terms.read")}
-            </a>
-          </Hint>
-        ) : null}
+          <SegmentedControl
+            value={draft.challenge}
+            options={[
+              { value: "http-01", label: "HTTP-01" },
+              { value: "tls-alpn-01", label: "TLS-ALPN-01" },
+            ]}
+            onChange={(challenge) => change({ challenge })}
+          />
+        </SettingRow>
+        <FormLine>
+          <Checkbox
+            label={t("settings.acme.terms.label")}
+            description={t("settings.acme.terms.description")}
+            error={errorFor("acceptTerms")}
+            announceError
+            checked={draft.acceptTerms}
+            onChange={(event) => change({ acceptTerms: event.currentTarget.checked })}
+          />
+          {checked?.termsOfService ? (
+            <Hint>
+              <a href={checked.termsOfService} target="_blank" rel="noreferrer noopener">
+                {t("settings.acme.terms.read")}
+              </a>
+            </Hint>
+          ) : null}
+        </FormLine>
       </FormCard>
     </>
   );

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { buttonClass } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Input } from "../../../components/Field";
@@ -275,7 +275,6 @@ function InheritNumberRow({
  */
 function ReadableSources({ orgId }: { orgId: string }) {
   const { t } = useI18n();
-  const titleId = useId();
   const sources = useQuery({ ...datasourcesQuery(orgId), enabled: orgId !== "" });
   const readable = useQuery({
     queryKey: aiAdminKeys.readable(orgId),
@@ -285,13 +284,7 @@ function ReadableSources({ orgId }: { orgId: string }) {
   const open = new Set(readable.data ?? []);
   const loaded = sources.data !== undefined && readable.data !== undefined;
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="ai-card__head">
-        <div className="ai-card__title">
-          <h3 id={titleId}>{t("ai.org.sources.title")}</h3>
-          <p className="settings-hint">{t("ai.org.sources.lead")}</p>
-        </div>
-      </div>
+    <Card title={t("ai.org.sources.title")} description={t("ai.org.sources.lead")}>
       {!loaded ? (
         <div className="ai-card__body">
           <LoadState

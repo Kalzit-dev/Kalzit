@@ -10,8 +10,12 @@
     gap: var(--space-1);
   }
 
-  /* The handbook link reads as part of the lead: its colour, told apart by the underline. */
+  /*
+   * The handbook link reads as part of the lead: its colour, told apart by the underline. It stays
+   * in one piece where the lead wraps.
+   */
   .page-header__help > a {
+    display: inline-block;
     color: inherit;
     text-decoration: underline;
   }

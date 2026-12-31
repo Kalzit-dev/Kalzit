@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./Button";
 import { Field, Input } from "./Field";
-import { FieldRow, FormCard } from "./FormCard";
+import { FieldRow, FormCard, FormLine } from "./FormCard";
+import { SettingRow } from "./SettingRow";
 
 describe("FormCard", () => {
   it("is one form named by its title, sent by its button and by Enter", async () => {
@@ -35,6 +36,20 @@ describe("FormCard", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Port" }), "25{Enter}");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it("holds setting rows, with what is no setting in a line between them", () => {
+    render(
+      <FormCard layout="rows" title="Target" onSubmit={() => {}}>
+        <SettingRow label="Folder" width="field">
+          <Input />
+        </SettingRow>
+        <FormLine>Notice</FormLine>
+      </FormCard>,
+    );
+    const rows = screen.getByRole("textbox", { name: "Folder" }).closest(".setting-rows--card");
+    expect(rows).toBeTruthy();
+    expect(screen.getByText("Notice").parentElement).toBe(rows);
   });
 
   it("says a result politely in a region that is there before it", () => {

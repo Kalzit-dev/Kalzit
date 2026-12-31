@@ -133,6 +133,18 @@ describe("SettingRow", () => {
     expect(screen.getByRole("alert").textContent).toBe("Too high.");
   });
 
+  it.each(["inline", "stacked"] as const)("puts the reason after the control (%s)", (layout) => {
+    render(
+      <SettingRow label="Port" error="Too high." layout={layout} width="number">
+        <Input defaultValue="99999" />
+      </SettingRow>,
+    );
+    const follows = screen
+      .getByRole("textbox", { name: "Port" })
+      .compareDocumentPosition(screen.getByText("Too high."));
+    expect(follows & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("stays quiet about an error that comes while typing", () => {
     render(
       <SettingRow label="Port" error="No number." announceError={false}>

@@ -202,6 +202,11 @@
     margin-block-end: var(--space-3);
   }
 
+  /* Behind the title: at the end of a wide pane it would stand a screen away from it. */
+  .query-options .disclosure-section__summary {
+    margin-inline-start: 0;
+  }
+
   .query-options__pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--size-label), 1fr));

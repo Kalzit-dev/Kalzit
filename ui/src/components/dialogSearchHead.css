@@ -56,10 +56,6 @@
     outline: var(--focus-outline);
   }
 
-  .dialog-search-head__input::-webkit-search-cancel-button {
-    display: none;
-  }
-
   .dialog-search-head__count {
     color: var(--text-muted);
     font-size: var(--font-size-xs);

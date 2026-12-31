@@ -176,6 +176,25 @@ export function Forms() {
           ))}
         </div>
       </Case>
+      <Case name="DisclosureSection: dense, its summary stays while it is open">
+        <div className="kit-gallery__fill">
+          {(["production", "checkout"] as const).map((part) => (
+            <DisclosureSection
+              key={part}
+              size="dense"
+              title={g(`kitGallery.${part}`)}
+              summary={g("kitGallery.host01")}
+              summaryStays
+              open={pane === part}
+              onToggle={(open) => setPane(open ? part : null)}
+            >
+              <Field label={g("kitGallery.name")}>
+                <Input defaultValue={g("kitGallery.production")} />
+              </Field>
+            </DisclosureSection>
+          ))}
+        </div>
+      </Case>
       <Case name="FigureTile: as a filter, on and off">
         <div className="kit-gallery__fill">
           <FigureTiles>

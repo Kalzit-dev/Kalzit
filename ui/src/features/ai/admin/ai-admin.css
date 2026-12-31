@@ -10,31 +10,14 @@
     gap: var(--space-5);
   }
 
-  .ai-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .ai-card__title {
-    display: grid;
-    flex: 1 1 var(--size-ai-request);
-    gap: var(--space-1);
-    min-width: 0;
-  }
-
-  .ai-card__title h3 {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .ai-card__body {
     margin: 0;
     padding: var(--space-3) var(--space-4);
+  }
+
+  /* What follows the card's title line starts with a divider, as rows do. */
+  .card__head + :is(.ai-card__body, .ai-table-wrap) {
+    border-block-start: var(--border-width) solid var(--border);
   }
 
   .ai-muted {

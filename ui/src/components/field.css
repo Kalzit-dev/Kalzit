@@ -149,6 +149,14 @@
     cursor: text;
   }
 
+  /*
+   * The browser's own clear cross is blue or bold and differs per browser: no search field of the
+   * app shows it. Escape or an own button (`InputWithButton`) clears where that is wanted.
+   */
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+  }
+
   .input--mono {
     font-family: var(--font-mono);
     font-variant-ligatures: none;
