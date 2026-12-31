@@ -3531,6 +3531,7 @@ at the end of the queue.
 | `tigergraph.filter_parameter` | `name` | selection: the query declares no `SET`, `BAG` or `LIST` of this name that fits |
 | `selection.parameter` | `name` | the parameter is no constant with a list, or another filter has it |
 | `selection.parameter_values` | | the parameter takes only `=` and `in` without `null`, of its kind of values |
+| `selection.filter_not_applied` | `key` | notice in an export: the filter does not narrow this result |
 | `selection.off` | | a switch or the dashboard's own is off |
 | `selection.loaded_rows_only` | | the dashboard keeps the selection out of its queries |
 | `selection.not_following` | | the panel's role does not follow |
