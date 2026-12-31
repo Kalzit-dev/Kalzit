@@ -372,7 +372,14 @@ export function ChartPicker({
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the keys of the controls inside it, which bubble here
-    <div className="chart-picker" ref={root} onKeyDown={onKeyDown}>
+    <div
+      className="chart-picker"
+      ref={root}
+      onKeyDown={onKeyDown}
+      // A choice applies at once and a search is nothing to lose: the sheet around it on a phone
+      // must not take them for input that Escape and the Back button keep.
+      onInput={(event) => event.stopPropagation()}
+    >
       <div className="chart-picker__bar">
         <ListSearch
           ref={searchField}

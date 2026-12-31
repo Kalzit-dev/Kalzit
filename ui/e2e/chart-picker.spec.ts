@@ -172,4 +172,14 @@ test("on a phone it is a sheet of rows that never scrolls sideways", async ({ pa
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
+  // The Back button closes the sheet too, and stays in the editor.
+  const change = page.getByRole("button", {
+    name: t("dashboards.editor.pickerChange"),
+    exact: true,
+  });
+  await change.click();
+  await tile(page, t("dashboards.panels.timeseries")).click();
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(change).toBeVisible();
 });
