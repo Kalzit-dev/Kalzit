@@ -7,7 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { Field } from "../components/Field";
 import { Icon } from "../components/Icon";
+import { InputWithButton } from "../components/InputWithButton";
 import { useI18n } from "../i18n/i18n";
 import { characterCount, MIN_PASSWORD_LENGTH, passwordStrength } from "./validation";
 import "./auth.css";
@@ -52,19 +54,17 @@ export function PasswordField({
 }: PasswordFieldProps) {
   const { t } = useI18n();
   const id = useId();
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
   const capsId = `${id}-caps`;
   const strengthId = `${id}-strength`;
   const rulesId = `${id}-rules`;
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
-  const fieldRef = useRef<HTMLDivElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
 
   // A shown password is hidden again once the form is sent and when the page goes away (another
   // tab, the back-forward cache), so it never stays readable on a screen left alone.
   useEffect(() => {
-    const form = fieldRef.current?.closest("form");
+    const form = statusRef.current?.closest("form");
     const hide = () => setVisible(false);
     const hideWhenHidden = () => {
       if (document.visibilityState === "hidden") {
@@ -83,9 +83,7 @@ export function PasswordField({
 
   const strength = showStrength ? passwordStrength(value) : null;
   const describedBy = [
-    error === undefined ? null : errorId,
     capsLock ? capsId : null,
-    hint === undefined ? null : hintId,
     strength === null || strength.level === "empty" ? null : strengthId,
     showRules ? rulesId : null,
   ]
@@ -113,62 +111,33 @@ export function PasswordField({
   }
   const bars = strength === null ? 0 : { empty: 0, short: 1, fair: 2, strong: 3 }[strength.level];
 
-  const labelElement = (
-    <label className="field__label" htmlFor={id}>
-      {label}
-    </label>
-  );
-
   return (
-    <div className="field" ref={fieldRef}>
-      {aside === undefined ? (
-        labelElement
-      ) : (
-        <div className="field__label-row">
-          {labelElement}
-          {aside}
-        </div>
-      )}
-      {hint === undefined ? null : (
-        <p className="field__hint" id={hintId}>
-          {hint}
-        </p>
-      )}
-      <div className="password">
-        <input
-          ref={ref}
-          id={id}
-          className="input password__input"
-          type={visible ? "text" : "password"}
-          name={name}
-          autoComplete={autoComplete}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          required
-          readOnly={readOnly}
-          value={value}
-          onChange={(event) => onValueChange(event.currentTarget.value)}
-          onKeyDown={readCapsLock}
-          onKeyUp={readCapsLock}
-          onBlur={() => setCapsLock(false)}
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={describedBy === "" ? undefined : describedBy}
-        />
-        <button
-          type="button"
-          className="password__toggle"
-          aria-controls={id}
-          // One name, its state pressed or not (board Auth.dc.html, frame 14).
-          aria-label={t("password.show")}
-          aria-pressed={visible}
-          onClick={() => setVisible(!visible)}
-        >
-          <Icon name={visible ? "eyeOff" : "eye"} />
-        </button>
-      </div>
+    <Field id={id} label={label} labelEnd={aside} hint={hint} error={error}>
+      <InputWithButton
+        ref={ref}
+        className="password__control"
+        type={visible ? "text" : "password"}
+        name={name}
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        required
+        readOnly={readOnly}
+        value={value}
+        onChange={(event) => onValueChange(event.currentTarget.value)}
+        onKeyDown={readCapsLock}
+        onKeyUp={readCapsLock}
+        onBlur={() => setCapsLock(false)}
+        aria-describedby={describedBy === "" ? undefined : describedBy}
+        icon={visible ? "eyeOff" : "eye"}
+        // One name, its state pressed or not (board Auth.dc.html, frame 14).
+        buttonLabel={t("password.show")}
+        pressed={visible}
+        onPress={() => setVisible(!visible)}
+      />
       {/* Mounted while the field is, so the warning is announced when it appears. */}
-      <div className="password__status" aria-live="polite">
+      <div className="password__status" aria-live="polite" ref={statusRef}>
         {capsLock ? (
           <p className="password__caps" id={capsId}>
             <Icon name="capsLock" />
@@ -190,13 +159,7 @@ export function PasswordField({
         </div>
       )}
       {showRules ? <PasswordRules id={rulesId} value={value} /> : null}
-      {error === undefined ? null : (
-        <p className="field__error" id={errorId}>
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 

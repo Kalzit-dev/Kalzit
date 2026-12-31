@@ -54,7 +54,28 @@ import { Tag } from "../components/Tag";
 import { TextField } from "../components/TextField";
 import { ToolbarMenu } from "../components/ToolbarMenu";
 import { showErrorToast, showToast } from "../lib/toasts";
-import { Layout, Parts } from "./GalleryParts";
+import { Calendars } from "./GalleryCalendar";
+import { ChoiceCards } from "./GalleryChoices";
+import { Comboboxes } from "./GalleryCombobox";
+import { Writings } from "./GalleryComposer";
+import { EditorFrames, Toggles, Toolbars } from "./GalleryExplore";
+import { Forms } from "./GalleryForms";
+import { IconButtons } from "./GalleryIconButtons";
+import { Colors, Files } from "./GalleryInputs";
+import { Legends } from "./GalleryLegends";
+import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
+import { Pickers } from "./GalleryPickers";
+import { Popovers } from "./GalleryPopovers";
+import { Texts } from "./GalleryProse";
+import { Reading } from "./GalleryReading";
+import { Results } from "./GalleryResults";
+import { Rows } from "./GalleryRows";
+import { Settings } from "./GallerySettings";
+import { Steps } from "./GallerySteps";
+import { TagInputs } from "./GalleryTagInputs";
+import { TextInputs } from "./GalleryTextInputs";
+import { Triggers } from "./GalleryTriggers";
+import { Values } from "./GalleryValues";
 import { type GalleryText, useGalleryText } from "./messages";
 import "./kitGallery.css";
 
@@ -147,6 +168,9 @@ function Buttons() {
         <Button variant="secondary" loading>
           {g("kitGallery.saving")}
         </Button>
+      </Case>
+      <Case name="Button, joined with what follows">
+        <Button joinedEnd>{g("kitGallery.secondary")}</Button>
       </Case>
       <Case name="LinkButton">
         <LinkButton variant="primary" href="#kit-buttons">
@@ -403,6 +427,7 @@ function Navigation() {
   const g = useGalleryText();
   const [tab, setTab] = useState<TabKey>("query");
   const [grouped, setGrouped] = useState<GroupedTabKey>("rules");
+  const [framed, setFramed] = useState<"north" | "alpha">("north");
   const [page, setPage] = useState(2);
   return (
     <Group id="kit-navigation" title={g("kitGallery.navigation")}>
@@ -430,6 +455,24 @@ function Navigation() {
             onChange={setGrouped}
           />
           <TabPanel idBase="kit-grouped-tabs" value={grouped}>
+            <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
+          </TabPanel>
+        </div>
+      </Case>
+      <Case name="Tabs: in a frame, with icons and short labels for a phone">
+        <div className="kit-gallery__fill">
+          <Tabs
+            label={g("kitGallery.panel")}
+            idBase="kit-framed-tabs"
+            appearance="frame"
+            tabs={[
+              { key: "north", label: g("kitGallery.north"), icon: "file" },
+              { key: "alpha", label: g("kitGallery.production"), icon: "code", short: "P" },
+            ]}
+            value={framed}
+            onChange={setFramed}
+          />
+          <TabPanel idBase="kit-framed-tabs" value={framed}>
             <Hint>{g("kitGallery.thePanelOfThe")}</Hint>
           </TabPanel>
         </div>
@@ -810,6 +853,28 @@ function Data() {
           </ListToolbar>
         </div>
       </Case>
+      <Case name="ListSearch small, beside a small SegmentedControl">
+        <div className="kit-gallery__row">
+          <ListSearch
+            size="small"
+            label={g("kitGallery.searchByName")}
+            value={query}
+            onChange={setQuery}
+          />
+          <div>
+            <SegmentedControl
+              size="small"
+              label={g("kitGallery.kind")}
+              value={kind}
+              options={[
+                { value: "all", label: g("kitGallery.all") },
+                { value: "dash", label: g("kitGallery.dashboards") },
+              ]}
+              onChange={setKind}
+            />
+          </div>
+        </div>
+      </Case>
       <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
         <FilterSheet count={0}>
           <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
@@ -836,7 +901,10 @@ function Data() {
             >
               <Hint>{g("kitGallery.contentOfTheCard")}</Hint>
             </Card>
-            <Card title={g("kitGallery.withABody")}>
+            <Card
+              title={g("kitGallery.withABody")}
+              description={g("kitGallery.settingsApplyAtOnce")}
+            >
               <CardBody>
                 <Hint>{g("kitGallery.contentInTheCard")}</Hint>
               </CardBody>
@@ -854,6 +922,24 @@ function Data() {
             />
             <FigureTile label={g("kitGallery.lastRun")} value="18 Jun 2025" small />
             <FigureTile label={g("kitGallery.dataSources")} value={7} />
+          </FigureTiles>
+        </div>
+      </Case>
+      <Case name="FigureTiles: line, on a phone">
+        <div className="kit-gallery__fill">
+          <FigureTiles line label={g("kitGallery.totals")}>
+            <FigureTile
+              label={g("kitGallery.dashboards")}
+              value={42}
+              pressed
+              onPress={() => undefined}
+            />
+            <FigureTile
+              label={g("kitGallery.dataSources")}
+              value={7}
+              pressed={false}
+              onPress={() => undefined}
+            />
           </FigureTiles>
         </div>
       </Case>
@@ -913,16 +999,42 @@ export function Gallery() {
     <main className="kit-gallery">
       <h1 className="kit-gallery__heading">{g("kitGallery.kitGallery")}</h1>
       <Buttons />
+      <IconButtons />
       <Fields />
+      <Writings />
       <Choices />
       <Menus />
       <Navigation />
       <Overlays />
       <Feedback />
+      <Steps />
       <Data />
+      <Texts />
       <Misc />
+      <Results />
       <Parts />
+      <Reading />
       <Layout />
+      <Entries />
+      <Colors />
+      <Files />
+      <Pickers />
+      <Forms />
+      <CutLines />
+      <Settings />
+      <Values />
+      <Legends />
+      <ChoiceCards />
+      <Rows />
+      <TextInputs />
+      <Comboboxes />
+      <TagInputs />
+      <Triggers />
+      <Toggles />
+      <Toolbars />
+      <EditorFrames />
+      <Calendars />
+      <Popovers />
     </main>
   );
 }

@@ -12,7 +12,9 @@
   .tabs__tab {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-2);
+    min-width: var(--size-tap);
     min-height: var(--size-tap);
     padding: var(--space-1) var(--space-3);
     border: 0;
@@ -54,11 +56,42 @@
     font-size: var(--font-size-sm);
   }
 
-  @media (forced-colors: active) {
-    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
-      background: Highlight;
-      color: HighlightText;
-    }
+  /* In one frame across the width (`appearance="frame"`): the chosen tab lies on it. */
+  .tabs--frame {
+    flex-wrap: nowrap;
+    gap: var(--space-half);
+    padding: var(--space-half);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .tabs--frame .tabs__tab {
+    position: relative;
+    /* Equal parts, as far as the longest label leaves them. */
+    flex: 1 1 0;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: max(calc(var(--control-height) - var(--space-half)), var(--size-tap));
+    padding: 0 var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+
+  .tabs--frame .tabs__tab:hover {
+    color: var(--text);
+  }
+
+  .tabs--frame .tabs__tab[aria-selected="true"] {
+    background: var(--bg-raised);
+    color: var(--text);
+    box-shadow: var(--shadow-raised);
+  }
+
+  /* The short label is for a phone only (`short`). */
+  .tabs__short {
+    display: none;
   }
 
   /*
@@ -79,6 +112,24 @@
       white-space: nowrap;
     }
 
+    .tabs__icon {
+      display: none;
+    }
+
+    .tabs__short {
+      display: inline;
+    }
+
+    /* Still the tab's name for a screen reader. */
+    .tabs__label {
+      position: absolute;
+      width: var(--border-width);
+      height: var(--border-width);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .tabs__tab:focus-visible {
       outline-offset: calc(var(--focus-ring-width) * -1);
     }
@@ -88,6 +139,7 @@
       min-height: 0;
       margin-block: 0;
       padding-block: 0;
+      border-block-width: 0;
       visibility: hidden;
     }
   }
@@ -108,6 +160,14 @@
     min-width: 0;
   }
 
+  /* The other tabs' counts under that select (`showCounts`). */
+  .tabs-counts {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Between two groups of tabs: a thin neutral line as tall as a tab's text, never a color. */
   .tabs__divider {
     flex: none;
@@ -124,5 +184,35 @@
     font-size: var(--font-size-xs);
     font-variant-numeric: tabular-nums;
     font-weight: var(--font-weight-regular);
+  }
+
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it.
+   */
+  @media (forced-colors: active) {
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]),
+    .tabs--frame .tabs__tab[aria-selected="true"] {
+      --focus-outline: var(--focus-ring-width) solid CanvasText;
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .tabs__tab[aria-selected="true"]:disabled {
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) > .tabs__count {
+      color: inherit;
+    }
+  }
+
+  /* There the ring is drawn inside the tab, so on its fill. */
+  @media (width < 48rem) and (forced-colors: active) {
+    .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+    }
   }
 }

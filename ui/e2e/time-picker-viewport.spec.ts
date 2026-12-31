@@ -81,7 +81,8 @@ async function checkWidths(page: Page, language: Language) {
     await search.focus();
     await expect(search).toBeFocused();
     await search.fill("7");
-    await expect(dialog.locator(".time-picker__preset").first()).toBeInViewport({ ratio: 1 });
+    const presets = dialog.locator(".time-picker__presets").first().getByRole("button");
+    await expect(presets.first()).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   }
@@ -105,7 +106,7 @@ function measure(page: Page) {
     await new Promise<void>((done) =>
       requestAnimationFrame(() => requestAnimationFrame(() => done())),
     );
-    const rect = document.querySelector(".time-picker")?.getBoundingClientRect();
+    const rect = document.querySelector(".popover:has(.time-picker)")?.getBoundingClientRect();
     const anchor = document.querySelector(".time-picker__button")?.getBoundingClientRect();
     return {
       top: rect?.top ?? Number.NaN,

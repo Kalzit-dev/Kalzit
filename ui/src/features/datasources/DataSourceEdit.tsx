@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button, buttonClass } from "../../components/Button";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { Icon } from "../../components/Icon";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
@@ -188,7 +190,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
     },
   });
   const submit = (output: FormOutput) => save.mutate({ output, expected: base });
-  // The header's test checks the saved source.
+  // The test of the saved source; the server keeps its result for the list.
   const test = useMutation({
     mutationFn: () => checkHealth(orgId, datasourceId),
     onMutate: () => {
@@ -209,8 +211,9 @@ function EditDataSource({ orgId }: { orgId: string }) {
     },
     onError: () => setTestedAt(Date.now()),
   });
-  // The form's test checks what is entered; without changes that is the saved source. Nothing
-  // is saved either way, and a result for unsaved changes stays out of the header and the list.
+  // A test of what the form holds: nothing is saved, and a result for unsaved changes stays out of
+  // the header and the list. While nothing is changed the form's button tests the saved source
+  // (`test`), except for who may change it but not query it, whom that test refuses.
   const testForm = useMutation({
     mutationFn: (output: FormOutput) =>
       testDatasource(orgId, {
@@ -368,10 +371,13 @@ function EditDataSource({ orgId }: { orgId: string }) {
           ) : null}
         </div>
         <div className="ds-edit__actions">
-          {canTest ? (
-            <button
-              type="button"
-              className="button button--secondary"
+          {/* Where a page header has its "...": framed, before the other actions. */}
+          {more.length === 0 ? null : (
+            <ToolbarMenu label={t("datasources.edit.more")} icon="more" framed entries={more} />
+          )}
+          {/* Who may change the source tests at the foot of its form, once on the page. */}
+          {canTest && !access.write ? (
+            <Button
               disabled={test.isPending || dirty}
               title={dirty ? t("datasources.edit.saveFirst") : undefined}
               aria-busy={test.isPending || undefined}
@@ -379,21 +385,18 @@ function EditDataSource({ orgId }: { orgId: string }) {
             >
               <Icon name="refresh" />
               {test.isPending ? t("datasources.health.testing") : t("datasources.health.test")}
-            </button>
+            </Button>
           ) : null}
           {access.query ? (
             <Link
               to="/explore"
-              className="button button--secondary"
+              className={buttonClass({ variant: "secondary" })}
               onClick={() => openWithSource(datasourceId)}
             >
               <Icon name="explore" />
               {t("datasources.menu.explore")}
             </Link>
           ) : null}
-          {more.length === 0 ? null : (
-            <ToolbarMenu label={t("datasources.edit.more")} icon="more" entries={more} />
-          )}
         </div>
       </header>
       <div className="ds-edit__layout">
@@ -416,7 +419,16 @@ function EditDataSource({ orgId }: { orgId: string }) {
             readOnly={!access.write}
             targetLocked={targetLocked}
             // Exactly when the server allows it: the right to change this source.
-            {...(access.write ? { onTest: (output: FormOutput) => testForm.mutate(output) } : {})}
+            {...(access.write
+              ? {
+                  onTest: (output: FormOutput) =>
+                    canTest &&
+                    output.settings === undefined &&
+                    Object.keys(output.secrets).length === 0
+                      ? test.mutate()
+                      : testForm.mutate(output),
+                }
+              : {})}
             onEdited={() => {
               setDraft(null);
               testForm.reset();
@@ -427,7 +439,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
             status={
               <>
                 {draft === null ? null : (
-                  <p className="field__hint">{t("datasources.health.testingChanges")}</p>
+                  <FieldHint>{t("datasources.health.testingChanges")}</FieldHint>
                 )}
                 <HealthResult
                   health={draft ?? health}
@@ -439,7 +451,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
               </>
             }
             cancel={
-              <Link to="/data-sources" search={{}} className="button button--ghost">
+              <Link to="/data-sources" search={{}} className={buttonClass({ variant: "ghost" })}>
                 {t("datasources.form.cancel")}
               </Link>
             }
@@ -464,14 +476,10 @@ function EditDataSource({ orgId }: { orgId: string }) {
                 <h2 id={`${ids}-danger`}>{t("datasources.edit.danger")}</h2>
                 <p>{t("datasources.edit.dangerText")}</p>
               </div>
-              <button
-                type="button"
-                className="button button--secondary ds-danger__button"
-                onClick={() => setConfirmDelete(true)}
-              >
+              <Button className="ds-danger__button" onClick={() => setConfirmDelete(true)}>
                 <Icon name="trash" />
                 {t("datasources.edit.trash")}
-              </button>
+              </Button>
             </section>
           ) : null}
         </div>
@@ -481,10 +489,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
               {t("datasources.edit.about")}
             </h2>
             <dl className="ds-facts">
-              <div>
-                <dt>{t("datasources.column.kind")}</dt>
-                <dd>{kind.name}</dd>
-              </div>
               <div>
                 <dt>{t("datasources.drawer.shapes")}</dt>
                 <dd>{kind.shapes.map((shape) => t(SHAPE_TEXT[shape])).join(", ")}</dd>
@@ -503,7 +507,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
           </section>
           {canManage ? (
             <section className="ds-side">
-              <AccessSection orgId={orgId} source={source.data} />
+              <AccessSection orgId={orgId} source={source.data} titled />
             </section>
           ) : null}
           <p className="ds-drawer__note">
@@ -561,7 +565,6 @@ function EditDataSource({ orgId }: { orgId: string }) {
 function ManagedDefault({ orgId, source }: { orgId: string; source: Datasource }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const id = useId();
   const change = useMutation({
     mutationFn: (isDefault: boolean) => setDefaultDatasource(orgId, source.id, isDefault),
     onSuccess: (saved, isDefault) => {
@@ -576,18 +579,12 @@ function ManagedDefault({ orgId, source }: { orgId: string; source: Datasource }
     onError: (error) => showErrorToast(errorMessage(t, error)),
   });
   return (
-    <div className="field">
-      <Checkbox
-        id={id}
-        checked={source.isDefault === true}
-        disabled={change.isPending}
-        aria-describedby={`${id}-hint`}
-        onChange={(event) => change.mutate(event.currentTarget.checked)}
-        label={t("datasources.default.field")}
-      />
-      <p id={`${id}-hint`} className="field__hint">
-        {t("datasources.default.managedHint")}
-      </p>
-    </div>
+    <Checkbox
+      label={t("datasources.default.field")}
+      description={t("datasources.default.managedHint")}
+      checked={source.isDefault === true}
+      disabled={change.isPending}
+      onChange={(event) => change.mutate(event.currentTarget.checked)}
+    />
   );
 }

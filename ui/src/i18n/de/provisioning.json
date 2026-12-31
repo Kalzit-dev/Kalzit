@@ -157,7 +157,7 @@
   "provisioning.import.different": "Was anders ist",
   "provisioning.import.reportTitle": "Import-Bericht",
   "provisioning.import.reportLead": "Aus Grafana importiert: „{source}“, am {date}. Der Bericht bleibt am Dashboard.",
-  "provisioning.import.toDashboard": "Zum Dashboard",
+  "provisioning.import.toDashboard": "Zurück zum Dashboard",
   "provisioning.import.noReportTitle": "Kein Import-Bericht",
   "provisioning.import.noReportText": "Dieses Dashboard stammt nicht aus einem Import.",
   "provisioning.item.dashboard": "Dashboard",

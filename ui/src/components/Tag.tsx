@@ -12,11 +12,24 @@ interface TagBase extends Omit<HTMLAttributes<HTMLSpanElement>, "className" | "o
 
 /**
  * A tag that can be removed has a small close button after its text that calls `onRemove`; its
- * name is `removeLabel` ("Remove step filter"), since an icon alone says nothing.
+ * name is `removeLabel` ("Remove step filter"), since an icon alone says nothing. While it cannot
+ * be removed (`removeDisabled`: being saved) the button keeps its focus and answers no clicks.
  */
 type Removable =
-  | { onRemove?: undefined; removeLabel?: undefined }
-  | { onRemove: () => void; removeLabel: string };
+  | {
+      onRemove?: undefined;
+      removeLabel?: undefined;
+      removeTitle?: undefined;
+      removeDisabled?: undefined;
+    }
+  | {
+      onRemove: () => void;
+      removeLabel: string;
+      /** The remove button's tooltip. */
+      removeTitle?: string | undefined;
+      /** The remove button stays, but cannot be used now. */
+      removeDisabled?: boolean | undefined;
+    };
 
 /**
  * A tag that can be chosen is a toggle button (`aria-pressed`): a filter among several, a
@@ -32,6 +45,8 @@ type Selectable =
       disabled?: boolean | undefined;
       onRemove?: undefined;
       removeLabel?: undefined;
+      removeTitle?: undefined;
+      removeDisabled?: undefined;
     };
 
 export type TagProps = TagBase & Removable & Selectable;
@@ -47,6 +62,8 @@ export function Tag(props: TagProps) {
     mono = false,
     onRemove,
     removeLabel,
+    removeTitle,
+    removeDisabled = false,
     selected,
     onToggle,
     disabled,
@@ -92,7 +109,9 @@ export function Tag(props: TagProps) {
           type="button"
           className="tag__remove target-pad"
           aria-label={removeLabel}
-          onClick={onRemove}
+          title={removeTitle}
+          aria-disabled={removeDisabled ? true : undefined}
+          onClick={removeDisabled ? undefined : onRemove}
         >
           <Icon name="close" />
         </button>

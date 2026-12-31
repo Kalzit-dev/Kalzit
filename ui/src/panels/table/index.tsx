@@ -63,8 +63,9 @@ import "../viz.css";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
-import { Icon } from "../../components/Icon";
 import { Select } from "../../components/Select";
+import { SortButton } from "../../components/SortButton";
+import { ValueButton } from "../../components/ValueButton";
 import { FooterEditor } from "./FooterEditor";
 import {
   type CalcResult,
@@ -594,9 +595,9 @@ function PickCell({
   return (
     <td className={`vt__cell vt__cell--${field.type}`} aria-colindex={colIndex}>
       {/* The click reaches the row, which sets the variable. */}
-      <button type="button" className="value-pick truncate" aria-label={label} title={text}>
+      <ValueButton look="value" cut aria-label={label} title={text}>
         {text}
-      </button>
+      </ValueButton>
     </td>
   );
 }
@@ -984,23 +985,15 @@ function FrameTable({
                       aria-sort={direction ?? "none"}
                       aria-colindex={colIndex(index)}
                     >
-                      <button
-                        type="button"
-                        className="vt__sort"
+                      <SortButton
+                        look="fill"
+                        sort={direction ?? "none"}
+                        end={column.field.type === "number" || column.field.type === "int64"}
                         onClick={() => setSort(nextSort(sort, index))}
                         title={t("dashboards.panels.sortBy", { column: column.name })}
                       >
-                        <span className="truncate" title={column.name}>
-                          {column.name}
-                        </span>
-                        <span className="vt__sort-mark" aria-hidden="true">
-                          {direction === "ascending" ? (
-                            <Icon name="chevronUp" size="small" className="icon--inline" />
-                          ) : direction === "descending" ? (
-                            <Icon name="chevronDown" size="small" className="icon--inline" />
-                          ) : null}
-                        </span>
-                      </button>
+                        {column.name}
+                      </SortButton>
                     </th>
                   );
                 }),

@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useDeferredValue, useId, useState } from "react";
+import { BackLink } from "../../../components/BackLink";
 import { Button } from "../../../components/Button";
 import { ContextMenu, useRowContextMenu } from "../../../components/ContextMenu";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
-import { Icon } from "../../../components/Icon";
 import { List, Row } from "../../../components/List";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
+import { Switch } from "../../../components/Switch";
 import { ToolbarMenu } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
@@ -28,7 +30,6 @@ import {
   type UserOrg,
   updateUser,
 } from "../api";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -39,6 +40,7 @@ import { MEMBER_ERRORS } from "../errorTexts";
 import { allowedWhen, useAdminAccess } from "../sections";
 import { ChangeEmailDialog, DeleteAccountDialog } from "./AccountDialogs";
 import { roleText } from "./UsersPage";
+import "../admin.css";
 
 const userRoute = getRouteApi("/_app/admin/server/users/$userId");
 
@@ -151,12 +153,7 @@ function UserPage({ userId }: { userId: string }) {
   });
 
   const data = user.data;
-  const back = (
-    <Link to="/admin/server/users" className="back-link">
-      <Icon name="back" />
-      {t("admin.userPage.back")}
-    </Link>
-  );
+  const back = <BackLink link={{ to: "/admin/server/users" }}>{t("admin.userPage.back")}</BackLink>;
   const rows = sessions.items ?? [];
   // What an organization's "…" holds, also on a right click, a long press or the menu key in its
   // row (board ContextMenus086, D5).
@@ -255,12 +252,8 @@ function UserPage({ userId }: { userId: string }) {
                 meta={t("admin.userPage.technicalHint")}
                 actions={
                   // On or off at once, with undo: a switch (board Access084, frame 8).
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="settings-switch"
+                  <Switch
                     checked={data.technical === true}
-                    aria-checked={data.technical === true}
                     aria-disabled={setTechnical.isPending}
                     aria-label={t("admin.userPage.technicalOf", { name: data.name })}
                     onChange={() => {
@@ -431,7 +424,7 @@ function UserPage({ userId }: { userId: string }) {
         confirmLabel={t("admin.userPage.removeConfirm")}
         busy={remove.isPending}
         error={remove.error === null ? undefined : errorText(t, remove.error, MEMBER_ERRORS)}
-        onClose={() => setRemoving(null)}
+        onCancel={() => setRemoving(null)}
         onConfirm={() => {
           if (removing !== null && !remove.isPending) {
             remove.mutate(removing);
@@ -454,7 +447,7 @@ function UserPage({ userId }: { userId: string }) {
       ) : null}
       <Dialog
         open={signingOut}
-        role="alertdialog"
+        alert
         title={t("admin.userPage.signOutTitle")}
         onClose={() => setSigningOut(false)}
         footer={
@@ -592,7 +585,7 @@ function AddToOrgDialog({
                 value={chosen?.id ?? ""}
                 onChange={setOrgId}
                 options={options.map((org) => ({ id: org.id, label: org.name }))}
-                error={orgs.query.error}
+                error={orgs.pickerError}
                 onRetry={() => void orgs.query.refetch()}
                 hasMore={orgs.hasMore}
                 onMore={orgs.loadMore}

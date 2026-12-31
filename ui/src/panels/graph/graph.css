@@ -92,38 +92,31 @@
     display: none;
   }
 
-  /* Graph and Table as one segmented choice; the pressed one is a quiet neutral tint. */
-  .graph__segmented {
-    display: inline-flex;
-    flex: none;
-    overflow: hidden;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-sm);
+  /*
+   * The cell of a segmented choice (Graph and Table, nodes and edges), its own, so the choice sees
+   * the room it has.
+   */
+  .graph__choice {
+    display: grid;
+    justify-items: start;
+    min-width: 0;
   }
 
-  .graph__segment {
-    padding: var(--space-half) var(--space-3);
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
+  /*
+   * Only quiet buttons are pulled to the start. A choice that begins a row, as the first control
+   * or where the row wraps, takes the pull back, so its frame stays whole. After a control on the
+   * same row that control's margin takes the inset back, and the gap stays as it is.
+   */
+  .graph__toolbar > .graph__choice:first-child {
+    padding-inline-start: var(--space-ghost-inset);
   }
 
-  .graph__segment:hover {
-    background: var(--bg-hover);
+  .graph__toolbar > :not(:first-child).graph__choice {
+    margin-inline-start: var(--space-ghost-inset);
   }
 
-  .graph__segment[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .graph__segment:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(-1 * var(--focus-ring-offset));
+  .graph__toolbar > :has(+ .graph__choice) {
+    margin-inline-end: var(--space-ghost-pull);
   }
 
   .graph__summary-hint {
@@ -687,28 +680,14 @@
     color: var(--text-muted);
   }
 
+  /* The step that is shown, on a quiet tint. */
   .graph-steps__step {
     padding: 0 var(--space-2);
-    border: 0;
     border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
   }
 
-  .graph-steps__step:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-steps__step[aria-current="step"] {
+  .graph-steps__step:has([aria-current]) {
     background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .graph-steps__step:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* The step still loading, set apart by a dashed neutral line, not a color. */
@@ -807,33 +786,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  .graph-legend__item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .graph-legend__item:hover {
-    background: var(--bg-hover);
-  }
-
-  .graph-legend__item[aria-pressed="false"] {
-    color: var(--text-muted);
-    text-decoration: line-through;
-  }
-
-  .graph-legend__item:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* The node's shape in the label's color; currentColor keeps it visible with forced colors. */
@@ -1028,6 +980,8 @@
    * its title row carries the one Close, an X, where the sheet has one.
    */
   .graph__details {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     display: grid;
     align-content: start;
     align-self: start;
@@ -1088,12 +1042,7 @@
 
   .graph__time-range {
     flex: 1;
-    min-width: var(--size-card-min);
-    accent-color: var(--text-muted);
-  }
-
-  .graph__time-value {
-    font-variant-numeric: tabular-nums;
+    min-width: min(var(--size-card-min), 100%);
   }
 
   /* Below 640 px of panel width the sheet lies over the drawing instead of beside it. */
@@ -1164,6 +1113,10 @@
     font-weight: var(--font-weight-medium);
   }
 
+  .graph-table__table tbody th {
+    font-weight: var(--font-weight-regular);
+  }
+
   .graph-table__number {
     font-variant-numeric: tabular-nums;
   }
@@ -1178,33 +1131,9 @@
     color: var(--text-muted);
   }
 
-  .graph-table__select {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-regular);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .graph-table__select:hover {
-    text-decoration: underline;
-  }
-
-  .graph-table__select[aria-pressed="true"] {
-    font-weight: var(--font-weight-semibold);
-  }
-
   /* A selected row is tinted, quietly. */
-  .graph-table__table tr:has(.graph-table__select[aria-pressed="true"]) {
+  .graph-table__table tr:has([aria-pressed="true"]) {
     background: var(--bg-active);
-  }
-
-  .graph-table__select:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   /* Path panel: each path as node, edge, node. */

@@ -1,16 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId } from "react";
 import { buttonClass } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { Switch } from "../../components/Switch";
 import { useI18n } from "../../i18n/i18n";
 import { listOrgs } from "../admin/api";
 import { settingText } from "../admin/catalog";
 import { LoadState } from "../admin/components/Section";
 import { getMail, mailKey } from "./mailApi";
-import { RowFrame, SettingRow } from "./rows";
+import { RegistrySettingRow } from "./rows";
 import { useFoundRow } from "./SectionPage";
 import { EntriesRow, PlainRow, RowsConflict, useServerRows } from "./serverRows";
 
@@ -32,7 +31,6 @@ export function RegistrationSection() {
   const { t } = useI18n();
   const { settings, changes, byKey } = useServerRows();
   const found = useFoundRow();
-  const switchId = useId();
   const orgs = useQuery({
     queryKey: ["admin", "orgs", "all"],
     queryFn: () => listOrgs(undefined, 200),
@@ -65,18 +63,17 @@ export function RegistrationSection() {
   return (
     <div className="s75-wrap">
       <div className="s75-split">
-        <Card>
+        <SettingCard>
           {enabledSetting !== undefined && enabledSetting.value !== true && missing.length > 0 ? (
             // Something it needs is missing: the switch stays off and says why (it can still be
             // turned off while on, so nobody is stuck with an open door).
-            <RowFrame
+            <SettingRow
               id={enabledSetting.key}
-              title={settingText(t, enabledSetting).label ?? enabledSetting.key}
-              titleId={switchId}
-              description={settingText(t, enabledSetting).description}
+              label={settingText(t, enabledSetting).label ?? enabledSetting.key}
+              help={settingText(t, enabledSetting).description}
               note={
                 // What is missing as a short list, not one sentence of requirements.
-                <div id={`${switchId}-why`} className="s75-needs">
+                <div className="s75-needs">
                   <span>{t("serverAdmin.signup.needs")}</span>
                   <ul>
                     {missing.map((text) => (
@@ -87,14 +84,8 @@ export function RegistrationSection() {
               }
               found={found === enabledSetting.key}
             >
-              <Switch
-                checked={false}
-                aria-disabled="true"
-                aria-labelledby={switchId}
-                aria-describedby={`${switchId}-why`}
-                onChange={() => undefined}
-              />
-            </RowFrame>
+              <Switch checked={false} aria-disabled="true" onChange={() => undefined} />
+            </SettingRow>
           ) : (
             <PlainRow setting={enabledSetting} changes={changes} />
           )}
@@ -106,7 +97,7 @@ export function RegistrationSection() {
             check={(entry) => (validDomain(entry) ? null : t("serverAdmin.signup.domainBad"))}
           />
           {orgSetting === undefined ? null : (
-            <SettingRow
+            <RegistrySettingRow
               setting={orgSetting}
               rowId={orgSetting.key}
               changes={changes}
@@ -120,7 +111,7 @@ export function RegistrationSection() {
             />
           )}
           {roleSetting === undefined ? null : (
-            <SettingRow
+            <RegistrySettingRow
               setting={roleSetting}
               rowId={roleSetting.key}
               changes={changes}
@@ -138,7 +129,7 @@ export function RegistrationSection() {
           <PlainRow setting={byKey.get("registration.max_per_email_day")} changes={changes} />
           <PlainRow setting={byKey.get("registration.max_per_server_day")} changes={changes} />
           <RowsConflict changes={changes} />
-        </Card>
+        </SettingCard>
         <aside className="s75-side" aria-label={t("serverAdmin.signup.needs")}>
           <h3>{t("serverAdmin.signup.needs")}</h3>
           <ul className="s75-checks">

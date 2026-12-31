@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useId, useState } from "react";
 import { isRecord } from "../../../api/client";
 import type { TimeRange } from "../../../api/generated/shapes";
+import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { DocumentTree } from "../../../documents/DocumentTree";
 import { plural } from "../../../documents/labels";
 import { filterPaths, schemaOf } from "../../../documents/schema";
@@ -27,6 +29,7 @@ import "../../../documents/documents.css";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
+import { FormEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /** Documents a stage preview asks for: enough to see the shape, cheap to run. */
@@ -147,87 +150,98 @@ export function MongoQueryEditor({
   return (
     <PreviewContext value={previewRun ?? fallback}>
       <PendingTextContext value={reportPending}>
-        <fieldset className="pipeline">
-          <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
-          <div className="pipeline__head">
-            <div className="field pipeline__collection">
-              <label className="field__label" htmlFor={collectionId}>
-                {t("documents.pipeline.collection")}
-              </label>
-              <input
-                id={collectionId}
-                className="input input--mono"
-                list={listId}
-                value={value.collection}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => onChange({ ...value, collection: event.currentTarget.value })}
-              />
-              <datalist id={listId}>
-                {collections.map((collection) => (
-                  <option key={collection.name} value={collection.name} />
-                ))}
-              </datalist>
-            </div>
-            <fieldset className="pipeline__mode">
-              <legend className="field__label">{t("documents.pipeline.mode")}</legend>
-              {(["aggregate", "find"] as const).map((name) => (
-                <label key={name} className="radio">
-                  <input
-                    type="radio"
-                    name={`${collectionId}-mode`}
-                    value={name}
-                    checked={mode === name}
-                    onChange={() => switchMode(name)}
+        <FormEditorShell
+          hintId={hintId}
+          hint={
+            <>
+              <span className="keyboard-only">
+                {t("datasources.editor.shortcuts", editorHintKeys())}
+              </span>{" "}
+              {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
+              {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
+            </>
+          }
+        >
+          {(plain) => (
+            <fieldset className="pipeline">
+              <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
+              <div className="pipeline__head">
+                <Field
+                  id={collectionId}
+                  label={t("documents.pipeline.collection")}
+                  className="pipeline__collection"
+                >
+                  <Input
+                    mono
+                    list={listId}
+                    value={value.collection}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) =>
+                      onChange({ ...value, collection: event.currentTarget.value })
+                    }
                   />
-                  <span>{t(`documents.pipeline.mode.${name}`)}</span>
-                </label>
-              ))}
+                  <datalist id={listId}>
+                    {collections.map((collection) => (
+                      <option key={collection.name} value={collection.name} />
+                    ))}
+                  </datalist>
+                </Field>
+                <fieldset className="pipeline__mode">
+                  <legend className="field__label">{t("documents.pipeline.mode")}</legend>
+                  {(["aggregate", "find"] as const).map((name) => (
+                    <label key={name} className="radio">
+                      <input
+                        type="radio"
+                        name={`${collectionId}-mode`}
+                        value={name}
+                        checked={mode === name}
+                        onChange={() => switchMode(name)}
+                      />
+                      <span>{t(`documents.pipeline.mode.${name}`)}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              </div>
+              {setAside === null ? null : (
+                <div className="pipeline__set-aside" role="status">
+                  <span>{t(`documents.pipeline.switched.${mode}`)}</span>
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    onClick={() => {
+                      onChange(setAside);
+                      setSetAside(null);
+                    }}
+                  >
+                    {t("documents.pipeline.undo")}
+                  </Button>
+                </div>
+              )}
+              {plain.hint}
+              {mode === "aggregate" ? (
+                <PipelineEditor
+                  orgId={orgId}
+                  datasourceId={datasource.id}
+                  query={value}
+                  fields={fields}
+                  hintId={hintId}
+                  onChange={onChange}
+                  onRun={onRun}
+                  onSampled={setSampled}
+                />
+              ) : (
+                <FindEditor
+                  query={value}
+                  fields={fields}
+                  hintId={hintId}
+                  onChange={onChange}
+                  onRun={onRun}
+                />
+              )}
             </fieldset>
-          </div>
-          {setAside === null ? null : (
-            <div className="pipeline__set-aside" role="status">
-              <span>{t(`documents.pipeline.switched.${mode}`)}</span>
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => {
-                  onChange(setAside);
-                  setSetAside(null);
-                }}
-              >
-                {t("documents.pipeline.undo")}
-              </button>
-            </div>
           )}
-          <p className="field__hint" id={hintId}>
-            <span className="keyboard-only">
-              {t("datasources.editor.shortcuts", editorHintKeys())}
-            </span>{" "}
-            {t("documents.pipeline.hint")} {t("documents.pipeline.macros")}
-            {schema.isError ? ` ${t("datasources.editor.schemaFailed")}` : ""}
-          </p>
-          {mode === "aggregate" ? (
-            <PipelineEditor
-              orgId={orgId}
-              datasourceId={datasource.id}
-              query={value}
-              fields={fields}
-              hintId={hintId}
-              onChange={onChange}
-              onRun={onRun}
-              onSampled={setSampled}
-            />
-          ) : (
-            <FindEditor
-              query={value}
-              fields={fields}
-              hintId={hintId}
-              onChange={onChange}
-              onRun={onRun}
-            />
-          )}
-        </fieldset>
+        </FormEditorShell>
       </PendingTextContext>
     </PreviewContext>
   );
@@ -376,9 +390,7 @@ function PipelineEditor({
         ))}
       </fieldset>
       {disabledCount > 0 ? (
-        <p className="field__hint">
-          {plural(t, "documents.pipeline.disabledNotSaved", disabledCount)}
-        </p>
+        <FieldHint>{plural(t, "documents.pipeline.disabledNotSaved", disabledCount)}</FieldHint>
       ) : null}
       {view === "raw" ? (
         <JsonField
@@ -420,7 +432,7 @@ function PipelineEditor({
       ) : (
         <>
           {entries.length === 0 ? (
-            <p className="field__hint">{t("documents.pipeline.noStages")}</p>
+            <FieldHint>{t("documents.pipeline.noStages")}</FieldHint>
           ) : (
             <ol className="pipeline__stages">
               {entries.map((entry, index) => (
@@ -476,10 +488,8 @@ function PipelineEditor({
                 </option>
               ))}
             </Select>
-            <button
-              type="button"
+            <Button
               id={addId}
-              className="button button--secondary"
               onClick={() =>
                 commit(
                   [...entries, { id: stages.next, text: template(toAdd), enabled: true }],
@@ -488,7 +498,7 @@ function PipelineEditor({
               }
             >
               {t("documents.pipeline.add")}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -554,42 +564,41 @@ function StageItem({
             checked={entry.enabled}
             onChange={(event) => onEnabled(event.currentTarget.checked)}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="small"
             id={`${domId}-up`}
-            className="button button--ghost button--small"
             disabled={index === 0}
             aria-label={t("documents.pipeline.up", { number })}
             onClick={() => onMove(-1)}
           >
             {t("documents.pipeline.upShort")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             id={`${domId}-down`}
-            className="button button--ghost button--small"
             disabled={index === count - 1}
             aria-label={t("documents.pipeline.down", { number })}
             onClick={() => onMove(1)}
           >
             {t("documents.pipeline.downShort")}
-          </button>
-          <button
-            type="button"
-            className="button button--ghost button--small"
+          </Button>
+          <Button
+            variant="ghost"
+            size="small"
             aria-label={t("documents.pipeline.remove", { number })}
             onClick={onRemove}
           >
             {t("documents.pipeline.removeShort")}
-          </button>
-          <button
-            type="button"
-            className="button button--secondary button--small"
+          </Button>
+          <Button
+            size="small"
             aria-label={t("documents.pipeline.preview", { number })}
             onClick={() => setRequested({ query: preview(), at: Date.now(), ...previewRun() })}
           >
             {t("documents.pipeline.previewShort")}
-          </button>
+          </Button>
         </div>
       </div>
       <JsonField
@@ -672,13 +681,13 @@ function StagePreview({
 
   let body = null;
   if (result.isPending) {
-    body = <p className="field__hint">{t("common.loading")}</p>;
+    body = <FieldHint>{t("common.loading")}</FieldHint>;
   } else if (result.isError) {
-    body = <p className="field__error">{t("documents.pipeline.previewFailed")}</p>;
+    body = <FieldError announce={false}>{t("documents.pipeline.previewFailed")}</FieldError>;
   } else if (outcome !== undefined && "error" in outcome) {
-    body = <p className="field__error">{errorBodyMessage(t, outcome.error)}</p>;
+    body = <FieldError announce={false}>{errorBodyMessage(t, outcome.error)}</FieldError>;
   } else if (set === undefined) {
-    body = <p className="field__hint">{t("documents.pipeline.previewNotDocuments")}</p>;
+    body = <FieldHint>{t("documents.pipeline.previewNotDocuments")}</FieldHint>;
   } else {
     body = (
       <>
@@ -817,13 +826,8 @@ function NumberField({
   const [text, setText] = useState(value === undefined ? "" : String(value));
   const valid = text.trim() === "" || wholeIn(text, min) !== null;
   return (
-    <div className="field pipeline__limit">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
+    <Field id={id} label={label} className="pipeline__limit">
+      <Input
         inputMode="numeric"
         value={text}
         aria-invalid={valid ? undefined : true}
@@ -842,10 +846,10 @@ function NumberField({
         }}
       />
       {valid ? null : (
-        <p className="field__error" id={`${id}-error`}>
+        <FieldError id={`${id}-error`} announce={false}>
           {error}
-        </p>
+        </FieldError>
       )}
-    </div>
+    </Field>
   );
 }

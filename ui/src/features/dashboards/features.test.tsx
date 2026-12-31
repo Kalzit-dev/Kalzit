@@ -530,7 +530,9 @@ describe("multi-value variable picker", () => {
     await waitFor(() => expect(document.activeElement).toBe(search));
     await user.keyboard("site-1");
     await user.keyboard("{ArrowDown}");
-    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Select all" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Select all matches" }),
+    );
     await user.keyboard("{ArrowUp}");
     expect(document.activeElement).toBe(search);
     await user.keyboard("{Tab}");
@@ -1401,7 +1403,25 @@ describe("playlists", () => {
     renderApp("/dashboards/playlists");
     expect(await screen.findByRole("link", { name: "Play “Wand”" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "New playlist" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Change “Wand”" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actions for Wand" })).toBeNull();
+  });
+
+  it("changes a playlist from its button and deletes it from its menu", async () => {
+    const { server } = setup("editor", emptyModel("Main"));
+    server.areas.dashboardFeatures.playlists.push({
+      id: "pl1",
+      name: "Wand",
+      intervalSeconds: 30,
+      items: [{ type: "dashboard", dashboardId: "d-main" }],
+      version: 1,
+    });
+    const { user } = renderApp("/dashboards/playlists");
+    await user.click(await screen.findByRole("button", { name: "Change “Wand”" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Actions for Wand" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(screen.getByRole("dialog", { name: "Delete playlist?" })).toBeTruthy();
   });
 });
 
@@ -1678,7 +1698,7 @@ describe("JSON, import and export", () => {
     expect(await within(dialog).findByText(/model.bogus: unknown field/)).toBeTruthy();
     await replace(user, text, JSON.stringify(next));
     await user.click(within(dialog).getByRole("button", { name: "Check and apply" }));
-    await user.click(await screen.findByRole("button", { name: "Back to the dashboard" }));
+    await user.click(await screen.findByRole("link", { name: "Back to the dashboard" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Main renamed" })).toBeTruthy();
     await saveDashboard(user);
     await waitFor(() => expect(latest(stored).model.title).toBe("Main renamed"));

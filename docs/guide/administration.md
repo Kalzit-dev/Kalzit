@@ -103,7 +103,7 @@ an optional team. Each invitation link works for seven days and once.
   server's default language) with the link; nothing in it tracks the reader.
 - Without a mail server, **Invitation created** shows each link to pass on yourself, for example
   in a chat.
-- **Open invitations** above the members shows every invitation that is not accepted yet: role
+- The list **Invitations** beside the members shows every invitation that is not accepted yet: role
   and team, who invited, until when it is valid and how its mail went (**Delivered**, or
   **Refused** with the mail server's answer). **Copy link** copies a pending link again; **Send
   again** makes a new link (the old one stops working) and starts the seven days again;
@@ -180,9 +180,9 @@ folders you cannot see are left out. Events are deleted after the retention time
 default, setting `audit.retention_days`). Server admins also have a server-wide audit log under
 **Server**.
 
-**Export...** under the list saves every event that matches the filters, not only the page you
-see, as **CSV** (for Excel and other spreadsheets, with German or English separators) or
-**JSON**. Times are in UTC; text that a spreadsheet would read as a formula gets a leading `'`.
+**Export...** at the top of the page (in an organization's detail at the end of the filter row)
+saves every event that matches the filters, not only the page you see, as **CSV** (for Excel and
+other spreadsheets, with German or English separators) or **JSON**. Times are in UTC; text that a spreadsheet would read as a formula gets a leading `'`.
 Exporting needs the same right as reading the log, and each export is recorded in the log itself
 (**Audit log exported**, with the format, the filters and the number of events). One file holds
 at most 100,000 events; for more, choose a shorter date range or a filter.

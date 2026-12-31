@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Registration } from "../../../auth/registrationApi";
 import { type FakeServer, installFakeServer } from "../../../test/fakeServer";
+import { optionLabels, pickOption } from "../../../test/select";
 import { openAdmin } from "../../admin/test/openAdmin";
 import { SAMPLE_APP } from "../../settings/test/fake075";
 import { fakePlugin } from "../test/fakePlugins";
@@ -159,7 +160,7 @@ describe("apps in the navigation", () => {
     const trail = screen.getByRole("navigation", { name: "Breadcrumbs" });
     expect(within(trail).getByText("App not available").getAttribute("aria-current")).toBe("page");
     // And a way back.
-    expect(screen.getByRole("link", { name: "Back to Start" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/");
   });
 
   it("shows one entry per app with its initials where the sidebar has no room for names", async () => {
@@ -373,8 +374,9 @@ describe("apps among the plugins", () => {
         server.areas.plugins.plugins.push(app);
       },
     });
-    const filter = await screen.findByRole("radio", { name: /^Apps 1$/ });
-    await user.click(filter);
+    const filter = await screen.findByRole("combobox", { name: "Kind" });
+    expect(optionLabels(filter)).toContain("Apps (1)");
+    await pickOption(user, filter, "app");
     const row = screen.getByRole("row", { name: /Capacity planning/ });
     expect(within(row).getByText("App")).toBeTruthy();
     await user.click(
@@ -389,7 +391,7 @@ describe("apps among the plugins", () => {
   });
 });
 
-describe("requests above the members", () => {
+describe("requests beside the members", () => {
   const request = (fields: Partial<Registration>): Registration => ({
     id: "r1",
     email: "jonas@example.com",
@@ -411,11 +413,12 @@ describe("requests above the members", () => {
   };
 
   it("approves a request with a role and declines one after asking", async () => {
-    const { user, server } = await openAdmin("/admin/org/members", {
+    const { user, server } = await openAdmin("/admin/org/members#requests", {
       isServerAdmin: true,
       setupServer: withRequests,
     });
-    const card = await screen.findByRole("region", { name: /^Requests(?!, table)/ });
+    const card = await screen.findByRole("tabpanel", { name: /^Requests/ });
+    await within(card).findByRole("table", { name: "Requests" });
     const rows = within(card).getAllByRole("row");
     expect(rows).toHaveLength(3);
     await user.click(
@@ -428,9 +431,7 @@ describe("requests above the members", () => {
     expect(await screen.findByText("Jonas Keller is a member now and gets a mail.")).toBeTruthy();
     expect(server.areas.server075.registration.decisions).toEqual(["approve r1 editor into o1"]);
 
-    const left = within(
-      await screen.findByRole("region", { name: /^Requests(?!, table)/ }),
-    ).getAllByRole("row");
+    const left = within(await screen.findByRole("table", { name: "Requests" })).getAllByRole("row");
     await user.click(within(left[1] as HTMLElement).getByRole("button", { name: "Decline" }));
     const dialog = await screen.findByRole("alertdialog", {
       name: "Decline the request of Ela Kaya?",
@@ -444,13 +445,13 @@ describe("requests above the members", () => {
         "reject r2",
       ]),
     );
-    await waitFor(() =>
-      expect(screen.queryByRole("region", { name: /^Requests(?!, table)/ })).toBeNull(),
-    );
+    // The last one decided: the list says so, and its tab stays while it is open.
+    expect(await within(card).findByText("No open requests")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Requests 0" })).toBeTruthy();
   });
 
   it("approves into the organization of the page, with the configured default role", async () => {
-    const { user, server } = await openAdmin("/admin/org/members", {
+    const { user, server } = await openAdmin("/admin/org/members#requests", {
       isServerAdmin: true,
       setupServer: withRequests,
       setup: (admin) =>
@@ -467,7 +468,8 @@ describe("requests above the members", () => {
           updatedBy: null,
         }),
     });
-    const card = await screen.findByRole("region", { name: /^Requests(?!, table)/ });
+    const card = await screen.findByRole("tabpanel", { name: /^Requests/ });
+    await within(card).findByRole("table", { name: "Requests" });
     expect(within(card).getByText(/Whoever you approve joins this organization\./)).toBeTruthy();
     const row = within(card).getAllByRole("row")[1] as HTMLElement;
     const role = within(row).getByRole("combobox", { name: "Role for Jonas Keller" });
@@ -483,7 +485,7 @@ describe("requests above the members", () => {
   it("shows no requests to an organization admin, who cannot decide them", async () => {
     const { server } = await openAdmin("/admin/org/members", { setupServer: withRequests });
     await screen.findByRole("table", { name: "People" });
-    expect(screen.queryByRole("region", { name: /^Requests(?!, table)/ })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /^Requests/ })).toBeNull();
     expect(server.calls.some((call) => call.path.includes("/admin/registrations"))).toBe(false);
   });
 });

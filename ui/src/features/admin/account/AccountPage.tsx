@@ -7,9 +7,12 @@ import type { Permission } from "../../../api/generated/shapes";
 import { MIN_PASSWORD_LENGTH, trimWhitespace } from "../../../auth/validation";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
+import { ConfirmDialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
 import { Input } from "../../../components/Field";
+import { Form, FormActions } from "../../../components/Form";
 import { List, Row, useRowKeys } from "../../../components/List";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
@@ -19,7 +22,6 @@ import { PreferencesSection } from "../../../preferences/PreferencesSection";
 import { errorReason } from "../../datasources/reasons";
 import { fetchSecurity, securityKeys } from "../../security/api";
 import { ConfirmFactorDialog } from "../../security/ConfirmFactorDialog";
-import { LabelledRow } from "../../settings/LabelledRow";
 import { WhyCanI } from "../access/WhyCanI";
 import "../admin.css";
 import { withBase } from "../../../lib/basePath";
@@ -34,7 +36,6 @@ import {
   updateMyName,
 } from "../api";
 import { membershipRoleLabel, PERMISSION_GROUPS, PERMISSION_TEXT } from "../catalog";
-import { ConfirmDialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { usePagedList } from "../components/lists";
 import { Notice, useNotice } from "../components/Notice";
@@ -133,44 +134,38 @@ export function ProfileCard() {
   }
 
   return (
-    <Card title={t("admin.account.profile")} titleAs="h2">
-      <LabelledRow label={t("admin.account.name")} hint={t("admin.account.nameHint")} error={error}>
-        {(labelled) => (
-          <form
-            className="settings-field"
-            noValidate
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              commit();
-            }}
-          >
-            <Input
-              {...labelled}
-              className="settings-input"
-              autoComplete="name"
-              value={draft}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setError(undefined);
-              }}
-              onBlur={commit}
-            />
-          </form>
-        )}
-      </LabelledRow>
-      <LabelledRow
-        label={t("admin.account.email")}
-        hint={t("admin.account.emailRowHint")}
-        error={undefined}
+    <SettingCard title={t("admin.account.profile")}>
+      <SettingRow
+        label={t("admin.account.name")}
+        help={t("admin.account.nameHint")}
+        error={error}
+        announceError={false}
+        width="field"
       >
-        {(labelled) => (
-          <output className="settings-value" aria-labelledby={labelled["aria-labelledby"]}>
+        <Form onSubmit={commit}>
+          <Input
+            autoComplete="name"
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setError(undefined);
+            }}
+            onBlur={commit}
+          />
+        </Form>
+      </SettingRow>
+      <SettingRow
+        label={t("admin.account.email")}
+        help={t("admin.account.emailRowHint")}
+        note={me.emailConfirmed === false ? <EmailConfirmation email={me.email} /> : undefined}
+      >
+        {(control) => (
+          <output className="settings-value" aria-labelledby={control["aria-labelledby"]}>
             {me.email}
           </output>
         )}
-      </LabelledRow>
-      {me.emailConfirmed === false ? <EmailConfirmation email={me.email} /> : null}
-    </Card>
+      </SettingRow>
+    </SettingCard>
   );
 }
 
@@ -262,7 +257,7 @@ function PasswordSection() {
   return (
     <AccountSection title={t("admin.account.password")} lead={t("admin.account.passwordLead")}>
       <Notice notice={notice.notice} onDismiss={notice.clear} />
-      <form className="form admin-account__form" noValidate onSubmit={submit}>
+      <Form className="admin-account__form" onSubmit={submit}>
         <TextField
           ref={refs.current}
           label={t("admin.account.currentPassword")}
@@ -291,12 +286,12 @@ function PasswordSection() {
           onValueChange={edit("confirm")}
           error={errors.confirm}
         />
-        <div className="form__actions">
+        <FormActions>
           <Button type="submit" variant="primary" loading={change.isPending}>
             {t("admin.account.changePassword")}
           </Button>
-        </div>
-      </form>
+        </FormActions>
+      </Form>
       {confirming && security.data !== undefined ? (
         <ConfirmFactorDialog
           open
@@ -392,7 +387,7 @@ function SessionsSection() {
         <Button onClick={sessions.loadMore}>{t("admin.common.showMore")}</Button>
       ) : null}
       {others.length === 0 ? null : (
-        <div className="form__actions">
+        <FormActions>
           <Button
             onClick={() => {
               revokeOthers.reset();
@@ -401,7 +396,7 @@ function SessionsSection() {
           >
             {t("admin.account.revokeOthers")}
           </Button>
-        </div>
+        </FormActions>
       )}
       <ConfirmDialog
         open={confirming}
@@ -409,7 +404,7 @@ function SessionsSection() {
         confirmLabel={t("admin.account.revokeOthersConfirm")}
         busy={revokeOthers.isPending}
         error={revokeOthers.error === null ? null : errorText(t, revokeOthers.error)}
-        onClose={() => setConfirming(false)}
+        onCancel={() => setConfirming(false)}
         onConfirm={() => revokeOthers.mutate()}
       >
         {t("admin.account.revokeOthersText")}
@@ -488,7 +483,7 @@ function OrganizationsSection() {
         confirmLabel={t("admin.account.orgLeaveConfirm")}
         busy={leave.isPending}
         error={leaveError}
-        onClose={() => setLeaving(null)}
+        onCancel={() => setLeaving(null)}
         onConfirm={() => {
           if (leaving !== null) {
             leave.mutate(leaving);
@@ -585,14 +580,15 @@ function PermissionsSection() {
       )}
       {/* What is missing, each with the roles that would give it (RG-45). */}
       {!permissions.loaded || missing.length === 0 ? null : (
-        <details className="admin-permission-missing">
-          <summary>{t("admin.account.missingPermissions", { count: missing.length })}</summary>
-          <List label={t("admin.account.missingPermissions", { count: missing.length })}>
-            {missing.map((permission) => (
-              <PermissionRow key={permission} permission={permission} held={false} />
-            ))}
-          </List>
-        </details>
+        <div className="admin-permission-missing">
+          <Disclosure summary={t("admin.account.missingPermissions", { count: missing.length })}>
+            <List label={t("admin.account.missingPermissions", { count: missing.length })}>
+              {missing.map((permission) => (
+                <PermissionRow key={permission} permission={permission} held={false} />
+              ))}
+            </List>
+          </Disclosure>
+        </div>
       )}
     </AccountSection>
   );

@@ -1,10 +1,15 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { asSteps } from "../../analysis/steps";
 import type { TimeRange } from "../../api/generated/shapes";
+import { Button, buttonClass } from "../../components/Button";
+import { ComboboxField, ComboboxList } from "../../components/Combobox";
+import { FieldHint } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { Radio, RadioGroup } from "../../components/Radio";
 import { SegmentedControl, type SegmentedOption } from "../../components/SegmentedControl";
+import { useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
 import { loadFailure } from "../../lib/loadFailure";
 import { PanelHostContext } from "../../panels/host";
@@ -58,7 +63,6 @@ function blockedReason(t: ReturnType<typeof useI18n>["t"], analysis: Analysis): 
  */
 export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPickerProps) {
   const { t } = useI18n();
-  const ids = useId();
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>(team === undefined || team === null ? "all" : "team");
@@ -87,27 +91,34 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
   const sources = useQuery(datasourcesQuery(orgId));
   const items = list.data?.items ?? [];
   const failure = loadFailure(list);
+  const countText = t(
+    items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany",
+    { count: items.length },
+  );
+  // The list still shows the search before.
+  const waiting = text.trim() !== q || list.isPlaceholderData;
   const selectable = items.filter((item) => blockedReason(t, item) === null);
   const current = items.find((item) => item.id === chosen) ?? selectable[0];
   const sourceOf = (analysis: Analysis) =>
     sources.data?.find((source) => source.id === analysis.datasourceIds[0]);
 
-  function onListKey(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
-      return;
-    }
-    event.preventDefault();
-    const index = current === undefined ? -1 : selectable.indexOf(current);
-    const next =
-      selectable[
-        event.key === "ArrowDown"
-          ? Math.min(index + 1, selectable.length - 1)
-          : Math.max(index - 1, 0)
-      ];
-    if (next !== undefined) {
-      setChosen(next.id);
-    }
-  }
+  // The list marks what the preview shows: the arrow keys in the search choose at once.
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "analyses",
+        options: items.map((item) => ({
+          key: item.id,
+          item,
+          disabled: blockedReason(t, item) !== null,
+        })),
+      },
+    ],
+    onChoose: (option) => setChosen(option.key),
+    search: text,
+    open: failure === null && items.length > 0,
+    selected: current?.id ?? null,
+  });
 
   const scopes: SegmentedOption<Scope>[] = [
     { value: "all", label: t("analyses.picker.scopeAll") },
@@ -121,16 +132,12 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
     <section className="analysis-picker" aria-label={t("analyses.picker.label")}>
       <div className="analysis-picker__list">
         <div className="analysis-picker__filters">
-          <label className="visually-hidden" htmlFor={`${ids}-search`}>
-            {t("analyses.list.search")}
-          </label>
-          <input
-            id={`${ids}-search`}
-            type="search"
-            className="input"
-            placeholder={t("analyses.list.search")}
+          <ComboboxField
+            combobox={combobox}
+            label={t("analyses.list.search")}
             value={text}
-            onChange={(event) => setText(event.currentTarget.value)}
+            onValueChange={setText}
+            status={waiting || !list.isSuccess ? "" : countText}
           />
           <div className="analysis-picker__scope">
             <SegmentedControl
@@ -146,52 +153,34 @@ export function AnalysisPicker({ orgId, meId, team, range, onApply }: AnalysisPi
         ) : list.isPending ? (
           <p className="loading">{t("common.loading")}</p>
         ) : items.length === 0 ? (
-          <p className="field__hint">{t("analyses.picker.empty")}</p>
+          <FieldHint>{t("analyses.picker.empty")}</FieldHint>
         ) : (
-          <div
-            className="analysis-picker__options"
-            role="listbox"
-            aria-label={t("analyses.picker.options")}
-            aria-activedescendant={current === undefined ? undefined : `${ids}-${current.id}`}
-            tabIndex={0}
-            onKeyDown={onListKey}
-          >
-            {items.map((item) => {
-              const reason = blockedReason(t, item);
+          <ComboboxList
+            combobox={combobox}
+            label={t("analyses.picker.options")}
+            scroll
+            renderOption={({ item }) => {
               const source = sourceOf(item);
               return (
-                // biome-ignore lint/a11y/useFocusableInteractive: the listbox keeps focus (aria-activedescendant).
-                // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox takes the arrow keys.
-                <div
-                  key={item.id}
-                  id={`${ids}-${item.id}`}
-                  role="option"
-                  className="analysis-picker__option"
-                  aria-selected={current?.id === item.id}
-                  aria-disabled={reason === null ? undefined : true}
-                  onClick={() => {
-                    if (reason === null) {
-                      setChosen(item.id);
-                    }
-                  }}
-                >
+                <span className="analysis-picker__option">
                   {source === undefined ? null : <KindMark kind={source.kind} small />}
                   <span className="analysis-row__title">
                     <span className="truncate" title={item.title}>
                       {item.title}
                     </span>
-                    <span className="analysis-row__detail">{reason ?? source?.name ?? ""}</span>
+                    <span className="analysis-row__detail">
+                      {blockedReason(t, item) ?? source?.name ?? ""}
+                    </span>
                   </span>
-                </div>
+                </span>
               );
-            })}
-          </div>
+            }}
+          />
         )}
         {failure === null ? (
-          <p className="analysis-picker__count">
-            {t(items.length === 1 ? "analyses.picker.countOne" : "analyses.picker.countMany", {
-              count: items.length,
-            })}
+          // The search field reads it out.
+          <p className="analysis-picker__count" aria-hidden="true">
+            {countText}
           </p>
         ) : null}
       </div>
@@ -226,7 +215,6 @@ function PickerPreview({
   onApply: (analysis: Analysis) => void;
 }) {
   const { t } = useI18n();
-  const ids = useId();
   const full = useQuery(analysisQuery(orgId, analysis.id));
   const sources = useQuery(datasourcesQuery(orgId));
   const model = full.data?.model;
@@ -278,7 +266,7 @@ function PickerPreview({
         <Link
           to="/explore"
           search={{ analysis: analysis.id }}
-          className="button button--ghost button--small"
+          className={buttonClass({ variant: "ghost", size: "small" })}
         >
           {t("analyses.picker.viewInExplore")}
         </Link>
@@ -333,48 +321,23 @@ function PickerPreview({
           />
         </PanelHostContext>
       </div>
-      <fieldset className="radio-group analysis-picker__mode">
-        <legend className="field__label">{t("analyses.picker.applyAs")}</legend>
-        <label className="analysis-picker__choice">
-          <input
-            type="radio"
-            name={`${ids}-mode`}
-            checked={mode === "linked"}
-            onChange={() => onMode("linked")}
-            aria-describedby={`${ids}-linked`}
-          />
-          <span className="analysis-row__title">
-            <span>{t("analyses.picker.linked")}</span>
-            <span className="analysis-row__detail" id={`${ids}-linked`}>
-              {t("analyses.picker.linkedHint")}
-            </span>
-          </span>
-        </label>
-        <label className="analysis-picker__choice">
-          <input
-            type="radio"
-            name={`${ids}-mode`}
-            checked={mode === "copy"}
-            onChange={() => onMode("copy")}
-            aria-describedby={`${ids}-copy`}
-          />
-          <span className="analysis-row__title">
-            <span>{t("analyses.picker.copy")}</span>
-            <span className="analysis-row__detail" id={`${ids}-copy`}>
-              {t("analyses.picker.copyHint")}
-            </span>
-          </span>
-        </label>
-      </fieldset>
+      <RadioGroup label={t("analyses.picker.applyAs")} value={mode} onChange={onMode}>
+        <Radio
+          value="linked"
+          label={t("analyses.picker.linked")}
+          description={t("analyses.picker.linkedHint")}
+        />
+        <Radio
+          value="copy"
+          label={t("analyses.picker.copy")}
+          description={t("analyses.picker.copyHint")}
+        />
+      </RadioGroup>
       <div className="analysis-picker__foot">
         <span className="analysis-row__detail">{t("analyses.picker.viewers")}</span>
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={() => full.data !== undefined && onApply(full.data)}
-        >
+        <Button variant="primary" onClick={() => full.data !== undefined && onApply(full.data)}>
           {t("analyses.picker.apply")}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -1,11 +1,14 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveFile } from "../../../analysis/api";
 import type { ExportLanguage } from "../../../api/generated/shapes";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { Dialog } from "../../../components/Dialog";
+import { Field } from "../../../components/Field";
 import { FormAlert } from "../../../components/FormAlert";
 import { Hint } from "../../../components/Hint";
-import { Dialog } from "../../../features/dashboards/ui/Dialog";
+import { Radio, RadioGroup } from "../../../components/Radio";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { errorMessage } from "../../../features/dashboards/ui/errors";
 import { type Language, type Translate, useI18n } from "../../../i18n/i18n";
 import { getTimeSettings, zoneOption } from "../../../lib/timeSettings";
@@ -46,61 +49,6 @@ export default function ExportDialogs(props: ExportSource & { open: Open; onClos
     <ImageDialog {...props} format={open.format} onClose={onClose} />
   ) : (
     <DataDialog {...props} format={open.format} onClose={onClose} />
-  );
-}
-
-/** One choice of a few, as a row of buttons: a radio group with one Tab stop and arrow keys. */
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    const at = options.findIndex((option) => option.value === value);
-    const next = options[(at + step + options.length) % options.length];
-    if (next === undefined) return;
-    onChange(next.value);
-    ref.current?.querySelector<HTMLElement>(`[data-value="${next.value}"]`)?.focus();
-  }
-  return (
-    <div
-      ref={ref}
-      className="graph__segmented graph-export__segmented"
-      role="radiogroup"
-      aria-label={label}
-      onKeyDown={onKeyDown}
-    >
-      {options.map((option) => (
-        // biome-ignore lint/a11y/useSemanticElements: a segmented choice, drawn as buttons
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          tabIndex={option.value === value ? 0 : -1}
-          className="graph__segment"
-          data-value={option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -261,7 +209,6 @@ function ImageDialog({
 }: ExportSource & { format: ImageFormat; onClose: () => void }) {
   const { dateLocale, t, language } = useI18n();
   const host = usePanelHost();
-  const id = useId();
   const counts = scopeCounts(model, view, visibility, selected);
   const [format, setFormat] = useState<ImageFormat>(first);
   const [picked, setScope] = useState<ImageScope>("view");
@@ -327,7 +274,7 @@ function ImageDialog({
     <Dialog
       title={t("graph.export.image.title")}
       onClose={onClose}
-      actions={
+      footer={
         <>
           <Button onClick={onClose}>{t("analysis.export.cancel")}</Button>
           <Button variant="primary" onClick={() => void save()} disabled={busy} data-autofocus>
@@ -339,62 +286,48 @@ function ImageDialog({
       }
     >
       <div className="graph-export__form">
-        <div className="field">
-          <span className="field__label">{t("analysis.export.format")}</span>
-          <Segmented
-            label={t("analysis.export.format")}
-            value={format}
-            options={IMAGE_FORMATS.map((f) => ({ value: f, label: t(`graph.export.${f}`) }))}
-            onChange={setFormat}
-          />
-        </div>
-        <fieldset className="radio-group">
-          <legend className="field__label">{t("graph.export.scope")}</legend>
+        <Field readOnlyValue label={t("analysis.export.format")}>
+          <div className="graph-export__choice">
+            <SegmentedControl
+              size="small"
+              label={t("analysis.export.format")}
+              value={format}
+              options={IMAGE_FORMATS.map((f) => ({ value: f, label: t(`graph.export.${f}`) }))}
+              onChange={setFormat}
+            />
+          </div>
+        </Field>
+        <RadioGroup label={t("graph.export.scope")} value={scope} onChange={setScope}>
           {scopes.map((option) => (
-            <label key={option.value} className="radio">
-              <input
-                type="radio"
-                name={`${id}-scope`}
-                value={option.value}
-                checked={scope === option.value}
-                disabled={option.disabled === true}
-                onChange={() => setScope(option.value)}
-              />
-              <span>{option.label}</span>
-              {option.count === undefined ? null : (
-                <span className="graph-export__count">{option.count}</span>
-              )}
-            </label>
+            <Radio
+              key={option.value}
+              value={option.value}
+              label={option.label}
+              detail={option.count}
+              disabled={option.disabled === true}
+            />
           ))}
-        </fieldset>
-        <div className="field">
-          <span className="field__label">{t("graph.export.background")}</span>
-          <Segmented
-            label={t("graph.export.background")}
-            value={background}
-            options={BACKGROUNDS.map((b) => ({
-              value: b,
-              label: t(`graph.export.background.${b}`),
-            }))}
-            onChange={setBackground}
-          />
-        </div>
+        </RadioGroup>
+        <Field readOnlyValue label={t("graph.export.background")}>
+          <div className="graph-export__choice">
+            <SegmentedControl
+              size="small"
+              label={t("graph.export.background")}
+              value={background}
+              options={BACKGROUNDS.map((b) => ({
+                value: b,
+                label: t(`graph.export.background.${b}`),
+              }))}
+              onChange={setBackground}
+            />
+          </div>
+        </Field>
         {format === "pdf" ? (
-          <fieldset className="radio-group">
-            <legend className="field__label">{t("graph.export.page")}</legend>
+          <RadioGroup label={t("graph.export.page")} value={page} onChange={setPage}>
             {(["fit", "a4"] as const).map((value) => (
-              <label key={value} className="radio">
-                <input
-                  type="radio"
-                  name={`${id}-page`}
-                  value={value}
-                  checked={page === value}
-                  onChange={() => setPage(value)}
-                />
-                <span>{t(`graph.export.page.${value}`)}</span>
-              </label>
+              <Radio key={value} value={value} label={t(`graph.export.page.${value}`)} />
             ))}
-          </fieldset>
+          </RadioGroup>
         ) : null}
         <div className="radio-group">
           <Checkbox
@@ -438,7 +371,6 @@ function DataDialog({
 }: ExportSource & { format: DataFormat; onClose: () => void }) {
   const { t, language } = useI18n();
   const host = usePanelHost();
-  const id = useId();
   const counts = dataCounts(model, view, visibility, selected, own);
   const [picked, setScope] = useState<DataScope>("loaded");
   const scope = picked === "selection" && counts.selected === 0 ? "loaded" : picked;
@@ -508,7 +440,7 @@ function DataDialog({
     <Dialog
       title={t("graph.export.data.title", { format: t(`graph.export.${format}`) })}
       onClose={close}
-      actions={
+      footer={
         <>
           <Button onClick={close}>{t("analysis.export.cancel")}</Button>
           <Button variant="primary" onClick={() => void submit()} disabled={busy} data-autofocus>
@@ -518,39 +450,23 @@ function DataDialog({
       }
     >
       <div className="graph-export__form">
-        <fieldset className="radio-group">
-          <legend className="field__label">{t("graph.export.scope")}</legend>
+        <RadioGroup label={t("graph.export.scope")} value={scope} onChange={setScope}>
           {scopes.map((option) => (
-            <label key={option.value} className="radio">
-              <input
-                type="radio"
-                name={`${id}-scope`}
-                value={option.value}
-                checked={scope === option.value}
-                disabled={option.disabled === true}
-                onChange={() => setScope(option.value)}
-              />
-              <span>{option.label}</span>
-              <span className="graph-export__count">{option.count}</span>
-            </label>
+            <Radio
+              key={option.value}
+              value={option.value}
+              label={option.label}
+              detail={option.count}
+              disabled={option.disabled === true}
+            />
           ))}
-        </fieldset>
+        </RadioGroup>
         {csv ? (
-          <fieldset className="radio-group">
-            <legend className="field__label">{t("analysis.export.language")}</legend>
+          <RadioGroup label={t("analysis.export.language")} value={numbers} onChange={setNumbers}>
             {LANGUAGES.map((l) => (
-              <label key={l} className="radio">
-                <input
-                  type="radio"
-                  name={`${id}-language`}
-                  value={l}
-                  checked={numbers === l}
-                  onChange={() => setNumbers(l)}
-                />
-                <span>{t(`analysis.export.language.${l}`)}</span>
-              </label>
+              <Radio key={l} value={l} label={t(`analysis.export.language.${l}`)} />
             ))}
-          </fieldset>
+          </RadioGroup>
         ) : null}
         <Hint>{t("graph.export.data.hint")}</Hint>
         {model.truncated || model.cut ? (

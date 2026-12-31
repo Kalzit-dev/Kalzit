@@ -1,14 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Textarea } from "../../../components/Field";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Input, Field as KitField, Textarea } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
 import { type Translate, useI18n } from "../../../i18n/i18n";
-import { ConfirmDialog, Dialog } from "../../admin/components/Dialog";
 import { errorText } from "../../admin/errors";
 import { errorReason } from "../../datasources/reasons";
 import { Segmented } from "../../settings/rows";
@@ -31,6 +32,7 @@ import {
   updateAiProvider,
 } from "../adminApi";
 import { aiErrorText, aiReasonText } from "../reasons";
+import "../../admin/admin.css";
 import "./ai-admin.css";
 import { Select } from "../../../components/Select";
 
@@ -99,44 +101,6 @@ function isField(value: string | undefined): value is Field {
 /** The text of a failed request: its reason when it has one, else the code's text. */
 function failureText(t: Translate, error: unknown): string {
   return aiErrorText(t, error) ?? errorText(t, error);
-}
-
-/** A labelled field with its hint and, when the server refused it, the reason as an alert. */
-function DialogField({
-  id,
-  label,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: ReactNode;
-  error: string | undefined;
-  children: ReactNode;
-}) {
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {label}
-      </label>
-      {children}
-      {hint === undefined || hint === null ? null : <Hint id={`${id}-hint`}>{hint}</Hint>}
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`} role="alert">
-          <Icon name="alert" />
-          <span>{error}</span>
-        </p>
-      )}
-    </div>
-  );
-}
-
-function describedBy(id: string, hint: boolean, error: string | undefined): string | undefined {
-  const parts = [error === undefined ? null : `${id}-error`, hint ? `${id}-hint` : null].filter(
-    (part) => part !== null,
-  );
-  return parts.length === 0 ? undefined : parts.join(" ");
 }
 
 class LocalInvalid extends Error {}
@@ -445,7 +409,7 @@ export function ProviderDialog({
     <>
       <Dialog
         open
-        wide
+        size="medium"
         title={
           editing
             ? t("ai.admin.dialog.editTitle", { name: provider.name })
@@ -476,14 +440,7 @@ export function ProviderDialog({
           </div>
         }
       >
-        <form
-          className="form ai-dialog"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
+        <Form onSubmit={() => void save()}>
           {formError === undefined ? null : (
             <p className="ai-alarm" role="alert">
               {formError}
@@ -494,18 +451,17 @@ export function ProviderDialog({
               <strong>{t("ai.admin.dialog.testFailed")}</strong> {t("ai.admin.dialog.checkField")}
             </p>
           ) : null}
-          <div className="field">
-            <span className="field__label" id={`${ids}-kind`}>
-              {t("ai.admin.dialog.kind")}
-            </span>
+          <KitField
+            readOnlyValue
+            id={`${ids}-kind`}
+            label={t("ai.admin.dialog.kind")}
+            hint={t(editing ? "ai.admin.dialog.kindFixed" : "ai.admin.dialog.kindHint")}
+          >
             {editing ? (
-              <p className="ai-dialog__value">
-                {kindLabel(t, provider.kind)}
-                <span className="field__hint">{t("ai.admin.dialog.kindFixed")}</span>
-              </p>
+              <p className="ai-dialog__value">{kindLabel(t, provider.kind)}</p>
             ) : (
               <Segmented
-                labelled={{ "aria-labelledby": `${ids}-kind` }}
+                labelled={{ "aria-labelledby": `${ids}-kind-label` }}
                 value={kind}
                 options={[
                   { value: "openai", label: t("ai.admin.kind.openai") },
@@ -514,64 +470,56 @@ export function ProviderDialog({
                 onChange={(value) => setKind(value === "anthropic" ? "anthropic" : "openai")}
               />
             )}
-            {editing ? null : <Hint>{t("ai.admin.dialog.kindHint")}</Hint>}
-          </div>
-          <DialogField
+          </KitField>
+          <KitField
             id={`${ids}-name`}
             label={t("ai.admin.dialog.name")}
             error={fieldErrors.name}
+            announceError
           >
-            <input
+            <Input
               ref={refs.name as RefObject<HTMLInputElement>}
-              id={`${ids}-name`}
-              className="input"
               value={name}
               autoComplete="off"
-              aria-invalid={fieldErrors.name === undefined ? undefined : true}
-              aria-describedby={describedBy(`${ids}-name`, false, fieldErrors.name)}
               onChange={(event) => setName(event.currentTarget.value)}
             />
-          </DialogField>
-          <DialogField
+          </KitField>
+          <KitField
             id={`${ids}-url`}
             label={t("ai.admin.dialog.baseUrl")}
             hint={t(
               openai ? "ai.admin.dialog.baseUrlHintOpenai" : "ai.admin.dialog.baseUrlHintAnthropic",
             )}
             error={fieldErrors.baseUrl}
+            announceError
           >
-            <input
+            <Input
               ref={refs.baseUrl as RefObject<HTMLInputElement>}
-              id={`${ids}-url`}
-              className="input input--mono"
+              mono
               value={baseUrl}
               placeholder={BASE_URL_EXAMPLE[kind]}
               spellCheck={false}
               autoComplete="off"
-              aria-invalid={fieldErrors.baseUrl === undefined ? undefined : true}
-              aria-describedby={describedBy(`${ids}-url`, true, fieldErrors.baseUrl)}
               onChange={(event) => setBaseUrl(event.currentTarget.value)}
             />
-          </DialogField>
-          <DialogField
+          </KitField>
+          <KitField
             id={`${ids}-key`}
             label={t("ai.admin.dialog.apiKey")}
             hint={keyHint}
             error={fieldErrors.apiKey}
+            announceError
           >
             <span className="ai-dialog__key">
-              <input
+              <Input
                 ref={refs.apiKey as RefObject<HTMLInputElement>}
-                id={`${ids}-key`}
-                className="input input--mono"
+                mono
                 type="password"
                 value={apiKey}
                 disabled={removeKey}
                 placeholder={saved?.apiKeySet === true ? t("ai.admin.dialog.keyStored") : ""}
                 autoComplete="new-password"
                 spellCheck={false}
-                aria-invalid={fieldErrors.apiKey === undefined ? undefined : true}
-                aria-describedby={describedBy(`${ids}-key`, true, fieldErrors.apiKey)}
                 onChange={(event) => setApiKey(event.currentTarget.value)}
               />
               {saved?.apiKeySet === true ? (
@@ -588,68 +536,62 @@ export function ProviderDialog({
                 </Button>
               ) : null}
             </span>
-          </DialogField>
+          </KitField>
           <div className={openai ? "ai-dialog__pair" : undefined}>
-            <DialogField
+            <KitField
               id={`${ids}-model`}
               label={t("ai.admin.dialog.model")}
               hint={t("ai.admin.dialog.modelHint")}
               error={fieldErrors.model}
+              announceError
             >
-              <input
+              <Input
                 ref={refs.model as RefObject<HTMLInputElement>}
-                id={`${ids}-model`}
-                className="input input--mono"
+                mono
                 value={model}
                 spellCheck={false}
                 autoComplete="off"
-                aria-invalid={fieldErrors.model === undefined ? undefined : true}
-                aria-describedby={describedBy(`${ids}-model`, true, fieldErrors.model)}
                 onChange={(event) => setModel(event.currentTarget.value)}
               />
-            </DialogField>
+            </KitField>
             {openai ? (
-              <DialogField
+              <KitField
                 id={`${ids}-tokens`}
                 label={t("ai.admin.dialog.tokenLimitField")}
                 hint={t("ai.admin.dialog.tokenLimitFieldHint")}
                 error={fieldErrors.tokenLimitField}
+                announceError
               >
                 <Select
                   ref={refs.tokenLimitField as RefObject<HTMLButtonElement>}
-                  id={`${ids}-tokens`}
                   value={tokenLimitField}
-                  aria-invalid={fieldErrors.tokenLimitField === undefined ? undefined : true}
-                  aria-describedby={describedBy(`${ids}-tokens`, true, fieldErrors.tokenLimitField)}
                   onChange={(next) => setTokenLimitField(next as TokenLimitField)}
                 >
                   <option value="auto">{t("ai.admin.dialog.tokenLimitAuto")}</option>
                   <option value="max_tokens">max_tokens</option>
                   <option value="max_completion_tokens">max_completion_tokens</option>
                 </Select>
-              </DialogField>
+              </KitField>
             ) : null}
           </div>
-          <DialogField
+          <KitField
             id={`${ids}-ca`}
             label={t("datasources.settings.caCert")}
             hint={t("ai.admin.dialog.caCertHint")}
             error={fieldErrors.caCert}
+            announceError
           >
             <Textarea
               ref={refs.caCert as RefObject<HTMLTextAreaElement>}
-              id={`${ids}-ca`}
               mono
               rows={3}
               value={caCert}
               placeholder="-----BEGIN CERTIFICATE-----"
               spellCheck={false}
               autoComplete="off"
-              aria-invalid={fieldErrors.caCert === undefined ? undefined : true}
-              aria-describedby={describedBy(`${ids}-ca`, true, fieldErrors.caCert)}
               onChange={(event) => setCaCert(event.currentTarget.value)}
             />
-          </DialogField>
+          </KitField>
           <div>
             <Checkbox
               ref={refs.tlsSkipVerify as RefObject<HTMLInputElement>}
@@ -674,23 +616,20 @@ export function ProviderDialog({
               ) : null}
             </div>
           </div>
-          <DialogField
+          <KitField
             id={`${ids}-network`}
             label={t("ai.admin.dialog.leavesNetwork")}
             hint={t("ai.admin.dialog.leavesNetworkHint")}
-            error={undefined}
           >
             <Select
-              id={`${ids}-network`}
               value={leavesNetwork}
-              aria-describedby={describedBy(`${ids}-network`, true, undefined)}
               onChange={(next) => setLeavesNetwork(next as LeavesNetwork)}
             >
               <option value="auto">{t("ai.admin.dialog.leavesNetworkAuto")}</option>
               <option value="yes">{t("ai.admin.dialog.leavesNetworkYes")}</option>
               <option value="no">{t("ai.admin.dialog.leavesNetworkNo")}</option>
             </Select>
-          </DialogField>
+          </KitField>
           <Checkbox
             label={t("ai.admin.dialog.isDefault")}
             description={t("ai.admin.dialog.isDefaultHint")}
@@ -716,14 +655,14 @@ export function ProviderDialog({
               <strong>{t("ai.admin.dialog.testFailed")}</strong> {testText(t, testResult)}
             </p>
           ) : null}
-        </form>
+        </Form>
       </Dialog>
       <ConfirmDialog
         open={confirmDelete}
         title={t("ai.admin.dialog.deleteTitle")}
         confirmLabel={t("ai.admin.dialog.deleteConfirm")}
         busy={busy === "delete"}
-        onClose={() => setConfirmDelete(false)}
+        onCancel={() => setConfirmDelete(false)}
         onConfirm={() => void remove()}
       >
         {t("ai.admin.dialog.deleteText", { name: saved?.name ?? "" })}

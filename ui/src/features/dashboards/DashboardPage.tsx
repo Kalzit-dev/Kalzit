@@ -22,8 +22,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import { isApiError } from "../../api/client";
+import { AddPlace } from "../../components/AddPlace";
 import { Breadcrumbs, type Crumb, folderTrail } from "../../components/Breadcrumbs";
-import { Button } from "../../components/Button";
+import { Button, buttonClass } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
 import { returnFocus } from "../../components/focusReturn";
@@ -154,7 +156,7 @@ import {
   SaveAsDialog,
 } from "./ToolDialogs";
 import { delayedNow, resolveRange, type TextRange, toStoredAbsolute } from "./timeRange";
-import { ConfirmDialog } from "./ui/Dialog";
+import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";
 import {
   type AskedRange,
@@ -496,7 +498,7 @@ export function DashboardScreen({
             : t("dashboards.loadFailed")
         }
         actions={
-          <Link to="/dashboards" className="button button--secondary">
+          <Link to="/dashboards" className={buttonClass()}>
             {t("dashboards.backToList")}
           </Link>
         }
@@ -1806,7 +1808,7 @@ function DashboardView({
           : document.querySelector<HTMLElement>(
               `[data-panel-id="${CSS.escape(nextId)}"] .panel-menu__button`,
             );
-      (next ?? document.querySelector<HTMLElement>(".dash-canvas__add"))?.focus();
+      (next ?? document.querySelector<HTMLElement>("[data-canvas-add]"))?.focus();
     });
   }
 
@@ -2182,13 +2184,7 @@ function DashboardView({
           icon="dashboards"
           title={t("dashboards.editor.notFound.title")}
           actions={
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => leaveEditor("keep")}
-            >
-              {t("dashboards.editor.back")}
-            </button>
+            <Button onClick={() => leaveEditor("keep")}>{t("dashboards.editor.back")}</Button>
           }
         >
           {t("dashboards.editor.notFound.text")}
@@ -2405,6 +2401,7 @@ function DashboardView({
           <FilterSheet count={filterCount(model.variables, values)}>
             <div className="dash-filter-sheet">
               <VariablesBar
+                framed
                 orgId={orgId}
                 dashboardId={dashboard.id}
                 variables={model.variables}
@@ -2513,13 +2510,7 @@ function DashboardView({
         unsaved={dirty}
         access={
           canAccess ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => setDialog({ kind: "access" })}
-            >
-              {t("dashboards.access")}
-            </button>
+            <Button onClick={() => setDialog({ kind: "access" })}>{t("dashboards.access")}</Button>
           ) : null
         }
         onDirtyChange={(changed) => {
@@ -2578,13 +2569,9 @@ function DashboardView({
           {mode === "kiosk" ? (
             // Kiosk mode shows only this way out, while the pointer, a touch or a key was used
             // lately (as TV mode shows its bar); keyboard focus always shows it.
-            <button
-              type="button"
-              className="dashboard__exit button button--secondary"
-              onClick={() => onDisplay({ mode: "normal" })}
-            >
+            <Button className="dashboard__exit" onClick={() => onDisplay({ mode: "normal" })}>
               {t("dashboardTools.view.exit")}
-            </button>
+            </Button>
           ) : null}
           {mode === "normal" ? (
             <Breadcrumbs
@@ -2763,15 +2750,14 @@ function DashboardView({
               <Icon name="alert" />
               <span>{t("dashboards.inTrash")}</span>
               {canDelete ? (
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => restore.mutate()}
                   disabled={restore.isPending}
                   aria-label={t("dashboards.trash.restoreNamed", { title: dashboardTitle })}
                 >
                   {t("dashboards.trash.restore")}
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -2853,21 +2839,13 @@ function DashboardView({
                     title={t("dashboards.noPanels.title")}
                     actions={
                       draft !== null ? (
-                        <button
-                          type="button"
-                          className="button button--primary"
-                          onClick={() => addPanel()}
-                        >
+                        <Button variant="primary" onClick={() => addPanel()}>
                           {t("dashboards.addPanel")}
-                        </button>
+                        </Button>
                       ) : canEdit ? (
-                        <button
-                          type="button"
-                          className="button button--primary"
-                          onClick={() => setDraft(dashboard.model)}
-                        >
+                        <Button variant="primary" onClick={() => setDraft(dashboard.model)}>
                           {t("dashboards.edit")}
-                        </button>
+                        </Button>
                       ) : undefined
                     }
                   >
@@ -2904,14 +2882,13 @@ function DashboardView({
                     {draft === null ? null : (
                       // At the end of the canvas: the toolbar's Add popover, or a new panel
                       // where the toolbar has no Add button (a phone).
-                      <button
-                        type="button"
-                        className="dash-canvas__add"
+                      <AddPlace
+                        size="area"
+                        data-canvas-add=""
                         onClick={() => (wideCanvas ? setAddRequest((n) => n + 1) : addPanel())}
                       >
-                        <Icon name="plus" />
                         {wideCanvas ? t("dashboards.addPanelOrRow") : t("dashboards.addPanel")}
-                      </button>
+                      </AddPlace>
                     )}
                   </div>
                 )}

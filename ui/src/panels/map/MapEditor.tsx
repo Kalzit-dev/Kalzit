@@ -20,6 +20,8 @@ import {
 } from "./options";
 import "./map.css";
 import { Button } from "../../components/Button";
+import { Field, FieldLabel } from "../../components/Field";
+import { Hint } from "../../components/Hint";
 import { SINGLE_POINTS } from "./cluster";
 
 /** Results a layer can be set to read, besides all of them. */
@@ -47,8 +49,10 @@ export function MapEditor({ options, onChange }: PanelEditorProps<MapOptions>) {
   return (
     <div className="map-editor">
       <section className="map-editor__layers" aria-label={t("map.editor.layers")}>
-        <h4 className="field__label">{t("map.editor.layers")}</h4>
-        <p className="field__hint">{t("map.editor.layersHint")}</p>
+        <h4>
+          <FieldLabel as="span">{t("map.editor.layers")}</FieldLabel>
+        </h4>
+        <Hint>{t("map.editor.layersHint")}</Hint>
         {options.layers.map((layer, index) => (
           <LayerEditor
             // biome-ignore lint/suspicious/noArrayIndexKey: layers have no id; their place is who they are
@@ -71,7 +75,7 @@ export function MapEditor({ options, onChange }: PanelEditorProps<MapOptions>) {
             {t("map.editor.addAreas")}
           </Button>
         </div>
-        {full ? <p className="field__hint">{t("map.editor.layersFull")}</p> : null}
+        {full ? <Hint>{t("map.editor.layersFull")}</Hint> : null}
       </section>
       <SelectField<FitMode>
         label={t("map.editor.fit")}
@@ -93,9 +97,9 @@ export function MapEditor({ options, onChange }: PanelEditorProps<MapOptions>) {
         onChange={(outlines) => set({ outlines })}
         hint={t("map.editor.outlinesHint")}
       />
-      <p className="field__hint map-editor__images">
+      <Hint className="map-editor__images">
         <b>{t("map.editor.images")}</b> {t("map.editor.imagesOff")}
-      </p>
+      </Hint>
       <NumberField
         label={t("map.editor.cluster")}
         value={options.clusterDistance}
@@ -317,8 +321,7 @@ function LayerEditor({
         />
       )}
       {aliases.length === 0 ? null : (
-        <div className="field">
-          <p className="field__label">{t("map.editor.aliases")}</p>
+        <Field label={t("map.editor.aliases")} readOnlyValue>
           <ul className="map-editor__aliases">
             {aliases.map(([from, code]) => (
               <li key={from}>
@@ -341,7 +344,7 @@ function LayerEditor({
               </li>
             ))}
           </ul>
-        </div>
+        </Field>
       )}
     </fieldset>
   );

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { isRecord } from "../../../api/client";
+import { Button } from "../../../components/Button";
+import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { graphSchemaQuery } from "../../graphPatterns/api";
 import { datasourceQuery, schemaQuery } from "../api";
@@ -12,6 +14,7 @@ import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "../../dashboards/ui/shared.css";
 import { Select } from "../../../components/Select";
+import { TextEditorShell } from "./EditorShell";
 import { editorHintKeys } from "./editorKeys";
 
 /**
@@ -99,134 +102,131 @@ function GsqlTextEditor({ orgId, datasource, query, onChange, onRun, label }: Qu
     onChange(parsed.params === undefined ? next : { ...next, params: parsed.params });
 
   return (
-    <div className="query-editor">
-      <fieldset className="query-editor__options">
-        <legend className="field__label">{t("datasources.editor.gsql.mode")}</legend>
-        <label className="radio">
-          <input
-            type="radio"
-            name={modeName}
-            checked={!installed}
-            onChange={() => withParams({ gsql: "" })}
-          />
-          {t("datasources.editor.gsql.interpreted")}
-        </label>
-        <label className="radio">
-          <input
-            type="radio"
-            name={modeName}
-            checked={installed}
-            onChange={() => withParams({ installed: queries[0] ?? "" })}
-          />
-          {t("datasources.editor.gsql.installed")}
-        </label>
-      </fieldset>
-      {installed ? (
-        <div className="field">
-          <label className="field__label" htmlFor={pickId}>
-            {t("datasources.editor.gsql.query")}
+    <TextEditorShell
+      before={
+        <fieldset className="query-editor__options">
+          <legend className="field__label">{t("datasources.editor.gsql.mode")}</legend>
+          <label className="radio">
+            <input
+              type="radio"
+              name={modeName}
+              checked={!installed}
+              onChange={() => withParams({ gsql: "" })}
+            />
+            {t("datasources.editor.gsql.interpreted")}
           </label>
-          {queries.length === 0 ? (
-            <p className="field__hint">{t("datasources.editor.gsql.noQueries")}</p>
-          ) : (
-            <Select
-              id={pickId}
-              value={value.installed}
-              onChange={(next) => withParams({ installed: next })}
-            >
-              {queries.includes(value.installed) ? null : (
-                <option value={value.installed}>{value.installed}</option>
-              )}
-              {queries.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </Select>
-          )}
-          {declared === undefined ? null : declared.length === 0 ? (
-            <p className="field__hint">{t("datasources.editor.gsql.noParams")}</p>
-          ) : (
-            <div className="query-editor__params">
-              <p className="field__hint">{t("datasources.editor.gsql.declared")}</p>
-              <dl className="query-editor__macros">
-                {declared.map((param) => (
-                  <div key={param.name}>
-                    <dt>
-                      <code>{param.name}</code>
-                    </dt>
-                    <dd>
-                      <code>{param.type}</code>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          )}
-        </div>
-      ) : (
-        <>
-          <CodeEditor
-            language="gsql"
-            label={label ?? t("datasources.editor.label")}
-            describedBy={hintId}
-            value={value.gsql}
-            onChange={(gsql) => withParams({ gsql })}
-            complete={(text, cursor, explicit) =>
-              gsqlCompletions(text, cursor, rich.data, explicit)
-            }
-            {...(onRun === undefined ? {} : { onRun })}
-          />
-          <p className="field__hint" id={hintId}>
+          <label className="radio">
+            <input
+              type="radio"
+              name={modeName}
+              checked={installed}
+              onChange={() => withParams({ installed: queries[0] ?? "" })}
+            />
+            {t("datasources.editor.gsql.installed")}
+          </label>
+        </fieldset>
+      }
+      hintId={hintId}
+      hint={
+        installed ? undefined : (
+          <>
             <span className="keyboard-only">
               {t("datasources.editor.shortcuts", editorHintKeys())}
             </span>{" "}
             {t("datasources.editor.gsql.hint", { graph })}
             {known ? "" : ` ${t("datasources.editor.gsql.graphUnknown", { gap: GRAPH_GAP })}`}
-          </p>
-          {value.gsql.trim() === "" ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={() => withParams({ gsql: gsqlTemplate(graph) })}
-            >
-              {t("datasources.editor.gsql.template")}
-            </button>
+          </>
+        )
+      }
+      foot={
+        !installed && value.gsql.trim() === "" ? (
+          <Button size="small" onClick={() => withParams({ gsql: gsqlTemplate(graph) })}>
+            {t("datasources.editor.gsql.template")}
+          </Button>
+        ) : undefined
+      }
+      options={
+        <>
+          {installed ? (
+            <Field id={pickId} label={t("datasources.editor.gsql.query")}>
+              {queries.length === 0 ? (
+                <FieldHint>{t("datasources.editor.gsql.noQueries")}</FieldHint>
+              ) : (
+                <Select
+                  value={value.installed}
+                  onChange={(next) => withParams({ installed: next })}
+                >
+                  {queries.includes(value.installed) ? null : (
+                    <option value={value.installed}>{value.installed}</option>
+                  )}
+                  {queries.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {declared === undefined ? null : declared.length === 0 ? (
+                <FieldHint>{t("datasources.editor.gsql.noParams")}</FieldHint>
+              ) : (
+                <div className="query-editor__params">
+                  <FieldHint>{t("datasources.editor.gsql.declared")}</FieldHint>
+                  <dl className="query-editor__macros">
+                    {declared.map((param) => (
+                      <div key={param.name}>
+                        <dt>
+                          <code>{param.name}</code>
+                        </dt>
+                        <dd>
+                          <code>{param.type}</code>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </Field>
           ) : null}
+          <Field id={paramsId} label={t("datasources.editor.gsql.params")}>
+            <FieldHint id={`${paramsId}-hint`}>{t("datasources.editor.gsql.paramsHint")}</FieldHint>
+            <Textarea
+              mono
+              rows={3}
+              value={paramsText}
+              aria-invalid={parsed.error === true ? true : undefined}
+              aria-describedby={
+                parsed.error === true ? `${paramsId}-hint ${paramsId}-error` : `${paramsId}-hint`
+              }
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setParamsText(text);
+                const next = parseParams(text);
+                if (next.error !== true) {
+                  const base = installed ? { installed: value.installed } : { gsql: value.gsql };
+                  onChange(next.params === undefined ? base : { ...base, params: next.params });
+                }
+              }}
+            />
+            {parsed.error === true ? (
+              <FieldError id={`${paramsId}-error`} announce={false}>
+                {t("datasources.editor.gsql.paramsInvalid")}
+              </FieldError>
+            ) : null}
+          </Field>
         </>
-      )}
-      <div className="field">
-        <label className="field__label" htmlFor={paramsId}>
-          {t("datasources.editor.gsql.params")}
-        </label>
-        <p className="field__hint" id={`${paramsId}-hint`}>
-          {t("datasources.editor.gsql.paramsHint")}
-        </p>
-        <textarea
-          id={paramsId}
-          className="input input--mono"
-          rows={3}
-          value={paramsText}
-          aria-invalid={parsed.error === true ? true : undefined}
-          aria-describedby={
-            parsed.error === true ? `${paramsId}-hint ${paramsId}-error` : `${paramsId}-hint`
-          }
-          onChange={(event) => {
-            const text = event.currentTarget.value;
-            setParamsText(text);
-            const next = parseParams(text);
-            if (next.error !== true) {
-              const base = installed ? { installed: value.installed } : { gsql: value.gsql };
-              onChange(next.params === undefined ? base : { ...base, params: next.params });
-            }
-          }}
+      }
+    >
+      {installed ? undefined : (
+        <CodeEditor
+          language="gsql"
+          label={label ?? t("datasources.editor.label")}
+          describedBy={hintId}
+          value={value.gsql}
+          onChange={(gsql) => withParams({ gsql })}
+          complete={(text, cursor, explicit) => gsqlCompletions(text, cursor, rich.data, explicit)}
+          {...(onRun === undefined ? {} : { onRun })}
         />
-        {parsed.error === true ? (
-          <p className="field__error" id={`${paramsId}-error`}>
-            {t("datasources.editor.gsql.paramsInvalid")}
-          </p>
-        ) : null}
-      </div>
-    </div>
+      )}
+    </TextEditorShell>
   );
 }

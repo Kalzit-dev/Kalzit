@@ -1,0 +1,32 @@
+/* One action that floats over the text it belongs to (FloatingAction.tsx). */
+@layer kit.parts {
+  .floating-action {
+    position: absolute;
+    z-index: var(--z-sticky);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: max-content;
+    max-width: 100%;
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-menu);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-size-sm);
+  }
+
+  /* Just above the box it is put in, in its middle. */
+  .floating-action--bottom-center {
+    inset-block-end: calc(100% + var(--space-2));
+    inset-inline: 0;
+    margin-inline: auto;
+  }
+
+  .floating-action:hover {
+    background: var(--bg-hover);
+  }
+}

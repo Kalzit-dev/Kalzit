@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { useState } from "react";
 import { isApiError } from "../../api/client";
+import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Icon } from "../../components/Icon";
+import { Card, CardBody } from "../../components/Card";
+import { Field, FieldError, Input } from "../../components/Field";
+import { FieldRow, FormCard } from "../../components/FormCard";
+import { Hint } from "../../components/Hint";
+import { Notice } from "../../components/Notice";
+import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { Switch } from "../../components/Switch";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { forgetMapInfo } from "../../panels/map/source";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { formatDateTime } from "../admin/components/format";
 import { useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
@@ -23,10 +29,6 @@ import {
   type TileSourceFields,
   testMapSource,
 } from "./mapApi";
-import { RowFrame } from "./rows";
-import "./settings.css";
-import "./mail.css";
-import "./settings075.css";
 import "./mapSection.css";
 
 /**
@@ -175,10 +177,13 @@ function MapCards({ view }: { view: MapAdminView }) {
     setTested(null);
   }
   const current = fromDraft(draft);
-  const stored = view.source === null ? null : fromDraft(toDraft(view.source));
+  const stored = fromDraft(toDraft(view.source));
   const key = draft.key === "" ? undefined : draft.key;
-  const dirty =
-    !on || key !== undefined || FIELDS.some((field) => current[field] !== stored?.[field]);
+  const changes =
+    FIELDS.filter((field) => current[field] !== stored[field]).length + (key === undefined ? 0 : 1);
+  const dirty = !on || changes > 0;
+  // A form that was only opened loses nothing.
+  const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const values = JSON.stringify({ ...current, key: draft.key });
 
   const apply = (saved: MapAdminView) => {
@@ -258,41 +263,28 @@ function MapCards({ view }: { view: MapAdminView }) {
     }
   }
 
-  const switchId = useId();
-  const header = (
-    <div className="settings-row">
-      <div className="settings-row__text">
-        <h3 className="settings-row__title" id={switchId}>
-          {t("map.admin.images")}
-        </h3>
-        <p className="settings-row__description" id={`${switchId}-description`}>
-          {t(editing ? "map.admin.imagesOn" : "map.admin.imagesOff")}
-        </p>
-      </div>
-      <div className="settings-row__control">
-        <Switch
-          checked={editing}
-          aria-labelledby={switchId}
-          aria-describedby={`${switchId}-description`}
-          onChange={(event) => onSwitch(event.currentTarget.checked)}
-        />
-      </div>
-    </div>
+  const images = (
+    <SettingCard>
+      <SettingRow
+        label={t("map.admin.images")}
+        help={t(editing ? "map.admin.imagesOn" : "map.admin.imagesOff")}
+      >
+        <Switch checked={editing} onChange={(event) => onSwitch(event.currentTarget.checked)} />
+      </SettingRow>
+      {/* The bundled outlines: always there, no setting. */}
+      <SettingRow label={t("map.admin.outlines")} help={t("map.admin.outlinesText")}>
+        {() => <Badge tone="quiet">{t("map.admin.builtIn")}</Badge>}
+      </SettingRow>
+    </SettingCard>
   );
 
   if (!editing) {
     return (
       <>
-        <Card aria-label={t("map.admin.images")}>
-          {header}
-          <Outlines />
-        </Card>
-        <p className="notice">
-          <Icon name="info" />
-          <span>
-            <b>{t("map.admin.whyOffTitle")}</b> {t("map.admin.whyOff")}
-          </span>
-        </p>
+        {images}
+        <Notice>
+          <b>{t("map.admin.whyOffTitle")}</b> {t("map.admin.whyOff")}
+        </Notice>
         <Way />
       </>
     );
@@ -300,150 +292,35 @@ function MapCards({ view }: { view: MapAdminView }) {
 
   return (
     <>
-      <form
-        className="settings-card"
-        aria-label={t("map.admin.images")}
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
+      {leave.dialog}
+      {images}
+      <FormCard
+        title={t("map.admin.way.source")}
+        onSubmit={() => {
           if (dirty) checked(() => save.mutate());
         }}
-      >
-        {header}
-        <Field
-          id="map.urlTemplate"
-          title={t("map.admin.url")}
-          description={t("map.admin.urlHint")}
-          error={errorFor("urlTemplate")}
-        >
-          {(labelled) => (
-            <input
-              className="input input--mono mail-field"
-              spellCheck={false}
-              autoComplete="off"
-              placeholder="https://karten.example.org/tiles/{z}/{x}/{y}.png"
-              value={draft.urlTemplate}
-              {...labelled}
-              onChange={(event) => change({ urlTemplate: event.currentTarget.value })}
-            />
-          )}
-        </Field>
-        <Field
-          id="map.attribution"
-          title={t("map.admin.attribution")}
-          description={t("map.admin.attributionHint")}
-          error={errorFor("attribution")}
-        >
-          {(labelled) => (
-            <input
-              className="input mail-field"
-              autoComplete="off"
-              value={draft.attribution}
-              {...labelled}
-              onChange={(event) => change({ attribution: event.currentTarget.value })}
-            />
-          )}
-        </Field>
-        <Field
-          id="map.maxZoom"
-          title={t("map.admin.maxZoom")}
-          description={t("map.admin.maxZoomHint")}
-          error={errorFor("maxZoom")}
-        >
-          {(labelled) => (
-            <input
-              className="input input--mono mail-port"
-              inputMode="numeric"
-              autoComplete="off"
-              value={draft.maxZoom}
-              {...labelled}
-              onChange={(event) => change({ maxZoom: event.currentTarget.value })}
-            />
-          )}
-        </Field>
-        <Field
-          id="map.key"
-          title={t("map.admin.key")}
-          description={t(view.hasKey ? "map.admin.keyStored" : "map.admin.keyHint")}
-          error={errorFor("key")}
-        >
-          {(labelled) => (
-            <input
-              className="input mail-field"
-              type="password"
-              autoComplete="new-password"
-              placeholder={view.hasKey ? "••••••••••••" : ""}
-              value={draft.key}
-              {...labelled}
-              onChange={(event) => change({ key: event.currentTarget.value })}
-            />
-          )}
-        </Field>
-        <Field
-          id="map.cacheMaxMb"
-          title={t("map.admin.cacheSize")}
-          description={t("map.admin.cacheSizeHint")}
-          error={errorFor("cacheMaxMb")}
-        >
-          {(labelled) => (
-            <input
-              className="input input--mono mail-port"
-              inputMode="numeric"
-              autoComplete="off"
-              value={draft.cacheMaxMb}
-              {...labelled}
-              onChange={(event) => change({ cacheMaxMb: event.currentTarget.value })}
-            />
-          )}
-        </Field>
-        <Field
-          id="map.cacheTtlDays"
-          title={t("map.admin.cacheDays")}
-          description={t("map.admin.cacheDaysHint")}
-          error={errorFor("cacheTtlDays")}
-        >
-          {(labelled) => (
-            <input
-              className="input input--mono mail-port"
-              inputMode="numeric"
-              autoComplete="off"
-              value={draft.cacheTtlDays}
-              {...labelled}
-              onChange={(event) => change({ cacheTtlDays: event.currentTarget.value })}
-            />
-          )}
-        </Field>
-        <p className="notice map-admin__note">
-          <Icon name="info" />
-          <span>
-            <b>{t("map.admin.proxyTitle")}</b>{" "}
-            {view.proxy === null
-              ? t("map.admin.proxyNone")
-              : t("map.admin.proxyUsed", { proxy: view.proxy })}
-          </span>
-        </p>
-        <div className="s75-footer">
-          <div className="s75-footer__result" role="status" aria-live="polite">
-            {problem !== null && problem.field === undefined ? (
-              <p className="s75-danger">
-                {t("map.admin.testFailed")} {problem.text} {t("map.admin.nothingSaved")}
-              </p>
-            ) : problem !== null ? (
-              <p className="s75-danger">{t("map.admin.checkField")}</p>
-            ) : tested !== null && tested.values === values ? (
-              <p className="s75-ok">
-                {t(tested.result.viaProxy ? "map.admin.testedProxy" : "map.admin.tested", {
-                  tile: `${tested.result.z}/${tested.result.x}/${tested.result.y}`,
-                  size: bytesText(tested.result.bytes, language),
-                  type: tested.result.contentType,
-                  ms: String(tested.result.elapsedMs),
-                })}
-              </p>
-            ) : (
-              <p className="s75-muted">{t("map.admin.saveTests")}</p>
-            )}
-          </div>
-          <div className="s75-footer__actions">
+        result={
+          problem !== null ? (
+            <FieldError announce={false}>
+              {problem.field === undefined
+                ? `${t("map.admin.testFailed")} ${problem.text} ${t("map.admin.nothingSaved")}`
+                : t("map.admin.checkField")}
+            </FieldError>
+          ) : tested !== null && tested.values === values ? (
+            <Notice tone="success">
+              {t(tested.result.viaProxy ? "map.admin.testedProxy" : "map.admin.tested", {
+                tile: `${tested.result.z}/${tested.result.x}/${tested.result.y}`,
+                size: bytesText(tested.result.bytes, language),
+                type: tested.result.contentType,
+                ms: String(tested.result.elapsedMs),
+              })}
+            </Notice>
+          ) : (
+            <Hint>{t("map.admin.saveTests")}</Hint>
+          )
+        }
+        actions={
+          <>
             <Button aria-disabled={busy} onClick={() => checked(() => test.mutate())}>
               {test.isPending ? t("map.admin.testing") : t("map.admin.test")}
             </Button>
@@ -462,24 +339,108 @@ function MapCards({ view }: { view: MapAdminView }) {
             <Button variant="primary" type="submit" aria-disabled={busy} disabled={!dirty}>
               {save.isPending ? t("map.admin.saving") : t("map.admin.save")}
             </Button>
-          </div>
-        </div>
-      </form>
+          </>
+        }
+      >
+        <Field
+          label={t("map.admin.url")}
+          hint={t("map.admin.urlHint")}
+          error={errorFor("urlTemplate")}
+        >
+          <Input
+            mono
+            spellCheck={false}
+            autoComplete="off"
+            placeholder="https://karten.example.org/tiles/{z}/{x}/{y}.png"
+            value={draft.urlTemplate}
+            onChange={(event) => change({ urlTemplate: event.currentTarget.value })}
+          />
+        </Field>
+        <Field
+          label={t("map.admin.attribution")}
+          hint={t("map.admin.attributionHint")}
+          error={errorFor("attribution")}
+        >
+          <Input
+            autoComplete="off"
+            value={draft.attribution}
+            onChange={(event) => change({ attribution: event.currentTarget.value })}
+          />
+        </Field>
+        <FieldRow>
+          <Field
+            label={t("map.admin.key")}
+            hint={t(view.hasKey ? "map.admin.keyStored" : "map.admin.keyHint")}
+            error={errorFor("key")}
+          >
+            <Input
+              type="password"
+              autoComplete="new-password"
+              placeholder={view.hasKey ? "••••••••••••" : ""}
+              value={draft.key}
+              onChange={(event) => change({ key: event.currentTarget.value })}
+            />
+          </Field>
+          <Field
+            label={t("map.admin.maxZoom")}
+            hint={t("map.admin.maxZoomHint")}
+            error={errorFor("maxZoom")}
+          >
+            <Input
+              mono
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.maxZoom}
+              onChange={(event) => change({ maxZoom: event.currentTarget.value })}
+            />
+          </Field>
+        </FieldRow>
+        <FieldRow>
+          <Field
+            label={t("map.admin.cacheSize")}
+            hint={t("map.admin.cacheSizeHint")}
+            error={errorFor("cacheMaxMb")}
+          >
+            <Input
+              mono
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.cacheMaxMb}
+              onChange={(event) => change({ cacheMaxMb: event.currentTarget.value })}
+            />
+          </Field>
+          <Field
+            label={t("map.admin.cacheDays")}
+            hint={t("map.admin.cacheDaysHint")}
+            error={errorFor("cacheTtlDays")}
+          >
+            <Input
+              mono
+              inputMode="numeric"
+              autoComplete="off"
+              value={draft.cacheTtlDays}
+              onChange={(event) => change({ cacheTtlDays: event.currentTarget.value })}
+            />
+          </Field>
+        </FieldRow>
+        <Notice>
+          <b>{t("map.admin.proxyTitle")}</b>{" "}
+          {view.proxy === null
+            ? t("map.admin.proxyNone")
+            : t("map.admin.proxyUsed", { proxy: view.proxy })}
+        </Notice>
+      </FormCard>
       {on ? (
-        <Card aria-labelledby="map-state">
-          <div className="settings-card__heading">
-            <h3 id="map-state">{t("map.admin.stateTitle")}</h3>
-          </div>
-          <p className="settings-hint map-admin__state">
-            {t("map.admin.cacheUsage", {
-              count: new Intl.NumberFormat(language).format(view.cache.tiles),
-              size: bytesText(view.cache.bytes, language),
-            })}
-          </p>
-          {view.lastError === null ? null : (
-            <p className="notice map-admin__note">
-              <Icon name="alert" />
-              <span>
+        <Card title={t("map.admin.stateTitle")}>
+          <CardBody>
+            <Hint>
+              {t("map.admin.cacheUsage", {
+                count: new Intl.NumberFormat(language).format(view.cache.tiles),
+                size: bytesText(view.cache.bytes, language),
+              })}
+            </Hint>
+            {view.lastError === null ? null : (
+              <Notice icon="alert">
                 <b>
                   {t("map.admin.lastError", {
                     time: formatDateTime(view.lastError.at, dateLocale, timeZone),
@@ -490,29 +451,13 @@ function MapCards({ view }: { view: MapAdminView }) {
                   params: view.lastError.params,
                   fallback: view.lastError.message,
                 }) ?? view.lastError.message}
-              </span>
-            </p>
-          )}
+              </Notice>
+            )}
+          </CardBody>
         </Card>
       ) : null}
       <Way />
     </>
-  );
-}
-
-/** The bundled outlines: always there, no setting. */
-function Outlines() {
-  const { t } = useI18n();
-  return (
-    <div className="settings-row">
-      <div className="settings-row__text">
-        <h3 className="settings-row__title">{t("map.admin.outlines")}</h3>
-        <p className="settings-row__description">{t("map.admin.outlinesText")}</p>
-      </div>
-      <div className="settings-row__control">
-        <span className="settings-badge">{t("map.admin.builtIn")}</span>
-      </div>
-    </div>
   );
 }
 
@@ -527,60 +472,17 @@ function Way() {
     t("map.admin.way.source"),
   ];
   return (
-    <Card aria-labelledby="map-way">
-      <div className="settings-card__heading">
-        <h3 id="map-way">{t("map.admin.way.title")}</h3>
-      </div>
-      <ol className="map-admin__way">
-        {steps.map((step) => (
-          <li key={step} className="map-admin__step">
-            {step}
-          </li>
-        ))}
-      </ol>
-      <p className="settings-hint map-admin__state">{t("map.admin.way.text")}</p>
+    <Card title={t("map.admin.way.title")}>
+      <CardBody>
+        <ol className="map-admin__way">
+          {steps.map((step) => (
+            <li key={step} className="map-admin__step">
+              {step}
+            </li>
+          ))}
+        </ol>
+        <Hint>{t("map.admin.way.text")}</Hint>
+      </CardBody>
     </Card>
-  );
-}
-
-/** One field: its own ids for the label, description and error, handed to the control. */
-function Field({
-  id,
-  title,
-  description,
-  error,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: ReactNode;
-  error: string | undefined;
-  children: (labelled: {
-    "aria-labelledby": string;
-    "aria-describedby": string;
-    "aria-invalid"?: true;
-  }) => ReactNode;
-}) {
-  const titleId = useId();
-  const errorId = `${titleId}-error`;
-  const labelled = {
-    "aria-labelledby": titleId,
-    "aria-describedby": [error === undefined ? undefined : errorId, `${titleId}-description`]
-      .filter((part) => part !== undefined)
-      .join(" "),
-    ...(error === undefined ? {} : { "aria-invalid": true as const }),
-  };
-  return (
-    <RowFrame
-      id={id}
-      title={title}
-      titleId={titleId}
-      description={description}
-      error={error}
-      errorId={errorId}
-      found={false}
-    >
-      {children(labelled)}
-    </RowFrame>
   );
 }

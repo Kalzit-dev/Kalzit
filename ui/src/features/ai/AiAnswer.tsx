@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Button, buttonClass } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { nextAnnouncement } from "../../lib/readAloud";
 import { useOrgPermissions } from "../../org/useOrg";
 import { matchesShortcut, shortcutProps } from "../../shortcuts/registry";
 import { errorReason } from "../datasources/reasons";
@@ -12,27 +14,6 @@ import "./ai-calls.css";
 
 /** After this long without text, the card says the provider takes longer than usual. */
 export const SLOW_AFTER_MS = 2000;
-
-/**
- * What of an answer is ready to be read out after the first `announced` characters: every
- * sentence finished since then (several, when they arrived together), or, once the answer is
- * whole, all the rest, also a last sentence without end punctuation. `upTo` is where the next
- * announcement starts. The screen reader hears the answer sentence by sentence, never per token.
- */
-export function nextAnnouncement(
-  text: string,
-  announced: number,
-  whole: boolean,
-): { say: string; upTo: number } {
-  if (whole) {
-    return { say: text.slice(announced).trim(), upTo: text.length };
-  }
-  let end = announced;
-  for (const match of text.slice(announced).matchAll(/[.!?:](?=\s)/g)) {
-    end = announced + (match.index ?? 0) + 1;
-  }
-  return { say: text.slice(announced, end).trim(), upTo: end };
-}
 
 /**
  * The text of the polite live region of an answer: each batch of finished sentences in turn,
@@ -201,20 +182,19 @@ export function AiAnswer({
         </div>
         <footer className="ai-answer__actions">
           {!limit && !closed && state.request !== undefined ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
+            <Button
+              size="small"
               onClick={() => state.request !== undefined && call.start(state.request)}
             >
               {t("ai.call.retry")}
-            </button>
+            </Button>
           ) : null}
           {closed && sourceLink !== undefined ? (
             <Link
               to="/data-sources/$datasourceId"
               params={{ datasourceId: sourceLink.datasourceId }}
               hash="ai"
-              className="button button--secondary button--small"
+              className={buttonClass({ variant: "secondary", size: "small" })}
             >
               {t("ai.call.toSource")}
             </Link>
@@ -223,15 +203,15 @@ export function AiAnswer({
             <Link
               to="/admin/server/$section"
               params={{ section: "ai" }}
-              className="button button--ghost button--small"
+              className={buttonClass({ variant: "ghost", size: "small" })}
             >
               {t("ai.call.toAdmin")}
             </Link>
           ) : null}
           {onClose === undefined ? null : (
-            <button type="button" className="button button--ghost button--small" onClick={onClose}>
+            <Button variant="ghost" size="small" onClick={onClose}>
               {t("ai.call.close")}
-            </button>
+            </Button>
           )}
         </footer>
       </section>
@@ -275,35 +255,22 @@ export function AiAnswer({
         </div>
         <footer className="ai-answer__actions">
           {running ? (
-            <button
-              type="button"
-              className="button button--secondary button--small"
-              onClick={call.stop}
-              {...shortcutProps("explore.aiStop")}
-            >
+            <Button size="small" onClick={call.stop} {...shortcutProps("explore.aiStop")}>
               {t("ai.call.stop")}
-            </button>
+            </Button>
           ) : (
             <>
               {actions}
               {code || state.text === "" ? null : (
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
-                  onClick={() => void copy()}
-                >
+                <Button variant="ghost" size="small" onClick={() => void copy()}>
                   <Icon name="copy" />
                   {t("ai.call.copy")}
-                </button>
+                </Button>
               )}
               {onClose === undefined ? null : (
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
-                  onClick={onClose}
-                >
+                <Button variant="ghost" size="small" onClick={onClose}>
                   {t("ai.call.close")}
-                </button>
+                </Button>
               )}
             </>
           )}

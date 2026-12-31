@@ -157,7 +157,7 @@
   "provisioning.import.different": "What differs",
   "provisioning.import.reportTitle": "Import report",
   "provisioning.import.reportLead": "Imported from Grafana: “{source}”, on {date}. This report stays with the dashboard.",
-  "provisioning.import.toDashboard": "To the dashboard",
+  "provisioning.import.toDashboard": "Back to the dashboard",
   "provisioning.import.noReportTitle": "No import report",
   "provisioning.import.noReportText": "This dashboard was made another way.",
   "provisioning.item.dashboard": "Dashboard",

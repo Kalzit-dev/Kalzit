@@ -30,10 +30,10 @@ async function showTables(scope: Locator, title: string): Promise<void> {
   const noWebgl = scope.getByText(t("graph.notice.noWebgl"), { exact: true });
   await expect(drawing.or(noWebgl)).toBeVisible({ timeout: STEP_MS });
   if (await drawing.isVisible()) {
-    const view = scope.getByRole("group", { name: t("graph.view.label"), exact: true });
-    const table = view.getByRole("button", { name: t("graph.view.table"), exact: true });
+    const view = scope.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+    const table = view.getByRole("radio", { name: t("graph.view.table"), exact: true });
     await table.click({ timeout: STEP_MS });
-    await expect(table).toHaveAttribute("aria-pressed", "true");
+    await expect(table).toHaveAttribute("aria-checked", "true");
   }
 }
 

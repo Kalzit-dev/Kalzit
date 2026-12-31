@@ -349,45 +349,47 @@ export function PoliciesPage() {
               </Notice>
             ))}
             <Card>
-              <div className="policy-tree__head" aria-hidden="true">
-                <span>{t("alerting.policies.column.policy")}</span>
-                <span>{t("alerting.policyTree.matches")}</span>
-                <span>{t("alerting.policyTree.notifies")}</span>
-                <span />
-              </div>
               <ContextMenu {...rowMenu.props} />
-              <div
-                role="tree"
-                aria-label={t("alerting.policies.treeLabel")}
-                data-shortcuts="policies"
-                {...rowMenu.trigger}
-              >
-                {rows.map((node, index) => (
-                  <PolicyTreeRow
-                    key={node.policy.id}
-                    node={node}
-                    points={contactList}
-                    canEdit={canContacts}
-                    open={!collapsed.has(node.policy.id)}
-                    tabbable={tabStop === node.policy.id}
-                    dragging={dragging === node.policy.id}
-                    way={
-                      ends.has(node.policy.id) ? "end" : onWay.has(node.policy.id) ? "on" : "none"
-                    }
-                    entries={canContacts ? entriesOf(node) : []}
-                    menuRow={rowMenu.row(node.policy.id)}
-                    rowRef={(element) => {
-                      if (element === null) rowRefs.current.delete(node.policy.id);
-                      else rowRefs.current.set(node.policy.id, element);
-                    }}
-                    onFocus={() => setFocused(node.policy.id)}
-                    onKeyDown={(event) => onRowKeyDown(event, node, index)}
-                    onToggle={() => toggle(node.policy.id, collapsed.has(node.policy.id))}
-                    onDragStart={() => setDragging(node.policy.id)}
-                    onDragEnd={() => setDragging(null)}
-                    onDrop={(event) => onDrop(event, node)}
-                  />
-                ))}
+              <div className="policy-tree">
+                <div className="policy-tree__head" aria-hidden="true">
+                  <span>{t("alerting.policies.column.policy")}</span>
+                  <span>{t("alerting.policyTree.matches")}</span>
+                  <span>{t("alerting.policyTree.notifies")}</span>
+                  <span />
+                </div>
+                <div
+                  role="tree"
+                  aria-label={t("alerting.policies.treeLabel")}
+                  data-shortcuts="policies"
+                  {...rowMenu.trigger}
+                >
+                  {rows.map((node, index) => (
+                    <PolicyTreeRow
+                      key={node.policy.id}
+                      node={node}
+                      points={contactList}
+                      canEdit={canContacts}
+                      open={!collapsed.has(node.policy.id)}
+                      tabbable={tabStop === node.policy.id}
+                      dragging={dragging === node.policy.id}
+                      way={
+                        ends.has(node.policy.id) ? "end" : onWay.has(node.policy.id) ? "on" : "none"
+                      }
+                      entries={canContacts ? entriesOf(node) : []}
+                      menuRow={rowMenu.row(node.policy.id)}
+                      rowRef={(element) => {
+                        if (element === null) rowRefs.current.delete(node.policy.id);
+                        else rowRefs.current.set(node.policy.id, element);
+                      }}
+                      onFocus={() => setFocused(node.policy.id)}
+                      onKeyDown={(event) => onRowKeyDown(event, node, index)}
+                      onToggle={() => toggle(node.policy.id, collapsed.has(node.policy.id))}
+                      onDragStart={() => setDragging(node.policy.id)}
+                      onDragEnd={() => setDragging(null)}
+                      onDrop={(event) => onDrop(event, node)}
+                    />
+                  ))}
+                </div>
               </div>
             </Card>
             {directRules.length === 0 ? null : (

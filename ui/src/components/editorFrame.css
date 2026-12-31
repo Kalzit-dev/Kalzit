@@ -1,0 +1,109 @@
+/*
+ * The frame around an editor (EditorFrame.tsx): head, text or form, foot in one box, parted by
+ * hairlines. The one place its look is defined (kit.test.ts, "keeps the kit in its own files").
+ */
+@layer kit.composed {
+  .editor-frame {
+    display: grid;
+    /* As wide as its place: a long line of the text wraps or scrolls instead of widening it. */
+    grid-template-columns: minmax(0, 1fr);
+    border: var(--border-width) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+  }
+
+  /* One line around the whole frame while the text has the focus; the field itself draws none. */
+  .editor-frame:has(> .editor-frame__text :focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .editor-frame__text {
+    --focus-outline: none;
+
+    min-width: 0;
+  }
+
+  /* A plain text area in it is the frame's text: no box in the box. */
+  .editor-frame__text .input {
+    display: block;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  /* Forced colors draw a transparent border too: the field's takes the color of the page. */
+  @media (forced-colors: active) {
+    .editor-frame__text .input {
+      border-color: Canvas;
+    }
+  }
+
+  /* What the field says about its own text keeps the frame's inset. */
+  .editor-frame__text .field__error {
+    padding: 0 var(--space-3) var(--space-2);
+  }
+
+  .editor-frame__head,
+  .editor-frame__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .editor-frame__head {
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .editor-frame__foot {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  /* A cell of its own, so a switch in it sees the room it has (SegmentedControl). */
+  .editor-frame__switch {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .editor-frame__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .editor-frame__assist {
+    min-width: 0;
+    padding: var(--space-3);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .editor-frame__fields {
+    min-width: 0;
+    padding: var(--space-3);
+  }
+
+  .editor-frame__text + .editor-frame__fields {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .editor-frame__error {
+    padding: 0 var(--space-3) var(--space-2);
+  }
+
+  .editor-frame__offers {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .editor-frame__status {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+  }
+}

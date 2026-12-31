@@ -99,77 +99,14 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  /* Option groups: a heading that folds its options, a hairline between groups. */
-  /*
-   * One column no wider than the group: a closed group's summary is one line, and as the
-   * column's least width it held the column wider than the panel, cut at the edge without its
-   * ellipsis.
-   */
-  .option-group {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    padding-block-end: var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .option-group:last-child {
-    padding-block-end: 0;
-    border-bottom: 0;
-  }
-
-  /* Closed, a group is its heading's row on the hairline: no room for options it hides. */
-  .option-group:has(> .option-group__body[hidden]) {
-    padding-block-end: 0;
-  }
-
-  .option-group__heading {
-    margin: 0;
-    font-size: var(--font-size-sm);
-  }
-
-  .option-group__toggle {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-width: 0;
-    padding: var(--space-1) 0;
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-weight: var(--font-weight-semibold);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .option-group__chevron,
   .target__chevron {
     flex: none;
     transform: rotate(90deg);
     transition: transform var(--duration-fast) var(--easing);
   }
 
-  .option-group__toggle[aria-expanded="false"] .option-group__chevron,
   .target__toggle[aria-expanded="false"] .target__chevron {
     transform: none;
-  }
-
-  .option-group__title {
-    flex: none;
-  }
-
-  .option-group__summary {
-    min-width: 0;
-    color: var(--text-muted);
-    font-weight: var(--font-weight-regular);
-  }
-
-  .option-group__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
   }
 
   .editor-splits {
@@ -265,6 +202,11 @@
     margin-block-end: var(--space-3);
   }
 
+  /* Behind the title: at the end of a wide pane it would stand a screen away from it. */
+  .query-options .disclosure-section__summary {
+    margin-inline-start: 0;
+  }
+
   .query-options__pair {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--size-label), 1fr));
@@ -349,54 +291,6 @@
     padding-inline-start: var(--space-10);
   }
 
-  .options-pane__views {
-    display: flex;
-    overflow: hidden;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-  }
-
-  .options-pane__view {
-    flex: 1;
-    min-width: 0;
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  /* As wide as its word, the rest shared: a third of a phone is less than "Abweichungen". */
-  @media (width < 48rem) {
-    .options-pane__view {
-      flex: 1 1 auto;
-    }
-  }
-
-  /* The frame around the views clips at its edge: the ring is drawn inside, along its corners. */
-  .options-pane__view:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  .options-pane__view:first-child {
-    border-start-start-radius: var(--radius-md-inner);
-    border-end-start-radius: var(--radius-md-inner);
-  }
-
-  .options-pane__view:last-child {
-    border-start-end-radius: var(--radius-md-inner);
-    border-end-end-radius: var(--radius-md-inner);
-  }
-
-  /* The chosen view: a neutral tint and weight. */
-  .options-pane__view[aria-selected="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .options-pane__list {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -464,7 +358,6 @@
   }
 
   /* Folded: the display above would otherwise win over the hidden attribute. */
-  .option-group__body[hidden],
   .target__body[hidden] {
     display: none;
   }
@@ -569,6 +462,11 @@
   }
 
   /* An on/off option in the options pane: its name at the left, the switch at the right. */
+  .panel-editor__option {
+    display: grid;
+    gap: var(--space-1);
+  }
+
   .panel-editor__switch {
     display: flex;
     align-items: center;
@@ -646,12 +544,7 @@
     }
 
     .panel-editor__back-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+      display: none;
     }
 
     /* The time range stays beside the heading, the actions take a row of their own. */
@@ -685,6 +578,13 @@
 
     .editor-splits .splitter {
       display: none;
+    }
+  }
+
+  /* A trace's tools stand in three lines there, each as tall as a finger: room for the last. */
+  @media (width < 48rem) and (pointer: coarse) {
+    .editor-splits__preview:has(.trace__bar) {
+      height: calc(var(--size-preview) + var(--size-touch-target));
     }
   }
 

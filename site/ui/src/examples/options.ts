@@ -67,3 +67,30 @@ export function attrs(
     .map((part) => ` ${part}`)
     .join("");
 }
+
+/** An option with a few values; the first is the default. A value on its own is a word of the code. */
+export function oneOf(
+  id: string,
+  label: ExampleOption["label"],
+  ...values: readonly (string | readonly [value: string, en: string, de: string])[]
+): ExampleOption {
+  const list = values.map((entry) =>
+    typeof entry === "string"
+      ? { value: entry }
+      : { value: entry[0], label: { en: entry[1], de: entry[2] } },
+  );
+  return { id, label, values: list, default: list[0]?.value ?? "" };
+}
+
+/** The words of options several examples share. */
+export const WORDS = {
+  kind: { en: "Kind", de: "Art" },
+  size: { en: "Size", de: "Größe" },
+  tone: { en: "Tone", de: "Ton" },
+  layout: { en: "Layout", de: "Aufteilung" },
+  look: { en: "Look", de: "Aussehen" },
+  disabled: { en: "Disabled", de: "Deaktiviert" },
+  error: { en: "Error", de: "Fehler" },
+  hint: { en: "Hint", de: "Hinweis" },
+  loading: { en: "Loading", de: "Lädt" },
+} satisfies Record<string, ExampleOption["label"]>;

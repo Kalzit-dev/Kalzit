@@ -1,8 +1,10 @@
 @layer features {
   /* The layout menu of a graph panel and what a layout says about its work. */
 
+  /* First in the toolbar on a phone too, as it is read and reached. */
   .graph-layouts {
     display: inline-flex;
+    order: 0;
   }
 
   /* The drawing of a layout, in the menu's rows and on its button. */
@@ -18,12 +20,24 @@
   .graph-layouts__popup,
   .graph-layouts__popup.menu {
     width: var(--size-text-max);
-    max-width: calc(100vw - var(--space-4));
+    max-width: calc(100vw - 2 * var(--space-4));
   }
 
+  /* With the item's own padding a row keeps two steps above and below. */
   .graph-layouts__row {
+    display: flex;
+    flex: 1;
     align-items: start;
-    padding-block: var(--space-2);
+    gap: var(--space-2);
+    min-width: 0;
+    padding-block: var(--space-1);
+  }
+
+  /* The chosen layout's check, at the row's end. */
+  .graph-layouts__check {
+    display: inline-flex;
+    flex: none;
+    width: var(--icon-size);
   }
 
   .graph-layouts__text {
@@ -37,17 +51,13 @@
     font-weight: var(--font-weight-medium);
   }
 
-  /* The chosen layout: a quiet tint and a heavier name, with the check at the row's end. */
-  .graph-layouts__row[aria-checked="true"] {
-    background: var(--bg-hover);
-  }
-
-  .graph-layouts__row[aria-checked="true"] .graph-layouts__name {
+  /* The chosen layout's name is heavier; its tint is the menu item's own. */
+  [aria-checked="true"] > .graph-layouts__row .graph-layouts__name {
     font-weight: var(--font-weight-semibold);
   }
 
   /* A layout that cannot apply to this result: muted, still in the arrow-key order. */
-  .graph-layouts__row[aria-disabled="true"] .graph-layouts__name {
+  .graph-layouts__name[data-unavailable] {
     color: var(--text-muted);
   }
 

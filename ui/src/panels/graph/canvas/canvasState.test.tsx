@@ -10,6 +10,7 @@ import { CARD_VALUE_CHARS, cardText } from "./cardContent";
 import { hide, mergeEdits, NO_EDITS, pin, pinUpTo, samePlaces } from "./edits";
 import { type CanvasKeyAction, canvasKey, type KeyPress, timeSequence } from "./keys";
 import { MINIMAP_HEIGHT, MINIMAP_WIDTH } from "./Minimap";
+import { useHistory } from "./useHistory";
 import { useViewEdits } from "./useViewEdits";
 
 const press = (key: string, mods: Partial<KeyPress> = {}): KeyPress => ({
@@ -178,6 +179,27 @@ describe("edits before the kept state arrives", () => {
     expect(merged.released).toEqual(["p"]);
     expect(mergeEdits(kept, NO_EDITS)).toBe(kept);
     expect(samePlaces(new Map([["a", [1, 2]]]), new Map([["a", [1, 2]]]))).toBe(true);
+  });
+});
+
+describe("history hook", () => {
+  it("lets the newest step go on, taken back as one", () => {
+    const log: string[] = [];
+    const does = (what: string) => () => void log.push(what);
+    const { result } = renderHook(() => useHistory());
+    let id = 0;
+    act(() => {
+      id = result.current.record("Date", does("undo date"), does("redo date"));
+    });
+    act(() => expect(result.current.goOn(id, "Difference", does("redo both"))).toBe(true));
+    expect(result.current.history.steps.map((step) => step.label)).toEqual(["Difference"]);
+    act(() => void result.current.undo());
+    act(() => void result.current.redo());
+    expect(log).toEqual(["undo date", "redo both"]);
+    // Another step came since: that one is not changed.
+    act(() => void result.current.record("Pinned", does("undo pin"), does("redo pin")));
+    act(() => expect(result.current.goOn(id, "Range", does("redo"))).toBe(false));
+    expect(result.current.history.steps).toHaveLength(2);
   });
 });
 

@@ -1,0 +1,36 @@
+/*
+ * The head of a page (PageHeader.tsx). Its row, title and lead are the page frame's
+ * (`.page__top` in styles/components.css); here stands what the header adds to them.
+ */
+@layer kit.composed {
+  /* The link back sits above the title's row, so the actions line up with the title. */
+  .page-header__with-back {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  /*
+   * The handbook link reads as part of the lead: its colour, told apart by the underline. It stays
+   * inline, as a link in running text; where there is room it keeps to one line.
+   */
+  .page-header__help > a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  @media (width >= 48rem) {
+    .page-header__help > a {
+      white-space: nowrap;
+    }
+  }
+
+  .page-header__help > a:hover {
+    color: var(--text);
+  }
+
+  /* The content's own actions (PageActions) between the menu and the main action. */
+  .page-header__slot {
+    display: contents;
+  }
+}

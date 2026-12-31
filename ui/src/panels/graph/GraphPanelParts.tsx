@@ -2,6 +2,7 @@ import { lazy, type Ref, useEffect, useId, useMemo, useRef, useState } from "rea
 import type { CameraState } from "sigma/types";
 import type { GraphSet } from "../../api/generated/shapes";
 import type { MenuVia } from "../../components/pointPlacement";
+import { Slider } from "../../components/Slider";
 import { useI18n } from "../../i18n/i18n";
 import type { AreaMode } from "./canvas/selection";
 import { type GraphPalette, prefersReducedMotion } from "./colors";
@@ -431,20 +432,15 @@ export function TimeSlider({
       <label className="graph__time-label" htmlFor={id}>
         {t("graph.time.label")}
       </label>
-      <input
+      <Slider
         id={id}
         className="graph__time-range"
-        type="range"
         min={0}
         max={last}
-        step={1}
         value={at}
-        aria-valuetext={text}
-        onChange={(event) => setMoving(Number(event.currentTarget.value))}
+        valueText={text}
+        onChange={setMoving}
       />
-      <output className="graph__time-value" htmlFor={id}>
-        {text}
-      </output>
     </div>
   );
 }

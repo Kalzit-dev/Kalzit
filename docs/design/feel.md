@@ -340,7 +340,8 @@ Open when this plan was written; all of them are merged since.
   `Breadcrumbs` portals there), so the workspace card has the sidebar's full width; on phones,
   where the sidebar is a bar on top, there is nothing to collapse and no toggle.
 - First-steps card at the bottom of the sidebar (on the start page where the sidebar is a bar on
-  top): add a data source, create a dashboard, invite a colleague, each only for who may do it
+  top), one line with its progress on every other page until it is opened: add a data source,
+  create a dashboard, invite a colleague, each only for who may do it
   and checked from real data (search, member list); gone once all are done or when dismissed,
   remembered in the browser per account and organization (there is no server preference yet).
 - Start page: a muted page name, the greeting, quick actions on the same row; stat tiles for

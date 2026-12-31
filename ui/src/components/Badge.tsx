@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode, Ref } from "react";
 import { Icon, type SmallIconName } from "./Icon";
 
 export type BadgeTone = "neutral" | "quiet" | "outlined" | "danger" | "warning";
@@ -16,6 +16,58 @@ interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, "className"> 
   icon?: SmallIconName | undefined;
   className?: string | undefined;
   children: ReactNode;
+}
+
+export interface BadgeButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "className"> {
+  /**
+   * As a `Badge`'s. `quiet` has no fill until it is pointed at: an icon alone, for a state that
+   * is as it should be. `outlined` for a badge about a whole record or page, not a state of it.
+   */
+  tone?: BadgeTone;
+  /**
+   * `line` (default): as high as the least pointer target. `pad`: a transparent rim that moves
+   * nothing, for a badge in a title line. `text`: 24 px high beside text, also on a phone, where
+   * an invisible layer around it takes the touch. `control`: as high as the buttons beside it, its
+   * words wrap where the room ends.
+   */
+  target?: "line" | "pad" | "text" | "control";
+  /**
+   * Only the sign and the word in the tone's color, no fill until it is pointed at or open: a
+   * calm note in a header. A long word is cut: give it a `truncate` span.
+   */
+  bare?: boolean;
+  ref?: Ref<HTMLButtonElement>;
+  /** An icon, a word, or both. An icon alone needs an `aria-label`. */
+  children: ReactNode;
+}
+
+/**
+ * A badge that opens what it stands for: a panel's alert state with its rules, a number of equal
+ * lines that unfold. Give it `aria-haspopup` or `aria-expanded` for what a press does. A chip that
+ * filters or can be removed is a `Tag`.
+ */
+export function BadgeButton({
+  tone = "neutral",
+  target = "line",
+  bare = false,
+  ref,
+  children,
+  ...rest
+}: BadgeButtonProps) {
+  const classes = [
+    "badge badge-button",
+    tone === "neutral" ? null : `badge--${tone}`,
+    bare ? "badge-button--bare" : null,
+    target === "pad" ? "badge-button--pad target-pad" : `badge-button--${target}`,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
+  return (
+    <button ref={ref} type="button" className={classes} {...rest}>
+      {children}
+    </button>
+  );
 }
 
 /** Badges side by side that wrap, as a named list (a team's roles, say). */

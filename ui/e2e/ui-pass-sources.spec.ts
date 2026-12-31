@@ -64,21 +64,29 @@ test.describe("the data source list at 2560 px with its side panel open", () => 
 test.describe("the data source list on a phone", () => {
   test.use({ viewport: { width: 360, height: 900 }, locale: "de-DE" });
 
-  test("full-width toolbar fields and one row of page actions", async ({ page }) => {
+  test("search and filter on one line, and one row of page actions", async ({ page }) => {
     await signInOwner(page, "de");
     await page.goto("/data-sources");
     const toolbar = page.getByRole("group", { name: t("datasources.filter.label", {}, "de") });
-    await expect(toolbar).toBeVisible();
-    const widths = await toolbar.evaluate((element) => {
-      const row = element.getBoundingClientRect().width;
-      return [...element.children].map((child) =>
-        Math.round(child.getBoundingClientRect().width - row),
-      );
+    await expect(toolbar.locator(".list-toolbar__end")).toBeVisible();
+    const at = await toolbar.evaluate((element) => {
+      const box = (selector: string) => {
+        const found = (element.querySelector(selector) as HTMLElement).getBoundingClientRect();
+        return { left: found.left, right: found.right, top: found.top, width: found.width };
+      };
+      return {
+        row: element.getBoundingClientRect().toJSON() as DOMRect,
+        search: box(".list-toolbar__search"),
+        filter: box(".filter-sheet-button"),
+        end: box(".list-toolbar__end"),
+      };
     });
-    // Every field and the test button span the toolbar.
-    for (const gap of widths) {
-      expect(Math.abs(gap)).toBeLessThanOrEqual(1);
-    }
+    // The search and the button with the filters share a line that spans the toolbar.
+    expect(Math.abs(at.search.top - at.filter.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.search.left - at.row.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.filter.right - at.row.right)).toBeLessThanOrEqual(1);
+    // The test button spans the toolbar.
+    expect(Math.abs(at.end.width - at.row.width)).toBeLessThanOrEqual(1);
     // Exact names: other specs make sources named after the trash ("Papierkorb ...").
     const add = page.getByRole("link", { name: t("datasources.add", {}, "de"), exact: true });
     const trash = page.getByRole("link", {

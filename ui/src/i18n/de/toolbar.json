@@ -73,8 +73,6 @@
   "toolbar.time.zoneDashboard": "Zeiten in {zone}, wie dieses Dashboard es festlegt",
   "toolbar.calendar.pickStart": "Starttag wählen",
   "toolbar.calendar.pickEnd": "Endtag wählen",
-  "toolbar.calendar.previousMonth": "Voriger Monat",
-  "toolbar.calendar.nextMonth": "Nächster Monat",
   "toolbar.range.last30m": "Letzte 30 Minuten",
   "toolbar.range.last3h": "Letzte 3 Stunden",
   "toolbar.range.last6M": "Letzte 6 Monate",

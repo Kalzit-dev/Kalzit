@@ -2,7 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Me } from "../api/auth";
 import { type ErrorCode, isApiError } from "../api/client";
-import { Icon } from "../components/Icon";
+import { buttonClass } from "../components/Button";
+import { NextStepButton, NextStepContent, nextStepClass } from "../components/NextStep";
 import { addSampleDatasource } from "../features/datasources/api";
 import { useI18n } from "../i18n/i18n";
 import { AccessAlert, AccessNotice } from "./AccessLayout";
@@ -40,56 +41,34 @@ export function SetupDone({ me, choices }: { me: Me; choices: SetupChoices }) {
       <h2 className="visually-hidden">{t("access.setup.done.next")}</h2>
       <ul className="next-list">
         <li>
-          <Link to="/data-sources/new" search={{}} className="next-step">
-            <span className="next-step__icon" aria-hidden="true">
-              <Icon name="dataSources" />
-            </span>
-            <span className="next-step__title">{t("access.setup.done.sourceTitle")}</span>
-            <span className="next-step__text">{t("access.setup.done.sourceText")}</span>
-            <span className="next-step__go" aria-hidden="true">
-              <Icon name="arrowRight" />
-            </span>
+          <Link to="/data-sources/new" search={{}} className={nextStepClass}>
+            <NextStepContent
+              icon="dataSources"
+              title={t("access.setup.done.sourceTitle")}
+              text={t("access.setup.done.sourceText")}
+            />
           </Link>
         </li>
         <li>
-          <button
-            type="button"
-            className="next-step"
-            aria-disabled={sample.isPending}
-            onClick={() => {
-              if (!sample.isPending) {
-                sample.mutate();
-              }
-            }}
-          >
-            <span className="next-step__icon" aria-hidden="true">
-              <Icon name="explore" />
-            </span>
-            <span className="next-step__title">{t("access.setup.done.sampleTitle")}</span>
-            <span className="next-step__text">
-              {sample.isPending
+          <NextStepButton
+            icon="explore"
+            title={t("access.setup.done.sampleTitle")}
+            text={
+              sample.isPending
                 ? t("access.setup.done.sampleBusy")
-                : t("access.setup.done.sampleText")}
-            </span>
-            <span className="next-step__go" aria-hidden="true">
-              {sample.isPending ? (
-                <Icon name="refresh" className="icon--busy" />
-              ) : (
-                <Icon name="arrowRight" />
-              )}
-            </span>
-          </button>
+                : t("access.setup.done.sampleText")
+            }
+            loading={sample.isPending}
+            onClick={() => sample.mutate()}
+          />
         </li>
         <li>
-          <Link to="/admin/org/members" className="next-step">
-            <span className="next-step__icon" aria-hidden="true">
-              <Icon name="members" />
-            </span>
-            <span className="next-step__title">{t("access.setup.done.inviteTitle")}</span>
-            <span className="next-step__text">{t("access.setup.done.inviteText")}</span>
-            <span className="next-step__go" aria-hidden="true">
-              <Icon name="arrowRight" />
-            </span>
+          <Link to="/admin/org/members" className={nextStepClass}>
+            <NextStepContent
+              icon="members"
+              title={t("access.setup.done.inviteTitle")}
+              text={t("access.setup.done.inviteText")}
+            />
           </Link>
         </li>
       </ul>
@@ -114,7 +93,10 @@ export function SetupDone({ me, choices }: { me: Me; choices: SetupChoices }) {
           <AccessNotice tone="danger" icon="alert" title={t(`errors.${errorCode(sample.error)}`)} />
         )}
       </AccessAlert>
-      <Link to="/" className="button button--primary button--block access__submit">
+      <Link
+        to="/"
+        className={buttonClass({ variant: "primary", block: true, className: "access__submit" })}
+      >
         {t("access.setup.done.toStart")}
       </Link>
     </div>

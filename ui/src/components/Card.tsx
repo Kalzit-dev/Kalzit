@@ -5,6 +5,10 @@ interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "className" | "tit
   title?: ReactNode;
   /** The heading level of the title within the page. */
   titleAs?: "h2" | "h3" | "h4";
+  /** With a title: one sentence under it for all that the card holds. */
+  description?: ReactNode;
+  /** With a title: a small picture before it and its sentence (an app's mark). Decoration. */
+  mark?: ReactNode;
   /** At the end of the title line: a badge with the state, or an action. */
   headerEnd?: ReactNode;
   /**
@@ -39,6 +43,8 @@ export function CardGrid({ children }: { children?: ReactNode }) {
 export function Card({
   title,
   titleAs: Title = "h3",
+  description,
+  mark,
   headerEnd,
   headerSearch,
   padded = false,
@@ -67,12 +73,31 @@ export function Card({
       </div>
     );
   }
+  const heading = (
+    <Title className="card__title" id={titleId}>
+      {title}
+    </Title>
+  );
+  const titles =
+    description === undefined || description === null ? (
+      heading
+    ) : (
+      <div className="card__titles">
+        {heading}
+        <p className="card__description">{description}</p>
+      </div>
+    );
   return (
     <section ref={ref} id={id} className={classes} aria-labelledby={titleId} {...rest}>
       <div className="card__head">
-        <Title className="card__title" id={titleId}>
-          {title}
-        </Title>
+        {mark === undefined || mark === null ? (
+          titles
+        ) : (
+          <div className="card__marked">
+            {mark}
+            {titles}
+          </div>
+        )}
         {headerSearch === undefined || headerSearch === null ? null : (
           <div className="card__search">{headerSearch}</div>
         )}

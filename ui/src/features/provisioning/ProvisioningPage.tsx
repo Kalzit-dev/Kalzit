@@ -173,10 +173,8 @@ export function ProvisioningPage() {
       title="admin.provisioning.title"
       lead="admin.provisioning.lead"
       allowed={allowedWhen(access, allowed)}
-      actions={
-        <HandbookLink className={buttonClass()} target={{ page: "provisioning" }}>
-          {t("provisioning.guide")}
-        </HandbookLink>
+      help={
+        <HandbookLink target={{ page: "provisioning" }}>{t("provisioning.guide")}</HandbookLink>
       }
     >
       {records.data === undefined ? (

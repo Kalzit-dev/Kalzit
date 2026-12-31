@@ -35,10 +35,6 @@
     border: 0;
   }
 
-  .icon--success {
-    color: var(--success-text);
-  }
-
   /*
    * Lists as a card: one hairline frame with soft corners on the raised surface, a quiet header
    * row on the sunken one, 36 px rows with hairlines between them and a neutral tint on hover.

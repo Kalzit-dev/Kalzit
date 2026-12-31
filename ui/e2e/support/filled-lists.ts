@@ -161,7 +161,7 @@ export async function openAiProviders(
 type ListedSource = Omit<DatasourceSummary, "details"> & Partial<SourceDetails>;
 
 const PLUGIN_KIND = "de.basaltlabs.warehouse";
-const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
+export const PLUGIN_SOURCE = "Hochregallager Nord (Plugin)";
 /** A name as people give them, which two lines of the name column hold at 1280 px. */
 export const LONG_SOURCE = "Bestellungen der Filialen in Bayern, Hessen und Sachsen";
 
@@ -282,17 +282,27 @@ const REQUESTS: Registration[] = ["Konstantin Achterberg", "Mia Okafor"].map((na
   confirmedAt: NOW - 29 * HOUR,
 }));
 
-/** Administration > Members with people in teams, and requests from self-registration above. */
-export async function openMembers(page: Page, _world: World, language: Language): Promise<void> {
+async function answerMembers(page: Page): Promise<void> {
   await answerGet(page, /\/api\/orgs\/[^/]+\/members(\?.*)?$/, {
     items: MEMBERS,
     nextCursor: null,
   });
   await answerGet(page, /\/api\/admin\/registrations(\?.*)?$/, { items: REQUESTS });
+}
+
+/** Administration > Members with people in teams. */
+export async function openMembers(page: Page, _world: World, language: Language): Promise<void> {
+  await answerMembers(page);
   await page.goto("/admin/org/members");
   await expect(
     page.getByRole("button", { name: t("admin.members.moreFor", { name: "Lena Lang" }, language) }),
   ).toBeVisible();
+}
+
+/** The requests from self-registration, the list beside the members. */
+export async function openRequests(page: Page): Promise<void> {
+  await answerMembers(page);
+  await page.goto("/admin/org/members#requests");
   await expect(page.getByRole("row").filter({ hasText: "Mia Okafor" })).toBeVisible();
 }
 

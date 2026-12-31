@@ -29,6 +29,29 @@ describe("server users", () => {
     expect(within(list).queryByRole("checkbox")).toBeNull();
   });
 
+  it("names the second factor among the facts, beside the name only when it needs a look", async () => {
+    await openAdmin("/admin/server/users", {
+      isServerAdmin: true,
+      setup: (state) => {
+        const factor = (methods: string[], required: boolean) => ({
+          secondFactor: { methods, required, lockedUntil: null },
+        });
+        Object.assign(state.users[0] ?? {}, factor(["totp"], true));
+        Object.assign(state.users[1] ?? {}, factor([], false));
+        Object.assign(state.users[2] ?? {}, factor([], true));
+      },
+    });
+    const rows = within(await usersList()).getAllByRole("listitem");
+    const facts = (row: HTMLElement | undefined) =>
+      row?.querySelector(".list__meta")?.textContent ?? "";
+    expect(facts(rows[0])).toMatch(/ · Second factor: App · [^·]+@[^·]+$/);
+    // None at all comes first: a phone shows one line of the facts.
+    expect(facts(rows[1])).toMatch(/^No second factor · /);
+    // Required and not set up: a warning beside the name, not one fact of many.
+    expect(facts(rows[2])).not.toMatch(/second factor/i);
+    expect(rows[2]?.querySelector(".list__title")?.textContent).toContain("Second factor missing");
+  });
+
   it("makes someone a server admin after confirming, with undo", async () => {
     const { user, admin, server } = await openAdmin("/admin/server/users", {
       isServerAdmin: true,
@@ -275,7 +298,8 @@ describe("server organizations", () => {
     expect(await screen.findByText("Organization “Difference Engines” was created.")).toBeTruthy();
     expect(admin.orgs.map((org) => org.name)).toContain("Difference Engines");
 
-    await user.click(screen.getByRole("button", { name: "Rename Analytical Engines…" }));
+    await user.click(screen.getByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename…" }));
     const rename = screen.getByRole("dialog", { name: "Rename organization" });
     const field = within(rename).getByLabelText("Organization name");
     await user.clear(field);
@@ -289,9 +313,8 @@ describe("server organizations", () => {
       isServerAdmin: true,
     });
     await screen.findByRole("list", { name: "Organizations" });
-    await user.click(
-      screen.getByRole("button", { name: "Reset sign-in rules of Analytical Engines…" }),
-    );
+    await user.click(screen.getByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Reset sign-in rules…" }));
     const dialog = screen.getByRole("dialog", {
       name: "Reset the sign-in rules of Analytical Engines?",
     });

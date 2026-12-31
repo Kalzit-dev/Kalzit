@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useId, useRef, useState } from "react";
-import { Icon } from "../components/Icon";
+import { useEffect, useState } from "react";
+import { Button } from "../components/Button";
+import { Combobox, ComboboxField, ComboboxList, ComboboxPopup } from "../components/Combobox";
+import { type ComboboxGroup, useCombobox } from "../components/useCombobox";
 import { type Language, useI18n } from "../i18n/i18n";
-import { isComposingKey } from "../lib/ime";
 import { setOverlay } from "../shell/overlay";
 import { Keys } from "../shortcuts/Keys";
 import { shortcutProps } from "../shortcuts/registry";
@@ -59,14 +60,9 @@ interface Option {
   language: Language | undefined;
   page: string;
   section: string;
-  hit?: Hit | undefined;
-}
-
-interface Group {
-  key: string;
-  heading: string;
+  /** The language's mark ("EN") on a hit in the other language. */
   mark?: string | undefined;
-  options: Option[];
+  hit?: Hit | undefined;
 }
 
 type Results =
@@ -85,13 +81,9 @@ export function HandbookSearch({
 }) {
   const { t, language } = useI18n();
   const navigate = useNavigate();
-  const id = useId();
-  const listId = `${id}-list`;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
   const [results, setResults] = useState<Results>({ state: "idle" });
-  const boxRef = useRef<HTMLDivElement>(null);
   const other: Language = language === "de" ? "en" : "de";
 
   useEffect(() => {
@@ -118,7 +110,6 @@ export function HandbookSearch({
           })
           .slice(0, OTHER_LIMIT);
         setResults({ state: "done", query: trimmed, own, other: otherHits });
-        setActive(0);
       },
       () => {
         if (current) setResults({ state: "failed" });
@@ -136,6 +127,7 @@ export function HandbookSearch({
     language: hitLanguage,
     page: hit.entry.t,
     section: hit.entry.h === "" ? t("handbook.pageStart") : hit.entry.h,
+    mark: hitLanguage === undefined ? undefined : t(`handbook.mark.${hitLanguage}`),
     hit,
   });
 
@@ -154,7 +146,7 @@ export function HandbookSearch({
     };
   };
 
-  const groups: Group[] = [];
+  const groups: ComboboxGroup<Option>[] = [];
   if (results.state === "done") {
     if (results.own.length > 0) {
       groups.push({
@@ -170,7 +162,6 @@ export function HandbookSearch({
       groups.push({
         key: "other",
         heading: t(`handbook.search.hitsIn.${other}.${count}`, { count: results.other.length }),
-        mark: t(`handbook.mark.${other}`),
         options: results.other.map((hit) => optionOf(hit, other)),
       });
     }
@@ -189,10 +180,7 @@ export function HandbookSearch({
       ),
     });
   }
-  const options = groups.flatMap((group) => group.options);
-  const shown = Math.min(active, Math.max(0, options.length - 1));
-  const activeOption = options[shown];
-  const nothing = results.state === "done" && options.length === 0;
+  const nothing = results.state === "done" && groups.length === 0;
   const total = results.state === "done" ? results.own.length + results.other.length : 0;
 
   function choose(option: Option) {
@@ -206,34 +194,20 @@ export function HandbookSearch({
     });
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    // Enter and Escape confirm or cancel an input method's candidate first.
-    if (isComposingKey(event)) return;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setOpen(true);
-      if (options.length > 0) {
-        const step = event.key === "ArrowDown" ? 1 : -1;
-        const next = (shown + step + options.length) % options.length;
-        setActive(next);
-        // The focus stays in the field, so the list follows the chosen entry itself.
-        const entry = document.getElementById(`${id}-${options[next]?.key}`);
-        entry?.scrollIntoView?.({ block: "nearest" });
-      }
-    } else if (event.key === "Enter") {
-      if (open && activeOption !== undefined) {
-        event.preventDefault();
-        choose(activeOption);
-      }
-    } else if (event.key === "Escape") {
-      if (open || query !== "") {
-        event.preventDefault();
-        event.stopPropagation();
-        setOpen(false);
-        setQuery("");
-      }
-    }
-  }
+  const combobox = useCombobox({
+    groups,
+    onChoose: choose,
+    search: query,
+    open,
+    onOpen: () => setOpen(true),
+    onEscape:
+      open || query !== ""
+        ? () => {
+            setOpen(false);
+            setQuery("");
+          }
+        : undefined,
+  });
 
   const announcement =
     results.state === "done"
@@ -243,44 +217,29 @@ export function HandbookSearch({
       : "";
 
   return (
-    <div ref={boxRef} className="hb-search">
-      <label className="hb-search__field">
-        <Icon name="search" />
-        <span className="visually-hidden">{t("handbook.search.label")}</span>
-        <input
-          ref={inputRef}
-          type="search"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            open && activeOption !== undefined ? `${id}-${activeOption.key}` : undefined
-          }
-          placeholder={t("handbook.search.label")}
-          value={query}
-          {...shortcutProps("handbook.search")}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setOpen(true);
-            setActive(0);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={(event) => {
-            // The list's buttons keep it open; anything else closes it.
-            if (!boxRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
-          }}
-          onKeyDown={onKeyDown}
-        />
-        <span className="hb-search__key keyboard-only" aria-hidden="true">
-          <Keys id="handbook.search" />
-        </span>
-      </label>
+    <Combobox onLeave={() => setOpen(false)}>
+      <ComboboxField
+        combobox={combobox}
+        ref={inputRef}
+        label={t("handbook.search.label")}
+        value={query}
+        {...shortcutProps("handbook.search")}
+        onValueChange={(value) => {
+          setQuery(value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        end={
+          <span className="hb-search__key keyboard-only" aria-hidden="true">
+            <Keys id="handbook.search" />
+          </span>
+        }
+      />
       <p className="visually-hidden" aria-live="polite">
         {announcement}
       </p>
       {open ? (
-        <div className="hb-search__popup">
+        <ComboboxPopup className="hb-search__popup">
           {results.state === "loading" ? (
             <p className="hb-search__state">{t("handbook.search.loading")}</p>
           ) : results.state === "failed" ? (
@@ -293,89 +252,60 @@ export function HandbookSearch({
               </p>
               <p className="hb-search__state">{t("handbook.search.none.text")}</p>
               <div className="hb-search__ways">
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                <Button
+                  size="small"
                   onClick={() => {
                     setOpen(false);
                     onShowContents();
                   }}
                 >
                   {t("handbook.search.none.contents")}
-                </button>
-                <button
-                  type="button"
-                  className="button button--secondary button--small"
+                </Button>
+                <Button
+                  size="small"
                   onClick={() => choose({ ...emptyOption, slug: "glossary", key: "glossary" })}
                 >
                   {t("handbook.search.none.glossary")}
-                </button>
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="small"
                   onClick={() => {
                     setOpen(false);
                     setOverlay("palette");
                   }}
                 >
                   {t("handbook.search.none.kalzit")}
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
-          <div
-            id={listId}
-            role="listbox"
-            aria-label={t("handbook.search.results")}
-            className="hb-search__list"
-          >
-            {groups.map((group) => (
-              // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox
-              <div key={group.key} role="group" aria-labelledby={`${id}-${group.key}`}>
-                <p id={`${id}-${group.key}`} className="hb-search__group">
-                  {group.heading}
-                </p>
-                {group.options.map((option) => {
-                  const selected = option === activeOption;
-                  return (
-                    // Options are reached from the field with the arrow keys
-                    // (aria-activedescendant), so they are not focusable themselves.
-                    // biome-ignore lint/a11y/useFocusableInteractive: the combobox keeps focus.
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: Enter in the field opens it.
-                    <div
-                      key={option.key}
-                      id={`${id}-${option.key}`}
-                      role="option"
-                      aria-selected={selected}
-                      className="hb-search__option"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => choose(option)}
-                      lang={option.language}
-                    >
-                      <span className="hb-search__where">
-                        <span className="hb-search__page">{option.page}</span>
-                        {option.section === "" ? null : (
-                          <span className="hb-search__section">{option.section}</span>
-                        )}
-                        {group.mark === undefined ? null : (
-                          <span className="hb-mark">{group.mark}</span>
-                        )}
-                      </span>
-                      {option.hit?.snippet == null ? null : (
-                        <span className="hb-search__snippet">
-                          {option.hit.snippet.before}
-                          {option.hit.snippet.match === "" ? null : (
-                            <mark>{option.hit.snippet.match}</mark>
-                          )}
-                          {option.hit.snippet.after}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <ComboboxList
+            combobox={combobox}
+            label={t("handbook.search.results")}
+            renderOption={(option) => (
+              <>
+                <span className="hb-search__where" lang={option.language}>
+                  <span className="hb-search__page">{option.page}</span>
+                  {option.section === "" ? null : (
+                    <span className="hb-search__section">{option.section}</span>
+                  )}
+                  {option.mark === undefined ? null : (
+                    <span className="hb-mark">{option.mark}</span>
+                  )}
+                </span>
+                {option.hit?.snippet == null ? null : (
+                  <span className="hb-search__snippet" lang={option.language}>
+                    {option.hit.snippet.before}
+                    {option.hit.snippet.match === "" ? null : (
+                      <mark>{option.hit.snippet.match}</mark>
+                    )}
+                    {option.hit.snippet.after}
+                  </span>
+                )}
+              </>
+            )}
+          />
           <p className="hb-search__keys keyboard-only" aria-hidden="true">
             <span>
               <Keys id="palette.move" /> {t("handbook.search.keys.select")}
@@ -387,9 +317,9 @@ export function HandbookSearch({
               <Keys id="layer.close" /> {t("handbook.search.keys.close")}
             </span>
           </p>
-        </div>
+        </ComboboxPopup>
       ) : null}
-    </div>
+    </Combobox>
   );
 }
 

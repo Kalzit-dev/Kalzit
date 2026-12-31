@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createAppRouter } from "../app/router";
 import { openAdmin } from "../features/admin/test/openAdmin";
 import type { FakeServer } from "../test/fakeServer";
+import { ownFile } from "../test/ownFiles";
 import { HANDBOOK_PAGES } from "./catalog";
 import { pageBySlug, resolveAnchor, resolveLink, safeDecode } from "./content";
 import { type Block, type Inline, parseBlocks } from "./markdown";
@@ -26,14 +27,7 @@ function serveHandbookFiles(server: FakeServer): void {
     const address = String(input).split("?")[0] ?? "";
     if (/\.md$|handbook-search-\w+\.json$/.test(address)) {
       server.calls.push({ method: "GET", path: address, body: undefined });
-      // "/@fs/home/x" is "/home/x" on Linux, "/@fs/E:/x" is "E:/x" on Windows.
-      const file = address.startsWith("/@fs/")
-        ? decodeURIComponent(address.slice("/@fs".length)).replace(/^\/(?=[A-Za-z]:)/, "")
-        : resolve(UI, `.${decodeURIComponent(address)}`);
-      const response = new Response(readFileSync(file, "utf8"), { status: 200 });
-      // The answer comes from this origin, as the app's own files do.
-      Object.defineProperty(response, "url", { value: new URL(address, location.href).href });
-      return response;
+      return ownFile(address);
     }
     return inner(input, init);
   });

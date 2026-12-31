@@ -4,10 +4,12 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { Icon } from "../../components/Icon";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { matchesShortcut, shortcutProps } from "../../shortcuts/registry";
@@ -112,14 +114,21 @@ export function MapPanel({
   const [mode, setMode] = useState<Mode>("map");
   const info = useMapInfo();
   const [tilesFailed, setTilesFailed] = useState(false);
-  const input = { frames, documents, graphs: graphs?.map((g) => g.graph) };
-  const countries = useCountries(needsCountries(options.layers, input));
-  const layers = mapLayers(
-    input,
-    options.layers,
-    fieldConfig,
-    countries === "failed" ? EMPTY_INDEX : countries,
-    options.edges,
+  const countries = useCountries(needsCountries(options.layers, { frames, documents }));
+  // Memoized by hand: new layers are new bundles and a new drawing, so a render with the same data
+  // (the answer about map images) hands on the same ones. With one input object for this and
+  // `needsCountries` the React Compiler took it as still changing across the hook between them,
+  // and kept nothing worked out from it.
+  const layers = useMemo(
+    () =>
+      mapLayers(
+        { frames, documents, graphs: graphs?.map((g) => g.graph) },
+        options.layers,
+        fieldConfig,
+        countries === "failed" ? EMPTY_INDEX : countries,
+        options.edges,
+      ),
+    [frames, documents, graphs, options.layers, fieldConfig, countries, options.edges],
   );
   const number = new Intl.NumberFormat(language);
   const total = layers.reduce((sum, l) => sum + l.total, 0);
@@ -172,19 +181,17 @@ export function MapPanel({
         <p className="map-panel__status" role="status">
           {counts} <span className="map-panel__notes">{notes.join(" · ")}</span>
         </p>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add a frame and legend to two buttons */}
-        <div className="map-panel__switch" role="group" aria-label={t("map.view.label")}>
-          {(["map", "table"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className="map-panel__segment"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-            >
-              {t(value === "map" ? "map.view.map" : "map.view.table")}
-            </button>
-          ))}
+        <div className="map-panel__switch">
+          <SegmentedControl
+            size="small"
+            label={t("map.view.label")}
+            value={mode}
+            options={[
+              { value: "map", label: t("map.view.map") },
+              { value: "table", label: t("map.view.table") },
+            ]}
+            onChange={setMode}
+          />
         </div>
       </div>
       <CodeHints layers={layers} options={options} />
@@ -951,8 +958,8 @@ function MapCanvas({
   // The probe always holds the plain tone: bundles of mixed tones and the fallback use it.
   const tones = [...new Set(["", ...levels.flatMap(({ level }) => level.tones)])];
 
-  // The canvas draws again when the bundles, the view, the size or the theme change, never for a
-  // hover: the hovered mark lies on the overlay above it.
+  // The canvas draws again when the bundles, the view, the size, the theme or the language change,
+  // never for a hover: the hovered mark lies on the overlay above it.
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const probe = probeRef.current;
@@ -966,6 +973,8 @@ function MapCanvas({
       size.height,
       ratio,
       themeVersion,
+      // The numbers in the bundles are written in its way.
+      language,
     ];
     const last = painted.current;
     if (key.length === last.key.length && key.every((part, i) => part === last.key[i])) return;
@@ -1293,15 +1302,14 @@ function MapCanvas({
       </div>
       <div className="map__corner">
         {missing.length === 0 ? null : (
-          <button
-            type="button"
-            className="map__missing"
+          <Button
+            size="small"
             aria-expanded={listOpen}
             aria-controls={listId}
             onClick={() => setListOpen((open) => !open)}
           >
             {t("map.missing.strip", { count: number.format(missingRows(layers)) })}
-          </button>
+          </Button>
         )}
         {tilesOn ? (
           <Attribution text={info.attribution} short={t("map.tiles.short")} />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Input } from "../../../components/Field";
+import { FieldLabel, Input } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { useI18n } from "../../../i18n/i18n";
 import { CARD_PROPERTIES, type GraphPanelOptions, ownEntry, withEntry } from "../options";
@@ -30,7 +30,7 @@ export function InfoCardOptions({
   const { t } = useI18n();
   return (
     <fieldset className="graph-options__labels">
-      <legend className="field__label">{t("graphCanvas.editor.card")}</legend>
+      <FieldLabel>{t("graphCanvas.editor.card")}</FieldLabel>
       <Hint>{t("graphCanvas.editor.cardHint")}</Hint>
       {labels.map((label) => (
         <CardRow

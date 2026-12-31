@@ -1,24 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  type ChangeEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
-import { Button } from "../../../components/Button";
+import { Button, LinkButton } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
+import { ConfirmDialog, Dialog } from "../../../components/Dialog";
+import { Disclosure } from "../../../components/Disclosure";
+import {
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  Input,
+  Field as KitField,
+  Textarea,
+} from "../../../components/Field";
+import { FileButton } from "../../../components/FileButton";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
+import { Switch } from "../../../components/Switch";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { writeClipboard } from "../../../lib/clipboard";
 import { leavePage } from "../../../lib/leavePage";
 import { reasonText } from "../../datasources/reasons";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
-import { ConfirmDialog, Dialog } from "../components/Dialog";
 import { formatDateTime } from "../components/format";
 import { LoadState } from "../components/Section";
 import {
@@ -35,8 +39,9 @@ import {
   type TestSignInStart,
   updateSaml,
 } from "./api";
-import { describedBy, FormField, slugFrom, TEST_POLL_MS, TestLine } from "./ProviderDialog";
+import { describedBy, slugFrom, TEST_POLL_MS, TestLine } from "./ProviderDialog";
 import { ssoErrorText, ssoReason } from "./texts";
+import "../admin.css";
 import "../../settings/settings.css";
 import "./sso.css";
 
@@ -130,7 +135,7 @@ export function SamlDialog({
   });
   if (providerId !== undefined && stored.data === undefined) {
     return (
-      <Dialog open wide title={t("sso.form.editTitle")} onClose={onClose}>
+      <Dialog open size="medium" title={t("sso.form.editTitle")} onClose={onClose}>
         <LoadState error={stored.error} onRetry={() => void stored.refetch()} />
       </Dialog>
     );
@@ -191,7 +196,6 @@ function SamlForm({
   const [test, setTest] = useState<TestSignInStart | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [copied, setCopied] = useState<"entity" | "acs" | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const refs = {
     name: useRef<HTMLInputElement>(null),
     slug: useRef<HTMLInputElement>(null),
@@ -464,12 +468,7 @@ function SamlForm({
     }
   }
 
-  async function onFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (file === undefined) {
-      return;
-    }
+  async function onFile(file: File) {
     clearError("metadataXml");
     if (file.size > MAX_METADATA_BYTES) {
       markFields({ metadataXml: t("sso.saml.fileTooLarge") });
@@ -494,39 +493,33 @@ function SamlForm({
     const id = `${ids}-${field}`;
     const error = fieldErrors[field];
     return (
-      <FormField id={id} label={options.label} hint={options.hint} error={error}>
-        <input
+      <KitField id={id} label={options.label} hint={options.hint} error={error}>
+        <Input
           ref={refs[field]}
-          id={id}
-          className={options.mono === true ? "input input--mono" : "input"}
+          mono={options.mono === true}
           type="text"
           value={value}
           readOnly={options.readOnly}
           placeholder={options.placeholder}
           spellCheck={false}
           autoComplete="off"
-          aria-invalid={error === undefined ? undefined : true}
-          aria-describedby={describedBy(id, options.hint !== undefined, error)}
           onChange={(event) => {
             onChange(event.currentTarget.value);
             clearError(field);
           }}
         />
-      </FormField>
+      </KitField>
     );
   }
 
   function copyRow(which: "entity" | "acs", label: string, value: string | null) {
     const id = `${ids}-${which}`;
     return (
-      <div className="field">
-        <label className="field__label" htmlFor={id}>
-          {label}
-        </label>
+      <KitField id={id} label={label}>
         <div className="sso-copy">
-          <input
-            id={id}
-            className="input input--mono sso-copy__value"
+          <Input
+            mono
+            className="sso-copy__value"
             value={value ?? t("sso.saml.publicUrlMissingShort")}
             readOnly
           />
@@ -544,7 +537,7 @@ function SamlForm({
             {t("sso.form.copy")}
           </Button>
         </div>
-      </div>
+      </KitField>
     );
   }
 
@@ -559,14 +552,14 @@ function SamlForm({
         title={t("sso.saml.entityChangeTitle")}
         confirmLabel={t("sso.form.issuerChangeConfirm")}
         busy={busy === "save"}
-        onClose={() => setConfirmEntity(null)}
+        onCancel={() => setConfirmEntity(null)}
         onConfirm={() => void onSave(true)}
       >
         {t("sso.saml.entityChangeText", { people: confirmEntity ?? "" })}
       </ConfirmDialog>
       <Dialog
         open
-        wide
+        size="medium"
         title={
           editing ? t("sso.form.editTitleFor", { name: provider.name }) : t("sso.saml.addTitle")
         }
@@ -587,15 +580,15 @@ function SamlForm({
               {busy === "test" ? t("sso.form.testing") : t("sso.form.test")}
             </Button>
             {provider?.spMetadataUrl ? (
-              <a
-                className="button button--ghost"
+              <LinkButton
+                variant="ghost"
+                icon="download"
                 href={provider.spMetadataUrl}
                 target="_blank"
                 rel="noopener"
               >
-                <Icon name="download" />
                 {t("sso.saml.spMetadata")}
-              </a>
+              </LinkButton>
             ) : null}
             <span className="sso-dialog__spacer" />
             <Button onClick={onClose}>{t("admin.common.cancel")}</Button>
@@ -610,14 +603,7 @@ function SamlForm({
           </div>
         }
       >
-        <form
-          className="form sso-form"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSave();
-          }}
-        >
+        <Form onSubmit={() => void onSave()}>
           <div role="alert" aria-atomic="true">
             {formError === undefined ? null : (
               <p className="sso-alarm">
@@ -668,26 +654,18 @@ function SamlForm({
             placeholder: "https://idp.example.com/saml/metadata",
             hint: t("sso.saml.metadataUrlHint"),
           })}
-          <div className="field">
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".xml,application/xml,text/xml,application/samlmetadata+xml"
-              className="visually-hidden"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => void onFile(event)}
-            />
+          <div className="sso-file">
             <div className="sso-copy">
-              <Button
+              <FileButton
                 size="small"
                 ref={refs.metadataXml}
+                accept=".xml,application/xml,text/xml,application/samlmetadata+xml"
                 aria-describedby={describedBy(`${ids}-metadataXml`, true, xmlError)}
-                onClick={() => fileRef.current?.click()}
+                onFile={(file) => void onFile(file)}
               >
                 <Icon name="upload" />
                 {t("sso.saml.upload")}
-              </Button>
+              </FileButton>
               {fileName === null ? null : (
                 <Button
                   variant="ghost"
@@ -707,76 +685,64 @@ function SamlForm({
                 : t("sso.saml.uploaded", { file: fileName })}
             </Hint>
             {xmlError === undefined ? null : (
-              <p className="field__error" id={`${ids}-metadataXml-error`}>
-                <Icon name="alert" />
-                <span>{xmlError}</span>
-              </p>
+              <FieldError id={`${ids}-metadataXml-error`} announce={false}>
+                {xmlError}
+              </FieldError>
             )}
           </div>
-          <div className="sso-advanced">
-            <button
-              type="button"
-              className="sso-advanced__toggle"
-              aria-expanded={manual}
-              aria-controls={`${ids}-manual`}
-              onClick={() => setManual(!manual)}
+          <Disclosure
+            variant="line"
+            summary={t("sso.saml.manual")}
+            open={manual}
+            onToggle={setManual}
+          >
+            <Hint>{t("sso.saml.manualHint")}</Hint>
+            {textInput("idpEntityId", idpEntityId, setIdpEntityId, {
+              label: t("sso.saml.idpEntityId"),
+              mono: true,
+            })}
+            {textInput("ssoUrl", ssoUrl, setSsoUrl, {
+              label: t("sso.saml.ssoUrl"),
+              mono: true,
+              hint: t("sso.saml.ssoUrlHint"),
+            })}
+            <KitField
+              id={certId}
+              label={t("sso.saml.certificate")}
+              hint={t("sso.saml.certificateHint")}
+              error={certError}
             >
-              <Icon name={manual ? "chevronDown" : "chevron"} />
-              {t("sso.saml.manual")}
-            </button>
-            <div id={`${ids}-manual`} className="sso-advanced__body" hidden={!manual}>
-              <Hint>{t("sso.saml.manualHint")}</Hint>
-              {textInput("idpEntityId", idpEntityId, setIdpEntityId, {
-                label: t("sso.saml.idpEntityId"),
-                mono: true,
-              })}
-              {textInput("ssoUrl", ssoUrl, setSsoUrl, {
-                label: t("sso.saml.ssoUrl"),
-                mono: true,
-                hint: t("sso.saml.ssoUrlHint"),
-              })}
-              <FormField
-                id={certId}
-                label={t("sso.saml.certificate")}
-                hint={t("sso.saml.certificateHint")}
-                error={certError}
-              >
-                <textarea
-                  ref={refs.certificates}
-                  id={certId}
-                  className="input input--mono admin-textarea"
-                  rows={4}
-                  spellCheck={false}
-                  value={certificate}
-                  aria-invalid={certError === undefined ? undefined : true}
-                  aria-describedby={describedBy(certId, true, certError)}
-                  onChange={(event) => {
-                    setCertificate(event.currentTarget.value);
-                    clearError("certificates");
-                  }}
-                />
-              </FormField>
-              <FormField
-                id={`${certId}-next`}
-                label={t("sso.saml.nextCertificate")}
-                hint={t("sso.saml.nextCertificateHint")}
-                error={undefined}
-              >
-                <textarea
-                  id={`${certId}-next`}
-                  className="input input--mono admin-textarea"
-                  rows={3}
-                  spellCheck={false}
-                  value={nextCertificate}
-                  aria-describedby={`${certId}-next-hint`}
-                  onChange={(event) => {
-                    setNextCertificate(event.currentTarget.value);
-                    clearError("certificates");
-                  }}
-                />
-              </FormField>
-            </div>
-          </div>
+              <Textarea
+                ref={refs.certificates}
+                mono
+                className="admin-textarea"
+                rows={4}
+                spellCheck={false}
+                value={certificate}
+                onChange={(event) => {
+                  setCertificate(event.currentTarget.value);
+                  clearError("certificates");
+                }}
+              />
+            </KitField>
+            <KitField
+              id={`${certId}-next`}
+              label={t("sso.saml.nextCertificate")}
+              hint={t("sso.saml.nextCertificateHint")}
+            >
+              <Textarea
+                mono
+                className="admin-textarea"
+                rows={3}
+                spellCheck={false}
+                value={nextCertificate}
+                onChange={(event) => {
+                  setNextCertificate(event.currentTarget.value);
+                  clearError("certificates");
+                }}
+              />
+            </KitField>
+          </Disclosure>
           {certificateInfo.length === 0 ? null : (
             <ul className="sso-certs" aria-label={t("sso.saml.pinned")}>
               {certificateInfo.map((cert) => (
@@ -860,7 +826,7 @@ function SamlForm({
             )}
           </div>
           {canSave ? null : <Hint id={`${ids}-save-hint`}>{t("sso.saml.saveNeedsCheck")}</Hint>}
-        </form>
+        </Form>
       </Dialog>
       {confirmed.dialog}
     </>
@@ -896,22 +862,16 @@ function SwitchRow({
 }) {
   return (
     <div className="sso-switch-row">
-      <span className="sso-switch-row__text">
-        <span className="field__label" id={id}>
+      <div className="sso-switch-row__text">
+        <FieldLabel as="span" id={id}>
           {label}
-        </span>
-        <span className="field__hint" id={`${id}-hint`}>
-          {hint}
-        </span>
-      </span>
+        </FieldLabel>
+        <FieldHint id={`${id}-hint`}>{hint}</FieldHint>
+      </div>
       <span className="sso-switch-row__control">
-        <input
-          type="checkbox"
-          role="switch"
-          className="settings-switch"
+        <Switch
           checked={checked}
           disabled={disabled}
-          aria-checked={checked}
           aria-labelledby={id}
           aria-describedby={`${id}-hint`}
           onChange={(event) => onChange(event.currentTarget.checked)}
