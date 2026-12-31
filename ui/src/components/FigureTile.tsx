@@ -34,6 +34,7 @@ export function FigureTiles({
   className,
   narrow = false,
   pairs = false,
+  line = false,
   children,
 }: {
   /** Names the row for screen readers where the heading above does not. */
@@ -43,6 +44,11 @@ export function FigureTiles({
   narrow?: boolean;
   /** Four tiles, two by two until all four fit in a row: never three and a lonely fourth. */
   pairs?: boolean;
+  /**
+   * One line of counts for a phone (phone audit D5), each label beside its number: at most three,
+   * without notes, as buttons that filter the list.
+   */
+  line?: boolean;
   children: ReactNode;
 }) {
   const count = Children.toArray(children).length;
@@ -55,6 +61,7 @@ export function FigureTiles({
   if (count % 2 === 0) classes.push("figure-tiles--pairs");
   if (narrow) classes.push("figure-tiles--narrow");
   if (pairs) classes.push("figure-tiles--pairs");
+  if (line) classes.push("figure-tiles--line");
   if (className !== undefined) classes.push(className);
   return (
     <ul className={classes.join(" ")} aria-label={label}>

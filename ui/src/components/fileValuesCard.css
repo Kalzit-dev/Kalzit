@@ -79,6 +79,7 @@
   }
 
   .file-values__default {
+    margin-inline-start: var(--space-1);
     font-family: var(--font-sans);
     font-size: var(--font-size-xs);
   }

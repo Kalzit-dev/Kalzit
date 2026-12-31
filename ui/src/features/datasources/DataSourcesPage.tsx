@@ -1018,7 +1018,8 @@ function SourceOverview({
 
 /**
  * Four tiles over the list: how many sources, and how many answered, answered slowly or failed
- * in the last tests. The status tiles also filter the list by their status.
+ * in the last tests. The status tiles also filter the list by their status. On a phone the three
+ * status counts are one line (phone audit D5); the filter line names how many sources there are.
  */
 function StatusTiles({
   items,
@@ -1036,6 +1037,7 @@ function StatusTiles({
   onStatus: (status: "connected" | "slow" | "unreachable") => void;
 }) {
   const { t } = useI18n();
+  const phone = usePhone();
   const kindCount = new Set(items.map((source) => source.kind)).size;
   const of = (wanted: SourceStatus) => items.filter((source) => statusById(source.id) === wanted);
   const connected = of("connected");
@@ -1081,6 +1083,22 @@ function StatusTiles({
           : firstDown.name,
     },
   ];
+
+  if (phone) {
+    return (
+      <FigureTiles line label={t("datasources.tiles.label")}>
+        {tiles.map((tile) => (
+          <FigureTile
+            key={tile.status}
+            label={t(`datasources.status.${tile.status}`)}
+            value={tested === 0 ? "–" : tile.count}
+            pressed={status === tile.status}
+            onPress={() => onStatus(tile.status)}
+          />
+        ))}
+      </FigureTiles>
+    );
+  }
 
   return (
     <section aria-label={t("datasources.tiles.label")}>

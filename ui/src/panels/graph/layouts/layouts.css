@@ -20,7 +20,7 @@
   .graph-layouts__popup,
   .graph-layouts__popup.menu {
     width: var(--size-text-max);
-    max-width: calc(100vw - var(--space-4));
+    max-width: calc(100vw - 2 * var(--space-4));
   }
 
   /* With the item's own padding a row keeps two steps above and below. */

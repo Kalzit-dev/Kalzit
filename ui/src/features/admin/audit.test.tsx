@@ -37,7 +37,9 @@ describe("audit log", () => {
     expect(raw?.textContent).toContain("teamId: t1");
     expect(row(0).queryByText(/teamId/, { ignore: ".list__more *" })).toBeNull();
     expect(row(1).getByText("Setting changed")).toBeTruthy();
-    expect(row(1).getByText("Key: dashboards.default_time_range · Version: 2")).toBeTruthy();
+    // Each fact on its own, so a line never breaks inside one.
+    expect(row(1).getByText("Key: dashboards.default_time_range")).toBeTruthy();
+    expect(row(1).getByText("Version: 2")).toBeTruthy();
     expect(row(1).getByText("Kalzit")).toBeTruthy();
     // An action this UI has no text for is shown as it is, never hidden.
     expect(row(2).getByText("plugin.future_action")).toBeTruthy();

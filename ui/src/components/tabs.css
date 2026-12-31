@@ -68,7 +68,8 @@
 
   .tabs--frame .tabs__tab {
     position: relative;
-    flex: 1 0 auto;
+    /* Equal parts, as far as the longest label leaves them. */
+    flex: 1 1 0;
     justify-content: center;
     gap: var(--space-1);
     min-height: max(calc(var(--control-height) - var(--space-half)), var(--size-tap));
@@ -157,6 +158,14 @@
   .tabs-select {
     display: grid;
     min-width: 0;
+  }
+
+  /* The other tabs' counts under that select (`showCounts`). */
+  .tabs-counts {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   /* Between two groups of tabs: a thin neutral line as tall as a tab's text, never a color. */

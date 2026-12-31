@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { ApiToken, ServiceAccount } from "../src/features/admin/api";
 import { OWNER } from "./support/api";
 import { shareBehindText } from "./support/colors";
+import { openSourceList, PLUGIN_SOURCE } from "./support/filled-lists";
 import { fixGuardClock, GUARD_NOW } from "./support/guard-clock";
 import { settle } from "./support/guard-pages";
 import { type Language, t } from "./support/i18n";
@@ -239,6 +240,38 @@ for (const language of ["en", "de"] as const satisfies readonly Language[]) {
       const [head, first] = [await all.boundingBox(), await rows.first().boundingBox()];
       expect(Math.abs((head?.x ?? 0) - (first?.x ?? 99))).toBeLessThanOrEqual(1);
       expect(await past(table), "the list").toBeLessThanOrEqual(1);
+    });
+
+    test("the counts of the data sources filter the list with a tap", async ({ page }) => {
+      await open(page, "data sources", language);
+      // Three of the sources answered slowly, one of them the plugin's.
+      await openSourceList(page, readRouteSeed().world, language);
+      const text = (key: string) => t(key, {}, language);
+      const line = page.getByRole("list", { name: text("datasources.tiles.label") });
+      const counts = line.getByRole("button");
+      await expect(counts).toHaveCount(3);
+      expect(Math.min(...(await sizes(counts)))).toBeGreaterThanOrEqual(44);
+      const [first, last] = [await counts.first().boundingBox(), await counts.last().boundingBox()];
+      expect(first?.y, "one line").toBe(last?.y);
+
+      const rows = page.locator(".ds-table tbody").getByRole("checkbox");
+      const plugin = page.locator(".ds-table tbody tr").filter({ hasText: PLUGIN_SOURCE });
+      const all = await rows.count();
+      const slow = counts.filter({ hasText: text("datasources.status.slow") });
+      await expect(slow).toHaveText(/\b3\b/);
+      await slow.tap();
+      await expect(slow).toHaveAttribute("aria-pressed", "true");
+      await expect(rows).toHaveCount(3);
+      await expect(plugin).toBeVisible();
+
+      const down = counts.filter({ hasText: text("datasources.status.unreachable") });
+      await down.tap();
+      await expect(slow).toHaveAttribute("aria-pressed", "false");
+      await expect(down).toHaveAttribute("aria-pressed", "true");
+      await expect(plugin).toHaveCount(0);
+      await down.tap();
+      await expect(down).toHaveAttribute("aria-pressed", "false");
+      await expect(rows).toHaveCount(all);
     });
 
     test("the views of a panel's options stand whole in their row", async ({ page }) => {
