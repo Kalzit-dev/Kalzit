@@ -139,6 +139,12 @@
     inline-size: var(--control-height);
   }
 
+  /* A policy without children has nothing to fold: its empty slot goes before the elbow, so the
+     elbow ends at the name and the name stands where its open siblings' names stand. */
+  .policy-tree__toggle:empty {
+    order: -1;
+  }
+
   /* The toggle stays quiet: an open policy is no pressed button. */
   .policy-tree__toggle [aria-expanded="true"]:not(:hover) {
     background: transparent;

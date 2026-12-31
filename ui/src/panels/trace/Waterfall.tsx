@@ -279,10 +279,16 @@ export function Waterfall({
       )}
       <div className="trace__bar">
         <div className="trace__find">
-          <ListSearch label={t("traces.find")} value={query} onChange={setQuery} />
+          <ListSearch
+            size="small"
+            label={t("traces.find")}
+            value={query}
+            onChange={setQuery}
+          />
         </div>
         <div className="trace__show">
           <SegmentedControl
+            size="small"
             label={t("traces.show")}
             value={show}
             options={(["all", "errors", "critical"] as const).map((name) => ({
@@ -292,7 +298,6 @@ export function Waterfall({
             onChange={setShow}
           />
         </div>
-        <span className="trace__spacer" />
         {/* One group that wraps as a whole, so "Collapse all" never ends up alone on a line. */}
         <div className="trace__bar-end">
           {zoom.from > 0 || zoom.to < 1 ? (

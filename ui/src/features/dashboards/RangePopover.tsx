@@ -202,6 +202,7 @@ export function RangePopover({
                 {presets.map((preset) => (
                   <li key={`${preset.from}|${preset.to}`}>
                     <RowButton
+                      layout="entry"
                       pressed={preset === current}
                       onClick={() => onApply({ from: preset.from, to: preset.to })}
                     >
@@ -315,7 +316,7 @@ export function RangePopover({
                 >
                   {recent.map((range) => (
                     <li key={`${range.from}|${range.to}`}>
-                      <RowButton onClick={() => onApply(range)}>
+                      <RowButton layout="entry" onClick={() => onApply(range)}>
                         {rangeLabel(t, dateLocale, range, settings.timeZone)}
                       </RowButton>
                     </li>
