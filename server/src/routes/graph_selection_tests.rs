@@ -2,10 +2,17 @@
 //! "Selection"): network and hierarchy panels read only the stream, and graph queries take a
 //! selection only through a parameter. With the graph kind of `graph_tests`.
 
+use std::collections::BTreeMap;
+use std::time::Duration;
+
 use axum::http::StatusCode;
+use http_body_util::BodyExt;
 use serde_json::{Value, json};
 
-use super::{NOW, T, of_type, result_id};
+use super::super::graph_stream::{Hold, Job, Origins, respond};
+use super::super::query;
+use super::{NOW, T, lines_of, of_type, result_id};
+use crate::graph_hold::{HoldLimits, Owner};
 
 /// A dashboard whose panel `g1` runs `queries` (by `refId`) and follows `land` through the list
 /// `laender`, and `platz` through the list of numbers `plaetze`. Its id.
@@ -177,5 +184,65 @@ async fn a_held_result_keeps_its_selection() {
     let other = stream(&t, &id, share, json!([is("land", json!(["kaputt"]))]), &t.owner).await;
     assert_ne!(result_id(&other), result_id(&whole), "whole too, but it has something to say");
     assert_eq!(outcomes(&end(&other, "A")["selection"]), ["not_applied selection.refused"]);
+    t.finish().await;
+}
+
+/// What a cancelled read leaves says what the selection did to it, so nobody takes it for the whole
+/// graph or for a narrowed one it is not.
+#[tokio::test]
+async fn a_cancelled_read_keeps_what_the_selection_did() {
+    let t = T::new().await;
+    let source = t.source().await;
+    let read = json!({ "nodes": 300_000, "laender": "$laender", "pauseMs": 20, "every": 500 });
+    let id = dashboard(&t, &source, &[("A", read)]).await;
+    let (owner_id,): (String,) =
+        sqlx::query_as("SELECT id FROM users WHERE email = 'joerg@example.de'").fetch_one(&t.state.db).await.unwrap();
+    let ctx = crate::sharing::creator_ctx(&t.state, &t.org, Some(&owner_id)).await.unwrap().unwrap();
+    let hold = Hold {
+        owner: Owner::Person { org_id: t.org.clone(), user_id: owner_id },
+        origins: Origins::Free(BTreeMap::from([("A".to_string(), source)])),
+        limits: HoldLimits::load(&t.state, &t.org).await.unwrap(),
+        keep_partial: true,
+        quiet: false,
+        share: None,
+        replaces: None,
+    };
+    let state = t.state.clone();
+    let job: Job = Box::pin(async move {
+        let filters = json!([is("land", json!(["DE"])), is("name", json!(["Kunde 0"]))]);
+        let filters = serde_json::from_value(filters).unwrap();
+        let asked = crate::selection::Asked { dashboard_id: &id, panel_id: "g1", filters, counted: false };
+        let model = crate::sharing::creator_model(&state, &ctx, &id).await?.unwrap();
+        let req = serde_json::from_value(self::asked(json!([]))).unwrap();
+        Ok(query::run_asked_panel(&state, &ctx, &model, &model.panels[0], req, &asked).await?.0)
+    });
+
+    let mut body = respond(t.state.clone(), hold, job).into_body();
+    let mut seen = Vec::new();
+    let mut held = String::new();
+    while let Some(frame) = body.frame().await {
+        seen.extend_from_slice(&frame.unwrap().into_data().unwrap_or_default());
+        let lines = lines_of(&seen[..seen.iter().rposition(|b| *b == b'\n').map_or(0, |p| p + 1)]);
+        if of_type(&lines, "progress").iter().any(|p| p["nodes"].as_u64().unwrap_or(0) > 0) {
+            held = of_type(&lines, "start")[0]["resultId"].as_str().unwrap().to_string();
+            break;
+        }
+    }
+    drop(body);
+    let mut found = None;
+    for _ in 0..100 {
+        found = t.state.graph_results.get(&held, NOW, |_| true).ok();
+        if found.is_some() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let found = found.expect("what was read is held");
+    let selection = serde_json::to_value(&found.selection).unwrap();
+    assert!(!found.complete);
+    assert_eq!(outcomes(&selection), ["applied", "not_applied query.filters_unsupported"], "{selection}");
+    assert_eq!(selection["cut"], true);
+    assert!(found.graph.nodes.iter().all(|n| n.properties["land"] == "DE"));
+    drop(found);
     t.finish().await;
 }

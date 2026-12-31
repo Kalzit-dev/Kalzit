@@ -1646,7 +1646,8 @@ pub(crate) async fn panel_run(
         check_items(&run.items)?;
     }
     asked.check()?;
-    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, &model, panel).await? else {
+    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, &model, panel, variables).await?
+    else {
         return Ok((run, None));
     };
     let lists = selection::settings::parameters(&model);
@@ -1696,7 +1697,7 @@ pub(crate) async fn run_asked_panel(
     req: PanelQueryRequest,
     asked: &Asked<'_>,
 ) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
-    let following = selection::settings::following(state, &ctx.org_id, asked, model, panel).await?;
+    let following = selection::settings::following(state, &ctx.org_id, asked, model, panel, &req.variables).await?;
     // Switched off and not asked for, it costs a run nothing.
     let used = following.as_ref().map(|f| (asked, f));
     run_panel(state, ctx, model, panel, req, AllRights::Reader, used).await

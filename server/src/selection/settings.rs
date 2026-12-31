@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::app::AppState;
 use crate::authz::{DatasourceAccess, OrgCtx, Permission};
 use crate::dashboards::model::{DashboardModel, Panel, VariableType};
+use crate::dashboards::variables::opening_value;
 use crate::datasources::cache::canonical;
 use crate::error::{ApiError, ApiResult};
 use crate::routes::query::mentioned_names;
@@ -483,28 +484,79 @@ pub struct Following {
     /// The source each query was released on, by `refId`: a reader may pick another one, where
     /// the same name may be another column.
     sources: BTreeMap<String, String>,
+    /// The variables with another value than the dashboard stores (`changed_variables`).
+    changed: BTreeSet<String>,
 }
 
 impl Following {
     fn new(refused: Option<(&'static str, &'static str)>) -> Self {
-        Self { refused, released: Vec::new(), sources: BTreeMap::new() }
+        Self { refused, released: Vec::new(), sources: BTreeMap::new(), changed: BTreeSet::new() }
     }
 
-    /// What an editor released of `field` for the query and source that `item` runs.
-    pub fn release(&self, item: &QueryItem, field: &str) -> Option<&Release> {
+    /// What an editor released of `field` for the query and source that `item` runs. `names` says
+    /// whether another value of a variable makes the query read something else
+    /// (`DataSourcePlugin::variable_names`): what was released for one table is not for another.
+    pub fn release(&self, item: &QueryItem, field: &str, names: impl Fn(&str) -> bool) -> Option<&Release> {
         let released_on = self.sources.get(&item.ref_id)?;
-        self.released.iter().find(|r| r.field == field && *released_on == item.datasource_id)
+        let release = self.released.iter().find(|r| r.field == field && *released_on == item.datasource_id)?;
+        let moved = mentioned_names(&item.query).iter().any(|v| self.changed.contains(v) && names(v));
+        (!moved).then_some(release)
     }
 }
 
+/// The variables that `given`, the values of a request, sets to something else than the value the
+/// dashboard opens with, those whose options depend on such a one (an "All" of theirs is another
+/// list), and the inputs of `panel`'s search template bound to one.
+fn changed_variables(model: &DashboardModel, panel: &Panel, given: &BTreeMap<String, Value>) -> BTreeSet<String> {
+    let text = |value: &Value| value.as_str().map_or_else(|| value.to_string(), str::to_string);
+    let texts = |value: &Value| {
+        let mut texts: Vec<String> = match value {
+            Value::Array(items) => items.iter().map(text).collect(),
+            one => vec![text(one)],
+        };
+        texts.sort();
+        texts
+    };
+    let variables = || model.variables.iter().filter(|v| v.kind != VariableType::Adhoc);
+    let mut changed: BTreeSet<String> = variables()
+        .filter(|v| given.get(&v.name).is_some_and(|g| opening_value(v).is_none_or(|o| texts(g) != texts(&o))))
+        .map(|v| v.name.clone())
+        .collect();
+    loop {
+        let more: Vec<String> = variables()
+            .filter(|v| !changed.contains(&v.name) && !mentioned_names(&json!(v)).is_disjoint(&changed))
+            .map(|v| v.name.clone())
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        changed.extend(more);
+    }
+    let bound: Vec<(&String, bool)> = panel
+        .template_inputs
+        .iter()
+        .map(|(name, i)| (name, i.value.is_none() && i.variable.as_ref().is_some_and(|v| changed.contains(v))))
+        .collect();
+    for (name, differs) in bound {
+        if differs {
+            changed.insert(name.clone());
+        } else {
+            changed.remove(name);
+        }
+    }
+    changed
+}
+
 /// The rules for a run of `panel` (with the queries it runs, `linked_content`) with the selection
-/// `asked`; `None` when there is nothing to do or to learn from the run.
+/// `asked` and the values `given` for the variables; `None` when there is nothing to do or to
+/// learn from the run.
 pub async fn following(
     state: &AppState,
     org_id: &str,
     asked: &super::Asked<'_>,
     model: &DashboardModel,
     panel: &Panel,
+    given: &BTreeMap<String, Value>,
 ) -> ApiResult<Option<Following>> {
     let refused = |reason, message| Following::new(Some((reason, message)));
     let off = || refused("selection.off", "the selection is switched off");
@@ -528,6 +580,7 @@ pub async fn following(
             refused: None,
             released: row.released(model, panel).to_vec(),
             sources: panel.targets.iter().map(|t| (t.ref_id.clone(), source(&t.datasource_id))).collect(),
+            changed: changed_variables(model, panel, given),
         }
     }))
 }

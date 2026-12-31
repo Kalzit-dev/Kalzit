@@ -500,6 +500,10 @@ impl DataSourcePlugin for GraphDb {
         takes_a_list(query, name)
     }
 
+    fn variable_names(&self, query: &Value, variable: &str) -> bool {
+        names_what_is_read(query, variable)
+    }
+
     fn algorithm_library(&self) -> Option<Library> {
         Some(match self.0 {
             Flavor::Neo4j => Library::Gds,
@@ -1603,6 +1607,16 @@ fn takes_a_list(query: &Value, name: &str) -> Result<(), SourceError> {
     let checked = super::cypher::check(&query.cypher).map_err(SourceError::Rejected)?;
     let value = checked.params.contains(name) && !checked.identifier_params.contains(name);
     if value { Ok(()) } else { Err(missing()) }
+}
+
+/// Whether another value of `$name` can make the query read other labels, types or properties: a
+/// name (`Checked::identifier_params`), or next to a procedure, whose arguments may be names.
+fn names_what_is_read(query: &Value, name: &str) -> bool {
+    let checked =
+        CypherQuery::deserialize(query).ok().and_then(|q| Some((super::cypher::check(&q.cypher).ok()?, q.cypher)));
+    let Some((checked, cypher)) = checked else { return true };
+    checked.params.contains(name)
+        && (checked.identifier_params.contains(name) || cypher.to_ascii_uppercase().contains("CALL"))
 }
 
 /// A UTC DateTime: Bolt 5's structure, or 4.4's with offset 0 (where local time is UTC).
@@ -2762,6 +2776,23 @@ mod tests {
             assert!(!takes(cypher), "{cypher}");
         }
         assert!(takes_a_list(&json!({ "pattern": {} }), "orte").is_err());
+    }
+
+    /// A release holds while a reader changes only values.
+    #[test]
+    fn a_parameter_that_names_something_decides_what_is_read() {
+        let names = |cypher: &str| names_what_is_read(&json!({ "cypher": cypher }), "x");
+        assert!(!names("MATCH (n:Kunde) WHERE n.ort = $x OR n.ort IN $orte RETURN n"));
+        assert!(!names("MATCH (n) RETURN n"));
+        for cypher in [
+            "MATCH (n:$($x)) RETURN n",
+            "MATCH (n) WHERE n[$x] = 1 RETURN n",
+            "CALL db.index.fulltext.queryNodes($x, 'a') YIELD node RETURN node",
+            "MATCH (n",
+        ] {
+            assert!(names(cypher), "{cypher}");
+        }
+        assert!(names_what_is_read(&json!({ "pattern": {} }), "x"));
     }
 
     #[test]

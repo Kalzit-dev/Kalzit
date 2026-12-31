@@ -762,7 +762,12 @@ panel's rows have, even if the panel does not show it. Adding one to `follows` t
 runs on by default and with the variables they use as the dashboard stores them: after a change of
 one of these, `released` is `false` and the fields filter nothing until someone with that permission
 saves the panel's entry with `renew: true`. For a reader who picks another source the fields are not
-released. Keeping or shortening the list needs no permission on a source.
+released, nor for one who gives a variable another value than the dashboard opens with where the
+query uses it as a name (`${table:identifier}`) or in any other place that decides what is read. Only
+these places are known to take a mere value, which may differ: every other variable in SQL; in PromQL
+and LogQL a label matcher (not on `__name__`), a line filter, a length or a number; in Cypher a
+parameter that is no label, type or property key, in a query without `CALL`. Another
+value of a variable counts for those whose options depend on it, too. Keeping or shortening the list needs no permission on a source.
 
 Errors (`422 validation`, `field: selection`): `selection.off` (switched off),
 `selection.panel_unknown`, `selection.parameter` (no constant variable of the dashboard with a

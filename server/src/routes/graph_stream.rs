@@ -707,13 +707,13 @@ impl Driver {
         // A source whose time ran out keeps what it read (D6).
         let outcome = match outcome {
             QueryOutcome::Err { error } if error.code == "query_timeout" && self.hold.keep_partial => {
-                match rt.and_then(|r| r.take_salvage()) {
-                    Some(graph) => QueryOutcome::Ok {
+                match rt.and_then(|r| Some((r.take_salvage()?, r.selection()))) {
+                    Some((graph, selection)) => QueryOutcome::Ok {
                         result: QueryResult::Graph { graph },
                         steps: None,
                         cache: None,
                         elapsed_ms: Some(self.ms()),
-                        selection: None,
+                        selection,
                     },
                     None => QueryOutcome::Err { error },
                 }
@@ -963,7 +963,7 @@ async fn drive(state: AppState, hold: Hold, job: Job, tx: mpsc::Sender<Bytes>) {
             for (ref_id, rt) in tap.refs() {
                 rt.clear_read();
                 let (Some(graph), Some(a)) = (rt.take_salvage(), driver.announced.get(&ref_id)) else { continue };
-                if let Err(e) = driver.hold_graph(&ref_id, a.result_id.clone(), graph, false, None) {
+                if let Err(e) = driver.hold_graph(&ref_id, a.result_id.clone(), graph, false, rt.selection()) {
                     tracing::debug!("keeping a cancelled graph result: {}", e.message);
                 }
             }
