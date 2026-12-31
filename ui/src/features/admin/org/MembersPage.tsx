@@ -645,7 +645,7 @@ export function MembersPage() {
                         value={withRemoved ? "removed" : "members"}
                         onChange={(next) => setWithRemoved(next === "removed")}
                       >
-                        <option value="members">{t("admin.members.showMembers")}</option>
+                        <option value="members">{t("admin.members.showActive")}</option>
                         <option value="removed">{t("admin.members.showRemoved")}</option>
                       </LabelledSelect>
                     ),
