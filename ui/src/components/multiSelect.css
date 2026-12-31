@@ -31,6 +31,7 @@
     max-width: var(--size-column);
     padding-inline: 0 var(--space-2);
     border: 0;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text);
     font: inherit;
@@ -80,7 +81,6 @@
     width: max-content;
     min-width: var(--size-field);
     max-width: min(var(--size-menu-max), 100vw - 2 * var(--space-4));
-    margin-block-start: var(--space-1);
     overflow-y: auto;
   }
 
@@ -103,6 +103,12 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+  }
+
+  /* Why it is blocked, under the name of an entry with a mark. */
+  .multi-select__reason {
+    display: block;
+    padding-inline-start: calc(var(--icon-size) + var(--space-2));
   }
 
   .multi-select__hint {

@@ -861,6 +861,7 @@ function SettingsSearch({
         placeholder={t("settings.search.placeholder")}
         value={query}
         onValueChange={setQuery}
+        clearable
       />
       <ComboboxPopup open={open}>
         <ComboboxList

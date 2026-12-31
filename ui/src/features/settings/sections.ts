@@ -364,7 +364,6 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "settings",
     label: "settings.section.graph.label",
     lead: "settings.section.graph.lead",
-    hint: "settings.section.graph.hint",
     keywords: "settings.section.graph.keywords",
     keys: [
       "graph.max_filters",

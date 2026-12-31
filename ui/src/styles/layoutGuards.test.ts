@@ -43,7 +43,7 @@ describe("layout guards", () => {
   });
 
   it("lines the outer cells of the AI tables up with the card's inset", () => {
-    const head = value("features/ai/admin/ai-admin.css", ".ai-card__head", "padding")[0];
+    const head = value("components/card.css", ".card__head", "padding")[0];
     const inset = head?.split(" ")[1];
     expect(inset).toBe("var(--space-4)");
     expect(

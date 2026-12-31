@@ -327,22 +327,6 @@
     background: var(--bg);
   }
 
-  .settings-planned {
-    display: flex;
-    gap: var(--space-3);
-    align-items: flex-start;
-    color: var(--text-muted);
-  }
-
-  .settings-planned > div {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .settings-planned__link {
-    justify-self: start;
-  }
-
   .settings-profile {
     display: grid;
     gap: var(--space-5);

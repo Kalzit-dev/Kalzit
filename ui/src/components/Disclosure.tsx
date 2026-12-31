@@ -220,14 +220,17 @@ export interface DisclosureSectionProps
    * with the title, so no controls go here.
    */
   summary?: ReactNode;
+  /** Keeps the summary while it is open too: facts that say more than the fields under it. */
+  summaryStays?: boolean;
   /** After the summary, open or closed: a state such as "locked"; no controls either. */
   titleEnd?: ReactNode;
   /**
    * `small` for the groups of a narrow pane (a panel's options, the inspector): a smaller title
    * that starts at the pane's edge, one line whose summary is cut (a `truncate` span with its
-   * `title`), and a hairline between the groups.
+   * `title`), and a hairline between the groups. `dense` is `small` with the least room around
+   * its rows, for a sheet that shows many groups at once.
    */
-  size?: "medium" | "small";
+  size?: "medium" | "small" | "dense";
   /** Whether its content shows; the caller holds it. */
   open: boolean;
   /** Called with the new state when its heading is pressed. */
@@ -246,6 +249,7 @@ export function DisclosureSection({
   title,
   titleAs: Title = "h3",
   summary,
+  summaryStays = false,
   titleEnd,
   size = "medium",
   open,
@@ -257,12 +261,14 @@ export function DisclosureSection({
   const id = useId();
   const classes = [
     "disclosure-section",
-    size === "small" ? "disclosure-section--small" : null,
+    size === "medium" ? null : "disclosure-section--small",
+    size === "dense" ? "disclosure-section--dense" : null,
     className ?? null,
   ]
     .filter((part) => part !== null)
     .join(" ");
-  const bare = open || summary === undefined || summary === null || summary === false;
+  const bare =
+    (open && !summaryStays) || summary === undefined || summary === null || summary === false;
   return (
     <section {...rest} className={classes} aria-labelledby={`${id}-title`}>
       <Title className="disclosure-section__heading">

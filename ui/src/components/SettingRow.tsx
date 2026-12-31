@@ -49,7 +49,7 @@ export interface SettingRowProps {
    * nothing: a live region is read out only when it was there before its text.
    */
   state?: SettingState | null | undefined;
-  /** Why the value was refused; marks the control invalid. */
+  /** Why the value was refused, under the control; marks the control invalid. */
   error?: ReactNode;
   /** Off for a check that runs while someone types; a refusal by the server is said at once. */
   announceError?: boolean;
@@ -166,30 +166,6 @@ export function SettingRow({
         {state === undefined || state === null ? null : (
           <StateLine state={state} id={`${base}-state`} labelId={labelId} once={once} />
         )}
-        {given(error) ? (
-          <div className="setting-row__error">
-            <div id={`${base}-error`}>
-              <FieldError announce={announceError}>{error}</FieldError>
-            </div>
-            {inEffect === undefined ? null : (
-              <div className="setting-row__state">
-                <span id={`${base}-effect`}>
-                  {t("common.setting.inEffect", { value: inEffect })}
-                </span>
-                {onDiscard === undefined ? null : (
-                  <Button
-                    variant="link"
-                    id={`${base}-discard`}
-                    aria-labelledby={`${base}-discard ${labelId}`}
-                    onClick={once(onDiscard)}
-                  >
-                    {t("common.setting.discard")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : null}
       </div>
       <div className="setting-row__control">
         {own ? (
@@ -198,6 +174,28 @@ export function SettingRow({
           <FieldContext value={field}>{children}</FieldContext>
         )}
       </div>
+      {given(error) ? (
+        <div className="setting-row__error">
+          <div id={`${base}-error`}>
+            <FieldError announce={announceError}>{error}</FieldError>
+          </div>
+          {inEffect === undefined ? null : (
+            <div className="setting-row__state">
+              <span id={`${base}-effect`}>{t("common.setting.inEffect", { value: inEffect })}</span>
+              {onDiscard === undefined ? null : (
+                <Button
+                  variant="link"
+                  id={`${base}-discard`}
+                  aria-labelledby={`${base}-discard ${labelId}`}
+                  onClick={once(onDiscard)}
+                >
+                  {t("common.setting.discard")}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -316,8 +314,14 @@ export function SettingCard({
   ...rest
 }: SettingCardProps) {
   return (
-    <Card title={title} titleAs={titleAs} headerEnd={headerEnd} {...rest}>
-      {given(lead) ? <p className="setting-card__lead">{lead}</p> : null}
+    <Card
+      title={title}
+      titleAs={titleAs}
+      description={title === undefined ? undefined : lead}
+      headerEnd={headerEnd}
+      {...rest}
+    >
+      {title === undefined && given(lead) ? <p className="setting-card__lead">{lead}</p> : null}
       <div className="setting-rows setting-rows--card">{children}</div>
       {given(footnote) ? <p className="setting-card__footnote">{footnote}</p> : null}
     </Card>

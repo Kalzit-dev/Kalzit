@@ -184,6 +184,28 @@ describe("DisclosureSection in a narrow pane", () => {
     await user.click(within(part).getByRole("button", { name: "Layout 8 x 6 at 0, 0" }));
     expect(onToggle).toHaveBeenCalledWith(true);
   });
+
+  it("keeps its summary while open where that is asked for, and stands closer when dense", () => {
+    const section = (summaryStays: boolean) => (
+      <DisclosureSection
+        size="dense"
+        title="Layout"
+        summary="8 x 6 at 0, 0"
+        summaryStays={summaryStays}
+        open
+        onToggle={() => undefined}
+      >
+        Fields
+      </DisclosureSection>
+    );
+    const { rerender } = render(section(true));
+    expect(screen.getByText("8 x 6 at 0, 0")).toBeTruthy();
+    expect(screen.getByText("Fields").closest("section")?.className).toBe(
+      "disclosure-section disclosure-section--small disclosure-section--dense",
+    );
+    rerender(section(false));
+    expect(screen.queryByText("8 x 6 at 0, 0")).toBeNull();
+  });
 });
 
 function Row() {

@@ -41,6 +41,21 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  /* The title with its sentence (`description`): the one distance between the two in every card. */
+  .card__titles {
+    display: grid;
+    flex: 1 1 var(--size-row-detail-min);
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .card__description {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
   /* A compact search in the title line (headerSearch); on a phone it takes the next line. */
   .card__search {
     inline-size: var(--size-field);
@@ -67,6 +82,11 @@
     display: grid;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
+  }
+
+  /* Under a title line the head's own inset is the step to the content. */
+  .card__head + .card__body {
+    padding-block-start: 0;
   }
 
   /* Rows under a title line start with a divider, as between rows. */

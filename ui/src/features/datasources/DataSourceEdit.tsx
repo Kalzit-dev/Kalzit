@@ -506,7 +506,7 @@ function EditDataSource({ orgId }: { orgId: string }) {
           </section>
           {canManage ? (
             <section className="ds-side">
-              <AccessSection orgId={orgId} source={source.data} />
+              <AccessSection orgId={orgId} source={source.data} titled />
             </section>
           ) : null}
         </aside>

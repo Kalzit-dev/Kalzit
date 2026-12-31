@@ -2,6 +2,7 @@ import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import { useId } from "react";
 import { Input, type InputProps } from "./Field";
 import { Icon } from "./Icon";
+import { SearchClear } from "./SearchClear";
 import type { ComboboxOption, ComboboxState } from "./useCombobox";
 import "./combobox.css";
 
@@ -68,6 +69,11 @@ export interface ComboboxFieldProps<T extends ComboboxOption>
   type?: "search" | "text" | undefined;
   /** At the end of the field, not for the pointer: the keys that lead here (`Keys`). */
   end?: ReactNode;
+  /**
+   * A button at the end empties the field while something is typed, a tab stop of its own: for a
+   * `box` that stands on a page. In a dialog Escape does it.
+   */
+  clearable?: boolean | undefined;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
   /** The input, for the place that puts the focus there. */
@@ -86,6 +92,7 @@ export function ComboboxField<T extends ComboboxOption>({
   placeholder,
   look = "box",
   type = "search",
+  clearable = false,
   className,
   id,
   ref,
@@ -123,6 +130,9 @@ export function ComboboxField<T extends ComboboxOption>({
           combobox.onKeyDown(event);
         }}
       />
+      {clearable ? (
+        <SearchClear fieldId={fieldId} value={value} onClear={() => onValueChange("")} />
+      ) : null}
       {end === undefined ? null : <span className="combobox-field__end">{end}</span>}
       {status === undefined ? null : (
         <span className="visually-hidden" role="status">

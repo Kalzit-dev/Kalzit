@@ -116,10 +116,15 @@
 
   /*
    * On (`pressed` of Button and IconButton): a quiet fill and more weight, in the text and in the
-   * icon's line, never a color or a frame. Under the pointer it shows its look's own hover.
+   * icon's line, never a color or a frame.
    */
   .button--pressed,
   .button--pressed:is(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-active);
+  }
+
+  /* Under the pointer it stays as dark: a lighter tint would read as off. */
+  .button--pressed:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--bg-active);
   }
 

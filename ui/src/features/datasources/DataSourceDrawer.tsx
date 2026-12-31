@@ -308,9 +308,12 @@ export function yourAccess(access: DatasourceAccess): MessageKey {
 export function AccessSection({
   orgId,
   source,
+  titled = false,
 }: {
   orgId: string;
   source: Pick<DatasourceSummary, "id" | "name">;
+  /** Shows its title: a card of its own, not under a tab that says it already. */
+  titled?: boolean;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -361,9 +364,15 @@ export function AccessSection({
   }
   return (
     <section className="ds-access" aria-labelledby={headingId}>
-      <h3 id={headingId} className="visually-hidden">
-        {t("datasources.drawer.tab.access")}
-      </h3>
+      {titled ? (
+        <h2 id={headingId} className="ds-side__title">
+          {t("datasources.drawer.tab.access")}
+        </h2>
+      ) : (
+        <h3 id={headingId} className="visually-hidden">
+          {t("datasources.drawer.tab.access")}
+        </h3>
+      )}
       {body}
       {grants.hasMore ? (
         <Button

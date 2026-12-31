@@ -23,7 +23,7 @@ export interface FormCardProps extends Omit<FormProps, "title" | "className"> {
 
 /**
  * Settings that depend on each other and are kept together with one Save (board
- * SettingsRedesign2, frame 7, D6): a card with stacked fields in a form's width and its buttons
+ * SettingsRedesign2, frame 7, D6): a card with stacked fields across its inset and its buttons
  * in the last line, so it never looks like the rows that apply at once (`SettingCard`).
  */
 export function FormCard({

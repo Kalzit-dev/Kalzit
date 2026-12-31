@@ -135,7 +135,7 @@ export function TagInput({
   }, [busy]);
 
   return (
-    <div className="tag-input" ref={boxRef}>
+    <div className={readOnly ? "tag-input tag-input--read-only" : "tag-input"} ref={boxRef}>
       <ul
         className="tag-input__tags"
         ref={tagsRef}

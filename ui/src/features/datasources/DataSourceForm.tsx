@@ -380,6 +380,17 @@ function NewDataSource({ orgId }: { orgId: string }) {
           );
         })}
       </section>
+      {kind === undefined ? null : (
+        <aside className="ds-new__kind" aria-label={t("datasources.new.pickKind")}>
+          <p className="ds-side__title">{kind.name}</p>
+          <p className="ds-card__sub">{kindLine(t, kind)}</p>
+          <div>
+            <BackLink link={{ to: "/data-sources/new", search: {} }}>
+              {t("datasources.new.changeKind")}
+            </BackLink>
+          </div>
+        </aside>
+      )}
       <div className="ds-new__form">
         {kind === undefined ? (
           <div className="ds-card ds-card--empty">
@@ -388,52 +399,44 @@ function NewDataSource({ orgId }: { orgId: string }) {
             </EmptyState>
           </div>
         ) : (
-          <>
-            <div className="ds-new__change">
-              <BackLink link={{ to: "/data-sources/new", search: {} }}>
-                {t("datasources.new.changeKind")}
-              </BackLink>
-            </div>
-            <SettingsForm
-              key={kind.kind}
-              kind={kind}
-              initial={undefined}
-              prefill={prefill}
-              busy={create.isPending}
-              error={create.error}
-              submitLabel={t("datasources.form.create")}
-              title={t("datasources.new.connect", { kind: kind.name })}
-              subtitle={kindLine(t, kind) ?? undefined}
-              onSubmit={(output) => create.mutate(output)}
-              offerDefault
-              // This page is for members who may add sources, which is what testing takes.
-              onTest={(output) => test.mutate(output)}
-              onEdited={test.reset}
-              testing={test.isPending}
-              certificate={test.data?.certificate}
-              status={
-                <HealthResult
-                  health={test.data ?? null}
-                  error={test.error}
-                  play
-                  empty={
-                    <div className="ds-test-status" data-state="untested">
-                      <span className="ds-status__dot" aria-hidden="true" />
-                      <div>
-                        <strong>{t("datasources.new.untested")}</strong>
-                        <FieldHint>{t("datasources.new.untestedText")}</FieldHint>
-                      </div>
+          <SettingsForm
+            key={kind.kind}
+            kind={kind}
+            initial={undefined}
+            prefill={prefill}
+            busy={create.isPending}
+            error={create.error}
+            submitLabel={t("datasources.form.create")}
+            title={t("datasources.new.connect", { kind: kind.name })}
+            onSubmit={(output) => create.mutate(output)}
+            offerDefault
+            // This page is for members who may add sources, which is what testing takes.
+            onTest={(output) => test.mutate(output)}
+            onEdited={test.reset}
+            testing={test.isPending}
+            certificate={test.data?.certificate}
+            status={
+              <HealthResult
+                health={test.data ?? null}
+                error={test.error}
+                play
+                empty={
+                  <div className="ds-test-status" data-state="untested">
+                    <span className="ds-status__dot" aria-hidden="true" />
+                    <div>
+                      <strong>{t("datasources.new.untested")}</strong>
+                      <FieldHint>{t("datasources.new.untestedText")}</FieldHint>
                     </div>
-                  }
-                />
-              }
-              cancel={
-                <Link to="/data-sources" search={{}} className={buttonClass({ variant: "ghost" })}>
-                  {t("datasources.form.cancel")}
-                </Link>
-              }
-            />
-          </>
+                  </div>
+                }
+              />
+            }
+            cancel={
+              <Link to="/data-sources" search={{}} className={buttonClass({ variant: "ghost" })}>
+                {t("datasources.form.cancel")}
+              </Link>
+            }
+          />
         )}
       </div>
     </div>

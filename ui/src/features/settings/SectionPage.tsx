@@ -5,8 +5,8 @@ import { ApiError } from "../../api/client";
 import { Card } from "../../components/Card";
 import { EmptyState } from "../../components/EmptyState";
 import { type FileValue, FileValuesCard } from "../../components/FileValuesCard";
-import { Icon } from "../../components/Icon";
 import { LazyPiece, type PieceSource, pieceSource } from "../../components/LazyPiece";
+import { Notice } from "../../components/Notice";
 import { PageHeader } from "../../components/PageHeader";
 import { SettingCard } from "../../components/SettingRow";
 import { HandbookLink } from "../../help/handbook";
@@ -357,21 +357,14 @@ function SectionBody({ section }: { section: SectionDef }) {
 function OutboundLink() {
   const { t } = useI18n();
   return (
-    <Card padded>
-      <div className="settings-planned">
-        <Icon name="network" />
-        <div>
-          <h3 className="settings-title">{t("settings.outbound.text")}</h3>
-          <Link
-            to="/admin/server/$section"
-            params={{ section: "outbound" }}
-            className="settings-planned__link"
-          >
-            {t("settings.outbound.open")}
-          </Link>
-        </div>
-      </div>
-    </Card>
+    <Notice icon="network">
+      <p>
+        {t("settings.outbound.text")}{" "}
+        <Link to="/admin/server/$section" params={{ section: "outbound" }}>
+          {t("settings.outbound.open")}
+        </Link>
+      </p>
+    </Notice>
   );
 }
 

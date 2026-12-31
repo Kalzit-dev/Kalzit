@@ -100,6 +100,7 @@ export function Comboboxes() {
             label={g("kitGallery.findARegion")}
             value={text}
             onValueChange={setText}
+            clearable
           />
           <ComboboxList
             combobox={pane}
