@@ -73,6 +73,7 @@
     position: relative;
     /* Equal parts, as far as the longest label leaves them. */
     flex: 1 1 0;
+    min-width: max-content;
     justify-content: center;
     gap: var(--space-1);
     min-height: var(--control-height);
