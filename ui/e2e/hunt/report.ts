@@ -24,5 +24,12 @@ export function writeFound(name: string, content: unknown): void {
 
 export function shotPath(name: string): string {
   mkdirSync(join(DIR, "shots"), { recursive: true });
-  return join(DIR, "shots", `${name.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 120)}.png`);
+  return join(
+    DIR,
+    "shots",
+    `${name
+      .replace(/[^a-z0-9]+/gi, "-")
+      .toLowerCase()
+      .slice(0, 120)}.png`,
+  );
 }

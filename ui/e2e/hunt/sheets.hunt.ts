@@ -1,9 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
-import { tempoAnswers, traceDashboard } from "../sweep/server-admin";
 import { Api, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { boltTarget, GRAPH_FIXTURE, MONGO_FIXTURE, serviceAddress } from "../support/services";
 import { expect, signInOwner, test, type World } from "../support/test";
+import { tempoAnswers, traceDashboard } from "../sweep/server-admin";
 import { type Box, measureBoxes } from "./boxes";
 import { type Found, shotPath, writeFound } from "./report";
 
@@ -12,7 +12,11 @@ import { type Found, shotPath, writeFound } from "./report";
  * rows opened: no box may scroll into nothing, no two scroll bars may stand side by side.
  */
 const SIZES = [
-  { w: 6, h: 5 }, { w: 6, h: 10 }, { w: 12, h: 4 }, { w: 12, h: 8 }, { w: 24, h: 14 },
+  { w: 6, h: 5 },
+  { w: 6, h: 10 },
+  { w: 12, h: 4 },
+  { w: 12, h: 8 },
+  { w: 24, h: 14 },
 ] as const;
 const KINDS = ["graph", "documents", "table", "map", "trace list", "trace"] as const;
 type Kind = (typeof KINDS)[number];
@@ -24,42 +28,85 @@ const PLACES = `SELECT region,
 
 async function make(kind: Kind, world: World, size: { w: number; h: number }): Promise<string> {
   const owner = await Api.owner();
-  const panel = (type: string, datasourceId: string, query: Record<string, unknown>, options = {}) => ({
-    id: "one", type, title: "Subject", grid: { x: 0, y: 0, ...size },
-    targets: [{ refId: "A", datasourceId, query }], options,
+  const panel = (
+    type: string,
+    datasourceId: string,
+    query: Record<string, unknown>,
+    options = {},
+  ) => ({
+    id: "one",
+    type,
+    title: "Subject",
+    grid: { x: 0, y: 0, ...size },
+    targets: [{ refId: "A", datasourceId, query }],
+    options,
   });
   try {
     let one: Record<string, unknown>;
     if (kind === "graph") {
       const graph = await owner.createSource(
-        unique("Shop graph"), "neo4j",
+        unique("Shop graph"),
+        "neo4j",
         { ...boltTarget(serviceAddress("KALZIT_E2E_NEO4J")), user: GRAPH_FIXTURE.neo4jUser },
         { password: GRAPH_FIXTURE.neo4jPassword },
       );
-      one = panel("network", graph, { cypher: "MATCH (a:Customer)-[r:PLACED]->(b:Order)-[c:CONTAINS]->(p) RETURN a, r, b, c, p" });
+      one = panel("network", graph, {
+        cypher: "MATCH (a:Customer)-[r:PLACED]->(b:Order)-[c:CONTAINS]->(p) RETURN a, r, b, c, p",
+      });
     } else if (kind === "documents") {
       const orders = await owner.createSource(
-        unique("Bestellungen"), "mongodb",
-        { hosts: serviceAddress("KALZIT_E2E_MONGODB"), database: MONGO_FIXTURE.database, user: MONGO_FIXTURE.user },
+        unique("Bestellungen"),
+        "mongodb",
+        {
+          hosts: serviceAddress("KALZIT_E2E_MONGODB"),
+          database: MONGO_FIXTURE.database,
+          user: MONGO_FIXTURE.user,
+        },
         { password: MONGO_FIXTURE.password },
       );
       one = panel("documents", orders, { collection: MONGO_FIXTURE.collection, filter: "{}" });
     } else if (kind === "table") {
-      one = panel("table", world.sourceId, { sql: "SELECT ts AS time, region, amount, region || ' lange Beschreibung ' || amount AS text FROM sales LIMIT 200" });
+      one = panel("table", world.sourceId, {
+        sql: "SELECT ts AS time, region, amount, region || ' lange Beschreibung ' || amount AS text FROM sales LIMIT 200",
+      });
     } else if (kind === "map") {
-      one = panel("map", world.sourceId, { sql: PLACES }, { layers: [{ kind: "points", valueField: "umsatz" }] });
+      one = panel(
+        "map",
+        world.sourceId,
+        { sql: PLACES },
+        { layers: [{ kind: "points", valueField: "umsatz" }] },
+      );
     } else {
-      const tempo = await owner.createSource(unique("Tempo"), "tempo", { url: "http://127.0.0.1:9" });
+      const tempo = await owner.createSource(unique("Tempo"), "tempo", {
+        url: "http://127.0.0.1:9",
+      });
       const board = traceDashboard("x", tempo) as { panels: Record<string, unknown>[] };
-      one = { ...board.panels[kind === "trace" ? 1 : 0], title: "Subject", grid: { x: 0, y: 0, ...size } };
+      one = {
+        ...board.panels[kind === "trace" ? 1 : 0],
+        title: "Subject",
+        grid: { x: 0, y: 0, ...size },
+      };
     }
     // A second panel below, so the page has more than the subject.
     const below = {
-      id: "below", type: "table", title: "Below", grid: { x: 0, y: size.h, w: 12, h: 6 },
-      targets: [{ refId: "A", datasourceId: world.sourceId, query: { sql: "SELECT region, amount FROM sales LIMIT 50" } }],
+      id: "below",
+      type: "table",
+      title: "Below",
+      grid: { x: 0, y: size.h, w: 12, h: 6 },
+      targets: [
+        {
+          refId: "A",
+          datasourceId: world.sourceId,
+          query: { sql: "SELECT region, amount FROM sales LIMIT 50" },
+        },
+      ],
     };
     return await owner.createDashboard({
-      schemaVersion: 1, title: unique(`Sheets ${kind}`), timeRange: { from: "now-6h", to: "now" }, variables: [], panels: [one, below],
+      schemaVersion: 1,
+      title: unique(`Sheets ${kind}`),
+      timeRange: { from: "now-6h", to: "now" },
+      variables: [],
+      panels: [one, below],
     });
   } finally {
     await owner.dispose();
@@ -94,13 +141,21 @@ for (const kind of KINDS) {
             const key = `${box.rule} ${box.element}`;
             if (known.has(key)) continue;
             known.add(key);
-            found.push({ rule: box.rule, page: name, path, detail: `${box.element}: ${box.detail}` });
-            await page.screenshot({ path: shotPath(`${box.rule} ${name} ${path.join(" ")} ${found.length}`) });
+            found.push({
+              rule: box.rule,
+              page: name,
+              path,
+              detail: `${box.element}: ${box.detail}`,
+            });
+            await page.screenshot({
+              path: shotPath(`${box.rule} ${name} ${path.join(" ")} ${found.length}`),
+            });
           }
         };
         await open();
         await look([]);
-        const controls = 'button:visible, summary:visible, [role="treeitem"]:visible, [role="row"]:visible, [role="radio"]:visible';
+        const controls =
+          'button:visible, summary:visible, [role="treeitem"]:visible, [role="row"]:visible, [role="radio"]:visible';
         const use = async (part: Locator, label: string, path: string[]) => {
           await part.click({ timeout: 2_000 }).catch(() => {});
           await page.waitForTimeout(400);
@@ -108,7 +163,17 @@ for (const kind of KINDS) {
           await look([...path, label]);
         };
         const labelOf = (part: Locator) =>
-          part.evaluate((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 50), undefined, { timeout: 1_000 }).catch(() => "?");
+          part
+            .evaluate(
+              (e) =>
+                (e.getAttribute("aria-label") ?? e.textContent ?? "")
+                  .replace(/\s+/g, " ")
+                  .trim()
+                  .slice(0, 50),
+              undefined,
+              { timeout: 1_000 },
+            )
+            .catch(() => "?");
         const until = Date.now() + 120_000;
         const count = Math.min(await panel.locator(controls).count(), 25);
         for (let i = 0; i < count && Date.now() < until; i += 1) {
@@ -118,7 +183,12 @@ for (const kind of KINDS) {
           if ((await panel.count()) !== 1 || !page.url().includes(id)) await open();
         }
         if (kind === "graph") await nodeSheets(page, panel, look, open);
-        writeFound(`boxes ${name} ${testInfo.repeatEachIndex}`, { variant: name, page: kind, found, opened });
+        writeFound(`boxes ${name} ${testInfo.repeatEachIndex}`, {
+          variant: name,
+          page: kind,
+          found,
+          opened,
+        });
         expect(opened.length, "something of the panel was opened").toBeGreaterThan(0);
       });
     }

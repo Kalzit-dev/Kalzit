@@ -17,7 +17,10 @@ export function measureBoxes(): Box[] {
   const found: Box[] = [];
   const nameOf = (element: Element) => {
     const one = (e: Element) =>
-      `${e.tagName.toLowerCase()}${[...e.classList].slice(0, 2).map((c) => `.${c}`).join("")}`;
+      `${e.tagName.toLowerCase()}${[...e.classList]
+        .slice(0, 2)
+        .map((c) => `.${c}`)
+        .join("")}`;
     const parent = element.parentElement;
     return parent === null ? one(element) : `${one(parent)} > ${one(element)}`;
   };
@@ -43,10 +46,14 @@ export function measureBoxes(): Box[] {
   const paints = (element: Element) => {
     if (/^(IMG|SVG|CANVAS|INPUT|TEXTAREA|SELECT|IFRAME|VIDEO)$/i.test(element.tagName)) return true;
     const style = getComputedStyle(element);
-    if (style.backgroundColor !== "rgba(0, 0, 0, 0)" || style.backgroundImage !== "none") return true;
-    if (["Top", "Right", "Bottom", "Left"].some((side) =>
-      parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0,
-    )) return true;
+    if (style.backgroundColor !== "rgba(0, 0, 0, 0)" || style.backgroundImage !== "none")
+      return true;
+    if (
+      ["Top", "Right", "Bottom", "Left"].some(
+        (side) => parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0,
+      )
+    )
+      return true;
     return [...element.childNodes].some(
       (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== "",
     );
@@ -74,7 +81,10 @@ export function measureBoxes(): Box[] {
         if (style.display === "none" || style.position === "fixed") continue;
         // A bar held at the lower edge has its own place at the end of what scrolls.
         if (style.position === "sticky" && style.bottom !== "auto") {
-          bottom = Math.max(bottom, frame.top + box.scrollHeight - (root ? scrollY : box.scrollTop));
+          bottom = Math.max(
+            bottom,
+            frame.top + box.scrollHeight - (root ? scrollY : box.scrollTop),
+          );
           continue;
         }
         // `display: contents` has no box of its own.
