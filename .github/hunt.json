@@ -1,1 +1,2 @@
-[{ "name": "smoke", "args": "hunt/smoke.hunt.ts", "services": true }]
+[{ "name": "forms", "args": "hunt/panels-forms --repeat-each 2", "services": false },
+ { "name": "sweep", "args": "hunt/panels-sweep", "services": false }]
