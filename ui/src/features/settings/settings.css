@@ -894,6 +894,12 @@
     margin-block-end: var(--space-1);
   }
 
+  /* A long organization name is cut, not run out of the page. */
+  .settings-back > .back-link {
+    max-width: 100%;
+    min-width: 0;
+  }
+
   /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */
   .settings-actions-place {
     display: contents;

@@ -30,24 +30,30 @@ export function PanelStartChoice({
 }) {
   const { t } = useI18n();
   return (
-    <RadioGroup
-      label={t("analyses.start.label")}
-      hideLabel
-      columns={3}
-      className="panel-start"
-      value={value}
-      onChange={onChange}
-    >
-      {STARTS.filter((start) => start !== "panel" || withPanels).map((start) => (
-        <ChoiceCard
-          compact
-          key={start}
-          value={start}
-          label={t(LABELS[start][0])}
-          description={t(LABELS[start][1])}
-        />
-      ))}
-    </RadioGroup>
+    <>
+      <RadioGroup
+        label={t("analyses.start.label")}
+        hideLabel
+        columns={3}
+        className="panel-start"
+        value={value}
+        onChange={onChange}
+      >
+        {STARTS.filter((start) => start !== "panel" || withPanels).map((start) => (
+          <ChoiceCard
+            compact
+            key={start}
+            value={start}
+            label={t(LABELS[start][0])}
+            description={t(LABELS[start][1])}
+          />
+        ))}
+      </RadioGroup>
+      {/* What the chosen card does, for who has no pointer to rest on it; read out at the card. */}
+      <p className="panel-start__hint" aria-hidden="true">
+        {t(LABELS[value][1])}
+      </p>
+    </>
   );
 }
 

@@ -137,7 +137,10 @@
   .policy-tree__toggle {
     display: flex;
     flex: none;
-    inline-size: calc(var(--icon-size) + 2 * var(--space-3) + 2 * var(--border-width));
+    inline-size: max(
+      calc(var(--icon-size) + 2 * var(--space-3) + 2 * var(--border-width)),
+      var(--size-tap)
+    );
   }
 
   /* A policy without children has nothing to fold: its empty slot goes before the elbow, so the

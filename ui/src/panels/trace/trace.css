@@ -57,10 +57,13 @@
     min-width: 0;
   }
 
-  /* On a phone the search has a line of its own: beside the views it was cut to two words. */
+  /*
+   * On a phone the search stands beside the views only while it has room to be read, else it
+   * wraps: a low panel keeps the actions under it in sight.
+   */
   @media (width < 48rem) {
     .trace__find {
-      flex: 1 1 100%;
+      flex: 1 1 10rem;
     }
   }
 
