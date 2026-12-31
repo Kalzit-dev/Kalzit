@@ -3486,6 +3486,27 @@ at the end of the queue.
 | `query.filters_invalid` | `detail` | `422 validation` (`field: queries`): more than 20 filters, an empty or overlong key, an overlong value |
 | `query.filter_key` | `key` | an ad hoc filter's key that is no label name (Prometheus, Loki) or field name (Elasticsearch: no wildcards) |
 | `query.filter_operator` | `operator` | `<` or `>` on Prometheus or Loki labels |
+| `sql.filter_not_plain` | `key` | selection: the query does not show that the field is a bare column of its table |
+| `sql.filter_too_many_values` | `max` | a filter with more values than the engine binds in one statement |
+| `prometheus.filter_not_plain` | `key` | selection: the query does not hand the label on unchanged |
+| `loki.filter_not_plain` | `key` | selection: the query has a parser or label stage |
+| `loki.filter_no_stream_label` | `key` | selection: no label of the log streams |
+| `elasticsearch.filter_not_plain` | `key` | selection: neither a hit's field nor an aggregation named like its field |
+| `elasticsearch.filter_unmapped` | `key` | selection: the index has no such field |
+| `elasticsearch.filter_words` | `key` | selection: an analyzed text without a `keyword` |
+| `variables.filter_list_kept` | | `422 validation`: a dashboard, public link, snapshot or report would keep a filter with `in`, `not_in` or `between` |
+| `selection.off` | | a switch or the dashboard's own is off |
+| `selection.loaded_rows_only` | | the dashboard keeps the selection out of its queries |
+| `selection.not_following` | | the panel's role does not follow |
+| `selection.fields_unknown` | | the server has not seen a whole result of the query yet; the same request works after this run |
+| `selection.field_not_shown` | | the result has no field of this name, whether the source has one or not |
+| `selection.steps` | | a graph step changes what the query reads |
+| `selection.refused` | `detail` | the source refused the query with the filter; `detail` only for people who may see its words |
+| `selection.not_here` | | `422 validation`: a route that takes no selection |
+| `selection.too_many` | `max` | `429 rate_limited`: more different selections in a minute |
+| `selection.panel_unknown` | | `422 validation`: settings for a panel the dashboard does not have |
+| `selection.names` | `max`, `chars` | `422 validation`: too many field names, or an empty or overlong one |
+| `selection.release_forbidden` | | `403 forbidden`: releasing a field needs `datasources:query` on the panel's sources |
 | `query.filter_no_selector` | | a PromQL or LogQL query without a selector the filters could narrow |
 | `query.unbalanced` | | unbalanced brackets in a PromQL or LogQL query with ad hoc filters |
 | `query.filter_comment` | | a PromQL or LogQL selector with a `#` comment inside its braces, while ad hoc filters apply |
