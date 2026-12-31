@@ -490,23 +490,40 @@ async fn a_report_says_which_values_are_not_raw() {
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let dashboard = r.body["id"].as_str().unwrap().to_string();
     let fake = Fake::default();
-    let line = "Zu den Werten in den CSV-Dateien (Last): Mittelwerte je Stunde, keine Rohwerte.";
-    for (formats, in_mail, wait) in [(json!(["pdf", "csv"]), true, HOUR), (json!(["pdf"]), false, 24 * HOUR)] {
+    let several = "Zu den Werten in den CSV-Dateien (Last): Mittelwerte je Stunde, keine Rohwerte.";
+    let one = "Zu den Werten in der CSV-Datei (Last): Mittelwerte je Stunde, keine Rohwerte.";
+    let one_en = "About the values in the CSV file (Last): Hourly averages, not raw values.";
+    for (formats, one_file, language, line, wait) in [
+        (json!(["pdf", "csv"]), false, "de", Some(several), HOUR),
+        (json!(["pdf"]), false, "de", None, 24 * HOUR),
+        (json!(["pdf", "csv"]), true, "de", Some(one), 24 * HOUR),
+        (json!(["pdf", "csv"]), true, "en", Some(one_en), 24 * HOUR),
+    ] {
         let mut body = t.report_body(&dashboard, json!([{ "userId": t.owner_id }]));
         body["formats"] = formats;
+        body["csvOneFile"] = json!(one_file);
+        body["language"] = json!(language);
         let r = t.create(&Who::Owner, body).await;
         assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
         t.advance(wait);
         assert_eq!(t.run(&fake).await, 1);
         let mails = fake.take();
-        assert_eq!(mails[0].text.contains(line), in_mail, "{}", mails[0].text);
+        match line {
+            Some(line) => assert!(mails[0].text.contains(line), "{}", mails[0].text),
+            None => assert!(!mails[0].text.contains("CSV"), "{}", mails[0].text),
+        }
         let pdf = lopdf::Document::load_mem(&mails[0].files[0].1).unwrap();
         let pages: Vec<u32> = pdf.get_pages().keys().copied().collect();
         let text: String = pdf.extract_text(&pages).unwrap().chars().filter(|c| !c.is_whitespace()).collect();
-        assert!(text.contains("MittelwertejeStunde,keineRohwerte."), "{text}");
-        if in_mail {
+        let note = if language == "de" { "MittelwertejeStunde,keineRohwerte." } else { "Hourlyaverages,notrawvalues." };
+        assert!(text.contains(note), "{text}");
+        if line.is_some() {
             let csv = String::from_utf8(mails[0].files[1].1.clone()).unwrap();
-            assert!(!csv.contains("Mittelwerte"), "{}", csv.lines().next().unwrap_or_default());
+            assert!(
+                !csv.contains("Mittelwerte") && !csv.contains("averages"),
+                "{}",
+                csv.lines().next().unwrap_or_default()
+            );
         }
         let id = r.body["id"].as_str().unwrap();
         let r = t.call(&Who::Owner, Method::DELETE, &format!("/reports/{id}"), None).await;
@@ -1530,6 +1547,11 @@ async fn one_csv_file_too_large_for_a_mail_fails_the_run() {
     assert_eq!(
         (run["status"].as_str(), run["error"]["code"].as_str(), run["outcome"]["csvFile"].as_str()),
         (Some("failed"), Some("reports.attachment_too_large"), Some("Lager-t-glich.csv")),
+        "{run}"
+    );
+    // This message, not the one with the size of finished files: writing stopped at the limit.
+    assert_eq!(
+        run["error"]["message"], "the one CSV file takes more than the 1048576 bytes a report mail may carry",
         "{run}"
     );
     assert!(fake.take().iter().all(|mail| mail.files.is_empty()), "only the creator hears of it");

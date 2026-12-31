@@ -364,18 +364,18 @@ mod tests {
                         field("Region", FieldType::Bool, vec![json!(true)]),
                     ],
                 ),
-                // Without rows it still brings its columns.
-                ("C", vec![field("Leer", FieldType::Number, vec![])]),
+                // Without rows it still brings its columns, whose names are no formulas either.
+                ("C", vec![field("=X", FieldType::Number, vec![])]),
                 ("=D", vec![field("Umsatz", FieldType::Int64, vec![json!("9007199254740993")])]),
             ],
         )]);
         assert_eq!(
             one(&g, ReportLanguage::De),
-            "\u{feff}Abfrage;Region;Umsatz;Stand;Leer\r\nA;Nord;1234,5;;\r\nA;'=SUM(A1);;;\r\n\
+            "\u{feff}Abfrage;Region;Umsatz;Stand;'=X\r\nA;Nord;1234,5;;\r\nA;'=SUM(A1);;;\r\n\
              B;true;\"viel; sehr\";1970-01-01;\r\n'=D;;9007199254740993;;\r\n"
         );
         assert!(
-            one(&g, ReportLanguage::En).starts_with("\u{feff}Query,Region,Umsatz,Stand,Leer\r\nA,Nord,1234.5,,\r\n")
+            one(&g, ReportLanguage::En).starts_with("\u{feff}Query,Region,Umsatz,Stand,'=X\r\nA,Nord,1234.5,,\r\n")
         );
     }
 

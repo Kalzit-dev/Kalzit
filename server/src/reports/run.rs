@@ -542,6 +542,23 @@ fn range_text(g: &Gathered, lang: ReportLanguage) -> String {
     format!("{} – {} ({})", format(g.range.from), format(g.range.to), g.zone.name())
 }
 
+/// The line of the mail that names the panels missing from the CSV files, or from the one CSV file.
+fn left_out_line(panels: &[&str], lang: ReportLanguage, one_file: bool) -> String {
+    let panels = panels.join(", ");
+    match lang {
+        ReportLanguage::De => {
+            let files = if one_file { "der CSV-Datei" } else { "den CSV-Dateien" };
+            format!(
+                "Nicht in {files}, weil sie Dokumente, Graphen oder Traces zeigen und keinen Schritt zur Tabelle haben: {panels}."
+            )
+        }
+        ReportLanguage::En => {
+            let files = if one_file { "the CSV file" } else { "the CSV files" };
+            format!("Not in {files}, since they show documents, graphs or traces without a step to a table: {panels}.")
+        }
+    }
+}
+
 /// The mail with the report.
 #[expect(clippy::too_many_arguments, reason = "the parts of one mail, passed through")]
 fn report_mail(
@@ -559,7 +576,7 @@ fn report_mail(
     let left: Vec<&str> = left_out.iter().map(|l| l.panel.as_str()).collect();
     // The CSV files hold only the values: what is not raw or exact among them is said here.
     let has_csv = files.iter().any(|f| f.content_type != "application/pdf");
-    let csv_notes = if has_csv { super::value_notes::csv_lines(g, lang) } else { Vec::new() };
+    let csv_notes = if has_csv { super::value_notes::csv_lines(g, lang, report.csv_one_file()) } else { Vec::new() };
     let mut paragraphs = Vec::new();
     let (subject, footer) = match lang {
         ReportLanguage::De => {
@@ -579,10 +596,7 @@ fn report_mail(
             }
             paragraphs.push(format!("Im Anhang: {}.", names.join(", ")));
             if !left.is_empty() {
-                paragraphs.push(format!(
-                    "Nicht in den CSV-Dateien, weil sie Dokumente, Graphen oder Traces zeigen und keinen Schritt zur Tabelle haben: {}.",
-                    left.join(", ")
-                ));
+                paragraphs.push(left_out_line(&left, lang, report.csv_one_file()));
             }
             paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
@@ -611,10 +625,7 @@ fn report_mail(
             }
             paragraphs.push(format!("Attached: {}.", names.join(", ")));
             if !left.is_empty() {
-                paragraphs.push(format!(
-                    "Not in the CSV files, since they show documents, graphs or traces without a step to a table: {}.",
-                    left.join(", ")
-                ));
+                paragraphs.push(left_out_line(&left, lang, report.csv_one_file()));
             }
             paragraphs.extend(csv_notes.iter().cloned());
             if unsubscribe.is_some() {
@@ -1434,4 +1445,22 @@ async fn tell_creator(state: &AppState, mailer: &dyn Mailer, report: &Stored, p:
         tracing::warn!(report = %report.id, "the failure mail to the creator was not sent: {}", e.reason);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_mail_speaks_of_one_csv_file_or_of_several() {
+        let start = |lang, one_file| {
+            let line = left_out_line(&["Bestellungen", "Trace"], lang, one_file);
+            assert!(line.ends_with(": Bestellungen, Trace."), "{line}");
+            line.split(',').next().unwrap().to_string()
+        };
+        assert_eq!(start(ReportLanguage::De, false), "Nicht in den CSV-Dateien");
+        assert_eq!(start(ReportLanguage::De, true), "Nicht in der CSV-Datei");
+        assert_eq!(start(ReportLanguage::En, false), "Not in the CSV files");
+        assert_eq!(start(ReportLanguage::En, true), "Not in the CSV file");
+    }
 }
