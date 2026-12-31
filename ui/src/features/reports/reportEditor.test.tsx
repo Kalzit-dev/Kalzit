@@ -67,9 +67,7 @@ describe("what the save bar counts as a change", () => {
   });
 
   it("sends one CSV file for all queries only with the CSV format", () => {
-    const draft = draftFromReport(
-      fakeReport("r1", { formats: ["pdf", "csv"], csvOneFile: true }),
-    );
+    const draft = draftFromReport(fakeReport("r1", { formats: ["pdf", "csv"], csvOneFile: true }));
     expect(inputOf(draft).csvOneFile).toBe(true);
     expect("csvOneFile" in inputOf({ ...draft, format: "pdf" })).toBe(false);
     expect("csvOneFile" in inputOf({ ...draft, csvOneFile: false })).toBe(false);
