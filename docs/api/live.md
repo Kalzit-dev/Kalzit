@@ -225,7 +225,7 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 | Limit | Default |
 |---|---|
 | Live connections per user | 8 (`live.too_many`) |
-| Live connections on the server | 1,000, the server setting `collaboration.live_connections`, 10 to 10,000 (`live.server_busy`) |
+| Live connections on the server | 1,000, the server setting `collaboration.live_connections`, 10 to 3,072 (`live.server_busy`) |
 | Subscriptions of every kind per connection | 50 (`live.too_many_subscriptions`) |
 | Joined dashboards per connection, and dashboards whose comments it follows | 4 of each (`live.too_many_joined`), each once (`live.already_joined`) |
 | Joins per connection, and `comments` subscriptions | 5 of each at once, then one a second (`live.joins_too_fast`) |
@@ -242,6 +242,11 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 A window beyond the limit per user is refused with `live.too_many` before it can subscribe or join:
 it shows no live updates and nobody present, and loads its data as without a live connection. The
 person is still shown, through their other windows.
+
+A live connection is one of the 4,096 HTTP connections a server takes, hence the largest value. Measured
+with presence on a machine with 4 cores: 1,000 connections of 125 people on 20 dashboards take about
+75 MB of memory and 4 % of one core while nothing happens, 2,000 about 130 MB and 8 %; 95 % of
+those on a dashboard hear of a change within 0.35 s.
 
 When the server stops (or updates itself), every live connection gets `closing` with
 `live.shutting_down` before the listeners stop; clients reconnect once it is back.
