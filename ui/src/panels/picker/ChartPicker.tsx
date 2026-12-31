@@ -199,11 +199,14 @@ export function ChartPicker({
   const matches =
     words === ""
       ? null
-      : choices.filter((choice) =>
-          `${choice.name} ${choice.entry.words} ${panelDescription(t, choice.panel) ?? ""}`
-            .toLocaleLowerCase()
-            .includes(words),
-        );
+      : choices.filter(({ entry, name, panel }) => {
+          // Anywhere in the name, else from the start of a word: "pie" is not in "gruppiert".
+          const others = ` ${entry.words} ${panelDescription(t, panel) ?? ""}`;
+          return (
+            name.toLocaleLowerCase().includes(words) ||
+            others.toLocaleLowerCase().includes(` ${words}`)
+          );
+        });
 
   function choose(type: string) {
     if (type === value) return;

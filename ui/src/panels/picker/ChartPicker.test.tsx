@@ -68,7 +68,7 @@ describe("the open chart picker", () => {
 
   it("does not choose a type that does not fit, but offers its step", async () => {
     const { user, onChange, onAddStep } = show({ value: "documents", result: RESULTS.documents });
-    await user.type(screen.getByRole("searchbox"), "torte");
+    await user.type(screen.getByRole("searchbox"), "pie");
     const pie = await screen.findByRole("radio", { name: "Pie chart" });
     expect(pie.getAttribute("aria-disabled")).toBe("true");
     await user.click(pie);
