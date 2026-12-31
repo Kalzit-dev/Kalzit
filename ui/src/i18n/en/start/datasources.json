@@ -166,6 +166,7 @@
   "datasources.reason.query.filters_not_applied": "The ad hoc filters belong to another data source than the one picked and do not narrow this query.",
   "datasources.reason.mongodb.filter_not_plain": "The query does not hand this field on unchanged.",
   "datasources.reason.mongodb.filter_key": "“{key}” is not a field this data source can filter by.",
+  "datasources.reason.mongodb.filter_unmapped": "No document of the collection has this field.",
   "datasources.reason.cypher.filter_parameter": "The query reads no parameter ${name} as values.",
   "datasources.reason.tigergraph.filter_parameter": "The query declares no parameter {name} with a list of such values.",
   "datasources.reason.selection.parameter": "The parameter for this field is no constant of the dashboard with a list, or another filter already uses it.",

@@ -2550,6 +2550,9 @@ gets its result; when the read ends with something not held (a small or failed a
 the panel reads itself. A shared result stays readable through any of the panels that showed it,
 with the read right on the dashboard.
 
+A panel's stream takes the `filters` of a selection like the panel route ("Selection"): a query
+that refuses them runs again without, before its `end`. Another selection is another held result.
+
 Lines, each with `type` and the `refId` of its query:
 
 | `type` | fields | meaning |
@@ -2561,7 +2564,7 @@ Lines, each with `type` and the `refId` of its query:
 | `paths`, `suggested` | `items` | as in the graph shape, also for a held answer |
 | `notice` | the notice | as in the graph shape |
 | `held` | `resultId`, `expiresInS` | the answer is held on the server instead of sent |
-| `end` | `nodes`, `edges`, `ms`, `complete`, `schema`, `held`, `truncated`, `steps`, `cache`, `elapsedMs`, `resultId` (held) | the query is done |
+| `end` | `nodes`, `edges`, `ms`, `complete`, `schema`, `held`, `truncated`, `steps`, `cache`, `elapsedMs`, `selection`, `resultId` (held) | the query is done; `selection` as in "Selection" |
 | `result` | `outcome` | a query that answers no graph: the outcome as in `POST /query` |
 | `error` | `error` | the query failed (as in `POST /query`) or the whole request was refused (no `refId`) |
 | `done` | | the last line |
@@ -2924,9 +2927,9 @@ of a histogram. `not_in` keeps rows without a value unless `null` is in the list
 
 While `cross_filter.enabled` (server) and `cross_filter.org_enabled` (organization) are on, a
 panel's run takes `filters` of its own: what someone marked in another panel. The queries stay
-the stored ones; reading the dashboard is enough, as for the run itself. The panel route below
-and the live connection (docs/api/live.md) take them; public links, snapshots, exports and the
-graph stream refuse the field.
+the stored ones; reading the dashboard is enough, as for the run itself. The panel route below,
+the panel's graph stream and the live connection (docs/api/live.md) take them; public links,
+snapshots and exports refuse the field.
 
 `filters` are ad hoc filters as above, whose `key` is a field **of the query's own result**, before
 the panel's transformations: a column's name, a document's path, or a label of a series. They
@@ -2938,9 +2941,10 @@ narrow the query in addition to the dashboard's own ad hoc filters. A key counts
 - an editor released it on the panel (docs/api/settings-dashboards.md, "Selection"). The query need
   not show it, but the source must have it: a released name goes through the same mapping
   (`sql.filter_key`, `prometheus.filter_no_label`, `loki.filter_no_stream_label`,
-  `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`).
+  `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`, `mongodb.filter_unmapped`).
 
-What Kalzit reads of a source for this (its columns, fields or labels) is kept for 30 seconds in
+What Kalzit reads of a source for this (its columns, fields or labels; for MongoDB whether any
+document has the released field, looked for at most 5 seconds) is kept for 30 seconds in
 memory, per source, and takes one of the caller's query slots. A result without rows does not
 replace the names an earlier one had.
 
@@ -3532,6 +3536,7 @@ at the end of the queue.
 | `variables.filter_list_kept` | `operator` | `422 validation`: a public link, snapshot or report would keep a filter with `in`, `not_in` or `between` |
 | `mongodb.filter_not_plain` | `key` | selection: a stage of the pipeline makes, renames or groups the field |
 | `mongodb.filter_key` | `key` | selection: a key with `$` or an empty part |
+| `mongodb.filter_unmapped` | `key` | selection: no document of the collection has the released field |
 | `cypher.filter_parameter` | `name` | selection: the query reads no parameter of this name as values |
 | `tigergraph.filter_parameter` | `name` | selection: the query declares no `SET`, `BAG` or `LIST` of this name that fits |
 | `selection.parameter` | `name` | the parameter is no constant with a list, or another filter has it |

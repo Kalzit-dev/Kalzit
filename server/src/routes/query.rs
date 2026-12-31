@@ -1187,10 +1187,7 @@ async fn panel_query(
     let filters = std::mem::take(&mut req.filters);
     let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters, counted: false };
     asked.check()?;
-    let following = selection::settings::following(&state, &ctx.org_id, &asked, &model, panel).await?;
-    // Switched off and not asked for, it costs a run nothing.
-    let used = following.as_ref().map(|f| (&asked, f));
-    let ran = run_panel(&state, &ctx, &model, panel, req, AllRights::Reader, used).await;
+    let ran = run_asked_panel(&state, &ctx, &model, panel, req, &asked).await;
     // Usage insights count the run per dashboard and panel, never per person. A request refused
     // before its queries ran (a wrong range or variable) is no run.
     if let Ok((response, _)) = &ran {
@@ -1649,7 +1646,7 @@ pub(crate) async fn panel_run(
         check_items(&run.items)?;
     }
     asked.check()?;
-    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, panel).await? else {
+    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, &model, panel).await? else {
         return Ok((run, None));
     };
     let lists = selection::settings::parameters(&model);
@@ -1687,6 +1684,22 @@ pub(crate) async fn run_stored_panel_sourced(
             .because("selection.not_here"));
     }
     run_panel(state, ctx, model, panel, req, rights, None).await
+}
+
+/// `run_stored_panel_sourced` for a reader of the dashboard `model`, with the selection `asked`
+/// there (checked; the filters of `req` are not read). For every route that answers a panel.
+pub(crate) async fn run_asked_panel(
+    state: &AppState,
+    ctx: &OrgCtx,
+    model: &DashboardModel,
+    panel: &model::Panel,
+    req: PanelQueryRequest,
+    asked: &Asked<'_>,
+) -> ApiResult<(QueryResponse, BTreeMap<String, String>)> {
+    let following = selection::settings::following(state, &ctx.org_id, asked, model, panel).await?;
+    // Switched off and not asked for, it costs a run nothing.
+    let used = following.as_ref().map(|f| (asked, f));
+    run_panel(state, ctx, model, panel, req, AllRights::Reader, used).await
 }
 
 /// `run_stored_panel_sourced` for a panel in its dashboard, with the selection made there

@@ -1825,7 +1825,7 @@ async fn create_snapshot(
             };
             let parts = match view {
                 Some(view) => {
-                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values);
+                    let request = crate::graph_hold::request_key(&p.panel, &body.time_range, &values, &[]);
                     held_snapshot::kept_parts(&state, &ctx, &dashboard_id, &p.panel.id, view, &request).await?
                 }
                 None => crate::graph_hold::frozen::Parts::None,

@@ -166,6 +166,7 @@
   "datasources.reason.query.filters_not_applied": "Die Ad-hoc-Filter gehören zu einer anderen Datenquelle als der gewählten und engen diese Abfrage nicht ein.",
   "datasources.reason.mongodb.filter_not_plain": "Die Abfrage reicht dieses Feld nicht unverändert weiter.",
   "datasources.reason.mongodb.filter_key": "„{key}“ ist kein Feld, nach dem diese Datenquelle filtern kann.",
+  "datasources.reason.mongodb.filter_unmapped": "Kein Dokument der Collection hat dieses Feld.",
   "datasources.reason.cypher.filter_parameter": "Die Abfrage liest keinen Parameter ${name} als Werte.",
   "datasources.reason.tigergraph.filter_parameter": "Die Abfrage deklariert keinen Parameter {name} mit einer Liste solcher Werte.",
   "datasources.reason.selection.parameter": "Der Parameter für dieses Feld ist keine Konstante des Dashboards mit einer Liste, oder ein anderer Filter nutzt ihn schon.",

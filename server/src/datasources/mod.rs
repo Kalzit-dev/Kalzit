@@ -3858,19 +3858,43 @@ pub async fn filter_key(
     kind: &Kind,
     shown: &Shown<'_>,
 ) -> Result<String, SourceError> {
-    let registry = &state.datasources;
     if !kind.plugin.filter_key_asks() {
-        return kind.plugin.filter_key(&*registry.connection(state, ds).await?, shown).await;
+        return kind.plugin.filter_key(&*state.datasources.connection(state, ds).await?, shown).await;
     }
+    let (slots, timeout) = turn(state, user_id, ds).await?;
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.filter_key(&*state.datasources.connection(state, ds).await?, shown).await
+    };
+    tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
+}
+
+/// `DataSourcePlugin::filter_parameter` for `user_id`, which may read the query from the source:
+/// as `filter_key`.
+pub async fn filter_parameter(
+    state: &AppState,
+    user_id: &str,
+    ds: &Datasource,
+    kind: &Kind,
+    query: &Value,
+    name: &str,
+    values: &Value,
+) -> Result<(), SourceError> {
+    let (slots, timeout) = turn(state, user_id, ds).await?;
+    let ask = async {
+        let _slots = slots;
+        kind.plugin.filter_parameter(&*state.datasources.connection(state, ds).await?, query, name, values).await
+    };
+    tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
+}
+
+/// One of the query slots of `user_id`, and how long a question to `ds` may take.
+async fn turn(state: &AppState, user_id: &str, ds: &Datasource) -> Result<(QuerySlots, Duration), SourceError> {
+    let registry = &state.datasources;
     let internal = |e: ApiError| SourceError::failed("internal", e.message);
     let budget = registry.response_budget(state).await.map_err(internal)?;
     let timeout = registry.limits(state, ds, budget).await.map_err(internal)?.timeout;
-    let slots = registry.slots(state, user_id).await?;
-    let ask = async {
-        let _slots = slots;
-        kind.plugin.filter_key(&*registry.connection(state, ds).await?, shown).await
-    };
-    tokio::time::timeout(timeout, ask).await.unwrap_or(Err(SourceError::Timeout(timeout.as_secs())))
+    Ok((registry.slots(state, user_id).await?, timeout))
 }
 
 /// The schema for query editors, counted against the caller's query slots.

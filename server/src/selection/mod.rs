@@ -125,8 +125,8 @@ impl Memory {
         }
     }
 
-    /// Counts a selection of `person` (on one dashboard) once a minute, however many panels follow it; the wait when
-    /// it is one more than `most`.
+    /// Counts a selection of `person` (on one dashboard) once a minute, however many panels follow
+    /// it; the wait when it is one more than `most`.
     fn count(&self, person: &str, selection: Key, most: usize, now_ms: i64) -> Result<(), Duration> {
         let mut counted = self.counted.lock().unwrap_or_else(PoisonError::into_inner);
         if counted.len() >= MAX_COUNTED && !counted.contains_key(person) {
@@ -266,7 +266,7 @@ pub async fn plan(
             let release = following.release(item, &f.key);
             let done = if let Some((release, name)) = release.and_then(|r| Some((r, r.parameter.as_deref()?))) {
                 let free = parameters.contains(name) && !bound.iter().any(|(_, n, _)| n == name);
-                let values = bound_values(state, source.as_ref(), item, f, release, name, free).await;
+                let values = bound_values(state, ctx, source.as_ref(), item, f, release, name, free).await;
                 values.map(|v| bound.push((i, name.to_string(), v)))
             } else {
                 if !names.contains_key(f.key.as_str()) {
@@ -311,8 +311,10 @@ fn tidy(mut filter: AdhocFilter) -> AdhocFilter {
 
 /// The values of `filter` as the list its parameter `name` takes, where the query has one.
 /// `free`: the dashboard declares the parameter, and no other filter has it.
+#[expect(clippy::too_many_arguments, reason = "what decides about one parameter, passed through")]
 async fn bound_values(
     state: &AppState,
+    ctx: &OrgCtx,
     source: Option<&(datasources::Datasource, Arc<datasources::Kind>)>,
     item: &QueryItem,
     filter: &AdhocFilter,
@@ -350,11 +352,7 @@ async fn bound_values(
         return refused("selection.parameter_values", "the parameter takes only numbers");
     };
     let values = Value::Array(typed);
-    let found = match state.datasources.connection(state, ds).await {
-        Ok(conn) => kind.plugin.filter_parameter(&conn, &item.query, name, &values).await,
-        Err(e) => Err(e),
-    };
-    match found {
+    match datasources::filter_parameter(state, &ctx.user.id, ds, kind, &item.query, name, &values).await {
         Ok(()) => Ok(values),
         Err(datasources::SourceError::Rejected(d)) if about_the_filter(d.reason) => Err(refused_by(&filter.key, &d)),
         Err(_) => refused(REFUSED.0, REFUSED.1),
