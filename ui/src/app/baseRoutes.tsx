@@ -14,11 +14,11 @@ import { safeRedirect } from "../auth/redirect";
 import { SsoTestDonePage } from "../auth/SsoTestDonePage";
 import { SSO_OUTCOMES, type SsoOutcome } from "../auth/ssoOutcome";
 import { HELP_PAGES } from "../help/helpPages";
+import { painted } from "../lib/painted";
 import { ErrorPage, NotFoundPage } from "../pages/StatusPages";
 import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
 import { preloadServerAdminBand } from "../shell/serverAdminBandSource";
-import { painted } from "../lib/painted";
 import { freshRights, pagePrimed } from "./primePage";
 
 export interface RouterContext {
