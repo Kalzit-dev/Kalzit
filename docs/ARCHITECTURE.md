@@ -10,7 +10,7 @@ everything else is M1.
 | Path | What |
 |---|---|
 | `server/` | Rust crate `kalzit`: HTTP server, auth, authorization, data sources, query engine, storage. One binary with the UI embedded. |
-| `server/migrations/` | Numbered, portable SQL migrations (SQLite and PostgreSQL). |
+| `server/migrations/` | Numbered, portable SQL migrations (SQLite and PostgreSQL); in `additions/` those that only add tables, which the release before can live with; never blocks, revocations or limits (its README). |
 | `server/src/shapes.rs` | Result envelope and API wire types; the UI's TypeScript types are generated from it. |
 | `server/src/authz.rs` | Permission catalog, built-in roles, access and resource checks. |
 | `server/src/analysis/`, `ui/src/analysis/` | Analysis steps, expression language and export; the same engine on both sides. |
@@ -2067,6 +2067,8 @@ Numbered and never edited after release (`engineering/data-and-apis.md`).
 | 0014 | team ownership of folders and dashboards (team spaces), team contexts | feat/team-spaces |
 | 0015 | audit log indexes by organization, time and id, and by resource | fix/m1-wave-3-perf |
 | 0028 | second factor: app keys, passkeys, recovery codes, lockouts, half-signed-in states; sessions' confirmation and ceremonies | m5/two-factor |
+| additions 0001 | stars of saved analyses (docs/api/analyses.md) | feat/analysis-stars |
+| additions 0002 | views of the start page (docs/api/start.md) | feat/start-views |
 
 ## M1 work streams
 

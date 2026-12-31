@@ -15,6 +15,9 @@
 - **0.9.3** the other three features: chart picker, more freedom for the sign-in page, all queries of
   a report in one CSV (#677).
 
+On 2026-12-30 a patch for Windows took the number 0.9.1. Where this file says 0.9.1, the work ships
+in 0.9.2, and where it says 0.9.2, in 0.9.3. The database schema of 0.9.1 is that of 0.9.0.
+
 AI for graphs (#616) and the VictoriaLogs and VictoriaTraces sources move to 0.10.
 
 Checked against `origin/main` at `ebe316015` by reading code; nothing was run. "Checked: no" means
@@ -83,7 +86,7 @@ Effort as above: S up to half a day, M one or two days, L more. Lines are estima
 
 | PR | Scope | Files | Tests | Needs | Effort |
 |---|---|---|---|---|---|
-| 1 | Server: own views, the document check, Kalzit's default, filtering by rights | migration `start_views` (next free number), new `server/src/start/`, `server/src/routes/start.rs`, `db_copy.rs` (`TABLES`), `stored_forms.rs`, `docs/api/start.md`, generated shapes | new `server/tests/start.rs`: limits (8 views, 24 blocks, 6 panels, 64 KB), minimum size and settings per type, stale version, another person's view is 404, service account 403, rows go with the person, team and organization; access matrix; `db_copy` | - | L, 1,500 |
+| 1 | Server: own views, the document check, Kalzit's default, filtering by rights | table `start_views` as an addition (`server/migrations/additions/`, so the release before still opens the database), new `server/src/start/`, `server/src/routes/start.rs`, `db_copy.rs` (`TABLES`), `stored_forms.rs`, `docs/api/start.md`, generated shapes | new `server/tests/shell/start.rs` (part of the suite `shell`): limits (8 views, 24 blocks, 6 panels, 64 KB), minimum size and settings per type, stale version, another person's view is 404, service account 403, rows go with the person, team and organization; access matrix; `db_copy` | - | L, 1,500 |
 | 2a | Grid engine with a minimum size per item, moved out of the dashboards | `features/dashboards/gridEngine.ts` and `gridSnap.ts` to `ui/src/lib/grid/`, the old files re-export, so no dashboard file changes | the engine's tests move along; new ones for minimum sizes; dashboards unchanged | - | S, 300 |
 | 2b | Kit parts `StartBlock` (header, menu, five states), `FitList` (as many rows as fit, "3 more", two or three columns from 40rem and 72rem), `StatusDot` | `ui/src/components/`, `kitGallery/`, README of the kit | unit tests per part; gallery pictures; no size committed inside a ResizeObserver callback (RO-1) | - | M, 700 |
 | 2c | Kit part `BlockGrid`: drag, resize, giving way, keys, announcements, one column on phones; the dashboards use it | `ui/src/components/BlockGrid.tsx`; `DashboardGrid.tsx`, `PanelCard.tsx`, `dashboards.css` | all dashboard grid tests and `grid-reflow`, `dashboard-edit-glitches`, `edit-mode`, `phone-dashboards` pass unchanged; pictures without a difference | 2a, #796 merged | L, 1,200 |
@@ -94,7 +97,7 @@ Effort as above: S up to half a day, M one or two days, L more. Lines are estima
 | 6b | Blocks Needs attention, Alert rules, Reports | `features/start/blocks/` | unit tests; e2e with a firing rule and a failed report | 5, 6a | M, 700 |
 | 7a | `PanelPicker` (dashboard and panel) taken out of the report editor | `features/reports/ReportEditorPage.tsx`, a shared part in `features/dashboards/` | the report editor's tests unchanged | - | S, 300 |
 | 7b | Panel block, its range, variables and refresh, the limit of six, "Pin to Home" | `features/start/blocks/Panel.tsx`, `PanelCard.tsx` (`PanelBody`), `PanelMenu.tsx` | same drawing path as the dashboard (one unit test and one picture side by side); paused when hidden; a viewer without `datasources:query`; lost rights name nothing | 5, 7a | L, 900 |
-| 8a | Server and lists: stars for analyses | migration `analysis_stars`, `routes/analyses.rs`, `db_copy.rs`, `docs/api/analyses.md`, star button in the analyses list | limit of 1,000, 404 without read right, star gone with the purge; access matrix | #772 for the star button | M, 500 |
+| 8a | Server and lists: stars for analyses | table `analysis_stars` as an addition, `routes/analyses.rs`, `db_copy.rs`, `docs/api/analyses.md`, star button in the analyses list | limit of 1,000, 404 without read right (taking a star away always works, as for dashboards), star gone with the purge; access matrix | #772 for the star button | M, 500 |
 | 8b | Blocks Analyses and Graph view; analyses in Favorites and Recently used | `features/start/blocks/`, a quiet mode of the graph surface | up to 2,000 nodes drawn, groups above; no graph code before the block is on screen | 5, 8a | M, 700 |
 | 9a | Server: `GET /start/activity` | `server/src/start/activity.rs`, `docs/api/start.md` | every entry only with its read right; restricted folders; foreign team 404; at most 14 days and 20 entries; never the audit log | 1 | M, 700 |
 | 9b | Blocks Activity, From you, Your data | `features/start/blocks/` | unit tests; e2e as viewer and editor | 5, 9a | M, 600 |
@@ -112,7 +115,7 @@ Routes, all under `/api/orgs/{orgId}` (details in frames 18 and 19 of the board)
 | 1 | `GET /start`; `POST /start/views`; `PUT /start/order` | member; service accounts get 403 |
 | 1 | `GET, PUT, DELETE /start/views/{viewId}`; `POST /start/views/{viewId}/reset` | the view's owner, else 404 |
 | 6a | `GET /start/attention` | member; each kind with `alerts:read`, `reports:read`, `dashboards:share`, `datasources:read` or server admin |
-| 8a | `PUT, DELETE /analyses/{analysisId}/star`; `GET /analyses?starred=true` | read right on the analysis; the list `analyses:read` |
+| 8a | `PUT, DELETE /analyses/{analysisId}/star`; `GET /analyses?starred=true` | `PUT`: read right on the analysis; `DELETE`: member; the list `analyses:read` |
 | 9a | `GET /start/activity` | member; each entry with its read right |
 | 11 | `GET, PUT, DELETE /start/default`; `GET /start/default/followers` | `org:write` |
 | 12 | `GET, PUT, DELETE /teams/{teamId}/start/default` | `teams:write` or Team-Admin of the team |

@@ -57,6 +57,7 @@ pub mod settings;
 pub mod shapes;
 pub mod sharing;
 pub mod sso;
+pub mod start;
 #[cfg(test)]
 mod stored_forms;
 pub mod text;

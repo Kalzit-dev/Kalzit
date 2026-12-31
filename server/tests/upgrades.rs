@@ -670,8 +670,11 @@ fn states_fill_every_table() {
         let state = load(&version);
         let schema = state.schema();
         let mut tables: BTreeSet<String> = BTreeSet::new();
-        for migration in MIGRATIONS.iter().filter(|m| m.version <= schema) {
+        let last = state.additions.last().map_or(0, |(version, _)| *version);
+        let additions = kalzit::db::additions().iter().filter(|a| a.version <= last);
+        for migration in MIGRATIONS.iter().filter(|m| m.version <= schema).chain(additions) {
             for part in migration.sql.as_str().split("CREATE TABLE ").skip(1) {
+                let part = part.strip_prefix("IF NOT EXISTS ").unwrap_or(part);
                 let name = part.split([' ', '(', '\n']).next().unwrap();
                 tables.insert(name.trim_matches('"').to_string());
             }

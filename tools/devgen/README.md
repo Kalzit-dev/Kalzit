@@ -35,7 +35,7 @@ Commands that find errors exit with 2.
 
 | Tool (MCP)         | CLI                | What it does                                                                                                                                                                  |
 | ------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next_migration`   | `next-migration`   | next free `server/migrations` number over main, this checkout and every open PR; `--create` writes the file with a header                                                     |
+| `next_migration`   | `next-migration`   | next free `server/migrations` number over main, this checkout and every open PR; `--create` writes the file with a header; `--addition` counts `additions/`                   |
 | `check_migrations` | `check-migrations` | clashes of a branch's new migrations with main, open PRs and each other, and numbers below main's newest                                                                      |
 | `release_note`     | `release-note`     | adds a line under Improved, Fixed or the Windows checklist of the unreleased notes file; creates it; warns when another open PR creates it too                                |
 | `i18n_add`         | `i18n-add`         | adds a key in German and English next to its siblings; `--en-one`/`--de-one` make it a `One`/`Many` plural                                                                    |

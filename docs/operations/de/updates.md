@@ -86,7 +86,13 @@ Automatisches Installieren braucht einen Neustart, den Kalzit sicher selbst ausf
   geht es mit dem älteren Paket (`apt install ./kalzit-<older>.deb --allow-downgrades`,
   `dnf downgrade ./kalzit-<older>.rpm`) und der vor dem Update angelegten Sicherung, denn eine
   ältere Version kann keine Datenbank öffnen, die eine neuere migriert hat
-  (docs/guide/installation.md, „Debian, Ubuntu, Fedora, RHEL“).
+  (docs/guide/installation.md, „Debian, Ubuntu, Fedora, RHEL“). Eine Version, die nur eigene
+  Tabellen hinzufügt, braucht diese Sicherung nicht.
+
+  Zurück von 0.9.2 auf 0.9.1: Die Datenbank bleibt mit allem, was darin steht, wie sie ist, und die
+  Sterne von Auswertungen und die Ansichten der Startseite sind nach dem nächsten Update wieder da.
+  0.9.1 zeigt sie nicht, und sein `kalzit db copy` lehnt eine solche Datenbank ab; nimm dafür das von
+  0.9.2.
 
 Die Seite Updates sagt, warum ein Server nicht selbst installiert (`mode`).
 

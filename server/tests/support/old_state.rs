@@ -27,6 +27,8 @@ pub struct State {
     pub rows: Tables,
     /// Migration number and checksum, as the release recorded them.
     pub migrations: Vec<(i64, Vec<u8>)>,
+    /// The same of its additions (`migrations/additions`), empty before 0.9.2.
+    pub additions: Vec<(i64, Vec<u8>)>,
     pub facts: Value,
 }
 
@@ -49,22 +51,25 @@ pub fn load(version: &str) -> State {
             .unwrap_or_else(|e| panic!("the state of {version} (tests/upgrades/README.md): {name}: {e}"))
     };
     let mut rows = Tables::new();
-    let mut migrations = Vec::new();
+    let (mut migrations, mut additions) = (Vec::new(), Vec::new());
     for line in read("rows.jsonl").lines() {
         let line: Value = serde_json::from_str(line).unwrap();
         let table = line["table"].as_str().unwrap();
         let row: Row = line["row"].as_object().unwrap().iter().map(|(c, v)| (c.clone(), cell(v))).collect();
-        if table == "_sqlx_migrations" {
+        if ["_sqlx_migrations", kalzit::db::ADDITIONS_TABLE].contains(&table) {
             let (Cell::Int(number), Cell::Bytes(checksum)) = (&row["version"], &row["checksum"]) else {
                 panic!("{version}: a migration without number or checksum")
             };
-            migrations.push((*number, checksum.clone()));
+            let of = if table == "_sqlx_migrations" { &mut migrations } else { &mut additions };
+            of.push((*number, checksum.clone()));
         } else {
             rows.entry(table.to_string()).or_default().push(row);
         }
     }
     migrations.sort();
-    State { version: version.to_string(), rows, migrations, facts: serde_json::from_str(&read("facts.json")).unwrap() }
+    additions.sort();
+    let facts = serde_json::from_str(&read("facts.json")).unwrap();
+    State { version: version.to_string(), rows, migrations, additions, facts }
 }
 
 impl State {
@@ -81,7 +86,12 @@ impl State {
             MIGRATIONS.iter().filter(|m| m.version <= schema).map(|m| (m.version, m.checksum.to_vec())).collect();
         assert_eq!(known, self.migrations, "{}: a migration changed after its release", self.version);
         let mut conn = sqlx::AnyConnection::connect(url).await.unwrap();
-        MIGRATIONS.run_to(schema, &mut conn).await.unwrap();
+        let additions = kalzit::db::additions();
+        let last = self.additions.last().map_or(0, |(version, _)| *version);
+        let known: Vec<(i64, Vec<u8>)> =
+            additions.iter().filter(|m| m.version <= last).map(|m| (m.version, m.checksum.to_vec())).collect();
+        assert_eq!(known, self.additions, "{}: an addition changed after its release", self.version);
+        kalzit::db::migrate_to(&mut conn, &MIGRATIONS, additions, schema, last).await.unwrap();
         conn.close().await.unwrap();
 
         let mut db = Db::open(url).await;
