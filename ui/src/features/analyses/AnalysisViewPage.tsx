@@ -15,6 +15,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { PanelHostContext } from "../../panels/host";
+import { usePhone } from "../../styles/breakpoints";
 import { foldersQuery } from "../dashboards/api";
 import type { PanelModel, Target } from "../dashboards/model";
 import { PanelBody } from "../dashboards/PanelCard";
@@ -74,6 +75,7 @@ const DEFAULT_RANGE: TextRange = { from: "now-1h", to: "now" };
  */
 export function AnalysisViewPage() {
   const { t } = useI18n();
+  const phone = usePhone();
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const { analysisId } = viewRoute.useParams();
@@ -145,30 +147,35 @@ export function AnalysisViewPage() {
         ? {}
         : { lead: analysis.data.model.description })}
       menu={
-        shown
+        shown && phone
           ? [
               {
                 key: "versions",
                 label: t("analyses.menu.versions"),
                 icon: "history",
-                onSelect: () =>
-                  void navigate({
-                    to: "/explore/saved/$analysisId/versions",
-                    params: { analysisId },
-                  }),
+                onSelect: openVersions,
               },
             ]
           : undefined
       }
       action={
-        shown && analysis.data?.mayQuery === true ? (
-          <Link
-            to="/explore"
-            search={{ analysis: analysisId }}
-            className={buttonClass({ variant: "primary" })}
-          >
-            {t("analyses.linked.edit")}
-          </Link>
+        shown ? (
+          <>
+            {phone ? null : (
+              <Button icon="history" onClick={openVersions}>
+                {t("analyses.menu.versions")}
+              </Button>
+            )}
+            {analysis.data?.mayQuery === true ? (
+              <Link
+                to="/explore"
+                search={{ analysis: analysisId }}
+                className={buttonClass({ variant: "primary" })}
+              >
+                {t("analyses.linked.edit")}
+              </Link>
+            ) : null}
+          </>
         ) : undefined
       }
     >

@@ -15,6 +15,7 @@
   "playlists.play": "Play",
   "playlists.playNamed": "Play “{name}”",
   "playlists.edit": "Change",
+  "playlists.editNamed": "Change “{name}”",
   "playlists.delete": "Delete",
   "playlists.deleteTitle": "Delete playlist?",
   "playlists.deleteText": "“{name}” is deleted for good. The dashboards in it stay.",

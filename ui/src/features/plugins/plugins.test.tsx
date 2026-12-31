@@ -304,8 +304,7 @@ describe("Plugins, installed", () => {
       withPlugins(fakePlugin()),
     );
     await screen.findByRole("table");
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Plugin log" }));
+    await user.click(screen.getByRole("button", { name: "Plugin log" }));
     await waitFor(() => expect(location().pathname).toBe("/admin/server/audit"));
     const action = await screen.findByLabelText("Action");
     expect(action.textContent).toContain("Everything about plugins and their keys");

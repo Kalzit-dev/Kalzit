@@ -116,7 +116,7 @@ export function PluginsSection() {
   return (
     <div className="plugins">
       <SectionActions
-        menu={[
+        frequent={[
           {
             key: "log",
             label: t("plugins.log.link"),

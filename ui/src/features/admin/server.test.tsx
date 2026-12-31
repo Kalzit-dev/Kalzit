@@ -297,8 +297,7 @@ describe("server organizations", () => {
     expect(await screen.findByText("Organization “Difference Engines” was created.")).toBeTruthy();
     expect(admin.orgs.map((org) => org.name)).toContain("Difference Engines");
 
-    await user.click(screen.getByRole("button", { name: "More for Analytical Engines" }));
-    await user.click(screen.getByRole("menuitem", { name: "Rename…" }));
+    await user.click(screen.getByRole("button", { name: "Rename Analytical Engines" }));
     const rename = screen.getByRole("dialog", { name: "Rename organization" });
     const field = within(rename).getByLabelText("Organization name");
     await user.clear(field);

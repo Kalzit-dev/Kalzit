@@ -376,8 +376,7 @@ describe("Verwaltung > Sicherungen", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("button", { name: "More actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Edit target" }));
+    await user.click(await screen.findByRole("button", { name: "Edit target" }));
     const form = await screen.findByRole("form", { name: "Edit target" });
     expect(within(form).getByRole("radio", { name: /S3-compatible/ })).toHaveProperty(
       "checked",

@@ -131,7 +131,7 @@ function Backups({ view }: { view: BackupsView }) {
   return (
     <div className="s75-wrap">
       <SectionActions
-        menu={
+        frequent={
           target === null || editing
             ? undefined
             : [

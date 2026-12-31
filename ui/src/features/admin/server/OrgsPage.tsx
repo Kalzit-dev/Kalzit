@@ -13,6 +13,7 @@ import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { useI18n } from "../../../i18n/i18n";
+import { usePhone } from "../../../styles/breakpoints";
 import { useConfirmedCalls } from "../../security/ConfirmFactorDialog";
 import {
   type AdminOrg,
@@ -51,6 +52,7 @@ import { nameMessage } from "../validation";
  */
 export function OrgsPage() {
   const { dateLocale, t, timeZone } = useI18n();
+  const phone = usePhone();
   const access = useAdminAccess();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -95,11 +97,17 @@ export function OrgsPage() {
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.server });
 
-  /** What a row's "…" holds; the organization's own page has the rest. */
+  /**
+   * What a row's "…" holds; the organization's own page has the rest. Renaming and the quotas are
+   * buttons of their own beside it, except on a phone.
+   */
   function rowEntries(org: AdminOrg): ToolbarMenuEntry[] {
-    return [
+    const frequent: ToolbarMenuEntry[] = [
       { key: "rename", label: t("admin.common.rename"), onSelect: () => setRenaming(org) },
       { key: "quotas", label: t("admin.orgs.quotas"), onSelect: () => setQuotas(org) },
+    ];
+    return [
+      ...(phone ? frequent : []),
       { key: "groups", label: t("admin.orgs.teamGroups"), onSelect: () => setTeamGroups(org) },
       {
         key: "rules",
@@ -237,11 +245,33 @@ export function OrgsPage() {
                     {t("admin.orgs.restore")}
                   </Button>
                 ) : (
-                  <ToolbarMenu
-                    label={t("admin.users.moreFor", { name: org.name })}
-                    icon="more"
-                    entries={rowEntries(org)}
-                  />
+                  <>
+                    {phone ? null : (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          aria-label={t("admin.orgs.renameNamed", { name: org.name })}
+                          onClick={() => setRenaming(org)}
+                        >
+                          {t("admin.common.rename")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="small"
+                          aria-label={t("admin.orgs.quotasNamed", { name: org.name })}
+                          onClick={() => setQuotas(org)}
+                        >
+                          {t("admin.orgs.quotas")}
+                        </Button>
+                      </>
+                    )}
+                    <ToolbarMenu
+                      label={t("admin.users.moreFor", { name: org.name })}
+                      icon="more"
+                      entries={rowEntries(org)}
+                    />
+                  </>
                 )
               }
             />
