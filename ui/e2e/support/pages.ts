@@ -466,7 +466,7 @@ export const MAIN_PAGES: readonly MainPage[] = [
     ready: async (page, _world, language) => {
       await settingsRows(page);
       // On a phone the search stands on the list's page, a step back from the section.
-      const back = page.locator(".settings-back");
+      const back = page.locator(".settings-back a");
       if (await back.isVisible()) {
         await back.click();
       }

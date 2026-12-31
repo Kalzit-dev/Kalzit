@@ -60,6 +60,8 @@
   }
 
   .combobox-list--scroll {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     max-height: var(--size-list-max);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -247,6 +249,8 @@
   }
 
   .combobox-popup > .combobox-list {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
