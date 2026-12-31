@@ -123,8 +123,8 @@ async fn a_graph_panel_follows_through_its_parameter() {
         assert_eq!(answer["selection"], a["selection"], "{filters}");
         assert_eq!(answer["result"]["graph"]["nodes"].as_array().unwrap().len(), count, "{filters}");
     }
-    let r = t.post(&format!("~/dashboards/{id}/panels/g1/query/stream"), asked(json!([is("", json!(["x"]))])), &viewer);
-    let r = r.await;
+    let path = format!("~/dashboards/{id}/panels/g1/query/stream");
+    let r = t.post(&path, asked(json!([is("", json!(["x"]))])), &viewer).await;
     assert_eq!((r.status, r.reason().0.as_str()), (StatusCode::UNPROCESSABLE_ENTITY, "query.filters_invalid"));
     t.finish().await;
 }
