@@ -56,7 +56,8 @@ interface Board {
   hover?: string;
 }
 
-const LONG_TITLE = "Auslastung der Rechenzentren Frankfurt am Main und Berlin im Vergleich zum Vorjahr";
+const LONG_TITLE =
+  "Auslastung der Rechenzentren Frankfurt am Main und Berlin im Vergleich zum Vorjahr";
 
 const answered = (widget: WidgetCase): Answer => ({ kind: "results", results: widget.results });
 
@@ -474,7 +475,8 @@ async function states(page: Page, board: Board, dir: string, name: string) {
       await page.keyboard.press("Escape");
     }
   } catch (error) {
-    console.log(`widgets: no state pictures for ${name}: ${String(error)}`);
+    // A card without these states (a menu that did not open) keeps its plain picture.
+    writeFileSync(join(dir, `${name}--states.txt`), String(error));
   }
 }
 
