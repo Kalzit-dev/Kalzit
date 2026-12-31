@@ -916,7 +916,7 @@
    */
   .panel-card[aria-busy="true"] .panel-card__title {
     color: var(--text-muted);
-    transition: color 0s var(--duration-busy-delay);
+    transition: color var(--duration-busy-delay) step-end;
   }
 
   .panel-card__actions {

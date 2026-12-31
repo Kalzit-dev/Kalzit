@@ -97,7 +97,9 @@ describe("Explore", () => {
 
     let release = server.holdNext("/api/orgs/o1/query");
     await runSql(user, "SELECT name FROM customers");
-    const region = screen.getByRole("region", { name: "Result" });
+    const region = screen
+      .getAllByRole("region", { name: "Result" })
+      .find((one) => one.hasAttribute("aria-busy")) as HTMLElement;
     expect(region.getAttribute("aria-busy")).toBe("true");
     expect(within(region).getByText("Grace")).toBeTruthy();
     // Said only once it lasts.

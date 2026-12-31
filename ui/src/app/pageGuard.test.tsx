@@ -13,13 +13,22 @@ const DASHBOARD = "/api/orgs/o1/dashboards/sales";
 let stopWatching = () => {};
 afterEach(() => stopWatching());
 
-/** Whether `text` was on the page at any moment from now on, its document title included. */
-function watch(text: string): () => boolean {
-  let seen = false;
+/** Where `text` stands on the page or in its title, with what is around it; null when nowhere. */
+function place(text: string): string | null {
+  for (const all of [document.title, document.body.textContent ?? ""]) {
+    const at = all.indexOf(text);
+    if (at >= 0) return all.slice(Math.max(0, at - 40), at + text.length + 40);
+  }
+  return null;
+}
+
+/** Where `text` was first seen, at any moment from now on; null when it never was. */
+function watch(text: string): () => string | null {
+  let seen = place(text);
+  expect(seen).toBeNull();
   const look = () => {
-    seen ||= document.body.textContent?.includes(text) === true || document.title.includes(text);
+    seen ??= place(text);
   };
-  look();
   const observer = new MutationObserver(look);
   observer.observe(document, { childList: true, subtree: true, characterData: true });
   stopWatching = () => observer.disconnect();
@@ -44,7 +53,7 @@ async function leftDashboard() {
   const view = renderApp("/dashboards/sales");
   await screen.findByRole("heading", { level: 1, name: "Secret sales" });
   await act(() => view.app.router.navigate({ to: "/account" }));
-  await waitFor(() => expect(screen.queryByText("Secret sales")).toBeNull());
+  await waitFor(() => expect(place("Secret sales")).toBeNull());
   await waitFor(() => expect(view.app.queryClient.isFetching()).toBe(0));
   expect(view.app.queryClient.getQueryData(["dashboards", "o1", "one", "sales"])).toBeDefined();
   const open = () =>
@@ -69,11 +78,11 @@ describe("a session that ended while the app was open", () => {
     // The data went out with the session still alive and is here; the session ends after it.
     await waitFor(() => expect(asked()).toBe(before + 1));
     await settle();
-    expect(seen()).toBe(false);
+    expect(seen()).toBeNull();
     server.state.signedIn = false;
     check();
     await screen.findByRole("heading", { name: "Sign in" });
-    expect(seen()).toBe(false);
+    expect(seen()).toBeNull();
   });
 
   it("shows nothing of the page when the check answers first", async () => {
@@ -85,7 +94,7 @@ describe("a session that ended while the app was open", () => {
     await screen.findByRole("heading", { name: "Sign in" });
     data();
     await settle();
-    expect(seen()).toBe(false);
+    expect(seen()).toBeNull();
   });
 });
 
@@ -101,7 +110,7 @@ describe("a right that was taken while the app was open", () => {
     await settle();
     check();
     expect(await screen.findByText("Dashboard not found")).toBeTruthy();
-    expect(seen()).toBe(false);
+    expect(seen()).toBeNull();
   });
 
   it("never shows a cached dashboard whose refusal takes longer than the page waits", async () => {
@@ -111,10 +120,10 @@ describe("a right that was taken while the app was open", () => {
     const data = server.holdNext(DASHBOARD);
     open();
     await act(() => new Promise<void>((resolve) => setTimeout(resolve, 2 * PAGE_WAIT_MS)));
-    expect(seen()).toBe(false);
+    expect(seen()).toBeNull();
     data();
     expect(await screen.findByText("Dashboard not found")).toBeTruthy();
-    expect(seen()).toBe(false);
+    expect(seen()).toBeNull();
   });
 
   it("shows neither a page's frame nor its cached list without the permission for it", async () => {
@@ -134,10 +143,10 @@ describe("a right that was taken while the app was open", () => {
     void app.router.navigate({ to: "/alerting" });
     await settle();
     expect(app.router.state.resolvedLocation?.pathname).not.toBe("/alerting");
-    expect(list()).toBe(false);
+    expect(list()).toBeNull();
     rights();
     expect(await screen.findByText("No access to alerting")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "New rule" })).toBeNull();
-    expect(list()).toBe(false);
+    expect(list()).toBeNull();
   });
 });

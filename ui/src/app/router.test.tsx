@@ -155,7 +155,7 @@ describe("route guards", () => {
     await user.click(await within(nav).findByRole("link", { name: "Explore" }));
 
     await screen.findByRole("heading", { name: "Sign in" });
-    expect(location().search).toEqual({ redirect: "/explore" });
+    expect(location().search).toEqual({ redirect: "/explore", expired: true });
   });
 
   it("asks the server for the user on a click, but not when a link is only preloaded", async () => {

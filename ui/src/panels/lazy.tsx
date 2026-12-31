@@ -32,9 +32,9 @@ export function lazyPanel<P extends object>(load: () => Promise<ComponentType<P>
   function LazyPanel(props: P) {
     // The panel is mounted when its code arrives; suspended through React's `lazy`, it would be
     // held back for up to 300 ms (`FALLBACK_THROTTLE_MS`) after that.
-    const [arrived, setArrived] = useState<{ Panel: ComponentType<P> } | { failure: unknown } | null>(
-      () => (loaded === null ? null : { Panel: loaded }),
-    );
+    const [arrived, setArrived] = useState<
+      { Panel: ComponentType<P> } | { failure: unknown } | null
+    >(() => (loaded === null ? null : { Panel: loaded }));
     const waiting = arrived === null;
     useLayoutEffect(() => {
       if (!waiting) return;

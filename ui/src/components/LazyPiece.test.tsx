@@ -5,13 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RELOAD_MARK } from "../lib/staleBuild";
 import { PanelErrorBoundary } from "../panels/PanelErrorBoundary";
 import { expectConsoleOutput } from "../test/console";
-import {
-  LazyPiece,
-  PieceLoadError,
-  pieceSource,
-  preloadPiece,
-  usePieceSettled,
-} from "./LazyPiece";
+import { LazyPiece, PieceLoadError, pieceSource, preloadPiece, usePieceSettled } from "./LazyPiece";
 
 function Hello({ name }: { name: string }) {
   return <p>Hello {name}</p>;
@@ -194,7 +188,7 @@ describe("LazyPiece", () => {
       expect(reload).toHaveBeenCalledTimes(1);
       expect(load).toHaveBeenCalledTimes(1);
       expect(sessionStorage.getItem(RELOAD_MARK)).not.toBeNull();
-      });
+    });
 
     it("imports again instead when such a reload was just done (no loop)", async () => {
       sessionStorage.setItem(RELOAD_MARK, String(Date.now()));
@@ -211,7 +205,7 @@ describe("LazyPiece", () => {
       await user.click(await screen.findByRole("button", { name: "Try again" }));
       expect(await screen.findByText("Hello Ada")).toBeTruthy();
       expect(reload).not.toHaveBeenCalled();
-      });
+    });
   });
 
   it("leaves a piece that crashes while drawing to the page, not to the connection message", async () => {

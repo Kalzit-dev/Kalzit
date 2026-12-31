@@ -143,6 +143,7 @@ import { type LiveChoice, RefreshControl } from "./RefreshControl";
 import { MIN_REFRESH_SECONDS } from "./refresh";
 import type { DashboardSearch } from "./routes";
 import { ConflictDialog, SaveDialog } from "./SaveDialogs";
+import { SHARE_DIALOG } from "./shareDialogPiece";
 import { TimeControls } from "./TimeRangePicker";
 import {
   CopyPanelDialog,
@@ -153,7 +154,6 @@ import {
   RowDialog,
   SaveAsDialog,
 } from "./ToolDialogs";
-import { SHARE_DIALOG } from "./shareDialogPiece";
 import { delayedNow, resolveRange, type TextRange, toStoredAbsolute } from "./timeRange";
 import "./ui/shared.css";
 import { errorMessage } from "./ui/errors";

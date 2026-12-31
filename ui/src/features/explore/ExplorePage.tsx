@@ -527,8 +527,10 @@ function Explore({
     // A new run keeps the result before it until its own is there; an error takes its place. Not
     // from another data source, and not for graphs: those show how far they are read, and a held
     // graph ends with its run.
-    placeholderData: (last) =>
-      submitted !== null && shownRun?.datasourceId === submitted.datasourceId && !streamed(submitted)
+    placeholderData: (last: TargetOutcome[] | undefined) =>
+      submitted !== null &&
+      shownRun?.datasourceId === submitted.datasourceId &&
+      !streamed(submitted)
         ? last
         : undefined,
     queryFn: async ({ signal, queryKey }) => {
@@ -546,15 +548,15 @@ function Explore({
       };
       // Graph sources read as a stream (board Graph087, D3), with the reading card in the result.
       const response = streamed(run)
-          ? await readGraphs(
-              exploreReadingKey(orgId),
-              // Held results live as long as this run's cache entry.
-              heldOwnerOf(client, queryKey),
-              orgId,
-              (options) => runQueryStreamed(orgId, body, options),
-              signal,
-            )
-          : await runQuery(orgId, body, signal);
+        ? await readGraphs(
+            exploreReadingKey(orgId),
+            // Held results live as long as this run's cache entry.
+            heldOwnerOf(client, queryKey),
+            orgId,
+            (options) => runQueryStreamed(orgId, body, options),
+            signal,
+          )
+        : await runQuery(orgId, body, signal);
       setTiming({ run, ms: Math.round(performance.now() - started) });
       void client.invalidateQueries({ queryKey: [HISTORY_KEY, orgId] });
       dropOlderResults(client, [EXPLORE_KEY, orgId], queryKey);
@@ -580,7 +582,8 @@ function Explore({
   );
   const stepped = useQuery({
     queryKey: [EXPLORE_STEPS_KEY, orgId, submitted, graphSteps ?? null],
-    enabled: submitted !== null && graphSteps !== undefined && result.data !== undefined && !outdated,
+    enabled:
+      submitted !== null && graphSteps !== undefined && result.data !== undefined && !outdated,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: RESULT_GC_MS,
     ...BUSY_RETRY,

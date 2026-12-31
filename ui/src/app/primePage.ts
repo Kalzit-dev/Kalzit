@@ -85,12 +85,13 @@ export async function pagePrimed(queryClient: QueryClient): Promise<void> {
 export async function freshRights(queryClient: QueryClient): Promise<void> {
   const me = queryClient.getQueryData(meQuery.queryKey);
   const org = me === undefined || me === null ? undefined : currentOrgOf(me);
+  const again = () => void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
   if (org === undefined || queryClient.getQueryData(orgQuery(org.id).queryKey) === undefined) {
+    // Nothing is known to be allowed: the pages wait for the answer themselves.
+    again();
     return;
   }
-  await queryClient.fetchQuery({ ...orgQuery(org.id), staleTime: 0, retry: false }).catch(() => {
-    void queryClient.invalidateQueries({ queryKey: [ORG_QUERY_KEY] });
-  });
+  await queryClient.fetchQuery({ ...orgQuery(org.id), staleTime: 0, retry: false }).catch(again);
 }
 
 /** Asks for the first data of the page at `pathname`, for the signed-in person `me`. */
@@ -103,7 +104,8 @@ export function primePage(
   ahead.delete(queryClient);
   const org = currentOrgOf(me);
   // Without the permissions a request could be one the server refuses: the page asks itself then.
-  const details = org === undefined ? undefined : queryClient.getQueryData(orgQuery(org.id).queryKey);
+  const details =
+    org === undefined ? undefined : queryClient.getQueryData(orgQuery(org.id).queryKey);
   if (org === undefined || details === undefined) {
     return;
   }

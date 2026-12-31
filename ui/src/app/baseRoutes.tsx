@@ -312,12 +312,18 @@ export const appRoute = createRoute({
     // (primePage.ts); the page itself shows only after the check and the permissions, so nothing
     // of it is seen with a session that ended or a right that is gone.
     const rights = preload ? undefined : freshRights(context.queryClient);
+    // Someone was signed in here until now: the sign-in page says that the session ended, also
+    // when this check hears of it before one of the other requests does (app.tsx).
+    const expired = context.queryClient.getQueryData(meQuery.queryKey) ? true : undefined;
     const me = await currentUser(context.queryClient, preload);
     if (me === null) {
       const back = safeRedirect(location.href);
       throw redirect({
         to: "/login",
-        search: back === undefined || back === "/" ? {} : { redirect: back },
+        search: {
+          ...(back === undefined || back === "/" ? {} : { redirect: back }),
+          ...(expired === undefined ? {} : { expired }),
+        },
         replace: true,
       });
     }

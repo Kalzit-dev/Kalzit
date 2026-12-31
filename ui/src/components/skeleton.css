@@ -33,13 +33,6 @@
     }
   }
 
-  @keyframes skeleton-wait {
-    from,
-    99% {
-      visibility: hidden;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .skeleton {
       background-image: none;
@@ -52,7 +45,12 @@
    * keeps its room from the start and shows after a moment, so a quick answer brings no flash.
    */
   .skeleton-group {
-    animation: skeleton-wait var(--duration-busy-delay) backwards;
+    transition: visibility var(--duration-busy-delay) step-end;
+
+    @starting-style {
+      visibility: hidden;
+    }
+
     display: grid;
     align-content: start;
     gap: var(--space-2);
