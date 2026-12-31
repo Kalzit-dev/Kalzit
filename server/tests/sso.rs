@@ -89,6 +89,7 @@ struct IdpState {
     /// The picture at `/picture`, and whether a request for it carried something of the sign-in.
     picture: Vec<u8>,
     picture_leaks: usize,
+    pictures_sent: usize,
     /// Where `/moved` leads.
     moved: String,
 }
@@ -155,6 +156,7 @@ async fn userinfo(State(idp): State<Idp>, headers: HeaderMap) -> (StatusCode, ax
 async fn fake_idp() -> Idp {
     async fn picture(State(idp): State<Idp>, headers: HeaderMap) -> Vec<u8> {
         let mut idp = idp.lock().unwrap();
+        idp.pictures_sent += 1;
         idp.picture_leaks +=
             [header::AUTHORIZATION, header::COOKIE].iter().filter(|h| headers.contains_key(*h)).count();
         idp.picture.clone()
@@ -2499,13 +2501,19 @@ async fn a_picture_comes_from_the_provider() {
     let first = picture_until(&app, &lea, |o| o["origin"] == "provider").await;
     assert_eq!(idp.lock().unwrap().picture_leaks, 0);
 
-    // Addresses nobody should be led to, and files that are no picture: the sign-in goes on, and
-    // the picture stays.
-    for bad in
-        [json!("http://169.254.169.254/latest"), json!("https://127.0.0.1:9/a.png"), json!(7), json!("x"), json!("")]
-    {
-        enter(bad).await;
+    // Addresses nobody should be led to: the sign-in goes on, and the picture stays.
+    for bad in ["http://169.254.169.254/latest", "https://127.0.0.1:9/a.png"] {
+        enter(json!(bad)).await;
     }
+    assert_eq!(app.get("/api/me/picture", &lea).await.body["origin"], "provider");
+    // The provider has none any more, or says something that is none: it goes, and comes back.
+    for none in [json!(7), json!("x"), json!("")] {
+        let lea = enter(none).await;
+        picture_until(&app, &lea, |o| o["origin"].is_null()).await;
+        let lea = enter(json!(picture)).await;
+        picture_until(&app, &lea, |o| o["origin"] == "provider").await;
+    }
+    let lea = enter(json!(picture)).await;
 
     let send = app
         .app
@@ -2524,18 +2532,21 @@ async fn a_picture_comes_from_the_provider() {
     assert_eq!(send.status(), StatusCode::OK);
     assert_eq!(app.get("/api/me/picture", &lea).await.body["origin"], "own");
     // Without the own one the provider's shows again; removed as well, the same one stays away.
-    let lea = enter(json!(picture)).await;
     let r = app.send(Method::DELETE, "/api/me/picture", None, Some(&lea)).await;
     assert_eq!(r.body["origin"], "provider", "{}", r.body);
     let r = app.send(Method::DELETE, "/api/me/picture", None, Some(&lea)).await;
     assert!(r.body["picture"].is_null(), "{}", r.body);
+    let sent = idp.lock().unwrap().pictures_sent;
     enter(json!(picture)).await;
+    while idp.lock().unwrap().pictures_sent == sent {
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
     idp.lock().unwrap().picture = square([0, 0, 200]);
     let lea = enter(json!(picture)).await;
     let next = picture_until(&app, &lea, |o| o["origin"] == "provider").await;
     assert_ne!(next["picture"], first["picture"]);
     let taken = app.audit_actions().await.iter().filter(|a| *a == "user.picture_from_sign_in").count();
-    assert_eq!(taken, 2);
+    assert_eq!(taken, 5, "the first, one after each time without, and the new one");
     app.finish().await;
 }
 
