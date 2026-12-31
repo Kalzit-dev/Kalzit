@@ -112,6 +112,8 @@ shows every method again.
   arranged, passwordForm, localSignIn, directories, version, readOnly, ignored}`. `id` is `passkey`,
   `password` or the provider's id; `label` is empty for "Sign in with {name}". `directories` names the
   LDAP directories: they have no button, their accounts use the password form.
+  `enabled` is `false` for a paused provider, and for `passkey` where this address cannot use passkeys
+  (an IP address instead of a host name) or where they or password sign-in are off.
 - `PUT /admin/sign-in/methods`: `{methods: [{id, label, shown}], passwordForm, version}`. An empty list
   goes back to the order without a choice. The order is also written to the providers' own list
   (`PUT /admin/sign-in/order`), and an order set there is taken over here.
