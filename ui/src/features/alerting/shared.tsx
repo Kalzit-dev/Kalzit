@@ -4,6 +4,7 @@ import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
 import { EmptyState } from "../../components/EmptyState";
 import { Page } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
+import { Skeleton } from "../../components/Skeleton";
 import { TabLinks } from "../../components/Tabs";
 import { Tag } from "../../components/Tag";
 import { useScrollStop } from "../../components/useScrollStop";
@@ -291,7 +292,7 @@ export function AlertingLayout({
     enabled: readable && orgId !== "" && routing,
   });
   const counts: Partial<Record<Tab, number>> = {
-    ...(status === undefined ? {} : { rules: status.rules }),
+    ...(status === undefined || !readable ? {} : { rules: status.rules }),
     ...(policies.data === undefined ? {} : { policies: policies.data.length }),
     ...(points.data === undefined ? {} : { contactPoints: points.data.length }),
     ...(silences.data === undefined ? {} : { silences: silences.data.length }),
@@ -328,7 +329,14 @@ export function AlertingLayout({
           {t(status.serverEnabled ? "alerting.off.org" : "alerting.off.server")}
         </p>
       ) : null}
-      {children}
+      {permissions.loaded ? (
+        children
+      ) : (
+        // Not even what is known already: the sidebar keeps the rules for its count.
+        <div aria-busy="true">
+          <Skeleton lines={4} />
+        </div>
+      )}
     </Page>
   );
 }
