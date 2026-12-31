@@ -56,6 +56,31 @@ pub const SETTINGS: &[&str] = &[
 ];
 pub const METHODS_KEY: &str = "signin.methods";
 pub const FORM_KEY: &str = "signin.password_form";
+/// What decides together which ways in the page has. Two routes write it (`PUT
+/// /admin/sign-in/methods` and `PUT /admin/sign-in/local`), so both go by one version.
+const WAYS: [&str; 4] = [METHODS_KEY, FORM_KEY, "signin.local_password", "signin.break_glass_user"];
+
+/// The version of the ways in as a whole: the sum of the settings' own, which only ever grow.
+pub async fn ways_version(state: &AppState) -> ApiResult<i64> {
+    let mut version = 0;
+    for key in WAYS {
+        version += settings::effective(state, key).await?.version;
+    }
+    Ok(version)
+}
+
+/// The same as stored now, for a change in this transaction.
+pub async fn stored_ways_version(conn: &mut sqlx::AnyConnection) -> ApiResult<i64> {
+    let mut version = 0;
+    for key in WAYS {
+        let row: Option<(i64,)> = sqlx::query_as("SELECT version FROM server_settings WHERE key = $1")
+            .bind(key)
+            .fetch_optional(&mut *conn)
+            .await?;
+        version += row.map_or(0, |(v,)| v);
+    }
+    Ok(version)
+}
 
 /// A text per language; an empty one falls back (`pick`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

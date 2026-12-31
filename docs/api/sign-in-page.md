@@ -117,7 +117,9 @@ shows every method again.
 - `PUT /admin/sign-in/methods`: `{methods: [{id, label, shown}], passwordForm, version, arranged?}`. An
   empty list goes back to the order without a choice. `arranged: false` does the same and puts the
   providers in the order of the list, without labels and with every method shown; that is how the
-  settings undo the first change. The order is also written to the providers' own list
+  settings undo the first change. `version` counts the methods and the local sign-in together, as in
+  `GET /admin/sign-in/local`; when either has changed since, the answer is `409 version_conflict`
+  with the `current` state. The order is also written to the providers' own list
   (`PUT /admin/sign-in/order`), and an order set there is taken over here.
 
 A change after which the page has no way in is refused with `sign_in_page.last_method`, here and in

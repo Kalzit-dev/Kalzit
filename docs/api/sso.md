@@ -235,6 +235,7 @@ to every server admin when a mail server is set up (`docs/api/mail.md`).
   "localPassword": "off",
   "passwordForm": "collapsed",
   "breakGlass": { "userId": "...", "name": "Lea Hoffmann", "email": "lea@..." },
+  "version": 3,
   "readOnly": false,
   "checks": {
     "providerReady": { "ok": true, "name": "Müller SSO" },
@@ -254,7 +255,10 @@ password and no provider identity.
 
 ### `PUT /admin/sign-in/local`
 
-Body: `{"localPassword", "passwordForm", "breakGlassUserId"}` (`breakGlassUserId` may be `null`).
+Body: `{"localPassword", "passwordForm", "breakGlassUserId", "version"?}` (`breakGlassUserId` may be
+`null`). With the `version` of the last `GET`, a change someone else has saved since, here or in the
+[methods of the sign-in page](sign-in-page.md#methods-on-the-page), is refused with
+`409 version_conflict` and the `current` state; without it nothing is compared.
 Applies at once (the UI offers undo by sending the previous values) and answers like `GET`. Turning password sign-in
 off with a check not met answers `409 conflict` with the reason `sso.local_off_blocked` and the
 param `check` (`providerReady`, `breakGlassReady` or `selfViaProvider`). A change after which the
