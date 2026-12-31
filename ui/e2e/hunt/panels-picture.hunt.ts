@@ -89,7 +89,9 @@ test("PANELS-23 a trend over one row draws its point", async ({ page }) => {
     // Marks of the drawing: paths with a length and dots; the grid is made of lines.
     ink[name] = await chart.evaluate(
       (root) =>
-        [...root.querySelectorAll<SVGPathElement>("svg path")].filter((p) => p.getTotalLength() > 1)
+        [...root.querySelectorAll<SVGPathElement>("svg path")].filter(
+          (p) => p.closest("defs, pattern") === null && p.getTotalLength() > 1,
+        )
           .length + root.querySelectorAll("svg circle").length,
     );
   }

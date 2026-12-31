@@ -1,1 +1,1 @@
-[{ "name": "last", "args": "hunt/panels-picture hunt/panels-forms --repeat-each 2 --grep PANELS-(5|23)", "services": false }]
+[{ "name": "last", "args": "hunt/panels-picture --repeat-each 2 --grep PANELS-23", "services": false }]
