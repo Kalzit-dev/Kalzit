@@ -2,7 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isRecord } from "../../../api/client";
 import { BRANDING_KEY } from "../../../appearance/api";
-import { accentShowsOn, checkAccent, isHexColor, MIN_TEXT_CONTRAST } from "../../../appearance/contrast";
+import {
+  accentShowsOn,
+  checkAccent,
+  isHexColor,
+  MIN_TEXT_CONTRAST,
+} from "../../../appearance/contrast";
 import { signInPictureUrl } from "../../../appearance/signInDesign";
 import { Button } from "../../../components/Button";
 import { FileDrop } from "../../../components/FileDrop";

@@ -235,7 +235,10 @@ function ResetAll({ settings }: { settings: readonly Setting[] }) {
         await removePicture();
         undo.push(restorePicture);
       }
-      notice.show({ message: t("signInPage.reset.done"), undo: undo.length === 0 ? undefined : back });
+      notice.show({
+        message: t("signInPage.reset.done"),
+        undo: undo.length === 0 ? undefined : back,
+      });
     } catch (failure) {
       const reason = pageError(t, failure);
       // What was reset before the refusal can still be taken back.

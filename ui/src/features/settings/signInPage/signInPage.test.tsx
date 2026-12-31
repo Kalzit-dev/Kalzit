@@ -113,7 +113,9 @@ describe("the settings of the sign-in page", () => {
   it("turns the picture next to the form off at once, with undo", async () => {
     const { user, admin } = await open();
     const picture = await row("signin.backdrop");
-    expect(picture.getByText(/The calcite crystal with a table, a document and a graph/)).toBeTruthy();
+    expect(
+      picture.getByText(/The calcite crystal with a table, a document and a graph/),
+    ).toBeTruthy();
     await user.click(picture.getByRole("switch", { name: "Picture next to the sign-in form" }));
     expect(await screen.findByText("“Picture next to the sign-in form” was saved.")).toBeTruthy();
     expect(stored(admin, "signin.backdrop")).toBe(false);

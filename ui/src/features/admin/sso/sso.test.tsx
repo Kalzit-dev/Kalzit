@@ -272,7 +272,7 @@ describe("sign-in administration, local sign-in", () => {
     const toggle = await screen.findByRole("switch", { name: "Sign-in with local password" });
     server.areas.sso.localVersion = 4;
     await user.click(toggle);
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await screen.findByText(/^Someone else saved a newer version/)).toBeTruthy();
     expect(server.areas.sso.localPassword).toBe("on");
     // The page has read the new state; the same change now goes through, and so does its undo.
     await waitFor(() => expect(toggle.getAttribute("aria-disabled")).toBeNull());

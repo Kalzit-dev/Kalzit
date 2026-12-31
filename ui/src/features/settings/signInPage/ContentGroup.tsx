@@ -194,7 +194,8 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
                       ? "signInPage.links.hintPrivacy"
                       : "signInPage.links.hintBoth",
                 )}
-              </b> {t("signInPage.links.hintText")}
+              </b>{" "}
+              {t("signInPage.links.hintText")}
             </Notice>
           ) : null}
           {editing === null ? null : (
