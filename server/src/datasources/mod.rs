@@ -149,6 +149,24 @@ pub trait DataSourcePlugin: Send + Sync {
     async fn filter_key(&self, _conn: &Connection, _shown: &Shown<'_>) -> Result<String, SourceError> {
         Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply ad hoc filters"))
     }
+    /// Whether the kind takes a selection's filters as part of its query (`SELECTION_FIELD`)
+    /// although it has no ad hoc filters: a dashboard's filter variables name any field, a
+    /// selection only those its panel shows or released.
+    fn selection_in_query(&self) -> bool {
+        false
+    }
+    /// Whether the stored `query` takes the list `values` through its parameter `name`, as the
+    /// editor who released a field said (`selection::settings::Release::parameter`): it reads a
+    /// parameter of that name as a list of values, never as a name of the source.
+    async fn filter_parameter(
+        &self,
+        _conn: &Connection,
+        _query: &Value,
+        _name: &str,
+        _values: &Value,
+    ) -> Result<(), SourceError> {
+        Err(SourceError::rejected("query.filters_unsupported", "this data source cannot apply filters to a parameter"))
+    }
     /// How the values of one field path are spread over the whole result of `req`, computed in
     /// the source (`distribution::run`). Kinds that cannot answer `distribution.unsupported`; the
     /// sets of those that can say so with `DocumentSet::distributable`.
@@ -591,6 +609,10 @@ pub struct SourceQuery {
     /// `DataSourcePlugin::adhoc_filters` receive any; `execute` refuses them for the others.
     pub filters: Vec<crate::shapes::AdhocFilter>,
 }
+
+/// Where a query of a kind with `DataSourcePlugin::selection_in_query` carries a selection's
+/// filters, next to the stored query and never in its text.
+pub const SELECTION_FIELD: &str = "selection";
 
 /// A field of a query's result, for `DataSourcePlugin::filter_key`.
 pub struct Shown<'a> {

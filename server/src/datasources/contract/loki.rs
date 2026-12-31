@@ -285,6 +285,7 @@ impl Endpoint for Server {
             Selected {
                 asked: asked(""),
                 key: "labels.service_name",
+                parameter: None,
                 checks: vec![
                     (list("in", json!([own, "x\"} or {a=\"b"])), Ok(2)),
                     (list("in", json!(["x\"} or {service_name=~\".+", "orte_.*"])), Ok(0)),
@@ -296,12 +297,14 @@ impl Endpoint for Server {
             Selected {
                 asked: asked(""),
                 key: "labels.detected_level",
+                parameter: None,
                 checks: vec![(list("in", json!(["info"])), Err("loki.filter_no_stream_label"))],
             },
             // A parser makes labels out of the line.
             Selected {
                 asked: asked(" | logfmt"),
                 key: "labels.service_name",
+                parameter: None,
                 checks: vec![(list("in", json!([own])), Err("loki.filter_not_plain"))],
             },
         ]

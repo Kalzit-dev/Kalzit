@@ -204,7 +204,8 @@ An administrator can also allow a selection to reach the data sources (**Adminis
 **Selection at the data source**; off by default). A panel's query then narrows to what someone
 marked in another panel, without a filter variable. SQL queries need `$__filter` in their `WHERE`
 clause for it, and the field must be a plain column of the result. Whoever may query the panel's
-source can release further fields. A result that could not be narrowed at its source is always
+source can release further fields. MongoDB queries narrow without any change where the field is handed on
+unchanged; Cypher and GSQL queries need a released field with a parameter that takes a list. A result that could not be narrowed at its source is always
 marked as such.
 
 The **Dependencies** tab next to the list of variables shows which variable needs which (the

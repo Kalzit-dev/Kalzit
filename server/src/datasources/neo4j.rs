@@ -490,6 +490,16 @@ impl DataSourcePlugin for GraphDb {
         &[super::Capability::Pushdown]
     }
 
+    async fn filter_parameter(
+        &self,
+        _conn: &Connection,
+        query: &Value,
+        name: &str,
+        _values: &Value,
+    ) -> Result<(), SourceError> {
+        takes_a_list(query, name)
+    }
+
     fn algorithm_library(&self) -> Option<Library> {
         Some(match self.0 {
             Flavor::Neo4j => Library::Gds,
@@ -1580,6 +1590,19 @@ fn parameters(checked: &Checked, req: &SourceQuery, utc: bool) -> Result<Vec<(St
         out.push((name.clone(), value));
     }
     Ok(out)
+}
+
+/// Whether the Cypher of `query` reads the parameter `name` as a value. Bolt sends the list; one
+/// that names a label, a type or a property there would let the reader choose what is read.
+fn takes_a_list(query: &Value, name: &str) -> Result<(), SourceError> {
+    let missing = || {
+        SourceError::rejected("cypher.filter_parameter", format!("the query has no parameter ${name} for values"))
+            .with("name", name)
+    };
+    let query = CypherQuery::deserialize(query).map_err(|_| missing())?;
+    let checked = super::cypher::check(&query.cypher).map_err(SourceError::Rejected)?;
+    let value = checked.params.contains(name) && !checked.identifier_params.contains(name);
+    if value { Ok(()) } else { Err(missing()) }
 }
 
 /// A UTC DateTime: Bolt 5's structure, or 4.4's with offset 0 (where local time is UTC).
@@ -2721,6 +2744,24 @@ mod tests {
             })
             .collect();
         assert_eq!(kinds, ["list", "drop", "project", "stream", "drop", "list", "drop", "project", "stream", "drop"]);
+    }
+
+    /// A selection reaches only a parameter for values, never one that names something.
+    #[test]
+    fn a_selection_takes_only_parameters_for_values() {
+        let takes = |cypher: &str| takes_a_list(&json!({ "cypher": cypher }), "orte").is_ok();
+        assert!(takes("MATCH (n) WHERE size($orte) = 0 OR n.name IN $orte RETURN n"));
+        for cypher in [
+            "MATCH (n) RETURN n",
+            "MATCH (n) WHERE n.name = '$orte' RETURN n // $orte",
+            "MATCH (n) WHERE n.name IN $orte2 RETURN n",
+            "MATCH (n:$any($orte)) RETURN n",
+            "MATCH (n) WHERE n[$orte] = 1 RETURN n",
+            "MATCH (n) WHERE n.name IN $orte DELETE n",
+        ] {
+            assert!(!takes(cypher), "{cypher}");
+        }
+        assert!(takes_a_list(&json!({ "pattern": {} }), "orte").is_err());
     }
 
     #[test]

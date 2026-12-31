@@ -370,6 +370,8 @@ struct Asked {
 struct Selected {
     asked: Asked,
     key: &'static str,
+    /// The parameter an editor released the field on, for kinds whose queries take no filter.
+    parameter: Option<&'static str>,
     /// Each filter without its key.
     checks: Vec<(Value, Result<usize, &'static str>)>,
 }
@@ -384,6 +386,7 @@ fn sql_selections(table: &str, keys: [&'static str; 2], asked: impl Fn(String) -
         Selected {
             asked: plain(),
             key: name,
+            parameter: None,
             checks: vec![
                 (json!({ "operator": "=", "value": "Österreich" }), Ok(1)),
                 (json!({ "operator": "=", "value": "x' OR '1'='1" }), Ok(0)),
@@ -400,6 +403,7 @@ fn sql_selections(table: &str, keys: [&'static str; 2], asked: impl Fn(String) -
         Selected {
             asked: plain(),
             key: hoehe,
+            parameter: None,
             checks: vec![
                 (list("between", json!(["7.25", "12.5"])), Ok(1)),
                 (json!({ "operator": "between", "values": ["7.25", "12.5"], "upperIncluded": true }), Ok(2)),
@@ -410,17 +414,20 @@ fn sql_selections(table: &str, keys: [&'static str; 2], asked: impl Fn(String) -
         Selected {
             asked: asked(format!("SELECT id, 'gezeigt' AS name FROM {table} WHERE $__filter")),
             key: name,
+            parameter: None,
             checks: vec![(list("in", json!(["Österreich"])), Err("sql.filter_not_plain"))],
         },
         // A filter in `WHERE` would choose the rows before they are added up.
         Selected {
             asked: asked(format!("SELECT id, SUM(hoehe) AS hoehe FROM {table} WHERE $__filter GROUP BY id")),
             key: hoehe,
+            parameter: None,
             checks: vec![(list("between", json!(["7.25", "12.5"])), Err("sql.filter_not_plain"))],
         },
         Selected {
             asked: asked(format!("SELECT id, name FROM {table}")),
             key: name,
+            parameter: None,
             checks: vec![(list("in", json!(["Österreich"])), Err("sql.filter_missing"))],
         },
     ]

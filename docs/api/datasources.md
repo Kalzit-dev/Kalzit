@@ -2924,8 +2924,9 @@ snapshot or a report with one in `variables` (`variables.filter_list_kept`), are
 
 While `cross_filter.enabled` (server) and `cross_filter.org_enabled` (organization) are on, a
 panel's run takes `filters` of its own: what someone marked in another panel. The queries stay
-the stored ones; reading the dashboard is enough, as for the run itself. Only the panel route
-below takes them; public links, snapshots, live updates and exports refuse the field.
+the stored ones; reading the dashboard is enough, as for the run itself. The panel route below
+and the live connection (docs/api/live.md) take them; public links, snapshots, exports and the
+graph stream refuse the field.
 
 `filters` are ad hoc filters as above, whose `key` is a field **of the query's own result**, before
 the panel's transformations: a column's name, a document's path, or a label of a series. They
@@ -2942,7 +2943,32 @@ narrow the query in addition to the dashboard's own ad hoc filters. A key counts
 | Prometheus | the label comes from the series: no `label_replace`, `label_join`, `count_values`, `group_left`, `group_right`, `scalar`, `vector`, `absent` and the like (`prometheus.filter_not_plain`) |
 | Loki | the label is one of the stream's (`loki.filter_no_stream_label`), and the query has no parser or label stage such as `json`, `logfmt`, `pattern`, `regexp`, `unpack`, `label_format`, `line_format` (`loki.filter_not_plain`) |
 | Elasticsearch, OpenSearch | a hit's `_source` field, or a `terms` aggregation named like its field; the field is no analyzed text without a `keyword` of its own (`elasticsearch.filter_not_plain`, `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`) |
+| MongoDB | every stage hands the field on: `$match`, `$sort`, `$limit`, `$skip`, `$search`, `$vectorSearch`, and `$project`, `$set`, `$addFields`, `$unset`, `$lookup`, `$graphLookup`, `$unwind`, `$geoNear` that do not touch it. After `$group`, `$replaceRoot`, `$facet`, `$unionWith` and any other stage, and for a computed or renamed field or one inside an array, it is `mongodb.filter_not_plain` |
+| Neo4j, Memgraph, TigerGraph | only through a parameter an editor named, see below |
 | all others | not at the source: `query.filters_unsupported` |
+
+**MongoDB.** The filters become one `$match` before the stored stages (after a leading `$search`,
+`$vectorSearch`, `$geoNear` and the query's own first `$match`), or join a find's filter, as
+`$in`, `$nin`, `$gte` and `$lt` with typed values: a value stands for every type the result shows
+that way (`"7"` for the text and the number, also dates, object ids and booleans), the ends of a
+range for numbers, times or text. Keys with `$` are refused (`mongodb.filter_key`), patterns
+are `query.filter_operator`. An ad hoc variable still cannot name a MongoDB source.
+
+**Cypher and GSQL.** Kalzit does not change these queries. A released field may name a
+`parameter`: a constant variable of the dashboard whose value is a list, such as `[]`. The query
+reads it as a list and says itself what the dashboard's own value means:
+
+```cypher
+MATCH (o:Ort) WHERE size($orte) = 0 OR o.name IN $orte RETURN o
+```
+
+With a selection the list holds its values (as numbers with `"values": "number"`), sent as a Bolt
+or REST++ parameter; without one the query runs with the dashboard's own value, also in public
+links, reports and version 0.9.1. Only `=` and `in` without `null` fit
+(`selection.parameter_values`). The parameter must stand for values, not for a label, type or
+property (`cypher.filter_parameter`), and in GSQL be declared as a `SET`, `BAG` or `LIST` of a
+type that fits (`tigergraph.filter_parameter`). A variable that is no such constant, or that
+another filter already has, is `selection.parameter`. A graph pattern takes no selection.
 
 Each outcome with a result then has `selection`:
 

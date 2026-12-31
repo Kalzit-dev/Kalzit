@@ -451,6 +451,10 @@ pub struct Spec {
     /// nor query their source (`routes::query::withhold_errors`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub withheld: BTreeSet<String>,
+    /// What a selection does to the queries (`selection::Plan`); another selection is another
+    /// feed. `None` while the selection is off, and for free queries.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection: Option<crate::selection::Plan>,
 }
 
 impl Spec {
@@ -772,16 +776,19 @@ async fn run_feed(
         let Ok(permit) = permit else { return };
         let at = state.clock.now_ms();
         let started = Instant::now();
-        let run = run_queries_with(
-            &state,
-            &ctx,
-            spec.items.clone(),
-            spec.range.at(at),
-            spec.interval_ms,
-            spec.max_data_points,
-            &spec.variables,
-            spec.identifiers.as_ref(),
-        );
+        let run = async {
+            let (state, ctx, range) = (&state, &ctx, spec.range.at(at));
+            let (interval_ms, points, items) = (spec.interval_ms, spec.max_data_points, spec.items.clone());
+            let (Some(plan), Some(identifiers)) = (&spec.selection, &spec.identifiers) else {
+                let (variables, identifiers) = (&spec.variables, spec.identifiers.as_ref());
+                return run_queries_with(state, ctx, items, range, interval_ms, points, variables, identifiers).await;
+            };
+            let run = |items, variables: BTreeMap<String, Value>, identifiers: BTreeSet<String>| async move {
+                let ids = Some(&identifiers);
+                run_queries_with(state, ctx, items, range, interval_ms, points, &variables, ids).await
+            };
+            plan.clone().run(state, items, &spec.variables, identifiers, &spec.withheld, run).await
+        };
         // The slots are the organization's, so nobody who follows the feed is told they are theirs.
         let mut response = with_slot_owner(ctx.user.id.clone(), run).await;
         // A panel's refresh counts as a run of that panel (per feed, not per viewer).
@@ -945,6 +952,7 @@ mod tests {
             panel: None,
             unfiltered: BTreeSet::new(),
             withheld: BTreeSet::new(),
+            selection: None,
         };
         let mut other = spec.clone();
         assert_eq!(spec.key(), other.key());

@@ -1034,6 +1034,10 @@ pub struct LiveSubscribe {
     #[serde(default)]
     #[cfg_attr(test, ts(type = "Record<string, unknown>"))]
     pub variables: BTreeMap<String, Value>,
+    /// The filters of a selection, for a panel, as in `PanelQueryRequest::filters`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, ts(type = "AdhocFilter[]", optional))]
+    pub filters: Vec<AdhocFilter>,
     /// How often to run the queries when the source cannot report changes; the server's
     /// minimum applies.
     #[serde(default, skip_serializing_if = "Option::is_none")]

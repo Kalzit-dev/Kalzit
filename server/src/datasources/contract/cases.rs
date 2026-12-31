@@ -367,14 +367,21 @@ impl Test<'_> {
     }
 
     /// A dashboard whose panel `p1` runs `asked`; answers its id.
-    async fn dashboard(&self, title: &str, asked: &Asked) -> String {
+    async fn dashboard(&self, title: &str, asked: &Asked, released: Option<(&str, &str)>) -> String {
         let id = self.stored(title, &asked.source).await;
+        let variables: Vec<Value> =
+            released.iter().map(|(_, p)| json!({ "name": p, "type": "constant", "current": [] })).collect();
+        let follows: Vec<Value> = released.iter().map(|(f, p)| json!({ "field": f, "parameter": p })).collect();
         let model = json!({
             "schemaVersion": 2, "title": title, "timeRange": { "from": "now-6h", "to": "now" },
-            "panels": [{ "id": "p1", "type": "table", "title": title, "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+            "variables": variables, "panels": [{ "id": "p1", "type": "table", "title": title, "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
                 "targets": [{ "refId": "A", "datasourceId": id, "query": asked.query }] }]
         });
-        let r = self.app.post("/dashboards", json!({ "model": model })).await;
+        let mut body = json!({ "model": model });
+        if released.is_some() {
+            body["selection"] = json!({ "panels": { "p1": { "follows": follows } } });
+        }
+        let r = self.app.post("/dashboards", body).await;
         assert_eq!(r.status, StatusCode::CREATED, "{title}: {}", r.text);
         r.body["id"].as_str().unwrap().to_string()
     }
@@ -389,10 +396,10 @@ impl Test<'_> {
 
     async fn selection(&self) {
         self.app.setting("server", "cross_filter.enabled", json!(true)).await;
-        let supported = self.kind.plugin.adhoc_filters();
+        let supported = self.kind.plugin.adhoc_filters() || self.kind.plugin.selection_in_query();
         // Names the result does not have narrow nothing, for any kind.
         let asked = self.questions(3).swap_remove(0);
-        let dashboard = self.dashboard("Unbekannte Felder", &asked).await;
+        let dashboard = self.dashboard("Unbekannte Felder", &asked, None).await;
         let (whole, text) = self.panel(&dashboard, &asked, json!([])).await;
         assert!(whole["result"].is_object() && whole.get("selection").is_none(), "{text}");
         let unknown = json!([{ "key": "nirgends", "operator": "=", "value": "1" },
@@ -406,9 +413,9 @@ impl Test<'_> {
         assert_eq!(counted(&answer, self.at.cut_code()).0, 3, "{text}");
 
         let selections = self.at.selections();
-        assert_eq!(supported, !selections.is_empty(), "{}: selections and filters go together", self.kind.kind());
-        for (i, Selected { asked, key, checks }) in selections.into_iter().enumerate() {
-            let dashboard = self.dashboard(&format!("Auswahl {i}"), &asked).await;
+        assert!(!supported || !selections.is_empty(), "{}: no selections", self.kind.kind());
+        for (i, Selected { asked, key, parameter, checks }) in selections.into_iter().enumerate() {
+            let dashboard = self.dashboard(&format!("Auswahl {i}"), &asked, parameter.map(|p| (key, p))).await;
             let (whole, text) = self.panel(&dashboard, &asked, json!([])).await;
             assert!(whole["result"].is_object(), "{text}");
             let (all, _) = counted(&whole, self.at.cut_code());

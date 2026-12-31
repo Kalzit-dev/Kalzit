@@ -81,6 +81,7 @@ const NEW: &[New] = &[
     New { form: "selection/settings.rs MatchBy", since: "0.9.2", before: "as `StoredSelection`" },
     New { form: "selection/settings.rs Role", since: "0.9.2", before: "as `StoredSelection`" },
     New { form: "selection/settings.rs Release", since: "0.9.2", before: "as `StoredSelection`" },
+    New { form: "selection/settings.rs ValueType", since: "0.9.2", before: "as `StoredSelection`" },
     New { form: "selection/settings.rs Mapping", since: "0.9.2", before: "as `StoredSelection`" },
 ];
 

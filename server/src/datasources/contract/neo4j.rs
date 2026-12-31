@@ -12,7 +12,7 @@ use reqwest::Url;
 use serde_json::{Value, json};
 use tokio::sync::{Mutex, MutexGuard};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin};
+use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, WrongLogin};
 use crate::datasources::bolt::{self, ConnectOptions};
 use crate::datasources::targets::TargetPolicy;
 use crate::shapes::Shape;
@@ -183,6 +183,42 @@ impl Endpoint for Database {
             "edges": [{ "type": format!("NEBEN_{s}"), "from": 0, "to": 1, "properties": { "km": 3 } }]
         });
         vec![(self.asked(format!("MATCH (a:Ort_{s})-[r]->(b) RETURN a, r, b")), graph)]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        let list = |operator: &str, values: Value| json!({ "operator": operator, "values": values });
+        let asked = |cypher: &str| self.asked(cypher.replace("Ort", &format!("Ort_{}", self.suffix)));
+        let hostile = "x'] OR true RETURN 1 //";
+        vec![
+            Selected {
+                asked: asked("MATCH (o:Ort) WHERE size($orte) = 0 OR o.name IN $orte RETURN o.name AS name"),
+                key: "name",
+                parameter: Some("orte"),
+                checks: vec![
+                    (json!({ "operator": "=", "value": "Schweiz" }), Ok(1)),
+                    (list("in", json!(["Schweiz", hostile])), Ok(1)),
+                    (list("in", json!(["Schweiz", "Österreich"])), Ok(2)),
+                    (list("in", json!([hostile])), Ok(0)),
+                    (list("in", json!([null])), Err("selection.parameter_values")),
+                    (list("not_in", json!(["Schweiz"])), Err("selection.parameter_values")),
+                    (list("between", json!(["A", "Z"])), Err("selection.parameter_values")),
+                ],
+            },
+            // The query does not read the parameter.
+            Selected {
+                asked: asked("MATCH (o:Ort) RETURN o.name AS name"),
+                key: "name",
+                parameter: Some("orte"),
+                checks: vec![(list("in", json!(["Schweiz"])), Err("cypher.filter_parameter"))],
+            },
+            // Without a parameter a graph query takes nothing.
+            Selected {
+                asked: asked("MATCH (o:Ort) RETURN o.name AS name"),
+                key: "name",
+                parameter: None,
+                checks: vec![(list("in", json!(["Schweiz"])), Err("query.filters_unsupported"))],
+            },
+        ]
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

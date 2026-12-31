@@ -29,6 +29,7 @@ use crate::datasources::{api_error_body, check_interval, check_items, check_rang
 use crate::error::{ApiError, ApiResult};
 use crate::live::{FeedState, Hold, Limits, MAX_REFRESH, RangeRule, Slot, Spec};
 use crate::net::RequestInfo;
+use crate::selection::Asked;
 use crate::shapes::{ErrorBody, LiveMessage, LiveSubscribe, LiveUnsubscribe};
 
 pub fn routes() -> Vec<RouteDef> {
@@ -612,25 +613,28 @@ async fn resolve(state: &AppState, ctx: &OrgCtx, sub: &LiveSubscribe, limits: &L
     // they are worked out once.
     let mut interval_ms = sub.interval_ms;
     let mut max_data_points = sub.max_data_points;
-    let (items, variables, identifiers, unfiltered, withheld) = match (&sub.panel, &sub.queries) {
+    let (items, variables, identifiers, unfiltered, withheld, selection) = match (&sub.panel, &sub.queries) {
         (Some(panel), None) => {
-            let PanelRun { items, variables, identifiers, unfiltered, limits } =
-                panel_run(state, ctx, &panel.dashboard_id, &panel.panel_id, &sub.variables, sub.limit).await?;
-            if !items.is_empty() {
-                check_items(&items)?;
-            }
+            let asked =
+                Asked { dashboard_id: &panel.dashboard_id, panel_id: &panel.panel_id, filters: sub.filters.clone() };
+            let now = range.at(state.clock.now_ms());
+            let (run, selection) = panel_run(state, ctx, &asked, &sub.variables, sub.limit, now).await?;
+            let PanelRun { items, variables, identifiers, unfiltered, limits } = run;
             (interval_ms, max_data_points) = limits.apply(range.at(state.clock.now_ms()), interval_ms, max_data_points);
             // Errors of sources this subscriber may neither read nor query come without their
             // text, as on the panel route (`query::for_reader`). Part of the spec, so only
             // subscribers with the same rights share a feed.
             let withheld = unreadable_refs(state, ctx, &items).await?;
-            (items, variables, Some(identifiers), unfiltered, withheld)
+            (items, variables, Some(identifiers), unfiltered, withheld, selection)
         }
         (None, Some(items)) => {
             check_items(items)?;
             check_variables(&sub.variables)?;
             if sub.limit.is_some() {
                 return Err(invalid_error("free queries carry their own limit"));
+            }
+            if !sub.filters.is_empty() {
+                return Err(invalid_error("free queries carry their own filters"));
             }
             if items.iter().any(|i| i.cursor.is_some()) {
                 return Err(invalid_error("live results start at the first page; drop cursor"));
@@ -639,7 +643,7 @@ async fn resolve(state: &AppState, ctx: &OrgCtx, sub: &LiveSubscribe, limits: &L
             for item in items {
                 access.check(Permission::DatasourcesQuery, &item.datasource_id)?;
             }
-            (items.clone(), sub.variables.clone(), None, Default::default(), Default::default())
+            (items.clone(), sub.variables.clone(), None, Default::default(), Default::default(), None)
         }
         _ => return Err(invalid_error("give either panel or queries")),
     };
@@ -655,5 +659,6 @@ async fn resolve(state: &AppState, ctx: &OrgCtx, sub: &LiveSubscribe, limits: &L
         panel: sub.panel.as_ref().map(|p| (p.dashboard_id.clone(), p.panel_id.clone())),
         unfiltered,
         withheld,
+        selection,
     })
 }

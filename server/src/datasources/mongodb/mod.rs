@@ -14,6 +14,7 @@ pub mod distribution;
 pub mod documents;
 pub mod pipeline;
 pub mod relay;
+mod selection;
 #[cfg(test)]
 pub(crate) mod test_server;
 
@@ -652,6 +653,9 @@ struct Query {
     sort: Option<String>,
     limit: Option<u64>,
     skip: Option<u64>,
+    /// The filters of a dashboard's selection (`SELECTION_FIELD`), put in when a panel runs.
+    #[serde(default)]
+    selection: Vec<crate::shapes::AdhocFilter>,
 }
 
 enum Plan {
@@ -680,14 +684,26 @@ fn plan(req: &SourceQuery, q: &Query, max: u64) -> Result<Plan, SourceError> {
                     "a query is either a pipeline or a find with filter, projection, sort, limit and skip",
                 ));
             }
-            Plan::Aggregate(binder.pipeline(text)?)
+            let mut stages = binder.pipeline(text)?;
+            if let Some(narrowed) = selection::matches(&q.selection)? {
+                stages.insert(selection::place(&stages)?, doc! { "$match": narrowed });
+            }
+            Plan::Aggregate(stages)
         }
         None => {
             let filter = pipeline::parse_document("filter", q.filter.as_deref())?.unwrap_or_default();
             let projection = pipeline::parse_document("projection", q.projection.as_deref())?;
             let sort = pipeline::parse_document("sort", q.sort.as_deref())?;
+            let mut filter = binder.query_document(filter)?;
+            if let Some(narrowed) = selection::matches(&q.selection)? {
+                filter = if filter.is_empty() {
+                    narrowed
+                } else {
+                    doc! { "$and": [filter, narrowed] }
+                };
+            }
             Plan::Find(Box::new(FindPlan {
-                filter: binder.query_document(filter)?,
+                filter,
                 projection: projection.map(|p| binder.projection(p)).transpose()?,
                 sort: sort.map(|s| binder.query_document(s)).transpose()?,
                 // As in MongoDB, a limit of 0 is no limit (the document limit still holds).
@@ -964,6 +980,14 @@ impl DataSourcePlugin for MongoDb {
 
     fn capabilities(&self) -> &'static [super::Capability] {
         &[super::Capability::CheckOnSave, super::Capability::Watch, super::Capability::Distribution]
+    }
+
+    fn selection_in_query(&self) -> bool {
+        true
+    }
+
+    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        selection::plain_field(shown.query, shown.name)
     }
 
     async fn check_on_save(&self, conn: &Connection) -> Result<(), (&'static str, SourceError)> {

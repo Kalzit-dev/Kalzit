@@ -38,6 +38,10 @@ Server side: `server/src/routes/live.rs` (connection, authorization, protocol) a
   `POST /query`, without `cursor`).
 - Exactly one of `timeRange` (fixed) and `lastMs` (the last `lastMs` milliseconds before each
   run, at most 100 years).
+- `filters` are those of a selection, only for a panel (docs/api/datasources.md, "Selection").
+  Another selection is another feed, within the same limits; one the limits refuse leaves the
+  subscription before it as it is. Filters the panel's queries cannot take are worked out when
+  subscribing, and each outcome says so in `selection`.
 - `intervalMs`, `maxDataPoints` and `variables` as in `POST /query`; `limit` is the panel's row
   limit (free queries carry their own).
 - `refreshMs`: how often the queries run when they are polled; default 30 s, at least the

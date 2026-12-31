@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 use crate::app::AppState;
 use crate::authz::{DatasourceAccess, OrgCtx, Permission};
-use crate::dashboards::model::{DashboardModel, Panel};
+use crate::dashboards::model::{DashboardModel, Panel, VariableType};
 use crate::datasources::cache::canonical;
 use crate::error::{ApiError, ApiResult};
 
@@ -55,6 +55,42 @@ impl Role {
 pub struct Release {
     /// The field as the data source calls it.
     pub field: String,
+    /// The parameter of the stored query that takes the values, for sources whose queries cannot
+    /// be narrowed otherwise (Cypher, GSQL): a constant variable of the dashboard whose value is
+    /// a list. That value is what the query runs with while nothing is selected.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parameter: Option<String>,
+    /// What the parameter's list holds.
+    #[serde(default, skip_serializing_if = "ValueType::is_text")]
+    pub values: ValueType,
+}
+
+/// How a parameter takes the values of a selection, which are sent as text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ValueType {
+    #[default]
+    Text,
+    Number,
+}
+
+impl ValueType {
+    #[expect(clippy::trivially_copy_pass_by_ref, reason = "the form serde calls")]
+    fn is_text(&self) -> bool {
+        *self == Self::Text
+    }
+}
+
+/// The variables of `model` that a release may name as its parameter: constants with a list. The
+/// dashboard's own value never comes from a reader, so a run without a selection is always the
+/// one the editor stored, also in a public link, a report or the release before.
+pub fn parameters(model: &DashboardModel) -> BTreeSet<&str> {
+    let constants = model.variables.iter().filter(|v| v.kind == VariableType::Constant);
+    let lists = constants.filter(|v| match &v.current {
+        Some(Value::Object(m)) => m.get("value").is_some_and(Value::is_array),
+        current => current.as_ref().is_some_and(Value::is_array),
+    });
+    lists.map(|v| v.name.as_str()).collect()
 }
 
 /// A field of another panel under the name it has in this one.
@@ -308,6 +344,12 @@ async fn check_panels(
         let SentPanel { role, gives, follows, mappings, renew } = sent;
         check_names(gives.iter())?;
         check_names(follows.iter().map(|r| &r.field))?;
+        let known = parameters(model);
+        if let Some(name) = follows.iter().filter_map(|r| r.parameter.as_deref()).find(|p| !known.contains(p)) {
+            return Err(invalid(format!("{name:?} is no constant variable of the dashboard with a list"))
+                .because("selection.parameter")
+                .param("name", name));
+        }
         check_names(mappings.iter().map(|m| &m.field))?;
         check_names(mappings.iter().map(|m| &m.here))?;
         let mut row = StoredPanelSelection { role, gives, follows, mappings, released_for: None };

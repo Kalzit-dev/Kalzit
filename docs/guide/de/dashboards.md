@@ -224,7 +224,9 @@ Deine Administration kann außerdem erlauben, dass eine Auswahl bis zur Datenque
 dann auf das ein, was jemand in einem anderen Panel markiert hat, ohne Filtervariable.
 SQL-Abfragen brauchen dafür `$__filter` in ihrer `WHERE`-Klausel, und das Feld muss eine einfache
 Spalte des Ergebnisses sein. Wer die Quelle des Panels abfragen darf, kann weitere Felder
-freigeben. Ein Ergebnis, das sich nicht an der Quelle eingrenzen ließ, ist immer so
+freigeben. MongoDB-Abfragen grenzen ohne Änderung ein, wo sie das Feld unverändert weitergeben;
+Cypher- und GSQL-Abfragen brauchen ein freigegebenes Feld mit einem Parameter, der eine Liste
+nimmt. Ein Ergebnis, das sich nicht an der Quelle eingrenzen ließ, ist immer so
 gekennzeichnet.
 
 Der Reiter **Abhängigkeiten** neben der Liste der Variablen zeigt, welche Variable welche braucht

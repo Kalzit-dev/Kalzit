@@ -187,6 +187,7 @@ impl Endpoint for Server {
             Selected {
                 asked: up("up"),
                 key: "job",
+                parameter: None,
                 checks: vec![
                     (list("in", json!(["prometheus", "x\"} or vector(1) #"])), Ok(1)),
                     (list("in", json!(["prom.*", "x\"} or vector(1) #", "a|prometheu."])), Ok(0)),
@@ -199,6 +200,7 @@ impl Endpoint for Server {
             Selected {
                 asked: up(r#"label_replace(up, "job", "gezeigt", "", "")"#),
                 key: "job",
+                parameter: None,
                 checks: vec![(list("in", json!(["prometheus"])), Err("prometheus.filter_not_plain"))],
             },
         ]

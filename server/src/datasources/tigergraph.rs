@@ -1721,6 +1721,43 @@ impl DataSourcePlugin for TigerGraph {
         Ok(super::graph_schema::from_tigergraph(body.get("results").unwrap_or(&body), now))
     }
 
+    async fn filter_parameter(
+        &self,
+        conn: &Connection,
+        query: &Value,
+        name: &str,
+        values: &Value,
+    ) -> Result<(), SourceError> {
+        let missing = || {
+            let message = format!("the query declares no parameter {name} with a list of such values");
+            SourceError::rejected("tigergraph.filter_parameter", message).with("name", name)
+        };
+        let q = TgQuery::deserialize(query).map_err(|_| missing())?;
+        // A value the query gives itself wins over the variable.
+        if q.params.contains_key(name) {
+            return Err(missing());
+        }
+        let c = client(conn).await?;
+        let declared = match (&q.gsql, &q.installed) {
+            (Some(text), None) => {
+                let names = c.query_names().await;
+                gsql::check_with(text, Form::Interpret, names.as_deref()).map_err(SourceError::Rejected)?.params
+            }
+            (None, Some(installed)) if is_name(installed) => {
+                c.installed_params(installed).await?.ok_or_else(missing)?
+            }
+            _ => return Err(missing()),
+        };
+        let ty = declared.iter().find(|p| p.name == name).map(|p| &p.ty);
+        match ty {
+            // A vertex without its type would let the value choose it.
+            Some(ty @ ParamType::Many(inner)) if **inner != ParamType::Vertex(None) => {
+                typed_pairs(name, name, ty, values, &mut Vec::new()).map_err(|_| missing())
+            }
+            _ => Err(missing()),
+        }
+    }
+
     async fn query(&self, conn: &Connection, req: SourceQuery) -> Result<QueryResult, SourceError> {
         let mut q: TgQuery = req.parse()?;
         let c = client(conn).await?;

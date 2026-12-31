@@ -188,6 +188,7 @@ impl Endpoint for Cluster {
             Selected {
                 asked: hits(),
                 key: "_source.ort",
+                parameter: None,
                 checks: vec![
                     (json!({ "operator": "=", "value": "Österreich" }), Ok(1)),
                     (list("in", json!(["Österreich", "\"}},{\"match_all\":{}}"])), Ok(1)),
@@ -199,6 +200,7 @@ impl Endpoint for Cluster {
             Selected {
                 asked: hits(),
                 key: "_source.lage.hoehe",
+                parameter: None,
                 checks: vec![
                     (list("between", json!(["7.25", "12.5"])), Ok(1)),
                     (json!({ "operator": "between", "values": ["7.25", "12.5"], "upperIncluded": true }), Ok(2)),
@@ -208,11 +210,13 @@ impl Endpoint for Cluster {
             Selected {
                 asked: self.asked("orte", json!({ "aggs": highest })),
                 key: "hoehe",
+                parameter: None,
                 checks: vec![(list("between", json!(["1", "9"])), Err("elasticsearch.filter_not_plain"))],
             },
             Selected {
                 asked: self.asked("orte", json!({ "aggs": highest })),
                 key: "ort",
+                parameter: None,
                 checks: vec![(list("in", json!(["Österreich"])), Err("elasticsearch.filter_not_plain"))],
             },
         ]

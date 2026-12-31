@@ -860,6 +860,28 @@ async fn variables_stay_typed_parameters() {
     assert_eq!(fake.last_query.lock().unwrap().as_str(), "p=1%26tiefe%3D99&tiefe=2");
 }
 
+/// A selection reaches a query only through a parameter declared as a list, with values of its
+/// type (`selection`).
+#[tokio::test]
+async fn a_selection_takes_only_declared_lists() {
+    let (addr, _) = fake(false).await;
+    let conn = connection(addr, "leser", json!({})).await;
+    let gsql = |params: &str| json!({ "gsql": format!("INTERPRET QUERY ({params}) FOR GRAPH social {{ s = {{Person.*}}; PRINT s; }}") });
+    for (query, values, takes) in [
+        (gsql("SET<STRING> orte"), json!(["Wien", "x&orte=y", "\"); DROP ALL"]), true),
+        (gsql("SET<INT> orte"), json!([1, 2]), true),
+        (gsql("SET<INT> orte"), json!(["1 OR 1"]), false),
+        (gsql("STRING orte"), json!(["Wien"]), false),
+        (gsql("SET<VERTEX> orte"), json!(["Wien"]), false),
+        (gsql("SET<STRING> andere"), json!(["Wien"]), false),
+        (json!({ "gsql": gsql("SET<STRING> orte")["gsql"], "params": { "orte": ["Graz"] } }), json!(["Wien"]), false),
+        (json!({ "pattern": {} }), json!(["Wien"]), false),
+    ] {
+        let answer = TigerGraph.filter_parameter(&conn, &query, "orte", &values).await;
+        assert_eq!(answer.is_ok(), takes, "{query}, {values}: {answer:?}");
+    }
+}
+
 #[tokio::test]
 async fn patterns_run_as_checked_interpreted_queries_with_typed_parameters() {
     let (addr, fake) = fake(false).await;

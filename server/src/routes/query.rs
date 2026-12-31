@@ -1610,19 +1610,31 @@ pub(crate) fn graph_steps_of(transformations: &[Value], ref_id: &str) -> Vec<Val
 /// dashboard must be readable (`readable_model`; unknown panels are `not_found`), and a linked
 /// library panel or saved analysis brings its own queries (`dashboards::linked_content`), which
 /// the dashboard authorizes like its own. For live updates.
+///
+/// With what a selection's `asked` filters do to them, worked out at the time `range`.
 pub(crate) async fn panel_run(
     state: &AppState,
     ctx: &OrgCtx,
-    dashboard_id: &str,
-    panel_id: &str,
+    asked: &Asked<'_>,
     variables: &BTreeMap<String, Value>,
     limit: Option<u32>,
-) -> ApiResult<PanelRun> {
-    let model = readable_model(state, ctx, dashboard_id).await?;
-    let panel = model.panels.iter().find(|p| p.id == panel_id).ok_or_else(ApiError::not_found)?;
+    range: TimeRange,
+) -> ApiResult<(PanelRun, Option<selection::Plan>)> {
+    let model = readable_model(state, ctx, asked.dashboard_id).await?;
+    let panel = model.panels.iter().find(|p| p.id == asked.panel_id).ok_or_else(ApiError::not_found)?;
     let linked = crate::dashboards::linked_content(&state.db, &ctx.org_id, panel).await?;
     let panel = linked.as_ref().unwrap_or(panel);
-    stored_items(state, ctx, &model, panel, variables, limit, &BTreeMap::new()).await
+    let mut run = stored_items(state, ctx, &model, panel, variables, limit, &BTreeMap::new()).await?;
+    if !run.items.is_empty() {
+        check_items(&run.items)?;
+    }
+    asked.check()?;
+    let Some(following) = selection::settings::following(state, &ctx.org_id, asked, panel).await? else {
+        return Ok((run, None));
+    };
+    let lists = selection::settings::parameters(&model);
+    let plan = selection::plan(state, ctx, asked, &following, &mut run.items, &run.variables, &lists, range).await?;
+    Ok((run, Some(plan)))
 }
 
 /// Runs the stored queries of `panel` in `model` (a dashboard's, or a saved analysis as a
@@ -1681,39 +1693,27 @@ async fn run_panel(
     check_items(&items)?;
     let sources: BTreeMap<String, String> = items.iter().map(|i| (i.ref_id.clone(), i.datasource_id.clone())).collect();
     let (interval_ms, max_data_points) = limits.apply(req.time_range, req.interval_ms, req.max_data_points);
-    let mut plan = match selection {
-        Some((asked, following)) => {
-            Some(selection::plan(state, ctx, asked, following, &mut items, &variables, req.time_range).await?)
-        }
-        None => None,
-    };
     let cache = limits.cache(req.refresh == Some(true));
-    let run = |items| {
-        let (range, identifiers) = (req.time_range, Some(&identifiers));
-        run_queries_cached(state, ctx, items, range, interval_ms, max_data_points, &variables, identifiers, &cache)
-    };
-    let mut response = run(items).await;
-    if let Some(plan) = &mut plan {
-        // A source that refuses a filter answers without it, and the answer says so. Each round
-        // drops at least one filter of every query it runs again.
-        let mut access = None;
-        while response.results.values().any(|o| matches!(o, QueryOutcome::Err { .. })) {
-            if access.is_none() {
-                access = Some(DatasourceAccess::load(&state.db, ctx).await?);
-            }
-            let readable = |ref_id: &str| {
-                sources.get(ref_id).zip(access.as_ref()).is_some_and(|(id, access)| may_see_errors(access, id))
-            };
-            let again = plan.again(&response, readable);
-            if again.is_empty() {
-                break;
-            }
-            response.results.extend(run(again).await.results);
+    let run = |items: Vec<QueryItem>, variables: BTreeMap<String, Value>, identifiers: BTreeSet<String>| {
+        let (range, cache) = (req.time_range, &cache);
+        async move {
+            let ids = Some(&identifiers);
+            run_queries_cached(state, ctx, items, range, interval_ms, max_data_points, &variables, ids, cache).await
         }
-    }
-    if let Some(plan) = plan {
-        plan.finish(state, &mut response);
-    }
+    };
+    let mut response = match selection {
+        Some((asked, following)) => {
+            let lists = selection::settings::parameters(model);
+            let plan =
+                selection::plan(state, ctx, asked, following, &mut items, &variables, &lists, req.time_range).await?;
+            let withheld = match asked.filters.is_empty() {
+                true => BTreeSet::new(),
+                false => unreadable_refs(state, ctx, &items).await?,
+            };
+            plan.run(state, items, &variables, &identifiers, &withheld, run).await
+        }
+        None => run(items, variables, identifiers).await,
+    };
     for ref_id in &unfiltered {
         if let Some(QueryOutcome::Ok { result, .. }) = response.results.get_mut(ref_id) {
             result.add_notice(unfiltered_notice());

@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -26,7 +27,7 @@ use crate::shapes::{
     AdhocFilter, ErrorBody, FilterOutcome, FilterStatus, QueryItem, QueryOutcome, QueryResponse, QueryResult,
     SelectionOutcome, TimeRange,
 };
-use settings::Following;
+use settings::{Following, Release, ValueType};
 
 /// Queries whose result fields are remembered at most, and names of one of them.
 const MAX_REMEMBERED: usize = 2_000;
@@ -158,12 +159,16 @@ async fn count(state: &AppState, ctx: &OrgCtx, asked: &Asked<'_>) -> ApiResult<(
 }
 
 /// What a panel's queries were asked to do with a selection.
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Plan {
     /// The filters of the selection as each query takes them: the place among those sent, and the
     /// filter under the source's own name.
     taken: BTreeMap<String, Vec<(usize, AdhocFilter)>>,
+    /// Those a query takes through a parameter: the place, the parameter and its values.
+    bound: BTreeMap<String, Vec<(usize, String, Value)>>,
     outcomes: BTreeMap<String, Vec<FilterOutcome>>,
+    /// Queries that carry the filters themselves (`DataSourcePlugin::selection_in_query`).
+    in_query: BTreeSet<String>,
     /// The items as stored, for a run without the selection.
     plain: BTreeMap<String, QueryItem>,
     keys: BTreeMap<String, Key>,
@@ -207,6 +212,7 @@ pub async fn plan(
     following: &Following,
     items: &mut [QueryItem],
     variables: &BTreeMap<String, Value>,
+    parameters: &BTreeSet<&str>,
     range: TimeRange,
 ) -> ApiResult<Plan> {
     let mut plan = Plan::default();
@@ -229,33 +235,46 @@ pub async fn plan(
             continue;
         }
         let known = key.and_then(|k| state.selection.fields(&k));
-        let mut names: BTreeMap<&str, Result<String, FilterOutcome>> = BTreeMap::new();
-        for f in &asked.filters {
-            if !names.contains_key(f.key.as_str()) {
-                let name = source_name(state, source.as_ref(), item, known.as_deref(), following, &f.key, range).await;
-                names.insert(&f.key, name);
-            }
+        let source = source.and_then(|ds| {
+            let kind = state.datasources.kind_in_org(&ds.org_id, &ds.kind)?;
+            Some((ds, kind))
+        });
+        if source.as_ref().is_some_and(|(_, kind)| kind.plugin.selection_in_query()) {
+            plan.in_query.insert(item.ref_id.clone());
         }
+        let mut names: BTreeMap<&str, Result<String, FilterOutcome>> = BTreeMap::new();
         let mut outcomes = Vec::with_capacity(asked.filters.len());
-        let mut taken = Vec::new();
+        let (mut taken, mut bound) = (Vec::new(), Vec::new());
         for (i, f) in asked.filters.iter().enumerate() {
-            outcomes.push(match &names[f.key.as_str()] {
-                Ok(name) => {
-                    taken.push((i, tidy(AdhocFilter { key: name.clone(), ..f.clone() })));
-                    FilterOutcome {
-                        key: f.key.clone(),
-                        status: FilterStatus::Applied,
-                        reason: None,
-                        params: None,
-                        message: None,
-                    }
+            let release = following.released.iter().find(|r| r.field == f.key);
+            let done = if let Some((release, name)) = release.and_then(|r| Some((r, r.parameter.as_deref()?))) {
+                let free = parameters.contains(name) && !bound.iter().any(|(_, n, _)| n == name);
+                let values = bound_values(state, source.as_ref(), item, f, release, name, free).await;
+                values.map(|v| bound.push((i, name.to_string(), v)))
+            } else {
+                if !names.contains_key(f.key.as_str()) {
+                    let known = known.as_deref();
+                    let name = source_name(state, source.as_ref(), item, known, release.is_some(), &f.key, range).await;
+                    names.insert(&f.key, name);
                 }
-                Err(outcome) => outcome.clone(),
+                let name = names[f.key.as_str()].clone();
+                name.map(|key| taken.push((i, tidy(AdhocFilter { key, ..f.clone() }))))
+            };
+            outcomes.push(match done {
+                Ok(()) => FilterOutcome {
+                    key: f.key.clone(),
+                    status: FilterStatus::Applied,
+                    reason: None,
+                    params: None,
+                    message: None,
+                },
+                Err(outcome) => outcome,
             });
         }
         plan.plain.insert(item.ref_id.clone(), item.clone());
         plan.outcomes.insert(item.ref_id.clone(), outcomes);
         plan.taken.insert(item.ref_id.clone(), taken);
+        plan.bound.insert(item.ref_id.clone(), bound);
         plan.fill(item);
     }
     Ok(plan)
@@ -272,25 +291,76 @@ fn tidy(mut filter: AdhocFilter) -> AdhocFilter {
     filter
 }
 
+/// The values of `filter` as the list its parameter `name` takes, where the query has one.
+/// `free`: the dashboard declares the parameter, and no other filter has it.
+async fn bound_values(
+    state: &AppState,
+    source: Option<&(datasources::Datasource, Arc<datasources::Kind>)>,
+    item: &QueryItem,
+    filter: &AdhocFilter,
+    release: &Release,
+    name: &str,
+    free: bool,
+) -> Result<Value, FilterOutcome> {
+    use crate::shapes::FilterOperator::{Equal, In};
+    let refused = |reason, message| Err(not_applied(&filter.key, reason, message));
+    let Some((ds, kind)) = source else { return refused(REFUSED.0, REFUSED.1) };
+    if !free {
+        let message = "the parameter for this field is no list of the dashboard, or another filter has it";
+        return refused("selection.parameter", message);
+    }
+    let filter = tidy(filter.clone());
+    let texts: Option<Vec<&str>> = match filter.operator {
+        Equal => Some(vec![filter.value.as_str()]),
+        In => filter.values.iter().map(Option::as_deref).collect(),
+        _ => None,
+    };
+    let Some(texts) = texts else {
+        return refused("selection.parameter_values", "a parameter takes a list of values, without \"no value\"");
+    };
+    let typed: Option<Vec<Value>> = texts
+        .into_iter()
+        .map(|t| match release.values {
+            ValueType::Text => Some(json!(t)),
+            ValueType::Number => t.parse::<i64>().map(Value::from).ok().or_else(|| {
+                let number = t.parse::<f64>().ok()?;
+                serde_json::Number::from_f64(number).map(Value::Number)
+            }),
+        })
+        .collect();
+    let Some(typed) = typed else {
+        return refused("selection.parameter_values", "the parameter takes only numbers");
+    };
+    let values = Value::Array(typed);
+    let found = match state.datasources.connection(state, ds).await {
+        Ok(conn) => kind.plugin.filter_parameter(&conn, &item.query, name, &values).await,
+        Err(e) => Err(e),
+    };
+    match found {
+        Ok(()) => Ok(values),
+        Err(datasources::SourceError::Rejected(d)) if about_the_filter(d.reason) => Err(refused_by(&filter.key, &d)),
+        Err(_) => refused(REFUSED.0, REFUSED.1),
+    }
+}
+
 /// The name the source has for the field `name`, or what to answer when the query cannot be
-/// filtered by it.
+/// filtered by it. `released`: an editor said that it can.
 async fn source_name(
     state: &AppState,
-    source: Option<&datasources::Datasource>,
+    source: Option<&(datasources::Datasource, Arc<datasources::Kind>)>,
     item: &QueryItem,
     known: Option<&Fields>,
-    following: &Following,
+    released: bool,
     name: &str,
     range: TimeRange,
 ) -> Result<String, FilterOutcome> {
-    let registry = &state.datasources;
-    let kind = source.and_then(|ds| registry.kind_in_org(&ds.org_id, &ds.kind).map(|kind| (ds, kind)));
-    let Some((ds, kind)) = kind else { return Err(not_applied(name, REFUSED.0, REFUSED.1)) };
-    if !kind.plugin.adhoc_filters() {
+    let Some((ds, kind)) = source else { return Err(not_applied(name, REFUSED.0, REFUSED.1)) };
+    if !kind.plugin.adhoc_filters() && !kind.plugin.selection_in_query() {
         let message = "this data source cannot apply filters to a stored query";
         return Err(not_applied(name, "query.filters_unsupported", message));
     }
-    let released = following.released.iter().any(|r| r.field == name).then(|| name.to_string());
+    let registry = &state.datasources;
+    let released = released.then(|| name.to_string());
     let Some(known) = known else {
         let message = "the fields of this panel are not known yet; ask again after this answer";
         return released.ok_or_else(|| not_applied(name, "selection.fields_unknown", message));
@@ -325,6 +395,14 @@ impl Plan {
             return;
         };
         item.filters = plain.filters.clone();
+        if self.in_query.contains(&item.ref_id) {
+            item.query = plain.query.clone();
+            if let Some(query) = item.query.as_object_mut().filter(|_| !taken.is_empty()) {
+                let filters: Vec<&AdhocFilter> = taken.iter().map(|(_, f)| f).collect();
+                query.insert(datasources::SELECTION_FIELD.into(), json!(filters));
+            }
+            return;
+        }
         item.filters.extend(taken.iter().map(|(_, f)| f.clone()));
         if let Err(e) = crate::shapes::check_filters(&item.filters) {
             // Together with the dashboard's own filters it is more than one query takes.
@@ -338,25 +416,97 @@ impl Plan {
         }
     }
 
+    /// Runs `items` with the selection, and again without the filters their source refuses, so
+    /// that every answer holds exactly what it says. `withheld` are the queries whose source's
+    /// own words the caller may not see. Each round drops at least one filter of every query it
+    /// runs again.
+    pub async fn run<F, R>(
+        mut self,
+        state: &AppState,
+        items: Vec<QueryItem>,
+        variables: &BTreeMap<String, Value>,
+        identifiers: &BTreeSet<String>,
+        withheld: &BTreeSet<String>,
+        run: F,
+    ) -> QueryResponse
+    where
+        F: Fn(Vec<QueryItem>, BTreeMap<String, Value>, BTreeSet<String>) -> R,
+        R: Future<Output = QueryResponse>,
+    {
+        let mut response = self.once(items, variables, identifiers, &run).await;
+        loop {
+            let again = self.again(&response, |ref_id| !withheld.contains(ref_id));
+            if again.is_empty() {
+                break;
+            }
+            response.results.extend(self.once(again, variables, identifiers, &run).await.results);
+        }
+        self.finish(state, &mut response);
+        response
+    }
+
+    /// One run of `items`. A query with a parameter runs by itself: the others that read the same
+    /// variable say nothing about this filter, so they keep the dashboard's value.
+    async fn once<F, R>(
+        &self,
+        items: Vec<QueryItem>,
+        variables: &BTreeMap<String, Value>,
+        identifiers: &BTreeSet<String>,
+        run: &F,
+    ) -> QueryResponse
+    where
+        F: Fn(Vec<QueryItem>, BTreeMap<String, Value>, BTreeSet<String>) -> R,
+        R: Future<Output = QueryResponse>,
+    {
+        let bound = |item: &QueryItem| self.bound.get(&item.ref_id).filter(|b| !b.is_empty());
+        let (alone, together): (Vec<_>, Vec<_>) = items.into_iter().partition(|i| bound(i).is_some());
+        let mut runs = Vec::new();
+        if !together.is_empty() || alone.is_empty() {
+            runs.push(run(together, variables.clone(), identifiers.clone()));
+        }
+        for item in alone {
+            let (mut variables, mut identifiers) = (variables.clone(), identifiers.clone());
+            for (_, name, values) in bound(&item).into_iter().flatten() {
+                variables.insert(name.clone(), values.clone());
+                // The dashboard's own constant may be a name in a query, a reader's value never.
+                identifiers.remove(name);
+            }
+            runs.push(run(vec![item], variables, identifiers));
+        }
+        let mut answers = futures_util::future::join_all(runs).await.into_iter();
+        let mut response = answers.next().unwrap_or(QueryResponse { panel_options: None, results: BTreeMap::new() });
+        for answer in answers {
+            response.results.extend(answer.results);
+        }
+        response
+    }
+
     /// The items to run again because their source refused them with the selection: without the
     /// filter the refusal names, or without any. `readable` says for a `refId` whether the caller
     /// may see its source's own words.
-    pub fn again(&mut self, response: &QueryResponse, readable: impl Fn(&str) -> bool) -> Vec<QueryItem> {
+    fn again(&mut self, response: &QueryResponse, readable: impl Fn(&str) -> bool) -> Vec<QueryItem> {
         let mut items = Vec::new();
         for (ref_id, taken) in &mut self.taken {
+            let bound = self.bound.entry(ref_id.clone()).or_default();
             let Some(QueryOutcome::Err { error }) = response.results.get(ref_id) else { continue };
             // Anything else (busy, out of time) says nothing about the filter.
-            if taken.is_empty() || !matches!(error.code.as_str(), "query_rejected" | "datasource_error") {
+            if (taken.is_empty() && bound.is_empty())
+                || !matches!(error.code.as_str(), "query_rejected" | "datasource_error")
+            {
                 continue;
             }
             let own = error.reason.as_deref().is_some_and(about_the_filter);
             let named = error.params.as_ref().and_then(|p| p.get("key")).filter(|_| own);
-            let is_named = |f: &AdhocFilter| named.is_none_or(|key| *key == f.key);
+            let is_named = |f: &AdhocFilter| named.is_some_and(|key| *key == f.key);
             let any_named = taken.iter().any(|(_, f)| is_named(f));
             let (dropped, kept): (Vec<_>, Vec<_>) =
                 std::mem::take(taken).into_iter().partition(|(_, f)| !any_named || is_named(f));
             *taken = kept;
-            for (i, _) in dropped {
+            let mut places: Vec<usize> = dropped.into_iter().map(|(i, _)| i).collect();
+            if !any_named {
+                places.extend(std::mem::take(bound).into_iter().map(|(i, _, _)| i));
+            }
+            for i in places {
                 if let Some(outcome) = self.outcomes.get_mut(ref_id).and_then(|o| o.get_mut(i)) {
                     *outcome = refused_at_source(&outcome.key, error, own, readable(ref_id));
                 }
@@ -371,10 +521,11 @@ impl Plan {
 
     /// Notes on every answer what became of the selection, and remembers the fields of whole
     /// results.
-    pub fn finish(mut self, state: &AppState, response: &mut QueryResponse) {
+    fn finish(mut self, state: &AppState, response: &mut QueryResponse) {
         for (ref_id, outcome) in &mut response.results {
             let QueryOutcome::Ok { result, selection, .. } = outcome else { continue };
-            let narrowed = self.taken.get(ref_id).is_some_and(|t| !t.is_empty());
+            let narrowed = self.taken.get(ref_id).is_some_and(|t| !t.is_empty())
+                || self.bound.get(ref_id).is_some_and(|b| !b.is_empty());
             if let Some(key) = self.keys.get(ref_id).filter(|_| !narrowed) {
                 state.selection.remember(*key, Fields::of(result));
             }

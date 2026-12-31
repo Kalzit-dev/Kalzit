@@ -738,7 +738,11 @@ interface Selection {
   panels: Record<string, {          // by panel id; a panel without settings is left out
     role: "givesAndFollows" | "gives" | "follows" | "none";
     gives: string[];                // fields it offers; empty: those it shows
-    follows: { field: string }[];   // released fields, as the data source calls them
+    follows: {                      // released fields
+      field: string;                // as the data source calls it
+      parameter?: string;           // Cypher and GSQL: the constant that takes the values
+      values?: "text" | "number";   // what the parameter's list holds; default "text"
+    }[];
     mappings: { field: string; here: string }[];  // another panel's field under its name here
     released: boolean;              // follows holds for the queries the panel has now
   }>;
@@ -760,7 +764,8 @@ the panel's entry with `renew: true`. Keeping or shortening the list needs no pe
 source.
 
 Errors (`422 validation`, `field: selection`): `selection.off` (switched off),
-`selection.panel_unknown`, `selection.names` (at most 50 names of 1 to 200 characters a list).
+`selection.panel_unknown`, `selection.parameter` (no constant variable of the dashboard with a
+list), `selection.names` (at most 50 names of 1 to 200 characters a list).
 
 ### Transformations
 
