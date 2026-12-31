@@ -3,6 +3,7 @@ import { Api, unique } from "./support/api";
 import { t } from "./support/i18n";
 import { enableSwitches } from "./support/switches";
 import { expect, signInOwner, test } from "./support/test";
+import { panelAction, startEditing } from "./support/ui";
 
 /**
  * The chart picker of the panel editor (board ChartPicker09): pictures from the panel's own
@@ -172,14 +173,27 @@ test("on a phone it is a sheet of rows that never scrolls sideways", async ({ pa
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
-  // The Back button closes the sheet too, and stays in the editor.
-  const change = page.getByRole("button", {
-    name: t("dashboards.editor.pickerChange"),
-    exact: true,
-  });
-  await change.click();
-  await tile(page, t("dashboards.panels.timeseries")).click();
+});
+
+test("the Back button closes the phone sheet after a choice and stays in the editor", async ({
+  page,
+  world,
+}) => {
+  const id = await dashboardWith(world.sourceId, SALES);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signInOwner(page);
+  // Into the editor within the app: Back from a page just loaded would leave the app itself.
+  await page.goto(`/dashboards/${id}`);
+  await startEditing(page);
+  await panelAction(page, "Sales", "dashboards.panel.editNamed");
+  await page
+    .getByRole("button", { name: t("dashboards.editor.pickerChange"), exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: t("dashboards.editor.visualization") });
+  await tile(page, t("dashboards.panels.stat")).click();
+  await expect(tile(page, t("dashboards.panels.stat"))).toBeChecked();
   await page.goBack();
   await expect(sheet).toHaveCount(0);
-  await expect(change).toBeVisible();
+  await expect(page).toHaveURL(/\/panels\/p\/edit/);
+  await expect(page.locator(".chart-choice__name")).toHaveText(t("dashboards.panels.stat"));
 });
