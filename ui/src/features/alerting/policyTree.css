@@ -133,10 +133,11 @@
     color: var(--border-strong);
   }
 
+  /* As wide as the button in it (its icon, padding and border), so it stays clear of the name. */
   .policy-tree__toggle {
     display: flex;
     flex: none;
-    inline-size: var(--control-height);
+    inline-size: calc(var(--icon-size) + 2 * var(--space-3) + 2 * var(--border-width));
   }
 
   /* A policy without children has nothing to fold: its empty slot goes before the elbow, so the

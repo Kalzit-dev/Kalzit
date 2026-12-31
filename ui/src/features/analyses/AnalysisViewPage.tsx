@@ -7,7 +7,6 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
@@ -16,7 +15,6 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { PanelHostContext } from "../../panels/host";
-import { usePhone } from "../../styles/breakpoints";
 import { foldersQuery } from "../dashboards/api";
 import type { PanelModel, Target } from "../dashboards/model";
 import { PanelBody } from "../dashboards/PanelCard";
@@ -76,7 +74,6 @@ const DEFAULT_RANGE: TextRange = { from: "now-1h", to: "now" };
  */
 export function AnalysisViewPage() {
   const { t } = useI18n();
-  const phone = usePhone();
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
   const { analysisId } = viewRoute.useParams();
@@ -150,7 +147,7 @@ export function AnalysisViewPage() {
         ? {}
         : { lead: analysis.data.model.description })}
       menu={
-        shown && phone
+        shown
           ? [
               {
                 key: "versions",
@@ -164,16 +161,6 @@ export function AnalysisViewPage() {
       action={
         shown ? (
           <>
-            {phone ? null : (
-              <Link
-                to="/explore/saved/$analysisId/versions"
-                params={{ analysisId }}
-                className={buttonClass()}
-              >
-                <Icon name="history" />
-                {t("analyses.menu.versions")}
-              </Link>
-            )}
             {analysis.data?.mayQuery === true ? (
               <Link
                 to="/explore"

@@ -22,9 +22,15 @@
     padding-inline-end: calc(var(--control-height) + var(--space-1));
   }
 
-  /* It stands in for the browser's own cross, which other search fields keep. */
+  /*
+   * The browser's own cross, in its own blue, is not drawn: where the kit's button stands in for
+   * it, and in the lists that open over the page.
+   */
   :is(.list-toolbar__search, .combobox-field):has(> .search-clear)
-    > .input::-webkit-search-cancel-button {
+    > .input::-webkit-search-cancel-button,
+  .combobox-field > .input::-webkit-search-cancel-button,
+  .multi-select__search::-webkit-search-cancel-button,
+  .select-popup__search::-webkit-search-cancel-button {
     display: none;
   }
 

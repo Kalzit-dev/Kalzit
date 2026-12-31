@@ -33,13 +33,14 @@ export function PanelStartChoice({
     <RadioGroup
       label={t("analyses.start.label")}
       hideLabel
-      columns="fit"
+      columns={3}
       className="panel-start"
       value={value}
       onChange={onChange}
     >
       {STARTS.filter((start) => start !== "panel" || withPanels).map((start) => (
         <ChoiceCard
+          compact
           key={start}
           value={start}
           label={t(LABELS[start][0])}
