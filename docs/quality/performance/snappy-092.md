@@ -98,8 +98,8 @@ piece loaded before (`loaded`) gets around it, and few are.
   follow one another, at 406 when the pieces arrive together (with latency, of all things). `PanelEditor.tsx:382` starts
   the interplay group's import when the editor mounts, which is too late to be there for the first drawing; the query
   editor (`CodeEditor.tsx`, `LazyCodeMirrorEditor`) is another one.
-- Saved analyses, cold: 337 ms at 1280 px and 72 at 390 px, where
-  the kind filter and the template mark (`AnalysesPage.tsx:77,82`) are not drawn.
+- Saved analyses, cold: 337 ms at 1280 px and 72 at 390 px. The kind filter
+  (`AnalysesPage.tsx:77`, drawn at `:367`) is such a piece; on a phone the filters wait behind a button.
 
 Fix: (1) `LazyPiece` starts the import on the intent: a `preload` for hover, focus and pointer-down of the
 button that opens it, and the pieces of a page in the browser's idle time after it stands. (2) The panel
@@ -211,7 +211,7 @@ must not start with a wrong width (the comment there names such a bug).
 only afterwards. The count changes with every panel that finishes, and each time the dashboard's view is drawn: 17 times per refresh, 49 commits, 3,263
 components of which 526 had the same props, 40 `PanelCard`s for 20 panels.
 
-Fix: subscribe to "is anything loading" as a boolean, in the refresh button's own small component. S, no risk to see.
+Fix: subscribe to "is anything loading" as a boolean, in the refresh button's own small component. S, nothing changes to see.
 For the time range SN-2 (a) adds its part.
 
 ### SN-8 The pause before a search
@@ -285,7 +285,7 @@ the list being drawn in the same task (a transition for the list, the field at o
 ### SN-13 Elements that measure themselves on mounting
 
 `ui/src/components/useEllipsisTitle.ts:71-92` and `useScrollStop.ts:53-68` read an element's width right after it was
-put in, each on its own, and are then called once more by the `ResizeObserver` they start. On a list of 300 rows this is one read per
+put in, each on its own, and are then called once more by the `ResizeObserver` they start. On a long list this is one read per
 cut text. Fix: leave out the first read and let the observer's first report do it (it comes in the same frame, for all elements at once,
 after the layout is done). Risk: a component that relies on the first value; the hint and the Tab stop would come one frame later.
 
