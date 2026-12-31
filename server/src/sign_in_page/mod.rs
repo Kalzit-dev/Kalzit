@@ -633,9 +633,10 @@ mod tests {
     #[test]
     fn no_accent_that_passes_is_unreadable() {
         let steps = [0u8, 0x33, 0x66, 0x99, 0xcc, 0xff];
-        for (r, g, b) in steps.iter().flat_map(|r| steps.iter().flat_map(move |g| steps.iter().map(move |b| (r, g, b))))
-        {
-            let hex = format!("#{r:02x}{g:02x}{b:02x}");
+        let count = steps.len();
+        for number in 0..count.pow(3) {
+            let step = |place: u32| steps[number / count.pow(place) % count];
+            let hex = format!("#{:02x}{:02x}{:02x}", step(2), step(1), step(0));
             let check = appearance::check_accent(&hex).unwrap();
             for scheme in SCHEMES {
                 if accent_problem(&hex, scheme).is_none() {
