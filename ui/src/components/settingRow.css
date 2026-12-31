@@ -166,15 +166,20 @@
     max-width: none;
   }
 
-  /* A refused value beside its text: the reason stands under the control, in its column. */
+  /*
+   * A refused value beside its text: the reason stands under the control, in its column.
+   * A stacked row has it there already, across the row.
+   */
   @container setting-rows (width >= 32rem) {
-    .setting-row--field:has(> .setting-row__error),
-    .setting-row--number:has(> .setting-row__error) {
+    .setting-row--field:not(.setting-row--stacked):has(> .setting-row__error),
+    .setting-row--number:not(.setting-row--stacked):has(> .setting-row__error) {
       display: grid;
+      /* The second line takes what a long text needs: the reason stays under the control. */
+      grid-template-rows: auto 1fr;
       grid-template-columns: minmax(0, 1fr) var(--size-settings-control);
     }
 
-    .setting-row--number:has(> .setting-row__error) {
+    .setting-row--number:not(.setting-row--stacked):has(> .setting-row__error) {
       grid-template-columns: minmax(0, 1fr) var(--size-settings-number);
     }
 
@@ -182,14 +187,8 @@
       grid-row: 1 / span 2;
     }
 
-    /* Next to each other also beside a long text, which makes both lines of the grid higher. */
-    :is(.setting-row--field, .setting-row--number):has(> .setting-row__error)
-      > .setting-row__control {
-      align-self: end;
-    }
-
-    .setting-row--field > .setting-row__error,
-    .setting-row--number > .setting-row__error {
+    .setting-row--field:not(.setting-row--stacked) > .setting-row__error,
+    .setting-row--number:not(.setting-row--stacked) > .setting-row__error {
       grid-column: 2;
       align-self: start;
     }

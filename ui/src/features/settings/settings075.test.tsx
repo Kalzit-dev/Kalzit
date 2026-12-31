@@ -379,11 +379,10 @@ describe("Verwaltung > Sicherungen", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Edit target" }));
     const form = await screen.findByRole("form", { name: "Edit target" });
-    expect(
-      within(form)
-        .getByRole("radio", { name: /S3-compatible/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(within(form).getByRole("radio", { name: /S3-compatible/ })).toHaveProperty(
+      "checked",
+      true,
+    );
     const bucket = within(form).getByRole("textbox", { name: "Bucket" });
     await user.clear(bucket);
     await user.type(bucket, "kalzit-backup");

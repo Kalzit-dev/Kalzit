@@ -5,13 +5,13 @@ import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
-import { FieldError, Input } from "../../components/Field";
+import { Field, FieldError, Input } from "../../components/Field";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
-import { FormCard, FormLine } from "../../components/FormCard";
+import { FormCard } from "../../components/FormCard";
 import { Hint } from "../../components/Hint";
 import { Notice } from "../../components/Notice";
-import { SegmentedControl } from "../../components/SegmentedControl";
-import { SettingCard, SettingRow } from "../../components/SettingRow";
+import { Radio, RadioGroup } from "../../components/Radio";
+import { SettingCard } from "../../components/SettingRow";
 import { STACK_ROLES } from "../../components/stackTable";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
@@ -482,7 +482,6 @@ function TargetForm({
       {leave.dialog}
       <FormCard
         ref={formRef}
-        layout="rows"
         title={t("serverAdmin.backup.edit")}
         onSubmit={() => {
           if (tested && !busy) save.mutate();
@@ -518,26 +517,25 @@ function TargetForm({
           </>
         }
       >
-        <SettingRow
+        <RadioGroup
           label={t("serverAdmin.backup.target")}
-          help={t(`serverAdmin.backup.${draft.kind}Hint`)}
+          value={draft.kind}
+          onChange={(kind) => change({ kind })}
         >
-          <SegmentedControl
-            value={draft.kind}
-            options={(["local", "s3"] as const).map((kind) => ({
-              value: kind,
-              label: t(`serverAdmin.backup.${kind}`),
-            }))}
-            onChange={(kind) => change({ kind })}
-          />
-        </SettingRow>
+          {(["local", "s3"] as const).map((kind) => (
+            <Radio
+              key={kind}
+              value={kind}
+              label={t(`serverAdmin.backup.${kind}`)}
+              description={t(`serverAdmin.backup.${kind}Hint`)}
+            />
+          ))}
+        </RadioGroup>
         {draft.kind === "local" ? (
-          <SettingRow
+          <Field
             label={t("dashboards.column.folder")}
-            help={t("serverAdmin.backup.pathHint")}
+            hint={t("serverAdmin.backup.pathHint")}
             error={errorFor("path")}
-            announceError={false}
-            width="field"
           >
             <Input
               mono
@@ -546,17 +544,11 @@ function TargetForm({
               value={draft.path}
               onChange={(event) => change({ path: event.currentTarget.value })}
             />
-          </SettingRow>
+          </Field>
         ) : (
           <>
             {S3_FIELDS.map(({ field, title, placeholder }) => (
-              <SettingRow
-                key={field}
-                label={t(title)}
-                error={errorFor(field)}
-                announceError={false}
-                width="field"
-              >
+              <Field key={field} label={t(title)} error={errorFor(field)}>
                 <Input
                   mono
                   spellCheck={false}
@@ -565,14 +557,12 @@ function TargetForm({
                   value={draft[field]}
                   onChange={(event) => change({ [field]: event.currentTarget.value })}
                 />
-              </SettingRow>
+              </Field>
             ))}
-            <SettingRow
+            <Field
               label={t("serverAdmin.backup.secret")}
-              help={view.hasSecret ? t("serverAdmin.backup.secretStored") : undefined}
+              hint={view.hasSecret ? t("serverAdmin.backup.secretStored") : undefined}
               error={errorFor("secretAccessKey")}
-              announceError={false}
-              width="field"
             >
               <Input
                 type="password"
@@ -581,14 +571,12 @@ function TargetForm({
                 value={draft.secret}
                 onChange={(event) => change({ secret: event.currentTarget.value })}
               />
-            </SettingRow>
-            <FormLine>
-              <Checkbox
-                label={t("serverAdmin.backup.pathStyle")}
-                checked={draft.pathStyle}
-                onChange={(event) => change({ pathStyle: event.currentTarget.checked })}
-              />
-            </FormLine>
+            </Field>
+            <Checkbox
+              label={t("serverAdmin.backup.pathStyle")}
+              checked={draft.pathStyle}
+              onChange={(event) => change({ pathStyle: event.currentTarget.checked })}
+            />
           </>
         )}
       </FormCard>

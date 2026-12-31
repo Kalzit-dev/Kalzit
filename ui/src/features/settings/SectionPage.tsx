@@ -358,10 +358,12 @@ function OutboundLink() {
   const { t } = useI18n();
   return (
     <Notice icon="network">
-      {t("settings.outbound.text")}{" "}
-      <Link to="/admin/server/$section" params={{ section: "outbound" }}>
-        {t("settings.outbound.open")}
-      </Link>
+      <p>
+        {t("settings.outbound.text")}{" "}
+        <Link to="/admin/server/$section" params={{ section: "outbound" }}>
+          {t("settings.outbound.open")}
+        </Link>
+      </p>
     </Notice>
   );
 }

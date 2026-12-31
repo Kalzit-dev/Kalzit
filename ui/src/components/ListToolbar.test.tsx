@@ -50,6 +50,20 @@ describe("ListToolbar", () => {
     expect(screen.getByRole("status").textContent).toBe("sql|name");
   });
 
+  it("empties the search with one button, there while something is typed", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const search = screen.getByRole<HTMLInputElement>("searchbox", {
+      name: "Name oder Art suchen",
+    });
+    expect(screen.queryByRole("button", { name: "Clear the search field" })).toBeNull();
+    await user.type(search, "sql");
+    await user.click(screen.getByRole("button", { name: "Clear the search field" }));
+    expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
+    expect(screen.queryByRole("button", { name: "Clear the search field" })).toBeNull();
+  });
+
   it("names the select by the label inside its frame and chooses from it", async () => {
     render(<Harness />);
     const select = screen.getByRole("combobox", { name: "Sortieren" });

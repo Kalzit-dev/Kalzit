@@ -151,7 +151,7 @@
 
   /*
    * The browser's own clear cross is blue or bold and differs per browser: no search field of the
-   * app shows it. Escape or an own button (`InputWithButton`) clears where that is wanted.
+   * app shows it. The kit's search fields have a button of their own instead (`SearchClear`).
    */
   input[type="search"]::-webkit-search-cancel-button {
     display: none;

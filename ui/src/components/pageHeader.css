@@ -12,12 +12,17 @@
 
   /*
    * The handbook link reads as part of the lead: its colour, told apart by the underline. It stays
-   * in one piece where the lead wraps.
+   * inline, as a link in running text; where there is room it keeps to one line.
    */
   .page-header__help > a {
-    display: inline-block;
     color: inherit;
     text-decoration: underline;
+  }
+
+  @media (width >= 48rem) {
+    .page-header__help > a {
+      white-space: nowrap;
+    }
   }
 
   .page-header__help > a:hover {
