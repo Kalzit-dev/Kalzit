@@ -24,8 +24,10 @@ the fix belongs.
 - German, light and dark, at 1280, 2560 and 390 px (the phone at twice the scale). 318 pictures,
   taken on GitHub (run 53020397533 of the throwaway branch `check/widget-check`, with the program
   built in run 53005971569 from the same tree).
-- All pictures and the contact sheets: `C:/Users/klein/kz-ci/pictures-widgets/` (`all/<width>/`,
-  `sheets/`, `worst/`). The pictures named below are also in `docs/quality/ui/widgets-092/`.
+- The contact sheets and the pictures named below are in the repository `kalzit-visual`, folder
+  `findings/widgets-092/` (pull request 131 there):
+  https://github.com/Kalzit-dev/kalzit-visual/tree/8440cdd03849d52656d1f4895e91ed9fc22fdfad/findings/widgets-092
+  All 318 pictures: `C:/Users/klein/kz-ci/pictures-widgets/all/<width>/` on the owner's machine.
 - Already known and not repeated here: `docs/quality/ui/bughunt-092.md` (PANELS-20 to PANELS-27,
   DASH-*) and the picture findings of pull request 1002 (F9, F13, PH-1, PH-7, KDW-*). Where a
   finding here has the same cause, it says so.
