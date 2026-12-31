@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "../../components/Button";
 import { FieldError, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
+import { FilterSheet } from "../../components/ListToolbar";
 import { Select } from "../../components/Select";
 import { StateStrip, type StripTone } from "../../components/StateStrip";
 import { TableScroll } from "../../components/Table";
@@ -12,6 +13,7 @@ import { loadFailure } from "../../lib/loadFailure";
 import { dateTimeFormat } from "../../lib/regionalFormat";
 import { zoneOption } from "../../lib/timeSettings";
 import { timeLabeler } from "../../panels/timeseries/timeLabels";
+import { usePhone } from "../../styles/breakpoints";
 import {
   type AlertState,
   alertingKeys,
@@ -99,6 +101,7 @@ export function HistoryView({
   ruleId?: string | undefined;
 }) {
   const { dateLocale, t, language, timeZone } = useI18n();
+  const phone = usePhone();
   const { orgId, status } = useAlerting();
   const rule = ruleId ?? search.rule;
   const hours = search.hours ?? 24;
@@ -149,75 +152,108 @@ export function HistoryView({
 
   const go = onSearch;
 
+  // The filters that are set, by name, for the button on a phone; one rule's page has no choice.
+  const chosen = [
+    hours === 24 ? undefined : t(RANGE_KEYS[hours] ?? "alerting.history.range.day"),
+    ruleId !== undefined || search.rule === undefined
+      ? undefined
+      : (rules.data?.find((one) => one.id === search.rule)?.name ??
+        t("alerting.history.ruleLabel")),
+    search.state === undefined ? undefined : t(stateKey(search.state)),
+    search.kind === undefined ? undefined : t(`alerting.history.kind.${search.kind}`),
+  ].filter((name) => name !== undefined);
+  const selects = (
+    <>
+      <Select
+        value={String(hours)}
+        aria-label={t("alerting.history.rangeLabel")}
+        onChange={(value) => go({ hours: Number(value) === 24 ? undefined : Number(value) })}
+      >
+        {RANGES.map((value) => (
+          <option key={value} value={String(value)}>
+            {t(RANGE_KEYS[value] ?? "alerting.history.range.day")}
+          </option>
+        ))}
+      </Select>
+      {ruleId === undefined ? (
+        <Select
+          value={search.rule ?? ""}
+          aria-label={t("alerting.history.ruleLabel")}
+          onChange={(value) => go({ rule: value === "" ? undefined : value })}
+        >
+          <option value="">{t("alerting.history.allRules")}</option>
+          {(rules.data ?? []).map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.name}
+            </option>
+          ))}
+        </Select>
+      ) : null}
+      <Select
+        value={search.state ?? ""}
+        aria-label={t("alerting.history.stateLabel")}
+        onChange={(value) => go({ state: value === "" ? undefined : (value as AlertState) })}
+      >
+        <option value="">{t("alerting.history.allStates")}</option>
+        {STATE_ORDER.map((state) => (
+          <option key={state} value={state}>
+            {t(stateKey(state))}
+          </option>
+        ))}
+      </Select>
+      <Select
+        value={search.kind ?? ""}
+        aria-label={t("alerting.history.kindLabel")}
+        onChange={(value) =>
+          go({ kind: value === "transition" || value === "delivery" ? value : undefined })
+        }
+      >
+        <option value="">{t("alerting.history.allKinds")}</option>
+        <option value="transition">{t("alerting.history.kind.transition")}</option>
+        <option value="delivery">{t("alerting.history.kind.delivery")}</option>
+      </Select>
+    </>
+  );
+  const labelSearch = (
+    <form
+      className="alert-search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!labelInvalid) go({ label: label.trim() === "" ? undefined : label.trim() });
+      }}
+    >
+      <Input
+        type="search"
+        mono
+        value={label}
+        placeholder={t("alerting.history.labelPlaceholder")}
+        aria-label={t("alerting.history.labelLabel")}
+        aria-invalid={labelInvalid || undefined}
+        onChange={(event) => setLabel(event.target.value)}
+      />
+    </form>
+  );
+
   return (
     <>
       <div className="alert-toolbar">
-        <Select
-          value={String(hours)}
-          aria-label={t("alerting.history.rangeLabel")}
-          onChange={(value) => go({ hours: Number(value) === 24 ? undefined : Number(value) })}
-        >
-          {RANGES.map((value) => (
-            <option key={value} value={String(value)}>
-              {t(RANGE_KEYS[value] ?? "alerting.history.range.day")}
-            </option>
-          ))}
-        </Select>
-        {ruleId === undefined ? (
-          <Select
-            value={search.rule ?? ""}
-            aria-label={t("alerting.history.ruleLabel")}
-            onChange={(value) => go({ rule: value === "" ? undefined : value })}
+        {phone ? null : selects}
+        {labelSearch}
+        {phone ? (
+          <FilterSheet
+            className="alert-toolbar__filter"
+            count={chosen.length}
+            chosen={chosen[0]}
+            onReset={() =>
+              go({ hours: undefined, rule: undefined, state: undefined, kind: undefined })
+            }
           >
-            <option value="">{t("alerting.history.allRules")}</option>
-            {(rules.data ?? []).map((one) => (
-              <option key={one.id} value={one.id}>
-                {one.name}
-              </option>
-            ))}
-          </Select>
+            {selects}
+          </FilterSheet>
         ) : null}
-        <Select
-          value={search.state ?? ""}
-          aria-label={t("alerting.history.stateLabel")}
-          onChange={(value) => go({ state: value === "" ? undefined : (value as AlertState) })}
-        >
-          <option value="">{t("alerting.history.allStates")}</option>
-          {STATE_ORDER.map((state) => (
-            <option key={state} value={state}>
-              {t(stateKey(state))}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={search.kind ?? ""}
-          aria-label={t("alerting.history.kindLabel")}
-          onChange={(value) =>
-            go({ kind: value === "transition" || value === "delivery" ? value : undefined })
-          }
-        >
-          <option value="">{t("alerting.history.allKinds")}</option>
-          <option value="transition">{t("alerting.history.kind.transition")}</option>
-          <option value="delivery">{t("alerting.history.kind.delivery")}</option>
-        </Select>
-        <form
-          className="alert-search"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!labelInvalid) go({ label: label.trim() === "" ? undefined : label.trim() });
-          }}
-        >
-          <Input
-            type="search"
-            mono
-            value={label}
-            placeholder={t("alerting.history.labelPlaceholder")}
-            aria-label={t("alerting.history.labelLabel")}
-            aria-invalid={labelInvalid || undefined}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-        </form>
         <span className="alert-muted">
+          {/* On a phone the range stands behind "Filter": the page still names it. */}
+          {phone ? `${t(RANGE_KEYS[hours] ?? "alerting.history.range.day")} · ` : null}
           {t("alerting.history.retention", { days: status?.limits.historyRetentionDays ?? 90 })}
         </span>
       </div>

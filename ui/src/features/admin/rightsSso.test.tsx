@@ -69,7 +69,7 @@ describe("where a membership comes from (RG-27, frame 13)", () => {
     });
     await screen.findByRole("table", { name: "People" });
     expect(screen.queryByText("Emil Brandt")).toBeNull();
-    await pickOption(user, screen.getByLabelText("Show"), "With removed people");
+    await pickOption(user, screen.getByLabelText("Status"), "With removed people");
     const table = screen.getByRole("table", { name: "People" });
     expect(await within(table).findByText("Emil Brandt")).toBeTruthy();
     expect(within(table).getByText(/Still in Group “sa-analysten” · Entra ID/)).toBeTruthy();
@@ -95,7 +95,7 @@ describe("where a membership comes from (RG-27, frame 13)", () => {
       },
     });
     await screen.findByRole("table", { name: "People" });
-    await pickOption(user, screen.getByLabelText("Show"), "With removed people");
+    await pickOption(user, screen.getByLabelText("Status"), "With removed people");
     const table = screen.getByRole("table", { name: "People" });
     await user.click(await within(table).findByRole("button", { name: "Readmit Emil Brandt" }));
     expect(
@@ -213,9 +213,8 @@ describe("team sync (RG-26, D7)", () => {
 
   it("lets a server admin choose the providers an organization may link", async () => {
     const { user, admin } = await openAdmin("/admin/server/organizations", { isServerAdmin: true });
-    await user.click(
-      await screen.findByRole("button", { name: "Team groups of Analytical Engines" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Team groups…" }));
     const dialog = screen.getByRole("dialog", { name: "Team groups in Analytical Engines" });
     const entra = await within(dialog).findByRole("checkbox", { name: "Entra ID" });
     expect((entra as HTMLInputElement).checked).toBe(true);

@@ -170,7 +170,7 @@ test.describe("Open groups as rings", () => {
     const openByName = async (name: string) => {
       await drawing.focus();
       await page.keyboard.press("f");
-      const field = result.getByRole("textbox", {
+      const field = result.getByRole("combobox", {
         name: t("graphCanvas.search.label"),
         exact: true,
       });

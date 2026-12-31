@@ -8,7 +8,7 @@ accessibility:
     text: "Der eigene Name der Taste, wie die Tastatur ihn zeigt („Esc“, „Eingabe“); der Satz darum sagt, was sie tut."
 rules:
   - do:
-      code: 'Drück <Kbd>Esc</Kbd>, um das Panel zu schließen.'
+      code: 'Drücke <Kbd>Esc</Kbd>, um das Panel zu schließen.'
       text: "Eine Taste in einem Satz, der sagt, was sie tut."
     dont:
       code: '<Kbd>Strg</Kbd>+<Kbd>K</Kbd>'

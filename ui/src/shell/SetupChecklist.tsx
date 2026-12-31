@@ -12,18 +12,22 @@ import "./shellUx.css";
  * A card with the organization's first steps: add a data source, create a dashboard, invite a
  * colleague. Each step is checked from real data; the card leaves once all are done or when the
  * user hides it. It sits at the bottom of the sidebar, or on the start page where the sidebar is
- * the icon rail or a drawer. In the sidebar it gives way when the navigation above it runs short
- * of height (`fitRef`): it folds to one line with its progress, and a click opens it again.
+ * the icon rail or a drawer. In the sidebar it is one line with its progress on every page but
+ * Start (`quiet`), and on Start too when the navigation above it runs short of height (`fitRef`);
+ * a click opens it.
  */
 export function SetupChecklist({
   userId,
   orgId,
   placement,
+  quiet = false,
   fitRef,
 }: {
   userId: string;
   orgId: string;
   placement: "sidebar" | "page";
+  /** One line until it is opened by hand: beside a page that is about something else. */
+  quiet?: boolean;
   /** The navigation the sidebar card gives way to when the height runs short. */
   fitRef?: RefObject<HTMLElement | null> | undefined;
 }) {
@@ -37,8 +41,11 @@ export function SetupChecklist({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { steps } = useSetupSteps(orgId, !dismissed);
   const visible = !dismissed && steps !== undefined && steps.some((step) => !step.done);
-  const short = useSetupGivesWay(fitRef, cardRef, placement === "sidebar" && visible);
-  // Opened by hand only for this shortage: once there is room again, the next shortage folds it.
+  // Measured on the full card, so only where that is what shows without a shortage.
+  const noRoom = useSetupGivesWay(fitRef, cardRef, placement === "sidebar" && visible && !quiet);
+  const short = quiet || noRoom;
+  // Opened by hand only while it folds by itself: once the full card shows again without that, the
+  // next shortage or page folds it.
   useEffect(() => {
     if (!short) setOpened(false);
   }, [short]);
@@ -82,7 +89,7 @@ export function SetupChecklist({
     </button>
   );
 
-  // Short of height: one line with the progress; a click opens the card again.
+  // One line with the progress; a click opens the card.
   if (short && !opened) {
     return (
       <section
@@ -94,7 +101,6 @@ export function SetupChecklist({
           variant="ghost"
           className="setup__unfold"
           icon="checklist"
-          iconEnd="chevronUp"
           aria-expanded={false}
           aria-describedby={`${titleId}-progress`}
           ref={toggleRef}

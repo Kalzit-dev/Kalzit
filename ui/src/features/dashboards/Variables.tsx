@@ -36,6 +36,7 @@ import { errorMessage } from "./ui/errors";
 import { VariableMultiSelect } from "./VariableMultiSelect";
 import "./dashboards.css";
 import "./dashboardTools.css";
+import { FieldError, FieldHint, Input } from "../../components/Field";
 import { Select } from "../../components/Select";
 import { Switch } from "../../components/Switch";
 
@@ -142,6 +143,8 @@ export function filterCount(variables: readonly VariableModel[], values: Variabl
 }
 
 interface VariablesBarProps {
+  /** Each control has a frame of its own: in a phone's sheet, where no box stands around it. */
+  framed?: boolean;
   orgId: string;
   dashboardId: string;
   variables: readonly VariableModel[];
@@ -261,6 +264,7 @@ export function optionsFromResponse(
 
 /** One control per dashboard variable, above the panels. */
 export function VariablesBar({
+  framed = false,
   orgId,
   dashboardId,
   variables,
@@ -306,6 +310,7 @@ export function VariablesBar({
         ) : (
           <VariableControl
             key={variable.name}
+            framed={framed}
             orgId={orgId}
             dashboardId={dashboardId}
             variable={variable}
@@ -364,6 +369,7 @@ function SwitchControl({
 }
 
 function VariableControl({
+  framed,
   orgId,
   dashboardId,
   variable,
@@ -378,6 +384,7 @@ function VariableControl({
   onChange,
   onOptions,
 }: {
+  framed: boolean;
   orgId: string;
   dashboardId: string;
   variable: VariableModel;
@@ -520,9 +527,9 @@ function VariableControl({
     const listId = variable.type === "textbox" ? undefined : `${id}-list`;
     control = (
       <>
-        <input
+        <Input
           id={id}
-          className="input variables__input"
+          className="variables__input"
           list={listId}
           value={includeAll && text === ALL_VALUE ? t("dashboards.variables.all") : text}
           onChange={(event) => setText(event.currentTarget.value)}
@@ -562,6 +569,7 @@ function VariableControl({
         includeAll={includeAll}
         allowCustom={variable.allowCustom === true}
         describedBy={optionsError === null ? undefined : `${id}-error`}
+        framed={framed}
         onChange={onChange}
       />
     ) : (
@@ -585,6 +593,9 @@ function VariableControl({
       </Select>
     );
   }
+  // The bar keeps one line and cuts a long one (the whole text is its tooltip); a phone's sheet has
+  // no tooltip and room below, so there it wraps.
+  const line = (text: string) => (framed ? {} : { title: text, truncate: true });
   return (
     <div className="variables__item">
       <label className={labelClass(variable)} htmlFor={id}>
@@ -592,19 +603,19 @@ function VariableControl({
       </label>
       {control}
       {allTooLong ? (
-        <span className="field__hint" title={t("dashboards.variables.allTooLong")}>
+        <FieldHint {...line(t("dashboards.variables.allTooLong"))}>
           {t("dashboards.variables.allTooLong")}
-        </span>
+        </FieldHint>
       ) : null}
       {options.data?.truncated === true ? (
-        <span className="field__hint" title={t("dashboards.variables.truncated")}>
+        <FieldHint {...line(t("dashboards.variables.truncated"))}>
           {t("dashboards.variables.truncated")}
-        </span>
+        </FieldHint>
       ) : null}
       {optionsError === null ? null : (
-        <span className="field__error" id={`${id}-error`} title={optionsError}>
+        <FieldError id={`${id}-error`} announce={false} {...line(optionsError)}>
           {optionsError}
-        </span>
+        </FieldError>
       )}
     </div>
   );

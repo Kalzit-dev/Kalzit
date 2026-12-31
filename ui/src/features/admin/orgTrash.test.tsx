@@ -27,9 +27,14 @@ describe("organizations on the server", () => {
       },
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    expect(
-      within(list).getByText(/You are Owner · Members 3 of 3, nearly full · 12 dashboards/),
-    ).toBeTruthy();
+    // The facts that matter first: a phone shows one line of them.
+    const facts = [...(list.querySelector(".list__meta")?.querySelectorAll(".list__fact") ?? [])];
+    expect(facts.map((fact) => fact.textContent)).toEqual([
+      "You are Owner",
+      " · Members 3 of 3, nearly full",
+      expect.stringMatching(/^ · (Last active|Never active|No activity)/i),
+      expect.stringMatching(/^ · 12 dashboards/),
+    ]);
     expect(within(list).getByText(/In the trash: deleted/)).toBeTruthy();
     expect(screen.getByText("1 organization · 1 in the trash")).toBeTruthy();
     await pickOption(user, screen.getByRole("combobox", { name: "Show" }), "In the trash");
@@ -52,7 +57,12 @@ describe("organizations on the server", () => {
       },
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    await user.click(within(list).getByRole("button", { name: "Delete organization Werk Nord…" }));
+    // One menu per row, the deletion last in it (design pass DP2-06).
+    expect(within(list).queryByRole("button", { name: /Delete organization/ })).toBeNull();
+    await user.click(within(list).getByRole("button", { name: "More for Werk Nord" }));
+    const entries = screen.getAllByRole("menuitem").map((entry) => entry.textContent);
+    expect(entries.at(-1)).toBe("Delete organization…");
+    await user.click(screen.getByRole("menuitem", { name: "Delete organization…" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete Werk Nord?" });
     expect(
       await within(dialog).findByText(/This is deleted: 3 dashboards, 1 data sources/),
@@ -78,9 +88,10 @@ describe("organizations on the server", () => {
       isServerAdmin: true,
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    await user.click(within(list).getByRole("button", { name: "Quotas of Analytical Engines…" }));
+    await user.click(within(list).getByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Quotas…" }));
     const dialog = await screen.findByRole("dialog", { name: "Quotas of Analytical Engines" });
-    const members = await within(dialog).findByLabelText(/^Members ·/);
+    const members = await within(dialog).findByRole("textbox", { name: "Members" });
     await user.type(members, "50{Enter}");
     expect(await screen.findByText("The quota for Members is saved.")).toBeTruthy();
     expect(admin.quotas["o1:members"]?.serverMax).toBe(50);
@@ -96,7 +107,7 @@ describe("the organization's own quotas and deletion", () => {
         state.quotas["o1:dashboards"] = { serverMax: 10, orgMax: null };
       },
     });
-    const field = await screen.findByLabelText(/^Dashboards ·/);
+    const field = await screen.findByRole("textbox", { name: "Dashboards" });
     await user.type(field, "20{Enter}");
     expect(
       await screen.findByText(

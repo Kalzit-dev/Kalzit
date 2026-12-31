@@ -5,6 +5,7 @@ import {
   openAiProviders,
   openManagedResources,
   openMembers,
+  openRequests,
   openSignInProviders,
   openSourceDetails,
   openSourceList,
@@ -50,7 +51,7 @@ const FILLED: readonly Filled[] = [
   { name: "data sources", open: openSourceList, table: ".ds-table" },
   { name: "data sources, side panel open", open: openSourceDetails, table: ".ds-table" },
   { name: "members", open: openMembers, table: ".admin-members", widths: SETTINGS_WIDTHS },
-  { name: "registration requests", open: openMembers, table: ".signups", widths: SETTINGS_WIDTHS },
+  { name: "registration requests", open: openRequests, table: ".signups", widths: SETTINGS_WIDTHS },
   {
     name: "managed resources",
     open: openManagedResources,

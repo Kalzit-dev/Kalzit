@@ -1,7 +1,6 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { PropsFile } from "../src/data/props";
 import baseline from "./props.baseline.json";
 
@@ -9,16 +8,11 @@ import baseline from "./props.baseline.json";
  * The props of the component pages (board UiSite, D5) come from scripts/props.mjs, which reads
  * the kit's TypeScript types and their comments. A prop without a comment shows an empty
  * description; the list of those may only get shorter. A new prop needs its comment, and a prop
- * that got one leaves props.baseline.json.
+ * that got one leaves props.baseline.json. tests/globalSetup.ts runs the script before the tests.
  */
 const ROOT = resolve(import.meta.dirname, "..");
-let props: PropsFile;
-
-beforeAll(() => {
-  const run = spawnSync(process.execPath, ["scripts/props.mjs"], { cwd: ROOT, encoding: "utf8" });
-  expect(run.status, run.stderr).toBe(0);
-  props = JSON.parse(readFileSync(resolve(ROOT, "src/generated/props.json"), "utf8")) as PropsFile;
-}, 180_000);
+const file = readFileSync(resolve(ROOT, "src/generated/props.json"), "utf8");
+const props = JSON.parse(file) as PropsFile;
 
 function undocumented(): string[] {
   return Object.values(props)
@@ -99,7 +93,12 @@ describe("the props of the kit", () => {
     expect(doc("Notice", "Notice")?.inherits).toEqual({ element: "div", omitted: ["className"] });
     expect(doc("Progress", "Progress")?.inherits).toBeNull();
     // Several components in one file, in the order of the file.
-    expect(props.Badge?.map((entry) => entry.name)).toEqual(["BadgeList", "BadgeItem", "Badge"]);
+    expect(props.Badge?.map((entry) => entry.name)).toEqual([
+      "BadgeButton",
+      "BadgeList",
+      "BadgeItem",
+      "Badge",
+    ]);
   });
 
   it("let the props without a comment only get fewer", () => {

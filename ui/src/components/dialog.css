@@ -49,6 +49,8 @@
   }
 
   .dialog__body {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
@@ -60,6 +62,14 @@
      */
     overflow: hidden auto;
     overscroll-behavior: contain;
+  }
+
+  /*
+   * The live region for an error stays in the page while it is empty, so a screen reader hears what
+   * comes in, but out of the grid: as a row it would add a second gap at the end.
+   */
+  .dialog__body > .form-alert:empty {
+    position: absolute;
   }
 
   /* A form around body and footer adds no box of its own. */

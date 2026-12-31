@@ -9,6 +9,8 @@ import { Icon, type IconName } from "./Icon";
  * - `danger`: deletes or discards, the danger tint as a fill.
  * - `ghost-danger`: a quiet delete or revoke in a row, its word in the danger tone.
  * - `link`: reads as a link inside running text or a notice ("Warum?", "Rückgängig").
+ * - `link-muted`: a side path under or beside the main action ("Use a recovery code"): small muted
+ *   text, underlined only under the pointer.
  * - `bar`: no look of its own; a bar of a chart that fills its row's height and takes its look
  *   from the content inside (the time bars of the held graph).
  */
@@ -19,15 +21,27 @@ export type ButtonVariant =
   | "danger"
   | "ghost-danger"
   | "link"
+  | "link-muted"
   | "bar";
 
 export type ButtonSize = "medium" | "small";
 
 export interface ButtonLook {
   variant?: ButtonVariant | undefined;
+  /** `medium` (default), or `small` in rows and toolbars. */
   size?: ButtonSize | undefined;
   /** As wide as its container (the actions of the pages before the app, phone layouts). */
   block?: boolean | undefined;
+  /** Square corners at its end, where a menu button joins it into one control (Save and more). */
+  joinedEnd?: boolean | undefined;
+  /** Square corners and no frame at its start: the menu half of a joined control (SplitButton). */
+  joinedStart?: boolean | undefined;
+  /**
+   * Shown as on: a quiet fill and more weight, never a color or a frame. `Button` and `IconButton`
+   * set it from their own `pressed`, which also says it to screen readers. For quiet and framed
+   * buttons (`ghost`, `secondary`).
+   */
+  pressed?: boolean | undefined;
   /** Further classes for the place it sits in (layout only, never a new look). */
   className?: string | undefined;
 }
@@ -40,16 +54,22 @@ export function buttonClass({
   variant = "secondary",
   size = "medium",
   block = false,
+  joinedEnd = false,
+  joinedStart = false,
+  pressed = false,
   className,
 }: ButtonLook = {}): string {
   const classes =
-    variant === "link"
-      ? ["link-button"]
+    variant === "link" || variant === "link-muted"
+      ? ["link-button", variant === "link-muted" ? "link-button--muted" : null]
       : [
           "button",
           variant === "ghost-danger" ? "button--ghost button--ghost-danger" : `button--${variant}`,
           size === "small" ? "button--small" : null,
           block ? "button--block" : null,
+          joinedEnd ? "button--joined-end" : null,
+          joinedStart ? "button--joined-start" : null,
+          pressed ? "button--pressed" : null,
         ];
   if (className !== undefined && className !== "") {
     classes.push(className);
@@ -72,21 +92,28 @@ function Content({
   iconEnd,
   playIcon = false,
   children,
+  detail,
   loading,
-}: ContentProps & { loading: boolean }) {
+}: ContentProps & { detail?: ReactNode; loading: boolean }) {
   // While busy the leading icon turns into the refresh icon, which spins (components.css).
   const lead = loading ? "refresh" : icon;
   return (
     <>
       {lead === undefined ? null : <Icon name={lead} play={playIcon && !loading} />}
       {children}
+      {detail === undefined || detail === null ? null : (
+        <>
+          {/* The space keeps text and detail apart in the name ("Steps 2"). */}{" "}
+          <span className="button__detail">{detail}</span>
+        </>
+      )}
       {iconEnd === undefined ? null : <Icon name={iconEnd} />}
     </>
   );
 }
 
 export interface ButtonProps
-  extends ButtonLook,
+  extends Omit<ButtonLook, "pressed" | "joinedStart">,
     ContentProps,
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children"> {
   /**
@@ -94,6 +121,16 @@ export interface ButtonProps
    * nothing until it is done. The leading icon spins in the meantime.
    */
   loading?: boolean | undefined;
+  /**
+   * A button that is on or off (Live, a card it opens beside the page): announced as pressed or
+   * not, shown with a quiet fill and more weight. Its words stay the same in both states.
+   */
+  pressed?: boolean | undefined;
+  /**
+   * A quieter fact after the text, never cut: how many ("Steps 2"), which range. Part of the
+   * button's name.
+   */
+  detail?: ReactNode;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -105,11 +142,14 @@ export function Button({
   variant,
   size,
   block,
+  joinedEnd,
   className,
   icon,
   iconEnd,
   playIcon,
   loading = false,
+  pressed,
+  detail,
   children,
   type = "button",
   onClick,
@@ -120,9 +160,10 @@ export function Button({
     <button
       ref={ref}
       type={type}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, pressed, className })}
       // The label stays on one line and inside the button (e2e/support/layout-rules.ts).
       data-layout="one-line"
+      {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
       {...rest}
       {...(loading ? { "aria-busy": true, "aria-disabled": true } : {})}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
@@ -134,7 +175,7 @@ export function Button({
         onClick?.(event);
       }}
     >
-      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} loading={loading}>
+      <Content icon={icon} iconEnd={iconEnd} playIcon={playIcon} detail={detail} loading={loading}>
         {children}
       </Content>
     </button>
@@ -142,7 +183,7 @@ export function Button({
 }
 
 export interface LinkButtonProps
-  extends ButtonLook,
+  extends Omit<ButtonLook, "pressed" | "joinedStart">,
     ContentProps,
     Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className" | "children"> {
   href: string;
@@ -157,6 +198,7 @@ export function LinkButton({
   variant,
   size,
   block,
+  joinedEnd,
   className,
   icon,
   iconEnd,
@@ -168,7 +210,7 @@ export function LinkButton({
   return (
     <a
       ref={ref}
-      className={buttonClass({ variant, size, block, className })}
+      className={buttonClass({ variant, size, block, joinedEnd, className })}
       data-layout="one-line"
       {...rest}
     >

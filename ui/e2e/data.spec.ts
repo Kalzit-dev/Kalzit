@@ -21,7 +21,7 @@ test("the owner connects SQLite, explores a time series and builds a dashboard w
   await page.getByRole("button", { name: t("datasources.form.create") }).click();
   // The source's own page, headed by its name.
   await expect(page.getByRole("heading", { level: 1, name: source, exact: true })).toBeVisible();
-  // The header's test (the form's footer offers the same action under the same name).
+  // The page's one test, at the foot of the form.
   await page
     .getByRole("button", { name: t("datasources.health.test"), exact: true })
     .first()

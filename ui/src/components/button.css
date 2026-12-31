@@ -101,6 +101,75 @@
     width: 100%;
   }
 
+  /* The first half of a joined control: a menu button follows without a gap. */
+  .button--joined-end {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  /* The second half: the frame between the two is the first half's. */
+  .button--joined-start {
+    border-inline-start: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  /*
+   * On (`pressed` of Button and IconButton): a quiet fill and more weight, in the text and in the
+   * icon's line, never a color or a frame.
+   */
+  .button--pressed,
+  .button--pressed:is(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-active);
+  }
+
+  /* Under the pointer it stays as dark: a lighter tint would read as off. */
+  .button--pressed:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bg-active);
+  }
+
+  .button--pressed {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .button--pressed > .icon {
+    stroke-width: var(--icon-stroke-small);
+  }
+
+  /* A quieter fact after the text (`detail`): how many, which range. */
+  .button__detail {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-regular);
+  }
+
+  /*
+   * Forced colors take fills away: the system's selection colors say it is on. They are kept as
+   * they are, or the browser would draw the text on a box in the color of the page.
+   */
+  @media (forced-colors: active) {
+    .button.button--pressed,
+    .button.button--pressed:hover {
+      --focus-outline: var(--focus-ring-width) solid CanvasText;
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .button.button--pressed:is(:disabled, [aria-disabled="true"]) {
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .button--pressed > .button__detail {
+      color: inherit;
+    }
+  }
+
   /* The smaller size for rows, cards and toolbars; on touch still the touch target (--size-tap). */
   .button--small {
     min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
@@ -142,8 +211,36 @@
     text-underline-offset: var(--link-underline-offset);
   }
 
+  /* Busy or with an icon: the icon stands before the words, not above them. */
+  .link-button:has(> .icon) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   /* It reads as a link, so it answers the pointer as one: a stronger line, no box around it. */
   .link-button:hover {
     text-decoration-thickness: var(--link-underline-hover);
+  }
+
+  /*
+   * A side path that stays behind the main action ("Use a recovery code"): small muted text; the
+   * pointer brings the text color and the line.
+   */
+  .link-button--muted {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    text-decoration-line: none;
+  }
+
+  .link-button--muted:hover {
+    color: var(--text);
+    text-decoration-line: underline;
+    text-decoration-thickness: var(--link-underline);
   }
 }

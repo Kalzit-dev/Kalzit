@@ -26,30 +26,6 @@
       color var(--duration-normal) var(--easing);
   }
 
-  /* "Skip to the form": the first stop of the keyboard, shown only while it has focus. */
-  .access__skip {
-    position: absolute;
-    inset-block-start: var(--space-2);
-    inset-inline-start: var(--space-2);
-    z-index: var(--z-skip-link);
-    padding: var(--space-2) var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-  }
-
-  .access__skip:not(:focus-visible) {
-    width: var(--border-width);
-    height: var(--border-width);
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* Top bar: the mark (and "Setup") on the left; language, theme and help stand in its right
      corner, though they follow the page in the source. */
   .access__top {
@@ -211,6 +187,14 @@
     padding: var(--space-12) var(--space-4) var(--space-10);
   }
 
+  /*
+   * Fields and buttons have one height here, 42 px (board Auth), instead of the app's: the kit's
+   * controls take it from their own token. The help pages are for reading and keep the app's size.
+   */
+  .access__column:not(:has(.help__body)) {
+    --control-height: var(--size-access-field);
+  }
+
   .access__column--done {
     max-width: calc(var(--size-access-column-done) + var(--space-8));
     padding-block-start: var(--space-8);
@@ -370,10 +354,6 @@
     overflow-wrap: anywhere;
   }
 
-  .access-end__actions > .button {
-    min-height: var(--size-access-field);
-  }
-
   /* The live regions stay mounted (screen readers only announce changes in existing regions)
      but take no room while empty. */
   .access__status:empty,
@@ -439,11 +419,10 @@
   }
 
   /*
-   * Fields: taller inputs, a row for the label and its link, errors as a tinted fill. The fill is
+   * Fields: rounder inputs, a row for the label and its link, errors as a tinted fill. The fill is
    * for the sign-in pages only (`.access`); fields inside the app mark errors in their message.
    */
   .access .input {
-    min-height: var(--size-access-field);
     border-radius: var(--radius-access-field);
   }
 
@@ -452,66 +431,12 @@
     background: var(--danger-bg);
   }
 
-  .field__label-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  .access__quiet-link {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .access__quiet-link:hover {
-    color: var(--text);
-    text-decoration: underline;
-  }
-
-  /*
-   * "Forgot password?" on touch: a target as high as a finger needs, from the field above it to
-   * the field below it. The margins take back all of that room but --space-1.
-   */
-  @media (pointer: coarse) {
-    .field__label-row > .access__quiet-link {
-      margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-1));
-      padding-block: calc(var(--size-touch-target) - 1lh - var(--space-1)) var(--space-1);
-    }
-  }
-
   /* The link of a side path ("No account yet? Create account"): in the text color, underlined. */
   .access__link {
     color: var(--text);
     font-weight: var(--font-weight-medium);
     text-decoration: underline;
     text-underline-offset: var(--space-half);
-  }
-
-  /* "Shared or borrowed computer": a plain checkbox row with its sentence below. */
-  .access__check {
-    display: grid;
-    gap: var(--space-half);
-    font-size: var(--font-size-sm);
-  }
-
-  /* The whole row is the target, at least 44 px tall. */
-  .access__check > .access__check-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--size-access-target);
-  }
-
-  /* The sentence below lines up with the label's text, past the box. */
-  .access__check-note {
-    padding-inline-start: var(--space-6);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
   }
 
   .access__ok {
@@ -527,8 +452,6 @@
     margin-block-start: var(--space-half);
   }
 
-  /* Buttons: the block submit of sign-in, the steps' Next and Back, waiting and busy; their
-     height is the kit button's. */
   /* Sign-in through a provider: the buttons in their order, the first one as the main button
      unless the password form stands open below them. */
   .access__sso {
@@ -539,7 +462,6 @@
 
   /* A long provider name wraps inside the column. */
   .access__sso .button {
-    min-height: var(--size-access-field);
     padding-block: var(--space-2);
     overflow-wrap: anywhere;
     text-align: center;
@@ -655,47 +577,6 @@
     border-block-start: var(--border-width) solid var(--border);
   }
 
-  .code-where__tabs {
-    display: flex;
-    gap: var(--space-half);
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-  }
-
-  .code-where__tab {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    min-width: 0;
-    min-height: calc(var(--control-height) - var(--space-half));
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    white-space: nowrap;
-  }
-
-  .code-where__tab:hover {
-    color: var(--text);
-  }
-
-  .code-where__tab[aria-selected="true"] {
-    background: var(--bg-raised);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
-    box-shadow: var(--shadow-raised);
-  }
-
-  .code-where__short {
-    display: none;
-  }
-
   .code-where__panel {
     display: flex;
     flex-direction: column;
@@ -751,57 +632,20 @@
   .setup-defaults {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    padding-block-start: var(--space-4);
+    gap: var(--space-3);
+    padding-block-start: var(--space-3);
     border-block-start: var(--border-width) solid var(--border);
   }
 
   .setup-choice {
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .setup-choice > legend,
-  .setup-choice > .field__label {
-    display: block;
-    margin-block-end: var(--space-1);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
   }
 
   /* The language choice's own cell: the kit control measures it to stack on a narrow page. */
   .setup-choice__segmented {
     min-width: 0;
-  }
-
-  .theme-tile:has(:focus-visible) {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .theme-tiles {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  .theme-tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .theme-tile:has(:checked) {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-semibold);
   }
 
   .theme-tile__preview {
@@ -882,17 +726,6 @@
     background: var(--preview-contrast-line);
   }
 
-  .theme-tile__name {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 var(--space-half);
-  }
-
-  .theme-tile__name .icon {
-    margin-inline-start: auto;
-  }
-
   /* Setup done: the next steps as a list in the column, then the way to Start. */
   .next-list {
     display: flex;
@@ -905,53 +738,6 @@
 
   .next-list > li {
     border-block-end: var(--border-width) solid var(--border);
-  }
-
-  .next-step {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-1) var(--space-3);
-    width: 100%;
-    min-height: var(--size-access-target);
-    padding: var(--space-3) var(--space-1);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .next-step:hover {
-    background: var(--bg-hover);
-  }
-
-  .next-step__icon {
-    display: grid;
-    grid-row: span 2;
-    width: var(--size-access-tile);
-    height: var(--size-access-tile);
-    place-items: center;
-    border-radius: var(--radius-md);
-    background: var(--bg-active);
-  }
-
-  .next-step__title {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .next-step__text {
-    grid-column: 2;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .next-step__go {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-    color: var(--text-muted);
   }
 
   /* Help: the shipped guide pages. */
@@ -1098,41 +884,11 @@
     text-decoration: underline;
   }
 
-  /* Password fields: a show/hide toggle inside the input, caps-lock warning, strength and rules. */
-  .password {
-    position: relative;
-    display: grid;
-  }
+  /* Password fields: caps-lock warning, strength and rules (the show/hide button is the kit's). */
 
   /* Room for a password manager's icon next to "Show password". */
-  .access .password__input {
-    padding-inline-end: var(--space-access-reveal);
-  }
-
-  /* Edge draws its own reveal button; the toggle next to the input replaces it. */
-  .password__input::-ms-reveal {
-    display: none;
-  }
-
-  .password__toggle {
-    position: absolute;
-    inset-block: var(--space-px);
-    inset-inline-end: var(--space-px);
-    display: grid;
-    width: calc(var(--control-height) - var(--space-1));
-    place-items: center;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    transition:
-      background-color var(--duration-fast) var(--easing),
-      color var(--duration-fast) var(--easing);
-  }
-
-  .password__toggle:hover {
-    background: var(--bg-hover);
-    color: var(--text);
+  .access .password__control {
+    --input-button-room: calc(var(--space-access-reveal) - var(--space-1));
   }
 
   .password__status:empty {
@@ -1559,29 +1315,8 @@
       width: 100%;
     }
 
-    .code-where__tab .icon {
-      display: none;
-    }
-
-    .code-where__label {
-      position: absolute;
-      width: var(--border-width);
-      height: var(--border-width);
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
-    .code-where__short {
-      display: inline;
-    }
-
     .code-well__copy-text {
       display: none;
-    }
-
-    .theme-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

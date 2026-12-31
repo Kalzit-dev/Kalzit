@@ -94,6 +94,48 @@ describe("the dashboard toolbar on a phone", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("gives a variable of several values the frame of a field in the sheet", async () => {
+    const region: VariableModel = {
+      name: "region",
+      label: "Region",
+      type: "custom",
+      options: ["Nord", "Ost"],
+      current: ["Nord"],
+      multi: true,
+    };
+    setup("viewer", { variables: [region] });
+    const { user } = await open();
+    await user.click(screen.getByRole("button", { name: /^Filter/ }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    const picker = within(sheet).getByRole("button", { name: "Region: Nord" });
+    expect(picker.classList.contains("select")).toBe(true);
+    await user.click(picker);
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Ost" }));
+    expect(within(sheet).getByRole("button", { name: "Region: All" })).toBeTruthy();
+  });
+
+  it("shows in the sheet the whole reason why a variable has no values", async () => {
+    const city: VariableModel = {
+      name: "city",
+      type: "query",
+      datasourceId: PG_ID,
+      query: { sql: "SELECT city FROM a" },
+    };
+    const server = setup("viewer", { variables: [city] });
+    const path = "/api/orgs/o1/dashboards/d-main/variables/city/options";
+    server.failNext(path, 404, "not_found");
+    const { user } = await open();
+    // The page reads the options before the sheet is open; opening it reads them again.
+    await screen.findByText(/not part of the saved dashboard/);
+    server.failNext(path, 404, "not_found");
+    await user.click(screen.getByRole("button", { name: "Filter (1)" }));
+    const sheet = screen.getByRole("dialog", { name: "Filter" });
+    const words = await within(sheet).findByText(/not part of the saved dashboard/);
+    // A phone has no tooltip: the text wraps instead of being cut.
+    expect(words.className).toBe("");
+    expect(words.closest(".field__error")?.hasAttribute("title")).toBe(false);
+  });
+
   it("shows no Filter button without a variable to choose", async () => {
     setup("viewer", { variables: [{ name: "fixed", type: "constant", current: "1" }] });
     await open();

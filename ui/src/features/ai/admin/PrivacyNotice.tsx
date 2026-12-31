@@ -1,11 +1,14 @@
 import { useId, useState } from "react";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
+import { Dialog } from "../../../components/Dialog";
+import { Field, FieldError, FieldHint, Textarea } from "../../../components/Field";
+import { SettingRow, SettingRows } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
 import type { Setting } from "../../admin/api";
 import { settingText } from "../../admin/catalog";
-import { Dialog } from "../../admin/components/Dialog";
-import { type Changes, lockedBadge, lockHint, RowFrame } from "../../settings/rows";
+import { type Changes, lockHint, settingState } from "../../settings/rows";
+import "../../admin/admin.css";
 import "./ai-admin.css";
 import { TableScroll } from "../../../components/Table";
 
@@ -31,7 +34,6 @@ export function PrivacyNotice({
   rowId: string;
 }) {
   const { t, language } = useI18n();
-  const titleId = useId();
   const rows = new Intl.NumberFormat(language).format(maxRows);
   const functions = [
     { name: t("ai.admin.privacy.explain"), text: t("ai.admin.privacy.explainText") },
@@ -41,14 +43,11 @@ export function PrivacyNotice({
     { name: t("ai.admin.privacy.never"), text: t("ai.admin.privacy.neverText") },
   ];
   return (
-    <Card aria-labelledby={titleId}>
-      <div className="ai-card__head">
-        <div className="ai-card__title">
-          <h3 id={titleId}>{t("ai.admin.privacy.title")}</h3>
-          <p className="settings-hint">{t("ai.admin.privacy.lead")}</p>
-        </div>
-        <span className="ai-chip">{t("ai.admin.privacy.forEveryone")}</span>
-      </div>
+    <Card
+      title={t("ai.admin.privacy.title")}
+      description={t("ai.admin.privacy.lead")}
+      headerEnd={<span className="ai-chip">{t("ai.admin.privacy.forEveryone")}</span>}
+    >
       <div className="ai-table-wrap">
         <TableScroll title={t("ai.admin.privacy.title")}>
           <table className="ai-table ai-table--plain">
@@ -66,7 +65,11 @@ export function PrivacyNotice({
         </TableScroll>
       </div>
       {noticeText === undefined ? null : (
-        <NoticeTextRow setting={noticeText} changes={changes} found={found} rowId={rowId} />
+        <div className="ai-notice-text">
+          <SettingRows>
+            <NoticeTextRow setting={noticeText} changes={changes} found={found} rowId={rowId} />
+          </SettingRows>
+        </div>
       )}
     </Card>
   );
@@ -85,41 +88,47 @@ function NoticeTextRow({
   rowId: string;
 }) {
   const { t } = useI18n();
-  const titleId = useId();
   const fieldId = useId();
   const [open, setOpen] = useState(false);
   const current = typeof setting.value === "string" ? setting.value : "";
   const [draft, setDraft] = useState(current);
   const text = settingText(t, setting);
-  const badge = lockedBadge(t, setting, true);
-  const lock = lockHint(t, setting);
+  const locked = lockHint(t, setting) !== undefined;
   const error = changes.rejected?.key === setting.key ? changes.rejected.message : undefined;
   const tooLong = Array.from(draft).length > MAX_NOTICE_CHARS;
+  const hint = t("ai.admin.privacy.additionHint", {
+    count: Array.from(draft).length,
+    max: MAX_NOTICE_CHARS,
+  });
   return (
-    <RowFrame
-      id={rowId}
-      title={text.label ?? setting.key}
-      titleId={titleId}
-      description={text.description}
-      note={current === "" ? t("ai.admin.privacy.noAddition") : current}
-      badge={badge}
-      lock={lock}
-      error={error}
-      errorId={`${titleId}-error`}
-      found={found}
-    >
-      {/* A text set in kalzit.toml or the environment keeps the button, turned off. */}
-      <Button
-        size="small"
-        aria-describedby={lock === undefined ? titleId : `${titleId} ${titleId}-lock`}
-        disabled={lock !== undefined}
-        onClick={() => {
-          setDraft(current);
-          setOpen(true);
-        }}
+    <>
+      <SettingRow
+        id={rowId}
+        label={text.label ?? setting.key}
+        help={text.description}
+        note={current === "" ? t("ai.admin.privacy.noAddition") : current}
+        // A text set in kalzit.toml or the environment keeps the button, turned off.
+        state={locked ? settingState(t, setting, changes, String) : undefined}
+        error={error}
+        announceError={false}
+        found={found}
       >
-        {t("ai.admin.privacy.editAddition")}
-      </Button>
+        {(control) => (
+          <Button
+            size="small"
+            aria-describedby={[control["aria-labelledby"], control["aria-describedby"]]
+              .filter(Boolean)
+              .join(" ")}
+            disabled={locked}
+            onClick={() => {
+              setDraft(current);
+              setOpen(true);
+            }}
+          >
+            {t("ai.admin.privacy.editAddition")}
+          </Button>
+        )}
+      </SettingRow>
       <Dialog
         open={open}
         title={t("ai.admin.privacy.additionTitle")}
@@ -143,31 +152,21 @@ function NoticeTextRow({
           </>
         }
       >
-        <div className="field">
-          <label className="field__label" htmlFor={fieldId}>
-            {text.label ?? setting.key}
-          </label>
-          <textarea
-            id={fieldId}
-            className="input settings-textarea"
+        <Field id={fieldId} label={text.label ?? setting.key}>
+          <Textarea
             rows={6}
             value={draft}
             aria-invalid={tooLong ? true : undefined}
             aria-describedby={`${fieldId}-hint`}
             onChange={(event) => setDraft(event.currentTarget.value)}
           />
-          <p
-            className={tooLong ? "field__error" : "field__hint"}
-            id={`${fieldId}-hint`}
-            role={tooLong ? "alert" : undefined}
-          >
-            {t("ai.admin.privacy.additionHint", {
-              count: Array.from(draft).length,
-              max: MAX_NOTICE_CHARS,
-            })}
-          </p>
-        </div>
+          {tooLong ? (
+            <FieldError id={`${fieldId}-hint`}>{hint}</FieldError>
+          ) : (
+            <FieldHint id={`${fieldId}-hint`}>{hint}</FieldHint>
+          )}
+        </Field>
       </Dialog>
-    </RowFrame>
+    </>
   );
 }

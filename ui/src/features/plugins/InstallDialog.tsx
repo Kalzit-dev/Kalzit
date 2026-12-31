@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type DragEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Dialog } from "../../components/Dialog";
+import { Field, FieldError, Input } from "../../components/Field";
+import { FileDrop } from "../../components/FileDrop";
 import { Icon } from "../../components/Icon";
 import { LazyPiece } from "../../components/LazyPiece";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { showToast } from "../../lib/toasts";
-import { Dialog } from "../admin/components/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { errorReason } from "../datasources/reasons";
 import {
@@ -24,6 +26,7 @@ import { refreshPlugins } from "./hooks";
 import { PluginMark } from "./parts";
 import { groupedKeyId, permissionText, pluginReasonText, sameLine } from "./status";
 import { serverName } from "./TrustTab";
+import "../admin/admin.css";
 import "./plugins.css";
 
 export const STEP_IDS = [
@@ -341,7 +344,6 @@ export function InstallDialog({
 }) {
   const { t, language } = useI18n();
   const queryClient = useQueryClient();
-  const inputId = useId();
   const [stage, setStage] = useState<Stage>(() =>
     catalogEntry === undefined
       ? { kind: "choose" }
@@ -351,7 +353,6 @@ export function InstallDialog({
           source: { kind: "catalog", id: catalogEntry.id, version: catalogEntry.version },
         },
   );
-  const [over, setOver] = useState(false);
   const [granted, setGranted] = useState(false);
   const [start, setStart] = useState(true);
   const [missingGrant, setMissingGrant] = useState(false);
@@ -437,10 +438,7 @@ export function InstallDialog({
     },
   });
 
-  function pick(file: File | undefined) {
-    if (file === undefined) {
-      return;
-    }
+  function pick(file: File) {
     const packageText = `${file.name} · ${sizeText(language, file.size)}`;
     setGranted(false);
     setMissingGrant(false);
@@ -470,38 +468,13 @@ export function InstallDialog({
     onClose();
   }
 
-  function onDrop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault();
-    setOver(false);
-    pick(event.dataTransfer.files[0]);
-  }
-
   const choose = (
-    <label
-      htmlFor={inputId}
-      className="plugin-drop"
-      data-over={over}
-      onDragOver={(event) => {
-        event.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={onDrop}
-    >
-      <Icon name="upload" />
-      <span>{t("plugins.install.drop")}</span>
-      <span className="plugins-hint">{t("plugins.install.dropHint")}</span>
-      <input
-        id={inputId}
-        className="visually-hidden"
-        type="file"
-        accept=".zip,.kalzit-plugin,application/zip"
-        onChange={(event) => {
-          pick(event.currentTarget.files?.[0]);
-          event.currentTarget.value = "";
-        }}
-      />
-    </label>
+    <FileDrop
+      accept=".zip,.kalzit-plugin,application/zip"
+      label={t("plugins.install.drop")}
+      hint={t("plugins.install.dropHint")}
+      onFile={pick}
+    />
   );
 
   let body = null;
@@ -698,11 +671,7 @@ export function InstallDialog({
                 setMissingGrant(false);
               }}
             />
-            {missingGrant ? (
-              <p className="field__error" role="alert">
-                {t("plugins.install.grantFirst")}
-              </p>
-            ) : null}
+            {missingGrant ? <FieldError>{t("plugins.install.grantFirst")}</FieldError> : null}
           </>
         )}
         {plugin.enabled ? null : (
@@ -745,7 +714,7 @@ export function InstallDialog({
   }
 
   return (
-    <Dialog open title={title} onClose={cancel} wide footer={footer}>
+    <Dialog open title={title} onClose={cancel} size="medium" footer={footer}>
       {body}
     </Dialog>
   );
@@ -806,29 +775,28 @@ function PublisherChange({
         )}
       </ul>
       <p className="plugins-hint">{t("plugins.publisher.clears")}</p>
-      <div className="field">
-        <label className="field__label" htmlFor={inputId}>
-          {t("plugins.risk.type")}{" "}
-          <strong className="plugins-mono" translate="no">
-            {name}
-          </strong>
-        </label>
-        <input
+      <Field
+        id={inputId}
+        label={
+          <>
+            {t("plugins.risk.type")}{" "}
+            <strong className="plugins-mono" translate="no">
+              {name}
+            </strong>
+          </>
+        }
+      >
+        <Input
           ref={inputRef}
-          id={inputId}
-          className="input input--mono"
+          mono
           autoComplete="off"
           spellCheck={false}
           value={typed}
           aria-invalid={mismatch}
           onChange={(event) => onType(event.currentTarget.value)}
         />
-        {mismatch ? (
-          <p className="field__error" role="alert">
-            {t("plugins.risk.mismatch")}
-          </p>
-        ) : null}
-      </div>
+        {mismatch ? <FieldError>{t("plugins.risk.mismatch")}</FieldError> : null}
+      </Field>
     </div>
   );
 }

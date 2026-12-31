@@ -1,0 +1,135 @@
+/*
+ * A choice of a radio group as a card or as a picture with its name (ChoiceCard.tsx). Chosen: the
+ * neutral tint, the weight and a check or the filled radio, so it also reads without the tint. The
+ * check keeps its room while it is not there, so nothing moves with the choice.
+ */
+@layer kit.parts {
+  .choice-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .choice-card--compact {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .choice-card:hover {
+    background: var(--bg-hover);
+  }
+
+  .choice-card:has(> .choice-card__input:checked) {
+    background: var(--bg-active);
+  }
+
+  .choice-card:has(> .choice-card__input:disabled) {
+    background: transparent;
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  /* One ring, around the card and not around the radio in it (its own is off below). */
+  .choice-card:has(> .choice-card__input:focus-visible) {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .choice-card__input {
+    flex: none;
+    margin-block: var(--space-checkbox-offset) 0;
+    cursor: inherit;
+
+    --focus-outline: none;
+  }
+
+  /* Without a look of its own the radio lies over the whole card, where a click is meant. */
+  .choice-card__input--over {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+  }
+
+  .choice-card__mark {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .choice-card__text {
+    display: grid;
+    flex: 1;
+    gap: var(--space-half);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .choice-card:has(> .choice-card__input:checked) .choice-card__label {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .choice-card__note,
+  .choice-card__description {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .choice-card__check {
+    flex: none;
+    visibility: hidden;
+  }
+
+  .choice-card:has(> .choice-card__input:checked) .choice-card__check {
+    visibility: visible;
+  }
+
+  .choice-card--picture {
+    display: grid;
+    align-content: start;
+    gap: var(--space-half);
+    padding: var(--space-2);
+    background: var(--bg-raised);
+    font-size: var(--font-size-sm);
+  }
+
+  .choice-card__picture {
+    display: block;
+    margin-block-end: var(--space-1);
+  }
+
+  .choice-card__line {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .choice-card--picture > .choice-card__description {
+    font-size: var(--font-size-xs);
+  }
+
+  @media (forced-colors: active) {
+    .choice-card:has(> .choice-card__input:checked) {
+      border-color: Highlight;
+    }
+
+    .choice-card:has(> .choice-card__input:disabled) {
+      color: GrayText;
+    }
+  }
+}

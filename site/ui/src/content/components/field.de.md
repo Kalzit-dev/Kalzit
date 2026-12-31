@@ -1,6 +1,13 @@
 ---
-lead: "Ein Label, sein Bedienelement, ein Hinweis und ein Fehler, miteinander verbunden. Setz ein Bedienelement hinein; das Feld benennt und beschreibt es."
+lead: "Ein Label, sein Bedienelement, ein Hinweis und ein Fehler, miteinander verbunden. Setze ein Bedienelement hinein; das Feld benennt und beschreibt es."
 example: field
+variantNotes:
+  - name: FieldLabel
+    since: "0.9.2"
+    text: "Der Name einer Gruppe mit eigener Anordnung, siehe unten."
+  - name: FieldPart
+    since: "0.9.2"
+    text: "Ein zweites Bedienelement in einem Feld, siehe unten."
 accessibility:
   - term: "Name"
     text: "Das Label benennt das Bedienelement darin. Das Element liest das Feld über `useFieldControl`, deshalb muss keine `id` von Hand weitergegeben werden."
@@ -55,3 +62,11 @@ Eine Texteingabe über mehrere Zeilen im Aussehen des Kits.
 ## NativeSelect
 
 Die eigene Auswahl des Browsers im Aussehen des Kits, für kurze feste Listen wie eine Seitengröße. Längere oder durchsuchbare Listen nehmen `Select`.
+
+## FieldLabel
+
+Der Name einer Gruppe mit eigener Anordnung, im Aussehen eines Feldlabels: eine `legend` in einem Fieldset oder ein `span` für `aria-labelledby`.
+
+## FieldPart
+
+Ein zweites Bedienelement in einem `Field`, etwa „Weitere hinzufügen“ unter einer Auswahl. Es hat eine eigene id und einen eigenen Namen, das Label des Felds bleibt also beim ersten.

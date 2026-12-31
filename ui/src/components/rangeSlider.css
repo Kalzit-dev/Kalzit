@@ -1,0 +1,164 @@
+/*
+ * Two handles on one track (RangeSlider.tsx): two sliders over each other, of which only the thumbs
+ * take the pointer.
+ */
+@layer kit.parts {
+  .range-slider {
+    --range-slider-track: var(--border);
+    --range-slider-fill: var(--bg-raised);
+    --range-slider-rim: var(--border-strong);
+
+    position: relative;
+    isolation: isolate;
+    block-size: var(--size-target-min);
+  }
+
+  .range-slider__handle {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    appearance: none;
+  }
+
+  /* The upper handle steps back behind the lower one, still in the slider's own layers. */
+  .range-slider__handle--front + .range-slider__handle {
+    z-index: var(--z-below);
+  }
+
+  .range-slider__handle::-webkit-slider-runnable-track {
+    block-size: var(--border-width-strong);
+    background: var(--range-slider-track);
+  }
+
+  .range-slider__handle::-moz-range-track {
+    block-size: var(--border-width-strong);
+    background: var(--range-slider-track);
+  }
+
+  .range-slider__handle::-webkit-slider-thumb {
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    /* Centred on the thin track. */
+    translate: 0 calc((var(--border-width-strong) - var(--space-4)) / 2);
+    border: var(--border-width) solid var(--range-slider-rim);
+    border-radius: var(--radius-pill);
+    background: var(--range-slider-fill);
+    pointer-events: auto;
+    cursor: grab;
+    appearance: none;
+  }
+
+  .range-slider__handle::-moz-range-thumb {
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    border: var(--border-width) solid var(--range-slider-rim);
+    border-radius: var(--radius-pill);
+    background: var(--range-slider-fill);
+    pointer-events: auto;
+    cursor: grab;
+  }
+
+  .range-slider__handle:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .range-slider__handle:disabled {
+    --range-slider-fill: var(--bg-active);
+
+    cursor: not-allowed;
+  }
+
+  .range-slider__handle:disabled::-webkit-slider-thumb {
+    cursor: not-allowed;
+  }
+
+  .range-slider__handle:disabled::-moz-range-thumb {
+    cursor: not-allowed;
+  }
+
+  /*
+   * On touch each handle takes 44 px, the drawn circle at the side that faces the other handle, so
+   * two handles close to each other are both reached from outside. The two sliders are set off
+   * against each other by what the area is wider than the circle: the circles then have the same
+   * way to go, and nothing sticks out of the control. A picture over it needs the same room at
+   * both sides.
+   */
+  @media (pointer: coarse) {
+    .range-slider {
+      --range-slider-reach: calc(var(--size-touch-target) - var(--space-4));
+
+      background:
+        linear-gradient(var(--range-slider-track), var(--range-slider-track)) center /
+        calc(100% - 2 * var(--range-slider-reach)) var(--border-width-strong) no-repeat;
+    }
+
+    .range-slider__handle {
+      inline-size: calc(100% - var(--range-slider-reach));
+    }
+
+    .range-slider__handle--low {
+      --range-slider-circle: calc(100% - var(--space-2));
+
+      inset-inline-end: var(--range-slider-reach);
+    }
+
+    .range-slider__handle--high {
+      --range-slider-circle: var(--space-2);
+
+      inset-inline-start: var(--range-slider-reach);
+    }
+
+    .range-slider__handle::-webkit-slider-runnable-track {
+      background: none;
+    }
+
+    .range-slider__handle::-moz-range-track {
+      background: none;
+    }
+
+    .range-slider__handle::-webkit-slider-thumb {
+      inline-size: var(--size-touch-target);
+      block-size: var(--size-touch-target);
+      translate: 0 calc((var(--border-width-strong) - var(--size-touch-target)) / 2);
+      border: 0;
+      border-radius: 0;
+      background: radial-gradient(
+        circle at var(--range-slider-circle) 50%,
+        var(--range-slider-fill) calc(var(--space-2) - var(--border-width)),
+        var(--range-slider-rim) 0 var(--space-2),
+        transparent 0
+      );
+    }
+
+    .range-slider__handle::-moz-range-thumb {
+      inline-size: var(--size-touch-target);
+      block-size: var(--size-touch-target);
+      border: 0;
+      border-radius: 0;
+      background: radial-gradient(
+        circle at var(--range-slider-circle) 50%,
+        var(--range-slider-fill) calc(var(--space-2) - var(--border-width)),
+        var(--range-slider-rim) 0 var(--space-2),
+        transparent 0
+      );
+    }
+  }
+
+  /* The track and the thumbs in the system's colors, which forced colors would drop. */
+  @media (forced-colors: active) {
+    .range-slider {
+      --range-slider-track: CanvasText;
+      --range-slider-fill: ButtonFace;
+      --range-slider-rim: ButtonText;
+    }
+
+    .range-slider__handle:disabled {
+      --range-slider-fill: ButtonFace;
+      --range-slider-rim: GrayText;
+    }
+  }
+}

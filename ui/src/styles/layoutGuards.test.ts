@@ -43,7 +43,7 @@ describe("layout guards", () => {
   });
 
   it("lines the outer cells of the AI tables up with the card's inset", () => {
-    const head = value("features/ai/admin/ai-admin.css", ".ai-card__head", "padding")[0];
+    const head = value("components/card.css", ".card__head", "padding")[0];
     const inset = head?.split(" ")[1];
     expect(inset).toBe("var(--space-4)");
     expect(
@@ -75,18 +75,18 @@ describe("layout guards", () => {
     expect(value("features/settings/settings.css", ".settings-column", "container")).toContain(
       "settings-main / inline-size",
     );
-    const narrow = rules("features/settings/settings.css").filter((rule) =>
-      rule.context.some((c) => /@container settings-main \(width < 32rem\)/.test(c)),
+    const narrow = rules("components/settingRow.css").filter((rule) =>
+      rule.context.some((c) => /@container setting-rows \(width < 32rem\)/.test(c)),
     );
     const stacked = narrow.filter((rule) =>
-      rule.declarations.some((d) => d.property === "flex-basis" && d.value === "100%"),
+      rule.declarations.some((d) => d.property === "flex-direction" && d.value === "column"),
     );
     expect(stacked.length).toBeGreaterThan(0);
     for (const rule of stacked) {
-      const selector = rule.selector.replace(/\s+/g, " ");
-      // Never every row: only those whose control is a field, a select or a text area.
-      expect(selector).toMatch(/:has\(.*select.*textarea.*\) > \.settings-row__text$/);
-      expect(selector).toContain(':not([type="checkbox"], [type="radio"])');
+      // Never every row: only those whose control is a field or a number.
+      for (const part of rule.selector.split(",")) {
+        expect(part.trim()).toMatch(/^\.setting-row--(field|number)$/);
+      }
     }
   });
 

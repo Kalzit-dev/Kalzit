@@ -16,7 +16,7 @@ rules:
       text: "Die Namen der geänderten Felder, in der Reihenfolge des Formulars."
     dont:
       code: 'changes={["2 Änderungen"]}'
-      text: "Eine Zahl, zu der man die Felder erst suchen muss."
+      text: "Eine Zahl, zu der du die Felder erst suchen musst."
   - do:
       code: '<SaveBar changes={changed} onSave={save} onDiscard={reset} />'
       text: "Eine Leiste für eine Seite mit mehreren Feldern, die zusammengehören."

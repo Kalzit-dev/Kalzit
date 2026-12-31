@@ -215,8 +215,10 @@ describe("Verwaltung > CORS", () => {
     expect(
       screen.getByRole("checkbox", { name: "GET" }).closest("fieldset[disabled]"),
     ).not.toBeNull();
-    expect(screen.getAllByText("locked").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/kalzit\.toml/)).toBeTruthy();
+    expect(screen.getByText("Set by kalzit.toml. Change it there.")).toBeTruthy();
+    expect(
+      screen.getByText("Set by KALZIT_SETTING_CORS_ALLOWED_METHODS. Change it there."),
+    ).toBeTruthy();
   });
 
   it("checks an origin against the settings without asking the server", async () => {
@@ -266,8 +268,12 @@ describe("Verwaltung > Registrierung", () => {
     // The switch stays off and says why, instead of opening a door that leads nowhere.
     const toggle = screen.getByRole("switch", { name: "Self-registration" });
     expect(toggle.getAttribute("aria-disabled")).toBe("true");
-    const why = document.getElementById(toggle.getAttribute("aria-describedby") ?? "");
-    expect(why?.textContent?.startsWith("What it needs")).toBe(true);
+    // The setting's own sentence describes the switch too, before what is missing.
+    const why = (toggle.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id))
+      .find((text) => text?.textContent?.startsWith("What it needs"));
+    expect(why).toBeTruthy();
     const missing = within(why as HTMLElement)
       .getAllByRole("listitem")
       .map((item) => item.textContent);
@@ -372,6 +378,12 @@ describe("Verwaltung > Sicherungen", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Edit target" }));
     const form = await screen.findByRole("form", { name: "Edit target" });
+    // The focus follows into the form, to its chosen target.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(form).getByRole("radio", { name: /S3-compatible/ }),
+      ),
+    );
     expect(within(form).getByRole("radio", { name: /S3-compatible/ })).toHaveProperty(
       "checked",
       true,
@@ -447,7 +459,7 @@ describe("Verwaltung > Sicherungen", () => {
     expect(screen.getByRole("switch", { name: "Encrypt backups" })).toHaveProperty("checked", true);
     expect(screen.getByText(/The secrets key is never in a backup/)).toBeTruthy();
     expect(
-      screen.getByRole("link", { name: "In the handbook: Restoring" }).getAttribute("href"),
+      screen.getByRole("link", { name: "Restoring in the handbook" }).getAttribute("href"),
     ).toBe("/handbook/backup#restore-from-a-kalzit-backup");
     await user.click(screen.getByRole("button", { name: "Back up now" }));
     expect(await screen.findByText("Backup stored.")).toBeTruthy();

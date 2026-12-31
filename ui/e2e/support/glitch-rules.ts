@@ -12,12 +12,14 @@
  *   while an outer bordered box draws a second frame (the Add pane's search of 2026-12-15).
  * - `double-frame`: a button or chip alone in a bordered or filled box only a little larger than
  *   itself, with uneven room around it or a frame of its own (the graph canvas' "Most important
- *   nodes" of 2026-12-15).
+ *   nodes" of 2026-12-15). A bar across the whole window, flush with its upper or lower edge (a
+ *   phone's action bar), is part of the window and no frame round its button.
  * - `overlap`: two visible sibling controls or texts on top of each other.
  * - `text-clipped`: text cut by its own box (`scrollWidth > clientWidth`) without an ellipsis, or
  *   cut at the bottom without a line clamp.
  * - `outside-frame`: something drawn past its dialog, a popup cut by a box that clips, or a popup
- *   or dialog past the viewport.
+ *   or dialog past the viewport. Also a popup as wide as the window allows that touches one side
+ *   edge of the window and keeps a gap to the other.
  * - `pane-too-tall`: a pane, popover or dialog much taller than what it holds, unless it says it
  *   fills on purpose (`data-layout-fill="<reason>"`).
  * - `edge-misaligned`: a box's text and its controls below or above it start a few pixels apart
@@ -62,6 +64,14 @@ export const OVERLAP_MIN_PX = 2;
 export const CLIP_MIN_PX = 1;
 /** An element past its dialog, clip or the viewport by more than this is outside. */
 export const OUTSIDE_MIN_PX = 2;
+/** A popup this close to a side edge of the window touches it for the eye. */
+export const TOUCH_MAX_PX = 4;
+/**
+ * The gap at the other side that shows the touch was not meant: a sheet touches both edges, and a
+ * drawer from the side leaves more than this.
+ */
+export const GUTTER_MIN_PX = 8;
+export const GUTTER_MAX_PX = 32;
 /** Panes lower than this are not judged for empty room. */
 export const PANE_MIN_HEIGHT_PX = 200;
 /** A pane whose bottom this share of its height (and at least PANE_EMPTY_MIN_PX) is empty. */
@@ -138,6 +148,9 @@ export interface MeasuredChrome {
   box: Box;
   /** The framed box around the control. */
   frame: string;
+  frameBox: Box;
+  /** The window, without its scrollbar. */
+  view: { width: number; height: number };
   /** Room between the control and the frame's inner edge, per side. */
   gaps: { left: number; right: number; top: number; bottom: number };
   /** The control draws a frame of its own (a border, a fill, a shadow). */
@@ -326,7 +339,16 @@ function judgeRingField(one: MeasuredRingField): GlitchViolation[] {
   return [];
 }
 
+/** A bar from one side of the window to the other, flush with its upper or lower edge. */
+function windowBar(frame: Box, view: { width: number; height: number }): boolean {
+  const across = Math.abs(frame.x) <= 1 && Math.abs(right(frame) - view.width) <= 1;
+  return across && (Math.abs(frame.y) <= 1 || Math.abs(bottom(frame) - view.height) <= 1);
+}
+
 function judgeChrome(one: MeasuredChrome): GlitchViolation[] {
+  if (windowBar(one.frameBox, one.view)) {
+    return [];
+  }
   const gaps = [one.gaps.left, one.gaps.right, one.gaps.top, one.gaps.bottom];
   const most = Math.max(...gaps);
   const least = Math.min(...gaps);
@@ -379,10 +401,32 @@ function judgeClipped(one: MeasuredClipped): GlitchViolation[] {
   ];
 }
 
+/** A popup across the window, inside it, but against one of its side edges only. */
+function judgeGutter(one: MeasuredOutside): GlitchViolation[] {
+  if (one.how !== "past the viewport") {
+    return [];
+  }
+  const left = one.box.x - one.frameBox.x;
+  const gapRight = right(one.frameBox) - right(one.box);
+  const wide = Math.max(left, gapRight);
+  if (Math.min(left, gapRight) > TOUCH_MAX_PX || wide < GUTTER_MIN_PX || wide > GUTTER_MAX_PX) {
+    return [];
+  }
+  const [touched, other] = left < gapRight ? ["left", "right"] : ["right", "left"];
+  return [
+    {
+      rule: "outside-frame",
+      element: one.element,
+      box: one.box,
+      detail: `touches the ${touched} edge of the window, with ${px(wide)} left on the ${other}`,
+    },
+  ];
+}
+
 function judgeOutside(one: MeasuredOutside): GlitchViolation[] {
   const sides = pastSides(one.frameBox, one.box, OUTSIDE_MIN_PX);
   if (sides.length === 0) {
-    return [];
+    return judgeGutter(one);
   }
   return [
     {
@@ -923,6 +967,11 @@ export function measureGlitches(options: {
           element: nameOf(control),
           box: boxOf(rect),
           frame: nameOf(box),
+          frameBox: boxOf(outer),
+          view: {
+            width: document.documentElement.clientWidth,
+            height: document.documentElement.clientHeight,
+          },
           gaps: {
             left: rect.x - inner.x,
             right: inner.right - rect.right,

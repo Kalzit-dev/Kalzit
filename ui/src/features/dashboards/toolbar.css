@@ -369,27 +369,10 @@
     background: var(--bg-raised);
   }
 
-  /*
-   * "Add" while editing: a popover under its toolbar button, placed in the window by
-   * popoverPlacement.ts (--popover-left, --popover-top or --popover-bottom, --popover-max), as
-   * the time picker. Visualizations as tiles, then grouped entries with a hint each.
-   */
+  /* "Add" while editing, in its Popover: visualizations as tiles, then entries with a hint. */
   .dash-add {
-    position: fixed;
-    inset: var(--popover-top, auto) auto var(--popover-bottom, auto) var(--popover-left, auto);
-    z-index: var(--z-menu);
     display: grid;
-    align-content: start;
     gap: var(--space-2);
-    width: min(var(--size-add-pane), 100% - 2 * var(--space-4));
-    max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
   }
 
   /* As wide as the tiles under it. */
@@ -418,21 +401,6 @@
     list-style: none;
   }
 
-  .dash-add__entry {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    min-height: var(--control-height);
-    padding: var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    text-align: start;
-  }
-
   .dash-add__entry-text {
     display: grid;
     min-width: 0;
@@ -457,75 +425,20 @@
     gap: var(--space-2);
   }
 
-  .dash-add__tile {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-3) var(--space-1);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .dash-add__tile > span {
-    max-width: 100%;
-    font-size: var(--font-size-xs);
-    text-align: center;
-  }
-
-  .dash-add__entry:hover,
-  .dash-add__tile:hover {
-    background: var(--bg-hover);
-  }
-
-  .dash-add__entry:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
   .dash-add__empty {
     color: var(--text-muted);
     font-size: var(--font-size-sm);
   }
 
-  @media (width < 48rem) {
-    .dash-add {
-      inset-inline: var(--space-4);
-      width: auto;
-    }
-  }
-
   /*
-   * The time range popover: quick ranges with a search on the left, the absolute range with
-   * calendar, copy and paste and the recent ranges on the right, the time zone below. On a phone
-   * it spans the width under the toolbar, the quick ranges first.
-   */
-
-  /*
-   * Placed in the window by RangePopover (--popover-left, --popover-top or --popover-bottom,
-   * --popover-max): under its button or above it, moved sideways to keep a --space-4 gutter to
-   * both edges. The width is the window's without the scroll bar (100% of the viewport box).
+   * The time range picker in its Popover: quick ranges with a search on the left, the absolute
+   * range with calendar, copy and paste and the recent ranges on the right, the time zone below. On
+   * a phone it spans the width under the toolbar, the quick ranges first.
    */
   .time-picker {
-    position: fixed;
-    inset: var(--popover-top, auto) auto var(--popover-bottom, auto) var(--popover-left, auto);
-    z-index: var(--z-menu);
     display: grid;
     gap: var(--space-2);
-    width: min(var(--size-time-picker), 100% - 2 * var(--space-4));
-    max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* What gets the focus is scrolled clear of the row held at the lower edge. */
-    scroll-padding-block-end: calc(var(--control-height) + 2 * var(--space-2));
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-menu);
+    min-width: 0;
   }
 
   .time-picker__body {
@@ -550,37 +463,12 @@
 
   .time-picker__presets {
     display: grid;
+    font-size: var(--font-size-sm);
     max-height: var(--size-result);
     margin: 0;
     padding: 0;
     overflow-y: auto;
     list-style: none;
-  }
-
-  .time-picker__preset {
-    width: 100%;
-    min-height: var(--control-height);
-    padding: var(--space-1) var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    text-align: start;
-  }
-
-  .time-picker__preset:hover {
-    background: var(--bg-hover);
-  }
-
-  /* The current quick range: a quiet tint and weight, never a frame. */
-  .time-picker__preset[aria-pressed="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .time-picker__preset:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   .time-picker__empty {
@@ -653,8 +541,6 @@
     .time-picker {
       display: flex;
       flex-direction: column;
-      inset-inline: var(--space-4);
-      width: auto;
     }
 
     .time-picker__body,
@@ -697,80 +583,6 @@
 
   .settings__time-grid .select {
     width: 100%;
-  }
-
-  /* The calendar: a month of days; chosen days tinted and bold, the days between lighter. */
-
-  .calendar {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .calendar__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  .calendar__month {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .calendar__grid {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-  }
-
-  .calendar__weekday {
-    padding-block: var(--space-1);
-    color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    text-align: center;
-  }
-
-  .calendar__day {
-    width: 100%;
-    min-height: var(--control-height);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* A place without a day holds the height of one, so an empty week is as high as any other. */
-  .calendar__empty::before {
-    content: "";
-    display: block;
-    height: var(--control-height);
-  }
-
-  .calendar__day:hover {
-    background: var(--bg-hover);
-  }
-
-  .calendar__day--between {
-    background: var(--bg-hover);
-  }
-
-  .calendar__day--chosen,
-  .calendar__day--chosen:hover {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .calendar__day--today {
-    text-decoration: underline;
-    text-underline-offset: var(--space-1);
-  }
-
-  .calendar__day:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   /*
@@ -846,14 +658,14 @@
   .dash-filters
     .variables__item:has(
       > :is(.select, .input):focus-visible,
-      > .variables__anchor > .variables__picker:focus-visible
+      > .multi-select > .multi-select__button:focus-visible
     ) {
     outline: var(--focus-outline);
     outline-offset: var(--focus-ring-offset);
   }
 
   .dash-filters .variables__item > :is(.select, .input):focus-visible,
-  .dash-filters .variables__item > .variables__anchor > .variables__picker:focus-visible {
+  .dash-filters .variables__item > .multi-select > .multi-select__button:focus-visible {
     --focus-outline: none;
   }
 
@@ -867,7 +679,7 @@
     white-space: nowrap;
   }
 
-  /* A multi-value variable: a button with its summary and a chevron, as a select looks. */
+  /* The Links menu: its button with a chevron. */
 
   .variables__anchor {
     position: static;
@@ -876,39 +688,12 @@
     min-width: 0;
   }
 
-  .variables__picker {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-1);
-    /* A choice keeps its width when the value gets shorter; the bar does not jump. */
-    min-width: var(--size-variable-chip);
-    max-width: var(--size-column);
-    padding-inline: 0 var(--space-2);
-    border: 0;
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-  }
-
-  .variables__picker:hover,
-  .variables__picker[aria-expanded="true"] {
-    background: var(--bg-hover);
-  }
-
-  .variables__summary {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .variables__chevron {
     flex: none;
     color: var(--text-muted);
   }
 
-  /* The menu of values and the Links menu: drawn in the window under their button. */
+  /* The Links menu: drawn in the window under its button. */
 
   .variables__menu.menu {
     position: fixed;
@@ -921,17 +706,6 @@
     max-width: min(var(--size-menu-max), 100vw - 2 * var(--space-4));
     margin-block-start: var(--space-1);
     overflow-y: auto;
-  }
-
-  .variables__options {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
-  }
-
-  .variables__search {
-    flex: none;
   }
 
   /* Links in the bar: quiet buttons of control height, never bold. */
@@ -1014,13 +788,10 @@
     gap: var(--space-2);
   }
 
-  .inspector__caps {
+  .inspector__selected {
     margin: 0;
     color: var(--text-muted);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    letter-spacing: var(--letter-spacing-caps);
-    text-transform: uppercase;
+    font-size: var(--font-size-sm);
   }
 
   .inspector__head {
@@ -1058,70 +829,6 @@
 
   .inspector__open {
     justify-content: center;
-  }
-
-  .inspector__section {
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .inspector__section-heading {
-    margin: 0;
-    font-size: var(--font-size-xs);
-  }
-
-  .inspector__toggle {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    min-height: var(--control-height);
-    padding: var(--space-1) 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: var(--letter-spacing-caps);
-    text-align: start;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .inspector__toggle:hover {
-    color: var(--text);
-  }
-
-  .inspector__toggle:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  .inspector__chevron {
-    display: inline-grid;
-    transition: rotate var(--duration-fast) var(--easing);
-  }
-
-  .inspector__toggle[aria-expanded="true"] .inspector__chevron {
-    rotate: 90deg;
-  }
-
-  .inspector__summary {
-    min-width: 0;
-    margin-inline-start: auto;
-    font-family: var(--font-mono);
-    font-variant-ligatures: none;
-    letter-spacing: normal;
-    text-transform: none;
-  }
-
-  .inspector__body {
-    display: grid;
-    gap: var(--space-3);
-    padding-block-end: var(--space-3);
-  }
-
-  .inspector__body[hidden] {
-    display: none;
   }
 
   .inspector__textarea {
@@ -1169,8 +876,9 @@
   }
 
   /*
-   * The visualization palette: icon buttons that switch the panel's type, a tool row that may
-   * wrap (the width above is the kit's segmented control).
+   * The visualization palette: small icon buttons that switch the panel's type, one line in the
+   * sheet at its first width; narrower and on touch it may wrap (the width above is the kit's
+   * segmented control).
    */
   .inspector__types {
     display: inline-flex;
@@ -1180,66 +888,6 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-surface);
-  }
-
-  .inspector__type {
-    display: grid;
-    min-width: var(--control-height);
-    min-height: var(--space-6);
-    place-items: center;
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    cursor: pointer;
-  }
-
-  .inspector__type[aria-pressed="true"] {
-    background: var(--bg-active);
-    color: var(--text);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .inspector__type:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .inspector__number {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .inspector__input.input {
-    width: var(--size-number-short);
-  }
-
-  .inspector__step {
-    display: grid;
-    width: var(--control-height);
-    height: var(--control-height);
-    place-items: center;
-    padding: 0;
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    color: var(--text);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .inspector__step:disabled {
-    color: var(--text-muted);
-    cursor: not-allowed;
-  }
-
-  .inspector__step:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .inspector__hint {
@@ -1261,27 +909,10 @@
   }
 
   .inspector__query {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-    padding: var(--space-2);
+    overflow: hidden;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-surface);
-    color: var(--text);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .inspector__query:hover {
-    background: var(--bg-hover);
-  }
-
-  .inspector__query:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-ring-offset);
   }
 
   .inspector__query-text {
@@ -1305,37 +936,6 @@
   .inspector__actions {
     display: grid;
     gap: var(--space-half);
-    padding-block-start: var(--space-2);
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .inspector__action {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-height);
-    padding: 0 var(--space-2);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    font-size: var(--font-size-sm);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .inspector__action:hover {
-    background: var(--bg-hover);
-  }
-
-  .inspector__action:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: calc(var(--focus-ring-width) * -1);
-  }
-
-  .inspector__action--danger {
-    color: var(--danger-text);
   }
 
   .inspector__key {
@@ -1376,25 +976,6 @@
     padding-block-end: var(--space-sticky-reach);
   }
 
-  .dash-canvas__add {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-height: calc(var(--control-height) * 2);
-    border: var(--border-width) dashed var(--border);
-    border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--text-muted);
-    font: inherit;
-    font-size: var(--font-size-sm);
-  }
-
-  .dash-canvas__add:hover {
-    background: var(--bg-hover);
-    color: var(--text);
-  }
-
   /* "Editing" after the dashboard's name in the trail. */
   .dashboard__tag {
     padding: 0 var(--space-2);
@@ -1416,106 +997,21 @@
     flex-wrap: wrap;
     height: auto;
     min-height: var(--control-height);
-    padding-block: var(--space-1);
+    padding-block: var(--space-half);
   }
 
-  .filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .filter-chip {
-    display: inline-flex;
+  .variables__add-filter {
     flex: none;
-    align-items: center;
-    max-width: var(--size-column);
-    border-radius: var(--radius-sm);
-    background: var(--bg-hover);
-    font-size: var(--font-size-sm);
-  }
-
-  .filter-chip__part,
-  .filter-chip__remove,
-  .filter-chips__add {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-    min-height: var(--size-target-min);
-    padding: var(--space-half) var(--space-1);
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text);
-    font: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .filter-chip__part {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Short parts (an operator, the remove cross) still get a whole target to hit. */
-  .filter-chip__operator {
-    flex: none;
-    justify-content: center;
-    min-width: var(--size-target-min);
-    color: var(--text-muted);
-  }
-
-  .filter-chip__value {
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .filter-chip__remove {
-    flex: none;
-    justify-content: center;
-    min-width: var(--size-target-min);
-    color: var(--text-muted);
-  }
-
-  .filter-chips__add {
-    flex: none;
-    color: var(--text-muted);
-    margin-inline-end: var(--space-2);
-  }
-
-  .filter-chip__part:hover,
-  .filter-chip__remove:hover,
-  .filter-chips__add:hover {
-    background: var(--bg-active);
-    color: var(--text);
-  }
-
-  .filter-chips__add[aria-disabled="true"] {
-    cursor: not-allowed;
-  }
-
-  .filter-chip__part:focus-visible,
-  .filter-chip__remove:focus-visible,
-  .filter-chips__add:focus-visible {
-    outline-offset: calc(var(--focus-ring-width) * -1);
+    justify-self: start;
+    margin-inline-end: var(--space-1);
   }
 
   /* The editor of one filter: field, comparison and value side by side, then the buttons. */
-
-  .filter-editor.menu {
-    gap: var(--space-3);
-    padding: var(--space-3);
-  }
 
   .filter-editor__fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--space-2);
-    width: min(var(--size-form), 100vw - 4 * var(--space-4));
   }
 
   .filter-editor__actions {
@@ -1527,8 +1023,6 @@
   @media (width < 48rem) {
     .filter-editor__fields {
       grid-template-columns: minmax(0, 1fr);
-      /* Never wider than its popover, which would scroll sideways and cut the fields. */
-      max-width: 100%;
     }
   }
 
@@ -1657,16 +1151,6 @@
     min-width: 100%;
   }
 
-  .dash-filter-sheet .variables__picker {
-    flex: 1;
-    max-width: none;
-    min-height: var(--control-height);
-    padding-inline: var(--space-3) var(--space-2);
-    border: var(--border-width) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-  }
-
   /* The one choice of the "Refresh automatically" sheet, across its width. */
   .dash-refresh-choice {
     width: 100%;
@@ -1676,13 +1160,8 @@
     flex: 1;
   }
 
-  .dash-filter-sheet .filter-chip {
-    max-width: 100%;
-  }
-
   /* Pulled back by its padding, so its sign starts on the edge of the label above it. */
-  .dash-filter-sheet .filter-chips__add {
-    justify-self: start;
-    margin-inline: calc(var(--space-1) * -1) 0;
+  .dash-filter-sheet .variables__item > .variables__add-filter {
+    margin-inline: calc(var(--space-2) * -1) 0;
   }
 }

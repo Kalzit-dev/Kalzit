@@ -4,8 +4,9 @@ import { useId, useState } from "react";
 import type { ElementSchema, GraphSourceSchema, SchemaLink } from "../../api/generated/shapes";
 import { Button } from "../../components/Button";
 import { Disclosure } from "../../components/Disclosure";
-import { Input } from "../../components/Field";
+import { FieldError, Input } from "../../components/Field";
 import { Hint } from "../../components/Hint";
+import { RowButton } from "../../components/RowButton";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -228,7 +229,7 @@ export function GraphSchemaView({ orgId, datasource, onUseLabel }: GraphSchemaVi
                 </Button>
               ) : null}
               {counts[selected.name] === "failed" ? (
-                <span className="field__error">{t("graphPatterns.schema.countFailed")}</span>
+                <FieldError announce={false}>{t("graphPatterns.schema.countFailed")}</FieldError>
               ) : null}
             </div>
           </section>
@@ -399,16 +400,12 @@ function SchemaList({
           const n = count(l);
           return (
             <li key={l.name}>
-              <button
-                type="button"
-                className="pattern-schema__entry"
-                onClick={() => onChoose(l.name)}
-              >
-                <span>{l.name}</span>
+              <RowButton onClick={() => onChoose(l.name)}>
+                <span className="pattern-schema__name">{l.name}</span>
                 <span className="pattern-schema__count">
                   {n === undefined ? "" : n.toLocaleString(language)}
                 </span>
-              </button>
+              </RowButton>
               <PropertyList element={l} />
             </li>
           );
@@ -422,8 +419,8 @@ function SchemaList({
           const ends = schema.links.filter((l) => l.type === e.name);
           return (
             <li key={e.name}>
-              <span className="pattern-schema__entry pattern-schema__entry--static">
-                <span>
+              <span className="pattern-schema__entry">
+                <span className="pattern-schema__name">
                   {ends.length === 0
                     ? e.name
                     : `${e.name} · ${ends.map((l) => `${l.from || "*"} → ${l.to || "*"}`).join(", ")}`}

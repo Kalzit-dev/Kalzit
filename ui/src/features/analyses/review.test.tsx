@@ -70,6 +70,21 @@ describe("viewers and saved analyses", () => {
     const edit = await screen.findByRole("link", { name: "Edit in Explore" });
     expect(edit.getAttribute("href")).toBe(`/explore?analysis=${stored.id}`);
   });
+
+  it("keep the time range, the run and the way to Explore beside the title, the history in the menu", async () => {
+    const server = setup();
+    const stored = customers(server);
+    const { user, location } = renderApp(`/explore/saved/${stored.id}`);
+    const edit = await screen.findByRole("link", { name: "Edit in Explore" });
+    const header = edit.closest<HTMLElement>('[data-layout="header"]');
+    expect(header).not.toBeNull();
+    const inHeader = within(header as HTMLElement);
+    expect(inHeader.getByRole("heading", { level: 1, name: "Customers" })).toBeTruthy();
+    expect(inHeader.getByRole("button", { name: "Run again" })).toBeTruthy();
+    expect(inHeader.getByRole("button", { name: /^Time range/ })).toBeTruthy();
+    await user.click(inHeader.getByRole("link", { name: "Versions and history" }));
+    await waitFor(() => expect(location().pathname).toBe(`/explore/saved/${stored.id}/versions`));
+  });
 });
 
 describe("saving guards", () => {
@@ -145,6 +160,27 @@ describe("unsaved changes", () => {
     await user.click(within(ask).getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(location().search).toEqual({ analysis: other.id }));
     expect(await screen.findByRole("heading", { name: "Payments" })).toBeTruthy();
+  });
+});
+
+describe("the picker of Open", () => {
+  it("opens with Enter only what belongs to the typed search, and reads out the count", async () => {
+    const server = setup();
+    customers(server);
+    const payments = customers(server, "Payments");
+    const { user, location } = renderApp("/explore");
+    await user.click(await screen.findByRole("button", { name: "Open" }));
+    const picker = await screen.findByRole("dialog", { name: "Open analysis" });
+    await within(picker).findByRole("option", { name: /Customers/ });
+    const search = within(picker).getByRole("combobox");
+    await waitFor(() => expect(within(picker).getByRole("status").textContent).toBe("2 analyses"));
+    fireEvent.change(search, { target: { value: "Paym" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(within(picker).getByRole("status").textContent).toBe("");
+    expect(location().search).not.toHaveProperty("analysis");
+    await waitFor(() => expect(within(picker).getByRole("status").textContent).toBe("1 analysis"));
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(location().search).toEqual({ analysis: payments.id }));
   });
 });
 

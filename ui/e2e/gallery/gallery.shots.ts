@@ -619,15 +619,15 @@ async function graphDrawn(scope: Locator, title: string): Promise<void> {
 /** Selects a node through the panel's table and switches back to the drawing. */
 async function selectNode(scope: Locator, title: string, node: string): Promise<void> {
   await graphDrawn(scope, title);
-  await scope.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+  await scope.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
   await scope.getByRole("button", { name: node, exact: true }).click();
 }
 
 /** Switches the view from the table back to the drawing. */
 async function showDrawing(scope: Locator, title: string): Promise<void> {
-  const table = scope.getByRole("button", { name: t("graph.view.table"), exact: true });
-  await expect(table).toHaveAttribute("aria-pressed", "true");
-  await scope.getByRole("button", { name: t("graph.view.graph"), exact: true }).click();
+  const table = scope.getByRole("radio", { name: t("graph.view.table"), exact: true });
+  await expect(table).toHaveAttribute("aria-checked", "true");
+  await scope.getByRole("radio", { name: t("graph.view.graph"), exact: true }).click();
   await graphDrawn(scope, title);
 }
 
@@ -1692,7 +1692,7 @@ for (const scheme of SCHEMES) {
     // From a spine switch to its leaves and cores, then from one leaf to its rack and servers.
     const around = card(page, PANEL.explorer);
     await graphDrawn(around, PANEL.explorer);
-    await around.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    await around.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
     await expand(around, "spine-a1");
     await expand(around, "leaf-a1-01");
     await showDrawing(around, PANEL.explorer);
@@ -2273,7 +2273,7 @@ for (const scheme of SCHEMES) {
     const text = page.locator(".pattern__text");
     if (!(await text.isVisible({ timeout: 5_000 }).catch(() => false))) {
       await page
-        .getByRole("button", { name: t("datasources.editor.pattern.pattern"), exact: true })
+        .getByRole("radio", { name: t("datasources.editor.pattern.pattern"), exact: true })
         .click();
     }
     await expect(text).toContainText("UPLINK");
@@ -2348,15 +2348,15 @@ for (const scheme of SCHEMES) {
     await openDashboard(page, seeded().topology, TOPOLOGY);
     const panel = card(page, TOPOLOGY_PANEL);
     await graphDrawn(panel, TOPOLOGY_PANEL);
-    const view = panel.getByRole("group", { name: t("graph.view.label"), exact: true });
-    await view.getByRole("button", { name: t("graph.view.table"), exact: true }).click();
+    const view = panel.getByRole("radiogroup", { name: t("graph.view.label"), exact: true });
+    await view.getByRole("radio", { name: t("graph.view.table"), exact: true }).click();
     for (const [i, name] of ["srv-a1-01-1", "srv-c3-02-2"].entries()) {
       await panel
         .getByRole("button", { name: new RegExp(`^${name}\\b`) })
         .first()
         .click({ modifiers: i === 0 ? [] : ["ControlOrMeta"] });
     }
-    await view.getByRole("button", { name: t("graph.view.graph"), exact: true }).click();
+    await view.getByRole("radio", { name: t("graph.view.graph"), exact: true }).click();
     await graphDrawn(panel, TOPOLOGY_PANEL);
     const quick = panel.getByRole("group", { name: t("graphCanvas.quick.bar"), exact: true });
     await quick.getByRole("button", { name: t("graphCanvas.quick.findPath") }).click();

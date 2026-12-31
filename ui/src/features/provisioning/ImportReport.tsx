@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { isApiError } from "../../api/client";
 import type {
   ImportItem,
@@ -9,10 +9,13 @@ import type {
   ItemKind,
   ItemStatus,
 } from "../../api/generated/shapes";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
-import { Button, buttonClass } from "../../components/Button";
+import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
+import { PageHeader } from "../../components/PageHeader";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { readPreference, writePreference } from "../../lib/storage";
 import { zoneOption } from "../../lib/timeSettings";
@@ -89,7 +92,6 @@ export function panelCounts(report: ImportReport): Record<ItemStatus, number> {
  */
 export function ReportView({ report }: { report: ImportReport }) {
   const { t } = useI18n();
-  const groupId = useId();
   const [filter, setFilter] = useState<Filter>(
     report.counts.approximated + report.counts.skipped > 0 ? "changed" : "all",
   );
@@ -116,27 +118,18 @@ export function ReportView({ report }: { report: ImportReport }) {
           />
         ))}
       </FigureTiles>
-      <fieldset className="admin-segmented">
-        <legend className="visually-hidden">{t("provisioning.import.filter")}</legend>
-        {(
-          [
-            ["all", "provisioning.import.filterAll"],
-            ["converted", "provisioning.import.converted"],
-            ["changed", "provisioning.import.filterChanged"],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className="admin-segmented__option">
-            <input
-              type="radio"
-              className="visually-hidden"
-              name={groupId}
-              checked={filter === value}
-              onChange={() => setFilter(value)}
-            />
-            {t(label)}
-          </label>
-        ))}
-      </fieldset>
+      <div>
+        <SegmentedControl
+          label={t("provisioning.import.filter")}
+          value={filter}
+          options={[
+            { value: "all", label: t("provisioning.import.filterAll") },
+            { value: "converted", label: t("provisioning.import.converted") },
+            { value: "changed", label: t("provisioning.import.filterChanged") },
+          ]}
+          onChange={setFilter}
+        />
+      </div>
       {groups.length === 0 ? (
         <p className="prov-block__empty">{t("provisioning.import.nothingHere")}</p>
       ) : (
@@ -205,16 +198,6 @@ export function ImportReportPage() {
     document.title = documentTitle;
   }, [documentTitle]);
   const name = dashboard.data?.title ?? "";
-  const back = (
-    <Link
-      to="/dashboards/$dashboardId"
-      params={{ dashboardId }}
-      search={{}}
-      className={buttonClass()}
-    >
-      {t("provisioning.import.toDashboard")}
-    </Link>
-  );
   return (
     <div className="page prov-page">
       <Breadcrumbs
@@ -227,24 +210,26 @@ export function ImportReportPage() {
           { label: title },
         ]}
       />
-      <div className="page__top">
-        <div className="page__header">
-          <h1>{title}</h1>
-          {stored.data === undefined ? null : (
-            <p className="page__lead">
-              {t("provisioning.import.reportLead", {
+      <PageHeader
+        title={title}
+        lead={
+          stored.data === undefined
+            ? undefined
+            : t("provisioning.import.reportLead", {
                 source: stored.data.report.title,
                 date: dateTimeFormat(dateLocale, {
                   dateStyle: "medium",
                   timeStyle: "short",
                   ...zoneOption(timeZone),
                 }).format(stored.data.createdAt),
-              })}
-            </p>
-          )}
-        </div>
-        <div className="page__actions">{back}</div>
-      </div>
+              })
+        }
+        back={
+          <BackLink link={{ to: "/dashboards/$dashboardId", params: { dashboardId }, search: {} }}>
+            {t("provisioning.import.toDashboard")}
+          </BackLink>
+        }
+      />
       {stored.data !== undefined ? (
         <ReportView report={stored.data.report} />
       ) : isApiError(stored.error, "not_found") ? (

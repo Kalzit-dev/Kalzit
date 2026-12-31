@@ -191,9 +191,9 @@ test("an editor creates a dashboard and adds a panel with a query", { tag: "@smo
   await search.fill(t("dashboards.editor.panelTitle"));
   await expect(panelEditor.getByLabel(t("dashboards.editor.panelTitle"))).toHaveValue("Umsatz");
   await search.fill("");
-  await panelEditor.getByRole("tab", { name: t("dashboards.editor.optionsChanged") }).click();
+  await panelEditor.getByRole("radio", { name: t("dashboards.editor.optionsChanged") }).click();
   await expect(panelEditor.getByLabel(t("dashboards.editor.panelTitle"))).toHaveValue("Umsatz");
-  await panelEditor.getByRole("tab", { name: t("dashboards.editor.optionsAll") }).click();
+  await panelEditor.getByRole("radio", { name: t("dashboards.editor.optionsAll") }).click();
   // Back to the dashboard with the new panel in it, then saved from there.
   await panelEditor.getByRole("button", { name: t("dashboards.editor.back") }).click();
   await expect(page.getByRole("group", { name: "Umsatz" })).toBeVisible();

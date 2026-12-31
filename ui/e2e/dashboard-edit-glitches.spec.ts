@@ -372,6 +372,30 @@ test.describe("a moved or resized panel shows only its stand-in until the releas
   });
 });
 
+/*
+ * On a large screen the sheet of a selected panel shows its everyday parts at once: the types in
+ * one line, the units beside the height, and the actions down to Delete without scrolling. The
+ * move of its parts to the kit had made it a third taller.
+ */
+test("2560x1440: the sheet of a selected panel shows its types in one line and Delete without scrolling", async ({
+  page,
+  world,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await openEditing(page, world);
+  await selectPanel(page, "series");
+  const sheet = page.locator(".dash-sheet");
+  const types = sheet.locator(".inspector__types button");
+  await expect(types.first()).toBeVisible();
+  const tops = await types.evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+  );
+  expect(tops.length, "types to choose from").toBeGreaterThan(1);
+  expect(new Set(tops).size, `lines of types: ${tops.join(", ")}`).toBe(1);
+  const remove = sheet.getByRole("button", { name: t("dashboards.panel.remove"), exact: true });
+  await expect(remove).toBeInViewport({ ratio: 1 });
+});
+
 for (const viewport of [
   { width: 1600, height: 1000 },
   { width: 375, height: 812 },
@@ -647,7 +671,7 @@ async function openNoted(page: Page, id: string, panels: string[]): Promise<void
   }
 }
 
-const notesOf = (panel: Locator) => panel.locator(".panel-card__note, .panel-card__about");
+const notesOf = (panel: Locator) => panel.locator(".panel-card__note, .panel-card__about-anchor");
 
 /**
  * A selected panel's crowded header (#637, the 360 px picture of kalzit-visual #67): the title,

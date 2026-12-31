@@ -259,7 +259,9 @@ test("replacing an earlier import keeps its public live link live", async ({ pag
     sourceName,
   );
   await page.getByRole("button", { name: t("provisioning.import.showReport") }).click();
-  const again = page.getByRole("group", { name: t("provisioning.import.againTitle", { title }) });
+  const again = page.getByRole("radiogroup", {
+    name: t("provisioning.import.againTitle", { title }),
+  });
   await expect(again).toBeVisible();
   await expect(
     again.getByRole("radio", { name: t("provisioning.import.againReplace") }),

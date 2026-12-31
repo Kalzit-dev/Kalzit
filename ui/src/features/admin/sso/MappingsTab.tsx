@@ -2,14 +2,17 @@ import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tan
 import { type RefObject, useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
+import { Card, CardBody } from "../../../components/Card";
+import { Dialog } from "../../../components/Dialog";
+import { Field, Input } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { SegmentedControl } from "../../../components/SegmentedControl";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
 import { adminKeys, listOrgs, listUsers, MAX_PAGE_SIZE } from "../api";
 import { roleLabel } from "../catalog";
-import { Dialog } from "../components/Dialog";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
 import { PagedSelect } from "../components/PagedSelect";
@@ -34,6 +37,7 @@ import {
   updateMapping,
 } from "./api";
 import { outcomeDetail, ssoErrorText } from "./texts";
+import "../admin.css";
 import "../../settings/settings.css";
 import "./sso.css";
 import { Select } from "../../../components/Select";
@@ -157,11 +161,12 @@ export function MappingsTab({
     <div className="sso-stack">
       <UnmappedCard unmapped={mappings.data.unmapped} />
       {list.length === 0 ? (
-        <Card padded>
-          <h3 className="settings-row__title">{t("sso.mappings.emptyTitle")}</h3>
-          <p className="settings-row__description">
-            {providers.length === 0 ? t("sso.mappings.noProviders") : t("sso.mappings.emptyText")}
-          </p>
+        <Card title={t("sso.mappings.emptyTitle")}>
+          <CardBody>
+            <Hint>
+              {providers.length === 0 ? t("sso.mappings.noProviders") : t("sso.mappings.emptyText")}
+            </Hint>
+          </CardBody>
         </Card>
       ) : (
         <Card>
@@ -261,7 +266,6 @@ function UnmappedCard({ unmapped }: { unmapped: Unmapped }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const notice = useNotice();
-  const ids = useId();
   const orgs = usePagedList(
     [...adminKeys.orgs, "picker"],
     (cursor) => listOrgs(cursor, MAX_PAGE_SIZE),
@@ -302,74 +306,59 @@ function UnmappedCard({ unmapped }: { unmapped: Unmapped }) {
   }
 
   return (
-    <Card id="signin.unmapped">
-      <div className="settings-row">
-        <div className="settings-row__text">
-          <h3 className="settings-row__title" id={`${ids}-rule`}>
-            {t("sso.unmapped.title")}
-          </h3>
-          <p className="settings-row__description">{t("sso.unmapped.description")}</p>
-        </div>
-        <div className="settings-row__control">
-          <SegmentedControl
-            labelledBy={`${ids}-rule`}
-            value={unmapped.rule}
-            options={[
-              { value: "default", label: t("sso.unmapped.default") },
-              { value: "refuse", label: t("sso.unmapped.refuse") },
-            ]}
-            onChange={(value) => apply({ rule: value === "refuse" ? "refuse" : "default" })}
-          />
-        </div>
-      </div>
+    <SettingCard id="signin.unmapped">
+      <SettingRow label={t("sso.unmapped.title")} help={t("sso.unmapped.description")}>
+        <SegmentedControl
+          value={unmapped.rule}
+          options={[
+            { value: "default", label: t("sso.unmapped.default") },
+            { value: "refuse", label: t("sso.unmapped.refuse") },
+          ]}
+          onChange={(value) => apply({ rule: value === "refuse" ? "refuse" : "default" })}
+        />
+      </SettingRow>
       {unmapped.rule === "default" ? (
-        <div className="settings-row" id="signin.default_org">
-          <div className="settings-row__text">
-            <h3 className="settings-row__title">{t("sso.unmapped.defaultRole")}</h3>
-            <p className="settings-row__description">{t("sso.unmapped.defaultRoleHint")}</p>
-          </div>
-          <div className="settings-row__control">
-            <label className="visually-hidden" htmlFor={`${ids}-org`}>
-              {t("sso.unmapped.org")}
-            </label>
-            {orgs.items === undefined ? (
-              <LoadState error={orgs.query.error} onRetry={() => void orgs.query.refetch()} />
-            ) : (
+        <SettingRow
+          id="signin.default_org"
+          label={t("sso.unmapped.defaultRole")}
+          help={t("sso.unmapped.defaultRoleHint")}
+        >
+          {(control) => (
+            <>
+              {orgs.items === undefined ? (
+                <LoadState error={orgs.query.error} onRetry={() => void orgs.query.refetch()} />
+              ) : (
+                <Select
+                  aria-label={t("sso.unmapped.org")}
+                  aria-describedby={control["aria-describedby"]}
+                  value={unmapped.defaultOrgId ?? ""}
+                  onChange={(next) => apply({ defaultOrgId: next === "" ? null : next })}
+                >
+                  <option value="">{t("sso.unmapped.noOrg")}</option>
+                  {orgs.items.map((org) => (
+                    <option key={org.id} value={org.id}>
+                      {org.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Select
-                id={`${ids}-org`}
-                value={unmapped.defaultOrgId ?? ""}
-                onChange={(next) =>
-                  apply({
-                    defaultOrgId: next === "" ? null : next,
-                  })
-                }
+                aria-label={t("sso.unmapped.role")}
+                aria-describedby={control["aria-describedby"]}
+                value={unmapped.defaultRole}
+                onChange={(next) => apply({ defaultRole: next as DefaultRole })}
               >
-                <option value="">{t("sso.unmapped.noOrg")}</option>
-                {orgs.items.map((org) => (
-                  <option key={org.id} value={org.id}>
-                    {org.name}
+                {DEFAULT_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {roleLabel(t, role, undefined)}
                   </option>
                 ))}
               </Select>
-            )}
-            <label className="visually-hidden" htmlFor={`${ids}-role`}>
-              {t("sso.unmapped.role")}
-            </label>
-            <Select
-              id={`${ids}-role`}
-              value={unmapped.defaultRole}
-              onChange={(next) => apply({ defaultRole: next as DefaultRole })}
-            >
-              {DEFAULT_ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {roleLabel(t, role, undefined)}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
+            </>
+          )}
+        </SettingRow>
       ) : null}
-    </Card>
+    </SettingCard>
   );
 }
 
@@ -389,46 +378,42 @@ function PreviewCard() {
   const chosen = userId !== "" ? userId : (picker.options?.[0]?.id ?? "");
 
   return (
-    <Card padded className="sso-preview" aria-labelledby={ids}>
-      <h3 className="settings-row__title" id={ids}>
-        {t("sso.preview.title")}
-      </h3>
-      <p className="settings-row__description">{t("sso.preview.lead")}</p>
-      <div className="sso-preview__pick">
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-user`}>
-            {t("sso.preview.person")}
-          </label>
-          <PagedSelect
-            id={`${ids}-user`}
-            value={chosen}
-            onChange={(value) => {
-              setUserId(value);
-              preview.reset();
+    <Card title={t("sso.preview.title")}>
+      <CardBody>
+        <Hint>{t("sso.preview.lead")}</Hint>
+        <div className="sso-preview__pick">
+          <Field id={`${ids}-user`} label={t("sso.preview.person")}>
+            <PagedSelect
+              id={`${ids}-user`}
+              value={chosen}
+              onChange={(value) => {
+                setUserId(value);
+                preview.reset();
+              }}
+              {...picker}
+            />
+          </Field>
+          <Button
+            aria-disabled={chosen === "" || preview.isPending}
+            onClick={() => {
+              if (chosen !== "" && !preview.isPending) {
+                preview.mutate(chosen);
+              }
             }}
-            {...picker}
-          />
+          >
+            {t("sso.preview.run")}
+          </Button>
         </div>
-        <Button
-          aria-disabled={chosen === "" || preview.isPending}
-          onClick={() => {
-            if (chosen !== "" && !preview.isPending) {
-              preview.mutate(chosen);
-            }
-          }}
-        >
-          {t("sso.preview.run")}
-        </Button>
-      </div>
-      <div role="status" aria-atomic="true">
-        {preview.data === undefined ? null : <PreviewResult preview={preview.data} />}
-      </div>
-      {preview.error === null ? null : (
-        <p className="sso-alarm" role="alert">
-          <Icon name="alert" />
-          <span>{ssoErrorText(t, preview.error)}</span>
-        </p>
-      )}
+        <div role="status" aria-atomic="true">
+          {preview.data === undefined ? null : <PreviewResult preview={preview.data} />}
+        </div>
+        {preview.error === null ? null : (
+          <p className="sso-alarm" role="alert">
+            <Icon name="alert" />
+            <span>{ssoErrorText(t, preview.error)}</span>
+          </p>
+        )}
+      </CardBody>
     </Card>
   );
 }
@@ -556,30 +541,6 @@ function MappingDialog({
     });
   }
 
-  function errorProps(field: MappingField, hint = false) {
-    const error = errors[field];
-    const parts = [
-      error === undefined ? null : `${ids}-${field}-error`,
-      hint ? `${ids}-${field}-hint` : null,
-    ]
-      .filter((part) => part !== null)
-      .join(" ");
-    return {
-      "aria-invalid": error === undefined ? undefined : true,
-      "aria-describedby": parts === "" ? undefined : parts,
-    };
-  }
-
-  function errorLine(field: MappingField) {
-    const error = errors[field];
-    return error === undefined ? null : (
-      <p className="field__error" id={`${ids}-${field}-error`}>
-        <Icon name="alert" />
-        <span>{error}</span>
-      </p>
-    );
-  }
-
   return (
     <Dialog
       open
@@ -599,14 +560,7 @@ function MappingDialog({
         </>
       }
     >
-      <form
-        className="form sso-form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <Form onSubmit={submit}>
         <div role="alert" aria-atomic="true">
           {formError === undefined ? null : (
             <p className="sso-alarm">
@@ -615,45 +569,35 @@ function MappingDialog({
             </p>
           )}
         </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-providerId`}>
-            {t("sso.mappings.provider")}
-          </label>
-          <Select
-            id={`${ids}-providerId`}
-            value={providerId}
-            {...errorProps("providerId")}
-            onChange={(next) => setProviderId(next)}
-          >
+        <Field
+          id={`${ids}-providerId`}
+          label={t("sso.mappings.provider")}
+          error={errors.providerId}
+        >
+          <Select value={providerId} onChange={(next) => setProviderId(next)}>
             {providers.map((provider) => (
               <option key={provider.id} value={provider.id}>
                 {provider.name}
               </option>
             ))}
           </Select>
-          {errorLine("providerId")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-group`}>
-            {t("sso.mappings.group")}
-          </label>
-          <input
+        </Field>
+        <Field
+          id={`${ids}-group`}
+          label={t("sso.mappings.group")}
+          hint={t("sso.mappings.groupHint")}
+          error={errors.group}
+        >
+          <Input
             ref={groupRef}
-            id={`${ids}-group`}
-            className="input input--mono"
+            mono
             value={group}
             spellCheck={false}
             autoComplete="off"
-            {...errorProps("group", true)}
             onChange={(event) => setGroup(event.currentTarget.value)}
           />
-          <Hint id={`${ids}-group-hint`}>{t("sso.mappings.groupHint")}</Hint>
-          {errorLine("group")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-orgId`}>
-            {t("sso.mappings.org")}
-          </label>
+        </Field>
+        <Field id={`${ids}-orgId`} label={t("sso.mappings.org")} error={errors.orgId}>
           <PagedSelect
             id={`${ids}-orgId`}
             value={chosenOrg}
@@ -663,21 +607,12 @@ function MappingDialog({
             }}
             {...orgPicker}
           />
-          {errorLine("orgId")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-teamId`}>
-            {t("sso.mappings.team")}
-          </label>
+        </Field>
+        <Field id={`${ids}-teamId`} label={t("sso.mappings.team")} error={errors.teamId}>
           {teams.isError ? (
             <Hint>{t("sso.mappings.teamsUnreadable")}</Hint>
           ) : (
-            <Select
-              id={`${ids}-teamId`}
-              value={teamId}
-              {...errorProps("teamId")}
-              onChange={(next) => setTeamId(next)}
-            >
+            <Select value={teamId} onChange={(next) => setTeamId(next)}>
               <option value="">{t("sso.mappings.noTeam")}</option>
               {(teams.data?.items ?? []).map((team) => (
                 <option key={team.id} value={team.id}>
@@ -686,33 +621,25 @@ function MappingDialog({
               ))}
             </Select>
           )}
-          {errorLine("teamId")}
-        </div>
-        <div className="field">
-          <label className="field__label" htmlFor={`${ids}-role`}>
-            {t("sso.mappings.role")}
-          </label>
-          <Select
-            id={`${ids}-role`}
-            value={role}
-            {...errorProps("role")}
-            onChange={(next) => setRole(next as MappingRole)}
-          >
+        </Field>
+        <Field id={`${ids}-role`} label={t("sso.mappings.role")} error={errors.role}>
+          <Select value={role} onChange={(next) => setRole(next as MappingRole)}>
             {MAPPING_ROLES.map((option) => (
               <option key={option} value={option}>
                 {roleLabel(t, option, undefined)}
               </option>
             ))}
           </Select>
-          {errorLine("role")}
-        </div>
-        <div className="field">
-          <span className="field__label" id={`${ids}-decides`}>
-            {t("sso.mappings.decides")}
-          </span>
+        </Field>
+        <Field
+          readOnlyValue
+          id={`${ids}-decides`}
+          label={t("sso.mappings.decides")}
+          hint={t(idpDecides ? "sso.mappings.idpDecidesHint" : "sso.mappings.kalzitAddsHint")}
+        >
           <div>
             <SegmentedControl
-              labelledBy={`${ids}-decides`}
+              labelledBy={`${ids}-decides-label`}
               value={idpDecides ? "idp" : "kalzit"}
               options={[
                 { value: "kalzit", label: t("sso.mappings.kalzitAdds") },
@@ -721,11 +648,8 @@ function MappingDialog({
               onChange={(value) => setIdpDecides(value === "idp")}
             />
           </div>
-          <Hint>
-            {t(idpDecides ? "sso.mappings.idpDecidesHint" : "sso.mappings.kalzitAddsHint")}
-          </Hint>
-        </div>
-      </form>
+        </Field>
+      </Form>
     </Dialog>
   );
 }

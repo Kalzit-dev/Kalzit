@@ -135,6 +135,40 @@ describe("first steps in a sidebar short of height", () => {
     );
   });
 
+  it("is one line on every other page, whatever the room, and opens on a click", async () => {
+    space.navContent = 400;
+    freshOrg();
+    const { user } = renderApp("/dashboards");
+    const steps = await screen.findByRole("region", { name: "First steps" });
+    const unfold = within(steps).getByRole("button", { name: /^First steps/ });
+    expect(unfold.getAttribute("aria-expanded")).toBe("false");
+    expect(within(steps).queryByRole("list")).toBeNull();
+    // Room in the sidebar does not open it.
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(within(steps).queryByRole("list")).toBeNull();
+    await user.click(unfold);
+    const full = screen.getByRole("region", { name: "First steps" });
+    expect(within(full).getByRole("list")).toBeTruthy();
+    expect(within(full).getByRole("button", { name: "Collapse first steps" })).toBeTruthy();
+  });
+
+  it("shows in full on Start with room, and folds on the way to another page", async () => {
+    space.navContent = 400;
+    freshOrg();
+    const { user } = renderApp("/");
+    const steps = await screen.findByRole("region", { name: "First steps" });
+    expect(within(steps).getByRole("list")).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    await user.click(within(nav).getByRole("link", { name: "Dashboards" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("region", { name: "First steps" })).queryByRole("list"),
+      ).toBeNull(),
+    );
+  });
+
   it("dismisses from the folded line as from the card", async () => {
     freshOrg();
     const { user } = renderApp("/");

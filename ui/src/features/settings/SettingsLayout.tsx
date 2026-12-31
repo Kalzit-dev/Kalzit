@@ -11,16 +11,22 @@ import {
   type MouseEvent,
   type ReactNode,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
+import { Combobox, ComboboxField, ComboboxList, ComboboxPopup } from "../../components/Combobox";
+import { CutText } from "../../components/CutText";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
+import { LabelledSelect } from "../../components/ListToolbar";
+import { type PageFrame, PageFrameContext } from "../../components/pageFrame";
+import { ActionBar } from "../../components/SaveBar";
 import { SegmentedControl } from "../../components/SegmentedControl";
-import { Select } from "../../components/Select";
+import { useCombobox } from "../../components/useCombobox";
 import {
   loadAllLanguages,
   type MessageKey,
@@ -28,12 +34,13 @@ import {
   useI18n,
   useLoadedCatalogs,
 } from "../../i18n/i18n";
-import { isComposingKey } from "../../lib/ime";
 import { revealInside } from "../../lib/revealInside";
 import { readPreference, writePreference } from "../../lib/storage";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
 import { useCrumbTitle } from "../../shell/crumbTitle";
+import { usePhone } from "../../styles/breakpoints";
 import { canOpenAdministration } from "../admin/visibility";
 import {
   FRAME_SECTIONS,
@@ -71,6 +78,13 @@ export function sectionLabel(
 
 type AdminLevel = Exclude<Level, "account">;
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** Opened from the phone's list of sections, which is the entry before in the history. */
+    fromSettingsList?: boolean;
+  }
+}
+
 /** The section of each level opened last, so the switch and "Verwaltung" return to it. */
 const LAST_KEY = "kalzit.settings.last.";
 const LAST_LEVEL_KEY = "kalzit.settings.lastLevel";
@@ -93,6 +107,24 @@ function startOf(level: AdminLevel | undefined, access: SettingsAccess): string 
     }
   }
   return undefined;
+}
+
+/** The place `/admin`, `/admin/org`, `/admin/server` or `/account` starts; none for a section. */
+function startedPlace(pathname: string): "admin" | "account" | undefined {
+  if (/^\/admin(\/(org|server))?\/?$/.test(pathname)) {
+    return "admin";
+  }
+  return /^\/account\/?$/.test(pathname) ? "account" : undefined;
+}
+
+/** A place or a level of it, no section. */
+function atStart(pathname: string): boolean {
+  return startedPlace(pathname) !== undefined;
+}
+
+/** The level of Verwaltung used last, for `/admin` itself. */
+function lastLevel(): AdminLevel {
+  return readPreference(LAST_LEVEL_KEY) === "server" ? "server" : "org";
 }
 
 /** The levels of Verwaltung the person sees, in the switch's order. */
@@ -119,13 +151,18 @@ export function AccountFrame() {
  * in one column that grows with the room up to the width of a list page (owner decision of
  * 2026-12-15, in place of D10's fixed 44rem). Each section has its own address; the list shows
  * only what the person may open.
+ *
+ * On a phone the two are pages of their own (frame 13): the list at the address of the place or
+ * its level, and the section alone, with a bar that leads back to the list. The shell's top bar
+ * names the section, and its actions stand in a bar at the window's lower edge.
  */
 function SettingsFrame({ place }: { place: "admin" | "account" }) {
   const { t } = useI18n();
   const access = useSettingsAccess();
   const { permissions } = access;
   const org = useCurrentOrg();
-  const { pathname } = useLocation();
+  const router = useRouter();
+  const { pathname, state } = useLocation();
   const current = frameSectionAt(pathname);
   const administrator = canOpenAdministration(permissions);
   // The organization's record did not load: its permissions count as none, which would send an
@@ -134,7 +171,7 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
   const orgLoad = useOrgLoadFailure();
   const orgFailed = place === "admin" && orgLoad.failed && !permissions.isServerAdmin;
   const levelsShown = (place === "account" ? ["account"] : adminLevels(access)).join(" ");
-  const wanted = place === "account" ? "account" : levelAt(pathname);
+  const wanted = place === "account" ? "account" : (levelAt(pathname) ?? lastLevel());
   const levels = useMemo(
     () => (levelsShown === "" ? [] : (levelsShown.split(" ") as Level[])),
     [levelsShown],
@@ -154,6 +191,46 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
     const slugs = new Set(sectionsShown.split(" "));
     return FRAME_SECTIONS.filter((section) => section.level === level && slugs.has(section.slug));
   }, [level, sectionsShown]);
+
+  const phone = usePhone();
+  const listPage = phone && atStart(pathname) && sections.length > 0;
+  // A page below a section (one team) brings its own way back to it.
+  const backTo =
+    phone &&
+    !atStart(pathname) &&
+    sections.length > 0 &&
+    (current === undefined || pathname === framePath(current))
+      ? level
+      : undefined;
+  const focusAfterOpening = useFocusAfterOpening(phone);
+
+  /** Back in the history where the list is the entry before, so it is not in there twice. */
+  function onBack(event: MouseEvent<HTMLAnchorElement>) {
+    const elsewhere = event.metaKey || event.altKey || event.ctrlKey || event.shiftKey;
+    if (state.fromSettingsList === true && !elsewhere) {
+      event.preventDefault();
+      router.history.back();
+    }
+  }
+
+  // The place of the page's actions on a phone. Outside the frame: in older browsers a size
+  // container is what a fixed bar inside it would be placed in.
+  const [actionsPlace, setActionsPlace] = useState<HTMLElement | null>(null);
+  const pageFrame = useMemo<PageFrame | null>(
+    () =>
+      phone
+        ? {
+            placeActions: (actions) =>
+              actionsPlace === null
+                ? null
+                : createPortal(
+                    <ActionBar label={t("settings.frame.actions")}>{actions}</ActionBar>,
+                    actionsPlace,
+                  ),
+          }
+        : null,
+    [phone, actionsPlace, t],
+  );
 
   // The section opened last on each level, for the switch and the next visit.
   const opened = current !== undefined && permissions.loaded && current.visible(access);
@@ -189,12 +266,13 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
         {t("admin.forbidden.text")}
       </EmptyState>
     );
-  } else {
+  } else if (!listPage) {
     body = <Outlet />;
   }
+  const list = permissions.loaded && !orgFailed && listPage;
 
   return (
-    <>
+    <PageFrameContext value={pageFrame}>
       <FrameCrumbs
         place={place}
         level={level}
@@ -203,8 +281,20 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
         alone={alone}
       />
       <div className="settings-frame">
-        <div className="settings" data-nav={sections.length === 0 ? "none" : undefined}>
-          {sections.length === 0 || level === undefined ? null : (
+        {backTo === undefined ? null : (
+          <div className="settings-back">
+            <BackLink
+              link={{ to: (backTo === "account" ? "/account" : `/admin/${backTo}`) as "/" }}
+              label={t("settings.frame.back", { name: levelName(t, backTo, org?.name) })}
+              onClick={onBack}
+            >
+              <CutText className="truncate" text={levelName(t, backTo, org?.name)} />
+            </BackLink>
+          </div>
+        )}
+        <div className="settings" data-nav={sections.length === 0 || phone ? "none" : undefined}>
+          {list ? <StartHeading place={place} /> : null}
+          {sections.length === 0 || level === undefined || (phone && !list) ? null : (
             <SectionList
               place={place}
               level={level}
@@ -212,17 +302,48 @@ function SettingsFrame({ place }: { place: "admin" | "account" }) {
               sections={sections}
               current={current}
               orgName={org?.name}
+              asPage={phone}
+              onOpened={focusAfterOpening}
             />
           )}
-          <div className="settings-main">
-            <div className="settings-column" data-width={current?.width ?? "settings"}>
-              {body}
+          {body === null ? null : (
+            <div className="settings-main">
+              <div className="settings-column" data-width={current?.width ?? "settings"}>
+                {body}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
-    </>
+      {phone ? <div ref={setActionsPlace} className="settings-actions-place" /> : null}
+    </PageFrameContext>
   );
+}
+
+/** The list as a page: its name for screen readers and the window; the top bar shows it. */
+function StartHeading({ place }: { place: "admin" | "account" }) {
+  const { t } = useI18n();
+  const title = place === "account" ? "settings.frame.account" : "admin.title";
+  useDocumentTitle(title);
+  return <h1 className="visually-hidden">{t(title)}</h1>;
+}
+
+/** The entry of a section in the list; compared, as an address may hold quotes. */
+function sectionLink(root: ParentNode, path: string): HTMLElement | null {
+  return (
+    [...root.querySelectorAll<HTMLElement>(".settings-nav__link[data-section]")].find(
+      (entry) => entry.dataset.section === path,
+    ) ?? null
+  );
+}
+
+/** The heading of the section that is open. */
+function sectionTitle(): HTMLElement | null {
+  const title = document.querySelector<HTMLElement>(".settings-column h1");
+  if (title !== null && !title.hasAttribute("tabindex")) {
+    title.tabIndex = -1;
+  }
+  return title;
 }
 
 /** The name of a level: the organization's own name, or Server. */
@@ -240,6 +361,8 @@ function SectionList({
   sections,
   current,
   orgName,
+  asPage,
+  onOpened,
 }: {
   place: "admin" | "account";
   level: Level;
@@ -247,12 +370,14 @@ function SectionList({
   sections: readonly FrameSection[];
   current: FrameSection | undefined;
   orgName: string | undefined;
+  /** The list is a page of its own (a phone) instead of standing beside the section. */
+  asPage: boolean;
+  onOpened: OnOpened;
 }) {
   const { t } = useI18n();
   const access = useSettingsAccess();
   const navigate = useNavigate();
   const listRef = useRef<HTMLUListElement>(null);
-  const headingAfterPointer = useHeadingAfterPointer();
   const currentPath = current === undefined ? undefined : framePath(current);
   const shown = sections.map((section) => section.slug).join(" ");
 
@@ -263,11 +388,8 @@ function SectionList({
     // The list is what scrolls, not the navigation around it (final UI run FR-6).
     const list = listRef.current;
     if (list === null) return;
-    // Compared, not put into a selector: the address may hold quotes.
-    const link = [...list.querySelectorAll<HTMLElement>("[data-section]")].find(
-      (entry) => entry.dataset.section === currentPath,
-    );
-    if (link !== undefined) {
+    const link = sectionLink(list, currentPath);
+    if (link !== null) {
       revealInside(list, link);
     }
   }, [currentPath, shown]);
@@ -288,10 +410,32 @@ function SectionList({
   }
 
   function switchTo(next: AdminLevel) {
+    if (asPage) {
+      // The other level's list; the way back from it leaves the place, not the switch.
+      writePreference(LAST_LEVEL_KEY, next);
+      void navigate({ to: `/admin/${next}` as "/", replace: true });
+      return;
+    }
     const target = startOf(next, access);
     if (target !== undefined) {
       void navigate({ to: target as "/" });
     }
+  }
+
+  /**
+   * A section opened with the mouse or a tap takes the focus to its title: the entry keeps none,
+   * so the browser draws no focus ring around it at the next key press (scrolling with the arrow
+   * keys, say), the arrow keys scroll the section instead of moving through the list, and Tab
+   * goes on from the section's top. A click from the keyboard (Enter) keeps the focus on the
+   * entry; `detail` counts pointer clicks. A list that is a page of its own leaves with its
+   * entries, so there the title always takes it.
+   */
+  function onOpen(event: MouseEvent<HTMLAnchorElement>, path: string) {
+    if (event.detail === 0 && !asPage) {
+      return;
+    }
+    event.currentTarget.blur();
+    onOpened(path, sectionTitle);
   }
 
   // Consecutive sections of one group under its small heading; the account has no groups.
@@ -307,7 +451,7 @@ function SectionList({
 
   return (
     <nav
-      className="settings-nav"
+      className={asPage ? "settings-nav settings-nav--page" : "settings-nav"}
       aria-label={t(place === "account" ? "settings.frame.accountNav" : "settings.frame.adminNav")}
     >
       <div className="settings-nav__top">
@@ -331,11 +475,18 @@ function SectionList({
             </p>
           )
         ) : null}
-        <SettingsSearch access={access} orgName={orgName} />
-        <div className="settings-nav__pick">
-          <label className="settings-nav__select field">
-            <span className="visually-hidden">{t("settings.sectionSelect")}</span>
-            <Select
+        <SettingsSearch
+          access={access}
+          orgName={orgName}
+          listLevel={asPage ? level : undefined}
+          onOpened={onOpened}
+        />
+        {asPage ? null : (
+          <div className="settings-nav__pick">
+            <LabelledSelect
+              label={t("settings.sectionSelect")}
+              long
+              className="settings-nav__select"
               value={currentPath ?? ""}
               onChange={(next) => void navigate({ to: next as "/" })}
             >
@@ -354,15 +505,19 @@ function SectionList({
                   </optgroup>
                 );
               })}
-            </Select>
-          </label>
-        </div>
+            </LabelledSelect>
+          </div>
+        )}
       </div>
       <ul
         className="settings-nav__list"
         ref={listRef}
         onKeyDown={onListKey}
-        data-scroll-nested="the section list stays beside the section and scrolls its groups on its own (D4); the page scrolls the section"
+        data-scroll-nested={
+          asPage
+            ? undefined
+            : "the section list stays beside the section and scrolls its groups on its own (D4); the page scrolls the section"
+        }
       >
         {groups.map(({ group, sections: inGroup }, index) => {
           const headingId = `settings-group-${level}-${index}`;
@@ -372,14 +527,16 @@ function SectionList({
               <li key={section.slug}>
                 <Link
                   to={path as "/"}
+                  state={asPage ? { fromSettingsList: true } : {}}
                   className="settings-nav__link"
                   data-section={path}
                   aria-current={path === currentPath ? "page" : undefined}
-                  onClick={headingAfterPointer}
+                  onClick={(event) => onOpen(event, path)}
                 >
                   <span className="truncate" title={t(section.label)}>
                     {t(section.label)}
                   </span>
+                  {asPage ? <Icon name="chevron" /> : null}
                 </Link>
               </li>
             );
@@ -402,52 +559,68 @@ function SectionList({
   );
 }
 
-/** How long a section opened with the mouse may take to show its title, in frames. */
-const HEADING_WAIT_FRAMES = 120;
+/** How long a page may take to show what the focus goes to, in frames. */
+const FOCUS_WAIT_FRAMES = 120;
+
+/** Told which section is being opened and what takes the focus there. */
+type OnOpened = (path: string, find: () => HTMLElement | null) => void;
 
 /**
- * A section opened with the mouse or a tap takes the focus to its title: the entry keeps none,
- * so the browser draws no focus ring around it at the next key press (scrolling with the arrow
- * keys, say), the arrow keys scroll the section instead of moving through the list, and Tab goes
- * on from the section's top. A click from the keyboard (Enter) keeps the focus on the entry;
- * `detail` counts pointer clicks. The title is found once the new page has drawn (a page of its
- * own, such as Members, loads first).
+ * Moves the focus once the next page has drawn (a page of its own, such as Members, loads
+ * first): in a section that was opened, to what `find` returns there (its title); in the phone's
+ * list, to the entry of the section one came from, by the line at the section's top as by the
+ * browser's Back. A focus that went somewhere on purpose meanwhile stays there. A section that
+ * did not open, because its page asked about unsaved changes and was kept, takes no focus later:
+ * only the next page that draws counts, and only when it is that section.
  */
-function useHeadingAfterPointer(): (event: MouseEvent<HTMLAnchorElement>) => void {
+function useFocusAfterOpening(phone: boolean): OnOpened {
   const router = useRouter();
-  const pending = useRef<() => void>(undefined);
-  useEffect(() => () => pending.current?.(), []);
-  return (event) => {
-    if (event.detail === 0) {
-      return;
-    }
-    const link = event.currentTarget;
-    link.blur();
-    pending.current?.();
+  const opening = useRef<{ path: string; find: () => HTMLElement | null }>(undefined);
+  useEffect(() => {
+    let gone = false;
     let frame = 0;
-    let left = HEADING_WAIT_FRAMES;
-    const focusTitle = () => {
-      const title = document.querySelector<HTMLElement>(".settings-column h1");
-      // The focus went somewhere on purpose meanwhile: it stays there.
-      const free = document.activeElement === document.body || document.activeElement === null;
-      if (title !== null && free) {
-        if (!title.hasAttribute("tabindex")) {
-          title.tabIndex = -1;
+    function moveTo(find: () => HTMLElement | null, left: number) {
+      frame = requestAnimationFrame(() => {
+        const target = find();
+        const free = document.activeElement === document.body || document.activeElement === null;
+        if (target !== null && free) {
+          target.focus({ preventScroll: target.tagName === "H1" });
+        } else if (target === null && free && left > 0) {
+          moveTo(find, left - 1);
         }
-        title.focus({ preventScroll: true });
-      } else if (title === null && free && left > 0) {
-        left -= 1;
-        frame = requestAnimationFrame(focusTitle);
+      });
+    }
+    const stop = router.subscribe("onRendered", ({ fromLocation, toLocation }) => {
+      if (gone) {
+        stop();
+      }
+      const next = opening.current;
+      opening.current = undefined;
+      // The page itself changed its address (a tab in the hash): nothing was opened or left.
+      if (next === undefined && fromLocation?.pathname === toLocation.pathname) {
+        return;
+      }
+      cancelAnimationFrame(frame);
+      // Back before the section had drawn: the router then names the list as the page left.
+      const left = next?.path ?? fromLocation?.pathname;
+      const from = left === undefined ? undefined : frameSectionAt(left);
+      if (next?.path === toLocation.pathname) {
+        moveTo(next.find, FOCUS_WAIT_FRAMES);
+      } else if (phone && from !== undefined && atStart(toLocation.pathname)) {
+        moveTo(() => sectionLink(document, framePath(from)), FOCUS_WAIT_FRAMES);
+      }
+    });
+    return () => {
+      gone = true;
+      // The search of Verwaltung also opens sections of Konto: this frame leaves before that
+      // page has drawn, and still sees it through.
+      if (opening.current === undefined) {
+        stop();
       }
     };
-    const stop = router.subscribe("onRendered", () => {
-      stop();
-      frame = requestAnimationFrame(focusTitle);
-    });
-    pending.current = () => {
-      stop();
-      cancelAnimationFrame(frame);
-    };
+  }, [phone, router]);
+  return (path, find) => {
+    opening.current = { path, find };
   };
 }
 
@@ -488,6 +661,7 @@ function FrameCrumbs({
   const access = useSettingsAccess();
   const { pathname } = useLocation();
   const page = useCrumbTitle();
+  const phone = usePhone();
   if (alone && current !== undefined) {
     return <Breadcrumbs crumbs={[{ label: t(current.label) }]} />;
   }
@@ -508,8 +682,10 @@ function FrameCrumbs({
       ? current
       : undefined;
   if (place === "admin" && !outsider && named !== undefined && level === named.level) {
+    // A phone shows only the level above the page's name, so it carries the place too.
+    const name = levelName(t, named.level, orgName);
     crumbs.push({
-      label: levelName(t, named.level, orgName),
+      label: phone ? `${t("admin.title")} · ${name}` : name,
       link: { to: `/admin/${named.level}` as "/" },
     });
   }
@@ -542,7 +718,10 @@ export function AdminStart() {
   const { t } = useI18n();
   const access = useSettingsAccess();
   const { pathname } = useLocation();
-  if (!access.permissions.loaded) {
+  // The address changes before the page does: on a phone the list gives way to this page while the
+  // section it opens still loads. Then someone is on the way already, there or to Konto, and must
+  // not be sent back.
+  if (!access.permissions.loaded || startedPlace(pathname) !== "admin") {
     return null;
   }
   const level = levelAt(pathname);
@@ -559,7 +738,11 @@ export function AdminStart() {
 
 /** `/account`: Profile and language. */
 export function AccountStart() {
-  return <Navigate to="/account/$section" params={{ section: "profile" }} replace />;
+  const { pathname } = useLocation();
+  // As in AdminStart: not while someone is on the way to a section or to Verwaltung.
+  return startedPlace(pathname) === "account" ? (
+    <Navigate to="/account/$section" params={{ section: "profile" }} replace />
+  ) : null;
 }
 
 /**
@@ -598,15 +781,18 @@ const SEARCH_SHOWN = 8;
 function SettingsSearch({
   access,
   orgName,
+  listLevel,
+  onOpened,
 }: {
   access: SettingsAccess;
   orgName: string | undefined;
+  /** The level whose list this stands on as a page of its own (a phone). */
+  listLevel: Level | undefined;
+  onOpened: OnOpened;
 }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const id = useId();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   // The search finds a setting by its words in both languages; the one not shown loads here,
   // and the index is built again once it arrives.
   const texts = useLoadedCatalogs();
@@ -627,7 +813,19 @@ function SettingsSearch({
     if (path === undefined) {
       return;
     }
-    void navigate({ to: path as "/", ...(entry.rowId === "" ? {} : { hash: entry.rowId }) });
+    // The list leaves with its search field. A setting's row takes the focus itself; a section
+    // found by its name gives it to its title, as when it is opened from the list.
+    if (listLevel !== undefined && entry.rowId === "") {
+      onOpened(path, sectionTitle);
+    }
+    void navigate({
+      to: path as "/",
+      ...(entry.rowId === "" ? {} : { hash: entry.rowId }),
+      state:
+        listLevel !== undefined && frameSectionAt(path)?.level === listLevel
+          ? { fromSettingsList: true }
+          : {},
+    });
   }
 
   function label(entry: SearchEntry): string {
@@ -637,77 +835,51 @@ function SettingsSearch({
     return t(entry.title);
   }
 
+  function section(entry: SearchEntry): string {
+    return entry.section === "settings.section.organization.labelPlain" && orgName !== undefined
+      ? t("settings.section.organization.label", { name: orgName })
+      : t(entry.section);
+  }
+
+  const combobox = useCombobox({
+    groups: [
+      {
+        key: "results",
+        options: results.map((entry) => ({ key: `${entry.sectionId}#${entry.rowId}`, entry })),
+      },
+    ],
+    onChoose: ({ entry }) => go(entry),
+    search: query,
+    open,
+    onEscape: query === "" ? undefined : () => setQuery(""),
+  });
+
   return (
-    <div className="settings-search">
-      <label className="settings-search__field">
-        <Icon name="search" />
-        <span className="visually-hidden">{t("settings.search.label")}</span>
-        <input
-          type="search"
-          className="settings-search__input"
-          placeholder={t("settings.search.placeholder")}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${id}-results`}
-          aria-autocomplete="list"
-          aria-activedescendant={open && results.length > 0 ? `${id}-option-${active}` : undefined}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value);
-            setActive(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" && results.length > 0) {
-              event.preventDefault();
-              setActive((active + 1) % results.length);
-            } else if (event.key === "ArrowUp" && results.length > 0) {
-              event.preventDefault();
-              setActive((active - 1 + results.length) % results.length);
-            } else if (event.key === "Enter" && !isComposingKey(event)) {
-              const entry = results[active];
-              if (entry !== undefined) {
-                event.preventDefault();
-                go(entry);
-              }
-            } else if (event.key === "Escape" && query !== "" && !isComposingKey(event)) {
-              event.preventDefault();
-              event.stopPropagation();
-              setQuery("");
-            }
-          }}
-        />
-      </label>
-      <div className="settings-search__popup" hidden={!open}>
-        <div
-          id={`${id}-results`}
-          role="listbox"
-          aria-label={t("settings.search.results")}
-          className="settings-search__results"
-        >
-          {results.map((entry, i) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: the search field handles the keys (combobox)
-            <div
-              key={`${entry.sectionId}#${entry.rowId}`}
-              id={`${id}-option-${i}`}
-              role="option"
-              tabIndex={-1}
-              aria-selected={i === active}
-              className="settings-search__result"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => go(entry)}
-            >
+    <Combobox className="settings-search">
+      <ComboboxField
+        combobox={combobox}
+        label={t("settings.search.label")}
+        placeholder={t("settings.search.placeholder")}
+        value={query}
+        onValueChange={setQuery}
+        // A field half under the top bar stays where it is on focus; this brings it clear, ring
+        // included (the page's scroll padding).
+        onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: "nearest" })}
+        clearable
+      />
+      <ComboboxPopup open={open}>
+        <ComboboxList
+          combobox={combobox}
+          label={t("settings.search.results")}
+          renderOption={({ entry }) => (
+            <>
               <span className="settings-search__title">{label(entry)}</span>
               {entry.rowId === "" ? null : (
-                <span className="settings-search__section">
-                  {entry.section === "settings.section.organization.labelPlain" &&
-                  orgName !== undefined
-                    ? t("settings.section.organization.label", { name: orgName })
-                    : t(entry.section)}
-                </span>
+                <span className="settings-search__section">{section(entry)}</span>
               )}
-            </div>
-          ))}
-        </div>
+            </>
+          )}
+        />
         <div className="live-region" role="status">
           {found.length > results.length ? (
             <p className="settings-search__more">
@@ -720,7 +892,7 @@ function SettingsSearch({
             </p>
           ) : null}
         </div>
-      </div>
-    </div>
+      </ComboboxPopup>
+    </Combobox>
   );
 }

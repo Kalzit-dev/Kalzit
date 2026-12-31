@@ -160,7 +160,8 @@ async function visit(
     await settle(page);
     reached = true;
     const ended = new URL(page.url()).pathname;
-    if (!endedRight(sweepPage.name, path, ended)) {
+    const phone = variant.width < PHONE_BELOW;
+    if (!endedRight(sweepPage.name, path, ended, { phone })) {
       miss("the page led to another address", `opened ${path}, ended at ${ended}`);
     }
     const error = mayShowError(sweepPage.name)

@@ -1,11 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
 import { expectShape, request } from "../../../api/client";
 import { Button } from "../../../components/Button";
+import { FieldError, FieldHint } from "../../../components/Field";
 import { Hint } from "../../../components/Hint";
 import { useI18n } from "../../../i18n/i18n";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { errorText } from "../errors";
 import { isDelivered } from "../invitationsApi";
+import "./permissions.css";
 
 /** Mails the signed-in user's own address a confirmation link (docs/api/mail.md). */
 export async function requestEmailConfirmation() {
@@ -34,7 +36,7 @@ export function EmailConfirmation({ email }: { email: string }) {
         : ((reason === undefined ? undefined : reasonText(t, reason)) ?? errorText(t, send.error));
   }
   return (
-    <div className="field">
+    <div className="admin-account__confirm">
       <Hint>{t("admin.account.unconfirmed")}</Hint>
       <div>
         <Button
@@ -46,9 +48,13 @@ export function EmailConfirmation({ email }: { email: string }) {
           {t("admin.account.confirmSend")}
         </Button>
       </div>
-      <p className={send.error === null ? "field__hint" : "field__error"} role="status">
-        {status}
-      </p>
+      <div role="status">
+        {send.error === null ? (
+          <FieldHint>{status}</FieldHint>
+        ) : (
+          <FieldError announce={false}>{status}</FieldError>
+        )}
+      </div>
     </div>
   );
 }

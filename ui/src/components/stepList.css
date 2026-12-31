@@ -1,0 +1,69 @@
+/* What was done, step by step (StepList.tsx): a mark, the words and their facts. */
+@layer kit.composed {
+  .step-list {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height);
+  }
+
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  /* As high as a line that folds open, so marks and words of both kinds stand on one line. */
+  .step-item__mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--icon-size);
+    min-block-size: var(--size-target-min);
+    color: var(--text-muted);
+  }
+
+  .step-item__text {
+    display: block;
+    align-content: center;
+    min-width: 0;
+    min-block-size: var(--size-target-min);
+    overflow-wrap: anywhere;
+  }
+
+  .step-item__details {
+    flex: 1;
+  }
+
+  /* The words of a step are its content, whether or not details fold open under them. */
+  .step-item__details .disclosure-line__summary {
+    color: var(--text);
+  }
+
+  .step-item__meta {
+    margin-inline-start: var(--space-1);
+    color: var(--text-muted);
+  }
+
+  .step-item--failed > .step-item__mark {
+    color: var(--danger-text);
+  }
+
+  .step-item--waiting > .step-item__mark::before {
+    inline-size: var(--size-step-ring);
+    block-size: var(--size-step-ring);
+    border: var(--border-width-strong) solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    content: "";
+  }
+
+  .step-item:is(.step-item--waiting, .step-item--stopped)
+    :is(.step-item__text, .disclosure-line__summary) {
+    color: var(--text-muted);
+  }
+}

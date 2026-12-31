@@ -133,6 +133,7 @@
   "security.admin.app": "App",
   "security.admin.missing": "Fehlt",
   "security.admin.missingHint": "richtet ihn bei der nächsten Anmeldung ein",
+  "security.admin.missingNamed": "Zweiter Faktor fehlt",
   "security.admin.none": "Kein zweiter Faktor",
   "security.admin.lockedUntil": "Pause bis {time}",
   "security.admin.reset": "Zweiten Faktor zurücksetzen…",

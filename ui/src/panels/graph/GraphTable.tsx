@@ -4,6 +4,7 @@ import { Checkbox } from "../../components/Checkbox";
 import { useContextTrigger } from "../../components/ContextMenu";
 import { Input } from "../../components/Field";
 import type { MenuVia } from "../../components/pointPlacement";
+import { ValueButton } from "../../components/ValueButton";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { shortcutProps } from "../../shortcuts/registry";
 import type { HiddenEntry } from "./canvas/CanvasParts";
@@ -253,16 +254,14 @@ export function GraphTable({
                   </td>
                 )}
                 <th scope="row">
-                  <button
-                    type="button"
-                    className="graph-table__select"
-                    aria-pressed={selected.has(i)}
+                  <ValueButton
+                    pressed={selected.has(i)}
                     onClick={(event) =>
                       onSelect(i, event.shiftKey || event.ctrlKey || event.metaKey)
                     }
                   >
                     {node.caption}
-                  </button>
+                  </ValueButton>
                 </th>
                 <td>
                   {data === undefined
@@ -338,16 +337,14 @@ export function GraphTable({
                   {onSelectEdge === undefined ? (
                     type
                   ) : (
-                    <button
-                      type="button"
-                      className="graph-table__select"
-                      aria-pressed={selectedEdges?.has(i) === true}
+                    <ValueButton
+                      pressed={selectedEdges?.has(i) === true}
                       onClick={(event) =>
                         onSelectEdge(i, event.shiftKey || event.ctrlKey || event.metaKey)
                       }
                     >
                       {type}
-                    </button>
+                    </ValueButton>
                   )}
                 </td>
                 <td>{caption(edge.target)}</td>

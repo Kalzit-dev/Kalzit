@@ -1,20 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import {
-  type FormEvent,
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { characterCount, trimWhitespace } from "../../../auth/validation";
+import { BackLink } from "../../../components/BackLink";
 import { Button } from "../../../components/Button";
 import { Checkbox } from "../../../components/Checkbox";
-import { Hint } from "../../../components/Hint";
-import { Icon } from "../../../components/Icon";
+import { Field, Textarea } from "../../../components/Field";
+import { Form, FormActions } from "../../../components/Form";
 import { Notice as KitNotice } from "../../../components/Notice";
 import { TextField } from "../../../components/TextField";
 import { useI18n } from "../../../i18n/i18n";
@@ -65,12 +58,7 @@ export function RoleEditorPage({ roleId }: { roleId: string }) {
   const isNew = roleId === "new";
   const role = roles.data?.find((candidate) => candidate.id === roleId);
 
-  const back = (
-    <Link to={links.roles} className="back-link">
-      <Icon name="back" />
-      {t("admin.roles.back")}
-    </Link>
-  );
+  const back = <BackLink link={{ to: links.roles }}>{t("admin.roles.back")}</BackLink>;
 
   let heading: string | undefined;
   if (isNew) {
@@ -214,8 +202,7 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
     },
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submit() {
     if (create.isPending) {
       return;
     }
@@ -238,7 +225,7 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
       : errorText(t, create.error, ROLE_ERRORS);
 
   return (
-    <form className="form admin-form" noValidate onSubmit={submit}>
+    <Form className="admin-form" onSubmit={submit}>
       <TextField
         ref={nameRef}
         label={t("admin.roles.name")}
@@ -275,12 +262,12 @@ function NewRoleForm({ access }: { access: AdminAccess }) {
           {formError}
         </KitNotice>
       )}
-      <div className="form__actions">
+      <FormActions>
         <Button variant="primary" type="submit" aria-disabled={create.isPending}>
           {t("admin.roles.createSubmit")}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </Form>
   );
 }
 
@@ -419,7 +406,7 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
   }
 
   return (
-    <div className="form admin-form">
+    <Form className="admin-form">
       <Notice notice={notice.notice} onDismiss={notice.clear} />
       <TextField
         label={t("admin.roles.name")}
@@ -459,7 +446,7 @@ function EditRole({ role, access }: { role: Role; access: AdminAccess }) {
           })
         }
       />
-    </div>
+    </Form>
   );
 }
 
@@ -478,33 +465,22 @@ function DescriptionField({
   ref?: Ref<HTMLTextAreaElement>;
 }) {
   const { t } = useI18n();
-  const id = useId();
   const count = characterCount(value.trim());
   return (
-    <div className="field">
-      <label className="field__label" htmlFor={id}>
-        {t("admin.roles.description")}
-      </label>
-      <textarea
+    <Field
+      label={t("admin.roles.description")}
+      hint={t("admin.roles.descriptionCount", { count, max: MAX_ROLE_DESCRIPTION })}
+      error={error}
+    >
+      <Textarea
         ref={ref}
-        id={id}
-        className="input admin-textarea"
+        className="admin-textarea"
         value={value}
         rows={3}
-        aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={`${id}-count${error === undefined ? "" : ` ${id}-error`}`}
         onChange={(event) => onChange(event.currentTarget.value)}
         onBlur={onBlur}
       />
-      <Hint id={`${id}-count`}>
-        {t("admin.roles.descriptionCount", { count, max: MAX_ROLE_DESCRIPTION })}
-      </Hint>
-      {error === undefined ? null : (
-        <p className="field__error" id={`${id}-error`}>
-          {error}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }
 

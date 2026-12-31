@@ -174,7 +174,7 @@ test.describe("graph time bar", () => {
         { timeout: STEP_MS },
       );
       await bar
-        .getByRole("button", { name: t("graphCanvas.time.mode.difference"), exact: true })
+        .getByRole("radio", { name: t("graphCanvas.time.mode.difference"), exact: true })
         .click();
       await expect(bar).toContainText(/new \d+ · removed \d+ · changed \d+/);
       await expect(
@@ -185,8 +185,8 @@ test.describe("graph time bar", () => {
       const again = timeBar(card(page));
       await expect(again).toBeVisible({ timeout: STEP_MS });
       await expect(
-        again.getByRole("button", { name: t("graphCanvas.time.mode.difference"), exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
+        again.getByRole("radio", { name: t("graphCanvas.time.mode.difference"), exact: true }),
+      ).toHaveAttribute("aria-checked", "true");
     });
   });
 
@@ -202,7 +202,7 @@ test.describe("graph time bar", () => {
     const panel = card(page);
     const bar = await openWithT(panel);
     await bar
-      .getByRole("button", { name: t("graphCanvas.time.mode.difference"), exact: true })
+      .getByRole("radio", { name: t("graphCanvas.time.mode.difference"), exact: true })
       .click();
     // The default dates: 7 of the 8 orders' PLACED edges are new, no node or edge else differs.
     const NEW_EDGES = ORDERS - 1;
@@ -331,7 +331,7 @@ test.describe("graph time bar on a phone", () => {
     expect(target?.width ?? 0).toBeGreaterThanOrEqual(40);
     await expect(histogram(panel)).toBeVisible();
     // The tools take two rows (frame 27): playback and source, then mode and the table icon.
-    const mode = bar.getByRole("group", { name: t("graphCanvas.time.mode"), exact: true });
+    const mode = bar.getByRole("radiogroup", { name: t("graphCanvas.time.mode"), exact: true });
     const table = bar.getByRole("button", { name: t("graphCanvas.time.asTable"), exact: true });
     const playRow = target?.y ?? 0;
     const modeBox = await mode.boundingBox();
@@ -340,7 +340,7 @@ test.describe("graph time bar on a phone", () => {
     expect(Math.abs((tableBox?.y ?? 0) - (modeBox?.y ?? 0))).toBeLessThanOrEqual(8);
     // The difference's marks keep their names inside the axis.
     await bar
-      .getByRole("button", { name: t("graphCanvas.time.mode.difference"), exact: true })
+      .getByRole("radio", { name: t("graphCanvas.time.mode.difference"), exact: true })
       .click();
     const area = await histogram(panel).boundingBox();
     for (const name of await bar.locator(".graph-timebar__mark-name").all()) {

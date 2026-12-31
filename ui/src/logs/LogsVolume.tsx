@@ -1,4 +1,5 @@
 import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
+import { LegendKey } from "../components/LegendKey";
 import { useI18n } from "../i18n/i18n";
 import { isMac } from "../shortcuts/platform";
 import { shortcutText } from "../shortcuts/registry";
@@ -116,18 +117,15 @@ export function LogsVolume({
           })}
         >
           {present.map((level) => (
-            <button
+            <LegendKey
               key={level}
-              type="button"
-              className="logs-volume__key"
-              data-level={level}
-              aria-pressed={!hidden.has(level)}
+              shown={!hidden.has(level)}
+              swatch={<span className="logs-level__dot" data-level={level} />}
+              count={number.format(volume.totals[level])}
               onClick={(event) => onLegend(event, level)}
             >
-              <span className="logs-level__dot" data-level={level} aria-hidden="true" />
               {t(`logs.level.${level}`)}
-              <span className="logs-volume__total">{number.format(volume.totals[level])}</span>
-            </button>
+            </LegendKey>
           ))}
         </div>
       </header>
