@@ -208,9 +208,31 @@ impl DataSourcePlugin for Prometheus {
         true
     }
 
-    async fn filter_key(&self, _conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
-        let expr = shown.query.get("expr").and_then(Value::as_str).unwrap_or_default();
-        plain_label(expr, shown.name, shown.label, true)
+    async fn filter_key(&self, conn: &Connection, shown: &super::Shown<'_>) -> Result<String, SourceError> {
+        if !shown.released {
+            let expr = shown.query.get("expr").and_then(Value::as_str).unwrap_or_default();
+            return plain_label(expr, shown.name, shown.label, true);
+        }
+        // A matcher on a label nobody has finds nothing, which is no answer to a filter.
+        let read = || async {
+            let (labels, _) = client(conn).await?.api("api/v1/labels", &[], MAX_SMALL_RESPONSE, None).await?;
+            let labels = labels.as_array().into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect();
+            Ok::<_, SourceError>(SourceSchema::Metrics { metrics: Vec::new(), labels })
+        };
+        match &*conn.filter_schema((0, 0), read).await? {
+            SourceSchema::Metrics { labels, .. } if labels.iter().any(|l| l == shown.name) => {
+                Ok(shown.name.to_string())
+            }
+            _ => Err(SourceError::rejected(
+                "prometheus.filter_no_label",
+                format!("no series has a label {:?}", shown.name),
+            )
+            .with("key", shown.name)),
+        }
+    }
+
+    fn filter_key_asks(&self) -> bool {
+        true
     }
 
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {

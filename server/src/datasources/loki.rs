@@ -297,6 +297,9 @@ impl Client {
     }
 }
 
+/// The labels a filter may name are read for whole steps of this length.
+const LABEL_SPAN_STEP_MS: i64 = 60_000;
+
 /// One label's values for completion; a label whose values cannot be read has none.
 async fn label_values(c: &Client, label: String, span: &[(&str, String)]) -> (String, Vec<String>) {
     let values = c.data(Endpoint::LabelValues(&label), span).await.ok();
@@ -337,14 +340,27 @@ impl DataSourcePlugin for Loki {
             Some(name) if !shown.label => (name, true),
             _ => (shown.name, shown.label),
         };
-        let name = prometheus::plain_label(expr, name, label, false)?;
-        let span = [("start", nanos(shown.range.from)), ("end", nanos(shown.range.to))];
-        let known = client(conn).await?.data(Endpoint::Labels, &span).await?;
-        if names(&known, usize::MAX).contains(&name) {
-            return Ok(name);
+        let name = if shown.released { name.to_string() } else { prometheus::plain_label(expr, name, label, false)? };
+        // Whole steps, so that the panels of a dashboard that moves with the clock share one read.
+        let from = shown.range.from.div_euclid(LABEL_SPAN_STEP_MS) * LABEL_SPAN_STEP_MS;
+        let to = (shown.range.to.div_euclid(LABEL_SPAN_STEP_MS) + 1) * LABEL_SPAN_STEP_MS;
+        let read = || async {
+            let known =
+                client(conn).await?.data(Endpoint::Labels, &[("start", nanos(from)), ("end", nanos(to))]).await?;
+            Ok::<_, SourceError>(SourceSchema::Labels { labels: names(&known, usize::MAX), values: BTreeMap::new() })
+        };
+        match &*conn.filter_schema((from, to), read).await? {
+            SourceSchema::Labels { labels, .. } if labels.contains(&name) => Ok(name),
+            _ => Err(SourceError::rejected(
+                "loki.filter_no_stream_label",
+                format!("{name:?} is no label of the log streams"),
+            )
+            .with("key", name)),
         }
-        Err(SourceError::rejected("loki.filter_no_stream_label", format!("{name:?} is no label of the log streams"))
-            .with("key", name))
+    }
+
+    fn filter_key_asks(&self) -> bool {
+        true
     }
 
     fn check_settings(&self, settings: &Value) -> Result<(), FieldError> {

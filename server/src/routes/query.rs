@@ -567,8 +567,26 @@ pub(crate) fn resolve_variables(
 /// The ad hoc filters of a request, per data source: each ad hoc variable's filters as sent, or
 /// as saved when none were sent. Each is a list of `{key, operator, value}`, all of them
 /// together at most `MAX_ADHOC_FILTERS`; viewers may set them, since they only narrow the stored
-/// queries.
+/// queries. The comparisons with a list are not offered there.
 pub(crate) fn adhoc_filters(
+    model: &DashboardModel,
+    requested: &BTreeMap<String, Value>,
+) -> ApiResult<BTreeMap<String, Vec<AdhocFilter>>> {
+    let filters = sent_filters(model, requested)?;
+    match filters.values().flatten().find(|f| f.operator.takes_a_list()) {
+        Some(f) => {
+            let operator = f.operator.as_str();
+            Err(ApiError::validation(format!("a filter variable does not offer the operator {operator}"))
+                .with_field("variables")
+                .because("variables.filter_operator")
+                .param("operator", operator))
+        }
+        None => Ok(filters),
+    }
+}
+
+/// The filters of `adhoc_filters`, whichever their operators.
+fn sent_filters(
     model: &DashboardModel,
     requested: &BTreeMap<String, Value>,
 ) -> ApiResult<BTreeMap<String, Vec<AdhocFilter>>> {
@@ -602,10 +620,10 @@ pub(crate) fn adhoc_filters(
     Ok(out)
 }
 
-/// Refuses values to be kept (a public link's, a snapshot's, a report's) whose ad hoc filters compare with a
-/// list: the release before cannot read them, so going back would break what holds them.
+/// Refuses values to be kept (a public link's, a snapshot's, a report's) whose ad hoc filters
+/// compare with a list, which a filter variable does not offer.
 pub(crate) fn no_lists_kept(model: &DashboardModel, values: &BTreeMap<String, Value>) -> ApiResult<()> {
-    let filters = adhoc_filters(model, values)?;
+    let filters = sent_filters(model, values)?;
     match filters.values().flatten().find(|f| f.operator.takes_a_list()) {
         Some(f) => Err(ApiError::validation(format!("a filter with {} cannot be saved", f.operator.as_str()))
             .with_field("variables")
@@ -986,7 +1004,7 @@ pub(crate) fn needed_variables(model: &DashboardModel, uses: &Value) -> BTreeSet
 }
 
 /// Every `$name` or `${name` in the JSON text of `value`.
-fn mentioned_names(value: &Value) -> BTreeSet<String> {
+pub(crate) fn mentioned_names(value: &Value) -> BTreeSet<String> {
     let text = value.to_string();
     let mut names = BTreeSet::new();
     let mut rest = text.as_str();
@@ -1169,7 +1187,7 @@ async fn panel_query(
     let filters = std::mem::take(&mut req.filters);
     let asked = Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters, counted: false };
     asked.check()?;
-    let following = selection::settings::following(&state, &ctx.org_id, &asked, panel).await?;
+    let following = selection::settings::following(&state, &ctx.org_id, &asked, &model, panel).await?;
     // Switched off and not asked for, it costs a run nothing.
     let used = following.as_ref().map(|f| (&asked, f));
     let ran = run_panel(&state, &ctx, &model, panel, req, AllRights::Reader, used).await;

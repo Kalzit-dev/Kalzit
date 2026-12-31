@@ -279,6 +279,172 @@ async fn a_release_belongs_to_the_queries_it_was_made_for() {
     t.finish().await;
 }
 
+/// A release holds for the sources and the variables its queries had: another default source, or
+/// another value of a variable they use, may put another column behind the same name.
+#[tokio::test]
+async fn a_release_belongs_to_the_source_and_the_variables() {
+    let t = T::new().await;
+    switched_on(&t).await;
+    let file = t.sqlite_file("a.db", SALES).await;
+    let first = t.create_sqlite("Erste", &file).await;
+    let file = t.sqlite_file("b.db", SALES).await;
+    let second = t.create_sqlite("Zweite", &file).await;
+    let sql = "SELECT ${spalte:identifier} FROM verkauf WHERE id < $bis AND $__filter ORDER BY id";
+    let model = |source: &str, label: &str, column: &str, limit: &str, unused: &str| {
+        json!({
+            "schemaVersion": 2, "title": "Umsatz", "timeRange": { "from": "now-6h", "to": "now" },
+            "variables": [
+                { "name": "quelle", "type": "datasource", "datasourceKind": "sqlite", "current": source },
+                { "name": "spalte", "type": "constant", "label": label, "current": column },
+                { "name": "bis", "type": "textbox", "current": limit },
+                { "name": "frei", "type": "textbox", "current": unused }
+            ],
+            "panels": [{ "id": "p", "type": "table", "title": "p", "grid": { "x": 0, "y": 0, "w": 12, "h": 8 },
+                         "targets": [{ "refId": "A", "datasourceId": "$quelle", "query": { "sql": sql } }] }]
+        })
+    };
+    let settings = json!({ "panels": { "p": { "follows": [{ "field": "betrag" }] } } });
+    let start = model(&first, "Spalte", "land", "9", "x");
+    let r = t.post("/dashboards", json!({ "model": start, "selection": settings })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    assert_eq!(r.body["selection"]["panels"]["p"]["released"], true, "{}", r.text);
+    let id = r.body["id"].as_str().unwrap().to_string();
+    let path = t.path(&format!("/dashboards/{id}"));
+    let mut version = r.body["version"].clone();
+
+    let outcome = async |variables: Value| {
+        let filters = json!([{ "key": "betrag", "operator": "between", "value": "", "values": ["7", "8"] }]);
+        let body = json!({ "timeRange": range(), "filters": filters, "variables": variables });
+        let r = t.panel(&t.owner, &id, "p", body).await;
+        let filter = &r.body["results"]["A"]["selection"]["filters"][0];
+        assert!(filter.is_object(), "{}", r.text);
+        filter["reason"].as_str().unwrap_or("applied").to_string()
+    };
+    assert_eq!(outcome(json!({})).await, "applied");
+    // The source someone picks for themselves is not the one of the release.
+    assert_ne!(outcome(json!({ "quelle": second })).await, "applied");
+    assert_eq!(outcome(json!({ "quelle": first })).await, "applied");
+
+    for (what, changed, released) in [
+        ("a label and a variable no query uses", model(&first, "Feld", "land", "9", "y"), true),
+        ("the default source", model(&second, "Spalte", "land", "9", "x"), false),
+        ("the column", model(&first, "Spalte", "id", "9", "x"), false),
+        ("a value", model(&first, "Spalte", "land", "8", "x"), false),
+        ("as it was released", start, true),
+    ] {
+        let body = json!({ "model": changed, "version": version });
+        let r = t.send(Method::PUT, &path, Some(body), Some(&t.owner)).await;
+        assert_eq!(r.status, StatusCode::OK, "{what}: {}", r.text);
+        assert_eq!(r.body["selection"]["panels"]["p"]["released"], released, "{what}: {}", r.text);
+        version = r.body["version"].clone();
+        assert_eq!(outcome(json!({})).await == "applied", released, "{what}");
+    }
+    t.finish().await;
+}
+
+/// A search cluster, a Prometheus and a Loki in one server, which records what it is asked.
+#[expect(clippy::disallowed_methods, reason = "a fake upstream server, not an API route")]
+async fn fake_sources(seen: Arc<std::sync::Mutex<Vec<String>>>) -> SocketAddr {
+    let app = Router::new().fallback(move |uri: axum::http::Uri, body: String| {
+        let seen = seen.clone();
+        async move {
+            let decoded = |text: &str| -> String {
+                url::form_urlencoded::parse(text.as_bytes()).map(|(k, v)| format!("{k}={v} ")).collect()
+            };
+            let query = decoded(uri.query().unwrap_or_default());
+            seen.lock().unwrap().push(format!("{} {query} {body} {}", uri.path(), decoded(&body)));
+            let data = |data: Value| json!({ "status": "success", "data": data });
+            axum::Json(match uri.path() {
+                "/" => json!({ "version": { "number": "9.1.0" } }),
+                p if p.starts_with("/_cat/indices") => json!([{ "index": "logs-1" }]),
+                p if p.ends_with("/_mapping") => json!({ "logs-1": { "mappings": { "properties": {
+                    "ort": { "type": "text", "fields": { "keyword": { "type": "keyword" } } },
+                    "notiz": { "type": "text" }
+                } } } }),
+                p if p.ends_with("/_search") => json!({ "hits": { "hits": [{ "_id": "1", "_source": { "x": 1 } }] } }),
+                "/api/v1/labels" => data(json!(["__name__", "ort"])),
+                "/loki/api/v1/labels" => data(json!(["ort"])),
+                "/api/v1/query_range" => data(json!({ "resultType": "matrix", "result": [
+                    { "metric": { "__name__": "up" }, "values": [[1_700_000_000, "1"]] }] })),
+                "/loki/api/v1/query_range" => data(json!({ "resultType": "streams", "result": [
+                    { "stream": { "app": "a" }, "values": [["1700000000000000000", "Zeile"]] }] })),
+                _ => json!({ "error": "unexpected" }),
+            })
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    addr
+}
+
+/// A released name goes through the source's own mapping: where the source has no such field, or
+/// would compare single words, the answer is the whole one and says so. What the sources tell
+/// about their fields is asked once for all the panels that follow.
+#[tokio::test]
+async fn a_released_field_is_one_the_source_can_compare() {
+    let t = T::new().await;
+    switched_on(&t).await;
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let addr = fake_sources(seen.clone()).await;
+    let mut panels = Vec::new();
+    let mut releases = serde_json::Map::new();
+    let fields = json!([{ "field": "ort" }, { "field": "notiz" }, { "field": "fehlt" }]);
+    for (kind, query) in [
+        ("elasticsearch", json!({ "lucene": "*" })),
+        ("prometheus", json!({ "expr": "up" })),
+        ("loki", json!({ "logql": "{app=\"a\"} | json" })),
+    ] {
+        let settings = json!({ "url": format!("http://{addr}") });
+        let r = t.post("/datasources", json!({ "name": kind, "kind": kind, "settings": settings })).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+        panels.push(json!({ "id": kind, "type": "table", "title": kind, "grid": { "x": 0, "y": 0, "w": 6, "h": 8 },
+                            "targets": [{ "refId": "A", "datasourceId": r.body["id"], "query": query }] }));
+        releases.insert(kind.to_string(), json!({ "follows": fields }));
+    }
+    for (i, panel) in panels.iter_mut().enumerate() {
+        panel["grid"]["y"] = json!(i * 8);
+    }
+    let model = json!({ "schemaVersion": 2, "title": "Freigaben", "timeRange": { "from": "now-6h", "to": "now" },
+                        "variables": [], "panels": panels });
+    let r = t.post("/dashboards", json!({ "model": model, "selection": { "panels": releases } })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let b = Board { t: &t, id: r.body["id"].as_str().unwrap().to_string(), source: String::new() };
+    seen.lock().unwrap().clear();
+    for (kind, field, reason, sent) in [
+        ("elasticsearch", "ort", None, "ort.keyword"),
+        ("elasticsearch", "notiz", Some("elasticsearch.filter_words"), ""),
+        ("elasticsearch", "fehlt", Some("elasticsearch.filter_unmapped"), ""),
+        ("prometheus", "ort", None, "ort=~\"Wien\""),
+        ("prometheus", "fehlt", Some("prometheus.filter_no_label"), ""),
+        ("loki", "ort", None, "ort=~\"Wien\""),
+        ("loki", "fehlt", Some("loki.filter_no_stream_label"), ""),
+    ] {
+        let r = b.run(&t.owner, kind, json!([is(field, "Wien")])).await;
+        let answer = &r.body["results"]["A"];
+        assert!(answer["result"].is_object(), "{kind} {field}: {}", r.text);
+        let filter = &answer["selection"]["filters"][0];
+        assert_eq!(
+            (filter["status"] == "applied", filter["reason"].as_str()),
+            (reason.is_none(), reason),
+            "{}",
+            r.text
+        );
+        let asked = !sent.is_empty() && seen.lock().unwrap().iter().any(|s| s.contains(sent));
+        assert_eq!(asked, reason.is_none(), "{kind} {field}: {:?}", seen.lock().unwrap());
+        seen.lock().unwrap().retain(|s| s.contains("labels") || s.contains("_mapping"));
+    }
+    let seen = seen.lock().unwrap();
+    for read in ["/_mapping", "/api/v1/labels", "/loki/api/v1/labels"] {
+        let path = |s: &str| s.split(' ').next().unwrap().to_string();
+        let count =
+            seen.iter().map(|s| path(s)).filter(|p| p == read || (read == "/_mapping" && p.ends_with(read))).count();
+        assert_eq!(count, 1, "{read}: {seen:?}");
+    }
+    drop(seen);
+    t.finish().await;
+}
+
 /// Only a malformed selection refuses the run, and a person makes so many in a minute.
 #[tokio::test]
 async fn the_form_and_the_number_of_selections_are_bounded() {
@@ -304,6 +470,16 @@ async fn the_form_and_the_number_of_selections_are_bounded() {
         );
     }
 
+    // The same values of another field are another selection, and each dashboard counts its own.
+    t.setting("server", "cross_filter.requests_per_minute", json!(1)).await;
+    assert_eq!(b.run(&t.owner, "offen", json!([is("land", "1")])).await.status, StatusCode::OK);
+    let r = b.run(&t.owner, "offen", json!([is("id", "1")])).await;
+    assert_eq!(r.body["error"]["reason"], "selection.too_many", "{}", r.text);
+    let r = t.post("/dashboards", json!({ "model": b.read().await["model"] })).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.text);
+    let copy = Board { t: &t, id: r.body["id"].as_str().unwrap().to_string(), source: b.source.clone() };
+    assert_eq!(copy.run(&t.owner, "offen", json!([is("id", "1")])).await.status, StatusCode::OK);
+
     t.setting("server", "cross_filter.requests_per_minute", json!(2)).await;
     for panel in ["offen", "alias", "ohne"] {
         // The panels that follow one selection, and the same one again, count once.
@@ -323,8 +499,8 @@ async fn the_form_and_the_number_of_selections_are_bounded() {
     t.finish().await;
 }
 
-/// The comparisons with a list are not kept anywhere: the release before cannot read them, and a
-/// dashboard's saved filter would run there without it.
+/// The comparisons with a list belong to the selection: a filter variable takes none, and nothing
+/// keeps one.
 #[tokio::test]
 async fn filters_with_lists_are_kept_nowhere() {
     let t = T::new().await;
@@ -336,10 +512,17 @@ async fn filters_with_lists_are_kept_nowhere() {
         let filters = json!([{ "key": "land", "operator": operator, "value": "", "values": ["A", "Z"] }]);
         let variables = json!({ "filter": filters });
 
-        // In the bar it works, for the run it is sent with.
+        // The bar does not offer them, not for one run either.
         let body = json!({ "timeRange": range, "variables": variables });
         let r = t.panel(&t.owner, &b.id, "offen", body).await;
-        assert!(r.body["results"]["A"]["result"].is_object(), "{operator}: {}", r.text);
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{operator}: {}", r.text);
+        let error = &r.body["error"];
+        assert_eq!(
+            (&error["reason"], &error["params"]["operator"], &error["field"]),
+            (&json!("variables.filter_operator"), &json!(operator), &json!("variables")),
+            "{}",
+            r.text
+        );
 
         let now = b.read().await;
         let mut model = now["model"].clone();

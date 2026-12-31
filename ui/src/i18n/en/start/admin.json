@@ -504,7 +504,7 @@
   "admin.settings.cross_filter.org_enabled.label": "Selection at the data source in this organization",
   "admin.settings.cross_filter.org_enabled.description": "Off means a selection narrows no query in this organization, even if the server allows it.",
   "admin.settings.cross_filter.requests_per_minute.label": "Selections per person and minute",
-  "admin.settings.cross_filter.requests_per_minute.description": "How many different selections one person may make in a minute. All panels that follow a selection count as one.",
+  "admin.settings.cross_filter.requests_per_minute.description": "How many different selections one person may make on a dashboard in a minute. Panels that follow a selection under the same field names count as one.",
   "admin.settings.sharing.public_enabled.label": "Public links and snapshots",
   "admin.settings.sharing.public_enabled.description": "Off means no public link or public snapshot can be made or opened; they are kept and work again when this is turned back on.",
   "admin.settings.sharing.max_expiry_days.label": "Longest expiry of shares (days)",

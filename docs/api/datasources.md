@@ -2904,7 +2904,10 @@ filters answer `query.filters_unsupported`. AI summaries and the AI chat refuse 
 filter names a field excluded from AI (`ai.query_names_excluded_field`), as they refuse a query
 that names one.
 
-**Comparisons with a list.** `in`, `not_in` and `between` take `values` (texts, or `null` for no
+**Comparisons with a list** belong to the selection (below). An ad hoc variable does not offer them:
+sent for one they are `422 validation` (`field: variables`, `variables.filter_operator` with
+`operator`), and a public link, a snapshot or a report with one in `variables` answers
+`variables.filter_list_kept`. `in`, `not_in` and `between` take `values` (texts, or `null` for no
 value) and an empty `value`: 1 to 1,000 for `in` and `not_in`, exactly two for `between`, none of
 them `null`. All values of a request's filters together have at most 64 KiB. `between` takes the
 lower end in and leaves the upper one out; `upperIncluded: true` takes it in too, for the last bar
@@ -2916,10 +2919,6 @@ of a histogram. `not_in` keeps rows without a value unless `null` is in the list
 - Prometheus and Loki: one anchored regular expression of the escaped values; `null` is the empty
   label. `between` is refused (`query.filter_operator`), as labels are texts.
 - Elasticsearch and OpenSearch: `terms`, `exists` for `null`, and `range`.
-
-Nothing stores them: a dashboard whose ad hoc variable has one in `current`, and a public link, a
-snapshot or a report with one in `variables` (`variables.filter_list_kept`), are refused. Version
-0.9.1 cannot read them and would run such a query unfiltered.
 
 ### Selection
 
@@ -2936,11 +2935,18 @@ narrow the query in addition to the dashboard's own ad hoc filters. A key counts
 - the query's last whole result had a field of that name (kept in memory per query, its variable
   values and the source's version; `selection.fields_unknown` before the first one), **and** the
   query shows that this field is a column of the source and nothing else; or
-- an editor released it on the panel (docs/api/settings-dashboards.md, "Selection").
+- an editor released it on the panel (docs/api/settings-dashboards.md, "Selection"). The query need
+  not show it, but the source must have it: a released name goes through the same mapping
+  (`sql.filter_key`, `prometheus.filter_no_label`, `loki.filter_no_stream_label`,
+  `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`).
+
+What Kalzit reads of a source for this (its columns, fields or labels) is kept for 30 seconds in
+memory, per source, and takes one of the caller's query slots. A result without rows does not
+replace the names an earlier one had.
 
 | Source | Shown by the query where |
 |---|---|
-| SQL kinds | `$__filter` stands in the `WHERE` of the outermost `SELECT`, joined with `AND`, and its list has the bare column (`kunde`, `t.kunde` over one table) or `*` over one table. `FROM` names only tables or views. An alias, an expression, an aggregate, a name with a table over a join, a subquery, `WITH` and `UNION` are `sql.filter_not_plain`; without `$__filter` it is `sql.filter_missing` |
+| SQL kinds | `$__filter` stands in the `WHERE` of the outermost `SELECT`, joined with `AND`, and its list has the bare column (`kunde`, `t.kunde` over one table) or `*` over one table. `FROM` names only tables or views. An alias, an expression, an aggregate, a name with a table over a join, a subquery, `WITH` and `UNION` are `sql.filter_not_plain`, and so is a value over rows the filter would take away: an aggregate, a window function or a function Kalzit does not know, unless the column is named in `GROUP BY` or in the window's `PARTITION BY`; without `$__filter` it is `sql.filter_missing` |
 | Prometheus | the label comes from the series: no `label_replace`, `label_join`, `count_values`, `group_left`, `group_right`, `scalar`, `vector`, `absent` and the like (`prometheus.filter_not_plain`) |
 | Loki | the label is one of the stream's (`loki.filter_no_stream_label`), and the query has no parser or label stage such as `json`, `logfmt`, `pattern`, `regexp`, `unpack`, `label_format`, `line_format` (`loki.filter_not_plain`) |
 | Elasticsearch, OpenSearch | a hit's `_source` field, or a `terms` aggregation named like its field; the field is no analyzed text without a `keyword` of its own (`elasticsearch.filter_not_plain`, `elasticsearch.filter_unmapped`, `elasticsearch.filter_words`) |
@@ -2996,10 +3002,10 @@ may see them, see below), and `sql.filter_key`, `sql.filter_value`, `sql.filter_
 `query.filter_operator` and `sql.filter_too_many_values` as for ad hoc filters. The other routes
 answer `selection.not_here`.
 
-One person may make `cross_filter.requests_per_minute` different selections a minute on the
-server (`429 rate_limited`, `selection.too_many`). Counted are different sets of comparisons and
-values on a dashboard: all panels that follow one selection count once, and so does going back to
-one. Answers are cached with their filters.
+One person may make `cross_filter.requests_per_minute` different selections a minute on a
+dashboard (`429 rate_limited`, `selection.too_many`). Counted are different sets of filters: the
+panels that follow one selection under the same names count once, and so does going back to one.
+Answers are cached with their filters.
 
 ### Panel: `POST /orgs/{orgId}/dashboards/{dashboardId}/panels/{panelId}/query`
 
@@ -3516,12 +3522,14 @@ at the end of the queue.
 | `sql.filter_not_plain` | `key` | selection: the query does not show that the field is a bare column of its table |
 | `sql.filter_too_many_values` | `max` | a filter with more values than the engine binds in one statement |
 | `prometheus.filter_not_plain` | `key` | selection: the query does not hand the label on unchanged |
+| `prometheus.filter_no_label` | `key` | selection: no series has the released label |
 | `loki.filter_not_plain` | `key` | selection: the query has a parser or label stage |
 | `loki.filter_no_stream_label` | `key` | selection: no label of the log streams |
 | `elasticsearch.filter_not_plain` | `key` | selection: neither a hit's field nor an aggregation named like its field |
 | `elasticsearch.filter_unmapped` | `key` | selection: the index has no such field |
 | `elasticsearch.filter_words` | `key` | selection: an analyzed text without a `keyword` |
-| `variables.filter_list_kept` | | `422 validation`: a dashboard, public link, snapshot or report would keep a filter with `in`, `not_in` or `between` |
+| `variables.filter_operator` | `operator` | `422 validation`: an ad hoc variable does not offer the operator (`in`, `not_in`, `between`) |
+| `variables.filter_list_kept` | `operator` | `422 validation`: a public link, snapshot or report would keep a filter with `in`, `not_in` or `between` |
 | `mongodb.filter_not_plain` | `key` | selection: a stage of the pipeline makes, renames or groups the field |
 | `mongodb.filter_key` | `key` | selection: a key with `$` or an empty part |
 | `cypher.filter_parameter` | `name` | selection: the query reads no parameter of this name as values |
