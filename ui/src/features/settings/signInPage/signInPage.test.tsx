@@ -227,6 +227,7 @@ describe("the settings of the sign-in page", () => {
     await waitFor(() => expect(names()[1]).toContain("Corp"));
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(names()[0]).toContain("Corp"));
+    expect(server.areas.signInPage.methods.arranged).toBe(false);
 
     await user.click(methods.getByRole("switch", { name: "Show Corp" }));
     expect(

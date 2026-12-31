@@ -98,7 +98,9 @@ export function handleSignInPageRoute(
   }
   if (path === "/api/admin/sign-in/methods") {
     if (method === "PUT") {
-      const next = body as unknown as Pick<PageMethods, "methods" | "passwordForm" | "version">;
+      const next = body as unknown as Pick<PageMethods, "methods" | "passwordForm" | "version"> & {
+        arranged?: boolean;
+      };
       if (next.version !== state.methods.version) {
         return refusal(409, "version_conflict");
       }
@@ -116,7 +118,7 @@ export function handleSignInPageRoute(
       state.methods = {
         ...state.methods,
         methods,
-        arranged: next.methods.length > 0,
+        arranged: next.arranged !== false && next.methods.length > 0,
         passwordForm: next.passwordForm,
         version: next.version + 1,
       };

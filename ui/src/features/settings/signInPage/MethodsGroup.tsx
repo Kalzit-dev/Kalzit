@@ -97,17 +97,17 @@ export function MethodsGroup({ page }: { page: PageContext }) {
       await refresh();
       notice.show({
         message: t("signInPage.methods.saved"),
-        undo:
-          !undoable
-            ? undefined
-            : () =>
-                change.mutate({
-                  change: () => ({
-                    methods: before.arranged ? before.methods : [],
-                    passwordForm: before.passwordForm,
-                  }),
-                  undoable: false,
+        undo: !undoable
+          ? undefined
+          : () =>
+              change.mutate({
+                change: () => ({
+                  methods: before.methods,
+                    arranged: before.arranged,
+                  passwordForm: before.passwordForm,
                 }),
+                undoable: false,
+              }),
       });
     },
     onError: () => void refresh(),

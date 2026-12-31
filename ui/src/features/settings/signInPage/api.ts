@@ -187,10 +187,13 @@ export interface MethodsInput {
   methods: readonly PageMethod[];
   passwordForm: PasswordForm;
   version: number;
+  /** `false` keeps this order of the providers and no choice: the undo of the first change. */
+  arranged?: boolean;
 }
 
 export async function setMethods({
   methods,
+  arranged,
   passwordForm,
   version,
 }: MethodsInput): Promise<PageMethods> {
@@ -199,6 +202,7 @@ export async function setMethods({
       methods: methods.map(({ id, label, shown }) => ({ id, label, shown })),
       passwordForm,
       version,
+      arranged,
     }),
   );
 }

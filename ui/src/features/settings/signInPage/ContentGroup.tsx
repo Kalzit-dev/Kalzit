@@ -177,7 +177,10 @@ function LinksRow({ page, pages }: { page: PageContext; pages: readonly OwnTextP
           {missing ? (
             <Notice
               actions={
-                <Button variant="link" onClick={() => void save((now) => ({ ...now, hintHidden: true }))}>
+                <Button
+                  variant="link"
+                  onClick={() => void save((now) => ({ ...now, hintHidden: true }))}
+                >
                   {t("signInPage.links.hintHide")}
                 </Button>
               }
