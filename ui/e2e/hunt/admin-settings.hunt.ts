@@ -235,3 +235,29 @@ test("ADMIN-23 the sign-in page dialog can save after someone else saved", async
   expect(now, "the second Save, after the conflict was shown, stores the text").toBe("Mine");
   await api.dispose();
 });
+
+test("ADMIN-24b a choice taken back while it is being saved ends as it was", async ({ page }) => {
+  const api = await Api.owner();
+  const key = "appearance.default_theme_light";
+  const old = await stored(api, key);
+  await signInOwner(page);
+  await page.goto("/admin/server/appearance");
+  await slow(page, SETTING, "PATCH", 1500);
+  const seen = count(page, SETTING, "PATCH");
+  const radios = row(page, key).getByRole("radio");
+  await expect(radios.first()).toBeVisible();
+  const states = await radios.evaluateAll((all) =>
+    all.map((one) => (one as HTMLInputElement).checked || one.getAttribute("aria-checked") === "true"),
+  );
+  const current = states.indexOf(true);
+  const other = current === 0 ? 1 : 0;
+  await radios.nth(other).click({ force: true });
+  await expect.poll(() => seen.sent.length, "control: the first choice was sent").toBe(1);
+  await page.waitForTimeout(300);
+  await radios.nth(current).click({ force: true });
+  await page.waitForTimeout(5000);
+  const now = (await stored(api, key)).value;
+  await resetSetting(api, old);
+  expect(now, "the last choice is the one that is stored").toBe(old.value);
+  await api.dispose();
+});
