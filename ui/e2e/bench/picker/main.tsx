@@ -22,7 +22,15 @@ export interface PickerCost {
   sample: number[];
   /** The longest time one type's picture took of several, ms, by type. */
   pictures: Record<string, number>;
+  /** Reducing every row to the numbers of stat, gauge and bar gauge, once per result, ms. */
+  numbers: number;
   /** From opening to the first and to the last live picture in view, ms. */
+  suggested: Shown;
+  /** The same from choosing "All types". */
+  every: Shown;
+}
+
+export interface Shown {
   first: number;
   all: number;
   live: number;
@@ -69,6 +77,23 @@ function timed<T>(run: () => T): { took: number; value: T } {
   return { took: performance.now() - start, value };
 }
 
+/** How long after `act` the live pictures in view are there. */
+async function shown(act: () => void): Promise<Shown> {
+  const start = performance.now();
+  act();
+  let [first, all, live] = [0, 0, 0];
+  while (performance.now() - start < 1500) {
+    await new Promise((done) => requestAnimationFrame(done));
+    const count = document.querySelectorAll("[data-live]").length;
+    if (count > live) {
+      all = performance.now() - start;
+      if (live === 0) first = all;
+      live = count;
+    }
+  }
+  return { first, all, live };
+}
+
 async function run(): Promise<PickerCost> {
   const sample = Array.from({ length: 5 }, () => {
     const result = resultOf();
@@ -77,6 +102,7 @@ async function run(): Promise<PickerCost> {
   const result = resultOf();
   const facts = factsOf(result, []);
   const taken = sampleOf(result, context);
+  const numbers = timed(() => taken.reduced("last")).took;
   const pictures: Record<string, number> = {};
   for (const entry of ENTRIES) {
     const { mini } = entry;
@@ -90,7 +116,7 @@ async function run(): Promise<PickerCost> {
   const root = document.getElementById("root");
   if (root === null) throw new Error("no root");
   const none = () => undefined;
-  const opened = performance.now();
+  const suggested = await shown(() =>
   createRoot(root).render(
     <ChartPicker
       value="timeseries"
@@ -107,18 +133,12 @@ async function run(): Promise<PickerCost> {
       onClose={none}
       phone={false}
     />,
+  ),
   );
-  let [first, last, live] = [0, 0, 0];
-  while (performance.now() - opened < 1500) {
-    await new Promise((done) => requestAnimationFrame(done));
-    const count = document.querySelectorAll("[data-live]").length;
-    if (count > live) {
-      last = performance.now() - opened;
-      if (live === 0) first = last;
-      live = count;
-    }
-  }
-  return { sample, pictures, first, all: last, live };
+  const every = await shown(() =>
+    [...document.querySelectorAll("label")].find((one) => one.textContent === "All types")?.click(),
+  );
+  return { sample, numbers, pictures, suggested, every };
 }
 
 window.pickerBench = { ready: false, run };

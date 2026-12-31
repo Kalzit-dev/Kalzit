@@ -1,10 +1,13 @@
 import { Bar, BOX, Colored } from "../picker/draw";
 import type { MiniInput, PickerEntry } from "../picker/entry";
+import { thinned } from "../picker/sample";
 import type { StateOptions } from ".";
 import { columns, type StateValue, segments, stateData } from "./stateData";
 
 const MAX_ROWS = 5;
 const MAX_CELLS = 16;
+/** Points a picture reads; each costs a formatted text per row. */
+const MAX_POINTS = 96;
 
 const lookOf = (value: StateValue) => ({
   colorClass: value.colorClass,
@@ -12,7 +15,12 @@ const lookOf = (value: StateValue) => ({
 });
 
 function timeline({ sample, options, config }: MiniInput<StateOptions>) {
-  const data = stateData(sample.even, config, sample.dateLocale, options.colorStateWords);
+  const data = stateData(
+    thinned(sample.even, MAX_POINTS),
+    config,
+    sample.dateLocale,
+    options.colorStateWords,
+  );
   const from = data?.times[0];
   const last = data?.times.at(-1);
   if (data === null || from === undefined || last === undefined) return null;
@@ -36,7 +44,13 @@ function timeline({ sample, options, config }: MiniInput<StateOptions>) {
 }
 
 function history({ sample, options, config }: MiniInput<StateOptions>) {
-  const data = stateData(sample.even, config, sample.dateLocale, options.colorStateWords, false);
+  const data = stateData(
+    thinned(sample.even, MAX_POINTS),
+    config,
+    sample.dateLocale,
+    options.colorStateWords,
+    false,
+  );
   if (data === null || data.times.length === 0) return null;
   const picked = columns(data, MAX_CELLS);
   const rows = data.rows.slice(0, MAX_ROWS);

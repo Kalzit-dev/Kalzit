@@ -129,7 +129,7 @@ describe("the open chart picker", () => {
     expect(screen.getByText(/^The query failed/)).toBeTruthy();
     again({ result: RESULTS.empty });
     expect(screen.getByText(/^The query returns no rows/)).toBeTruthy();
-    again({ loading: true });
+    again({ result: RESULTS.time, loading: true });
     expect(screen.getByText(/^The query is running/)).toBeTruthy();
   });
 

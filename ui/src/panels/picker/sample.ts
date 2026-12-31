@@ -134,6 +134,11 @@ function barRows(frame: Frame, rows: number, value: Field | undefined): number[]
   return top.map((one) => one.row).sort((a, b) => a - b);
 }
 
+/** At most `count` rows of every frame, evenly spread, for a picture that needs few of them. */
+export function thinned(frames: readonly Frame[], count: number): Frame[] {
+  return frames.map((frame) => take(frame, frame.fields, spread(rowCount(frame), count)));
+}
+
 function take(frame: Frame, fields: readonly Field[], rows: readonly number[]): Frame {
   const picked: Frame = {
     fields: fields.map((field) => ({ ...field, values: rows.map((row) => field.values[row]) })),
