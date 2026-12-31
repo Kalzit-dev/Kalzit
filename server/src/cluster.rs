@@ -1402,7 +1402,11 @@ fn rights_accounting(unread: i64, delta: i64, rows_seen: i64) -> (bool, i64) {
 async fn apply(state: &AppState, change: Change) {
     tracing::debug!(?change, "a change of another server");
     match change {
-        Change::Settings(org) => crate::settings::cache(state).invalidate(org.as_deref()),
+        Change::Settings(org) => {
+            crate::settings::cache(state).invalidate(org.as_deref());
+            // Which setting is not said; presence or a sign-in rule may be among them.
+            state.live.wake_org(org.as_deref());
+        }
         Change::Rights(org) => state.datasources.query_cache().rights_changed_here(org.as_deref()),
         Change::CacheCleared => state.datasources.query_cache().clear(),
         Change::Datasource(id) => state.datasources.forget_here(&id),

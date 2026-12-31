@@ -93,12 +93,17 @@ Who has a dashboard open right now (`server/src/presence.rs`). Off until the ser
   the trash; it is checked again like a subscription. It takes the same optional `panelId` and
   `idle` as `doing`. `id` shares its names, and the limit per connection, with subscriptions, and a
   joined dashboard keeps the connection open as a subscription does.
+- A connection joins a dashboard once and is present on at most 4 at a time. It may join 5 in a row,
+  then one a second (`live.joins_too_fast` names the wait); one page needs one.
 - `doing` replaces what was said before: `state` is `watching` or `editing`, `panelId` the panel
   worked on, `idle` that nothing was done in the window for `idleAfterMs` or that it is in the
-  background. At most one change a second reaches the others; of several, the last. An unknown `id`
+  background. At most one change a second per connection reaches the others, joining included; of several, the
+  last. An unknown `id`
   is ignored.
 - `editing` counts only for who may change the dashboard (`dashboards:write` on it); anyone else is
   shown as watching.
+- Switching presence off ends every `join` at once with `live.presence_off`; on the other servers of a
+  database as soon as they hear of it.
 - Leaving is `unsubscribe`, or the end of the connection. There is no heartbeat to send: the
   WebSocket's own ping does that.
 
@@ -219,9 +224,11 @@ All reasons and their texts are listed in docs/api/datasources.md, "Reasons".
 
 | Limit | Default |
 |---|---|
-| Live connections per user | 16 (`live.too_many`) |
-| Live connections on the server | 2000 (`live.server_busy`) |
+| Live connections per user | 8 (`live.too_many`) |
+| Live connections on the server | 1,000, the server setting `collaboration.live_connections`, 10 to 10,000 (`live.server_busy`) |
 | Subscriptions of every kind per connection | 50 (`live.too_many_subscriptions`) |
+| Joined dashboards per connection, and dashboards whose comments it follows | 4 of each (`live.too_many_joined`), each once (`live.already_joined`) |
+| Joins per connection, and `comments` subscriptions | 5 of each at once, then one a second (`live.joins_too_fast`) |
 | Different feeds one user follows | 100 (`live.too_many_feeds`) |
 | Feeds on the server | 500 (`live.feeds_busy`) |
 | Latest results kept | 8 MiB per result, 32 MiB per user, 128 MiB per organization, 256 MiB in all (`live.memory_limit`) |

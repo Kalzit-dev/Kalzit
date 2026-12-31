@@ -50,6 +50,9 @@ const READ_BUFFER_BYTES: usize = 16 * 1024;
 /// A window tells the others at most this often what is done in it; of several changes in
 /// between, the last one counts.
 const DOING_EVERY: Duration = Duration::from_secs(1);
+/// A connection joins this many dashboards at once, then one per `JOIN_EVERY`.
+const JOIN_BURST: u32 = 5;
+const JOIN_EVERY: Duration = Duration::from_secs(1);
 /// Arrivals and changes within this time reach a client in one message.
 const PRESENCE_EVERY: Duration = Duration::from_millis(200);
 
@@ -73,7 +76,9 @@ async fn live(
     let token =
         session::read_cookie(&headers, info.as_ref().is_some_and(|i| i.https)).ok_or_else(ApiError::unauthenticated)?;
     // Refusals are sent over the socket: a browser does not show a failed handshake's answer.
-    let admitted = state.live.admit(&ctx.user.id, &ctx.org_id);
+    let max = crate::settings::get(&state, crate::live::MAX_CONNECTIONS).await?.as_u64();
+    let max = max.map_or(crate::live::DEFAULT_CONNECTIONS, |m| m as usize);
+    let admitted = state.live.admit(&ctx.user.id, &ctx.org_id, max);
     let address = info.as_ref().map(|i| i.client_ip.to_string());
     Ok(ws.max_message_size(MAX_MESSAGE_BYTES).read_buffer_size(READ_BUFFER_BYTES).on_upgrade(
         move |socket| async move {
@@ -229,8 +234,7 @@ struct Joined {
     forward: tokio::task::AbortHandle,
     place: Place,
     may_edit: bool,
-    /// When `doing` last reached the others, and what waits for its turn.
-    told: Instant,
+    /// What was said last and waits for its turn (`Connection::told`).
     waiting: Option<LiveDoing>,
     failures: u32,
 }
@@ -239,6 +243,47 @@ impl Drop for Joined {
     fn drop(&mut self) {
         self.forward.abort();
     }
+}
+
+/// Lets something happen `JOIN_BURST` times at once, then once per `JOIN_EVERY`.
+struct Pace {
+    /// When those so far would have come at one per `JOIN_EVERY`.
+    until: Instant,
+}
+
+impl Default for Pace {
+    fn default() -> Self {
+        Self { until: Instant::now() }
+    }
+}
+
+impl Pace {
+    fn take(&mut self) -> ApiResult<()> {
+        let now = Instant::now();
+        let next = self.until.max(now) + JOIN_EVERY;
+        let wait = next.saturating_duration_since(now + JOIN_EVERY * JOIN_BURST);
+        if !wait.is_zero() {
+            let seconds = wait.as_secs() + 1;
+            return Err(ApiError::rate_limited("too many dashboards in a short time", Duration::from_secs(seconds))
+                .because("live.joins_too_fast")
+                .param("seconds", seconds));
+        }
+        self.until = next;
+        Ok(())
+    }
+}
+
+/// Whether a connection that follows the dashboards `followed` may follow `dashboard_id` as well.
+fn check_dashboard(followed: &[&str], dashboard_id: &str, max: usize) -> ApiResult<()> {
+    if followed.contains(&dashboard_id) {
+        let e = ApiError::validation("this connection follows the dashboard already");
+        return Err(e.because("live.already_joined"));
+    }
+    if followed.len() >= max {
+        let e = ApiError::validation(format!("at most {max} dashboards per connection"));
+        return Err(e.because("live.too_many_joined").param("max", max));
+    }
+    Ok(())
 }
 
 /// A dashboard whose comments this connection hears about (`crate::comments`).
@@ -286,6 +331,12 @@ struct Connection {
     followed: HashMap<String, Followed>,
     joined: HashMap<String, Joined>,
     commented: HashMap<String, Commented>,
+    /// When the others last heard from this connection, on whatever dashboard and by joining too:
+    /// leaving and joining again gives no earlier turn.
+    told: Instant,
+    /// How often it joins dashboards and asks for their comments, whatever it left meanwhile.
+    join_pace: Pace,
+    comments_pace: Pace,
     /// Checks of the session in a row that could not be done.
     failures: u32,
     ended_tx: mpsc::UnboundedSender<(String, ErrorBody)>,
@@ -314,6 +365,9 @@ impl Connection {
             followed: HashMap::new(),
             joined: HashMap::new(),
             commented: HashMap::new(),
+            told: Instant::now(),
+            join_pace: Pace::default(),
+            comments_pace: Pace::default(),
             failures: 0,
             ended_tx: mpsc::unbounded_channel().0,
             slot,
@@ -367,7 +421,7 @@ impl Connection {
         let mut idle_since = Some(start);
         let ended = loop {
             let idle_at = idle_since.map(|t| t + self.limits.idle);
-            let doing_at = self.joined.values().filter(|j| j.waiting.is_some()).map(|j| j.told + DOING_EVERY).min();
+            let doing_at = self.joined.values().any(|j| j.waiting.is_some()).then(|| self.told + DOING_EVERY);
             tokio::select! {
                 biased;
                 () = stopped(&mut stop) => {
@@ -381,7 +435,7 @@ impl Connection {
                 () = wake.notified() => {
                     let turn = self.state.clone();
                     let _turn = turn.live.checks.acquire().await;
-                    if let Some(close) = self.recheck(&out).await {
+                    if let Some(close) = self.recheck(&out, false).await {
                         break Some(close);
                     }
                 }
@@ -422,7 +476,7 @@ impl Connection {
                     }
                 }
                 _ = recheck.tick() => {
-                    if let Some(close) = self.recheck(&out).await {
+                    if let Some(close) = self.recheck(&out, true).await {
                         break Some(close);
                     }
                 }
@@ -544,7 +598,11 @@ impl Connection {
         if let Err(e) = check_id(&id).and_then(|()| check_panel(join.panel_id.as_deref())) {
             return refuse(e);
         }
-        if let Err(e) = self.check_new(&id) {
+        if let Err(e) = self.check_new(&id).and_then(|()| {
+            let joined: Vec<&str> = self.joined.values().map(|j| j.place.dashboard_id.as_str()).collect();
+            check_dashboard(&joined, &join.dashboard_id, self.limits.joins_per_connection)?;
+            self.join_pace.take()
+        }) {
             return refuse(e);
         }
         let ctx = match self.fresh_ctx().await {
@@ -573,6 +631,7 @@ impl Connection {
             phone: join.phone,
         };
         let place = self.state.presence.join(&join.dashboard_id, &admission, entry);
+        self.told = Instant::now();
         out.push(text(&LiveMessage::Joined { id: id.clone(), idle_after_ms }));
         let changed = self.state.presence.watch(&place)?;
         let task = tokio::spawn(forward_presence(
@@ -585,7 +644,7 @@ impl Connection {
         ));
         let forward = task.abort_handle();
         let may_edit = admission.may_edit;
-        self.joined.insert(id, Joined { forward, place, may_edit, told: Instant::now(), waiting: None, failures: 0 });
+        self.joined.insert(id, Joined { forward, place, may_edit, waiting: None, failures: 0 });
         None
     }
 
@@ -596,7 +655,11 @@ impl Connection {
             out.push(text(&LiveMessage::Error { id: Some(id), error: api_error_body(e) }));
             None
         };
-        if let Err(e) = check_id(&id).and_then(|()| self.check_new(&id)) {
+        if let Err(e) = check_id(&id).and_then(|()| self.check_new(&id)).and_then(|()| {
+            let followed: Vec<&str> = self.commented.values().map(|c| c.dashboard_id.as_str()).collect();
+            check_dashboard(&followed, &dashboard_id, self.limits.joins_per_connection)?;
+            self.comments_pace.take()
+        }) {
             return refuse(id, e);
         }
         let ctx = match self.fresh_ctx().await {
@@ -624,13 +687,13 @@ impl Connection {
     }
 
     /// Whether the caller may still read the comments of a dashboard.
-    async fn recheck_commented(&mut self, ctx: &OrgCtx, id: String, out: &Out) {
+    async fn recheck_commented(&mut self, ctx: &OrgCtx, id: String, timed: bool, out: &Out) {
         let Some(commented) = self.commented.get_mut(&id) else { return };
         match super::comments::check_readable(&self.state, ctx, &commented.dashboard_id).await {
             Ok(()) => commented.failures = 0,
             Err(e) => {
                 let failures = &mut commented.failures;
-                if let Some(error) = still_refused(e, failures, self.limits.check_failures, "comments.off") {
+                if let Some(error) = still_refused(e, failures, timed, self.limits.check_failures, "comments.off") {
                     self.commented.remove(&id);
                     out.push(text(&LiveMessage::Error { id: Some(id), error }));
                 }
@@ -653,10 +716,13 @@ impl Connection {
 
     /// Tells the others what waited for its turn (`DOING_EVERY`).
     fn tell_waiting(&mut self) {
+        if self.told.elapsed() < DOING_EVERY {
+            return;
+        }
         let now = self.state.clock.now_ms();
-        for joined in self.joined.values_mut().filter(|j| j.told.elapsed() >= DOING_EVERY) {
+        for joined in self.joined.values_mut() {
             let Some(doing) = joined.waiting.take() else { continue };
-            joined.told = Instant::now();
+            self.told = Instant::now();
             let state = allowed(doing.state, joined.may_edit);
             self.state.presence.change(&joined.place, None, |entry| {
                 if entry.state != state {
@@ -670,7 +736,7 @@ impl Connection {
     }
 
     /// Whether the caller is still welcome on a joined dashboard, and what others may see.
-    async fn recheck_joined(&mut self, ctx: &OrgCtx, id: String, out: &Out) {
+    async fn recheck_joined(&mut self, ctx: &OrgCtx, id: String, timed: bool, out: &Out) {
         let Some(joined) = self.joined.get_mut(&id) else { return };
         let error = match presence::admit(&self.state, ctx, &joined.place.dashboard_id).await {
             Ok(admission) => {
@@ -689,7 +755,7 @@ impl Connection {
             }
             Err(e) => {
                 let failures = &mut joined.failures;
-                match still_refused(e, failures, self.limits.check_failures, "live.presence_off") {
+                match still_refused(e, failures, timed, self.limits.check_failures, "live.presence_off") {
                     Some(error) => error,
                     None => return,
                 }
@@ -792,8 +858,9 @@ impl Connection {
     /// Checks the session, the membership and every subscription again. A subscription the
     /// caller may no longer run ends with `live.forbidden`; one whose queries changed (the
     /// dashboard was edited) moves to the new queries. Checks that cannot be done (database
-    /// busy) end what they guard after `Limits::check_failures` in a row.
-    async fn recheck(&mut self, out: &Out) -> Option<Close> {
+    /// busy) end what they guard after `Limits::check_failures` in a row, counted only at the
+    /// `timed` ones: a row of changes may ask for many checks within a moment.
+    async fn recheck(&mut self, out: &Out, timed: bool) -> Option<Close> {
         let ctx = match self.fresh_ctx().await {
             Ok(ctx) => {
                 self.failures = 0;
@@ -802,7 +869,7 @@ impl Connection {
             Err(CtxError::Ended(close)) => return Some(close),
             Err(CtxError::Failed(e)) => {
                 tracing::debug!("live: access not checked again: {}", e.message);
-                self.failures += 1;
+                self.failures += u32::from(timed);
                 if self.failures >= self.limits.check_failures {
                     return Some(close_with(CLOSE_INTERNAL, check_failed()));
                 }
@@ -811,11 +878,11 @@ impl Connection {
         };
         let ids: Vec<String> = self.joined.keys().cloned().collect();
         for id in ids {
-            self.recheck_joined(&ctx, id, out).await;
+            self.recheck_joined(&ctx, id, timed, out).await;
         }
         let ids: Vec<String> = self.commented.keys().cloned().collect();
         for id in ids {
-            self.recheck_commented(&ctx, id, out).await;
+            self.recheck_commented(&ctx, id, timed, out).await;
         }
         let ids: Vec<String> = self.subscriptions.keys().cloned().collect();
         for id in ids {
@@ -845,7 +912,7 @@ impl Connection {
                 }
                 Err(e) if matches!(e.code, "busy" | "internal") => {
                     let failures = self.subscriptions.get_mut(&id).map(|s| {
-                        s.failures += 1;
+                        s.failures += u32::from(timed);
                         s.failures
                     });
                     if failures.unwrap_or(0) >= self.limits.check_failures {
@@ -867,9 +934,9 @@ impl Connection {
 /// What to tell a client whose access to a dashboard was refused at a check; `None` while a check
 /// that could not be done may still succeed the next time. `off` is the reason of a switch that
 /// was turned off: said as when subscribing.
-fn still_refused(e: ApiError, failures: &mut u32, max: u32, off: &str) -> Option<ErrorBody> {
+fn still_refused(e: ApiError, failures: &mut u32, timed: bool, max: u32, off: &str) -> Option<ErrorBody> {
     if matches!(e.code, "busy" | "internal") {
-        *failures += 1;
+        *failures += u32::from(timed);
         return (*failures >= max).then(|| api_error_body(check_failed()));
     }
     let is_off = e.reason.as_ref().is_some_and(|r| r.code == off);

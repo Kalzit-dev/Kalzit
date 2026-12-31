@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use axum::extract::{Path, State};
-use axum::http::{Method, StatusCode};
+use axum::http::{HeaderMap, Method, StatusCode};
 use axum::{Extension, Json};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -778,6 +778,9 @@ async fn mark(
 
 /// The most names one search answers, and the most it looks at.
 const MAX_FOUND: usize = 8;
+/// At most this many matching names are asked whether they read the dashboard; a longer `q` finds
+/// the others.
+const MAX_CHECKED: usize = 200;
 const MAX_EXAMINED: usize = 40;
 
 #[derive(Deserialize)]
@@ -807,6 +810,7 @@ async fn mentionable(
     State(state): State<AppState>,
     Extension(ctx): Extension<OrgCtx>,
     Extension(info): Extension<RequestInfo>,
+    headers: HeaderMap,
     Path((_, dashboard_id)): Path<(String, String)>,
     QueryParams(query): QueryParams<MentionQuery>,
 ) -> ApiResult<Json<Value>> {
@@ -829,7 +833,7 @@ async fn mentionable(
     .fetch_all(&state.read_db)
     .await?;
     let mut found = Vec::new();
-    for (id, name) in matching(members, &query.q, |m| &m.1) {
+    for (id, name) in matching(members, &query.q, |m| &m.1).into_iter().take(MAX_CHECKED) {
         if reads(&state, &ctx.org_id, &id, &dashboard_id).await? {
             found.push((id, name));
             if found.len() == MAX_FOUND {
@@ -838,7 +842,8 @@ async fn mentionable(
         }
     }
     let ids = found.iter().map(|(id, _)| id.clone()).collect();
-    let about = super::profiles::about(&state, &ctx.user, ids).await?;
+    let about =
+        super::profiles::about(&state, &ctx.user, &super::profiles::session_hash(&headers, &info)?, ids).await?;
     let people: Vec<Value> = found
         .into_iter()
         .map(|(id, name)| {

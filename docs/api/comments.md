@@ -27,7 +27,8 @@ Server side: `server/src/comments.rs` (rules, limits, clean-up) and `server/src/
 - `comments:write` is an organization-wide permission every built-in role has. `comments_from` counts in
   addition to it and for every role, custom ones included.
 - Custom roles that exist when Kalzit is updated do not get `comments:write`: people with such a role read
-  comments and write none until someone adds the permission. Nothing is added silently.
+  comments and write none until someone adds the permission. Nothing is added silently. Whoever reads
+  dashboards may hand it out without having it, so managing members with such a role works as before.
 - A dashboard one may not read answers `404 not_found`, like one that does not exist. API tokens are
   refused (`403`).
 - In the trash, comments are read and not written; they come back with the dashboard and are deleted
@@ -108,7 +109,8 @@ with `comments.mention_unknown`, the same answer as for an id that does not exis
 has already may stay when it is changed.
 
 `GET /mentionable` finds at most 8 people and 8 teams whose name holds `q`, names that begin with it
-first. It answers no mail address and leaves out the caller, disabled, service and technical accounts;
+first. Of a name that fits more than 200 people only the first 200 are looked at: a longer `q` finds
+the others. It answers no mail address and leaves out the caller, disabled, service and technical accounts;
 teams need `teams:read`.
 
 ## Live
@@ -124,7 +126,9 @@ The server answers `{ "type": "comments", "id": "c1" }` once, and then
 `{ "type": "comments", "id": "c1", "threadId": "…" }` whenever a thread of the dashboard changed or
 went. Without `threadId`, any thread may have changed. No text is ever sent: the client asks for the
 thread, and that request is checked like every other. Access is checked again as for any subscription;
-an `error` with the `id` ends it.
+an `error` with the `id` ends it, at once when comments are switched off (`comments.off`). A connection
+follows the comments of a dashboard once and of at most 4 dashboards, and asks for 5 in a row, then
+one a second (docs/api/live.md, "Limits").
 
 ## Limits
 

@@ -221,8 +221,8 @@ async fn a_mention_never_gives_a_dashboard_away() {
         let r = w.t.post(&format!("/api/orgs/{}/teams", w.org), json!({ "name": name }), &w.owner).await;
         let id = r.body["id"].as_str().unwrap().to_string();
         for m in members {
-            let body = json!({ "userId": m.user_id, "role": "member" });
-            let r = w.t.post(&format!("/api/orgs/{}/teams/{id}/members", w.org), body, &w.owner).await;
+            let path = format!("/api/orgs/{}/teams/{id}/members/{}", w.org, m.user_id);
+            let r = w.t.put(&path, json!({ "role": "member" }), &w.owner).await;
             assert!(r.status.is_success(), "{}", r.body);
         }
         id
@@ -335,5 +335,10 @@ async fn texts_and_rates_are_limited() {
     }
     let r = w.say(json!({ "text": "x" }), &w.owner).await;
     assert_eq!(reason(&r), (StatusCode::TOO_MANY_REQUESTS, "comments.too_many"));
+    for _ in 0..60 {
+        assert_eq!(w.t.get(&w.at("/mentionable"), &w.owner).await.status, StatusCode::OK);
+    }
+    let r = w.t.get(&w.at("/mentionable"), &w.owner).await;
+    assert_eq!(reason(&r), (StatusCode::TOO_MANY_REQUESTS, "comments.too_many_searches"));
     w.t.finish().await;
 }

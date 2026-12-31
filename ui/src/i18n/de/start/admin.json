@@ -534,6 +534,8 @@
   "admin.settings.collaboration.presence_enabled.description": "Im Kopf eines Dashboards steht, wer es gerade offen hat. Kalzit speichert davon nichts.",
   "admin.settings.collaboration.presence_idle_minutes.label": "Untätig nach (Minuten)",
   "admin.settings.collaboration.presence_idle_minutes.description": "So lange nach der letzten Eingabe gilt eine Person als untätig.",
+  "admin.settings.collaboration.live_connections.label": "Live-Verbindungen",
+  "admin.settings.collaboration.live_connections.description": "So viele hält ein Server gleichzeitig, alle Personen zusammen. Weitere Fenster laden ihre Daten ohne Live-Aktualisierung.",
   "admin.settings.collaboration.org_presence_enabled.label": "Anwesenheit in dieser Organisation",
   "admin.settings.collaboration.org_presence_enabled.description": "Aus heißt: Niemand sieht, wer ein Dashboard dieser Organisation offen hat, auch wenn der Server es erlaubt.",
   "admin.settings.collaboration.comments_enabled.label": "Kommentare",

@@ -534,6 +534,8 @@
   "admin.settings.collaboration.presence_enabled.description": "The header of a dashboard shows who has it open right now. Kalzit stores none of it.",
   "admin.settings.collaboration.presence_idle_minutes.label": "Idle after (minutes)",
   "admin.settings.collaboration.presence_idle_minutes.description": "How long after the last input a person counts as idle.",
+  "admin.settings.collaboration.live_connections.label": "Live connections",
+  "admin.settings.collaboration.live_connections.description": "How many one server holds at once, all people together. Further windows load their data without live updates.",
   "admin.settings.collaboration.org_presence_enabled.label": "Presence in this organization",
   "admin.settings.collaboration.org_presence_enabled.description": "Off means nobody sees who has a dashboard of this organization open, even while the server allows it.",
   "admin.settings.collaboration.comments_enabled.label": "Comments",

@@ -259,6 +259,7 @@ export const SECTIONS: readonly SectionDef[] = [
       "collaboration.picture_max_bytes",
       "collaboration.presence_enabled",
       "collaboration.presence_idle_minutes",
+      "collaboration.live_connections",
       "collaboration.comments_enabled",
       "collaboration.comments_keep_resolved_days",
     ],

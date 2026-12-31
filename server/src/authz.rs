@@ -1315,8 +1315,12 @@ where
 /// Nobody hands out a permission they do not hold: creating or changing a custom role, assigning
 /// a role, giving a team roles and creating a grant all pass what they give (and, when they
 /// change someone's access, what that someone had) through this.
+///
+/// `comments:write` may be handed out by whoever reads dashboards: custom roles from before 0.9.2 do
+/// not have it, and those who manage members with one could no longer add or remove a viewer.
 pub fn ensure_holds(held: &BTreeSet<Permission>, wanted: &BTreeSet<Permission>) -> ApiResult<()> {
-    let missing: Vec<&str> = wanted.difference(held).map(|p| p.as_str()).collect();
+    let implied = |p: Permission| p == Permission::CommentsWrite && held.contains(&Permission::DashboardsRead);
+    let missing: Vec<&str> = wanted.difference(held).filter(|p| !implied(**p)).map(|p| p.as_str()).collect();
     if missing.is_empty() {
         Ok(())
     } else {
@@ -2116,6 +2120,10 @@ mod resource_tests {
         let e = ensure_holds(&editor, &BuiltinRole::Admin.permissions()).unwrap_err();
         assert_eq!(e.code, "forbidden");
         assert!(e.message.contains("users:write"), "{}", e.message);
+        // Commenting goes with reading, for the custom roles made before there were comments.
+        let comments = BTreeSet::from([Permission::CommentsWrite]);
+        assert!(ensure_holds(&BTreeSet::from([Permission::DashboardsRead]), &comments).is_ok());
+        assert!(ensure_holds(&BTreeSet::from([Permission::UsersWrite]), &comments).is_err());
         // Admins cannot make owners: they lack org:delete.
         assert!(ensure_holds(&BuiltinRole::Admin.permissions(), &BuiltinRole::Owner.permissions()).is_err());
         assert!(ensure_holds(&BuiltinRole::Owner.permissions(), &BuiltinRole::Owner.permissions()).is_ok());

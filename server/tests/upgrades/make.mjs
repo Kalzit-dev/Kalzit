@@ -913,15 +913,20 @@ function comparePostgres(url, lines) {
 // --- The release before, on the same databases ---
 
 /** Where `now` does not hold what `before` says; what only `now` has is new, not lost. */
-function lost(at, before, now) {
+function lost(at, before, now, builtin = false) {
   if (before === null || typeof before !== "object" || now === null || typeof now !== "object") {
     return isDeepStrictEqual(before, now) ? [] : [`${at}: ${JSON.stringify(now)}, before ${JSON.stringify(before)}`];
+  }
+  // A built-in role may gain a permission the release before does not know; custom roles may not.
+  if (Array.isArray(before) && at.endsWith(".permissions") && builtin) {
+    const gone = before.filter((permission) => !now.includes(permission));
+    return gone.map((permission) => `${at}: ${permission} is gone`);
   }
   if (Array.isArray(before) && before.length !== now.length) {
     return [`${at}: ${now.length} entries, before ${before.length}`];
   }
   const fields = Object.keys(before).filter((name) => !MOVES.has(name));
-  return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name]));
+  return fields.flatMap((name) => lost(`${at}.${name}`, before[name], now[name], before.builtin === true));
 }
 
 /** What a query of a table came to: rows, none, or the reason of its error. */

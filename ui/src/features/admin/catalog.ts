@@ -373,6 +373,11 @@ export function holdsAll(
   permissions: readonly string[] | undefined,
 ): boolean {
   return (
-    permissions?.every((permission) => isKnownPermission(permission) && has(permission)) === true
+    permissions?.every(
+      (permission) =>
+        isKnownPermission(permission) &&
+        // As on the server (`authz::ensure_holds`): commenting goes with reading.
+        (has(permission) || (permission === "comments:write" && has("dashboards:read"))),
+    ) === true
   );
 }

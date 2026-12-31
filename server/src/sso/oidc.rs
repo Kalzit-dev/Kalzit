@@ -72,38 +72,29 @@ impl Fetcher {
         http.send_checked(Method::GET, url, headers, None, Some(&hop)).await
     }
 
-    /// The person's picture at `url`, at most `max` bytes (`crate::pictures`). The provider sends
+    /// The person's picture at `url`, at most `max` bytes and never more than `MAX_PICTURE_BYTES`
+    /// (`crate::pictures`), within `PICTURE_TIMEOUT` for everything together. The provider sends
     /// the address, and at some providers the person chooses it, so it decides nothing: at the
     /// provider's own address (the origin of `issuer`) it is asked like the provider itself and
     /// may not lead anywhere else; every other address must be HTTPS and public, after each
     /// redirect too, as resolved here. Nothing of the sign-in is sent along, no token and no cookie.
     pub async fn picture(&self, url: Url, issuer: Option<&Url>, max: usize) -> Result<Vec<u8>, HttpError> {
-        let refused = |why: &str| crate::datasources::Detail::new("target.not_allowed", why);
+        let read = self.read_picture(url, issuer, max.min(MAX_PICTURE_BYTES));
+        tokio::time::timeout(PICTURE_TIMEOUT, read).await.unwrap_or(Err(HttpError::Timeout))
+    }
+
+    async fn read_picture(&self, url: Url, issuer: Option<&Url>, max: usize) -> Result<Vec<u8>, HttpError> {
         let home = issuer.filter(|i| i.origin() == url.origin());
-        let http = if home.is_some() {
-            self.client(&url).await?.0
-        } else {
-            let proxy = crate::network::proxy_for(&self.state, "oidc").await.map_err(|e| {
-                HttpError::Connection(crate::datasources::Detail::new("network.profile_unavailable", e.message))
-            })?;
-            // A proxy that looks the name up itself could be led into the internal network.
-            if proxy.as_ref().is_some_and(|p| p.resolves_names() && !p.bypasses(&url)) {
-                return Err(HttpError::Refused(refused("the proxy resolves names, so the address cannot be checked")));
-            }
-            let private = refused("the picture is not at a public address");
-            let guard = crate::http::LocalGuard { refused: private.clone(), private: Some(private) };
-            let opts = HttpOptions {
-                timeout: self.timeout,
-                extra_root_pem: None,
-                skip_tls_verify: false,
-                policy: self.policy.clone(),
-            };
-            crate::http::client_proxied(opts, Some(guard), proxy)?.labelled("oidc", None)
+        let proxy = crate::network::proxy_for(&self.state, "oidc").await.map_err(|e| {
+            HttpError::Connection(crate::datasources::Detail::new("network.profile_unavailable", e.message))
+        })?;
+        let http = match home {
+            Some(_) => self.client(&url).await?.0,
+            None => public_client(self.policy.clone(), proxy.clone())?,
         };
-        let hop = |_: &Method, next: &Url| match home {
-            Some(home) if next.origin() != home.origin() => Err(refused("the provider sends the picture elsewhere")),
-            None if next.scheme() != "https" => Err(refused("the picture is not at an HTTPS address")),
-            _ => Ok(()),
+        let hop = |_: &Method, next: &Url| {
+            let unchecked = proxy.as_ref().is_some_and(|p| p.resolves_names() && !p.bypasses(next));
+            picture_hop(home, next, unchecked)
         };
         let response = http.send_checked(Method::GET, url, HeaderMap::new(), None, Some(&hop)).await?;
         if response.status() != reqwest::StatusCode::OK {
@@ -116,6 +107,39 @@ impl Fetcher {
     pub async fn post_once(&self, url: Url, headers: HeaderMap, body: Vec<u8>) -> Result<reqwest::Response, HttpError> {
         let (http, _) = self.client(&url).await?;
         http.send_once(Method::POST, url, headers, Some(body)).await
+    }
+}
+
+/// How long reading a picture may take in all: name, connection, redirects and the file.
+const PICTURE_TIMEOUT: Duration = Duration::from_secs(5);
+/// The largest picture read from a provider, also when uploads may be larger.
+pub const MAX_PICTURE_BYTES: usize = 5 * 1024 * 1024;
+
+fn picture_refused(why: &str) -> crate::datasources::Detail {
+    crate::datasources::Detail::new("target.not_allowed", why)
+}
+
+/// A client that reaches only public addresses, whatever a name or a redirect leads to.
+fn public_client(
+    policy: std::sync::Arc<TargetPolicy>,
+    proxy: Option<std::sync::Arc<crate::outbound::OutboundProxy>>,
+) -> Result<HttpClient, HttpError> {
+    let private = picture_refused("the picture is not at a public address");
+    let guard = crate::http::LocalGuard { refused: private.clone(), private: Some(private) };
+    let opts = HttpOptions { timeout: PICTURE_TIMEOUT, extra_root_pem: None, skip_tls_verify: false, policy };
+    Ok(crate::http::client_proxied(opts, Some(guard), proxy)?.labelled("oidc", None))
+}
+
+/// Whether a picture may be asked for at `next`, the first address or one a redirect names. `home`
+/// is the provider's own address when the picture is there; `unchecked` says that a proxy looks up
+/// the name of `next` itself, so nobody here knows where it leads.
+fn picture_hop(home: Option<&Url>, next: &Url, unchecked: bool) -> Result<(), crate::datasources::Detail> {
+    match home {
+        Some(home) if next.origin() == home.origin() => Ok(()),
+        Some(_) => Err(picture_refused("the provider sends the picture elsewhere")),
+        None if next.scheme() != "https" => Err(picture_refused("the picture is not at an HTTPS address")),
+        None if unchecked => Err(picture_refused("the proxy resolves names, so the address cannot be checked")),
+        None => Ok(()),
     }
 }
 
@@ -663,6 +687,59 @@ pub fn check_id_token(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_picture_stays_at_the_provider_or_at_checked_https_addresses() {
+        let url = |s: &str| Url::parse(s).unwrap();
+        let why = |home: Option<&Url>, next: &str, unchecked| {
+            picture_hop(home, &url(next), unchecked).err().map(|d| d.message).unwrap_or_default()
+        };
+        let home = url("http://idp.intranet:8080/realms/k");
+        assert_eq!(why(Some(&home), "http://idp.intranet:8080/a.png", true), "");
+        for next in ["https://idp.intranet:8080/a.png", "http://idp.intranet/a.png", "https://cdn.example/a.png"] {
+            assert!(why(Some(&home), next, false).contains("elsewhere"), "{next}");
+        }
+        assert_eq!(why(None, "https://cdn.example/a.png", false), "");
+        assert!(why(None, "http://cdn.example/a.png", false).contains("HTTPS"));
+        assert!(why(None, "ftp://cdn.example/a.png", false).contains("HTTPS"));
+        assert!(why(None, "https://cdn.example/a.png", true).contains("proxy resolves names"));
+    }
+
+    /// A name that leads into the internal network, and a redirect to one, from a public address.
+    /// The public address is played by a proxy that answers every request with the redirect.
+    #[tokio::test]
+    async fn a_public_client_reaches_no_internal_address() {
+        use crate::datasources::targets::test_hosts::pin;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        pin("lan.picture-test.example", &["10.0.0.5".parse().unwrap()]);
+        pin("cdn.picture-test.example", &["93.184.216.34".parse().unwrap()]);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let proxy = format!("http://{}", listener.local_addr().unwrap());
+        let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = asked.clone();
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let mut head = [0; 4096];
+                let _ = stream.read(&mut head).await;
+                let answer = "HTTP/1.1 302 Found\r\nLocation: http://lan.picture-test.example/a.png\r\n\
+                              Content-Length: 0\r\nConnection: close\r\n\r\n";
+                let _ = stream.write_all(answer.as_bytes()).await;
+            }
+        });
+        let policy = TargetPolicy::new(&std::env::temp_dir().join("kalzit-none"), "sqlite::memory:", &[], &[]);
+        let proxy = crate::outbound::OutboundProxy::new(&proxy, &[], None, None).unwrap().map(std::sync::Arc::new);
+        let http = public_client(std::sync::Arc::new(policy), proxy).unwrap();
+        for (target, requests) in [
+            ("http://10.0.0.5/a.png", 0),
+            ("https://lan.picture-test.example/a.png", 0),
+            ("http://cdn.picture-test.example/a.png", 1),
+        ] {
+            let e = http.send(Method::GET, Url::parse(target).unwrap(), HeaderMap::new()).await.unwrap_err();
+            assert!(e.to_string().contains("not at a public address"), "{target}: {e}");
+            assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), requests, "{target}");
+        }
+    }
 
     fn config() -> OidcConfig {
         serde_json::from_value(json!({ "issuer": "https://idp.example", "clientId": "kalzit" })).unwrap()

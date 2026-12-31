@@ -33,6 +33,8 @@ const HEARTBEAT: Duration = Duration::from_secs(20);
 const EXPIRY_MS: i64 = 45_000;
 /// Changes within this time are written together.
 const GATHER: Duration = Duration::from_millis(200);
+/// The most changes kept for the other servers while the database does not answer.
+const MAX_PENDING: usize = 10_000;
 /// At most this many people are named; the count goes on.
 pub const MAX_SHOWN: usize = 50;
 
@@ -75,11 +77,50 @@ struct Room {
 #[derive(Default)]
 pub struct Presence {
     rooms: Mutex<HashMap<String, Room>>,
-    /// Connections (with their dashboard) whose rows are to be written or removed.
-    unwritten: Mutex<HashMap<String, String>>,
-    /// Dashboards whose rows another server changed.
-    unread: Mutex<BTreeSet<String>>,
+    pending: Mutex<Pending>,
     work: Notify,
+}
+
+/// What `share` still has to pass on. Nothing is noted while nobody shares: a single server, or
+/// one that did not register with the others.
+#[derive(Default)]
+struct Pending {
+    sharing: bool,
+    /// Connections (with their dashboard) whose rows are to be written or removed.
+    unwritten: HashMap<String, String>,
+    /// Dashboards whose rows another server changed.
+    unread: BTreeSet<String>,
+    /// More than `MAX_PENDING` came together: everything is written and read again instead.
+    everything: bool,
+}
+
+impl Pending {
+    fn note(&mut self, add: impl FnOnce(&mut Self)) {
+        if !self.sharing || self.everything {
+            return;
+        }
+        if self.unwritten.len() + self.unread.len() >= MAX_PENDING {
+            *self = Self { sharing: true, everything: true, ..Self::default() };
+        } else {
+            add(self);
+        }
+    }
+}
+
+/// `Pending::sharing` while the sharing task runs, whichever way it ends.
+struct Sharing(Arc<Presence>);
+
+impl Sharing {
+    fn begin(presence: &Arc<Presence>) -> Self {
+        presence.pending.lock_or_recover().sharing = true;
+        Self(presence.clone())
+    }
+}
+
+impl Drop for Sharing {
+    fn drop(&mut self) {
+        *self.0.pending.lock_or_recover() = Pending::default();
+    }
 }
 
 /// What a connection may know about the dashboard it joins, read from the database.
@@ -194,7 +235,7 @@ impl Presence {
         room.changed.send_replace(());
         drop(rooms);
         if first {
-            self.unread.lock_or_recover().insert(dashboard_id.to_string());
+            self.pending.lock_or_recover().note(|p| _ = p.unread.insert(dashboard_id.to_string()));
         }
         self.write(&place.connection, dashboard_id);
         place
@@ -231,14 +272,16 @@ impl Presence {
     }
 
     fn write(&self, connection: &str, dashboard_id: &str) {
-        self.unwritten.lock_or_recover().insert(connection.to_string(), dashboard_id.to_string());
+        let mut pending = self.pending.lock_or_recover();
+        pending.note(|p| _ = p.unwritten.insert(connection.to_string(), dashboard_id.to_string()));
+        drop(pending);
         self.work.notify_one();
     }
 
     /// Another server changed who is on `dashboard_id`.
     pub fn changed_elsewhere(&self, dashboard_id: &str) {
         if self.rooms.lock_or_recover().contains_key(dashboard_id) {
-            self.unread.lock_or_recover().insert(dashboard_id.to_string());
+            self.pending.lock_or_recover().note(|p| _ = p.unread.insert(dashboard_id.to_string()));
             self.work.notify_one();
         }
     }
@@ -250,6 +293,13 @@ impl Presence {
             room.elsewhere = entries;
             room.changed.send_replace(());
         }
+    }
+
+    /// Changes kept for the other servers.
+    #[doc(hidden)]
+    pub fn pending(&self) -> usize {
+        let pending = self.pending.lock_or_recover();
+        pending.unwritten.len() + pending.unread.len()
     }
 
     fn entries(&self) -> Vec<(String, String, Entry)> {
@@ -356,6 +406,7 @@ pub fn start(state: &AppState) {
     let background = state.background.clone();
     background.spawn(async move {
         let stopping = state.background.stopping();
+        let _sharing = Sharing::begin(&state.presence);
         let mut beat = tokio::time::interval_at(tokio::time::Instant::now(), HEARTBEAT);
         beat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         // Whether rows of this server may be in the table.
@@ -381,8 +432,9 @@ pub fn start(state: &AppState) {
 async fn share(state: &AppState, full: bool, written: &mut bool) -> Result<(), sqlx::Error> {
     let presence = &state.presence;
     let own = state.cluster.id();
-    let changes = std::mem::take(&mut *presence.unwritten.lock_or_recover());
-    let mut unread = std::mem::take(&mut *presence.unread.lock_or_recover());
+    let pending = Pending { sharing: true, ..Pending::default() };
+    let Pending { unwritten: changes, mut unread, everything, .. } =
+        std::mem::replace(&mut *presence.pending.lock_or_recover(), pending);
     if !state.cluster.has_peers() {
         if *written {
             sqlx::query("DELETE FROM presence WHERE instance_id = $1").bind(own).execute(&state.db).await?;
@@ -394,7 +446,7 @@ async fn share(state: &AppState, full: bool, written: &mut bool) -> Result<(), s
     }
     let now = state.cluster.db_now(&state.db).await?;
     let mut touched: BTreeSet<String> = changes.values().cloned().collect();
-    if full || !*written {
+    if full || everything || !*written {
         // Everything again, so a change that could not be written before is made up for.
         let entries = presence.entries();
         let mut tx = crate::db::begin(&state.db).await?;
@@ -407,7 +459,7 @@ async fn share(state: &AppState, full: bool, written: &mut bool) -> Result<(), s
             insert(&mut tx, own, connection, dashboard, entry, now).await?;
         }
         crate::db::commit(tx).await?;
-        if !*written {
+        if everything || !*written {
             touched.extend(entries.into_iter().map(|(_, dashboard, _)| dashboard));
         }
         *written = true;
@@ -497,6 +549,39 @@ async fn read(state: &AppState, own: &str, now: i64, dashboards: &BTreeSet<Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changes_are_kept_only_for_a_running_drain_and_never_without_a_bound() {
+        let presence = Arc::new(Presence::default());
+        let come_and_go = |n: usize| {
+            for i in 0..n {
+                let entry = Entry {
+                    user_id: "u".into(),
+                    name: "U".into(),
+                    hidden: false,
+                    state: PresenceState::Watching,
+                    since: 1,
+                    arrived: 1,
+                    idle_since: None,
+                    panel_id: None,
+                    phone: false,
+                };
+                drop(presence.join(&format!("d{i}"), &Admission::for_tests(), entry));
+            }
+        };
+        come_and_go(50);
+        assert_eq!(presence.pending(), 0, "nobody shares");
+        let sharing = Sharing::begin(&presence);
+        come_and_go(3);
+        assert_eq!(presence.pending(), 6, "three connections on three dashboards");
+        come_and_go(MAX_PENDING);
+        assert!(presence.pending.lock().unwrap().everything);
+        assert_eq!(presence.pending(), 0);
+        drop(sharing);
+        come_and_go(1);
+        assert_eq!((presence.pending(), presence.pending.lock().unwrap().everything), (0, false));
+        assert!(presence.rooms.lock().unwrap().is_empty());
+    }
 
     fn entry(user: &str, state: PresenceState, since: i64) -> Entry {
         Entry {

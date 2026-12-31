@@ -29,11 +29,11 @@ import {
   updateRole,
 } from "../api";
 import {
+  HIDDEN_PERMISSIONS,
   holdsAll,
   isBuiltInRole,
   isKnownPermission,
   OWNER_ONLY,
-  HIDDEN_PERMISSIONS,
   PERMISSION_GROUPS,
   PERMISSION_TEXT,
   roleLabel,
@@ -533,28 +533,30 @@ function PermissionPicker({
     <div className="admin-permissions">
       {PERMISSION_GROUPS.map((group) => (
         <PermissionGroupView key={group.title} title={t(group.title)}>
-          {group.permissions.filter((p) => !HIDDEN_PERMISSIONS.has(p)).map((permission) => {
-            const checked = selected.includes(permission);
-            const blocked = !checked && !isAllowed(permission);
-            let note: string | undefined;
-            if (!readOnly && blocked) {
-              note = t(
-                OWNER_ONLY.includes(permission) ? "admin.roles.ownerOnly" : "admin.roles.notHeld",
+          {group.permissions
+            .filter((p) => !HIDDEN_PERMISSIONS.has(p))
+            .map((permission) => {
+              const checked = selected.includes(permission);
+              const blocked = !checked && !isAllowed(permission);
+              let note: string | undefined;
+              if (!readOnly && blocked) {
+                note = t(
+                  OWNER_ONLY.includes(permission) ? "admin.roles.ownerOnly" : "admin.roles.notHeld",
+                );
+              }
+              return (
+                <PermissionRow
+                  key={permission}
+                  permission={permission}
+                  text={t(PERMISSION_TEXT[permission])}
+                  checked={checked}
+                  disabled={readOnly || blocked}
+                  pending={pending}
+                  note={note}
+                  onToggle={() => onToggle(permission)}
+                />
               );
-            }
-            return (
-              <PermissionRow
-                key={permission}
-                permission={permission}
-                text={t(PERMISSION_TEXT[permission])}
-                checked={checked}
-                disabled={readOnly || blocked}
-                pending={pending}
-                note={note}
-                onToggle={() => onToggle(permission)}
-              />
-            );
-          })}
+            })}
         </PermissionGroupView>
       ))}
       {unknown.length === 0 ? null : (
