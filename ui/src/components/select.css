@@ -89,7 +89,13 @@
     margin-block-end: var(--space-1);
   }
 
+  .select-popup__search::-webkit-search-cancel-button {
+    display: none;
+  }
+
   .select-popup__list {
+    /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
+    position: relative;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;

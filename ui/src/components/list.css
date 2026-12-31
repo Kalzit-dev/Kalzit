@@ -10,6 +10,8 @@
 @layer kit.parts {
   .list {
     display: grid;
+    /* No wider than its place: a line of facts that is cut does not widen the rows. */
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
@@ -118,6 +120,7 @@
    */
   .list__facts {
     display: block;
+    min-width: 0;
     overflow-x: clip;
   }
 

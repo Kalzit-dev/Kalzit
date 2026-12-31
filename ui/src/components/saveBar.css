@@ -109,7 +109,8 @@
     .save-bar__extra--phone {
       display: flex;
       flex: 1 1 0;
-      min-width: 0;
+      /* Equal shares, but none narrower than its own words. */
+      min-width: min-content;
       min-height: var(--size-touch-target);
       justify-content: center;
     }

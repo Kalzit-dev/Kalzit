@@ -286,6 +286,7 @@
   "admin.audit.actorFrom": "{name} from {address}",
   "admin.audit.actorWithToken": "{name} with the token {token}",
   "admin.users.search": "Search name or email",
+  "admin.users.searchShort": "Name or email",
   "admin.users.filter": "Show",
   "admin.users.filterAll": "All users",
   "admin.users.filter.serverAdmins": "Server admins",

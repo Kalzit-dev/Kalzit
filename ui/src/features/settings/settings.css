@@ -892,18 +892,21 @@
     }
   }
 
+  /* The kit's back link as the pages of one record have it: its line, then the page. */
   .settings-back {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--size-touch-target);
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    text-decoration: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-end: var(--space-1);
   }
 
-  .settings-back:hover {
-    color: var(--text);
+  /*
+   * A long organization name is cut, not run out of the page. It stands only on a phone's page,
+   * where it is a target of full height, also in a narrow window without touch.
+   */
+  .settings-back > .back-link {
+    max-width: 100%;
+    min-width: 0;
+    min-height: var(--size-touch-target);
   }
 
   /* The action bar in it is fixed: the place itself takes no room beyond the bar's. */

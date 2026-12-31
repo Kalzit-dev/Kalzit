@@ -392,6 +392,8 @@
   "kitGallery.passwordTooShort": "Use at least 12 characters.",
   "kitGallery.passwordLocked": "Password, locked",
   "kitGallery.useARecoveryCode": "Use a recovery code",
+  "kitGallery.sapHana": "SAP HANA",
+  "kitGallery.since": "since",
   "kitGallery.forgotPassword": "Forgot password?",
   "kitGallery.currentPassword": "Current password",
   "kitGallery.resetIt": "Reset it",
