@@ -441,7 +441,7 @@ describe("Verwaltung > Sicherungen", () => {
     });
     expect(await screen.findByText("S3: kalzit-backups")).toBeTruthy();
     expect(screen.getByText("https://s3.eu-central.example · eu-central-1 · prod/")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "More actions" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit target" })).toBeTruthy();
     const runs = await screen.findByRole("table", { name: "Last runs" });
     const rows = within(runs).getAllByRole("row");
     expect(rows).toHaveLength(3);

@@ -130,7 +130,11 @@ export function PendingRegistrations({ orgId }: { orgId: string }) {
                       <span className="signups__address">{request.email}</span>
                     </td>
                     <td className="admin-table__nowrap">
-                      {formatDateTime(request.confirmedAt ?? request.createdAt, dateLocale, timeZone)}
+                      {formatDateTime(
+                        request.confirmedAt ?? request.createdAt,
+                        dateLocale,
+                        timeZone,
+                      )}
                     </td>
                     <td>
                       <Select

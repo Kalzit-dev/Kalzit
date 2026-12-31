@@ -108,10 +108,7 @@ export function Tabs<K extends string>({
     onChange(tab.key);
     document.getElementById(tabId(idBase, tab.key))?.focus();
   }
-  const classes = [
-    "tabs",
-    size === "small" ? "tabs--small" : null,
-  ]
+  const classes = ["tabs", size === "small" ? "tabs--small" : null]
     .filter((part) => part !== null)
     .join(" ");
   const row = (

@@ -68,9 +68,7 @@ export function FileValuesCard({
               <dt className="file-values__label">{entry.label}</dt>
               <dd
                 className={
-                  unset
-                    ? "file-values__value file-values__value--unset"
-                    : "file-values__value"
+                  unset ? "file-values__value file-values__value--unset" : "file-values__value"
                 }
               >
                 {unset ? t("common.fileValues.unset") : entry.value}

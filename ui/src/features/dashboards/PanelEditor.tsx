@@ -1840,10 +1840,7 @@ function OptionsPane({
         view={view}
         onView={pickView}
       />
-      <div
-        className="options-pane__list"
-        id={`${titleId}-options-list`}
-      >
+      <div className="options-pane__list" id={`${titleId}-options-list`}>
         <OptionFilterContext value={filter}>
           <OptionGroups
             titleId={titleId}

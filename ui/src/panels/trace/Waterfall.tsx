@@ -279,12 +279,7 @@ export function Waterfall({
       )}
       <div className="trace__bar">
         <div className="trace__find">
-          <ListSearch
-            size="small"
-            label={t("traces.find")}
-            value={query}
-            onChange={setQuery}
-          />
+          <ListSearch size="small" label={t("traces.find")} value={query} onChange={setQuery} />
         </div>
         <div className="trace__show">
           <SegmentedControl

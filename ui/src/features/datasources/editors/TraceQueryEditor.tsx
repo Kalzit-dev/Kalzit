@@ -25,7 +25,7 @@ import {
   validTraceId,
 } from "../traceQuery";
 import { CodeEditor } from "./CodeEditor";
-import { TextEditorShell, useInFrame } from "./EditorShell";
+import { TextEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -54,7 +54,6 @@ export function TraceQueryEditor({
   onPendingText,
 }: QueryEditorProps) {
   const { t } = useI18n();
-  const framed = useInFrame();
   const id = useId();
   const tempo = datasource.kind === "tempo";
   const mode = traceMode(query);
