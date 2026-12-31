@@ -72,7 +72,7 @@ const BLOCKS = [
 interface Measured {
   /** The page's frame against the area beside the sidebar, or null for a canvas. */
   frame: { left: number; right: number } | null;
-  /** Blocks that do not reach an edge of their column. */
+  /** Blocks that do not reach an edge of their column, row actions that do not stand at its end. */
   short: string[];
   /** What starts before the left or ends after the right edge. */
   over: string[];
@@ -119,6 +119,15 @@ function measure(page: Page): Promise<Measured> {
         short.push(`${name(el)} ${Math.round(box.left)}-${Math.round(box.right)}`);
       }
       if (box.left < own.left - 1 || box.right > own.right + 1) over.push(name(el));
+    }
+    // The buttons of a row stand at the list's right edge, not at the start of a wide last column.
+    for (const cell of frame.querySelectorAll("[data-columns] > tbody > tr > td:last-child")) {
+      const buttons = [...cell.querySelectorAll(":scope > button, :scope > * > button")];
+      const last = Math.max(...buttons.map((one) => one.getBoundingClientRect().right));
+      const end = cell.getBoundingClientRect().right;
+      if (buttons.length > 0 && end - last > 32) {
+        short.push(`row actions ${Math.round(end - last)} px before the edge of ${name(cell)}`);
+      }
     }
     return {
       frame: { left: own.left - edges.left, right: edges.right - own.right },
