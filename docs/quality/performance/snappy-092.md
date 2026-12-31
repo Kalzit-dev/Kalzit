@@ -571,7 +571,7 @@ number over its limit fails. Six runners, the same build:
 | Open a panel's menu in edit mode | 53 to 79 | 53 to 74 | 66 | 100 |
 | A key in the query editor | 22 to 32 | 22 to 32 | 24 | 40 |
 
-The limits are about 1.5 times the median of the six, rounded up, and never under the slowest one seen. Another six runners, measured before, all stay under these limits too. So the guard finds an interaction
+The limits are about 1.5 times the median of the six, rounded up, and never under the slowest one seen. Another six runners, measured before, all stay under these limits too. With `SNAPPY_GUARD=1` all eight were kept (run 53000519019). So the guard finds an interaction
 that became half as slow again, not one that lost 10 %. It is not part of the gate; it should first run there as a report only for
 two weeks before it may block. When a finding is fixed its limit comes down in the same pull request.
 
