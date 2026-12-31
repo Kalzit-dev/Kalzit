@@ -985,6 +985,13 @@ fn spawn_listener(state: AppState) {
     });
 }
 
+/// Signals leave no row to read later, so whatever they may have said while nobody listened is
+/// looked at now.
+fn signals_missed(state: &AppState) {
+    state.live.wake_org(None);
+    state.presence.missed();
+}
+
 async fn listen(state: &AppState) {
     let stopping = state.background.stopping();
     let cluster = state.cluster.clone();
@@ -1027,6 +1034,7 @@ async fn listen(state: &AppState) {
                     (false, None) => {}
                 }
                 cluster.note_listener(&mut listener).await;
+                signals_missed(state);
                 cluster.listening.store(true, Ordering::SeqCst);
                 // What happened while nobody listened.
                 cluster.wake.notify_one();
@@ -1057,6 +1065,7 @@ async fn listen(state: &AppState) {
                             since = Instant::now();
                             tracing::info!("the notification connection to the database was closed; connected again");
                             cluster.note_listener(&mut listener).await;
+                            signals_missed(state);
                             cluster.wake.notify_one();
                         }
                         Err(e) => break e,
