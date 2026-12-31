@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { t } from "../support/i18n";
+import { Api, unique } from "../support/api";
 import { selectList } from "../support/select";
+import { boltTarget, GRAPH_FIXTURE, MONGO_FIXTURE, serviceAddress } from "../support/services";
 import { expect, signInOwner, test } from "../support/test";
 import {
   board,
@@ -21,28 +23,51 @@ import {
 /** Changes every option of a panel's form once, saves, opens the editor again: the same form. */
 
 let odd = "";
+let mongo = "";
+let graph = "";
 test.beforeAll(async () => {
   odd = await oddSource();
+  const owner = await Api.owner();
+  mongo = await owner.createSource(
+    unique("Orders"),
+    "mongodb",
+    {
+      hosts: serviceAddress("KALZIT_E2E_MONGODB"),
+      database: MONGO_FIXTURE.database,
+      user: MONGO_FIXTURE.user,
+    },
+    { password: MONGO_FIXTURE.password },
+  );
+  graph = await owner.createSource(
+    unique("Shop"),
+    "neo4j",
+    { ...boltTarget(serviceAddress("KALZIT_E2E_NEO4J")), user: GRAPH_FIXTURE.neo4jUser },
+    { password: GRAPH_FIXTURE.neo4jPassword },
+  );
+  await owner.dispose();
 });
+const DOCS = "documents";
+const SHOP = "MATCH (c:Customer)-[p:PLACED]->(o)-[i:CONTAINS]->(x) RETURN c, p, o, i, x";
+const TREE = "MATCH p = (:Category)-[:SUBCATEGORY]->(:Category) RETURN p";
+const targetFor = (type: string, sql: string) =>
+  sql === DOCS
+    ? { refId: "A", datasourceId: mongo, query: { collection: "orders", pipeline: '[{"$limit":12}]' } }
+    : sql === SHOP || sql === TREE
+      ? { refId: "A", datasourceId: graph, query: { cypher: sql } }
+      : target(odd, sql);
 test.use({ viewport: { width: 1600, height: 1000 }, sentinels: false });
 
 const SERIES = "SELECT ts AS time, a, b FROM waves ORDER BY ts";
 const ROWS = "SELECT name, big, neg FROM kinds ORDER BY name";
 const TYPES: [string, string][] = [
-  ["timeseries", SERIES],
-  ["stat", SERIES],
-  ["gauge", SERIES],
-  ["bargauge", ROWS],
-  ["bar", ROWS],
-  ["table", ROWS],
-  ["piechart", ROWS],
-  ["histogram", SERIES],
-  ["xy", "SELECT a, b, a * 2 AS c FROM waves"],
-  ["trend", "SELECT a, b FROM waves ORDER BY a"],
-  ["heatmap", SERIES],
-  ["state-timeline", SERIES],
-  ["status-history", SERIES],
-  ["text", SERIES],
+  ["documents", DOCS],
+  ["document", DOCS],
+  ["distribution", DOCS],
+  ["schema", DOCS],
+  ["map", "SELECT a AS lat, a AS lon, b FROM waves"],
+  ["network", SHOP],
+  ["hierarchy", TREE],
+  ["path", TREE],
 ];
 
 /** Options that belong to the panel's form, not links, repeat and its own time. */
@@ -109,7 +134,7 @@ const pick = (list: Control[]) => formValues(list.filter((c) => c.kind !== "sear
 for (const [type, sql] of TYPES) {
   test(`PANELS-SWEEP ${type}: every option once, saved and opened again`, async ({ page }) => {
     test.setTimeout(300_000);
-    const id = await board([{ id: "p", type, targets: [target(odd, sql)] }]);
+    const id = await board([{ id: "p", type, targets: [targetFor(type, sql)] }]);
     await signInOwner(page);
     await openEditor(page, id, "p");
     const steps: string[] = [];
@@ -135,7 +160,7 @@ for (const [type, sql] of TYPES) {
   test(`PANELS-SWITCH ${type}: to another type and back keeps the options`, async ({ page }) => {
     test.setTimeout(300_000);
     test.skip(type === "text", "no data of its own");
-    const id = await board([{ id: "p", type, targets: [target(odd, sql)] }]);
+    const id = await board([{ id: "p", type, targets: [targetFor(type, sql)] }]);
     await signInOwner(page);
     await openEditor(page, id, "p");
     await changeAll(page, []);

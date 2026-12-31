@@ -29,6 +29,8 @@ export function oddDatabase(): string {
       CREATE TABLE waves (ts DATETIME NOT NULL, a REAL, b REAL);
       CREATE TABLE nanos (ts DATETIME NOT NULL, v REAL);
       CREATE TABLE kinds (day DATETIME, name TEXT, big REAL, small REAL, neg INTEGER, flag BOOLEAN, note TEXT);
+      CREATE TABLE noise (ts DATETIME NOT NULL, v REAL);
+      CREATE TABLE clock (ts DATETIME NOT NULL, state TEXT);
       CREATE TABLE tenths (v REAL);
       CREATE TABLE gaps (ts DATETIME NOT NULL, v REAL);
     `);
@@ -39,6 +41,14 @@ export function oddDatabase(): string {
     const nano = db.prepare("INSERT INTO nanos VALUES (?, ?)");
     nano.run(sqlTime(now - 2 * HOUR), 1.7e18);
     nano.run(sqlTime(now - HOUR), 1.7e18 + 256);
+    const noisy = db.prepare("INSERT INTO noise VALUES (?, ?)");
+    noisy.run(sqlTime(now - 2 * HOUR), 0.3);
+    noisy.run(sqlTime(now - HOUR), 0.1 + 0.2);
+    const clock = db.prepare("INSERT INTO clock VALUES (?, ?)");
+    for (const day of ["2026-03-26", "2026-03-29", "2026-10-22", "2026-10-25"]) {
+      clock.run(`${day} 01:30:00`, "ok");
+      clock.run(`${day} 03:30:00`, "down");
+    }
     const kind = db.prepare("INSERT INTO kinds VALUES (?, ?, ?, ?, ?, ?, ?)");
     kind.run("2026-03-01 10:00:00", "alpha", 1234.5, 0.0000001, -5, 1, null);
     kind.run("2026-04-02 11:30:00", "beta", 2.5, 0.25, 0, 0, "");

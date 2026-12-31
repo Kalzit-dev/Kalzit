@@ -32,7 +32,7 @@ const SETS: Record<string, string> = {
   twins: w("a AS v", "b AS v", "ORDER BY ts"),
   long: w(`a AS "${LONG}"`, "b", "ORDER BY ts"),
   mixed: w("CASE WHEN a > 40 THEN a ELSE 'n/a' END AS a", "b", "ORDER BY ts"),
-  names: "SELECT name, SUM(v) AS v, 3 AS w FROM (SELECT NULL AS name, 1 AS v UNION ALL SELECT '', 2 UNION ALL SELECT 'x', 3 UNION ALL SELECT 'x ', 4) GROUP BY rowid, name",
+  names: "SELECT name, v, 3 AS w FROM (SELECT NULL AS name, 1 AS v UNION ALL SELECT '', 2 UNION ALL SELECT 'x', 3 UNION ALL SELECT 'x ', 4) ",
   gaps: "SELECT ts AS time, v AS a, v * 2 AS b FROM gaps ORDER BY ts",
 };
 
@@ -108,7 +108,7 @@ test("PANELS-13 the footer's last date follows the regional format like the cell
       id: "p",
       type: "table",
       targets: [target(odd, "SELECT day, name FROM kinds ORDER BY day")],
-      options: { footer: { show: true, over: "all", numbers: "none", columns: [{ column: "When", calc: "last" }] } },
+      options: { footer: { show: true, over: "all", columns: [{ column: "When", calc: "last" }] } },
       fieldConfig: {
         defaults: {},
         overrides: [{ matcher: { type: "name", value: "day" }, properties: { displayName: "When" } }],
@@ -122,7 +122,7 @@ test("PANELS-13 the footer's last date follows the regional format like the cell
   });
   expect(set.status(), await set.text()).toBe(200);
   await page.goto(`/dashboards/${id}`);
-  const cell = page.locator("tbody tr").filter({ hasText: "gamma" }).locator("td").first();
+  const cell = page.locator("tbody tr.vt__row").filter({ hasText: "gamma" }).locator("td").first();
   await expect(cell).toContainText("2027-05-03");
   const foot = page.locator("tfoot td, tfoot th").first();
   await expect(foot).toContainText("2027-05-03");
@@ -177,7 +177,6 @@ test.describe("clock change", () => {
       ["2026-10-25T00:00:00+02:00", "2026-10-25T09:00:00+01:00"],
     ] as const) {
       const [a, b] = [Date.parse(from), Date.parse(to)];
-      const at = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
       ids.push(
         await owner.createDashboard({
           schemaVersion: 2,
@@ -193,7 +192,7 @@ test.describe("clock change", () => {
               targets: [
                 target(
                   odd,
-                  `SELECT datetime('${at(a + HOUR)}') AS time, 'ok' AS state UNION ALL SELECT datetime('${at(b - HOUR)}'), 'down'`,
+                  "SELECT ts AS time, state FROM clock ORDER BY ts",
                 ),
               ],
             },
@@ -206,7 +205,7 @@ test.describe("clock change", () => {
     for (const [i, id] of ids.entries()) {
       await page.goto(`/dashboards/${id}`);
       await page.waitForTimeout(2_000);
-      const labels = await page.locator(".state__axis text").allTextContents();
+      const labels = await page.locator(".state__axis-svg text").allTextContents();
       console.log(`HUNT clock ${i}`, JSON.stringify(labels), await page.locator("article").innerText());
       expect.soft(labels.length, `board ${i} has an axis`).toBeGreaterThan(1);
       if (i < 2) {

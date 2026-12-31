@@ -206,12 +206,14 @@ test("PANELS-5 a time series over rows in falling time order reads out like the 
     pointer[name] = [];
     for (const share of [0.35, 0.6]) {
       await page.mouse.move(box.x + box.width * share, box.y + box.height * 0.8);
-      const tip = page.locator(".ts__tooltip");
+      const tip = page.locator(".ts__tooltip").filter({ visible: true });
+      await expect(tip).toHaveCount(1);
       await expect(tip).toBeVisible();
       await page.waitForTimeout(150);
       pointer[name].push((await tip.locator(".ts__tooltip-value").first().innerText()).trim());
     }
     await page.mouse.move(5, 5);
+    await expect(page.locator(".ts__tooltip").filter({ visible: true })).toHaveCount(0);
     const value = async () =>
       /a: (\S+)/.exec((await chart.getByRole("status").textContent()) ?? "")?.[1] ?? "";
     await chart.focus();
@@ -325,6 +327,21 @@ test("PANELS-8 a time series of very large, close numbers does not freeze the pa
     crashed: false,
     alive: 2,
   });
+});
+
+test("PANELS-8c 0.3 and 0.1 + 0.2 in one time series do not freeze the page", async ({ page }) => {
+  test.setTimeout(60_000);
+  const id = await board([
+    { id: "p", type: "timeseries", targets: [target(odd, "SELECT ts AS time, v FROM noise ORDER BY ts")] },
+  ]);
+  await signInOwner(page);
+  await page.goto(`/dashboards/${id}`, { waitUntil: "commit" });
+  await page.waitForTimeout(8_000);
+  const alive = await Promise.race([
+    page.evaluate(() => document.querySelectorAll("article").length).catch(() => -1),
+    new Promise<number>((done) => setTimeout(() => done(-2), 15_000)),
+  ]);
+  expect(alive, "-2: the page did not answer within 15 s, -1: it crashed").toBe(1);
 });
 
 for (const type of ["xy", "bar"] as const) {
