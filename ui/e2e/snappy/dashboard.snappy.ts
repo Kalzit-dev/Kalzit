@@ -278,7 +278,7 @@ test("the panel editor and its options", async ({ browser }) => {
   }
 });
 
-/** Every switch, select and text field the options pane shows, each changed once. */
+/** Checkboxes, choices side by side and text fields of the options pane, each changed once. */
 async function options(page: Page) {
   const pane = page.locator(".options-pane");
   if (!(await pane.isVisible())) return;
@@ -316,28 +316,12 @@ async function options(page: Page) {
       );
     });
   }
-  const selects = pane
-    .locator('[role="combobox"]:not([aria-disabled="true"], :disabled)')
-    .filter({ visible: true });
-  for (let i = 0; i < Math.min(5, await selects.count()); i++) {
-    await attempt(PART, "Option: a select", async () => {
-      const field = selects.nth(i);
+  const choices = pane.locator('[role="radio"][aria-checked="false"]:not(:disabled)').filter({ visible: true });
+  for (let i = 0; i < Math.min(5, await choices.count()); i++) {
+    await attempt(PART, "Option: one of a few", async () => {
+      const field = choices.nth(i);
       const name = await field.evaluate(label);
-      await field.click();
-      const choice = page
-        .locator('[role="listbox"] [role="option"][aria-selected="false"]')
-        .first();
-      await choice.waitFor();
-      took(
-        PART,
-        await measure(
-          page,
-          "Option: a select",
-          { gone: '[role="listbox"]' },
-          () => choice.click(),
-          { variant: name },
-        ),
-      );
+      took(PART, await measure(page, "Option: one of a few", {}, () => field.click(), { variant: name }));
     });
   }
   const texts = pane
@@ -373,6 +357,18 @@ async function options(page: Page) {
         { event: "keydown", quiet: 60, limit: 400 },
       );
       keep(PART, { ...sample, requests: [], busy: [] });
+    }
+  });
+  // Last, since it changes which options there are.
+  await attempt(PART, "Panel type", async () => {
+    const cards = pane.locator(".picker__card").filter({ visible: true });
+    if ((await cards.count()) === 0) {
+      await pane.locator('button[aria-expanded="false"]').first().click();
+      await cards.first().waitFor();
+    }
+    for (const type of ["bar", "stat", "timeseries"]) {
+      const card = pane.locator(`.picker__card:has(input[value="${type}"])`);
+      took(PART, await measure(page, "Choose another panel type", {}, () => card.click(), { variant: type }));
     }
   });
 }

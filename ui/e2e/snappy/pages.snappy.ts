@@ -11,6 +11,8 @@ interface Stop {
   path: string;
   /** The page whose link leads there; the sidebar when left out. */
   from?: string;
+  /** What only this page shows, where the count of elements alone could be the page before. */
+  css?: string;
 }
 
 const MAIN: readonly Stop[] = [
@@ -37,6 +39,11 @@ const INNER: readonly Stop[] = [
 /** Shows the link to `path`: in the drawer on a phone, else where it stands. */
 async function linkTo(page: Page, path: string) {
   const link = page.locator(`a[href="${path}"]`);
+  // The drawer stays open when a step before failed, or its link led to the page shown already.
+  if (PHONE && (await page.locator('.shell[data-drawer="open"]').count()) > 0) {
+    await page.keyboard.press("Escape");
+    await rest(page);
+  }
   const shown = link.filter({ visible: true }).first();
   if ((await shown.count()) === 0 || PHONE) {
     const side = page.locator(`.shell__sidebar a[href="${path}"]`).first();
@@ -52,14 +59,17 @@ async function linkTo(page: Page, path: string) {
 }
 
 /** Pages like the administration lead on to their first section, so only the start is fixed. */
-const target = (path: string) => (path === "/admin" || path === "/account" ? {} : { path });
+const target = ({ path, css }: Stop) => ({
+  ...(path === "/admin" || path === "/account" ? {} : { path }),
+  ...(css === undefined ? {} : { css }),
+});
 
 test("changing pages for the first time", async ({ browser }) => {
   const seed = readSeed();
   const stops: Stop[] = [
     ...MAIN.filter((stop) => stop.path !== "/"),
     ...(seed.ai ? [{ name: "Ask", path: "/ask" }] : []),
-    { name: "Dashboard with 20 panels", path: `/dashboards/${seed.wideId}`, from: "/dashboards" },
+    { name: "Dashboard with 20 panels", path: `/dashboards/${seed.wideId}`, css: ".dash-grid .panel-card", from: "/dashboards" },
     ...INNER,
   ];
   for (const stop of stops) {
@@ -82,7 +92,7 @@ test("changing pages for the first time", async ({ browser }) => {
             await measure(
               page,
               stop.name,
-              { ...target(stop.path), elements: Math.floor(full * 0.9) },
+              { ...target(stop), elements: Math.floor(full * 0.9) },
               () => link.click(),
               { variant },
             ),
@@ -99,7 +109,7 @@ test("changing pages again", async ({ browser }) => {
   const page = await open(browser, "/");
   const stops: Stop[] = [
     MAIN[0] as Stop,
-    { name: "Dashboard with 20 panels", path: `/dashboards/${seed.wideId}` },
+    { name: "Dashboard with 20 panels", path: `/dashboards/${seed.wideId}`, css: ".dash-grid .panel-card" },
     ...MAIN.slice(1, 3),
     ...(seed.ai ? [{ name: "Ask", path: "/ask" }] : []),
     ...MAIN.slice(3, 7),
@@ -111,7 +121,7 @@ test("changing pages again", async ({ browser }) => {
   for (let round = -1; round < rounds; round++) {
     for (const stop of stops) {
       await attempt("pages", stop.name, async () => {
-        if (PHONE && stop.from === "/admin") {
+        if (PHONE && stop.from === "/admin" && new URL(page.url()).pathname !== "/admin") {
           await (await linkTo(page, "/admin")).click();
           await rest(page);
         }
@@ -119,7 +129,7 @@ test("changing pages again", async ({ browser }) => {
         const sample = await measure(
           page,
           stop.name,
-          { ...target(stop.path), elements: Math.floor((full.get(stop.name) ?? 6) * 0.9) },
+          { ...target(stop), elements: Math.floor((full.get(stop.name) ?? 6) * 0.9) },
           () => link.click(),
         );
         if (round >= 0) took("pages", sample);

@@ -57,7 +57,8 @@ async function guard(page: Page, step: Step): Promise<void> {
       step.field === "first" ? sample.first : Math.max(sample.ready ?? 0, sample.settled ?? 0);
     if (round >= 0 && time !== null) {
       times.push(time);
-      scale.push(speed / REFERENCE_MS);
+      // A faster machine counts as the reference: measured, scaling up made the noise larger.
+      scale.push(Math.max(1, speed / REFERENCE_MS));
     }
   }
   expect(times.length, `${step.name}: rounds measured`).toBe(ROUNDS);

@@ -223,6 +223,8 @@ const SEARCHES: { name: string; path: string; field: (page: Page) => Locator; te
 
 test("typing in search fields", async ({ browser }) => {
   for (const search of SEARCHES) {
+    // A phone has no search over the settings.
+    if (PHONE && search.name === "Search settings") continue;
     for (let round = 0; round < 5; round++) {
       await attempt("overlays", search.name, async () => {
         const page = await open(browser, search.path);
