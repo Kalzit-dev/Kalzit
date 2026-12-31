@@ -384,7 +384,7 @@ async fn methods_value(state: &AppState, info: &RequestInfo) -> ApiResult<Value>
         "passwordForm": policy.password_form,
         "localSignIn": policy.local_on,
         "directories": directories,
-        "version": setting.version,
+        "version": sign_in_page::ways_version(state).await?,
         "readOnly": !changeable(setting.source) || !changeable(form.source),
         // `KALZIT_SIGNIN_PAGE=default`: visitors see the standard page whatever is set here.
         "ignored": sign_in_page::ignored(state),
@@ -430,11 +430,13 @@ async fn put_methods(
     let now = state.clock.now_ms();
     let keys = [(METHODS_KEY, Value::Null), (FORM_KEY, Value::Null)];
     let stored = super::sso::stored_settings(&state, &keys).await?;
-    if stored[0].version != body.version {
-        return Err(ApiError::version_conflict(methods_value(&state, &info).await?));
-    }
     let policy = crate::sso::local_policy(&state).await?;
     let mut tx = crate::db::begin(&state.db).await?;
+    if sign_in_page::stored_ways_version(&mut tx).await? != body.version {
+        tx.rollback().await?;
+        settings::cache(&state).invalidate(None);
+        return Err(ApiError::version_conflict(methods_value(&state, &info).await?));
+    }
     let providers = store::all(&mut *tx).await?;
     let mut after = methods::arrange(&body.methods, &providers);
     if !body.arranged {
