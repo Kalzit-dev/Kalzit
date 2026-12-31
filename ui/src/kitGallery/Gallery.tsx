@@ -854,7 +854,12 @@ function Data() {
       </Case>
       <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
         <FilterSheet count={0}>
-          <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
+          <ListSearch
+            size="small"
+            label={g("kitGallery.searchByName")}
+            value={query}
+            onChange={setQuery}
+          />
         </FilterSheet>
         <FilterSheet count={2} onReset={() => setKind("all")}>
           <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
