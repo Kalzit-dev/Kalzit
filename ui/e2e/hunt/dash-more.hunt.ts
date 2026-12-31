@@ -121,7 +121,7 @@ test("DASH-7 a variable's new fixed values replace the old value in the bar", as
   const box = page
     .getByRole("region", { name: t("dashboards.variables.label") })
     .getByRole("combobox", { name: "Stage" });
-  const shown = (await box.textContent()) ?? "";
+  const shown = (await box.getAttribute("value")) ?? "";
   expect(shown, "the bar shows a value the variable still has").toMatch(/gamma|delta/);
 });
 
@@ -509,5 +509,5 @@ test("DASH-36 a link shared in the organization opens with its variable and rang
     other
       .getByRole("region", { name: t("dashboards.variables.label") })
       .getByRole("combobox", { name: "Stage" }),
-  ).toContainText("beta");
+  ).toHaveAttribute("value", "beta");
 });

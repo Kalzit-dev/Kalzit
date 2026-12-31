@@ -1,4 +1,4 @@
 [
-  { "name": "dash-last", "args": "hunt/dash-last --repeat-each 2", "services": false },
-  { "name": "dash-more", "args": "hunt/dash-more --repeat-each 2 --grep DASH-10b|DASH-26|DASH-35", "services": false }
+  { "name": "dash-last", "args": "hunt/dash-last --repeat-each 2 --grep DASH-6c|DASH-7c", "services": false },
+  { "name": "dash-more", "args": "hunt/dash-more --repeat-each 2 --grep DASH-7|DASH-36", "services": false }
 ]

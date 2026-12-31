@@ -27,11 +27,12 @@ test("DASH-6c a folder chosen in the settings can still be saved after Cancel", 
 }) => {
   const id = await plain("Ordner nach Abbrechen");
   const name = unique("Ordner");
-  await withOwner(async (owner) => {
+  const folder = await withOwner(async (owner) => {
     const answer = await owner.context.post(`/api/orgs/${owner.orgId}/folders`, {
       data: { name, parentId: null },
     });
     expect(answer.ok(), await answer.text()).toBe(true);
+    return ((await answer.json()) as { id: string }).id;
   });
   await signInOwner(page);
   await page.goto(`/dashboards/${id}/settings`);
@@ -41,6 +42,7 @@ test("DASH-6c a folder chosen in the settings can still be saved after Cancel", 
     exact: true,
   });
   await selectOption(field, name);
+  await expect(field).toHaveAttribute("value", folder);
   await expect(submit).toBeEnabled();
   await submit.click();
   await saveDialog(page)
@@ -50,9 +52,9 @@ test("DASH-6c a folder chosen in the settings can still be saved after Cancel", 
   const seen: string[] = [];
   for (const wait of [0, 500, 1_500, 3_000]) {
     await later(wait);
-    seen.push(`${await field.textContent()} / Save ${await submit.isEnabled()}`);
+    seen.push(`${(await field.getAttribute("value")) === folder ? "chosen" : "not chosen"} / Save ${await submit.isEnabled()}`);
   }
-  expect(seen.at(-1), `folder and Save after Cancel: ${seen.join(" | ")}`).toBe(`${name} / Save true`);
+  expect(seen.at(-1), `folder and Save after Cancel: ${seen.join(" | ")}`).toBe("chosen / Save true");
 });
 
 test("DASH-7c new fixed values reach the bar and the panels while editing", async ({ page }) => {
@@ -76,7 +78,7 @@ test("DASH-7c new fixed values reach the bar and the panels while editing", asyn
   const box = page
     .getByRole("region", { name: t("dashboards.variables.label") })
     .getByRole("combobox", { name: "Stage" });
-  expect(await box.textContent(), "the bar shows a value the variable still has").toMatch(
+  expect(await box.getAttribute("value"), "the bar shows a value the variable still has").toMatch(
     /gamma|delta/,
   );
 });
