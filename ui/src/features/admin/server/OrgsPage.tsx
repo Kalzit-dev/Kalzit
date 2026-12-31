@@ -201,7 +201,7 @@ export function OrgsPage() {
                   {org.name}
                 </Link>
               }
-              meta={[
+              facts={[
                 org.deletedAt === null
                   ? org.yourRole === null
                     ? t("admin.orgs.viaReach")
@@ -213,16 +213,16 @@ export function OrgsPage() {
                 t("admin.orgs.membersQuota", {
                   usage: quotaText(org.memberCount, org.memberLimit),
                 }),
-                t("admin.orgs.content", {
-                  dashboards: org.dashboards,
-                  datasources: org.datasources,
-                }),
                 org.lastActiveAt === null
                   ? t("admin.orgs.neverActive")
                   : t("admin.orgs.lastActive", {
                       date: formatDateTime(org.lastActiveAt, dateLocale, timeZone),
                     }),
-              ].join(" · ")}
+                t("admin.orgs.content", {
+                  dashboards: org.dashboards,
+                  datasources: org.datasources,
+                }),
+              ]}
               actions={
                 org.deletedAt !== null ? (
                   <Button

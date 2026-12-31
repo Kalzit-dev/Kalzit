@@ -9,6 +9,7 @@ import {
 } from "react";
 import { CutText } from "./CutText";
 import { Icon } from "./Icon";
+import { useEllipsisTitle } from "./useEllipsisTitle";
 
 const FIELD = /^(INPUT|SELECT|TEXTAREA)$/;
 
@@ -85,6 +86,18 @@ export function List({ label, flush = false, className, ref, children, ...rest }
   );
 }
 
+/** One fact of a row (`facts`): its words, or with more to it. */
+export type RowFact =
+  | string
+  | {
+      /** The words, also where `node` draws them. */
+      text: string;
+      /** The words as an element of their own (a `<time>`). */
+      node?: ReactNode;
+      /** One that should not be missed (no second factor): in the text's colour and weight. */
+      strong?: boolean;
+    };
+
 export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "className" | "title"> {
   /** The record's name. */
   title?: ReactNode;
@@ -92,6 +105,11 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
   titleAs?: "span" | "h3" | "h4";
   /** A quieter line under the title (a role, a date, a description). */
   meta?: ReactNode;
+  /**
+   * Several short facts in place of `meta`, the ones that matter first: a line breaks only between
+   * two of them, and an `entry` on a phone shows one line.
+   */
+  facts?: readonly RowFact[];
   /** A quiet fact in a column of its own, after the title (a count, a date). */
   detail?: ReactNode;
   /** An icon or picture before the title. */
@@ -110,9 +128,9 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
   interactive?: boolean;
   /**
    * A record that opens on its own page or in a drawer, compact on a phone: the title and one
-   * line of `meta` (cut there; the record itself says everything), the actions beside them on the
-   * same line, at best one "…" menu, and the link or button in the title answers the whole row; other links and controls in the
-   * row keep their own place.
+   * line of `meta` or `facts` (cut there; the record itself says everything), the actions beside
+   * them, at best one "…" menu, and the link or button in the title answers the whole row; other
+   * links and controls in the row keep their own place.
    * From a tablet's width on it is a row like any other.
    */
   entry?: boolean;
@@ -130,11 +148,41 @@ export interface RowProps extends Omit<LiHTMLAttributes<HTMLLIElement>, "classNa
   children?: ReactNode;
 }
 
+/**
+ * The facts of a row in one quiet run with a dot between them. A line breaks only between two
+ * facts, and the dot stands with the fact after it: at the start of a line it lies in the part
+ * the run hides, so no line ends or starts with one.
+ */
+function RowFacts({ facts }: { facts: readonly RowFact[] }) {
+  // Two facts may say the same (the audit log): the place in the row tells them apart.
+  const parts = facts.map((fact, index) => ({
+    ...(typeof fact === "string" ? { text: fact } : fact),
+    place: `${index}`,
+  }));
+  const cut = useEllipsisTitle<HTMLSpanElement>(parts.map((part) => part.text).join(" · "));
+  return (
+    <span className="list__meta list__facts" title={cut.title}>
+      <span ref={cut.ref} className="list__facts-run">
+        {parts.map((part) => (
+          <span
+            key={part.place}
+            className={part.strong === true ? "list__fact list__fact--strong" : "list__fact"}
+          >
+            {part.place === "0" ? null : <span className="list__dot">{" · "}</span>}
+            {part.node ?? part.text}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 /** One row of a `List`: leading icon, title and meta, further detail, actions at the end. */
 export function Row({
   title,
   titleAs: Title = "span",
   meta,
+  facts,
   detail,
   leading,
   actions,
@@ -160,7 +208,7 @@ export function Row({
   ]
     .filter((part) => part !== null)
     .join(" ");
-  const hasMain = title !== undefined || meta !== undefined;
+  const hasMain = title !== undefined || meta !== undefined || facts !== undefined;
   const content = (
     <>
       {leading === undefined ? null : <span className="list__leading">{leading}</span>}
@@ -172,6 +220,7 @@ export function Row({
           ) : (
             <span className="list__meta">{meta}</span>
           )}
+          {facts === undefined ? null : <RowFacts facts={facts} />}
         </div>
       ) : null}
       {detail === undefined || detail === null ? null : (

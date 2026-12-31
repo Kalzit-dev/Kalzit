@@ -134,6 +134,37 @@
     overflow-wrap: anywhere;
   }
 
+  /* One line of counts (`line`): each as wide as it needs, the rest shared; a long label is cut. */
+  .figure-tiles--line {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .figure-tiles--line .figure-tiles__item {
+    flex: 1 1 auto;
+  }
+
+  .figure-tiles--line .figure-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: max(var(--control-height), var(--size-tap));
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  .figure-tiles--line .figure-tile__label {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-size: var(--font-size-xs);
+  }
+
+  .figure-tiles--line .figure-tile__value {
+    flex: none;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
   /*
    * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
    * text on a box in the color of the page and hide it.

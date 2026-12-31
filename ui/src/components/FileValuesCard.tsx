@@ -17,7 +17,7 @@ export interface FileValue {
   help?: ReactNode;
   /** The value as text; `null` says "not set", which is a value too. */
   value: ReactNode;
-  /** The value is an address, a path or a number: the code font. */
+  /** The value is an address, a path or a name as typed in the file: the code font. */
   mono?: boolean | undefined;
   /** Its key in the file, or the variable that holds it: what one searches for to change it. */
   source: string;
@@ -82,10 +82,10 @@ export function FileValuesCard({
               >
                 {unset ? t("common.fileValues.unset") : entry.value}
                 {unset || entry.isDefault !== true ? null : (
-                  <>
-                    {" "}
-                    <span className="file-values__default">{t("common.fileValues.default")}</span>
-                  </>
+                  // The space inside the mark: as wide after words as after the code font.
+                  <span className="file-values__default">
+                    {` ${t("common.fileValues.default")}`}
+                  </span>
                 )}
               </dd>
               {entry.help === undefined || entry.help === "" ? null : (

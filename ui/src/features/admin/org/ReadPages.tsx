@@ -223,19 +223,27 @@ function TeamsRead() {
         <List label={t("admin.teams.title")} {...keys.listProps}>
           {teams.map((team, index) => {
             const admins = (team.admins ?? []).map((admin) => admin.name);
+            // A phone shows one line: the roles first.
             const facts = [
-              t(team.memberCount === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany", {
-                count: team.memberCount,
-              }),
+              team.callerRole == null
+                ? undefined
+                : t(
+                    team.callerRole === "maintainer"
+                      ? "admin.read.yourTeamAdmin"
+                      : "admin.read.yourTeam",
+                  ),
               team.roles.length === 0
                 ? t("admin.read.noTeamRoles")
                 : t("admin.read.teamRoles", {
                     roles: team.roles.map((role) => roleLabel(t, role, roles.data)).join(", "),
                   }),
+              t(team.memberCount === 1 ? "admin.teams.memberOne" : "admin.teams.memberMany", {
+                count: team.memberCount,
+              }),
               admins.length === 0
                 ? t("admin.read.noTeamAdmin")
                 : t("admin.read.teamAdmins", { names: nameList(t, admins) }),
-            ];
+            ].filter((fact) => fact !== undefined);
             return (
               <Row
                 key={team.id}
@@ -246,15 +254,7 @@ function TeamsRead() {
                     {team.name}
                   </Link>
                 }
-                meta={
-                  team.callerRole == null
-                    ? facts.join(" · ")
-                    : `${t(
-                        team.callerRole === "maintainer"
-                          ? "admin.read.yourTeamAdmin"
-                          : "admin.read.yourTeam",
-                      )} · ${facts.join(" · ")}`
-                }
+                facts={facts}
               />
             );
           })}

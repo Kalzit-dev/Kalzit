@@ -44,6 +44,7 @@ export function Tabs<K extends string>({
   onChange,
   size = "medium",
   appearance = "plain",
+  showCounts = false,
   panelIdOf,
 }: {
   /** The tab set's name for screen readers. */
@@ -57,6 +58,11 @@ export function Tabs<K extends string>({
   size?: "medium" | "small";
   /** `frame`: the tabs share one quiet frame across the whole width, on a page of its own. */
   appearance?: "plain" | "frame";
+  /**
+   * Where the row becomes a select: the other tabs' counts stay in sight in a line under it, for
+   * counts one should know without opening the list (public links that exist).
+   */
+  showCounts?: boolean;
   /**
    * The id of each tab's panel, for panels that all stay mounted and keep their state, each with
    * `role="tabpanel"` and labelled by its tab (`${idBase}-${key}-tab`). Left out, the tabs share
@@ -178,6 +184,7 @@ export function Tabs<K extends string>({
         }))}
         onChange={(key) => onChange(key as K)}
       />
+      {showCounts ? <TabsCounts tabs={tabs.filter((tab) => tab.key !== value)} /> : null}
     </TabsFit>
   );
 }
@@ -189,6 +196,17 @@ export function Tabs<K extends string>({
  */
 function TabsFit({ children }: { children: ReactNode }) {
   return <div className="tabs-fit">{children}</div>;
+}
+
+/** The counts the closed select does not show: "Public link 2 · Snapshot 1". */
+function TabsCounts({ tabs }: { tabs: readonly TabItem<string>[] }) {
+  const counted = tabs.filter((tab) => tab.count !== undefined);
+  if (counted.length === 0) return null;
+  return (
+    <p className="tabs-counts">
+      {counted.map((tab) => `${textOf(tab.label)} ${String(tab.count)}`).join(" · ")}
+    </p>
+  );
 }
 
 export interface TabLinkItem {

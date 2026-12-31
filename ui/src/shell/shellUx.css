@@ -805,10 +805,10 @@
     height: var(--icon-size);
   }
 
-  /* Quiet, with its words on the edge of the steps above. */
+  /* The card's one action, across it: the same on Start and in the sidebar. */
   .setup__action {
-    justify-self: start;
-    margin-inline-start: calc(-1 * var(--space-2));
+    width: 100%;
+    margin-block-start: var(--space-2);
   }
 
   /* Start page: a greeting, the organization in numbers, dashboards as cards. */

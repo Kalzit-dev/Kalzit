@@ -264,6 +264,7 @@ export function ShareDialog(props: ShareDialogProps) {
               }))}
               value={tab}
               onChange={setTab}
+              showCounts
             />
           </div>
           <TabPanel idBase={tabsId} value={tab}>

@@ -46,6 +46,17 @@ describe("FigureTile", () => {
     expect(classesOf(8)).toBe("figure-tiles figure-tiles--4 figure-tiles--pairs");
   });
 
+  it("stands as one line of counts on request", () => {
+    render(
+      <FigureTiles line label="Status">
+        <FigureTile label="Verbunden" value={4} onPress={() => undefined} pressed={false} />
+        <FigureTile label="Langsam" value={1} onPress={() => undefined} pressed={false} />
+      </FigureTiles>,
+    );
+    expect(screen.getByRole("list", { name: "Status" }).className).toContain("figure-tiles--line");
+    expect(screen.getByRole("button", { name: "Langsam 1" })).toBeTruthy();
+  });
+
   it("counts only the tiles that are there and draws nothing without one", () => {
     const { container, rerender } = render(
       <FigureTiles>

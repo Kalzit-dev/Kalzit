@@ -113,7 +113,7 @@ only, nothing that takes focus or a click of its own.
 | A message in the page                             | `Notice` (`info`, `success`, `warning`, `danger`)                                                                                  | a colored box                   |
 | An error that belongs to no field                 | `FormAlert`                                                                                                                        | a red paragraph                 |
 | A quiet hint under a control                      | `Hint`                                                                                                                             | muted text in a local class     |
-| A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter; `pairs` for four): even lines, no tile alone; none on an empty page | a local tile                    |
+| A number of a summary                             | `FigureTile` in `FigureTiles` (`onPress`, `pressed` to filter; `pairs` for four; `line`, one row on phones); none on an empty page | a local tile                    |
 | Progress                                          | `Progress`                                                                                                                         | a local bar                     |
 | What was done, step by step                       | `StepList` with `Step`s (`status`, `meta`, details that fold open; `live` to announce them)                                        | a list with icons by hand       |
 | Facts as terms and values                         | `FactList` (`columns="stacked"`, `size`)                                                                                           | a `<dl>` with local classes     |
@@ -215,6 +215,11 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **SplitButton**: two tab stops, each with its name; the second opens a menu.
 - **Tabs**: one tab stop (roving tabindex); arrow keys, Home and End move and choose, passing over
   disabled tabs.
+  On a phone, where they do not fit, they are a select; `showCounts` names the other tabs' counts
+  under it, for counts one should know without opening the list.
+- **Row**: give several short facts as `facts`, not as one joined `meta`: a line then breaks only
+  between two of them, and `strong` marks the one not to miss. An `entry` on a phone shows one
+  line of them, so the ones that matter come first.
 - **SegmentedControl**: a `radiogroup` with one tab stop; arrow keys move and choose. A part with a `name` shows it as the kit tooltip on hover and keyboard focus.
 - **MultiSelect**: a button with a menu of check boxes; the arrow keys move, Space or Enter toggles
   and the menu stays open, Escape or Tab closes it. A long list has a search with the focus on

@@ -135,28 +135,10 @@
   }
 
   /* Verwaltung > Apps: one card per app with its two settings. */
-  .app-setting__head {
+  .app-setting__title {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: var(--border-width) solid var(--border);
-  }
-
-  .app-setting__rows {
-    padding-inline: var(--space-4);
-  }
-
-  .app-setting__name {
-    margin: 0;
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .app-setting__sub {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
   }
 
   .app-grants {
