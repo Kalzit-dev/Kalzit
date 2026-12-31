@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeServer } from "../../test/fakeServer";
+import type { FakeAdminState } from "../admin/test/fakeAdmin";
 import { openAdmin, sent } from "../admin/test/openAdmin";
 
 function form() {
@@ -29,6 +30,20 @@ function stored(fields: Partial<FakeServer["areas"]["mail"]["view"]> = {}) {
     };
   };
 }
+
+/** The one setting of the card below the mail server's. */
+const markImage = (): FakeAdminState["serverSettings"][number] => ({
+  key: "mail.mark_image",
+  scope: "server",
+  value: true,
+  default: true,
+  source: "default",
+  editable: true,
+  version: 0,
+  description: "The setting mail.mark_image",
+  updatedAt: null,
+  updatedBy: null,
+});
 
 describe("mail server settings", () => {
   it("says what no mail server means and opens the form", async () => {
@@ -161,16 +176,17 @@ describe("mail server settings", () => {
     });
     const card = await form();
     expect(within(card).getByText("from kalzit.toml")).toBeTruthy();
-    const server = within(card).getByRole("textbox", { name: "Server" }) as HTMLInputElement;
+    const server = within(card).getByRole("textbox", { name: "Host" }) as HTMLInputElement;
     expect(server.disabled).toBe(true);
     // The section's notice says why, and every control points to it.
-    const notice = within(card).getByText(/^These values come from kalzit\.toml/);
+    const words = within(card).getByText(/^These values come from kalzit\.toml/);
+    const notice = words.closest(".notice") as HTMLElement;
     expect(server.getAttribute("aria-describedby")?.split(" ")).toContain(notice.id);
     const port = within(card).getByRole("textbox", { name: "Port" }) as HTMLInputElement;
     expect(port.disabled).toBe(true);
     expect(port.getAttribute("aria-describedby")).toBe(notice.id);
     for (const option of within(card).getAllByRole("radio")) {
-      expect((option as HTMLButtonElement).disabled).toBe(true);
+      expect((option as HTMLInputElement).disabled).toBe(true);
     }
     expect(within(card).queryByRole("button", { name: "Save" })).toBeNull();
     expect(within(card).getByRole("button", { name: "Send test mail" })).toBeTruthy();
@@ -194,22 +210,45 @@ describe("mail server settings", () => {
     ).toBeTruthy();
   });
 
+  it("shows the settings below the mail server only once that is there", async () => {
+    let release = () => {};
+    const { server } = await openAdmin("/admin/server/email", {
+      isServerAdmin: true,
+      setup: (state) => {
+        state.serverSettings.push(markImage());
+      },
+      setupServer: (s) => {
+        stored()(s);
+        release = s.holdNext("/api/admin/mail");
+      },
+    });
+    await waitFor(() =>
+      expect(server.calls.some((call) => call.path === "/api/admin/mail")).toBe(true),
+    );
+    // Long enough for the lower card, had it not waited.
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+    expect(screen.queryByRole("switch", { name: "Mark in the mail header" })).toBeNull();
+    release();
+    expect(await form()).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: "Mark in the mail header" })).toBeTruthy();
+  });
+
+  it("shows the settings below also when the mail server's cannot be read", async () => {
+    await openAdmin("/admin/server/email", {
+      isServerAdmin: true,
+      setup: (state) => {
+        state.serverSettings.push(markImage());
+      },
+      setupServer: (s) => s.failNext("/api/admin/mail", 500, "internal"),
+    });
+    expect(await screen.findByRole("switch", { name: "Mark in the mail header" })).toBeTruthy();
+  });
+
   it("turns the image in the mail header off at once, with undo", async () => {
     const { user, admin } = await openAdmin("/admin/server/email", {
       isServerAdmin: true,
       setup: (state) => {
-        state.serverSettings.push({
-          key: "mail.mark_image",
-          scope: "server",
-          value: true,
-          default: true,
-          source: "default",
-          editable: true,
-          version: 0,
-          description: "The setting mail.mark_image",
-          updatedAt: null,
-          updatedBy: null,
-        });
+        state.serverSettings.push(markImage());
       },
     });
     const mark = await screen.findByRole("switch", { name: "Mark in the mail header" });

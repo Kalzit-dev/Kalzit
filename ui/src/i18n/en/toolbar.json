@@ -73,8 +73,6 @@
   "toolbar.time.zoneDashboard": "Times in {zone}, as this dashboard sets",
   "toolbar.calendar.pickStart": "Pick the start day",
   "toolbar.calendar.pickEnd": "Pick the end day",
-  "toolbar.calendar.previousMonth": "Previous month",
-  "toolbar.calendar.nextMonth": "Next month",
   "toolbar.range.last30m": "Last 30 minutes",
   "toolbar.range.last3h": "Last 3 hours",
   "toolbar.range.last6M": "Last 6 months",

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Field } from "../../components/Field";
+import { Field, FieldGroup } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { Select } from "../../components/Select";
 import { type Translate, useI18n } from "../../i18n/i18n";
@@ -72,10 +72,7 @@ export function FooterEditor({
       />
       {footer.show ? (
         <>
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-over`}>
-              {t("panels.table.footer.over")}
-            </label>
+          <Field label={t("panels.table.footer.over")} id={`${id}-over`}>
             <Hint id={`${id}-over-hint`}>{t("panels.table.footer.overHint")}</Hint>
             <Select
               id={`${id}-over`}
@@ -88,7 +85,7 @@ export function FooterEditor({
               <option value="all">{t("panels.table.footer.overAllRows")}</option>
               <option value="filtered">{t("panels.table.footer.overFilteredRows")}</option>
             </Select>
-          </div>
+          </Field>
           <Field label={t("panels.table.footer.numbers")} id={`${id}-numbers`}>
             <Select
               value={footer.numbers ?? ""}
@@ -109,41 +106,42 @@ export function FooterEditor({
           {rows.length === 0 ? (
             <Hint>{t("panels.table.footer.noColumns")}</Hint>
           ) : (
-            <fieldset className="table-footer-editor">
-              <legend className="field__label">{t("panels.table.footer.perColumn")}</legend>
-              {rows.map((row, index) => {
-                const value = own(row.name);
-                const inherited =
-                  value === undefined && footer.numbers !== undefined && row.type !== null
-                    ? isNumeric(row.type)
-                    : false;
-                return (
-                  <div key={row.name} className="table-footer-editor__row">
-                    <label className="truncate" htmlFor={`${id}-col-${index}`} title={row.name}>
-                      {row.name}
-                    </label>
-                    <Select
-                      id={`${id}-col-${index}`}
-                      value={value ?? ""}
-                      onChange={(next) => setColumn(row.name, next)}
-                    >
-                      <option value="">
-                        {inherited && footer.numbers !== undefined
-                          ? t("panels.table.footer.asNumbers", {
-                              calc: calcName(t, footer.numbers),
-                            })
-                          : t("panels.table.footer.none")}
-                      </option>
-                      {calcsFor(row.type).map((calc) => (
-                        <option key={calc} value={calc}>
-                          {calcName(t, calc)}
+            <FieldGroup label={t("panels.table.footer.perColumn")}>
+              <div className="table-footer-editor">
+                {rows.map((row, index) => {
+                  const value = own(row.name);
+                  const inherited =
+                    value === undefined && footer.numbers !== undefined && row.type !== null
+                      ? isNumeric(row.type)
+                      : false;
+                  return (
+                    <div key={row.name} className="table-footer-editor__row">
+                      <label className="truncate" htmlFor={`${id}-col-${index}`} title={row.name}>
+                        {row.name}
+                      </label>
+                      <Select
+                        id={`${id}-col-${index}`}
+                        value={value ?? ""}
+                        onChange={(next) => setColumn(row.name, next)}
+                      >
+                        <option value="">
+                          {inherited && footer.numbers !== undefined
+                            ? t("panels.table.footer.asNumbers", {
+                                calc: calcName(t, footer.numbers),
+                              })
+                            : t("panels.table.footer.none")}
                         </option>
-                      ))}
-                    </Select>
-                  </div>
-                );
-              })}
-            </fieldset>
+                        {calcsFor(row.type).map((calc) => (
+                          <option key={calc} value={calc}>
+                            {calcName(t, calc)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  );
+                })}
+              </div>
+            </FieldGroup>
           )}
         </>
       ) : null}

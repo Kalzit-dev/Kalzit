@@ -153,6 +153,14 @@ const PATHS = {
   ask: "M7.5 3.75H16.5L20.25 7.5V13.5L16.5 17.25H10.5L5 20.25L5.75 16.5L3.75 13.5V7.5zM12 7.5L12.9 9.6L15 10.5L12.9 11.4L12 13.5L11.1 11.4L9 10.5L11.1 9.6z",
   sparkle:
     "M10.25 4l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6zM16.75 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z",
+  // Asking: send a question (an arrow from edge to edge, larger than arrowUp), stop the answer (a
+  // filled block with cut corners), and what a person thought of it: a hand and its cuff.
+  send: "M11.25 18.75V3.75M3.75 11.25L11.25 3.75L18.75 11.25",
+  stop: "M8.25 6.75H15.75L17.25 8.25V15.75L15.75 17.25H8.25L6.75 15.75V8.25z",
+  thumbUp:
+    "M8.25 11.25L12 3.75L14.25 6L13.5 9.75H18.75L20.25 11.25L18.75 18.75L17.25 20.25H9.75L8.25 18.75zM8.25 11.25H5.25L3.75 12.75V17.25L5.25 18.75H8.25",
+  thumbDown:
+    "M8.25 12.75L12 20.25L14.25 18L13.5 14.25H18.75L20.25 12.75L18.75 5.25L17.25 3.75H9.75L8.25 5.25zM8.25 12.75H5.25L3.75 11.25V6.75L5.25 5.25H8.25",
   // Controls that were text characters before: a minus, a sort direction and a drag handle.
   minus: "M4.5 11.25h13.5",
   chevronUp: "M6.5 14.5 12 9l5.5 5.5",
@@ -162,7 +170,7 @@ const PATHS = {
   // About this item: the dashboard's details (board Main), not help.
   info: "M14.25 3.75L18.75 8.25V14.25L14.25 18.75H8.25L3.75 14.25V8.25L8.25 3.75zM9.75 9.75H11.25V15.75M9 15.75H13.5M11.25 6.75V7",
   grip: "M9 4.9L10.1 6L9 7.1L7.9 6zM15 4.9L16.1 6L15 7.1L13.9 6zM9 10.9L10.1 12L9 13.1L7.9 12zM15 10.9L16.1 12L15 13.1L13.9 12zM9 16.9L10.1 18L9 19.1L7.9 18zM15 16.9L16.1 18L15 19.1L13.9 18z",
-  // Families of data sources without a logo (features/datasources/kindMarks.tsx). Braces: documents
+  // Families of data sources without a logo (SourceMark.tsx). Braces: documents
   // with nested fields.
   documents:
     "M9 5.25H7.5L6.75 6V10L4.5 12L6.75 14V18L7.5 18.75H9M15 5.25H16.5L17.25 6V10L19.5 12L17.25 14V18L16.5 18.75H15",
@@ -254,6 +262,7 @@ const FILLED: ReadonlySet<IconName> = new Set<IconName>(["starFilled"]);
  */
 const FILLS: Partial<Record<IconName, readonly string[]>> = {
   contrast: ["M12 3.75H15.75L20.25 8.25V15.75L15.75 20.25H12z"],
+  stop: ["M8.25 6.75H15.75L17.25 8.25V15.75L15.75 17.25H8.25L6.75 15.75V8.25z"],
   settings: [
     "M14.25 3 16.5 5.25 14.25 7.5 12 5.25z",
     "M8.25 9 10.5 11.25 8.25 13.5 6 11.25z",
@@ -298,6 +307,8 @@ const FACETS: Partial<Record<IconName, string>> = {
   terminal: "M5.25 5.25H18.75L20.25 6.75V7H3.75V6.75z",
   fileTable: "M14.25 3.75L17.25 6.75H14.25z",
   plugin: "M3.75 13.5V18.75L5.25 20.25H10.5z",
+  thumbUp: "M8.25 11.25V18.75H5.25L3.75 17.25V12.75L5.25 11.25z",
+  thumbDown: "M8.25 12.75V5.25H5.25L3.75 6.75V11.25L5.25 12.75z",
   robot: "M6.75 9.75H15.75L17.25 11.25V12.75H5.25V11.25z",
   palette: "M3.75 15.75V8.25L8.25 3.75H12z",
   user: "M12 4.25L8.25 6.12V9.88L12 11.75z",
@@ -389,6 +400,7 @@ const PIXEL_ORIGINS: Partial<Record<IconName, { normal: number; small: number }>
   key: PIXEL,
   fileTable: PIXEL,
   report: PIXEL,
+  send: PIXEL,
   // Three evenly spaced lines: the middle one lies on the middle.
   log: PIXEL,
   text: PIXEL,

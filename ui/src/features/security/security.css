@@ -50,48 +50,6 @@
     flex: none;
   }
 
-  .factor-tiles {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .factor-tile {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    padding: var(--space-3);
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    color: var(--text);
-    text-align: start;
-  }
-
-  .factor-tile:hover {
-    background: var(--bg-hover);
-  }
-
-  .factor-tile[aria-checked="true"] {
-    background: var(--bg-active);
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .factor-tile__text {
-    display: grid;
-    flex: 1;
-    gap: var(--space-1);
-  }
-
-  .factor-tile__hint {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-regular);
-  }
-
-  .factor-tile__check {
-    color: var(--text);
-  }
-
   .totp-setup {
     display: grid;
     gap: var(--space-3);
@@ -147,26 +105,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-
-  .security-card {
-    display: grid;
-    border: var(--border-width) solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-raised);
-  }
-
-  .security-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-top: var(--border-width) solid var(--border);
-  }
-
-  .security-row:first-child {
-    border-top: 0;
   }
 
   .security-row__text {
@@ -244,18 +182,13 @@
     font-size: var(--font-size-xs);
   }
 
-  .security-row__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
+  /* The passkeys are the content of their row, over its whole width. */
   .security-passkeys {
     container-type: inline-size;
     display: grid;
+    flex: 1 1 100%;
+    min-width: 0;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-top: var(--border-width) solid var(--border);
   }
 
   .security-passkeys__head {
@@ -325,7 +258,9 @@
     margin: 0;
   }
 
+  /* Around its hidden label too, which would otherwise widen a page it is cut on. */
   .security-status {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -334,6 +269,13 @@
 
   .security-status--missing {
     color: var(--warning-text);
+  }
+
+  /* Wrapped under the name on a phone, its words start on the name's edge; the icon follows. */
+  @media (width < 48rem) {
+    .list__title .security-status {
+      flex-direction: row-reverse;
+    }
   }
 
   .security-reset__list {
@@ -408,6 +350,7 @@
   }
 
   .sign-ins-card {
+    display: grid;
     gap: var(--space-2);
     padding: var(--space-4);
   }

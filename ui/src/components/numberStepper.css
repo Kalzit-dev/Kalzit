@@ -1,0 +1,28 @@
+/*
+ * A number between its two buttons (NumberStepper.tsx). The buttons do the browser's small arrows'
+ * work, so those are gone.
+ */
+@layer kit.composed {
+  .number-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  /* Square, so the number and its unit keep their line in a narrow pane. */
+  .number-stepper__button {
+    padding-inline: 0;
+  }
+
+  .number-stepper__input {
+    width: var(--size-number-short);
+    appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .number-stepper__input::-webkit-inner-spin-button,
+  .number-stepper__input::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+}

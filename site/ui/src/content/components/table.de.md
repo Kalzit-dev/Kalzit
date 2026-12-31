@@ -9,7 +9,7 @@ accessibility:
   - term: "Gestapelte Zeilen"
     text: "`stack` ist von selbst an. Die Rollen der Tabelle sind ausgeschrieben. So hört ein Screenreader Zeilen, Spalten und Köpfe auch dann, wenn ein Telefon die Zeilen als Karten zeigt."
   - term: "Datenraster"
-    text: "Abfrageergebnisse behalten auf dem Telefon ihre Spalten: `grid` stapelt nie. Setz es in ein `TableScroll`. Das scrollt seitwärts und ist dabei mit der Tastatur erreichbar."
+    text: "Abfrageergebnisse behalten auf dem Telefon ihre Spalten: `grid` stapelt nie. Setze es in ein `TableScroll`. Das scrollt seitwärts und ist dabei mit der Tastatur erreichbar."
   - term: "Aktionen der Zeile"
     text: "Nenne jede Aktion mit ihrer Zeile („Bearbeiten: Bestellungen“). So sagt auch eine Liste der Buttons der Seite, was jeder tut."
 rules:

@@ -2,20 +2,69 @@
   /*
    * Figure tiles (FigureTile.tsx): the stat tile of Start without its drawing. A raised card with
    * the card's hairline, a muted sentence-case label, the number at --font-size-xl and a muted
-   * note. As many in a row as fit at a field's width, one under the other on a phone.
+   * note.
+   *
+   * Three steps by the width of the row itself, so that no tile is left alone on a line: the most
+   * that stand side by side (--figure-most, from the number of tiles), then two where the number
+   * is even, then one. The least width of a column says which: a share just above 100% / (n + 1)
+   * lets exactly n columns fit. Each step is switched by the room that is missing, taken a
+   * thousandfold: below zero while there is enough, beyond every limit as soon as there is not.
    */
   .figure-tiles {
+    --figure-tile-min: var(--size-field);
+    --figure-most: 1;
+    --figure-fewer: 1;
+    --figure-step: calc(var(--figure-tile-min) + var(--space-cards));
+    --figure-room-most: calc(var(--figure-most) * var(--figure-step) - var(--space-cards));
+    --figure-room-fewer: calc(var(--figure-fewer) * var(--figure-step) - var(--space-cards));
+    --figure-short-most: calc((var(--figure-room-most) - 100%) * 1000);
+    --figure-short-fewer: calc((var(--figure-room-fewer) - 100%) * 1000);
+    --figure-share-most: calc(100% / (var(--figure-most) + 1) + var(--space-px));
+    --figure-share-fewer: calc(100% / (var(--figure-fewer) + 1) + var(--space-px));
+    --figure-wide: clamp(
+      var(--figure-share-most),
+      var(--figure-short-most),
+      var(--figure-share-fewer)
+    );
+    --figure-column: max(var(--figure-wide), clamp(0%, var(--figure-short-fewer), 100%));
+
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--size-field), 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(var(--figure-column), 1fr));
     gap: var(--space-cards);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  .figure-tiles--2 {
+    --figure-most: 2;
+  }
+
+  .figure-tiles--3 {
+    --figure-most: 3;
+  }
+
+  .figure-tiles--4 {
+    --figure-most: 4;
+  }
+
+  .figure-tiles--pairs {
+    --figure-fewer: 2;
+  }
+
   /* Four in a row down to a 1024 px window beside the navigation. */
   .figure-tiles--narrow {
-    grid-template-columns: repeat(auto-fit, minmax(min(var(--size-card-min), 100%), 1fr));
+    --figure-tile-min: var(--size-card-min);
+  }
+
+  .figure-tiles--pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 56rem) {
+    .figure-tiles--pairs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .figure-tile {
@@ -27,6 +76,28 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
+  }
+
+  /* A tile that is a button fills its place in the row. */
+  .figure-tiles__item {
+    display: grid;
+    min-width: 0;
+  }
+
+  .figure-tile--button {
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--easing);
+  }
+
+  .figure-tile--button:hover {
+    background: var(--bg-hover);
+  }
+
+  .figure-tile--button[aria-pressed="true"] {
+    background: var(--bg-active);
   }
 
   /*
@@ -61,5 +132,54 @@
     color: var(--text-muted);
     font-size: var(--font-size-xs);
     overflow-wrap: anywhere;
+  }
+
+  /* One line of counts (`line`): each as wide as it needs, the rest shared; a long label is cut. */
+  .figure-tiles--line {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  .figure-tiles--line .figure-tiles__item {
+    flex: 1 1 auto;
+  }
+
+  .figure-tiles--line .figure-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: max(var(--control-height), var(--size-tap));
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  .figure-tiles--line .figure-tile__label {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-size: var(--font-size-xs);
+  }
+
+  .figure-tiles--line .figure-tile__value {
+    flex: none;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /*
+   * Forced colors: the system's selection colors, kept as they are, or the browser would draw the
+   * text on a box in the color of the page and hide it.
+   */
+  @media (forced-colors: active) {
+    .figure-tile--button[aria-pressed="true"] {
+      --focus-outline: var(--focus-ring-width) solid CanvasText;
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .figure-tile--button[aria-pressed="true"] :is(.figure-tile__label, .figure-tile__note) {
+      color: inherit;
+    }
   }
 }

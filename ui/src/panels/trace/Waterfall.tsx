@@ -1,7 +1,9 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Span } from "../../api/generated/shapes";
 import { CutText } from "../../components/CutText";
-import { Icon } from "../../components/Icon";
+import { ListSearch } from "../../components/ListToolbar";
+import { SegmentedControl } from "../../components/SegmentedControl";
+import { TreeLeaf, TreeToggle } from "../../components/TreeToggle";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { useElementSize } from "../useElementSize";
@@ -276,32 +278,21 @@ export function Waterfall({
         </dl>
       )}
       <div className="trace__bar">
-        <label className="trace-search">
-          <Icon name="search" />
-          <input
-            type="search"
-            className="trace-search__input"
-            value={query}
-            placeholder={t("traces.find")}
-            aria-label={t("traces.find")}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-        </label>
-        {/* biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not a field set */}
-        <div className="trace-seg" role="group" aria-label={t("traces.show")}>
-          {(["all", "errors", "critical"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="trace-seg__option"
-              aria-pressed={show === name}
-              onClick={() => setShow(name)}
-            >
-              {t(`traces.show.${name}`)}
-            </button>
-          ))}
+        <div className="trace__find">
+          <ListSearch size="small" label={t("traces.find")} value={query} onChange={setQuery} />
         </div>
-        <span className="trace__spacer" />
+        <div className="trace__show">
+          <SegmentedControl
+            size="small"
+            label={t("traces.show")}
+            value={show}
+            options={(["all", "errors", "critical"] as const).map((name) => ({
+              value: name,
+              label: t(`traces.show.${name}`),
+            }))}
+            onChange={setShow}
+          />
+        </div>
         {/* One group that wraps as a whole, so "Collapse all" never ends up alone on a line. */}
         <div className="trace__bar-end">
           {zoom.from > 0 || zoom.to < 1 ? (
@@ -409,21 +400,13 @@ export function Waterfall({
                     >
                       <span className="trace-row__indent" />
                       {row.children > 0 ? (
-                        <button
-                          type="button"
-                          className="trace-row__toggle target-pad"
-                          tabIndex={-1}
-                          aria-expanded={!isClosed}
-                          aria-label={t(isClosed ? "traces.openSpan" : "traces.closeSpan")}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            toggle(span.spanId);
-                          }}
-                        >
-                          <Icon name="chevron" />
-                        </button>
+                        <TreeToggle
+                          open={!isClosed}
+                          label={t(isClosed ? "traces.openSpan" : "traces.closeSpan")}
+                          onToggle={() => toggle(span.spanId)}
+                        />
                       ) : (
-                        <span className="trace-row__leaf" />
+                        <TreeLeaf />
                       )}
                       <span className="trace-row__service">{span.service}</span>
                       <span className="trace-row__operation">{span.operation}</span>

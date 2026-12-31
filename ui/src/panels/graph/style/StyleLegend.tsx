@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LegendKey } from "../../../components/LegendKey";
 import { type Translate, useI18n } from "../../../i18n/i18n";
 import { countText } from "../plural";
 import { type GraphEvaluation, SHIFTED_DASH, shiftedShape } from "./apply";
@@ -210,33 +211,21 @@ function LegendEntry({
   onClick: (() => void) | undefined;
   selectLabel: string;
 }) {
-  const inner = (
-    <>
-      <span className="graph-style-legend__swatch">{swatch}</span>
-      <span className="graph-style-legend__text">{text === "" ? title : text}</span>{" "}
-      {/* The count is secondary: "Community 3 · 22 nodes", never a bare number by an id. */}
-      <span className="graph-legend__count">
-        <span aria-hidden="true">· </span>
-        {count}
-      </span>
-      <span className="visually-hidden">{` (${title})`}</span>
-    </>
-  );
-  if (onClick === undefined) {
-    return (
-      <span className="graph-style-legend__item" title={title}>
-        {inner}
-      </span>
-    );
-  }
   return (
-    <button
-      type="button"
-      className="graph-style-legend__item graph-style-legend__item--button"
-      title={selectLabel}
+    <LegendKey
+      swatch={swatch}
+      // The count is secondary: "Community 3 · 22 nodes", never a bare number by an id.
+      count={
+        <>
+          <span aria-hidden="true">· </span>
+          {count}
+        </>
+      }
+      title={onClick === undefined ? title : selectLabel}
+      hiddenText={`(${title})`}
       onClick={onClick}
     >
-      {inner}
-    </button>
+      {text === "" ? title : text}
+    </LegendKey>
   );
 }

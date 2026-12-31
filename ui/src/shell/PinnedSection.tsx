@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AddPlace } from "../components/AddPlace";
 import { Button } from "../components/Button";
 import { Field, Input } from "../components/Field";
 import { returnWhenRemoved, returnWhenRemovedTo } from "../components/focusReturn";
 import { Icon } from "../components/Icon";
 import { IconButton } from "../components/IconButton";
 import { Menu, MenuItem } from "../components/Menu";
+import { MenuAnchor, MenuTrigger } from "../components/MenuAnchor";
+import { RowButton } from "../components/RowButton";
 import { useEllipsisTitle } from "../components/useEllipsisTitle";
 import { Dialog } from "../features/dashboards/ui/Dialog";
 import { useI18n } from "../i18n/i18n";
@@ -135,10 +138,9 @@ export function PinnedSection({ orgId }: { orgId: string }) {
       {items.length >= MAX_PINS ? (
         <p className="shell__pins-full">{t("shell.pins.full", { count: MAX_PINS })}</p>
       ) : (
-        <button type="button" className="shell__pin-add" onClick={() => setPicking(true)}>
-          <Icon name="plus" />
-          <span>{t("shell.pins.add")}</span>
-        </button>
+        <AddPlace className="shell__pin-add" onClick={() => setPicking(true)}>
+          {t("shell.pins.add")}
+        </AddPlace>
       )}
       {picking ? (
         <PinPicker
@@ -261,21 +263,15 @@ function PinnedEntry({
           {entry.title}
         </span>
       </Link>
-      <div className="menu-anchor shell__pin-menu" ref={menu.anchorRef}>
-        <button
-          ref={menu.buttonRef}
-          type="button"
+      <MenuAnchor className="shell__pin-menu" ref={menu.anchorRef}>
+        <MenuTrigger
+          menu={menu}
           className="shell__pin-more"
           aria-label={t("shell.pins.actionsNamed", { name: entry.title })}
           title={t("shell.pins.actions")}
-          aria-haspopup="menu"
-          aria-expanded={menu.open}
-          aria-controls={menu.open ? menu.menuId : undefined}
-          onClick={menu.toggle}
-          onKeyDown={menu.onButtonKeyDown}
         >
           <Icon name="more" />
-        </button>
+        </MenuTrigger>
         {open
           ? createPortal(
               <Menu
@@ -313,7 +309,7 @@ function PinnedEntry({
               document.body,
             )
           : null}
-      </div>
+      </MenuAnchor>
     </li>
   );
 }
@@ -365,12 +361,7 @@ function PinPicker({
         <ul className="pin-picker" aria-label={t("shell.pins.results")}>
           {hits.map((hit) => (
             <li key={hit.id}>
-              <button
-                type="button"
-                className="pin-picker__item"
-                disabled={pin.isPending}
-                onClick={() => pin.mutate(hit.id)}
-              >
+              <RowButton layout="stack" disabled={pin.isPending} onClick={() => pin.mutate(hit.id)}>
                 <span className="pin-picker__title truncate" title={hit.title}>
                   {hit.title}
                 </span>
@@ -379,7 +370,7 @@ function PinPicker({
                     {hit.path.join(" / ")}
                   </span>
                 )}
-              </button>
+              </RowButton>
             </li>
           ))}
         </ul>

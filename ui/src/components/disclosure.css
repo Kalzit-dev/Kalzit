@@ -1,0 +1,293 @@
+/* A part of a form or page that opens under its heading (Disclosure.tsx, DisclosureSection). */
+@layer kit.parts {
+  .disclosure-section {
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .disclosure-section__heading {
+    margin: 0;
+    font-size: var(--font-size-md);
+  }
+
+  /* What the head of a section and the line for a part laid out elsewhere share. */
+  .disclosure-section__toggle,
+  .disclosure-button {
+    align-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .disclosure-section__toggle:hover,
+  .disclosure-button:hover,
+  .disclosure-button--menu {
+    background: var(--bg-hover);
+  }
+
+  .disclosure-button__chevron {
+    flex: none;
+    color: var(--text-muted);
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  [aria-expanded="true"] > .disclosure-button__chevron {
+    rotate: 90deg;
+  }
+
+  .disclosure-section__toggle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    width: 100%;
+    min-height: var(--size-tap);
+    padding: var(--space-3) var(--space-4);
+    transition: background-color var(--duration-fast) var(--easing);
+  }
+
+  /* Inside its own edge: the row fills the card, which would cut a ring around it. */
+  .disclosure-section__toggle:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .disclosure-section__title {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .disclosure-section__summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  .disclosure-section__body {
+    display: grid;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .disclosure-section__body[hidden] {
+    display: none;
+  }
+
+  /*
+   * In a narrow pane (`size="small"`): no room at its sides, a hairline under each group but the
+   * last. One column no wider than the pane, so a long summary is cut instead of widening it.
+   */
+  .disclosure-section--small {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-block-end: var(--space-4);
+    border-block-start: 0;
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
+  .disclosure-section--small:last-child {
+    padding-block-end: 0;
+    border-block-end: 0;
+  }
+
+  /* Closed, a group is its title's row: no room for what it hides. */
+  .disclosure-section--small:has(> .disclosure-section__body[hidden]) {
+    padding-block-end: 0;
+  }
+
+  .disclosure-section--small > .disclosure-section__heading {
+    font-size: var(--font-size-sm);
+  }
+
+  .disclosure-section--small > .disclosure-section__heading > .disclosure-section__toggle {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    min-height: max(var(--size-target-min), var(--size-tap));
+    padding: var(--space-1) 0;
+  }
+
+  .disclosure-section--small > .disclosure-section__heading .disclosure-section__title {
+    flex: none;
+  }
+
+  .disclosure-section--small > .disclosure-section__heading .disclosure-section__summary {
+    flex-wrap: nowrap;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+  }
+
+  .disclosure-section--small > .disclosure-section__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: 0;
+  }
+
+  /* Many groups in one sheet (`size="dense"`): the same look, the least room around each row. */
+  .disclosure-section--dense {
+    gap: var(--space-2);
+    padding-block-end: var(--space-3);
+  }
+
+  .disclosure-section--dense > .disclosure-section__heading > .disclosure-section__toggle {
+    padding-block: 0;
+  }
+
+  .disclosure-section--dense > .disclosure-section__body {
+    gap: var(--space-3);
+  }
+
+  /*
+   * Closed and over a hairline, the title stands as far from it as from the one above. The room
+   * is the row's own: its tint and its ring reach the line, and no strip is left under it.
+   */
+  .disclosure-section--small:has(> .disclosure-section__body[hidden]):not(:last-child)
+    > .disclosure-section__heading
+    > .disclosure-section__toggle {
+    min-height: calc(max(var(--size-target-min), var(--size-tap)) + var(--space-2));
+    padding-block-end: calc(var(--space-1) + var(--space-2));
+  }
+
+  .disclosure-section--dense:has(> .disclosure-section__body[hidden]):not(:last-child)
+    > .disclosure-section__heading
+    > .disclosure-section__toggle {
+    padding-block-end: var(--space-2);
+  }
+
+  /*
+   * The line that opens a part laid out elsewhere (DisclosureButton): it takes the row's room.
+   * The width it starts from is no flex basis, which would be a height in a column.
+   */
+  .disclosure-button {
+    display: inline-flex;
+    flex: 1 1 auto;
+    width: var(--size-field);
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--control-height);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .disclosure-button__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .disclosure-button__count {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A line of running text that unfolds (Disclosure, variant line). */
+  .disclosure-line {
+    min-width: 0;
+  }
+
+  .disclosure-line__toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: max(var(--size-target-min), var(--size-tap));
+    padding: var(--space-px) 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .disclosure-line__toggle:hover,
+  .disclosure-line__toggle[aria-expanded="true"] .disclosure-line__summary {
+    color: var(--text);
+  }
+
+  .disclosure-line__toggle[aria-expanded="true"] .disclosure-line__summary {
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* On the first line of a sentence that wraps. */
+  .disclosure-line__mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    block-size: 1lh;
+  }
+
+  .disclosure-line__chevron {
+    transition: rotate var(--duration-fast) var(--easing);
+  }
+
+  .disclosure-line__toggle[aria-expanded="true"] .disclosure-line__chevron {
+    rotate: 90deg;
+  }
+
+  .disclosure-line__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (pointer: coarse) {
+    .disclosure-line__toggle {
+      align-items: center;
+    }
+  }
+
+  .disclosure-line__warning {
+    color: var(--warning-text);
+  }
+
+  /* On the sentence's edge: indented by the mark before it. */
+  .disclosure-line__body {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    padding-block: var(--space-2) var(--space-1);
+    padding-inline-start: calc(var(--icon-size) + var(--space-2));
+  }
+
+  /* Closed: not drawn, not reached with Tab, still found by the browser's search. */
+  .disclosure-line__body[hidden] {
+    content-visibility: hidden;
+    padding: 0;
+  }
+
+  /* The framed line over a part that folds on a narrow window. */
+  .disclosure-button--bar {
+    display: flex;
+    flex: none;
+    width: 100%;
+    padding: 0 var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .disclosure-button--bar:hover {
+    background: var(--bg-surface);
+  }
+
+  .disclosure-button--bar > .disclosure-button__count {
+    font-size: 100%;
+    font-variant-numeric: normal;
+  }
+
+  .disclosure-button__end {
+    margin-inline-start: auto;
+  }
+}

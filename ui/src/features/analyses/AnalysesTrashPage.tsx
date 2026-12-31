@@ -1,10 +1,11 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
+import { Button } from "../../components/Button";
+import { ConfirmDialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
-import { Icon } from "../../components/Icon";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
@@ -12,9 +13,9 @@ import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
-import { ConfirmDialog } from "../dashboards/ui/Dialog";
 import { errorMessage } from "../dashboards/ui/errors";
 import { ANALYSES_KEY, type Analysis, fetchAnalyses, purgeAnalysis, restoreAnalysis } from "./api";
+import "../dashboards/ui/shared.css";
 import "../dashboards/dashboards.css";
 import "./analyses.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -38,7 +39,13 @@ export function AnalysesTrashPage() {
     );
   }
   return (
-    <Page title={t("analyses.trash.title")} lead={t("analyses.trash.lead")}>
+    <Page
+      title={t("analyses.trash.title")}
+      lead={t("analyses.trash.lead")}
+      back={
+        <BackLink link={{ to: "/explore/saved", search: {} }}>{t("analyses.trash.back")}</BackLink>
+      }
+    >
       <Breadcrumbs
         crumbs={[
           { label: t("analyses.list.title"), link: { to: "/explore/saved", search: {} } },
@@ -82,12 +89,6 @@ function TrashList({ orgId }: { orgId: string }) {
     timeStyle: "short",
     ...zoneOption(timeZone),
   });
-  const back = (
-    <Link to="/explore/saved" search={{}} className="back-link">
-      <Icon name="back" />
-      {t("analyses.trash.back")}
-    </Link>
-  );
 
   if (list.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
@@ -98,17 +99,13 @@ function TrashList({ orgId }: { orgId: string }) {
   const items = list.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
     return (
-      <>
-        {back}
-        <EmptyState icon="trash" title={t("analyses.trash.empty")}>
-          {t("analyses.trash.emptyText")}
-        </EmptyState>
-      </>
+      <EmptyState icon="trash" title={t("analyses.trash.empty")}>
+        {t("analyses.trash.emptyText")}
+      </EmptyState>
     );
   }
   return (
     <div className="versions">
-      {back}
       <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
       <table className="data-table data-table--stack" {...STACK_ROLES.table}>
         <thead {...STACK_ROLES.rowgroup}>
@@ -143,20 +140,19 @@ function TrashList({ orgId }: { orgId: string }) {
               </td>
               <td {...STACK_ROLES.cell} className="data-table__actions">
                 {item.access.write ? (
-                  <button
-                    type="button"
-                    className="button button--secondary button--small"
+                  <Button
+                    size="small"
                     onClick={() => restore.mutate(item)}
                     disabled={restore.isPending}
                     aria-label={t("analyses.trash.restoreNamed", { title: item.title })}
                   >
                     {t("analyses.trash.restore")}
-                  </button>
+                  </Button>
                 ) : null}{" "}
                 {item.access.delete ? (
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
+                  <Button
+                    variant="ghost"
+                    size="small"
                     onClick={() => {
                       purge.reset();
                       setPurging(item);
@@ -164,7 +160,7 @@ function TrashList({ orgId }: { orgId: string }) {
                     aria-label={t("analyses.trash.purgeNamed", { title: item.title })}
                   >
                     {t("analyses.trash.purge")}
-                  </button>
+                  </Button>
                 ) : null}
               </td>
             </tr>
@@ -172,14 +168,9 @@ function TrashList({ orgId }: { orgId: string }) {
         </tbody>
       </table>
       {list.hasNextPage ? (
-        <button
-          type="button"
-          className="button button--secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
+        <Button onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           {t("analyses.list.loadMore")}
-        </button>
+        </Button>
       ) : null}
       {purging === null ? null : (
         <ConfirmDialog

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { seriousViolations } from "./support/axe";
 import { t } from "./support/i18n";
 import { findOverflow } from "./support/overflow";
@@ -134,6 +134,25 @@ test.describe("pages before the app at 1440 px", () => {
       const column = await page.locator(".access__flow").boundingBox();
       expect(column?.width ?? 0, path).toBeLessThanOrEqual(400);
       expect(column?.width ?? 0, path).toBeGreaterThan(300);
+    }
+  });
+
+  test("the main button is as high as the fields", async ({ page }) => {
+    const heightOf = async (element: Locator) => (await element.boundingBox())?.height ?? 0;
+    await page.goto("/login");
+    const field = page.getByLabel(t("access.login.email"));
+    await expect(field).toBeVisible();
+    const height = await heightOf(field);
+    expect(height).toBeGreaterThan(40);
+    const submit = page.getByRole("button", { name: t("access.login.submit"), exact: true });
+    expect(Math.abs((await heightOf(submit)) - height)).toBeLessThan(1);
+    // Pages with one way out draw it as high. (This server sends no mail: no form for a new
+    // password, only the way back.)
+    for (const path of ["/reset-password", "/no-such-page"]) {
+      await page.goto(path);
+      const end = page.locator(".access-end__actions").getByRole("link").first();
+      await expect(end).toBeVisible();
+      expect(Math.abs((await heightOf(end)) - height), path).toBeLessThan(1);
     }
   });
 

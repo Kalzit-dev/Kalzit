@@ -14,5 +14,5 @@ sections:
       showToast({ message: "Aktualisieren ist gescheitert: …", error: true });
   - id: words
     title: "Einfache Worte"
-    text: "Sag, was passiert ist und was als Nächstes zu tun ist. Keine Codes oder Stacktraces im Text; Rot nur, wo Kalzit es selbst zeigt: am Feld mit Fehler und an seinem Text."
+    text: "Sage, was passiert ist und was als Nächstes zu tun ist. Keine Codes oder Stacktraces im Text; Rot nur, wo Kalzit es selbst zeigt: am Feld mit Fehler und an seinem Text."
 ---

@@ -7,7 +7,7 @@ import { SelectField } from "../shared";
 import type { PanelEditorProps, PanelPlugin, PanelProps } from "../types";
 import { interpolate, markdown } from "./markdown";
 import "../viz.css";
-import { Textarea } from "../../components/Field";
+import { Field, Textarea } from "../../components/Field";
 import { Hint } from "../../components/Hint";
 import { OptionField } from "../optionFilter";
 
@@ -57,20 +57,19 @@ function TextEditor({ options, onChange }: PanelEditorProps<TextOptions>) {
         choices={TEXT_MODES.map((m) => [m, t(`panels.text.mode.${m}`)])}
         onChange={(mode) => onChange({ ...options, mode })}
       />
-      <OptionField label={t("panels.text.content")} value={options.content} className="field">
-        <label className="field__label" htmlFor={`${id}-content`}>
-          {t("panels.text.content")}
-        </label>
-        <Hint id={`${id}-hint`}>{t("panels.text.contentHint")}</Hint>
-        <Textarea
-          id={`${id}-content`}
-          mono
-          className="text-panel__editor"
-          value={options.content}
-          maxLength={MAX_TEXT_CHARS}
-          aria-describedby={`${id}-hint`}
-          onChange={(event) => onChange({ ...options, content: event.currentTarget.value })}
-        />
+      <OptionField label={t("panels.text.content")} value={options.content}>
+        <Field label={t("panels.text.content")} id={`${id}-content`}>
+          <Hint id={`${id}-hint`}>{t("panels.text.contentHint")}</Hint>
+          <Textarea
+            id={`${id}-content`}
+            mono
+            className="text-panel__editor"
+            value={options.content}
+            maxLength={MAX_TEXT_CHARS}
+            aria-describedby={`${id}-hint`}
+            onChange={(event) => onChange({ ...options, content: event.currentTarget.value })}
+          />
+        </Field>
       </OptionField>
     </>
   );

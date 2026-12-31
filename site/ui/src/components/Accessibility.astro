@@ -84,7 +84,7 @@ const toc = [
     {
       rows.map((row, at) => (
         <div class="s-keyrow">
-          <h3 id={`keys-${row.example}`} set:html={row.name} />
+          <h3 id={`keys-${at + 1}`} set:html={row.name} />
           <p set:html={row.html} />
           <div class="s-example-host">
             <ExampleFrame

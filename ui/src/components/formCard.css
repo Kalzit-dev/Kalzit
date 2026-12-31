@@ -1,0 +1,75 @@
+/*
+ * A form with one Save in a card (FormCard.tsx, board SettingsRedesign2, frame 7): stacked fields
+ * across the card's inset, then a line with what the last test said and the buttons, which end
+ * where the fields end.
+ */
+@layer kit.composed {
+  .form-card__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-4) var(--space-4);
+  }
+
+  .form-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .form-card__result {
+    display: grid;
+    flex: 1 1 var(--size-notice-text-min);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  /* Empty it stays in the tree for screen readers and takes neither a line nor a gap. */
+  .form-card__result:empty {
+    position: absolute;
+  }
+
+  .form-card__footer:has(> .form-card__result:empty:only-child) {
+    padding: 0;
+    border: 0;
+  }
+
+  .form-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+
+  .field-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .field-row > .field {
+    flex: 1 1 var(--size-row-detail-min);
+    min-width: 0;
+  }
+
+  .field-row--lead > :first-child {
+    flex: 1 1 var(--size-field);
+    min-width: 0;
+  }
+
+  .field-row--lead > .field + .field {
+    flex: 0 1 var(--size-settings-number);
+  }
+
+  /* Inside a field: a control and its button, closer together than two fields. */
+  .field > .field-row {
+    gap: var(--space-2);
+  }
+}

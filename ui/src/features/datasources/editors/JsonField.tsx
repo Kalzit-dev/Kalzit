@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useState } from "react";
+import { FieldError } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { CodeEditor } from "./CodeEditor";
 import type { CompletionResult } from "./completion";
@@ -114,9 +115,9 @@ export function JsonField({
         {...(onRun === undefined ? {} : { onRun })}
       />
       {error === null ? null : (
-        <p className="field__error" id={errorId}>
+        <FieldError id={errorId} announce={false}>
           {error} {t("documents.pipeline.lastValid")}
-        </p>
+        </FieldError>
       )}
     </div>
   );

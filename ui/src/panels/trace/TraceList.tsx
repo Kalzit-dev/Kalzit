@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Icon } from "../../components/Icon";
+import { SortButton } from "../../components/SortButton";
 import { STACK_ROLES } from "../../components/stackTable";
+import { ValueButton } from "../../components/ValueButton";
 import { useI18n } from "../../i18n/i18n";
 import { formatDuration, type TraceSummary } from "./model";
 import type { TraceColumn } from "./options";
@@ -84,14 +85,13 @@ export function TraceList({
       {...STACK_ROLES.columnheader}
       aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : undefined}
     >
-      <button
-        type="button"
-        className="trace-list__sort target-pad"
+      <SortButton
+        target="pad"
+        sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"}
         onClick={() => setSort({ key, down: sort.key === key ? !sort.down : true })}
       >
         {label}
-        {sort.key === key ? <Icon name={sort.down ? "arrowDown" : "arrowUp"} /> : null}
-      </button>
+      </SortButton>
     </th>
   );
   return (
@@ -156,9 +156,9 @@ export function TraceList({
                         {row.traceId.slice(0, 8)}
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        className="trace-list__id target-pad"
+                      <ValueButton
+                        mono
+                        target="pad"
                         title={row.traceId}
                         aria-label={t("traces.open", { id: row.traceId.slice(0, 8) })}
                         onClick={(event) => {
@@ -167,7 +167,7 @@ export function TraceList({
                         }}
                       >
                         {row.traceId.slice(0, 8)}
-                      </button>
+                      </ValueButton>
                     )}
                   </td>
                   {has("root") ? (

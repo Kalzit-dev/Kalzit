@@ -8,10 +8,11 @@
     position: fixed;
     inset-block-start: 0;
     inset-inline-start: 0;
-    z-index: var(--z-toast);
+    z-index: var(--z-popover-box);
     display: grid;
-    width: min(var(--size-popover), calc(100vw - var(--space-4)));
-    max-height: calc(100dvh - var(--space-4));
+    /* The placement keeps a --space-4 gutter to the window's edge on each side. */
+    width: min(var(--size-popover), calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-4));
     overflow-y: auto;
     gap: var(--space-2);
     padding: var(--space-4);
@@ -19,13 +20,46 @@
     border-radius: var(--radius-lg);
     background: var(--bg-raised);
     box-shadow: var(--shadow-menu);
+    /* Its own text, whatever it stands in: a table's cell keeps its lines whole. */
+    color: var(--text);
+    white-space: normal;
   }
 
   .popover--wide {
-    width: min(var(--size-popover-wide), calc(100vw - var(--space-4)));
+    width: min(var(--size-popover-wide), calc(100vw - 2 * var(--space-4)));
+  }
+
+  /* Two columns; the width is the window's without the scroll bar. */
+  .popover--large {
+    width: min(var(--size-popover-large), 100% - 2 * var(--space-4));
+    padding: var(--space-3);
+    /* What gets the focus is scrolled clear of a row of actions held at the lower edge. */
+    scroll-padding-block-end: calc(var(--control-height) + 2 * var(--space-2));
+  }
+
+  /*
+   * Placed by popoverPlacement.ts through these: under its button or above it, as high as the
+   * room there, with a --space-4 gutter to the window's edges.
+   */
+  .popover--detached {
+    inset: var(--popover-top, 0) auto var(--popover-bottom, auto) var(--popover-left, 0);
+    max-height: var(--popover-max, calc(100dvh - 2 * var(--space-4)));
+    overscroll-behavior: contain;
   }
 
   .popover__title {
     font-size: var(--font-size-md);
+  }
+
+  /* A sheet at the bottom edge (`sheet`), above the phone's home bar. */
+  @media (width < 48rem) {
+    .popover--sheet {
+      inset: auto 0 0;
+      width: auto;
+      max-height: 80dvh;
+      padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
   }
 }

@@ -1,7 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { BrandMark } from "../appearance/BrandMark";
+import { DialogTrigger } from "../components/DialogTrigger";
 import { Icon, type IconName } from "../components/Icon";
+import { NavToggle } from "../components/NavToggle";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../components/ToolbarMenu";
 import { REPOSITORY_URL } from "../help/docs";
 import { HANDBOOK_START, handbookLocation, useHandbookEnabled } from "../help/handbook";
@@ -143,36 +145,34 @@ export function TopBar({
   return (
     <div ref={barRef} className="shell__header top-bar" data-sticky-bar="">
       {wide ? (
-        <button
-          type="button"
+        <NavToggle
           className="shell__toggle"
-          aria-label={t("nav.sidebar")}
-          aria-expanded={!rail}
-          aria-controls={sidebarId}
+          label={t("nav.sidebar")}
+          expanded={!rail}
+          controls={sidebarId}
           aria-keyshortcuts={shortcutAria("sidebar.toggle")}
-          title={t("nav.sidebarHint", {
+          hint={t("nav.sidebarHint", {
             shortcut: shortcutText("sidebar.toggle"),
             focus: shortcutText("sidebar.focus"),
           })}
           onClick={onToggleSidebar}
         >
           <Icon name="sidebar" />
-        </button>
+        </NavToggle>
       ) : (
         <>
-          <button
+          <NavToggle
             ref={menuButtonRef}
-            type="button"
             className="top-bar__menu"
-            aria-label={t("shell.drawer.open")}
-            aria-haspopup="dialog"
-            aria-expanded={drawerOpen}
-            aria-controls={sidebarId}
+            label={t("shell.drawer.open")}
+            dialog
+            expanded={drawerOpen}
+            controls={sidebarId}
             aria-keyshortcuts={shortcutAria("sidebar.toggle")}
             onClick={onOpenDrawer}
           >
             <Icon name="sidebar" />
-          </button>
+          </NavToggle>
           <span className="top-bar__mark brand-tile" aria-hidden="true">
             <BrandMark />
           </span>
@@ -183,18 +183,17 @@ export function TopBar({
         {lead}
         {/* No tooltip: the button already shows its name and keys; a tip below it only
             covered the page's toolbar. The second key ("/") stays in aria-keyshortcuts. */}
-        <button
-          type="button"
+        <DialogTrigger
           className="top-bar__search"
           aria-keyshortcuts={shortcutAria("palette.open")}
-          onClick={() => setOverlay("palette")}
+          onOpen={() => setOverlay("palette")}
         >
           <Icon name="search" />
           <span className="top-bar__search-label">{t("shell.top.searchPlaceholder")}</span>
           <span className="top-bar__search-key keyboard-only" aria-hidden="true">
             <Keys id="palette.key" />
           </span>
-        </button>
+        </DialogTrigger>
         {/* "New" stays on the pages on a narrow screen, Help moves to the account menu. */}
         {!wide || create.length === 0 ? null : (
           <ToolbarMenu

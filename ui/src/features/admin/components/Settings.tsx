@@ -2,6 +2,7 @@ import { type QueryKey, useMutation, useQueryClient } from "@tanstack/react-quer
 import { useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import { Button } from "../../../components/Button";
+import { Dialog } from "../../../components/Dialog";
 import { useI18n } from "../../../i18n/i18n";
 import { rangeLabel } from "../../dashboards/rangeLabel";
 import type { TextRange } from "../../dashboards/timeRange";
@@ -9,9 +10,9 @@ import { isLockedSetting, isSetting, type Setting } from "../api";
 import { settingName } from "../catalog";
 import { errorText } from "../errors";
 import { SETTING_ERRORS } from "../errorTexts";
-import { Dialog } from "./Dialog";
 import { formatValue } from "./format";
 import { useNotice } from "./Notice";
+import "../admin.css";
 
 interface SaveInput {
   key: string;
@@ -28,7 +29,9 @@ interface SaveInput {
  * A save waiting its turn: a change made in the page (sent with the version current when it
  * starts), or a save whose version is already fixed (undo, "overwrite" in the conflict dialog).
  */
-type Job = { kind: "change"; key: string; value: unknown } | { kind: "fixed"; input: SaveInput };
+type Job =
+  | { kind: "change"; key: string; value: unknown; reset?: boolean }
+  | { kind: "fixed"; input: SaveInput };
 
 interface Conflict {
   key: string;
@@ -139,6 +142,7 @@ export function useSettingChanges({
         previous: setting.value,
         previousSource: setting.source,
         version: setting.version,
+        ...(job.reset === undefined ? {} : { reset: job.reset }),
       };
     } else {
       input = job.input;
@@ -235,6 +239,13 @@ export function useSettingChanges({
       setRejected(null);
       enqueue({ kind: "change", key: setting.key, value });
     },
+    /** Takes the stored value away so the default applies again, with undo like any change. */
+    reset: (setting: Setting) => {
+      setRejected(null);
+      enqueue({ kind: "change", key: setting.key, value: setting.default, reset: true });
+    },
+    /** The refused value was put back; its reason goes. */
+    dismiss: () => setRejected(null),
     keepStored: () => setConflict(null),
     overwrite: () => {
       if (conflict !== null) {

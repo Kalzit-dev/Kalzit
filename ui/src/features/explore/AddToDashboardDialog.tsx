@@ -8,7 +8,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
 import { Button } from "../../components/Button";
-import { Field, Input } from "../../components/Field";
+import { Field, FieldError, Input } from "../../components/Field";
 import { FormAlert } from "../../components/FormAlert";
 import { QueryPreview } from "../../components/QueryPreview";
 import { Select } from "../../components/Select";
@@ -204,9 +204,9 @@ export function AddToDashboardDialog({
               ))}
             </Select>
             {problem === undefined ? null : (
-              <p className="field__error" id={`${pickId}-error`}>
+              <FieldError id={`${pickId}-error`} announce={false}>
                 {problem}
-              </p>
+              </FieldError>
             )}
             {dashboards.hasNextPage ? (
               <Button

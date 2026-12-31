@@ -147,28 +147,6 @@
   }
 
   /*
-   * A sortable column's header: the name as a quiet button, the arrow after it shows the order;
-   * the text color on hover. No frame and no accent; the focus ring is the page's neutral one
-   * (base.css), only from the keyboard.
-   */
-  .table__sort {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: inherit;
-    cursor: pointer;
-  }
-
-  .table__sort:hover {
-    color: var(--text);
-  }
-
-  /*
    * On phones a stacking table shows each row as a small card of lines (name, then the other
    * cells), instead of columns so narrow that words break letter by letter (phone audit D2): the
    * kit's Table by default. A data grid (`grid`, as query results) keeps its columns and scrolls
@@ -210,8 +188,8 @@
      * it stays as one quiet line of sort buttons above the cards, the other headers hidden, so
      * no button that Tab reaches is out of sight.
      */
-    .table--stack thead:not(:has(.table__sort)),
-    .table--stack th:not(:has(.table__sort)) {
+    .table--stack thead:not(:has(.sort-button)),
+    .table--stack th:not(:has(.sort-button)) {
       position: absolute;
       width: 1px;
       height: 1px;

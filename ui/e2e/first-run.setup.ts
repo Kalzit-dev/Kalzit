@@ -74,7 +74,7 @@ test("first-run setup creates the owner, who can sign out and sign in again", {
   // Next shows the kept choice again.
   const root = page.locator("html");
   const ownTheme = (await root.getAttribute("data-theme")) ?? "system";
-  await page.locator("label.theme-tile", { hasText: t("theme.dark") }).click();
+  await page.getByRole("radio", { name: t("theme.dark"), exact: true }).click();
   await expect(root).toHaveAttribute("data-theme", "dark");
   await page.getByRole("radio", { name: t("language.de"), exact: true }).click();
   await expect(
@@ -91,7 +91,7 @@ test("first-run setup creates the owner, who can sign out and sign in again", {
   await expect(root).toHaveAttribute("data-theme", "dark");
   // The other runs expect the page's own language and theme as the server's defaults.
   await page.getByRole("radio", { name: t("language.en"), exact: true }).click();
-  await page.locator("label.theme-tile", { hasText: t(`theme.${ownTheme}`) }).click();
+  await page.getByRole("radio", { name: t(`theme.${ownTheme}`), exact: true }).click();
   await expect(root).toHaveAttribute("data-theme", ownTheme);
   await expect(page.getByLabel(t("access.setup.org.name"))).toHaveValue(OWNER.orgName);
   await page.getByRole("button", { name: t("access.setup.org.submit") }).click();

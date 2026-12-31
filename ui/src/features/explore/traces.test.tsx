@@ -65,7 +65,7 @@ describe("Explore with a Tempo source", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Duration at least" }), {
       target: { value: "500ms" },
     });
-    await user.click(screen.getByRole("button", { name: "Error" }));
+    await user.click(screen.getByRole("radio", { name: "Error" }));
     expect(
       screen.getByText(
         '{ resource.service.name = "frontend" && .http.status_code = 500 && duration >= 500ms && status = error }',
@@ -123,7 +123,7 @@ describe("Explore with a Tempo source", () => {
     await user.click(screen.getByRole("button", { name: "Open in TraceQL" }));
     const editor = screen.getByRole("textbox", { name: "TraceQL" }) as HTMLTextAreaElement;
     expect(editor.value).toBe('{ resource.service.name = "frontend" }');
-    expect(screen.getByRole("button", { name: "TraceQL" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("radio", { name: "TraceQL" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     await user.click(screen.getByRole("button", { name: "Run query" }));
@@ -132,7 +132,7 @@ describe("Explore with a Tempo source", () => {
     );
     // Back in the search, the fields are as they were.
     await user.click(
-      within(screen.getByRole("group", { name: "Kind of query" })).getByRole("button", {
+      within(screen.getByRole("radiogroup", { name: "Kind of query" })).getByRole("radio", {
         name: "Search",
       }),
     );
@@ -181,7 +181,7 @@ describe("Explore with a Tempo source", () => {
   it("says in plain words that a trace id is unknown", async () => {
     const { user, ready } = open(TEMPO_ID);
     await ready;
-    await user.click(await screen.findByRole("button", { name: "Trace ID" }));
+    await user.click(await screen.findByRole("radio", { name: "Trace ID" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Trace ID" }), {
       target: { value: "5d1f0e3aa8b24c71" },
     });
@@ -197,7 +197,7 @@ describe("Explore with a Tempo source", () => {
   it("turns a trace into a table and a graph only through visible steps", async () => {
     const { server, user, ready } = open(TEMPO_ID);
     await ready;
-    await user.click(await screen.findByRole("button", { name: "Trace ID" }));
+    await user.click(await screen.findByRole("radio", { name: "Trace ID" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Trace ID" }), {
       target: { value: TRACE_ID },
     });
@@ -243,7 +243,7 @@ describe("Explore with a Tempo source", () => {
   it("asks before a service map over very many spans", async () => {
     const { server, user, ready } = open(TEMPO_ID);
     await ready;
-    await user.click(await screen.findByRole("button", { name: "Trace ID" }));
+    await user.click(await screen.findByRole("radio", { name: "Trace ID" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Trace ID" }), {
       target: { value: "b16" },
     });
@@ -279,7 +279,7 @@ describe("Explore with a Jaeger source", () => {
     const { server, user, ready } = open(JAEGER_ID);
     await ready;
     await screen.findByRole("combobox", { name: "Service" });
-    expect(screen.queryByRole("button", { name: "TraceQL" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "TraceQL" })).toBeNull();
     expect(screen.queryByText("As TraceQL")).toBeNull();
     expect(screen.getByText(/Jaeger searches inside one service/)).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Operation" })).toHaveProperty("disabled", true);

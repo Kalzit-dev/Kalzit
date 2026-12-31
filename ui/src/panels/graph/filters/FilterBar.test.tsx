@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -129,12 +129,12 @@ describe("filter bar", () => {
     );
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Hide" }));
+    await user.click(screen.getByRole("radio", { name: "Hide" }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ mode: "hide" }),
       "Filters hide",
     );
-    expect(screen.getByRole("button", { name: "Hide" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Hide" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("chooses values with 'or' between them", async () => {
@@ -164,6 +164,34 @@ describe("filter bar", () => {
       "Filter removed: Product · price",
     );
     expect(announce).toHaveBeenLastCalledWith("Filter Product · price removed.");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a filter" }));
+  });
+
+  it("goes on at the next chip when a filter is removed in its card", async () => {
+    const user = userEvent.setup();
+    const [price] = PRICE.filters;
+    if (price === undefined) throw new Error("no filter to start with");
+    render(<Harness start={{ ...PRICE, filters: [price, { ...price, id: "f2" }] }} />);
+    const [first] = screen.getAllByRole("button", { name: /^Product · price: 20 to 100/ });
+    if (first === undefined) throw new Error("no chip");
+    await user.click(first);
+    const card = screen.getByRole("dialog", { name: "Filter Product · price" });
+    await user.click(within(card).getByRole("button", { name: "Remove filter" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const next = screen.getByRole("button", { name: /^Product · price: 20 to 100/ });
+    await waitFor(() => expect(document.activeElement).toBe(next));
+  });
+
+  it("goes back to its chip when Tab leaves the card at its end", async () => {
+    const user = userEvent.setup();
+    render(<Harness start={PRICE} />);
+    const chip = screen.getByRole("button", { name: /^Product · price: 20 to 100/ });
+    await user.click(chip);
+    const card = screen.getByRole("dialog", { name: "Filter Product · price" });
+    within(card).getByRole("button", { name: "Remove filter" }).focus();
+    await user.tab();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(chip);
   });
 
   it("removes all filters in one undoable step", async () => {

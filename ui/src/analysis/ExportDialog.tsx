@@ -1,8 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DownloadedFile } from "../api/client";
 import type { ExportFormat, ExportLanguage, GraphExportScope } from "../api/generated/shapes";
+import { Button } from "../components/Button";
+import { Dialog } from "../components/Dialog";
+import { Field } from "../components/Field";
 import { FormAlert } from "../components/FormAlert";
-import { Dialog } from "../features/dashboards/ui/Dialog";
+import { Hint } from "../components/Hint";
+import { Radio, RadioGroup } from "../components/Radio";
 import { errorMessage } from "../features/dashboards/ui/errors";
 import { useI18n } from "../i18n/i18n";
 import { saveFile } from "./api";
@@ -71,7 +75,6 @@ interface ExportDialogProps {
 /** Choose result, format and number style, then download the file the server makes. */
 export function ExportDialog({ results, note, run, onClose }: ExportDialogProps) {
   const { t, language } = useI18n();
-  const id = useId();
   const [frame, setFrame] = useState(results[0]?.name ?? "");
   const shape = results.find((r) => r.name === frame)?.shape ?? results[0]?.shape ?? "frame";
   const formats = EXPORT_FORMATS[shape];
@@ -115,30 +118,19 @@ export function ExportDialog({ results, note, run, onClose }: ExportDialogProps)
     <Dialog
       title={t("analysis.export.title")}
       onClose={close}
-      actions={
+      footer={
         <>
-          <button type="button" className="button button--secondary" onClick={close}>
-            {t("analysis.export.cancel")}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={() => void submit()}
-            disabled={busy}
-            data-autofocus
-          >
+          <Button onClick={close}>{t("analysis.export.cancel")}</Button>
+          <Button variant="primary" onClick={() => void submit()} disabled={busy} data-autofocus>
             {busy ? t("analysis.export.working") : t("analysis.export.submit")}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="export-form">
         {results.length > 1 ? (
-          <div className="field">
-            <label className="field__label" htmlFor={`${id}-frame`}>
-              {t("analysis.export.frame")}
-            </label>
-            <Select id={`${id}-frame`} value={frame} onChange={(next) => setFrame(next)}>
+          <Field label={t("analysis.export.frame")}>
+            <Select value={frame} onChange={(next) => setFrame(next)}>
               {results.map((r) => (
                 <option key={r.name} value={r.name}>
                   {t("analysis.export.result", {
@@ -148,44 +140,24 @@ export function ExportDialog({ results, note, run, onClose }: ExportDialogProps)
                 </option>
               ))}
             </Select>
-          </div>
+          </Field>
         ) : null}
-        <fieldset className="radio-group">
-          <legend className="field__label">{t("analysis.export.format")}</legend>
+        <RadioGroup label={t("analysis.export.format")} value={format} onChange={setFormat}>
           {formats.map((f) => (
-            <label key={f} className="radio">
-              <input
-                type="radio"
-                name={`${id}-format`}
-                value={f}
-                checked={format === f}
-                onChange={() => setFormat(f)}
-              />
-              <span>{t(`analysis.export.format.${f}`)}</span>
-            </label>
+            <Radio key={f} value={f} label={t(`analysis.export.format.${f}`)} />
           ))}
-        </fieldset>
+        </RadioGroup>
         {format === "csv" || format === "csvNodes" || format === "csvEdges" ? (
-          <fieldset className="radio-group">
-            <legend className="field__label">{t("analysis.export.language")}</legend>
+          <RadioGroup label={t("analysis.export.language")} value={numbers} onChange={setNumbers}>
             {LANGUAGES.map((l) => (
-              <label key={l} className="radio">
-                <input
-                  type="radio"
-                  name={`${id}-language`}
-                  value={l}
-                  checked={numbers === l}
-                  onChange={() => setNumbers(l)}
-                />
-                <span>{t(`analysis.export.language.${l}`)}</span>
-              </label>
+              <Radio key={l} value={l} label={t(`analysis.export.language.${l}`)} />
             ))}
-          </fieldset>
+          </RadioGroup>
         ) : null}
-        <p className="field__hint">
+        <Hint>
           {shape === "frame" ? t("analysis.export.hint") : t("analysis.export.hintShape")}
-        </p>
-        {note === undefined ? null : <p className="field__hint">{note}</p>}
+        </Hint>
+        {note === undefined ? null : <Hint>{note}</Hint>}
         {error === null ? null : <FormAlert>{errorMessage(t, error)}</FormAlert>}
       </div>
     </Dialog>

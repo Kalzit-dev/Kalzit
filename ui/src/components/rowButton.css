@@ -1,0 +1,110 @@
+/*
+ * A row of a list that is a button (RowButton.tsx): the hover tint over the whole row, the chosen
+ * one with the neutral tint and the weight. No frame, no bar.
+ */
+@layer kit.parts {
+  .row-button {
+    /* Holds what is only read out in it, so that never widens a list that scrolls. */
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--size-target-min);
+    padding: var(--space-1) var(--space-2);
+    padding-inline-start: calc(var(--space-2) + var(--row-button-indent, 0px));
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .row-button--stack {
+    display: grid;
+    align-items: stretch;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+
+  .row-button--entry {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-height);
+    /* Little enough that one line stays at the control's height. */
+    padding-block: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  .row-button--icon {
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: var(--control-height);
+  }
+
+  .row-button__icon {
+    flex: none;
+    color: var(--text-muted);
+  }
+
+  .row-button--danger {
+    color: var(--danger-text);
+  }
+
+  .row-button:hover {
+    background: var(--bg-hover);
+  }
+
+  .row-button[aria-pressed="true"] {
+    background: var(--bg-active);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .row-button__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .row-button__detail {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The list around it often scrolls and would cut a ring outside. */
+  .row-button:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  .row-button:is(:disabled, [aria-disabled="true"]) {
+    background: transparent;
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    /* The fill of the chosen row is gone here: a frame over the row says it, so nothing moves. */
+    .row-button[aria-pressed="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: var(--border-width) solid CanvasText;
+      border-radius: var(--radius-sm);
+      pointer-events: none;
+    }
+
+    .row-button:is(:disabled, [aria-disabled="true"]) {
+      color: GrayText;
+    }
+  }
+}

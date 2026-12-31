@@ -723,7 +723,7 @@ describe("preferences", () => {
     const server = setup();
     const { user } = renderApp("/account");
     const section = await screen.findByRole("region", { name: "Preferences" });
-    const light = await within(section).findByRole("group", { name: /^Light variant/ });
+    const light = await within(section).findByRole("radiogroup", { name: /^Light variant/ });
     await user.click(within(light).getByRole("radio", { name: /^Paper/ }));
     expect(document.documentElement.dataset.light).toBe("paper");
     await waitFor(() => expect(server.state.preferences.themeLight).toBe("paper"));
@@ -732,7 +732,7 @@ describe("preferences", () => {
     expect(
       within(light).getByText("Applies with “Light” and with “System” on light devices."),
     ).toBeTruthy();
-    const dark = within(section).getByRole("group", { name: /^Dark variant/ });
+    const dark = within(section).getByRole("radiogroup", { name: /^Dark variant/ });
     await user.click(within(dark).getByRole("radio", { name: /^Night/ }));
     await waitFor(() => expect(server.state.preferences.themeDark).toBe("night"));
     expect(server.state.preferences.theme).toBeNull();

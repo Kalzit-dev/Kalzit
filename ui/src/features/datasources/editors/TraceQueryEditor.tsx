@@ -2,8 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useId, useState } from "react";
 import { isRecord } from "../../../api/client";
 import type { SpanStatus } from "../../../api/generated/shapes";
+import { Button } from "../../../components/Button";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { Icon } from "../../../components/Icon";
 import { IconButton } from "../../../components/IconButton";
+import { SegmentedControl } from "../../../components/SegmentedControl";
 import { useI18n } from "../../../i18n/i18n";
 import { isComposingKey } from "../../../lib/ime";
 import { type LabelsSchema, schemaQuery } from "../api";
@@ -22,6 +25,7 @@ import {
   validTraceId,
 } from "../traceQuery";
 import { CodeEditor } from "./CodeEditor";
+import { TextEditorShell } from "./EditorShell";
 import type { QueryEditorProps } from "./QueryEditor";
 import "./editors.css";
 import "./sourceEditors.css";
@@ -103,229 +107,238 @@ export function TraceQueryEditor({
   const maxBad = !durationOk(search.maxDuration);
 
   return (
-    <div className="query-editor trace-query">
-      {/* biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons, not a field set */}
-      <div className="trace-query__seg" role="group" aria-label={t("traces.query.mode")}>
-        {modes.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="trace-query__option"
-            aria-pressed={mode === name}
-            onClick={() => setMode(name)}
-          >
-            {t(`traces.query.${name}`)}
-          </button>
-        ))}
-      </div>
-      {mode === "search" ? (
-        <>
-          <div className="trace-query__grid">
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-service`}>
-                {t("traces.query.service")}
-              </label>
-              <input
-                id={`${id}-service`}
-                className="input"
-                value={search.service}
-                list={`${id}-services`}
-                placeholder={tempo ? t("traces.query.any") : t("traces.query.pickService")}
-                aria-describedby={tempo ? undefined : `${id}-jaeger`}
-                onChange={(event) => setSearch({ ...search, service: event.currentTarget.value })}
-                onKeyDown={onEnter}
-              />
-              <datalist id={`${id}-services`}>
-                {services.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-operation`}>
-                {t("traces.query.operation")}
-              </label>
-              <input
-                id={`${id}-operation`}
-                className="input"
-                value={search.operation}
-                list={`${id}-operations`}
-                placeholder={
-                  !tempo && search.service.trim() === ""
-                    ? t("traces.query.afterService")
-                    : t("traces.query.any")
-                }
-                disabled={!tempo && search.service.trim() === ""}
-                onChange={(event) => setSearch({ ...search, operation: event.currentTarget.value })}
-                onKeyDown={onEnter}
-              />
-              <datalist id={`${id}-operations`}>
-                {operations.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-min`}>
-                {t("traces.query.min")}
-              </label>
-              <input
-                id={`${id}-min`}
-                className="input"
-                value={search.minDuration}
-                placeholder="500ms"
-                aria-invalid={minBad}
-                aria-describedby={minBad ? `${id}-duration` : undefined}
-                onChange={(event) =>
-                  setSearch({ ...search, minDuration: event.currentTarget.value })
-                }
-                onKeyDown={onEnter}
-              />
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-max`}>
-                {t("traces.query.max")}
-              </label>
-              <input
-                id={`${id}-max`}
-                className="input"
-                value={search.maxDuration}
-                placeholder={t("traces.query.noLimit")}
-                aria-invalid={maxBad}
-                aria-describedby={maxBad ? `${id}-duration` : undefined}
-                onChange={(event) =>
-                  setSearch({ ...search, maxDuration: event.currentTarget.value })
-                }
-                onKeyDown={onEnter}
-              />
-            </div>
-            <div className="field">
-              <span className="field__label" id={`${id}-status`}>
-                {t("traces.status")}
-              </span>
-              {/* biome-ignore lint/a11y/useSemanticElements: a group of toggle buttons */}
-              <div className="trace-query__seg" role="group" aria-labelledby={`${id}-status`}>
-                {STATUSES.map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    className="trace-query__option"
-                    aria-pressed={search.status === status}
-                    onClick={() => setSearch({ ...search, status })}
-                  >
-                    {status === ""
-                      ? t("traces.show.all")
-                      : status === "error"
-                        ? t("traces.error")
-                        : t("traces.ok")}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="field">
-              <label className="field__label" htmlFor={`${id}-limit`}>
-                {t("traces.query.limit")}
-              </label>
-              <input
-                id={`${id}-limit`}
-                className="input"
-                type="number"
-                min={1}
-                max={MAX_SEARCH_LIMIT}
-                value={search.limit}
-                placeholder={String(tempo ? DEFAULT_LIMIT.tempo : DEFAULT_LIMIT.jaeger)}
-                onChange={(event) => setSearch({ ...search, limit: event.currentTarget.value })}
-                onKeyDown={onEnter}
-              />
-            </div>
-          </div>
-          {minBad || maxBad ? (
-            <p className="field__error" id={`${id}-duration`}>
-              {t("traces.query.durationBad")}
-            </p>
-          ) : null}
-          <fieldset className="trace-query__tags">
-            <legend className="field__label">{t("traces.query.tags")}</legend>
-            {search.tags.map(([key, value], index) => {
-              const bad = !tagNameOk(key);
-              const change = (next: [string, string]) =>
-                setSearch({
-                  ...search,
-                  tags: search.tags.map((tag, at) => (at === index ? next : tag)),
-                });
-              return (
-                // biome-ignore lint/suspicious/noArrayIndexKey: tags are edited in place; their order is fixed
-                <div key={index} className="trace-query__tag">
-                  <input
-                    className="input input--mono"
-                    value={key}
-                    list={`${id}-tags`}
-                    placeholder="http.status_code"
-                    aria-label={t("traces.query.tagName", { n: index + 1 })}
-                    aria-invalid={bad}
-                    onChange={(event) => change([event.currentTarget.value, value])}
-                    onKeyDown={onEnter}
-                  />
-                  <span aria-hidden="true">=</span>
-                  <input
-                    className="input input--mono"
-                    value={value}
-                    placeholder="500"
-                    aria-label={t("traces.query.tagValue", { n: index + 1 })}
-                    onChange={(event) => change([key, event.currentTarget.value])}
-                    onKeyDown={onEnter}
-                  />
-                  <IconButton
-                    icon="close"
-                    label={t("traces.query.tagRemove", { n: index + 1 })}
-                    onClick={() =>
-                      setSearch({ ...search, tags: search.tags.filter((_, at) => at !== index) })
-                    }
-                  />
+    <TextEditorShell
+      className="trace-query"
+      head={
+        <div>
+          <SegmentedControl
+            size="small"
+            label={t("traces.query.mode")}
+            value={mode}
+            options={modes.map((name) => ({ value: name, label: t(`traces.query.${name}`) }))}
+            onChange={setMode}
+          />
+        </div>
+      }
+      options={
+        mode === "traceql" ? undefined : (
+          <>
+            {mode === "search" ? (
+              <>
+                <div className="trace-query__grid">
+                  <Field id={`${id}-service`} label={t("traces.query.service")}>
+                    <Input
+                      value={search.service}
+                      list={`${id}-services`}
+                      placeholder={tempo ? t("traces.query.any") : t("traces.query.pickService")}
+                      aria-describedby={tempo ? undefined : `${id}-jaeger`}
+                      onChange={(event) =>
+                        setSearch({ ...search, service: event.currentTarget.value })
+                      }
+                      onKeyDown={onEnter}
+                    />
+                    <datalist id={`${id}-services`}>
+                      {services.map((name) => (
+                        <option key={name} value={name} />
+                      ))}
+                    </datalist>
+                  </Field>
+                  <Field id={`${id}-operation`} label={t("traces.query.operation")}>
+                    <Input
+                      value={search.operation}
+                      list={`${id}-operations`}
+                      placeholder={
+                        !tempo && search.service.trim() === ""
+                          ? t("traces.query.afterService")
+                          : t("traces.query.any")
+                      }
+                      disabled={!tempo && search.service.trim() === ""}
+                      onChange={(event) =>
+                        setSearch({ ...search, operation: event.currentTarget.value })
+                      }
+                      onKeyDown={onEnter}
+                    />
+                    <datalist id={`${id}-operations`}>
+                      {operations.map((name) => (
+                        <option key={name} value={name} />
+                      ))}
+                    </datalist>
+                  </Field>
+                  <Field id={`${id}-min`} label={t("traces.query.min")}>
+                    <Input
+                      value={search.minDuration}
+                      placeholder="500ms"
+                      aria-invalid={minBad}
+                      aria-describedby={minBad ? `${id}-duration` : undefined}
+                      onChange={(event) =>
+                        setSearch({ ...search, minDuration: event.currentTarget.value })
+                      }
+                      onKeyDown={onEnter}
+                    />
+                  </Field>
+                  <Field id={`${id}-max`} label={t("traces.query.max")}>
+                    <Input
+                      value={search.maxDuration}
+                      placeholder={t("traces.query.noLimit")}
+                      aria-invalid={maxBad}
+                      aria-describedby={maxBad ? `${id}-duration` : undefined}
+                      onChange={(event) =>
+                        setSearch({ ...search, maxDuration: event.currentTarget.value })
+                      }
+                      onKeyDown={onEnter}
+                    />
+                  </Field>
+                  <div className="field">
+                    <span className="field__label" id={`${id}-status`}>
+                      {t("traces.status")}
+                    </span>
+                    <div>
+                      <SegmentedControl
+                        size="small"
+                        labelledBy={`${id}-status`}
+                        value={search.status}
+                        options={STATUSES.map((status) => ({
+                          value: status,
+                          label:
+                            status === ""
+                              ? t("traces.show.all")
+                              : status === "error"
+                                ? t("traces.error")
+                                : t("traces.ok"),
+                        }))}
+                        onChange={(status) => setSearch({ ...search, status })}
+                      />
+                    </div>
+                  </div>
+                  <Field id={`${id}-limit`} label={t("traces.query.limit")}>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={MAX_SEARCH_LIMIT}
+                      value={search.limit}
+                      placeholder={String(tempo ? DEFAULT_LIMIT.tempo : DEFAULT_LIMIT.jaeger)}
+                      onChange={(event) =>
+                        setSearch({ ...search, limit: event.currentTarget.value })
+                      }
+                      onKeyDown={onEnter}
+                    />
+                  </Field>
                 </div>
-              );
-            })}
-            <datalist id={`${id}-tags`}>
-              {tagNames.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            {search.tags.length < MAX_TAGS ? (
-              <button
-                type="button"
-                className="button button--ghost button--small trace-query__add"
-                onClick={() => {
-                  // The row is kept here until it has a name: an unnamed tag is not in the query.
-                  setSearch({ ...search, tags: [...search.tags, ["", ""]] });
-                }}
-              >
-                <Icon name="plus" />
-                {t("traces.query.tag")}
-              </button>
+                {minBad || maxBad ? (
+                  <FieldError id={`${id}-duration`} announce={false}>
+                    {t("traces.query.durationBad")}
+                  </FieldError>
+                ) : null}
+                <fieldset className="trace-query__tags">
+                  <legend className="field__label">{t("traces.query.tags")}</legend>
+                  {search.tags.map(([key, value], index) => {
+                    const bad = !tagNameOk(key);
+                    const change = (next: [string, string]) =>
+                      setSearch({
+                        ...search,
+                        tags: search.tags.map((tag, at) => (at === index ? next : tag)),
+                      });
+                    return (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: tags are edited in place; their order is fixed
+                      <div key={index} className="trace-query__tag">
+                        <Input
+                          mono
+                          value={key}
+                          list={`${id}-tags`}
+                          placeholder="http.status_code"
+                          aria-label={t("traces.query.tagName", { n: index + 1 })}
+                          aria-invalid={bad}
+                          onChange={(event) => change([event.currentTarget.value, value])}
+                          onKeyDown={onEnter}
+                        />
+                        <span aria-hidden="true">=</span>
+                        <Input
+                          mono
+                          value={value}
+                          placeholder="500"
+                          aria-label={t("traces.query.tagValue", { n: index + 1 })}
+                          onChange={(event) => change([key, event.currentTarget.value])}
+                          onKeyDown={onEnter}
+                        />
+                        <IconButton
+                          icon="close"
+                          label={t("traces.query.tagRemove", { n: index + 1 })}
+                          onClick={() =>
+                            setSearch({
+                              ...search,
+                              tags: search.tags.filter((_, at) => at !== index),
+                            })
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+                  <datalist id={`${id}-tags`}>
+                    {tagNames.map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                  {search.tags.length < MAX_TAGS ? (
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      className="trace-query__add"
+                      onClick={() => {
+                        // The row is kept here until it has a name: an unnamed tag is not in the query.
+                        setSearch({ ...search, tags: [...search.tags, ["", ""]] });
+                      }}
+                    >
+                      <Icon name="plus" />
+                      {t("traces.query.tag")}
+                    </Button>
+                  ) : null}
+                  {search.tags.some(([key]) => !tagNameOk(key)) ? (
+                    <FieldError announce={false}>{t("traces.query.tagBad")}</FieldError>
+                  ) : null}
+                </fieldset>
+                {tempo ? (
+                  <div className="trace-query__ql">
+                    <span className="trace-query__ql-label">{t("traces.query.asTraceQl")}</span>
+                    <code className="trace-query__ql-code">{searchTraceQl(search)}</code>
+                    <Button variant="ghost" size="small" onClick={() => setMode("traceql")}>
+                      {t("traces.query.openTraceQl")}
+                    </Button>
+                  </div>
+                ) : (
+                  <FieldHint id={`${id}-jaeger`}>{t("traces.query.jaeger")}</FieldHint>
+                )}
+              </>
             ) : null}
-            {search.tags.some(([key]) => !tagNameOk(key)) ? (
-              <p className="field__error">{t("traces.query.tagBad")}</p>
+            {mode === "traceId" ? (
+              <Field id={`${id}-trace`} label={t("traces.col.id")} className="trace-query__id">
+                <Input
+                  mono
+                  value={traceId}
+                  spellCheck={false}
+                  aria-invalid={traceId.trim() !== "" && !validTraceId(traceId)}
+                  aria-describedby={`${id}-trace-hint`}
+                  onChange={(event) => {
+                    const next = event.currentTarget.value.trim();
+                    onPendingText?.(next !== "" && !validTraceId(next));
+                    onChange({ traceId: next });
+                  }}
+                  onKeyDown={onEnter}
+                />
+                {traceId.trim() !== "" && !validTraceId(traceId) ? (
+                  <FieldError id={`${id}-trace-hint`} announce={false}>
+                    {t("datasources.reason.trace.id_invalid")}
+                  </FieldError>
+                ) : (
+                  <FieldHint id={`${id}-trace-hint`}>
+                    {t("datasources.reason.trace.id_invalid")}
+                  </FieldHint>
+                )}
+              </Field>
             ) : null}
-          </fieldset>
-          {tempo ? (
-            <div className="trace-query__ql">
-              <span className="trace-query__ql-label">{t("traces.query.asTraceQl")}</span>
-              <code className="trace-query__ql-code">{searchTraceQl(search)}</code>
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => setMode("traceql")}
-              >
-                {t("traces.query.openTraceQl")}
-              </button>
-            </div>
-          ) : (
-            <p className="field__hint" id={`${id}-jaeger`}>
-              {t("traces.query.jaeger")}
-            </p>
-          )}
-        </>
-      ) : null}
+          </>
+        )
+      }
+    >
       {mode === "traceql" ? (
         <CodeEditor
           value={traceql}
@@ -335,36 +348,7 @@ export function TraceQueryEditor({
           onChange={(text) => onChange({ traceql: text })}
           {...(onRun === undefined ? {} : { onRun })}
         />
-      ) : null}
-      {mode === "traceId" ? (
-        <div className="field trace-query__id">
-          <label className="field__label" htmlFor={`${id}-trace`}>
-            {t("traces.col.id")}
-          </label>
-          <input
-            id={`${id}-trace`}
-            className="input input--mono"
-            value={traceId}
-            spellCheck={false}
-            aria-invalid={traceId.trim() !== "" && !validTraceId(traceId)}
-            aria-describedby={`${id}-trace-hint`}
-            onChange={(event) => {
-              const next = event.currentTarget.value.trim();
-              onPendingText?.(next !== "" && !validTraceId(next));
-              onChange({ traceId: next });
-            }}
-            onKeyDown={onEnter}
-          />
-          <p
-            className={
-              traceId.trim() !== "" && !validTraceId(traceId) ? "field__error" : "field__hint"
-            }
-            id={`${id}-trace-hint`}
-          >
-            {t("datasources.reason.trace.id_invalid")}
-          </p>
-        </div>
-      ) : null}
-    </div>
+      ) : undefined}
+    </TextEditorShell>
   );
 }

@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Graph from "graphology";
 import { createRef } from "react";
 import type { CameraState } from "sigma/types";
@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import type { GraphSet } from "../../api/generated/shapes";
 import { installWebGLStub } from "../../test/webglStub";
 import { IMAGE_REDRAW, IMAGE_REDRAW_ATTRIBUTE } from "../image";
+import { useQuickActions } from "./canvas/QuickActions";
 import { DEFAULT_STYLE } from "./drawing";
 import { EDGE_CHUNK, handOver } from "./handover";
 import { seedPositions } from "./layoutEngine";
@@ -38,7 +39,7 @@ const { collidingLabels, displayDataOf, drawnFrame, keysStamp } = await import("
 
 afterAll(() => restore());
 
-function bigView(edgeCount: number) {
+function bigModel(edgeCount: number) {
   // Mostly distinct node pairs: large groups of parallel edges are slow in the renderer's index.
   const count = 2_000;
   const nodes = Array.from({ length: count }, (_, i) => ({
@@ -58,7 +59,10 @@ function bigView(edgeCount: number) {
     edges,
     schema: { labels: ["L"], edgeTypes: ["T"], propertyKeys: {} },
   };
-  const model = buildGraphModel([set], { nodeLimit: 5_000, caption: "" });
+  return buildGraphModel([set], { nodeLimit: 5_000, caption: "" });
+}
+
+function bigView(edgeCount: number, model = bigModel(edgeCount)) {
   return buildView(model, {
     sizes: nodeSizes(model, "degree"),
     widths: edgeWidths(model, ""),
@@ -100,6 +104,34 @@ function canvasProps(view: GraphView, camera: { current: CameraState | null }) {
     onPick: () => undefined,
     onGestureHint: () => undefined,
   };
+}
+
+const announce = () => undefined;
+
+/** A canvas with its quick actions, wired as in GraphPanelBody. */
+function Answered({
+  title,
+  model,
+  canvas,
+}: {
+  title: string;
+  model: ReturnType<typeof bigModel>;
+  canvas: ReturnType<typeof canvasProps>;
+}) {
+  const { view, visibility } = canvas;
+  const quick = useQuickActions({ orgId: "o1", model, view, visibility, announce });
+  return (
+    <section aria-label={title}>
+      <button type="button" onClick={() => quick?.path("allShortest", "n0", "n1")}>
+        Ask
+      </button>
+      <button type="button" onClick={() => quick?.step(1)}>
+        Next
+      </button>
+      <output data-testid="strong">{[...(quick?.emphasis?.strong ?? [])].join(",")}</output>
+      <SigmaCanvas {...canvas} emphasis={quick?.emphasis ?? null} />
+    </section>
+  );
 }
 
 function host(): HTMLElement {
@@ -760,6 +792,37 @@ describe("one drawing for changes that come together", () => {
       expect(refresh).toHaveBeenCalledTimes(1);
     } finally {
       canvas.unmount();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("leaves the drawing alone while an answer is open and nothing about it changes", async () => {
+    const { base, canvas, refresh } = drawnCanvas();
+    canvas.unmount();
+    const paths = [
+      { nodes: ["n0", "n1"], edges: ["e0"] },
+      { nodes: ["n1", "n8"], edges: ["e1"] },
+    ];
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(Response.json({ results: [{ id: "path", ranIn: "server", paths }] })),
+    );
+    const model = bigModel(10);
+    const view = bigView(10, model);
+    const same = { ...base, view, visibility: allVisible(view), ranks: labelRanks(view) };
+    const panel = render(<Answered title="Kunden" model={model} canvas={same} />);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+      await waitFor(() => expect(screen.getByTestId("strong").textContent).toBe("0"));
+      refresh.mockClear();
+      panel.rerender(<Answered title="Kundinnen" model={model} canvas={same} />);
+      expect(screen.getByRole("region", { name: "Kundinnen" })).toBeTruthy();
+      expect(refresh).not.toHaveBeenCalled();
+      // Another path of the answer is another drawing.
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByTestId("strong").textContent).toBe("1");
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      panel.unmount();
       vi.restoreAllMocks();
     }
   });

@@ -1,4 +1,5 @@
 import type { SettingKey } from "../../api/generated/shapes";
+import type { HandbookTarget } from "../../help/handbook";
 import type { MessageKey } from "../../i18n/i18n";
 import type { OrgPermissions } from "../../org/useOrg";
 
@@ -58,11 +59,21 @@ export interface SectionDef {
   group: SettingsGroup | "footer";
   kind: SectionKind;
   label: MessageKey;
+  /** At most one sentence, on one line beside the list at 1280 px. */
   lead: MessageKey;
+  /** What else there is to know, at the start of the settings' card. */
+  hint?: MessageKey;
+  /** The way into the handbook, at the end of the lead. */
+  help?: { label: MessageKey; target: HandbookTarget };
   /** Words people may search for, in the catalog of each language. */
   keywords: MessageKey;
   /** Registry rows, in display order. */
   keys?: readonly SettingKey[];
+  /**
+   * Those of `keys` that only kalzit.toml or the environment sets: they leave the rows for one
+   * card at the end of the section (board SettingsRedesign2, D5).
+   */
+  fileKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
 }
 
@@ -104,6 +115,32 @@ export const APPEARANCE_ROWS = [
   "signin.product_line",
   "signin.backdrop",
 ] as const;
+
+/** Addresses, HTTPS and the proxies in front: the server reads all of them before its database. */
+const NETWORK_KEYS: readonly SettingKey[] = [
+  "server.public_url",
+  "server.http_addr",
+  "server.https_addr",
+  "server.redirect_http_to_https",
+  "server.base_path",
+  "tls.cert_file",
+  "tls.min_version",
+  "tls.reload_interval_secs",
+  "security.trusted_proxies",
+  "security.forwarded_headers",
+];
+
+/** Sessions, HSTS and the limits of sign-in attempts, all from the configuration. */
+const SECURITY_KEYS: readonly SettingKey[] = [
+  "sessions.lifetime_hours",
+  "sessions.idle_timeout_hours",
+  "security.hsts",
+  "security.hsts_max_age_secs",
+  "security.login_max_failures",
+  "security.login_window_secs",
+  "security.setup_max_failures",
+  "security.setup_window_secs",
+];
 
 export const SECTIONS: readonly SectionDef[] = [
   {
@@ -150,6 +187,13 @@ export const SECTIONS: readonly SectionDef[] = [
       "metrics.enabled",
       "metrics.allowed_networks",
     ],
+    fileKeys: [
+      "log.level",
+      "log.format",
+      "log.event_log",
+      "metrics.enabled",
+      "metrics.allowed_networks",
+    ],
     visible: serverAdmin,
   },
   {
@@ -159,18 +203,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.network.label",
     lead: "settings.section.network.lead",
     keywords: "settings.section.network.keywords",
-    keys: [
-      "server.public_url",
-      "server.http_addr",
-      "server.https_addr",
-      "server.redirect_http_to_https",
-      "server.base_path",
-      "tls.cert_file",
-      "tls.min_version",
-      "tls.reload_interval_secs",
-      "security.trusted_proxies",
-      "security.forwarded_headers",
-    ],
+    keys: NETWORK_KEYS,
+    fileKeys: NETWORK_KEYS,
     visible: serverAdmin,
   },
   {
@@ -215,16 +249,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: "settings.section.security.label",
     lead: "settings.section.security.lead",
     keywords: "settings.section.security.keywords",
-    keys: [
-      "sessions.lifetime_hours",
-      "sessions.idle_timeout_hours",
-      "security.hsts",
-      "security.hsts_max_age_secs",
-      "security.login_max_failures",
-      "security.login_window_secs",
-      "security.setup_max_failures",
-      "security.setup_window_secs",
-    ],
+    keys: SECURITY_KEYS,
+    fileKeys: SECURITY_KEYS,
     visible: serverAdmin,
   },
   {
@@ -482,6 +508,7 @@ export const SECTIONS: readonly SectionDef[] = [
       "usage.retention_days",
       "paths.plugins_dir",
     ],
+    fileKeys: ["paths.plugins_dir"],
     visible: serverAdmin,
   },
   {
@@ -521,6 +548,10 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "backups",
     label: "admin.updates.backups.title",
     lead: "settings.section.backups.lead",
+    help: {
+      label: "settings.section.backups.help",
+      target: { page: "backup", section: "restore-from-a-kalzit-backup" },
+    },
     keywords: "settings.section.backups.keywords",
     keys: [
       "backups.schedule_enabled",
@@ -577,6 +608,7 @@ export const SECTIONS: readonly SectionDef[] = [
     kind: "settings",
     label: "settings.section.orgSharing.label",
     lead: "settings.section.orgSharing.lead",
+    hint: "settings.section.orgSharing.hint",
     keywords: "settings.section.orgSharing.keywords",
     keys: ["sharing.org_public_enabled"],
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),

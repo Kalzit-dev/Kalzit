@@ -237,7 +237,7 @@
     "SignIn09.dc.html": {
       "expand": "fill",
       "h": 14700,
-      "title": "More freedom for the sign-in page (0.9, draft for approval)",
+      "title": "More freedom for the sign-in page (0.9.2, approved)",
       "w": 1440,
       "x": 72960,
       "y": 0
@@ -388,8 +388,8 @@
     },
     "PluginPlatform.dc.html": {
       "expand": "fill",
-      "h": 15400,
-      "title": "Plugin platform: plugins.kalzit.dev and the catalog in Kalzit (M9, approved)",
+      "h": 25400,
+      "title": "Plugin platform: plugins.kalzit.dev and the catalog in Kalzit (M9, approved 2026-12-08 and 2026-12-31)",
       "w": 1440,
       "x": 56240,
       "y": 0
@@ -469,7 +469,7 @@
     "ChartPicker09.dc.html": {
       "expand": "fill",
       "h": 18500,
-      "title": "Chart picker with live previews, variants, new panel types (0.9, draft for approval)",
+      "title": "Chart picker with live previews, variants, new panel types (0.9.2, approved)",
       "w": 1440,
       "x": 71440,
       "y": 0
@@ -488,6 +488,38 @@
       "title": "Explore, reordered: the result on top, three weights in the bar (0.9.2, approved)",
       "w": 1440,
       "x": 77520,
+      "y": 0
+    },
+    "FullWidth.dc.html": {
+      "expand": "fill",
+      "h": 30200,
+      "title": "Full width: every page on the same edges (approved 2026-12-31, after #1002)",
+      "w": 1440,
+      "x": 79040,
+      "y": 0
+    },
+    "Together092.dc.html": {
+      "expand": "fill",
+      "h": 21400,
+      "title": "Working together: profile picture, presence, comments, editing at the same time (0.9.2, approved 2026-12-31)",
+      "w": 1440,
+      "x": 80560,
+      "y": 0
+    },
+    "CrossFilter092.dc.html": {
+      "expand": "fill",
+      "h": 13800,
+      "title": "Selection: one click filters every panel (0.9.2, approved 2026-12-31)",
+      "w": 1440,
+      "x": 82080,
+      "y": 0
+    },
+    "DrawPanel093.dc.html": {
+      "expand": "fill",
+      "h": 16400,
+      "title": "Zeichnung: a panel for drawing own plans, tied to data (0.9.3, approved 2026-12-31)",
+      "w": 1440,
+      "x": 83600,
       "y": 0
     }
   },
@@ -570,7 +602,11 @@
     "GraphTouch.dc.html",
     "ChartPicker09.dc.html",
     "Ask091.dc.html",
-    "Explore091.dc.html"
+    "Explore091.dc.html",
+    "FullWidth.dc.html",
+    "Together092.dc.html",
+    "CrossFilter092.dc.html",
+    "DrawPanel093.dc.html"
   ],
   "pages": [],
   "title": "Kalzit Design Blueprint"

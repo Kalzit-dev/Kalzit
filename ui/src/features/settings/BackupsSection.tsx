@@ -1,21 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
+import { Field, FieldError, Input } from "../../components/Field";
 import { FigureTile, FigureTiles } from "../../components/FigureTile";
-import { Icon } from "../../components/Icon";
-import { Switch } from "../../components/Switch";
+import { FormCard } from "../../components/FormCard";
+import { Hint } from "../../components/Hint";
+import { Notice } from "../../components/Notice";
+import { Radio, RadioGroup } from "../../components/Radio";
+import { SettingCard } from "../../components/SettingRow";
 import { STACK_ROLES } from "../../components/stackTable";
-import { HandbookLink } from "../../help/handbook";
 import { hasMessage, type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
 import { formatBytes } from "../../lib/bytes";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
+import { unsavedText, useLeaveGuard } from "../../shell/useLeaveGuard";
 import { adminKeys } from "../admin/api";
 import { ConfirmDialog } from "../admin/components/Dialog";
 import { formatDateTime } from "../admin/components/format";
-import { Notice, useNotice } from "../admin/components/Notice";
+import { Notice as ToastNotice, useNotice } from "../admin/components/Notice";
 import { LoadState } from "../admin/components/Section";
 import { errorText } from "../admin/errors";
 import { errorReason, reasonText } from "../datasources/reasons";
@@ -32,7 +37,6 @@ import {
   saveBackupTarget,
   testBackupTarget,
 } from "./backupsApi";
-import { RowFrame } from "./rows";
 import { SectionActions } from "./SectionActions";
 import { PlainRow, RowsConflict, useServerRows } from "./serverRows";
 import "../dashboards/ui/shared.css";
@@ -126,29 +130,30 @@ function Backups({ view }: { view: BackupsView }) {
   const { target, schedule } = view;
   return (
     <div className="s75-wrap">
-      <SectionActions>
-        <HandbookLink
-          className="button button--secondary"
-          target={{ page: "backup", section: "restore-from-a-kalzit-backup" }}
-        >
-          {t("serverAdmin.backup.guide")}
-        </HandbookLink>
-        {target === null || editing ? null : (
-          <Button onClick={() => setEditing(true)}>{t("serverAdmin.backup.edit")}</Button>
-        )}
+      <SectionActions
+        frequent={
+          target === null || editing
+            ? undefined
+            : [
+                {
+                  key: "target",
+                  label: t("serverAdmin.backup.edit"),
+                  icon: "edit",
+                  onSelect: () => setEditing(true),
+                },
+              ]
+        }
+      >
         {/* One filled button per view: while the target is set up or edited, that is its own. */}
-        <button
-          type="button"
-          className={
-            target === null || editing ? "button button--secondary" : "button button--primary"
-          }
+        <Button
+          variant={target === null || editing ? "secondary" : "primary"}
           disabled={target === null || now.isPending}
           onClick={() => now.mutate()}
         >
           {now.isPending ? t("serverAdmin.backup.running") : t("admin.updates.backups.now")}
-        </button>
+        </Button>
       </SectionActions>
-      <Notice notice={notice.notice} onDismiss={notice.clear} />
+      <ToastNotice notice={notice.notice} onDismiss={notice.clear} />
       <FigureTiles>
         <FigureTile
           small
@@ -219,7 +224,7 @@ function Backups({ view }: { view: BackupsView }) {
         </Card>
       ) : null}
       {settings.data === undefined ? null : (
-        <Card>
+        <SettingCard>
           <PlainRow setting={byKey.get("backups.schedule_enabled")} changes={changes} />
           <PlainRow setting={byKey.get("backups.interval_hours")} changes={changes} />
           <PlainRow setting={byKey.get("backups.keep_count")} changes={changes} />
@@ -230,14 +235,9 @@ function Backups({ view }: { view: BackupsView }) {
           />
           <PlainRow setting={byKey.get("backups.allowed_dirs")} changes={changes} />
           <RowsConflict changes={changes} />
-        </Card>
+        </SettingCard>
       )}
-      {view.databaseIncluded ? null : (
-        <p className="notice">
-          <Icon name="info" />
-          <span>{t("serverAdmin.backup.postgres")}</span>
-        </p>
-      )}
+      {view.databaseIncluded ? null : <Notice>{t("serverAdmin.backup.postgres")}</Notice>}
       <Card aria-labelledby="backup-runs">
         <div className="s75-card-head">
           <h3 className="s75-title" id="backup-runs">
@@ -419,6 +419,14 @@ function TargetForm({
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
+  // The button that opened the form is gone with it: the focus goes on to the form's first field.
+  useEffect(() => {
+    const form = formRef.current;
+    (
+      form?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+      form?.querySelector<HTMLElement>("input:not(:disabled), select, textarea")
+    )?.focus();
+  }, []);
   const [draft, setDraft] = useState(() => toDraft(view.target));
   const [problem, setProblem] = useState<{ field: BackupField | undefined; text: string } | null>(
     null,
@@ -426,6 +434,11 @@ function TargetForm({
   /** The values the last passed test ran with. */
   const [passed, setPassed] = useState<string | null>(null);
   const signature = JSON.stringify(draft);
+  const stored = toDraft(view.target);
+  const changes = (Object.keys(stored) as (keyof Draft)[]).filter(
+    (field) => draft[field] !== stored[field],
+  ).length;
+  const leave = useLeaveGuard(changes > 0, unsavedText(t, changes));
   const secret = draft.secret === "" ? undefined : draft.secret;
   const fail = (error: unknown) => {
     const field = isApiError(error) ? FIELDS.find((name) => name === error.field) : undefined;
@@ -473,135 +486,108 @@ function TargetForm({
   const busy = test.isPending || save.isPending || remove.isPending;
   const tested = passed === signature;
   return (
-    <form
-      ref={formRef}
-      className="settings-card"
-      aria-label={t("serverAdmin.backup.edit")}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (tested && !busy) save.mutate();
-      }}
-    >
-      <fieldset className="s75-kinds">
-        <legend className="visually-hidden">{t("serverAdmin.backup.target")}</legend>
-        {(["local", "s3"] as const).map((kind) => (
-          <label key={kind} className="s75-kind">
-            <input
-              type="radio"
-              name="backup-kind"
-              checked={draft.kind === kind}
-              onChange={() => change({ kind })}
-            />
-            <span>{t(`serverAdmin.backup.${kind}`)}</span>
-            <span className="s75-kind__sub">{t(`serverAdmin.backup.${kind}Hint`)}</span>
-          </label>
-        ))}
-      </fieldset>
-      {draft.kind === "local" ? (
-        <Field
-          id="backup.path"
-          title={t("dashboards.column.folder")}
-          description={t("serverAdmin.backup.pathHint")}
-          error={errorFor("path")}
+    <>
+      {leave.dialog}
+      <FormCard
+        ref={formRef}
+        title={t("serverAdmin.backup.edit")}
+        onSubmit={() => {
+          if (tested && !busy) save.mutate();
+        }}
+        result={
+          problem !== null ? (
+            <FieldError announce={false}>
+              {t("serverAdmin.backup.testFailed")}
+              {problem.field === undefined ? ` ${problem.text}` : ""}
+            </FieldError>
+          ) : tested ? (
+            <Notice tone="success">{t("serverAdmin.backup.testPassed")}</Notice>
+          ) : (
+            <Hint>{t("serverAdmin.backup.testFirst")}</Hint>
+          )
+        }
+        actions={
+          <>
+            {view.target === null ? null : (
+              <Button variant="ghost" disabled={busy} onClick={() => setRemoving(true)}>
+                {t("admin.common.remove")}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={onClose}>
+              {t("admin.common.cancel")}
+            </Button>
+            <Button disabled={busy} onClick={() => test.mutate(signature)}>
+              {test.isPending ? t("common.loading") : t("datasources.drawer.test")}
+            </Button>
+            <Button variant="primary" type="submit" disabled={!tested || busy}>
+              {t("admin.common.save")}
+            </Button>
+          </>
+        }
+      >
+        <RadioGroup
+          label={t("serverAdmin.backup.target")}
+          value={draft.kind}
+          onChange={(kind) => change({ kind })}
         >
-          {(labelled) => (
-            <input
-              className="input input--mono s75-wide"
-              value={draft.path}
+          {(["local", "s3"] as const).map((kind) => (
+            <Radio
+              key={kind}
+              value={kind}
+              label={t(`serverAdmin.backup.${kind}`)}
+              description={t(`serverAdmin.backup.${kind}Hint`)}
+            />
+          ))}
+        </RadioGroup>
+        {draft.kind === "local" ? (
+          <Field
+            label={t("dashboards.column.folder")}
+            hint={t("serverAdmin.backup.pathHint")}
+            error={errorFor("path")}
+          >
+            <Input
+              mono
               spellCheck={false}
               autoComplete="off"
-              {...labelled}
+              value={draft.path}
               onChange={(event) => change({ path: event.currentTarget.value })}
             />
-          )}
-        </Field>
-      ) : (
-        <>
-          {S3_FIELDS.map(({ field, title, placeholder }) => (
-            <Field
-              key={field}
-              id={`backup.${field}`}
-              title={t(title)}
-              description=""
-              error={errorFor(field)}
-            >
-              {(labelled) => (
-                <input
-                  className="input input--mono s75-wide"
-                  value={draft[field]}
-                  placeholder={placeholder}
+          </Field>
+        ) : (
+          <>
+            {S3_FIELDS.map(({ field, title, placeholder }) => (
+              <Field key={field} label={t(title)} error={errorFor(field)}>
+                <Input
+                  mono
                   spellCheck={false}
                   autoComplete="off"
-                  {...labelled}
+                  placeholder={placeholder}
+                  value={draft[field]}
                   onChange={(event) => change({ [field]: event.currentTarget.value })}
                 />
-              )}
-            </Field>
-          ))}
-          <Field
-            id="backup.secretAccessKey"
-            title={t("serverAdmin.backup.secret")}
-            description={view.hasSecret ? t("serverAdmin.backup.secretStored") : ""}
-            error={errorFor("secretAccessKey")}
-          >
-            {(labelled) => (
-              <input
-                className="input s75-wide"
+              </Field>
+            ))}
+            <Field
+              label={t("serverAdmin.backup.secret")}
+              hint={view.hasSecret ? t("serverAdmin.backup.secretStored") : undefined}
+              error={errorFor("secretAccessKey")}
+            >
+              <Input
                 type="password"
                 autoComplete="new-password"
                 placeholder={view.hasSecret ? "••••••••••••" : ""}
                 value={draft.secret}
-                {...labelled}
                 onChange={(event) => change({ secret: event.currentTarget.value })}
               />
-            )}
-          </Field>
-          <Field
-            id="backup.pathStyle"
-            title={t("serverAdmin.backup.pathStyle")}
-            description=""
-            error={undefined}
-          >
-            {(labelled) => (
-              <Switch
-                checked={draft.pathStyle}
-                {...labelled}
-                onChange={(event) => change({ pathStyle: event.currentTarget.checked })}
-              />
-            )}
-          </Field>
-        </>
-      )}
-      <div className="s75-footer">
-        <div className="s75-footer__result" role="status" aria-live="polite">
-          {problem !== null ? (
-            <p className="s75-danger">
-              {t("serverAdmin.backup.testFailed")}
-              {problem.field === undefined ? ` ${problem.text}` : ""}
-            </p>
-          ) : tested ? (
-            <p className="s75-ok">{t("serverAdmin.backup.testPassed")}</p>
-          ) : (
-            <p className="s75-muted">{t("serverAdmin.backup.testFirst")}</p>
-          )}
-        </div>
-        <div className="s75-footer__actions">
-          {view.target === null ? null : (
-            <Button variant="ghost" disabled={busy} onClick={() => setRemoving(true)}>
-              {t("admin.common.remove")}
-            </Button>
-          )}
-          <Button variant="ghost" onClick={onClose}>
-            {t("admin.common.cancel")}
-          </Button>
-          <Button disabled={busy} onClick={() => test.mutate(signature)}>
-            {test.isPending ? t("common.loading") : t("datasources.drawer.test")}
-          </Button>
-          <Button variant="primary" type="submit" disabled={!tested || busy}>
-            {t("admin.common.save")}
-          </Button>
-        </div>
-      </div>
+            </Field>
+            <Checkbox
+              label={t("serverAdmin.backup.pathStyle")}
+              checked={draft.pathStyle}
+              onChange={(event) => change({ pathStyle: event.currentTarget.checked })}
+            />
+          </>
+        )}
+      </FormCard>
       <ConfirmDialog
         alert
         open={removing}
@@ -616,47 +602,6 @@ function TargetForm({
       >
         {t("serverAdmin.backup.removeText")}
       </ConfirmDialog>
-    </form>
-  );
-}
-
-/** One field of the target's form, in the rows of the settings board. */
-function Field({
-  id,
-  title,
-  description,
-  error,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  error: string | undefined;
-  children: (labelled: Record<string, string | boolean | undefined>) => ReactNode;
-}) {
-  const titleId = useId();
-  const errorId = `${titleId}-error`;
-  const described = [
-    error === undefined ? undefined : errorId,
-    description === "" ? undefined : `${titleId}-description`,
-  ]
-    .filter((part) => part !== undefined)
-    .join(" ");
-  return (
-    <RowFrame
-      id={id}
-      title={title}
-      titleId={titleId}
-      description={description}
-      error={error}
-      errorId={errorId}
-      found={false}
-    >
-      {children({
-        "aria-labelledby": titleId,
-        "aria-describedby": described === "" ? undefined : described,
-        "aria-invalid": error === undefined ? undefined : true,
-      })}
-    </RowFrame>
+    </>
   );
 }

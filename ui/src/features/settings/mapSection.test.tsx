@@ -27,13 +27,13 @@ describe("Verwaltung > Karte", () => {
     expect(screen.getByText("built in")).toBeTruthy();
     expect(screen.getByText(/Map images come from a service outside your server/)).toBeTruthy();
     expect(screen.getByText("/api/map/tiles/{z}/{x}/{y}")).toBeTruthy();
-    expect(screen.queryByRole("form", { name: "Map images" })).toBeNull();
+    expect(screen.queryByRole("form", { name: "Map image source" })).toBeNull();
   });
 
   it("switches on with a form, tests and saves once, and names the proxy", async () => {
     const { user, server } = await open();
     await user.click(await screen.findByRole("switch", { name: "Map images" }));
-    const form = await screen.findByRole("form", { name: "Map images" });
+    const form = await screen.findByRole("form", { name: "Map image source" });
     expect(within(form).getByText(/proxy\.intern\.example:3128/)).toBeTruthy();
     await user.type(
       within(form).getByRole("textbox", { name: "Address of the map images" }),
@@ -74,7 +74,7 @@ describe("Verwaltung > Karte", () => {
       };
     });
     await user.click(await screen.findByRole("switch", { name: "Map images" }));
-    const form = await screen.findByRole("form", { name: "Map images" });
+    const form = await screen.findByRole("form", { name: "Map image source" });
     await user.type(
       within(form).getByRole("textbox", { name: "Address of the map images" }),
       "https://karten.example.org/{{z}/{{x}/{{y}.png",

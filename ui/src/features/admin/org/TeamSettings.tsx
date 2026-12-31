@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { isApiError } from "../../../api/client";
-import { Card } from "../../../components/Card";
 import { Input } from "../../../components/Field";
+import { Form } from "../../../components/Form";
 import { Select } from "../../../components/Select";
+import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { useI18n } from "../../../i18n/i18n";
 import { timeZones } from "../../../lib/timeSettings";
 import { search } from "../../../shell/homeApi";
-import { LabelledRow } from "../../settings/LabelledRow";
 import { type Team, type TeamPatch, updateTeam } from "../api";
 import type { useNotice } from "../components/Notice";
 import { errorText } from "../errors";
@@ -112,7 +112,7 @@ export function TeamSettingsCard({
   startChoices.sort((a, b) => a.label.localeCompare(b.label));
 
   return (
-    <Card title={t("admin.teams.settings.title")}>
+    <SettingCard title={t("admin.teams.settings.title")} titleAs="h3">
       <TextSetting
         label={t("admin.teams.name")}
         value={team.name}
@@ -128,60 +128,56 @@ export function TeamSettingsCard({
         busy={change.isPending}
         onCommit={(email) => apply({ contactEmail: email === "" ? null : email })}
       />
-      <LabelledRow
+      <SettingRow
         label={t("admin.teams.settings.startDashboard")}
-        hint={t("admin.teams.settings.forMembers")}
+        help={t("admin.teams.settings.forMembers")}
         error={errors.startDashboardId}
+        announceError={false}
+        width="field"
       >
-        {(labelled) => (
-          <Select
-            {...labelled}
-            className="settings-select"
-            value={team.startDashboardHidden === true ? HIDDEN : (start?.id ?? "")}
-            aria-disabled={change.isPending}
-            onChange={(value) => {
-              if (!change.isPending && value !== HIDDEN) {
-                apply({ startDashboardId: value === "" ? null : value });
-              }
-            }}
-          >
-            <option value="">{t("admin.teams.settings.startDashboardNone")}</option>
-            {team.startDashboardHidden === true ? (
-              <option value={HIDDEN}>{t("admin.teams.settings.startDashboardHidden")}</option>
-            ) : null}
-            {startChoices.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {choice.label}
-              </option>
-            ))}
-          </Select>
-        )}
-      </LabelledRow>
-      <LabelledRow
+        <Select
+          value={team.startDashboardHidden === true ? HIDDEN : (start?.id ?? "")}
+          aria-disabled={change.isPending}
+          onChange={(value) => {
+            if (!change.isPending && value !== HIDDEN) {
+              apply({ startDashboardId: value === "" ? null : value });
+            }
+          }}
+        >
+          <option value="">{t("admin.teams.settings.startDashboardNone")}</option>
+          {team.startDashboardHidden === true ? (
+            <option value={HIDDEN}>{t("admin.teams.settings.startDashboardHidden")}</option>
+          ) : null}
+          {startChoices.map((choice) => (
+            <option key={choice.id} value={choice.id}>
+              {choice.label}
+            </option>
+          ))}
+        </Select>
+      </SettingRow>
+      <SettingRow
         label={t("admin.teams.settings.timeZone")}
-        hint={t("admin.teams.settings.forMembers")}
+        help={t("admin.teams.settings.forMembers")}
         error={errors.timeZone}
+        announceError={false}
+        width="field"
       >
-        {(labelled) => (
-          <Select
-            {...labelled}
-            className="settings-select"
-            value={team.timeZone ?? ""}
-            aria-disabled={change.isPending}
-            onChange={(value) => {
-              if (!change.isPending) apply({ timeZone: value === "" ? null : value });
-            }}
-          >
-            <option value="">{t("admin.teams.settings.timeZoneOrg")}</option>
-            {zones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone.replaceAll("_", " ")}
-              </option>
-            ))}
-          </Select>
-        )}
-      </LabelledRow>
-    </Card>
+        <Select
+          value={team.timeZone ?? ""}
+          aria-disabled={change.isPending}
+          onChange={(value) => {
+            if (!change.isPending) apply({ timeZone: value === "" ? null : value });
+          }}
+        >
+          <option value="">{t("admin.teams.settings.timeZoneOrg")}</option>
+          {zones.map((zone) => (
+            <option key={zone} value={zone}>
+              {zone.replaceAll("_", " ")}
+            </option>
+          ))}
+        </Select>
+      </SettingRow>
+    </SettingCard>
   );
 }
 
@@ -215,25 +211,15 @@ function TextSetting({
     if (!busy && next !== value) onCommit(next);
   };
   return (
-    <LabelledRow label={label} hint={hint} error={error}>
-      {(labelled) => (
-        <form
-          className="settings-field"
-          onSubmit={(event: FormEvent) => {
-            event.preventDefault();
-            commit();
-          }}
-        >
-          <Input
-            {...labelled}
-            className="settings-input"
-            type={type}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={commit}
-          />
-        </form>
-      )}
-    </LabelledRow>
+    <SettingRow label={label} help={hint} error={error} announceError={false} width="field">
+      <Form onSubmit={commit}>
+        <Input
+          type={type}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+        />
+      </Form>
+    </SettingRow>
   );
 }

@@ -1,0 +1,23 @@
+/* A select over a list that comes in pages, with "Show more" beside it (PagedSelect.tsx). */
+@layer kit.parts {
+  .paged-select {
+    /* Holds its hidden status line, which would lengthen a scroll area further out. */
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* Why the next page did not come: a line of its own under the select. */
+  .paged-select__problem {
+    flex: 1 1 100%;
+  }
+
+  /* "Show more" and "Try again" are controls here, not words in a text: 44 px high on touch. */
+  .paged-select .link-button {
+    min-height: var(--size-tap);
+  }
+}

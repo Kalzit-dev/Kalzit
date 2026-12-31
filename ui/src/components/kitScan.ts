@@ -48,7 +48,9 @@ export const KIT_MODULES = new Set([
   "components/Hint.tsx",
   "components/List.tsx",
   "components/Menu.tsx",
+  "components/MenuAnchor.tsx",
   "components/ListToolbar.tsx",
+  "components/FilterPopover.tsx",
   "components/Notice.tsx",
   "components/SegmentedControl.tsx",
   "components/Switch.tsx",
@@ -64,6 +66,11 @@ export const KIT_MODULES = new Set([
   "components/Toggletip.tsx",
   "components/SaveBar.tsx",
   "components/StateStrip.tsx",
+  "components/ColorInput.tsx",
+  "components/MultiSelect.tsx",
+  "components/Form.tsx",
+  "components/PagedSelect.tsx",
+  "components/Radio.tsx",
 ]);
 
 /** The helpers that join class names; a literal among their arguments is a class. */

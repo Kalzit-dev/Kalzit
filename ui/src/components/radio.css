@@ -1,0 +1,105 @@
+/* One of a few choices in words (Radio.tsx): the system's radios in the text colour (base.css). */
+@layer kit.parts {
+  .radio-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .radio-field--row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  /* Cards and tiles side by side (`columns`); fewer where a phone has no room for them. */
+  .radio-field--columns-fit {
+    grid-template-columns: repeat(auto-fit, minmax(var(--size-column), 1fr));
+  }
+
+  .radio-field--columns-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .radio-field--columns-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (max-width: 40rem) {
+    .radio-field--columns-3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .radio-field--columns-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Hint and error stay under the choices, also where those stand in columns. */
+  .radio-field > p {
+    grid-column: 1 / -1;
+  }
+
+  .radio-field--row > p {
+    flex-basis: 100%;
+  }
+
+  .radio-field > legend {
+    padding: 0 0 var(--space-1);
+  }
+
+  /* The whole line is the pointer target, 24 px high at least (base.css). */
+  .radio-field__option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+  }
+
+  /* With a second line, the radio stands at the first. */
+  .radio-field__option:has(.radio-field__description) {
+    align-items: flex-start;
+  }
+
+  .radio-field__option:has(.radio-field__input:disabled) {
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  .radio-field__input {
+    flex: none;
+  }
+
+  /* In the middle of the first line, as a check box beside its label. */
+  .radio-field__option:has(.radio-field__description) > .radio-field__input {
+    margin-block: var(--space-checkbox-offset) 0;
+  }
+
+  .radio-field__text {
+    display: grid;
+    gap: var(--space-half);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .radio-field__description,
+  .radio-field__detail {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .radio-field__detail {
+    margin-inline-start: auto;
+  }
+
+  @media (forced-colors: active) {
+    .radio-field__option:has(.radio-field__input:disabled) {
+      color: GrayText;
+    }
+  }
+}

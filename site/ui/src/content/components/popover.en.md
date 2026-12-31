@@ -5,7 +5,7 @@ accessibility:
   - term: "Role and name"
     text: "A non-modal `dialog` named by its heading. The button that opens it carries `aria-expanded` and `aria-controls`."
   - term: "Focus"
-    text: "Goes to its heading on open. Escape closes it and returns the focus to the button."
+    text: "Goes to its heading on open. Escape closes it and returns the focus to the button, or with `returnsToOpener` to the other control that opened it."
   - term: "Closing"
     text: "A click outside, and focus that moves on, close it too; the focus then stays where it went. When a choice inside closes it, the focus goes back to the button."
   - term: "Place"

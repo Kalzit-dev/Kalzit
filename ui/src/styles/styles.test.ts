@@ -254,6 +254,19 @@ describe("tokens only", () => {
     }
   });
 
+  it("keeps the focus ring at its control: only the ring's own tokens move it", () => {
+    // A ring pushed far out to have it clipped shows wherever something stands beside the control
+    // (the count in a dialog's search field). A control whose frame rings instead sets
+    // `--focus-outline: none` for itself.
+    for (const rule of allRules({ exceptTokens: true })) {
+      for (const { property, value } of rule.declarations) {
+        if (property === "outline-offset") {
+          expect(value, where(rule, property)).toMatch(/var\(--focus-ring-(offset|width)\)/);
+        }
+      }
+    }
+  });
+
   it("styles focus only for :focus-visible (or :focus-within), never plain :focus", () => {
     for (const rule of allRules()) {
       expect(/:focus(?![-\w])/.test(rule.selector), rule.selector).toBe(false);
@@ -385,50 +398,6 @@ describe("tokens only", () => {
       property: "min-height",
       value: "var(--size-target-min)",
     });
-  });
-
-  // The accent swatches stand --space-2 apart in every density, also where the room around two
-  // circles is wider than that (comfortable), where a negative gap would fall back to none.
-  it("keeps the accent circles one step apart in every density", () => {
-    const px = (value: string) => {
-      const match = /^([\d.]+)(rem|px)$/.exec(value);
-      return Number(match?.[1]) * (match?.[2] === "rem" ? 16 : 1);
-    };
-    const tokens = new Map(
-      (rulesByFile.find(({ name }) => name === TOKENS_FILE)?.rules ?? []).flatMap((rule) =>
-        rule.declarations.map((d) => [`${rule.selector} ${d.property}`, d.value] as const),
-      ),
-    );
-    const root = (name: string) => tokens.get(`:root ${name}`) ?? "";
-    expect(root("--space-swatch-gap")).toBe(
-      "max(0px, calc(var(--space-2) - 2 * var(--space-swatch-pad)))",
-    );
-    expect(root("--space-swatch-squeeze")).toBe(
-      "min(0px, calc(var(--space-2) / 2 - var(--space-swatch-pad)))",
-    );
-    expect(root("--space-swatch-pull")).toBe(
-      "calc(-1 * var(--space-swatch-pad) - var(--space-swatch-squeeze))",
-    );
-    const swatch = allRules().find((rule) => rule.selector === ".settings-swatch");
-    expect(swatch?.declarations).toContainEqual({
-      property: "margin-inline",
-      value: "var(--space-swatch-squeeze)",
-    });
-    const step = px(root("--space-2"));
-    const circle = px(root("--size-swatch"));
-    const heights = [
-      root("--control-height"),
-      tokens.get('[data-density="compact"] --control-height') ?? "",
-      tokens.get('[data-density="comfortable"] --control-height') ?? "",
-    ].map(px);
-    for (const height of heights) {
-      expect(height, "a density's control height").toBeGreaterThan(circle);
-      const pad = (height - circle) / 2;
-      const gap = Math.max(0, step - 2 * pad);
-      const squeeze = Math.min(0, step / 2 - pad);
-      // Between two circles: the room on both sides, the two squeezes and the gap.
-      expect(2 * pad + 2 * squeeze + gap, `control height ${height}px`).toBeCloseTo(step);
-    }
   });
 
   it("keeps a key nobody trusts out of the danger color", () => {
@@ -612,6 +581,18 @@ describe("touch sizes (phone audit D6, D10)", () => {
     // Controls and the least target take it too, only on touch.
     expect(value(tokens, "--control-height", true)).toEqual(["var(--size-touch-target)"]);
     expect(value(tokens, "--size-target-min", true)).toEqual(["var(--size-touch-target)"]);
+  });
+
+  it("opens the list of a select above the small box it stands in, and that above a dialog", () => {
+    const [dialog, box, list, tooltip] = [
+      "--z-dialog",
+      "--z-popover-box",
+      "--z-popover",
+      "--z-tooltip",
+    ].map((layer) => Number(value(tokens, layer, false)[0]));
+    expect(box).toBeGreaterThan(dialog as number);
+    expect(list).toBeGreaterThan(box as number);
+    expect(tooltip).toBeGreaterThan(list as number);
   });
 
   it("sets 16 px field text on touch, so iOS does not zoom the page in", () => {

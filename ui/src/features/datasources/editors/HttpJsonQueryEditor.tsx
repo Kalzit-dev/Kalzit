@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { Button } from "../../../components/Button";
+import { Field, FieldError, FieldHint, Input } from "../../../components/Field";
 import { useI18n } from "../../../i18n/i18n";
 import { datasourceQuery } from "../api";
 import { reasonText } from "../reasons";
+import { FormEditorShell } from "./EditorShell";
 import {
   type HttpQuery,
   httpQueryProblems,
@@ -181,174 +184,181 @@ export function HttpJsonQueryEditor({
   const url = requestUrl(base, value);
 
   return (
-    <fieldset className="query-editor source-query">
-      <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
-      <StoredProblems problems={problems} onRemove={() => update(value)} />
-      <p className="source-query__method">{t("datasources.editor.http.methodGet")}</p>
-      <div className="field source-query__wide">
-        <label className="field__label" htmlFor={`${id}-path`}>
-          {t("datasources.editor.http.path")}
-        </label>
-        <input
-          id={`${id}-path`}
-          className="input input--mono"
-          value={pathText}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={t("datasources.editor.http.pathPlaceholder")}
-          aria-invalid={pathInvalid ? true : undefined}
-          aria-describedby={`${id}-path-help`}
-          onChange={(event) => {
-            const text = event.currentTarget.value;
-            setPathText(text);
-            if (!pathProblem(text)) {
-              update({ ...value, path: text });
-            }
-          }}
-        />
-        <p className={pathInvalid ? "field__error" : "field__hint"} id={`${id}-path-help`}>
-          {pathInvalid
-            ? (reasonText(t, { reason: "http_json.path_invalid" }) ?? "")
-            : t("datasources.editor.http.pathHint")}
-        </p>
-      </div>
-      <fieldset className="source-query__params">
-        <legend className="field__label">{t("datasources.editor.http.params")}</legend>
-        {rows.length === 0 ? (
-          <p className="field__hint">{t("datasources.editor.http.noParams")}</p>
-        ) : (
-          <ul className="source-query__param-list">
-            {rows.map((row, index) => {
-              const problem = rowProblem(row, rows);
-              const errorId = `${id}-param-${row.key}-error`;
-              const set = (patch: Partial<ParamRow>) =>
-                changeRows(
-                  rows.map((r) => (r.key === row.key ? { ...r, ...patch, invalid: false } : r)),
-                );
-              const n = index + 1;
-              return (
-                <li key={row.key} className="source-query__param">
-                  <input
-                    className="input input--mono"
-                    aria-label={t("datasources.editor.http.paramName", { n })}
-                    value={row.name}
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-invalid={problem === "name" || problem === "duplicate" ? true : undefined}
-                    aria-describedby={problem === null ? undefined : errorId}
-                    onChange={(event) => set({ name: event.currentTarget.value })}
-                  />
-                  <Select
-                    aria-label={t("datasources.editor.http.paramType", { n })}
-                    value={row.type}
-                    onChange={(next) => {
-                      const type = next as ParamType;
-                      set({ type, value: type === "bool" ? "true" : row.value });
-                    }}
-                  >
-                    {(["text", "number", "bool", "list"] as const).map((type) => (
-                      <option key={type} value={type}>
-                        {t(`datasources.editor.http.type.${type}`)}
-                      </option>
-                    ))}
-                  </Select>
-                  {row.type === "bool" ? (
-                    <Select
-                      aria-label={t("datasources.editor.http.paramValue", { n })}
-                      value={row.value}
-                      onChange={(next) => set({ value: next })}
-                    >
-                      <option value="true">{t("datasources.editor.http.bool.true")}</option>
-                      <option value="false">{t("datasources.editor.http.bool.false")}</option>
-                    </Select>
-                  ) : (
-                    <input
-                      className="input input--mono"
-                      aria-label={t("datasources.editor.http.paramValue", { n })}
-                      value={row.value}
-                      inputMode={row.type === "number" ? "decimal" : undefined}
-                      placeholder={
-                        row.type === "list"
-                          ? t("datasources.editor.http.listPlaceholder")
-                          : undefined
-                      }
-                      autoComplete="off"
-                      spellCheck={false}
-                      aria-invalid={
-                        problem === "number" || problem === "list" || problem === "invalid"
-                          ? true
-                          : undefined
-                      }
-                      aria-describedby={problem === null ? undefined : errorId}
-                      onChange={(event) => set({ value: event.currentTarget.value })}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    className="button button--ghost button--small"
-                    aria-label={t("datasources.editor.http.removeParam", { n })}
-                    onClick={() => changeRows(rows.filter((r) => r.key !== row.key))}
-                  >
-                    {t("datasources.editor.http.remove")}
-                  </button>
-                  {problem === null ? null : (
-                    <p className="field__error source-query__param-error" id={errorId}>
-                      {problem === "invalid"
-                        ? (reasonText(t, {
-                            reason: "http_json.param_invalid",
-                            params: { name: row.name },
-                          }) ?? "")
-                        : t(`datasources.editor.http.problem.${problem}`)}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div>
-          <button
-            type="button"
-            className="button button--secondary button--small"
-            onClick={() =>
-              changeRows([...rows, { key: nextKey(), name: "", type: "text", value: "" }])
-            }
+    <FormEditorShell>
+      {() => (
+        <fieldset className="query-editor source-query">
+          <legend className="visually-hidden">{label ?? t("datasources.editor.label")}</legend>
+          <StoredProblems problems={problems} onRemove={() => update(value)} />
+          <p className="source-query__method">{t("datasources.editor.http.methodGet")}</p>
+          <Field
+            id={`${id}-path`}
+            label={t("datasources.editor.http.path")}
+            className="source-query__wide"
           >
-            {t("datasources.editor.http.addParam")}
-          </button>
-        </div>
-        <p className="field__hint">{t("datasources.editor.http.paramsHint")}</p>
-      </fieldset>
-      <div className="field source-query__wide">
-        <label className="field__label" htmlFor={`${id}-documents`}>
-          {t("datasources.editor.http.documentsPath")}
-        </label>
-        <input
-          id={`${id}-documents`}
-          className="input input--mono"
-          value={documentsText}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder={sourcePath ?? t("datasources.editor.http.documentsPathPlaceholder")}
-          aria-describedby={`${id}-documents-help`}
-          onChange={(event) => {
-            const text = event.currentTarget.value;
-            setDocumentsText(text);
-            update({ ...value, documentsPath: text.trim() });
-          }}
-          onBlur={() => setDocumentsText(documentsText.trim())}
-        />
-        <p className="field__hint" id={`${id}-documents-help`}>
-          {t("datasources.editor.http.documentsPathHint")}
-        </p>
-      </div>
-      {url === undefined ? null : (
-        <p className="source-query__url">
-          <span className="field__label">{t("datasources.editor.http.request")}</span>{" "}
-          <code className="source-query__mono">GET {url}</code>
-        </p>
+            <Input
+              mono
+              value={pathText}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={t("datasources.editor.http.pathPlaceholder")}
+              aria-invalid={pathInvalid ? true : undefined}
+              aria-describedby={`${id}-path-help`}
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setPathText(text);
+                if (!pathProblem(text)) {
+                  update({ ...value, path: text });
+                }
+              }}
+            />
+            {pathInvalid ? (
+              <FieldError id={`${id}-path-help`} announce={false}>
+                {reasonText(t, { reason: "http_json.path_invalid" }) ?? ""}
+              </FieldError>
+            ) : (
+              <FieldHint id={`${id}-path-help`}>{t("datasources.editor.http.pathHint")}</FieldHint>
+            )}
+          </Field>
+          <fieldset className="source-query__params">
+            <legend className="field__label">{t("datasources.editor.http.params")}</legend>
+            {rows.length === 0 ? (
+              <FieldHint>{t("datasources.editor.http.noParams")}</FieldHint>
+            ) : (
+              <ul className="source-query__param-list">
+                {rows.map((row, index) => {
+                  const problem = rowProblem(row, rows);
+                  const errorId = `${id}-param-${row.key}-error`;
+                  const set = (patch: Partial<ParamRow>) =>
+                    changeRows(
+                      rows.map((r) => (r.key === row.key ? { ...r, ...patch, invalid: false } : r)),
+                    );
+                  const n = index + 1;
+                  return (
+                    <li key={row.key} className="source-query__param">
+                      <Input
+                        mono
+                        aria-label={t("datasources.editor.http.paramName", { n })}
+                        value={row.name}
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-invalid={
+                          problem === "name" || problem === "duplicate" ? true : undefined
+                        }
+                        aria-describedby={problem === null ? undefined : errorId}
+                        onChange={(event) => set({ name: event.currentTarget.value })}
+                      />
+                      <Select
+                        aria-label={t("datasources.editor.http.paramType", { n })}
+                        value={row.type}
+                        onChange={(next) => {
+                          const type = next as ParamType;
+                          set({ type, value: type === "bool" ? "true" : row.value });
+                        }}
+                      >
+                        {(["text", "number", "bool", "list"] as const).map((type) => (
+                          <option key={type} value={type}>
+                            {t(`datasources.editor.http.type.${type}`)}
+                          </option>
+                        ))}
+                      </Select>
+                      {row.type === "bool" ? (
+                        <Select
+                          aria-label={t("datasources.editor.http.paramValue", { n })}
+                          value={row.value}
+                          onChange={(next) => set({ value: next })}
+                        >
+                          <option value="true">{t("datasources.editor.http.bool.true")}</option>
+                          <option value="false">{t("datasources.editor.http.bool.false")}</option>
+                        </Select>
+                      ) : (
+                        <Input
+                          mono
+                          aria-label={t("datasources.editor.http.paramValue", { n })}
+                          value={row.value}
+                          inputMode={row.type === "number" ? "decimal" : undefined}
+                          placeholder={
+                            row.type === "list"
+                              ? t("datasources.editor.http.listPlaceholder")
+                              : undefined
+                          }
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-invalid={
+                            problem === "number" || problem === "list" || problem === "invalid"
+                              ? true
+                              : undefined
+                          }
+                          aria-describedby={problem === null ? undefined : errorId}
+                          onChange={(event) => set({ value: event.currentTarget.value })}
+                        />
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="small"
+                        aria-label={t("datasources.editor.http.removeParam", { n })}
+                        onClick={() => changeRows(rows.filter((r) => r.key !== row.key))}
+                      >
+                        {t("datasources.editor.http.remove")}
+                      </Button>
+                      {problem === null ? null : (
+                        <p className="field__error source-query__param-error" id={errorId}>
+                          {problem === "invalid"
+                            ? (reasonText(t, {
+                                reason: "http_json.param_invalid",
+                                params: { name: row.name },
+                              }) ?? "")
+                            : t(`datasources.editor.http.problem.${problem}`)}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div>
+              <Button
+                size="small"
+                onClick={() =>
+                  changeRows([...rows, { key: nextKey(), name: "", type: "text", value: "" }])
+                }
+              >
+                {t("datasources.editor.http.addParam")}
+              </Button>
+            </div>
+            <FieldHint>{t("datasources.editor.http.paramsHint")}</FieldHint>
+          </fieldset>
+          <Field
+            id={`${id}-documents`}
+            label={t("datasources.editor.http.documentsPath")}
+            className="source-query__wide"
+          >
+            <Input
+              mono
+              value={documentsText}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={sourcePath ?? t("datasources.editor.http.documentsPathPlaceholder")}
+              aria-describedby={`${id}-documents-help`}
+              onChange={(event) => {
+                const text = event.currentTarget.value;
+                setDocumentsText(text);
+                update({ ...value, documentsPath: text.trim() });
+              }}
+              onBlur={() => setDocumentsText(documentsText.trim())}
+            />
+            <FieldHint id={`${id}-documents-help`}>
+              {t("datasources.editor.http.documentsPathHint")}
+            </FieldHint>
+          </Field>
+          {url === undefined ? null : (
+            <p className="source-query__url">
+              <span className="field__label">{t("datasources.editor.http.request")}</span>{" "}
+              <code className="source-query__mono">GET {url}</code>
+            </p>
+          )}
+          <FieldHint>{t("datasources.editor.http.readOnly")}</FieldHint>
+        </fieldset>
       )}
-      <p className="field__hint">{t("datasources.editor.http.readOnly")}</p>
-    </fieldset>
+    </FormEditorShell>
   );
 }
