@@ -413,7 +413,7 @@ async fn make_panel(
     // do (`query::stored_items`): data source variables, ad hoc filters, checked values.
     let mut run =
         super::query::stored_items(state, ctx, &model, panel, &req.variables, None, &Default::default()).await?;
-    let asked = crate::selection::Asked { dashboard_id, panel_id, filters: req.filters };
+    let asked = crate::selection::Asked { dashboard_id, panel_id, filters: req.filters, counted: false };
     // Before any slot is taken: it refuses a malformed selection.
     let plan = super::query::selected(state, ctx, &model, &asked, panel, &mut run, req.time_range).await?;
     let super::query::PanelRun { items, variables, identifiers, unfiltered, limits } = run;

@@ -780,5 +780,18 @@ async fn summaries_refuse_filters_on_excluded_fields() {
     assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.query_names_excluded_field"), "{}", r.body);
     let r = t.post(&panel, with("name"), &viewer).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+
+    // So does a selection made in the dashboard, also where the query would not take it.
+    t.setting("cross_filter.enabled", json!(true), &owner).await;
+    let selected = |key: &str| {
+        json!({ "timeRange": range(), "variables": { "filter": [] },
+                "filters": [{ "key": key, "operator": "in", "values": ["bo@geheim.example"] }] })
+    };
+    let before = mock.requests();
+    let r = t.post(&panel, selected("email"), &viewer).await;
+    assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "ai.query_names_excluded_field"), "{}", r.body);
+    assert_eq!(mock.requests(), before);
+    let r = t.post(&panel, selected("name"), &viewer).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     t.finish().await;
 }

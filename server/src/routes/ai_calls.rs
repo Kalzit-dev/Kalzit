@@ -273,8 +273,12 @@ async fn summarize_panel(
     let panel = linked.as_ref().unwrap_or(panel);
     let mut run =
         super::query::stored_items(&state, &ctx, &model, panel, &body.variables, None, &BTreeMap::new()).await?;
-    let asked =
-        crate::selection::Asked { dashboard_id: &dashboard_id, panel_id: &panel_id, filters: body.filters.clone() };
+    let asked = crate::selection::Asked {
+        dashboard_id: &dashboard_id,
+        panel_id: &panel_id,
+        filters: body.filters.clone(),
+        counted: false,
+    };
     let selection = super::query::selected(&state, &ctx, &model, &asked, panel, &mut run, body.time_range).await?;
     if run.items.is_empty() {
         return Err(ApiError::validation("the panel has no query to summarize").because("ai.query_empty"));

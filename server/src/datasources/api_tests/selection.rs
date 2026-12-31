@@ -321,6 +321,31 @@ async fn the_form_and_the_number_of_selections_are_bounded() {
     t.finish().await;
 }
 
+/// A panel's file holds the rows the panel shows, and says which filters did not narrow it.
+#[tokio::test]
+async fn a_file_holds_what_the_selection_left() {
+    let t = T::new().await;
+    let b = board(&t).await;
+    switched_on(&t).await;
+    let export = |filters: Value| {
+        let path = t.path(&format!("/dashboards/{}/panels/offen/export", b.id));
+        let body = json!({ "timeRange": range(), "format": "json", "language": "en", "filters": filters });
+        let t = &t;
+        async move { t.send(Method::POST, &path, Some(body), Some(&t.owner)).await }
+    };
+    assert_eq!(b.run(&t.owner, "offen", json!([])).await.status, StatusCode::OK);
+    let r = export(json!([is("land", "Schweiz")])).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert!(r.text.contains("Schweiz") && !r.text.contains("Deutschland"), "{}", r.text);
+    assert!(!r.text.contains("selection.filter_not_applied"), "{}", r.text);
+    let r = export(json!([is("betrag", "1")])).await;
+    assert!(r.text.contains("Schweiz") && r.text.contains("Deutschland"), "{}", r.text);
+    assert!(r.text.contains("selection.filter_not_applied"), "{}", r.text);
+    let r = export(json!([{ "key": "land", "operator": "in", "values": [] }])).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.text);
+    t.finish().await;
+}
+
 /// The comparisons with a list are not kept anywhere: the release before cannot read them, and a
 /// dashboard's saved filter would run there without it.
 #[tokio::test]
