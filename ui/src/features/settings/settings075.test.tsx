@@ -378,6 +378,12 @@ describe("Verwaltung > Sicherungen", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Edit target" }));
     const form = await screen.findByRole("form", { name: "Edit target" });
+    // The focus follows into the form, to its chosen target.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        within(form).getByRole("radio", { name: /S3-compatible/ }),
+      ),
+    );
     expect(within(form).getByRole("radio", { name: /S3-compatible/ })).toHaveProperty(
       "checked",
       true,

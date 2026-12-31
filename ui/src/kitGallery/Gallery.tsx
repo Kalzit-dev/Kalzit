@@ -459,11 +459,12 @@ function Navigation() {
           </TabPanel>
         </div>
       </Case>
-      <Case name="Tabs: with icons and short labels for a phone">
+      <Case name="Tabs: in a frame, with icons and short labels for a phone">
         <div className="kit-gallery__fill">
           <Tabs
             label={g("kitGallery.panel")}
             idBase="kit-framed-tabs"
+            appearance="frame"
             tabs={[
               { key: "north", label: g("kitGallery.north"), icon: "file" },
               { key: "alpha", label: g("kitGallery.production"), icon: "code", short: "P" },
@@ -852,14 +853,31 @@ function Data() {
           </ListToolbar>
         </div>
       </Case>
-      <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
-        <FilterSheet count={0}>
+      <Case name="ListSearch small, beside a small SegmentedControl">
+        <div className="kit-gallery__row">
           <ListSearch
             size="small"
             label={g("kitGallery.searchByName")}
             value={query}
             onChange={setQuery}
           />
+          <div>
+            <SegmentedControl
+              size="small"
+              label={g("kitGallery.kind")}
+              value={kind}
+              options={[
+                { value: "all", label: g("kitGallery.all") },
+                { value: "dash", label: g("kitGallery.dashboards") },
+              ]}
+              onChange={setKind}
+            />
+          </div>
+        </div>
+      </Case>
+      <Case name="FilterSheet (on a phone, in place of the filters): with and without filters set">
+        <FilterSheet count={0}>
+          <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />
         </FilterSheet>
         <FilterSheet count={2} onReset={() => setKind("all")}>
           <ListSearch label={g("kitGallery.searchByName")} value={query} onChange={setQuery} />

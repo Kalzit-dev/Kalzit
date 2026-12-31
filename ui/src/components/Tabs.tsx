@@ -43,6 +43,7 @@ export function Tabs<K extends string>({
   value,
   onChange,
   size = "medium",
+  appearance = "plain",
   panelIdOf,
 }: {
   /** The tab set's name for screen readers. */
@@ -54,6 +55,8 @@ export function Tabs<K extends string>({
   onChange: (key: K) => void;
   /** `small` for a pane's or a dialog's tabs inside a dense area (the lower pane, a drawer). */
   size?: "medium" | "small";
+  /** `frame`: the tabs share one quiet frame across the whole width, on a page of its own. */
+  appearance?: "plain" | "frame";
   /**
    * The id of each tab's panel, for panels that all stay mounted and keep their state, each with
    * `role="tabpanel"` and labelled by its tab (`${idBase}-${key}-tab`). Left out, the tabs share
@@ -108,7 +111,11 @@ export function Tabs<K extends string>({
     onChange(tab.key);
     document.getElementById(tabId(idBase, tab.key))?.focus();
   }
-  const classes = ["tabs", size === "small" ? "tabs--small" : null]
+  const classes = [
+    "tabs",
+    size === "small" ? "tabs--small" : null,
+    appearance === "frame" ? "tabs--frame" : null,
+  ]
     .filter((part) => part !== null)
     .join(" ");
   const row = (

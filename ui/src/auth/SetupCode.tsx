@@ -3,7 +3,7 @@ import type { ServerOs, SetupCodeHint } from "../api/auth";
 import { Button } from "../components/Button";
 import { FieldHint } from "../components/Field";
 import { Icon, type IconName } from "../components/Icon";
-import { SegmentedControl } from "../components/SegmentedControl";
+import { TabPanel, Tabs } from "../components/Tabs";
 import { type MessageKey, useI18n } from "../i18n/i18n";
 import "./auth.css";
 
@@ -41,6 +41,8 @@ const WAYS: readonly {
   way: Way;
   icon: IconName;
   label: MessageKey;
+  /** For a phone, where the whole label has no room. */
+  short?: MessageKey;
 }[] = [
   {
     way: "file",
@@ -51,6 +53,7 @@ const WAYS: readonly {
     way: "log",
     icon: "log",
     label: "access.setup.where.log",
+    short: "access.setup.where.logShort",
   },
   {
     way: "docker",
@@ -61,11 +64,12 @@ const WAYS: readonly {
     way: "fixed",
     icon: "code",
     label: "access.setup.where.fixed",
+    short: "access.setup.where.fixedShort",
   },
 ];
 
 /**
- * "Where do I find the code?": one choice per way of installing, the one that fits how this server
+ * "Where do I find the code?": one tab per way of installing, the one that fits how this server
  * runs chosen first (the server's hint: container, fixed code, else the file).
  */
 export function CodeWhere({
@@ -137,20 +141,22 @@ export function CodeWhere({
       <h2 id={`${id}-title`} className="access__subhead">
         {t("access.setup.where.title")}
       </h2>
-      {/* A cell of its own: the control measures the room it has here. */}
-      <div>
-        <SegmentedControl
-          labelledBy={`${id}-title`}
-          value={way}
-          options={WAYS.map((candidate) => ({
-            value: candidate.way,
-            label: t(candidate.label),
-            icon: candidate.icon,
-          }))}
-          onChange={setWay}
-        />
-      </div>
-      <div className="code-where__panel">{body}</div>
+      <Tabs
+        label={t("access.setup.where.title")}
+        idBase={id}
+        appearance="frame"
+        tabs={WAYS.map((candidate) => ({
+          key: candidate.way,
+          label: t(candidate.label),
+          icon: candidate.icon,
+          short: candidate.short === undefined ? undefined : t(candidate.short),
+        }))}
+        value={way}
+        onChange={setWay}
+      />
+      <TabPanel idBase={id} value={way}>
+        <div className="code-where__panel">{body}</div>
+      </TabPanel>
     </section>
   );
 }

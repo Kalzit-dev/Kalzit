@@ -519,7 +519,7 @@ describe("adding and leaving panels", () => {
     });
     const { user } = renderApp("/dashboards/d-main");
     const editor = await openEditor(user, "Orders");
-    const options = editor.querySelector<HTMLElement>(".options-pane__list") as HTMLElement;
+    const options = within(editor).getByRole("group", { name: "All" });
     expect(within(options).getByLabelText("Decimals")).toBeTruthy();
 
     // The search keeps the options whose label holds the text.
@@ -546,7 +546,7 @@ describe("adding and leaving panels", () => {
 
     // "Changed" shows only what differs from a new panel's defaults.
     await user.click(within(editor).getByRole("radio", { name: "Changed" }));
-    const changed = options;
+    const changed = within(editor).getByRole("group", { name: "Changed" });
     expect(within(changed).getByLabelText("Panel title")).toBeTruthy();
     expect(within(changed).getByLabelText("Unit")).toBeTruthy();
     expect(within(changed).queryByLabelText("Decimals")).toBeNull();
@@ -559,7 +559,7 @@ describe("adding and leaving panels", () => {
 
     // "Overrides" shows the overrides alone.
     await user.click(within(editor).getByRole("radio", { name: "Overrides" }));
-    const overrides = changed;
+    const overrides = within(editor).getByRole("group", { name: "Overrides" });
     expect(within(overrides).getByRole("button", { name: "Add override" })).toBeTruthy();
     expect(within(overrides).queryByLabelText("Unit")).toBeNull();
     expect(within(overrides).queryByLabelText("Panel title")).toBeNull();

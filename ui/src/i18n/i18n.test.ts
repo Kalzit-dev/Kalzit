@@ -411,8 +411,6 @@ describe("catalogs", () => {
       "admin.roles.deleteNamed": "admin.common.deleteAsk",
       "admin.access.removeNamed": "admin.common.remove",
       "admin.users.renameNamed": "admin.common.rename",
-      "admin.orgs.renameNamed": "admin.common.rename",
-      "admin.orgs.quotasNamed": "admin.orgs.quotas",
       "dashboards.variables.duplicateNamed": "dashboards.editor.duplicate",
       "analyses.row.openNamed": "analyses.row.openShort",
     };

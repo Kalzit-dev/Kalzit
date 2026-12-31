@@ -83,7 +83,8 @@ describe("organizations on the server", () => {
       isServerAdmin: true,
     });
     const list = await screen.findByRole("list", { name: "Organizations" });
-    await user.click(within(list).getByRole("button", { name: "Quotas of Analytical Engines" }));
+    await user.click(within(list).getByRole("button", { name: "More for Analytical Engines" }));
+    await user.click(screen.getByRole("menuitem", { name: "Quotas…" }));
     const dialog = await screen.findByRole("dialog", { name: "Quotas of Analytical Engines" });
     const members = await within(dialog).findByRole("textbox", { name: "Members" });
     await user.type(members, "50{Enter}");

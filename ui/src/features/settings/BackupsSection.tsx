@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -419,6 +419,14 @@ function TargetForm({
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
+  // The button that opened the form is gone with it: the focus goes on to the form's first field.
+  useEffect(() => {
+    const form = formRef.current;
+    (
+      form?.querySelector<HTMLElement>('input[type="radio"]:checked') ??
+      form?.querySelector<HTMLElement>("input:not(:disabled), select, textarea")
+    )?.focus();
+  }, []);
   const [draft, setDraft] = useState(() => toDraft(view.target));
   const [problem, setProblem] = useState<{ field: BackupField | undefined; text: string } | null>(
     null,

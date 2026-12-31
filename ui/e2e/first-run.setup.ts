@@ -25,10 +25,10 @@ test("first-run setup creates the owner, who can sign out and sign in again", {
   await expect(
     page.getByRole("heading", { level: 1, name: t("access.setup.code.title") }),
   ).toBeVisible();
-  // The test server takes its code from KALZIT_SETUP_TOKEN, so that way is chosen first.
+  // The test server takes its code from KALZIT_SETUP_TOKEN, so that tab is chosen first.
   await expect(
-    page.getByRole("radio", { name: new RegExp(t("access.setup.where.fixed")) }),
-  ).toHaveAttribute("aria-checked", "true");
+    page.getByRole("tab", { name: new RegExp(t("access.setup.where.fixed")) }),
+  ).toHaveAttribute("aria-selected", "true");
 
   // A wrong code is refused at its field, on its own step; nothing is created.
   const code = page.getByLabel(t("access.setup.code.label"));

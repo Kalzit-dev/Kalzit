@@ -940,8 +940,6 @@
   "admin.orgs.summaryOne": "1 Organisation · {trash} im Papierkorb",
   "admin.orgs.restore": "Wiederherstellen",
   "admin.orgs.restoreNamed": "{name} wiederherstellen",
-  "admin.orgs.renameNamed": "{name} umbenennen",
-  "admin.orgs.quotasNamed": "Kontingente von {name}",
   "admin.orgs.restored": "„{name}“ ist wiederhergestellt. Alles darin funktioniert wieder wie vorher.",
   "admin.orgs.quotas": "Kontingente…",
   "admin.orgs.quotasTitle": "Kontingente von {name}",

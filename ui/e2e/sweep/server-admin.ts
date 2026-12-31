@@ -90,7 +90,7 @@ async function traceSearch(page: Page, language: Language): Promise<void> {
   await page
     .getByRole("combobox", { name: t("traces.query.service", {}, language) })
     .fill("frontend");
-  await page.getByRole("button", { name: t("traces.error", {}, language), exact: true }).click();
+  await page.getByRole("radio", { name: t("traces.error", {}, language), exact: true }).click();
   await page
     .getByRole("button", { name: t("traces.query.tag", {}, language), exact: true })
     .click();

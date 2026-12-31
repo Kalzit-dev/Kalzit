@@ -82,7 +82,7 @@ describe("viewers and saved analyses", () => {
     expect(inHeader.getByRole("heading", { level: 1, name: "Customers" })).toBeTruthy();
     expect(inHeader.getByRole("button", { name: "Run again" })).toBeTruthy();
     expect(inHeader.getByRole("button", { name: /^Time range/ })).toBeTruthy();
-    await user.click(inHeader.getByRole("button", { name: "Versions and history" }));
+    await user.click(inHeader.getByRole("link", { name: "Versions and history" }));
     await waitFor(() => expect(location().pathname).toBe(`/explore/saved/${stored.id}/versions`));
   });
 });

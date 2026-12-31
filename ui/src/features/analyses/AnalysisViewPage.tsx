@@ -7,6 +7,7 @@ import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { FormAlert } from "../../components/FormAlert";
+import { Icon } from "../../components/Icon";
 import { LazyPiece, pieceSource } from "../../components/LazyPiece";
 import { Page, PageActions } from "../../components/Page";
 import { useI18n } from "../../i18n/i18n";
@@ -164,9 +165,14 @@ export function AnalysisViewPage() {
         shown ? (
           <>
             {phone ? null : (
-              <Button icon="history" onClick={openVersions}>
+              <Link
+                to="/explore/saved/$analysisId/versions"
+                params={{ analysisId }}
+                className={buttonClass()}
+              >
+                <Icon name="history" />
                 {t("analyses.menu.versions")}
-              </Button>
+              </Link>
             )}
             {analysis.data?.mayQuery === true ? (
               <Link

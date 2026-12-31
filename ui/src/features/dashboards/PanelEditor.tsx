@@ -1840,7 +1840,13 @@ function OptionsPane({
         view={view}
         onView={pickView}
       />
-      <div className="options-pane__list" id={`${titleId}-options-list`}>
+      {/* biome-ignore lint/a11y/useSemanticElements: the list the views filter, not a form's field set */}
+      <div
+        className="options-pane__list"
+        id={`${titleId}-options-list`}
+        role="group"
+        aria-label={t(OPTION_VIEW_LABELS[view])}
+      >
         <OptionFilterContext value={filter}>
           <OptionGroups
             titleId={titleId}
@@ -2043,6 +2049,12 @@ function OptionGroups({
 const EDITOR_EXTRAS: readonly PanelExtrasPart[] = ["library", "row", "repeat", "links"];
 
 type OptionView = "all" | "changed" | "overrides";
+
+const OPTION_VIEW_LABELS = {
+  all: "dashboards.editor.optionsAll",
+  changed: "dashboards.editor.optionsChanged",
+  overrides: "dashboards.editor.optionsOverrides",
+} as const;
 
 /** The options search and the views All, Changed and Overrides (PanelEditor board). */
 function OptionsFilterBar({

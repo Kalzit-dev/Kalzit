@@ -123,6 +123,11 @@ export function PluginsSection() {
             icon: "checklist",
             onSelect: () =>
               void navigate({ to: "/admin/server/audit", search: { action: "plugins." } }),
+            link: (className, content) => (
+              <Link to="/admin/server/audit" search={{ action: "plugins." }} className={className}>
+                {content}
+              </Link>
+            ),
           },
         ]}
       >

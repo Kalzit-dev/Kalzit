@@ -940,8 +940,6 @@
   "admin.orgs.summaryOne": "1 organization · {trash} in the trash",
   "admin.orgs.restore": "Restore",
   "admin.orgs.restoreNamed": "Restore {name}",
-  "admin.orgs.renameNamed": "Rename {name}",
-  "admin.orgs.quotasNamed": "Quotas of {name}",
   "admin.orgs.restored": "“{name}” is restored. Everything in it works again as before.",
   "admin.orgs.quotas": "Quotas…",
   "admin.orgs.quotasTitle": "Quotas of {name}",

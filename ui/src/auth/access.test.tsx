@@ -332,31 +332,28 @@ describe("setup, step 1: the setup code", () => {
     expect(code.getAttribute("spellcheck")).toBe("false");
     expect(describedText(code)).toContain("Case, spaces and dashes do not matter.");
 
-    const docker = screen.getByRole("radio", { name: /Docker/ });
-    expect(docker.getAttribute("aria-checked")).toBe("true");
-    expect(
-      within(document.querySelector(".code-where__panel") as HTMLElement).getByText(DOCKER_COMMAND),
-    ).toBeTruthy();
+    const docker = screen.getByRole("tab", { name: /Docker/ });
+    expect(docker.getAttribute("aria-selected")).toBe("true");
+    expect(within(screen.getByRole("tabpanel")).getByText(DOCKER_COMMAND)).toBeTruthy();
   });
 
-  it("shows only the default paths per system, and moves between the ways with arrow keys", async () => {
+  it("shows only the default paths per system, and moves between tabs with arrow keys", async () => {
     installFakeServer({ setupNeeded: true });
     const { user } = renderApp("/setup");
-    const file = await screen.findByRole("radio", { name: /File/ });
-    expect(file.getAttribute("aria-checked")).toBe("true");
-    const panel = document.querySelector(".code-where__panel") as HTMLElement;
+    const file = await screen.findByRole("tab", { name: /File/ });
+    expect(file.getAttribute("aria-selected")).toBe("true");
+    const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByText(CODE_PATHS.windows)).toBeTruthy();
     expect(within(panel).getByText(CODE_PATHS.linux)).toBeTruthy();
     expect(within(panel).getByRole("button", { name: `Copy ${CODE_PATHS.linux}` })).toBeTruthy();
 
     file.focus();
     await user.keyboard("{ArrowRight}");
-    const log = screen.getByRole("radio", { name: /Server log/ });
-    expect(log.getAttribute("aria-checked")).toBe("true");
+    const log = screen.getByRole("tab", { name: /Server log/ });
+    expect(log.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(log);
-    await user.keyboard("{ArrowRight}");
-    await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("radio", { name: /Fixed code/ }).getAttribute("aria-checked")).toBe(
+    await user.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: /Fixed code/ }).getAttribute("aria-selected")).toBe(
       "true",
     );
     expect(screen.getByText("KALZIT_SETUP_TOKEN")).toBeTruthy();
@@ -365,8 +362,8 @@ describe("setup, step 1: the setup code", () => {
   it("on a Windows server, shows the PowerShell command for administrators", async () => {
     installFakeServer({ setupNeeded: true, setupOs: "windows" });
     renderApp("/setup");
-    await screen.findByRole("radio", { name: /File/ });
-    const panel = document.querySelector(".code-where__panel") as HTMLElement;
+    await screen.findByRole("tab", { name: /File/ });
+    const panel = screen.getByRole("tabpanel");
     expect(panel.textContent).toContain("Open PowerShell as administrator");
     const command = 'Get-Content "C:\\ProgramData\\Kalzit\\data\\setup-token.txt"';
     expect(READ_COMMANDS.windows.file).toBe(command);
@@ -381,8 +378,8 @@ describe("setup, step 1: the setup code", () => {
   it("on a Linux server, shows the commands with sudo", async () => {
     installFakeServer({ setupNeeded: true, setupOs: "linux" });
     renderApp("/setup");
-    await screen.findByRole("radio", { name: /File/ });
-    const panel = document.querySelector(".code-where__panel") as HTMLElement;
+    await screen.findByRole("tab", { name: /File/ });
+    const panel = screen.getByRole("tabpanel");
     expect(panel.textContent).toContain("only root and the kalzit user can read it");
     expect(within(panel).getByText("sudo cat /var/lib/kalzit/setup-token.txt")).toBeTruthy();
     expect(within(panel).getByText("sudo kalzit setup-code")).toBeTruthy();
