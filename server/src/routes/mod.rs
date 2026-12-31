@@ -542,6 +542,12 @@ mod access_guard {
         "GET /map",
         "GET /map/tiles/{z}/{x}/{y}",
         "GET /me",
+        // People one shares an organization with, and one's own picture (docs/api/profiles.md).
+        "GET /people",
+        "GET /users/{userId}/picture",
+        "GET /me/picture",
+        "PUT /me/picture",
+        "DELETE /me/picture",
         "PATCH /me",
         "POST /me/password",
         "GET /me/sessions",
