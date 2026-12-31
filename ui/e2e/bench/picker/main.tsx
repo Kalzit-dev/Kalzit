@@ -117,26 +117,26 @@ async function run(): Promise<PickerCost> {
   if (root === null) throw new Error("no root");
   const none = () => undefined;
   const suggested = await shown(() =>
-  createRoot(root).render(
-    <ChartPicker
-      value="timeseries"
-      options={{}}
-      fieldConfig={{}}
-      result={result}
-      shapes={["frame"]}
-      range={RANGE}
-      loading={false}
-      failed={false}
-      updatedAt={START}
-      onChange={none}
-      onAddStep={none}
-      onClose={none}
-      phone={false}
-    />,
-  ),
+    createRoot(root).render(
+      <ChartPicker
+        value="timeseries"
+        options={{}}
+        fieldConfig={{}}
+        result={result}
+        shapes={["frame"]}
+        range={RANGE}
+        loading={false}
+        failed={false}
+        updatedAt={START}
+        onChange={none}
+        onAddStep={none}
+        onClose={none}
+        phone={false}
+      />,
+    ),
   );
   const every = await shown(() =>
-    [...document.querySelectorAll("label")].find((one) => one.textContent === "All types")?.click(),
+    [...document.querySelectorAll("button")].find((one) => one.textContent === "All types")?.click(),
   );
   return { sample, numbers, pictures, suggested, every };
 }
