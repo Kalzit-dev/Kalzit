@@ -1048,7 +1048,7 @@
     --size-avatar-profile: 6rem;
     --size-avatar-pen: 1.125rem;
     /* People side by side (AvatarRow.tsx): how far one covers the next, and the ground between. */
-    --space-avatar-overlap: -0.3125rem;
+    --space-avatar-overlap: -0.125rem;
     --size-avatar-gap: 0.125rem;
     /* The data source list: team initials in a row, and the latency line of the last day. */
     --size-avatar-tiny: 1.125rem;

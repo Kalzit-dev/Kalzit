@@ -61,7 +61,7 @@ export function CropDialog({ picture, busy, error, onSave, onClose }: CropDialog
             />
           </Field>
           <div className="crop-dialog__previews" aria-hidden="true">
-            <span>{t("people.picture.preview")}</span>
+            <span className="crop-dialog__caption">{t("people.picture.preview")}</span>
             <CropPreview {...shown} size="xlarge" />
             <CropPreview {...shown} size="large" />
             <CropPreview {...shown} size="small" />
