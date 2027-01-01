@@ -113,6 +113,8 @@ export const germanName = (name: string) => `${name} in German`;
 const ONLY_AT: Readonly<Record<string, readonly string[]>> = {
   // The cards use the whole width of an ultrawide monitor, where the list keeps its own.
   "dashboards as cards": ["3440"],
+  // Beside the options on a laptop, and as a sheet over the whole screen of a phone.
+  "chart picker": ["390", "1280"],
 };
 
 /**
