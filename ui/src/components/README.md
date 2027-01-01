@@ -126,6 +126,7 @@ only, nothing that takes focus or a click of its own.
 | Running text, above all from a model              | `Prose` (`text` as Markdown, never HTML; `streaming`, `muted`, `announce="sentences"`)                                                                      | a renderer of its own           |
 | Code or a query to read                           | `CodeBlock` (`caption`, `copyLabel`, `maxLines`, `wrap`); `QueryPreview` in a dialog that saves it                                                          | a local `<pre>`                 |
 | A person                                          | `Avatar`                                                                                                                                                    | initials or a picture in a circle of its own |
+| Who is here now, side by side | `AvatarRow` (`people`, `shown`, `onOpen` opens the list of everyone) | overlapping avatars of its own |
 
 ### Structure
 
@@ -249,8 +250,10 @@ Each component brings its keyboard handling; a screen adds none of its own.
   its `target`.
 - **Slider**: the system's: the arrow keys move by a step, Page Up and Page Down further, Home and
   End to the limits; `valueText` is read instead of the number.
-- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, "+" and "-" make
+- **PictureCrop**: one tab stop; the arrow keys move the part, with Shift further, Page Up and Page Down make
   the picture larger and smaller. `describedBy` names the text that says so.
+- **AvatarRow**: a named group; every avatar and "+n" is a tab stop that opens the same list, and its
+  name says who it is and what they do. Nothing in it is read out when someone comes or goes.
 - **RangeSlider**: two tab stops, each with the keys of a `Slider`; each handle stops at the other.
 - **NumberStepper**, **NumberInput**: typing and the arrow keys change only the text; it counts on
   Enter or on leaving the field. Enter does not send the form around it. The two buttons move by

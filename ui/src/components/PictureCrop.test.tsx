@@ -38,16 +38,16 @@ describe("PictureCrop", () => {
     expect(onChange).toHaveBeenLastCalledWith({ x: 102, y: 50, size: 100 });
     fireEvent.keyDown(area, { key: "ArrowUp", shiftKey: true });
     expect(onChange).toHaveBeenLastCalledWith({ x: 100, y: 40, size: 100 });
-    fireEvent.keyDown(area, { key: "+" });
+    fireEvent.keyDown(area, { key: "PageUp" });
     expect(onChange.mock.lastCall?.[0].size).toBe(91);
-    fireEvent.keyDown(area, { key: "-" });
+    fireEvent.keyDown(area, { key: "PageDown" });
     expect(onChange.mock.lastCall?.[0].size).toBe(110);
   });
 
   it("leaves other keys and the browser's shortcuts alone", () => {
     const { onChange, area } = show();
     fireEvent.keyDown(area, { key: "Tab" });
-    fireEvent.keyDown(area, { key: "+", ctrlKey: true });
+    fireEvent.keyDown(area, { key: "PageUp", ctrlKey: true });
     expect(onChange).not.toHaveBeenCalled();
   });
 

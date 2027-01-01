@@ -32,14 +32,17 @@ export type AnnotationDialogProps = {
   /** May add, change and delete written annotations. */
   canWrite: boolean;
   onClose: () => void;
-} & ({
+} & (
+  | {
       mode: "add";
       time: number;
       panelId: string | null;
       /** What it starts with when it comes from a comment: the end of its time, and its text. */
       end?: number | undefined;
       text?: string | undefined;
-    } | { mode: "open"; mark: DashboardMark });
+    }
+  | { mode: "open"; mark: DashboardMark }
+);
 
 /** A typed time as wall-clock time in the zone in effect, the zone the input was filled in. */
 function fromLocalInput(text: string): number | null {

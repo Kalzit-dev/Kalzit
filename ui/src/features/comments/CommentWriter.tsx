@@ -3,10 +3,12 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from "rea
 import { Composer } from "../../components/Composer";
 import { FormAlert } from "../../components/FormAlert";
 import { useI18n } from "../../i18n/i18n";
+import { shortcutText } from "../../shortcuts/registry";
 import { errorMessage } from "../dashboards/ui/errors";
 import { MAX_COMMENT_CHARS } from "./api";
 import type { CommentsHub } from "./hub";
 import { changeDraft, draftLength, EMPTY_DRAFT, type MentionDraft, toStored } from "./mentionText";
+import "./comments.css";
 
 interface CommentWriterProps {
   hub: CommentsHub;
@@ -72,7 +74,7 @@ export function CommentWriter({
         placeholder={placeholder}
         submitLabel={submitLabel}
         stopLabel={submitLabel}
-        submitDetail={t("comments.write.keys")}
+        submitDetail={t("comments.write.keys", { newline: shortcutText("ask.newline") })}
         value={draft.text}
         onChange={(text) => {
           const next = changeDraft(draft, text);

@@ -1,0 +1,12 @@
+/* Who has the dashboard open (PresenceBar.tsx), at the start of the head's tools. */
+@layer features {
+  .presence {
+    /* Room before the first button, and for the ground around the first picture. */
+    margin-inline-end: var(--space-2);
+  }
+
+  .presence__note {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+}

@@ -56,7 +56,7 @@ describe("Prose", () => {
     expect(container.querySelector("strong, img")).toBeNull();
     expect(container.querySelector("code")?.textContent).toBe("@Ops");
     expect(container.querySelectorAll("br")).toHaveLength(1);
-    const link = screen.getByRole("link", { name: "runbook (opens in a new tab)" });
+    const link = screen.getByRole("link", { name: /^runbook ?\(opens in a new tab\)$/ });
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });

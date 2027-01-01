@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Avatar } from "../components/Avatar";
+import { AvatarRow } from "../components/AvatarRow";
 import { middleSquare } from "../components/cropSquare";
 import { Hint } from "../components/Hint";
 import { CropPreview, PictureCrop } from "../components/PictureCrop";
@@ -9,7 +10,7 @@ import "./kitGallery.css";
 
 /** A drawn picture, so the gallery needs no file. */
 const PICTURE = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240"><rect width="320" height="240" fill="#8fa6b8"/><circle cx="190" cy="95" r="46" fill="#f0e4d6"/><path d="M100 240c8-60 46-84 90-84s82 24 90 84z" fill="#4c5f70"/></svg>',
+  '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240"><rect width="320" height="240" fill="#8fa6b8"/><circle cx="190" cy="95" r="46" fill="#f0e4d6"/><path d="M100 240c8-60 46-84 90-84s82 24 90 84z" fill="#4c5f70"/></svg>',
 )}`;
 /** One name per tint (`avatarTone`). */
 const PEOPLE = [
@@ -45,6 +46,21 @@ export function Pictures() {
         <Avatar name="Mira Hansen" person="Mira Hansen" size="large" editing />
         <Avatar name="Mira Hansen" src={PICTURE} size="large" idle />
         <Avatar name="Mira Hansen" gone size="large" />
+      </Case>
+      <Case name="AvatarRow">
+        <AvatarRow
+          label={g("kitGallery.peopleHere")}
+          people={PEOPLE.map((name, index) => ({
+            key: name,
+            name,
+            detail: g(index < 2 ? "kitGallery.edits" : "kitGallery.watches"),
+            editing: index < 2,
+            idle: index === 4,
+          }))}
+          shown={5}
+          open={false}
+          onOpen={() => undefined}
+        />
       </Case>
       <Case name="PictureCrop and CropPreview">
         <PictureCrop

@@ -79,7 +79,9 @@ test("two people talk about a panel, and each sees the other's words at once", a
   await expect(drawer(other.page).getByText(t("comments.empty.title"))).toBeVisible();
 
   // The owner writes about the panel from its menu.
-  await page.getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Inlet" }) }).click();
+  await page
+    .getByRole("button", { name: t("dashboards.panel.menuNamed", { title: "Inlet" }) })
+    .click();
   await page.getByRole("menuitem", { name: t("comments.addNamed", { title: "Inlet" }) }).click();
   const side = drawer(page, t("comments.titlePanel", { title: "Inlet" }));
   const field = side.getByRole("textbox", {
@@ -111,10 +113,9 @@ test("two people talk about a panel, and each sees the other's words at once", a
 
 test("a link opens its thread, and a phone shows it as a sheet", async ({ page }) => {
   const id = await dashboard(unique("Halle C"));
-  const answer = await owner.context.post(
-    `/api/orgs/${owner.orgId}/dashboards/${id}/comments`,
-    { data: { text: "See here" } },
-  );
+  const answer = await owner.context.post(`/api/orgs/${owner.orgId}/dashboards/${id}/comments`, {
+    data: { text: "See here" },
+  });
   expect(answer.status()).toBe(201);
   const { thread } = (await answer.json()) as { thread: { id: string } };
   await page.setViewportSize({ width: 360, height: 740 });

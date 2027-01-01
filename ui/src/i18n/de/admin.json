@@ -1092,5 +1092,8 @@
   "admin.users.revokeAdminTitle": "Server-Admin entziehen",
   "admin.users.revokeAdminConfirm": "Entziehen",
   "admin.users.revokeAdminText": "{name} die Rolle Server-Admin entziehen? Die Server-Verwaltung ist dann für diese Person nicht mehr erreichbar.",
-  "admin.members.cardTitle": "Personen"
+  "admin.members.cardTitle": "Personen",
+  "admin.account.job": "Aufgabe",
+  "admin.account.jobHint": "Ein kurzer Satz, höchstens 80 Zeichen. Erscheint, wenn jemand auf dein Bild zeigt.",
+  "admin.account.jobSaved": "Deine Aufgabe wurde gespeichert."
 }

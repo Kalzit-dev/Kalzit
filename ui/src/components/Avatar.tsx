@@ -35,6 +35,8 @@ export interface AvatarProps {
    * name (the default) it is decoration and hidden from screen readers, which read the name.
    */
   alone?: boolean;
+  /** A few more words on hover, such as what the person does. */
+  title?: string | undefined;
   /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
 }
@@ -53,6 +55,7 @@ export function Avatar({
   idle = false,
   gone = false,
   alone = false,
+  title,
   className,
 }: AvatarProps) {
   // An address that did not load (removed a moment ago) leaves the initials; a new one is tried.
@@ -85,11 +88,11 @@ export function Avatar({
     </>
   );
   return alone ? (
-    <span className={classes} role="img" aria-label={name}>
+    <span className={classes} role="img" aria-label={name} title={title}>
       {content}
     </span>
   ) : (
-    <span className={classes} aria-hidden="true">
+    <span className={classes} title={title} aria-hidden="true">
       {content}
     </span>
   );

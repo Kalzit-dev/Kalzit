@@ -27,12 +27,11 @@ export function summaryQuery(scope: CommentsScope) {
     queryKey: [...all(scope), "summary"],
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
       const filter = { state: "open", panelId: null, limit: 1 } as const;
-      const { items: _, nextCursor: __, ...summary } = await fetchThreads(
-        scope.orgId,
-        scope.dashboardId,
-        filter,
-        signal,
-      );
+      const {
+        items: _,
+        nextCursor: __,
+        ...summary
+      } = await fetchThreads(scope.orgId, scope.dashboardId, filter, signal);
       return summary;
     },
   };
@@ -130,7 +129,12 @@ export async function refreshThread(
   threadId: string,
 ): Promise<void> {
   try {
-    applyAnswer(client, scope, threadId, await fetchThread(scope.orgId, scope.dashboardId, threadId));
+    applyAnswer(
+      client,
+      scope,
+      threadId,
+      await fetchThread(scope.orgId, scope.dashboardId, threadId),
+    );
   } catch {
     // Gone, or no answer: the lists say which.
     await refreshAll(client, scope);

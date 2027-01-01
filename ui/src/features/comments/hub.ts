@@ -23,7 +23,7 @@ export interface CommentsState {
   /** The time a new thread carries. */
   span: TimeSpan | null;
   /** Asks the drawer to take the focus: a new number per request. */
-  focus: { at: "compose" | "list"; request: number };
+  focus: { at: "compose" | "list" | "thread"; request: number };
   /** Comments were switched off while the dashboard was open. */
   off: boolean;
 }
@@ -66,7 +66,7 @@ export class CommentsHub {
     }
   }
 
-  private focused(at: "compose" | "list") {
+  private focused(at: "compose" | "list" | "thread") {
     return { at, request: this.state.focus.request + 1 };
   }
 
@@ -105,7 +105,7 @@ export class CommentsHub {
       place: null,
       target: null,
       span: null,
-      focus: this.focused("list"),
+      focus: this.focused("thread"),
     });
   }
 

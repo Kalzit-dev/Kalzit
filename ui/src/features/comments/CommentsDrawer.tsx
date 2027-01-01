@@ -113,12 +113,12 @@ export default function CommentsDrawer({
   // The thread of a link comes into view once, when it has arrived.
   const shownRequest = useRef(0);
   useEffect(() => {
-    if (found && shownRequest.current !== request) {
+    if (at === "thread" && found && shownRequest.current !== request) {
       shownRequest.current = request;
       threadRef.current?.focus({ preventScroll: true });
       threadRef.current?.scrollIntoView({ block: "nearest" });
     }
-  }, [found, request]);
+  }, [at, found, request]);
 
   const targetTitle = target === null ? undefined : titles.get(target);
   const about = targetTitle === undefined ? null : target;
@@ -204,19 +204,23 @@ export default function CommentsDrawer({
     >
       <div ref={bodyRef} className="comments-drawer__body" tabIndex={-1}>
         <div className="comments-drawer__filters">
-          <SegmentedControl
-            size="small"
-            label={t("comments.filter.state")}
-            value={filter.state}
-            onChange={(state) => hub.set({ filter: { ...filter, state }, selected: null, place: null })}
-            options={[
-              { value: "open", label: t("comments.filter.open", { count: counts?.open ?? 0 }) },
-              {
-                value: "resolved",
-                label: t("comments.filter.resolved", { count: counts?.resolved ?? 0 }),
-              },
-            ]}
-          />
+          <div>
+            <SegmentedControl
+              size="small"
+              label={t("comments.filter.state")}
+              value={filter.state}
+              onChange={(state) =>
+                hub.set({ filter: { ...filter, state }, selected: null, place: null })
+              }
+              options={[
+                { value: "open", label: t("comments.filter.open", { count: counts?.open ?? 0 }) },
+                {
+                  value: "resolved",
+                  label: t("comments.filter.resolved", { count: counts?.resolved ?? 0 }),
+                },
+              ]}
+            />
+          </div>
           <Select
             id={filterId}
             aria-label={t("comments.filter.panel")}

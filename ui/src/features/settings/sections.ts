@@ -74,8 +74,61 @@ export interface SectionDef {
    * card at the end of the section (board SettingsRedesign2, D5).
    */
   fileKeys?: readonly SettingKey[];
+  /** Several cards in place of one, each with some of `keys`; they apply as one list of rows. */
+  cards?: readonly SettingsCardDef[];
+  /**
+   * Rows that belong here once the pages they are for are there: placed, but neither shown nor
+   * found by the search. They move to `keys` with those pages.
+   */
+  laterKeys?: readonly SettingKey[];
   visible: (access: SettingsAccess) => boolean;
+  /**
+   * Not in the product yet: no list, address or search knows it, like a section that does not
+   * exist. Without this line it is there for everyone `visible` names, and the UI sweep opens it.
+   */
+  hidden?: true;
 }
+
+export interface SettingsCardDef {
+  title: MessageKey;
+  lead?: MessageKey;
+  keys: readonly SettingKey[];
+}
+
+/** The rows of a section's cards, in their order: its `keys`. */
+const keysOf = (cards: readonly SettingsCardDef[]) => cards.flatMap((card) => card.keys);
+
+/** "Zusammenarbeit" (board Together092, frame 4), on the server and in an organization. */
+const COLLABORATION_CARDS: readonly SettingsCardDef[] = [
+  {
+    title: "settings.collaboration.pictures",
+    lead: "settings.collaboration.picturesLead",
+    keys: [
+      "collaboration.pictures_enabled",
+      "collaboration.pictures_from_sign_in",
+      "collaboration.picture_max_bytes",
+    ],
+  },
+  {
+    title: "settings.collaboration.presence",
+    lead: "settings.collaboration.presenceLead",
+    keys: [
+      "collaboration.presence_enabled",
+      "collaboration.presence_idle_minutes",
+      "collaboration.live_connections",
+    ],
+  },
+];
+const ORG_COLLABORATION_CARDS: readonly SettingsCardDef[] = [
+  {
+    title: "settings.collaboration.pictures",
+    keys: ["collaboration.org_pictures_enabled"],
+  },
+  {
+    title: "settings.collaboration.presence",
+    keys: ["collaboration.org_presence_enabled"],
+  },
+];
 
 const serverAdmin = (access: SettingsAccess) => access.permissions.isServerAdmin;
 
@@ -142,7 +195,8 @@ const SECURITY_KEYS: readonly SettingKey[] = [
   "security.setup_window_secs",
 ];
 
-export const SECTIONS: readonly SectionDef[] = [
+/** Every section, also those not in the product yet. */
+export const ALL_SECTIONS: readonly SectionDef[] = [
   {
     id: "appearance",
     group: "server",
@@ -271,26 +325,20 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: serverAdmin,
   },
   {
-    // The board docs/design/blueprint/Together092.dc.html, frame 4. Not shown yet: the pages
-    // these switches are for follow.
     id: "collaboration",
     group: "server",
     kind: "settings",
     label: "settings.section.collaboration.label",
     lead: "settings.section.collaboration.lead",
     keywords: "settings.section.collaboration.keywords",
-    keys: [
-      "collaboration.pictures_enabled",
-      "collaboration.pictures_from_sign_in",
-      "collaboration.picture_max_bytes",
-      "collaboration.presence_enabled",
-      "collaboration.presence_idle_minutes",
-      "collaboration.live_connections",
+    cards: COLLABORATION_CARDS,
+    keys: keysOf(COLLABORATION_CARDS),
+    laterKeys: [
       "collaboration.comments_enabled",
       "collaboration.comments_keep_resolved_days",
       "collaboration.comments_from_default",
     ],
-    visible: () => false,
+    visible: serverAdmin,
   },
   {
     // The board docs/design/blueprint/Identity.dc.html, frames 5A to 5G: providers, group
@@ -614,21 +662,19 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
-    // The board docs/design/blueprint/Together092.dc.html, frame 4. Not shown yet: the pages
-    // these switches are for follow.
     id: "org-collaboration",
     group: "org",
     kind: "settings",
     label: "settings.section.orgCollaboration.label",
     lead: "settings.section.orgCollaboration.lead",
     keywords: "settings.section.orgCollaboration.keywords",
-    keys: [
-      "collaboration.org_pictures_enabled",
-      "collaboration.org_presence_enabled",
+    cards: ORG_COLLABORATION_CARDS,
+    keys: keysOf(ORG_COLLABORATION_CARDS),
+    laterKeys: [
       "collaboration.org_comments_enabled",
       "collaboration.comments_from",
     ],
-    visible: () => false,
+    visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {
     id: "org-ai",
@@ -785,6 +831,11 @@ export const SECTIONS: readonly SectionDef[] = [
     visible: () => true,
   },
 ];
+
+/** The sections of the product. */
+export const SECTIONS: readonly SectionDef[] = ALL_SECTIONS.filter(
+  (section) => section.hidden !== true,
+);
 
 export function findSection(id: string): SectionDef | undefined {
   return SECTIONS.find((section) => section.id === id);

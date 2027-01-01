@@ -29,6 +29,7 @@ import { CommentWriter } from "./CommentWriter";
 import { applyAnswer, type CommentsScope, refreshAll } from "./cache";
 import type { CommentsHub } from "./hub";
 import { type MentionWords, mentionParts, toDraft } from "./mentionText";
+import "./comments.css";
 
 /** With more answers than this, those in the middle are folded. */
 const ANSWERS_SHOWN = 2;
@@ -240,12 +241,7 @@ export function CommentThreadView({
       ) : (
         <div className="comment-thread__actions">
           {resolved ? null : (
-            <Button
-              ref={answerRef}
-              variant="ghost"
-              size="small"
-              onClick={() => setAnswering(true)}
-            >
+            <Button ref={answerRef} variant="ghost" size="small" onClick={() => setAnswering(true)}>
               {t("comments.answer")}
             </Button>
           )}
@@ -341,7 +337,7 @@ function CommentView({
         ) : (
           <PersonAvatar id={comment.author.id} name={name} />
         )}
-        <strong className="comment__author truncate">{name}</strong>
+        <strong className="comment__author truncate" title={name}>{name}</strong>
         <span className="comment__when">
           <When at={comment.createdAt} now={now} />
           {comment.editedAt === null ? null : ` · ${t("comments.edited")}`}

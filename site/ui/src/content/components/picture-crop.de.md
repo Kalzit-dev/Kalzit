@@ -4,7 +4,7 @@ since: "0.9.2"
 example: picture-crop
 accessibility:
   - term: "Tastatur"
-    text: "Ein Tab-Halt: Die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter, „+“ und „-“ machen das Bild größer und kleiner. Sag das in einem Text und nenne ihn mit `describedBy`."
+    text: "Ein Tab-Halt: Die Pfeiltasten verschieben den Ausschnitt, mit Umschalt weiter, Bild auf und Bild ab machen das Bild größer und kleiner. Sag das in einem Text und nenne ihn mit `describedBy`."
   - term: "Zeiger"
     text: "Ziehen bewegt das Bild, mit Maus, Stift oder Finger."
   - term: "Grenzen"

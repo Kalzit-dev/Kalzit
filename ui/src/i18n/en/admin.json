@@ -1092,5 +1092,8 @@
   "admin.users.revokeAdminTitle": "Remove server admin",
   "admin.users.revokeAdminConfirm": "Remove",
   "admin.users.revokeAdminText": "Take the server admin role from {name}? The server administration is then out of their reach.",
-  "admin.members.cardTitle": "People"
+  "admin.members.cardTitle": "People",
+  "admin.account.job": "Task",
+  "admin.account.jobHint": "One short line, at most 80 characters. Shown when someone points at your picture.",
+  "admin.account.jobSaved": "Your task was saved."
 }

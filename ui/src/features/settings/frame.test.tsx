@@ -6,7 +6,7 @@ import { stubPhone } from "../../test/matchMedia";
 import { openAdmin } from "../admin/test/openAdmin";
 import { FRAME_SECTIONS, findFrameSection, framePath, frameSectionAt, type Level } from "./frame";
 import { legacyAddress, SETTINGS_ADDRESSES } from "./legacy";
-import { SECTIONS, type SettingsAccess } from "./sections";
+import { ALL_SECTIONS, SECTIONS, type SettingsAccess } from "./sections";
 
 /** An access with these permissions in organization o1, or without an organization. */
 function accessOf(
@@ -204,6 +204,39 @@ describe("the addresses of Konto and Verwaltung", () => {
       }
     }
   });
+});
+
+describe("a section that is not in the product yet", () => {
+  const hidden = ALL_SECTIONS.filter((section) => section.hidden === true);
+
+  it("has no place, and its address among the earlier ones leads to the settings' start", () => {
+    for (const section of hidden) {
+      expect(FRAME_SECTIONS.some((place) => place.settings === section.id)).toBe(false);
+      expect(legacyAddress(`/settings/${section.id}`)).toBe("/settings");
+    }
+  });
+
+  it.runIf(hidden.some((s) => s.id === "collaboration"))("opens like no section at all", async () => {
+    const shown: (string | null | undefined)[] = [];
+    for (const slug of ["collaboration", "no-such-section"]) {
+      await openAdmin(`/admin/server/${slug}`, { isServerAdmin: true });
+      await screen.findByRole("heading", { name: "No access" });
+      shown.push(document.querySelector("main")?.textContent);
+      cleanup();
+    }
+    expect(shown[0]).toBe(shown[1]);
+  });
+});
+
+// The UI sweep (e2e/sweep/pages.ts) opens the settings sections its person, the owner and server
+// admin, sees listed: none may drop out.
+it("gives a server admin who owns the organization every settings section", () => {
+  const owner = {
+    permissions: { has: () => true, isServerAdmin: true, loaded: true },
+    orgId: "o1",
+  };
+  const reached = FRAME_SECTIONS.filter((s) => s.settings !== undefined && s.visible(owner));
+  expect(reached.map(framePath).sort()).toEqual(Object.values(SETTINGS_ADDRESSES).sort());
 });
 
 describe("the frame", () => {

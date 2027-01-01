@@ -106,8 +106,13 @@ async fn only_people_of_a_shared_organization_see_a_picture_on(t: TestApp) {
     assert_eq!(t.about(&ada, &eve).await, None);
     sqlx::query("UPDATE orgs SET deleted_at = NULL WHERE id = $1").bind(&second).execute(&t.state.db).await.unwrap();
 
-    // Each organization may turn pictures off for its members; the task stays.
+    // Each organization may turn pictures off for its members; the task stays. It says what is on,
+    // so the UI asks for nothing that is off.
+    let r = t.get(&format!("/api/orgs/{org}"), &bob).await;
+    assert_eq!(r.body["together"], json!({ "pictures": true, "presence": false, "comments": false }), "{}", r.body);
     t.set(&format!("/api/orgs/{org}/settings"), "collaboration.org_pictures_enabled", json!(false), &owner).await;
+    let r = t.get(&format!("/api/orgs/{org}"), &bob).await;
+    assert_eq!(r.body["together"]["pictures"], json!(false), "{}", r.body);
     assert_eq!(t.picture(&ada, &bob).await, StatusCode::NOT_FOUND);
     assert_eq!(t.about(&ada, &bob).await, Some((task.clone(), false)));
     for who in [&ada, &owner, &eve] {
