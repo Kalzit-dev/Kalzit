@@ -98,9 +98,17 @@
     flex-wrap: wrap;
   }
 
+  /* Their dots stand under the drawer's X, whose button is wider than theirs but for a finger. */
   .comment-thread__menu,
   .comment__menu {
-    margin-inline: auto var(--space-ghost-pull);
+    margin-inline: auto var(--space-1);
+  }
+
+  @media (pointer: coarse) {
+    .comment-thread__menu,
+    .comment__menu {
+      margin-inline-end: 0;
+    }
   }
 
   .comment {
