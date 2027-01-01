@@ -217,8 +217,8 @@ describe("comments on a dashboard", () => {
     await waitFor(() => expect(live.sockets).toHaveLength(1));
     const socket = live.last();
     act(() => socket.open());
-    const follows = () => socket.sent.filter((message) => message.type === "comments");
-    const id = String(follows()[0]?.id);
+    const follow = socket.sent.find((message) => message.type === "comments");
+    const id = String(follow?.id);
     act(() =>
       socket.receive({
         type: "error",
@@ -226,7 +226,13 @@ describe("comments on a dashboard", () => {
         error: { code: "forbidden", message: "no", reason: "live.forbidden" },
       }),
     );
+    // Nothing else used the connection, so it closed meanwhile; following opens a new one.
     await act(() => vi.advanceTimersByTimeAsync(FOLLOW_AGAIN_MS));
-    await waitFor(() => expect(follows()).toHaveLength(2));
+    await waitFor(() => expect(live.sockets).toHaveLength(2));
+    const next = live.last();
+    act(() => next.open());
+    expect(next.sent).toContainEqual(
+      expect.objectContaining({ type: "comments", dashboardId: "d-main" }),
+    );
   });
 });

@@ -27,8 +27,7 @@ function pictureOf(width: number, height: number) {
   );
 }
 
-const file = (type = "image/png", size = 10) =>
-  new File([new Uint8Array(size)], "me", { type });
+const file = (type = "image/png", size = 10) => new File([new Uint8Array(size)], "me", { type });
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => "blob:me");
