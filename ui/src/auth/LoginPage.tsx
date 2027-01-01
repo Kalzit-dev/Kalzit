@@ -26,7 +26,7 @@ import {
 import { type ErrorCode, isApiError } from "../api/client";
 import type { LoginSearch } from "../app/baseRoutes";
 import { primeSignIn } from "../app/primePage";
-import { brandingQuery, useBrandingSync } from "../appearance/api";
+import { brandingIn, useBrandingSync } from "../appearance/api";
 import { LimitedMarkdown } from "../appearance/LimitedMarkdown";
 import { SignInPreviewContext } from "../appearance/signInPreview";
 import { Button, buttonClass, LinkButton } from "../components/Button";
@@ -270,8 +270,8 @@ export function SignInPage({
     // Whatever the previous session left (its preferences above all) is not this account's: gone
     // before the first request for this one. What this page shows of the server stays.
     forgetAccountData(queryClient, [
-      signInProvidersQuery.queryKey,
-      brandingQuery.queryKey,
+      signInProvidersIn(language, undefined).queryKey,
+      brandingIn(language).queryKey,
       registrationKey,
     ]);
     queryClient.setQueryData(meQuery.queryKey, me);
