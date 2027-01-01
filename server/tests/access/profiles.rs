@@ -296,12 +296,16 @@ async fn uploads_are_checked_and_counted() {
         let r = t.raw(Method::PUT, "/api/me/picture", vec![0; 102_401], &headers, &owner).await;
         assert_eq!((r.status, r.reason().as_str()), (StatusCode::PAYLOAD_TOO_LARGE, "pictures.too_large"));
     }
-    for _ in 0..5 {
-        assert_eq!(t.upload(png([9, 9, 9], 80), &owner).await.status, StatusCode::OK);
+    // Five are counted, the refused ones too.
+    assert_eq!(t.get("/api/me/picture", &owner).await.body["uploadsLeft"], 5);
+    for left in (0..5).rev() {
+        let r = t.upload(png([9, 9, 9], 80), &owner).await;
+        assert_eq!((r.status, &r.json()["uploadsLeft"]), (StatusCode::OK, &json!(left)));
     }
     let r = t.upload(png([9, 9, 9], 80), &owner).await;
     assert_eq!((r.status, r.reason().as_str()), (StatusCode::TOO_MANY_REQUESTS, "pictures.too_many"));
     t.clock.advance_ms(3_600_000);
+    assert_eq!(t.get("/api/me/picture", &owner).await.body["uploadsLeft"], 10);
     assert_eq!(t.upload(png([9, 9, 9], 80), &owner).await.status, StatusCode::OK);
 
     for (body, field) in [

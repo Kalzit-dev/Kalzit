@@ -23,7 +23,6 @@ import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
-import { useTogether } from "../../../org/useTogether";
 import { PersonAvatar } from "../../../people/PersonAvatar";
 import { useWithPicture } from "../../../people/people";
 import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
@@ -185,10 +184,11 @@ export function UsersPage() {
   const [signIns, setSignIns] = useState<AdminUser | null>(null);
   const users = list.items ?? [];
   const keys = useRowKeys(users.length);
-  // Who shows a picture, and whose is about to be taken away.
+  // Who has a picture, and whose is about to be taken away. Whatever the administrator's own
+  // organization shows: here it is about everyone, and the server names none while it has them off.
   const pictured = useWithPicture(
     users.map((user) => user.id),
-    useTogether().pictures,
+    true,
   );
   const [pictureOf, setPictureOf] = useState<{ id: string; name: string } | null>(null);
 
