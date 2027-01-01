@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { FocusPointField } from "../components/FocusPointField";
-import { withBase } from "../lib/basePath";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
 
+/** A drawn landscape: the gallery has no pictures of its own to load. */
+const PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><path fill="silver" d="M0 0h640v360H0z"/><circle cx="448" cy="126" r="38" fill="white"/><path fill="gray" d="M0 300l220-60 180 50 240-40v110H0z"/></svg>',
+)}`;
+
 /*
- * The point of a picture that stays visible. A group of its own at the end of the page, so the
- * pictures of the other groups stay as they are.
+ * The point of a picture that stays visible. A group of its own, second to last: only the
+ * popovers, which need the end of the page, come after it.
  */
 export function FocusPoints() {
   const g = useGalleryText();
@@ -18,7 +22,7 @@ export function FocusPoints() {
         {[false, true].map((off) => (
           <FocusPointField
             key={String(off)}
-            src={withBase("/favicon.svg")}
+            src={PICTURE}
             value={point}
             disabled={off}
             areaLabel={g("kitGallery.focusPoint")}

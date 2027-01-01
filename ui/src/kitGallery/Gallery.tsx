@@ -1035,8 +1035,8 @@ export function Gallery() {
       <Toolbars />
       <EditorFrames />
       <Calendars />
-      <Popovers />
       <FocusPoints />
+      <Popovers />
     </main>
   );
 }
