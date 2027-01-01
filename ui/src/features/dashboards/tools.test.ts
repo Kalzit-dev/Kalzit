@@ -23,11 +23,14 @@ import {
 } from "./layout";
 import { fillVariables, isAllowedUrl, linkHref } from "./links";
 import {
+  ALL_VALUE,
+  cleanVariable,
   type DashboardModel,
   emptyModel,
   type PanelModel,
   parseModel,
   SCHEMA_VERSION,
+  type VariableModel,
 } from "./model";
 import { isTimeFrom, isTimeShift, panelRange, timeNote } from "./panelTime";
 import { carriedVariables, optionValue } from "./Variables";
@@ -108,6 +111,27 @@ describe("values carried over to changed variables", () => {
       gone: "1m",
       fixed: "new",
     });
+  });
+});
+
+describe("a stored value after the fixed values changed", () => {
+  const stage: VariableModel = { name: "stage", type: "custom", options: ["gamma", "delta"] };
+  const several: VariableModel = { ...stage, multi: true };
+
+  it("is dropped when it is no choice any more, on opening and on saving", () => {
+    expect(carriedVariables([{ ...stage, current: "alpha" }], {})).toEqual({ stage: "gamma" });
+    expect(cleanVariable({ ...stage, current: "alpha" })).toEqual(stage);
+    expect(cleanVariable({ ...several, current: ["alpha", "delta"] }).current).toEqual(["delta"]);
+  });
+
+  it("stays when the variable takes it", () => {
+    for (const variable of [
+      { ...stage, current: "delta" },
+      { ...stage, current: "typed", allowCustom: true },
+      { ...several, current: [ALL_VALUE], includeAll: true },
+    ]) {
+      expect(cleanVariable(variable).current).toEqual(variable.current);
+    }
   });
 });
 

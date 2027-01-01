@@ -619,6 +619,30 @@ export function currentValues(variable: VariableModel): string[] {
     .filter((v): v is string => v !== null && v !== "");
 }
 
+/**
+ * The variable without a stored value that is none of its fixed choices any more (they were
+ * changed after it was stored): the server refuses such a value, so it opens with one it has.
+ * Typed values stay where the variable allows them.
+ */
+export function withValidCurrent(variable: VariableModel): VariableModel {
+  const choices = optionValues(variable);
+  const fixed = variable.type === "custom" || variable.type === "interval";
+  if (!fixed || variable.allowCustom === true || choices.length === 0) {
+    return variable;
+  }
+  const allowed = new Set(variable.includeAll === true ? [...choices, ALL_VALUE] : choices);
+  const stored = currentValues(variable);
+  const valid = stored.filter((value) => allowed.has(value));
+  if (valid.length === stored.length) {
+    return variable;
+  }
+  const { current, ...rest } = variable;
+  const [first] = valid;
+  return first === undefined
+    ? rest
+    : { ...rest, current: Array.isArray(current) ? valid : first };
+}
+
 /** A value as a list: one text is a list of one, nothing is an empty list. */
 export function valueList(value: VariableValue | undefined): string[] {
   if (value === undefined) {
@@ -897,11 +921,11 @@ function parseVariable(value: unknown): VariableModel | null {
 
 /**
  * Drops what the server refuses: a `datasourceId` on anything but a query variable (the dialog
- * may have set one before a type change) and an empty label or current value. Everything else is
- * kept as stored.
+ * may have set one before a type change), an empty label or current value, and a current value
+ * that is none of the fixed ones. Everything else is kept as stored.
  */
 export function cleanVariable(variable: VariableModel): VariableModel {
-  const clean: VariableModel = { ...variable };
+  const clean: VariableModel = { ...withValidCurrent(variable) };
   if (clean.type !== "query" && clean.type !== "adhoc") delete clean.datasourceId;
   if (clean.type !== "datasource") delete clean.datasourceKind;
   if (clean.type !== "switch") {

@@ -31,6 +31,7 @@ import {
   type VariableValues,
   valueList,
   valueText,
+  withValidCurrent,
 } from "./model";
 import type { TextRange } from "./timeRange";
 import { errorMessage } from "./ui/errors";
@@ -47,7 +48,7 @@ import { Switch } from "../../components/Switch";
  */
 export function initialVariables(variables: readonly VariableModel[]): VariableValues {
   return Object.fromEntries(
-    variables.map((v) => {
+    variables.map(withValidCurrent).map((v) => {
       if (v.type === "adhoc") return [v.name, filterTexts(v)];
       if (v.type === "switch") return [v.name, currentValue(v) ?? v.offValue ?? ""];
       const choices = optionChoices(v).map((c) => c.value);

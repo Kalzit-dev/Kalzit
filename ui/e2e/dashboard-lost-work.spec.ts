@@ -581,6 +581,8 @@ test("CRAWL-11 on a phone a playlist's buttons stand below the row of a panel sh
     await page.setViewportSize({ width, height: 844 });
     await page.goto(`/dashboards/playlists/${playlist}/play`);
     await expect(card(page, "p1")).toBeVisible();
+    // The menu's button shows once the pointer is on the panel.
+    await card(page, "p1").getByRole("heading", { level: 2 }).hover();
     await panelMenu(page, "p1", /^View “/);
     const row = page.locator(".dash-toolbar--panel");
     await expect(row.locator(".player")).toBeVisible();
