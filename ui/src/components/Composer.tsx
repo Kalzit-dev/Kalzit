@@ -126,12 +126,12 @@ export function Composer({
   const stops = busy && onStop !== undefined;
   const completes = suggestions?.combobox.open === true;
   const listRef = useRef<HTMLDivElement>(null);
-  const found = suggestions?.combobox.groups.reduce((sum, group) => sum + group.options.length, 0);
-  // The list stands below the box: where the field is at the end of what scrolls, it comes into view.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a list of another length is another height
+  const status = suggestions?.status;
+  // The list stands below the box: where that is the end of what scrolls, it comes into view.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another status is another height
   useEffect(() => {
     if (completes) listRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [completes, found]);
+  }, [completes, status]);
 
   function submit() {
     if (blocked === undefined) {
