@@ -980,6 +980,91 @@ fn csv_to(
     sink.done(written)
 }
 
+/// One table of a stacked CSV file (`csv_stacked`) and the cells in front of each of its rows.
+pub struct Stacked<'a> {
+    pub lead: Vec<&'a str>,
+    pub frame: &'a Frame,
+}
+
+/// Several tables as one CSV file, their rows one below the other: first the columns `lead`, which
+/// say where a row comes from, then every column of the tables, in the order they come up. Columns of
+/// the same name are one column (the second of a name in one table goes with the second in the
+/// others), and each value is written as its own table's type says, so nothing is converted. A cell
+/// a table has no column for is empty. A `lead` name the data has too gets a number (`Query 2`).
+/// Everything else is as in `csv`; writing stops as soon as the file would pass `max` bytes.
+pub fn csv_stacked(
+    lead: &[&str],
+    tables: &[Stacked<'_>],
+    language: ExportLanguage,
+    max: usize,
+) -> Result<Vec<u8>, Detail> {
+    let separator = if language == ExportLanguage::De { ';' } else { ',' };
+    let mut columns: Vec<&str> = Vec::new();
+    let mut known: BTreeMap<(&str, usize), usize> = BTreeMap::new();
+    // Per table, the column each of its fields goes into.
+    let places: Vec<Vec<usize>> = tables
+        .iter()
+        .map(|table| {
+            let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
+            let fields = table.frame.fields().iter().map(|f| {
+                let nth = seen.entry(&f.name).or_default();
+                *nth += 1;
+                *known.entry((f.name.as_str(), *nth)).or_insert_with(|| {
+                    columns.push(&f.name);
+                    columns.len() - 1
+                })
+            });
+            fields.collect()
+        })
+        .collect();
+    let taken: std::collections::BTreeSet<String> = columns.iter().map(|c| c.trim().to_lowercase()).collect();
+    let free = |name: &str| {
+        let numbered = (2..).map(|n| format!("{name} {n}"));
+        let mut names = std::iter::once(name.to_string()).chain(numbered);
+        names.find(|n| !taken.contains(&n.to_lowercase())).expect("some number is free")
+    };
+    let mut bytes = Vec::new();
+    let mut out = |c: Vec<u8>| {
+        bytes.extend_from_slice(&c);
+        Ok(())
+    };
+    let control = Control::unbounded();
+    let mut sink = Sink::new(max, &control, true, &mut out);
+    let written = (|| -> std::io::Result<()> {
+        let names = lead.iter().map(|name| free(name)).chain(columns.iter().map(|c| c.to_string()));
+        let header: Vec<String> = names.map(|name| quote(&defuse(&name), separator)).collect();
+        sink.write_all("\u{FEFF}".as_bytes())?;
+        sink.write_all(header.join(&separator.to_string()).as_bytes())?;
+        sink.write_all(b"\r\n")?;
+        let mut line = String::new();
+        for (table, places) in tables.iter().zip(&places) {
+            let front: String =
+                table.lead.iter().map(|cell| quote(&defuse(cell), separator) + &separator.to_string()).collect();
+            let mut fields = vec![None; columns.len()];
+            for (field, place) in table.frame.fields().iter().zip(places) {
+                fields[*place] = Some(field);
+            }
+            for row in 0..table.frame.rows() {
+                line.clear();
+                line.push_str(&front);
+                for (i, field) in fields.iter().enumerate() {
+                    if i > 0 {
+                        line.push(separator);
+                    }
+                    if let Some(f) = field {
+                        line.push_str(&quote(&csv_cell(&f.values[row], f.field_type, language), separator));
+                    }
+                }
+                line.push_str("\r\n");
+                sink.write_all(line.as_bytes())?;
+            }
+        }
+        Ok(())
+    })();
+    sink.done(written)?;
+    Ok(bytes)
+}
+
 /// A sheet name Excel accepts: at most 31 characters, none of `[]:*?/\`, not the reserved
 /// "History".
 fn sheet_name(name: &str) -> String {

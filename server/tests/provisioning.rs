@@ -584,6 +584,19 @@ async fn rights_and_sets_are_enforced() {
     let r = t.apply(&partial, &without_role, json!({})).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 
+    // A role file adds no permission its caller lacks, `comments:write` included.
+    let permissions = ["provisioning:read", "provisioning:write", "roles:read", "roles:write", "dashboards:read"];
+    let body = json!({ "name": "Rollenpflege", "permissions": permissions });
+    let role = t.ok(&Who::Owner, Method::POST, "/roles", Some(body)).await;
+    let keeper = t.token("keeper", role["id"].as_str().unwrap()).await;
+    for (permission, status) in [("comments:write", StatusCode::FORBIDDEN), ("roles:read", StatusCode::OK)] {
+        let file =
+            format!("kind: Role\nuid: redet\nspec:\n  name: Redet\n  permissions: [dashboards:read, {permission}]\n");
+        let files = BTreeMap::from([("roles/redet.yaml".to_string(), file)]);
+        let r = t.apply(&keeper, &files, json!({ "set": "rollen" })).await;
+        assert_eq!(r.status, status, "{permission}: {}", r.body);
+    }
+
     // A resource has one set: another set cannot take it.
     let admin = t.token("ci", "admin").await;
     let r = t.plan(&admin, &without_role, json!({ "set": "zweiter" })).await;

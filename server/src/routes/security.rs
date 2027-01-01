@@ -509,6 +509,7 @@ async fn totp_save(
     let summary = json!({ "userId": user.id, "method": "totp", "replaced": replaced > 0 });
     let codes = enrolled(&mut tx, &actor, &user.id, &hash, "totp", first, summary).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user.id).await;
     sf::notify(&state, &user.id, sf::Notice::Changed);
     Ok(Json(Saved { passkey: None, recovery_codes: codes }))
 }
@@ -627,6 +628,7 @@ async fn passkey_save(
     let summary = json!({ "userId": user.id, "method": "passkey", "passkeyId": id });
     let codes = enrolled(&mut tx, &actor, &user.id, &hash, "passkey", first, summary).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user.id).await;
     sf::notify(&state, &user.id, sf::Notice::Changed);
     let passkey = sf::PasskeyInfo { id, name, created_at: now, last_used_at: None };
     Ok((StatusCode::CREATED, Json(Saved { passkey: Some(passkey), recovery_codes: codes })))
@@ -793,6 +795,7 @@ async fn do_reset(
     }
     audit(&mut tx, &actor, org_id, "user.second_factor_reset", ("user", target), summary).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(state, target).await;
     // A reset that removed nothing changed nothing worth a mail.
     if removed.totp || removed.passkeys > 0 || removed.recovery_codes > 0 {
         sf::notify(state, target, sf::Notice::Reset);

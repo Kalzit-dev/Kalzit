@@ -152,6 +152,8 @@ test.describe("the search", () => {
   }) => {
     const seen = watch(page);
     await page.goto("/");
+    // The search is drawn by a script; its shortcut works once its button stands there.
+    await expect(page.locator("button[aria-keyshortcuts]")).toBeVisible();
     await page.keyboard.press("/");
     const dialog = page.getByRole("dialog", { name: "Search" });
     await expect(dialog).toBeVisible();

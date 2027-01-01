@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useEffectEvent, useId, useState } from "react";
 import { isApiError } from "../../api/client";
 import { appRoute } from "../../app/baseRoutes";
 import { Button } from "../../components/Button";
@@ -46,7 +46,7 @@ import {
   WEEKDAYS,
   weekdayName,
 } from "./model";
-import { RecipientsField } from "./RecipientsField";
+import { type RecipientEntry, RecipientsField } from "./RecipientsField";
 import { ReportLoadFailed } from "./ReportLoadFailed";
 import { errorField, errorRecipient, reportErrorText } from "./reasons";
 import {
@@ -163,6 +163,8 @@ const FIELD_ORDER: readonly DraftField[] = [
   "formats",
 ];
 const LANGUAGES: readonly Language[] = ["de", "en"];
+/** How long Save waits for the members when a name entered as a recipient waits for them. */
+const MEMBERS_WAIT_MS = 10_000;
 
 /**
  * The report editor (board Reports.dc.html, frames 2 and 3): content, time range and variables,
@@ -193,6 +195,11 @@ function ReportEditor({
   const draftKey = stored?.id ?? "new";
   const [draft, setDraft] = useState(() => keptDraft(draftKey)?.draft ?? initial);
   const [shown, setShown] = useState<DraftErrors>({});
+  // What was entered as a recipient and is not on the list (yet). Save never goes past it: it
+  // waits while the entry waits for the members, and stops at one that was refused.
+  const [entry, setEntry] = useState<RecipientEntry>(null);
+  const [saveWaits, setSaveWaits] = useState(false);
+  const [membersLate, setMembersLate] = useState(false);
   const { me } = appRoute.useRouteContext();
   const changes = changedParts(initial, draft);
   // Pausing and resuming raise the stored version; a later Save sends the one they answered, so
@@ -287,7 +294,13 @@ function ReportEditor({
   }
 
   function submit() {
-    const errors = validateDraft(draft, maxRecipients);
+    setMembersLate(false);
+    const { recipients, ...others } = validateDraft(draft, maxRecipients);
+    // With an entry in the field, the field says what is wrong with it, not that none is there.
+    const errors: DraftErrors =
+      recipients === undefined || (entry !== null && draft.recipients.length === 0)
+        ? others
+        : { ...others, recipients };
     setShown(errors);
     // In the order of the form, so focus goes to the first field with a problem.
     const first = FIELD_ORDER.find((field) => errors[field] !== undefined);
@@ -295,8 +308,39 @@ function ReportEditor({
       document.getElementById(`${ids}-${first}`)?.focus();
       return;
     }
+    if (entry === "waits") {
+      setSaveWaits(true);
+      return;
+    }
+    if (entry === "refused") {
+      document.getElementById(`${ids}-recipients`)?.focus();
+      return;
+    }
     save.mutate();
   }
+
+  // The entry Save waited for is on the list now, or refused.
+  const entrySettled = useEffectEvent(() => {
+    setSaveWaits(false);
+    submit();
+  });
+  useEffect(() => {
+    if (saveWaits && entry !== "waits") {
+      entrySettled();
+    }
+  }, [saveWaits, entry]);
+  // The members do not come: Save gives up and says so; the entry goes on waiting.
+  useEffect(() => {
+    if (!saveWaits) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSaveWaits(false);
+      setMembersLate(true);
+      document.getElementById(`${ids}-recipients`)?.focus();
+    }, MEMBERS_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [saveWaits, ids]);
 
   const conflict = save.isError && isApiError(save.error, "version_conflict");
   // A server reason that belongs to a field shows there; the others above the form.
@@ -606,9 +650,20 @@ function ReportEditor({
           // no longer says which one, and the next save asks again.
           if (serverField === "recipients") save.reset();
         }}
-        error={fieldError("recipients")}
+        onEntry={setEntry}
+        onTyping={() => {
+          setEntry(null);
+          setSaveWaits(false);
+          setMembersLate(false);
+        }}
+        error={
+          membersLate && entry === "waits"
+            ? t("reports.recipients.membersLate")
+            : fieldError("recipients")
+        }
         errorIndex={serverField === "recipients" ? errorRecipient(save.error) : undefined}
         status={status}
+        saving={save.isPending}
         disabled={readOnly}
       />
       {gone === 0 ? null : (
@@ -651,6 +706,14 @@ function ReportEditor({
       <p className="alert-hint">
         {t(csvChosen ? "reports.format.csvNote" : "reports.format.pdfNote")}
       </p>
+      {csvChosen ? (
+        <Checkbox
+          label={t("reports.format.csvOneFile")}
+          description={t("reports.format.csvOneFileNote")}
+          checked={draft.csvOneFile}
+          onChange={(event) => update({ csvOneFile: event.target.checked })}
+        />
+      ) : null}
       <div className="alert-grid2">
         <Field
           id={`${ids}-language`}
@@ -835,8 +898,8 @@ function ReportEditor({
           changes={changes.map((part) => t(PART_LABELS[part]))}
           always={stored === undefined}
           saveLabel={stored === undefined ? t("reports.editor.create") : undefined}
-          saving={save.isPending}
-          onSave={() => !save.isPending && submit()}
+          saving={save.isPending || saveWaits}
+          onSave={() => !save.isPending && !saveWaits && submit()}
           onDiscard={
             stored === undefined
               ? undefined

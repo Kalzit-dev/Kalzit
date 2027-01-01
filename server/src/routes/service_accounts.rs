@@ -971,7 +971,7 @@ pub async fn check_scim_creators(state: &AppState, org_id: Option<&str>) -> ApiR
             Some(_) if locked => false,
             Some((role,)) => {
                 let held = crate::authz::effective_permissions(&state.db, &creator, &org, &role).await?;
-                admin.is_subset(&held)
+                crate::authz::covers(&held, &admin)
             }
             None => false,
         };

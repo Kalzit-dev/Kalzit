@@ -487,7 +487,7 @@ pub async fn org_admins(db: &sqlx::AnyPool, org_id: &str) -> ApiResult<Vec<(Stri
     let mut out = Vec::new();
     for (user_id, email, role) in members {
         let held = crate::authz::effective_permissions(db, &user_id, org_id, &role).await?;
-        if admin.is_subset(&held) {
+        if crate::authz::covers(&held, &admin) {
             out.push((user_id, email));
         }
     }

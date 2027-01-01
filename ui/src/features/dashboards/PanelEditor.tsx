@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   type ComponentProps,
+  createContext,
   type FocusEvent,
   memo,
   type ReactNode,
+  use,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -16,7 +18,13 @@ import { createPortal } from "react-dom";
 import type { ResultUse } from "../../analysis/AlgoOutcome";
 import { namedInputs, runPanelSteps, useAnalysisCalendar } from "../../analysis/panel";
 import { StepsEditor } from "../../analysis/StepsEditor";
-import { asSteps, type StepKind, stepFrames, withUnknown } from "../../analysis/steps";
+import {
+  asSteps,
+  type StepKind,
+  type StepsRun,
+  stepFrames,
+  withUnknown,
+} from "../../analysis/steps";
 import { ApiError, isRecord } from "../../api/client";
 import type { FieldType, Shape, TimeRange } from "../../api/generated/shapes";
 import { Breadcrumbs, type Crumb } from "../../components/Breadcrumbs";
@@ -37,6 +45,7 @@ import { ProjectionEditor } from "../../documents/ProjectionEditor";
 import {
   type FrameProjection,
   hasProjectionProblems,
+  parseProjection,
   projectionApplies,
   projectionFor,
   projectionPaths,
@@ -46,6 +55,7 @@ import {
 import { schemaOf } from "../../documents/schema";
 import { useI18n } from "../../i18n/i18n";
 import { openLayerCount } from "../../lib/layers";
+import { switchOn } from "../../lib/switches";
 import { useOrgPermissions } from "../../org/useOrg";
 import { FieldConfigEditor } from "../../panels/fieldConfig/FieldConfigEditor";
 import {
@@ -70,6 +80,7 @@ import {
   OptionFilterContext,
   useOptionScope,
 } from "../../panels/optionFilter";
+import { ChartChoice } from "../../panels/picker/ChartChoice";
 import { PanelPicker } from "../../panels/picker/PanelPicker";
 import { pieChartPanel, sliceNamesOf } from "../../panels/piechart";
 import { getPanel, panelName, useExternalPanels } from "../../panels/registry";
@@ -118,7 +129,7 @@ import {
 } from "./usePanelResults";
 import "./panelEditor.css";
 import { isInsideSelectPopup, Select } from "../../components/Select";
-import { usePhone } from "../../styles/breakpoints";
+import { isPhone, usePhone } from "../../styles/breakpoints";
 
 /** What the dashboard reads from the open editor when it is left another way than Discard. */
 export interface EditorSnapshot {
@@ -155,6 +166,8 @@ interface PanelEditorProps {
   userId: string;
   /** A panel being added: the visualization picker opens first and a first query is ready. */
   isNew?: boolean;
+  /** Opens with the chart picker open (`?viz=open`). */
+  pickerOpen?: boolean | undefined;
   /** The panel to start from: the dashboard's, or the one kept from a reload. */
   panel: PanelModel;
   /** The dashboard's panel, when `panel` was kept from a reload; changes count against it. */
@@ -324,6 +337,7 @@ export function PanelEditor({
   dashboardId,
   userId,
   isNew = false,
+  pickerOpen = false,
   panel: initial,
   original,
   refresh = 0,
@@ -818,6 +832,22 @@ export function PanelEditor({
     setSteps((current) => [...current, { id: crypto.randomUUID(), ...step }]);
     setTab("steps");
   }, []);
+  // The step the chart picker offers for a type that does not fit; documents become a table before
+  // every other step, in the query's own projection.
+  const addOfferedStep = useCallback(
+    (step: StepKind) => {
+      const projection =
+        step.type === "toFrame" && step.rows === undefined ? parseProjection(step) : undefined;
+      if (step.type === "toFrame" && projection !== undefined) {
+        const { frame } = step;
+        setSteps((current) => withProjection(current, frame, projection));
+        setTab("queries");
+        return;
+      }
+      addStep(step);
+    },
+    [addStep],
+  );
   // A graph step's result shown on the canvas (board Graph082, frames 5 and 6): a rule for the
   // size or the color by value, or a color per community.
   const useResult = useCallback((use: ResultUse, property: string) => {
@@ -1155,8 +1185,17 @@ export function PanelEditor({
       <OptionsPane
         titleId={titleId}
         isNew={isNew}
+        pickerOpen={pickerOpen}
         look={look}
         shapes={shapes}
+        result={stepsRun}
+        range={range}
+        loading={results.isFetching}
+        failed={
+          results.error !== null || (outcomes.length > 0 && outcomes.every((o) => !("result" in o)))
+        }
+        updatedAt={results.dataUpdatedAt}
+        onAddStep={linkedId === undefined ? addOfferedStep : undefined}
         onTraceStep={
           // A trace is drawn by the trace panel alone; the other panels need a step that makes a
           // table or a graph of it. The picker offers that step, it never adds it by itself.
@@ -1654,6 +1693,12 @@ function LowerPane({
   );
 }
 
+/**
+ * While the chart picker is open the other groups of the options are folded, so it has the pane to
+ * itself; opening one of them closes the picker.
+ */
+const PickerOpenContext = createContext<(() => void) | null>(null);
+
 /** The options pane: title, visualization, the panel's and the fields' options, the rest. */
 /**
  * A collapsible group of the options pane, opened and closed by its heading. P1-1b gives every
@@ -1677,7 +1722,8 @@ function OptionGroup({
   const [opened, setOpen] = useState(initiallyOpen);
   // While the options are searched or filtered, every group that has some stands open.
   const { filtering, titleMatches, inner } = useOptionScope(title);
-  const open = opened || filtering;
+  const closePicker = use(PickerOpenContext);
+  const open = (opened && closePicker === null) || filtering;
   if (inner.overrides && !overrides) {
     return null;
   }
@@ -1695,7 +1741,10 @@ function OptionGroup({
         )
       }
       open={open}
-      onToggle={() => setOpen((current) => !current)}
+      onToggle={() => {
+        closePicker?.();
+        setOpen((current) => closePicker !== null || !current);
+      }}
     >
       <OptionFilterContext value={inner}>{children}</OptionFilterContext>
     </DisclosureSection>
@@ -1705,8 +1754,15 @@ function OptionGroup({
 function OptionsPane({
   titleId,
   isNew,
+  pickerOpen,
   look,
   shapes,
+  result,
+  range,
+  loading,
+  failed,
+  updatedAt,
+  onAddStep,
   onTraceStep,
   rows,
   variables,
@@ -1723,8 +1779,18 @@ function OptionsPane({
 }: {
   titleId: string;
   isNew: boolean;
+  pickerOpen: boolean;
   look: PanelModel;
   shapes: readonly Shape[];
+  /** What the preview draws, after the steps; the chart picker's pictures are drawn from it. */
+  result: StepsRun;
+  range: TimeRange;
+  loading: boolean;
+  /** Every query of the preview failed. */
+  failed: boolean;
+  updatedAt: number;
+  /** Adds the step a type needs; absent where the steps cannot change here. */
+  onAddStep: ((step: StepKind) => void) | undefined;
   /** Adds the trace step that makes a table or a graph; present while a query answers a trace. */
   onTraceStep: ((type: "spanTable" | "serviceMap") => void) | undefined;
   rows: readonly RowModel[];
@@ -1745,6 +1811,9 @@ function OptionsPane({
   // Drawn again when the plugins' panels arrive.
   const plugins = useExternalPanels();
   const plugin = getPanel(look.type, plugins);
+  const [newPicker] = useState(() => switchOn("chart_picker"));
+  const [picking, setPicking] = useState(newPicker && ((isNew && !isPhone()) || pickerOpen));
+  const closePicker = useCallback(() => setPicking(false), []);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<OptionView>("all");
   // "Changed" compares with the options of a panel left at its defaults, drawn once off screen
@@ -1819,7 +1888,23 @@ function OptionsPane({
           )
         : null}
       {/* The visualization first: open for a new panel, folded to its name for one that has it. */}
-      {filtering && (view !== "all" || !matchesQuery(vizTitle, query)) ? null : (
+      {filtering && (view !== "all" || !matchesQuery(vizTitle, query)) ? null : newPicker ? (
+        <ChartChoice
+          open={picking}
+          onOpen={setPicking}
+          value={look.type}
+          options={look.options}
+          fieldConfig={look.fieldConfig}
+          result={result}
+          shapes={shapes}
+          range={range}
+          loading={loading}
+          failed={failed}
+          updatedAt={updatedAt}
+          onChange={onType}
+          onAddStep={onAddStep}
+        />
+      ) : (
         <OptionGroup
           title={vizTitle}
           summary={plugin === undefined ? look.type : panelName(t, plugin)}
@@ -1857,24 +1942,26 @@ function OptionsPane({
         role="group"
         aria-label={t(OPTION_VIEW_LABELS[view])}
       >
-        <OptionFilterContext value={filter}>
-          <OptionGroups
-            titleId={titleId}
-            look={look}
-            plugin={plugin}
-            rows={rows}
-            variables={variables}
-            libraryName={libraryName}
-            seriesNames={seriesNames}
-            graphLabels={graphLabels}
-            interplayKeys={interplayKeys}
-            fields={fields}
-            tableColumns={tableColumns}
-            sliceNames={sliceNames}
-            onLook={onLook}
-            onMakeLibrary={onMakeLibrary}
-          />
-        </OptionFilterContext>
+        <PickerOpenContext value={picking ? closePicker : null}>
+          <OptionFilterContext value={filter}>
+            <OptionGroups
+              titleId={titleId}
+              look={look}
+              plugin={plugin}
+              rows={rows}
+              variables={variables}
+              libraryName={libraryName}
+              seriesNames={seriesNames}
+              graphLabels={graphLabels}
+              interplayKeys={interplayKeys}
+              fields={fields}
+              tableColumns={tableColumns}
+              sliceNames={sliceNames}
+              onLook={onLook}
+              onMakeLibrary={onMakeLibrary}
+            />
+          </OptionFilterContext>
+        </PickerOpenContext>
         <p className="options-pane__none">
           {view === "overrides" && !plugin?.fieldOptions?.includes("overrides")
             ? t("dashboards.editor.optionsNoOverrides")

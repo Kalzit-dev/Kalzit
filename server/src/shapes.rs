@@ -995,6 +995,108 @@ pub enum LiveUnsubscribeType {
     Unsubscribe,
 }
 
+/// Shows the caller to the others on a dashboard and them to the caller (docs/api/live.md,
+/// "Presence"). An `unsubscribe` with the same `id` leaves.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveJoin {
+    #[serde(rename = "type")]
+    pub kind: LiveJoinType,
+    /// As a subscription's: the client's name for it, unique on the connection.
+    pub id: String,
+    pub dashboard_id: String,
+    pub state: PresenceState,
+    /// The panel the caller works on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub panel_id: Option<String>,
+    /// Nothing done for a while (`idleAfterMs` of `joined`), or the window is in the background.
+    #[serde(default)]
+    pub idle: bool,
+    /// Opened on a phone.
+    #[serde(default)]
+    pub phone: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum LiveJoinType {
+    Join,
+}
+
+/// What the caller does on a joined dashboard changed; it replaces what was said before.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveDoing {
+    #[serde(rename = "type")]
+    pub kind: LiveDoingType,
+    pub id: String,
+    pub state: PresenceState,
+    /// The panel the caller works on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub panel_id: Option<String>,
+    /// Nothing done for a while (`idleAfterMs` of `joined`), or the window is in the background.
+    #[serde(default)]
+    pub idle: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum LiveDoingType {
+    Doing,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum PresenceState {
+    Watching,
+    Editing,
+}
+
+/// Hears when a comment thread of a dashboard changes (docs/api/comments.md, "Live"). An
+/// `unsubscribe` with the same `id` ends it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveComments {
+    #[serde(rename = "type")]
+    pub kind: LiveCommentsType,
+    pub id: String,
+    pub dashboard_id: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub enum LiveCommentsType {
+    Comments,
+}
+
+/// Someone who has the dashboard open; several windows of one person are one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct PresentPerson {
+    pub id: String,
+    pub name: String,
+    pub state: PresenceState,
+    /// Since when they do that (Unix milliseconds).
+    pub since: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub idle_since: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub panel_id: Option<String>,
+    pub phone: bool,
+}
+
 /// How a subscription learns of new data: the source reports changes, or the server runs the
 /// queries every `refreshMs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1027,6 +1129,21 @@ pub enum LiveMessage {
     /// New results, as `POST /query` answers them; sent first after subscribing and then
     /// whenever they differ. `at` is when the queries ran (Unix milliseconds).
     Result { feed: String, at: i64, results: BTreeMap<String, QueryOutcome> },
+    /// The dashboard `id` was joined; its `presence` messages follow. A window counts as idle after
+    /// `idleAfterMs` without anything done in it: the client says so with `doing`.
+    Joined { id: String, idle_after_ms: u64 },
+    /// Who is on the dashboard `id`, whenever it changes: the caller first, then who edits, then
+    /// the latest arrivals; at most 50 people, `total` counts them all. `hidden`: the caller does
+    /// not want to be shown, so only people who edit together with them are here.
+    Presence { id: String, people: Vec<PresentPerson>, total: u32, hidden: bool },
+    /// A comment thread changed or went away: ask for it. Without `threadId`, any of them may
+    /// have; also sent once at the start. Never a text.
+    Comments {
+        id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(test, ts(optional))]
+        thread_id: Option<String>,
+    },
     /// A refused subscription, or one that ended (access revoked). Without `id`, a message that
     /// was not understood.
     Error {
@@ -1750,6 +1867,14 @@ mod tests {
             LivePanel::decl(&cfg),
             LiveUnsubscribe::decl(&cfg),
             LiveUnsubscribeType::decl(&cfg),
+            LiveJoin::decl(&cfg),
+            LiveJoinType::decl(&cfg),
+            LiveDoing::decl(&cfg),
+            LiveDoingType::decl(&cfg),
+            LiveComments::decl(&cfg),
+            LiveCommentsType::decl(&cfg),
+            PresenceState::decl(&cfg),
+            PresentPerson::decl(&cfg),
             LiveMode::decl(&cfg),
             LiveMessage::decl(&cfg),
             VariableOptionsRequest::decl(&cfg),
