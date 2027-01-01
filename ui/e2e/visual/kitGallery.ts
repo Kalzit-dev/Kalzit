@@ -96,26 +96,17 @@ async function toEnd(page: Page, group: Group): Promise<void> {
 }
 
 /**
- * Room below the last group, so that every group reaches the top of the window: near the end of
- * the page, its place in the window would follow the length of all the others.
- */
-export async function giveRoom(page: Page): Promise<void> {
-  await page.locator(".kit-gallery").evaluate((gallery) => {
-    (gallery as HTMLElement).style.paddingBlockEnd = "100vh";
-  });
-}
-
-/**
- * Leaves only one group to see, with what it opened: a picture of the window shows none of its
- * neighbours, so a case added to one of them changes nothing in it. Nothing moves, and the focus
- * and the pointer stay.
+ * Leaves one group on the page, with a window's height of room above and below it, so it reaches
+ * the top and the lower edge. Its place on the page and in the window is then the same whatever
+ * the other groups hold: the browser draws the corners and the dotted lines of a part a shade
+ * lighter or darker by where on the page it is, even a whole pixel away. Called before the steps,
+ * since hiding what stands above moves the group.
  */
 export async function onlyGroup(page: Page, group: Group): Promise<void> {
-  await page.evaluate((id) => {
-    for (const part of document.querySelectorAll<HTMLElement>(
-      ".kit-gallery__heading, .kit-gallery__group",
-    )) {
-      part.style.opacity = part.id === id ? "" : "0";
+  await page.locator(".kit-gallery").evaluate((gallery, id) => {
+    (gallery as HTMLElement).style.paddingBlock = "100vh";
+    for (const part of gallery.children) {
+      (part as HTMLElement).style.display = part.id === id ? "" : "none";
     }
   }, `kit-${group}`);
 }

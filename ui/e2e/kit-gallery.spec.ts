@@ -6,7 +6,6 @@ import { expect, test } from "./support/test";
 import {
   GALLERY_PATH,
   type Group,
-  giveRoom,
   onlyGroup,
   STEPS,
   sectionOf,
@@ -131,7 +130,7 @@ const broken = async (page: Page) =>
 
 /*
  * A new case in one group leaves the pictures of all others as they are: each group starts on a
- * whole pixel, whatever stands above it, and its pictures show it at a fixed place of the window.
+ * whole pixel, whatever stands above it, and its pictures show it alone, at a fixed place.
  */
 for (const [width, height, scale] of [
   [360, 780, 1],
@@ -175,7 +174,6 @@ for (const [width, height, scale] of [
 
     const picture = async (add: boolean, take: (page: Page) => Promise<Buffer>) => {
       const { context, page } = await open();
-      await giveRoom(page);
       if (add) {
         await addBrokenCase(page);
         await expect.poll(() => broken(page)).toEqual([]);
@@ -192,6 +190,7 @@ for (const [width, height, scale] of [
     for (const group of ["files", "toolbar", "popovers"] satisfies Group[]) {
       await test.step(`${group} at rest`, () =>
         same(group, async (page) => {
+          await onlyGroup(page, group);
           await toTop(page, group);
           return await sectionOf(page, group).screenshot({ animations: "disabled" });
         }));
@@ -207,8 +206,8 @@ for (const [width, height, scale] of [
       }
       await test.step(`${group} ${name}`, () =>
         same(`${group} ${name}`, async (page) => {
-          await step.run(page);
           await onlyGroup(page, step.group);
+          await step.run(page);
           return await page.screenshot({ animations: "disabled" });
         }));
     }
