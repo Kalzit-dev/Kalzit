@@ -139,3 +139,13 @@ it("says calmly that the search pauses, and goes on by itself", async () => {
   expect(comments.searches).toEqual(["jon", "jon"]);
   expect(within(side).queryByText(/takes a short break/)).toBeNull();
 });
+
+it("opens the list with the button too, apart from the word before the caret", async () => {
+  const { user, side, field } = await openField();
+  await user.type(field, "Ask");
+  await user.click(within(side).getByRole("button", { name: "Mention someone" }));
+  expect(field.value).toBe("Ask @");
+  expect(document.activeElement).toBe(field);
+  await user.click(await within(side).findByRole("option", { name: /Jonas Brandt/ }));
+  expect(field.value).toBe("Ask @Jonas Brandt ");
+});

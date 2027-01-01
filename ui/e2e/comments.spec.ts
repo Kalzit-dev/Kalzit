@@ -100,10 +100,12 @@ test("two people talk about a panel, and each sees the other's words at once", a
   await expect(
     other.page.getByRole("button", { name: t("comments.mark.one", { count: 1, title: "Inlet" }) }),
   ).toBeVisible();
-  await theirs.getByRole("button", { name: t("comments.answer"), exact: true }).click();
+  await theirs.getByText("warm", { exact: true }).click();
   const answer = theirs.getByRole("article").getByRole("textbox");
   await answer.fill("Fan replaced");
   await answer.press("Enter");
+  // For the owner, who has not chosen the thread, it says that there is an answer.
+  await side.getByRole("button", { name: t("comments.answersOne") }).click();
   await expect(side.getByText("Fan replaced")).toBeVisible();
 
   // Resolved by one: no longer open for the other, who still has the thread selected and sees what
@@ -115,8 +117,8 @@ test("two people talk about a panel, and each sees the other's words at once", a
   await expect(
     theirs.getByRole("article").getByRole("button", { name: t("comments.reopen") }),
   ).toBeVisible();
-  await theirs.getByText(t("comments.filter.resolved", { count: 1 })).click();
-  await theirs.getByText(t("comments.filter.open", { count: 0 })).click();
+  await theirs.getByRole("tab", { name: t("comments.filter.resolved") }).click();
+  await theirs.getByRole("tab", { name: t("comments.filter.open") }).click();
   await expect(theirs.getByText(t("comments.empty.title"))).toBeVisible();
   await other.close();
 });
@@ -145,7 +147,7 @@ test("a person is found after an @ and mentioned by key", async ({ page }) => {
 
   // In an answer at the end of a low window the list comes into view by itself.
   await page.setViewportSize({ width: 1280, height: 600 });
-  await side.getByRole("button", { name: t("comments.answer"), exact: true }).click();
+  await side.getByRole("article").getByText("Ask").click();
   await side.getByRole("article").getByRole("textbox").pressSequentially("And @Vera");
   await expect(list.getByRole("option").last()).toBeInViewport({ ratio: 1 });
 });

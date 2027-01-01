@@ -186,7 +186,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 
 - **Composer**: Enter sends, Shift+Enter starts a new line, a word an input method is composing
   gets both keys; Escape in the field stops a running answer (an open layer takes Escape first).
-  Send and Stop are one button, so the focus stays on it; blocked, it says why.
+  Send and Stop are one button, so the focus stays on it; blocked, it says why. `compact` is one
+  line until the field has the focus or a text, then its buttons are there and stay.
 - **IconButton** with `disabledReason`: stays in the tab order, reads the reason, does nothing.
 - **Disclosure**, `variant="line"`: a button with `aria-expanded`, named by the whole sentence with
   its facts; closed content stays in the page and the browser's search opens it. For a sentence in
@@ -204,7 +205,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **Drawer** with `docked`: not modal, so Tab goes through it and Escape leaves it open; its pin
   keeps the focus when the drawer changes place. On a phone it is closed until a person opens it
   (`open`), and then modal. `onClose` says which one was closed: `column` clears `docked`, `modal`
-  only `open`, so closing it on a phone does not unpin it.
+  only `open`, so closing it on a phone does not unpin it. `headerBelow` stays while the body
+  scrolls.
 - **FloatingAction**: when it leaves with a keyboard's focus on it, the focus goes to `focusAfter`.
 - **Menus** (`ToolbarMenu`, `ContextMenu`): arrow keys, Home and End move, typing jumps, Escape and
   Tab close, focus returns to the button after a choice.
@@ -281,8 +283,8 @@ Each component brings its keyboard handling; a screen adds none of its own.
   that arrives, never a token, and no code; text that stood there from the start is not read out.
 - **Prose**: code and tables in an answer are named tab stops while they are wider than the text.
 - **CodeBlock**: a tab stop only while it scrolls; the button for the rest says whether it is open.
-- **Tag**: a selectable tag is a toggle button (`aria-pressed`); a removable tag has a named
-  remove button.
+- **Tag**: a selectable tag is a toggle button (`aria-pressed`), one with `onPress` a plain button;
+  a removable tag has a named remove button.
 - **TagInput**: Enter adds, also each line of a pasted list and, with `separators`, each part
   between them; Backspace in the empty input takes the last tag away; every tag's remove button is a
   tab stop. With `busy` it waits for the running save; a list pasted meanwhile is added when the

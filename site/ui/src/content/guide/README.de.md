@@ -1,4 +1,4 @@
-<!-- source: sha256:9a9f13336ef1970781d9638124643c572859334db295f1b7a67dbad82a73cd53 -->
+<!-- source: sha256:16853af78a1f202930e19a24ee647e7b8fe02ae59fe431cb4426c4da000b5865 -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -195,7 +195,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Composer**: Eingabe sendet, Umschalt+Eingabe beginnt eine neue Zeile, ein Wort, das eine
   Eingabemethode gerade zusammensetzt, bekommt beide Tasten; Esc im Feld stoppt eine laufende
   Antwort (eine offene Ebene nimmt Esc zuerst). Senden und Stopp sind ein Button, so bleibt der
-  Fokus darauf; gesperrt sagt er, warum.
+  Fokus darauf; gesperrt sagt er, warum. `compact` ist eine Zeile, bis das Feld den Fokus oder einen
+  Text hat; dann sind seine Buttons da und bleiben.
 - **IconButton** mit `disabledReason`: bleibt in der Tab-Reihenfolge, liest den Grund vor, tut
   nichts.
 - **Disclosure**, `variant="line"`: ein Button mit `aria-expanded`, benannt durch den ganzen Satz
@@ -216,7 +217,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Drawer** mit `docked`: nicht modal, Tab geht also hindurch und Esc lässt ihn offen; seine Nadel
   behält den Fokus, wenn der Drawer den Platz wechselt. Auf dem Telefon ist er geschlossen, bis ihn
   jemand öffnet (`open`), und dann modal. `onClose` sagt, welcher geschlossen wurde: `column` löst
-  `docked`, `modal` nur `open`. Ihn auf dem Telefon zu schließen löst ihn also nicht.
+  `docked`, `modal` nur `open`. Ihn auf dem Telefon zu schließen löst ihn also nicht. `headerBelow`
+  bleibt stehen, während der Inhalt scrollt.
 - **FloatingAction**: Verschwindet sie, während der Fokus der Tastatur auf ihr liegt, geht er zu
   `focusAfter`.
 - **Menüs** (`ToolbarMenu`, `ContextMenu`): Pfeiltasten, Pos1 und Ende bewegen, Tippen springt, Esc
@@ -303,8 +305,8 @@ Jede Komponente bringt ihre Tastaturbedienung mit; ein Bildschirm fügt keine ei
 - **Prose**: Code und Tabellen in einer Antwort sind benannte Tab-Halte, solange sie breiter als der
   Text sind.
 - **CodeBlock**: ein Tab-Halt nur, solange er scrollt; der Button für den Rest sagt, ob er offen ist.
-- **Tag**: Ein wählbares Tag ist ein Umschalt-Button (`aria-pressed`); ein entfernbares Tag hat
-  einen benannten Button zum Entfernen.
+- **Tag**: Ein wählbares Tag ist ein Umschalt-Button (`aria-pressed`), eines mit `onPress` ein
+  einfacher Button; ein entfernbares Tag hat einen benannten Button zum Entfernen.
 - **TagInput**: Eingabe fügt hinzu, auch jede Zeile einer eingefügten Liste und mit `separators`
   jeden Teil dazwischen; die Rücktaste in der leeren Eingabe nimmt das letzte Tag weg; der Button zum
   Entfernen jedes Tags ist ein Tab-Halt. Mit `busy` wartet es auf das laufende Speichern; eine

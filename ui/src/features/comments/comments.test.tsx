@@ -4,7 +4,6 @@ import { copyForImage } from "../../panels/image";
 import { installFakeLive } from "../../test/fakeLive";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
-import { pickOption } from "../../test/select";
 import { emptyModel, type PanelModel } from "../dashboards/model";
 import { addDashboard } from "../dashboards/test/fakeDashboards";
 import { FOLLOW_AGAIN_MS } from "./CommentsSync";
@@ -81,6 +80,70 @@ describe("comments on a dashboard", () => {
     expect(within(side).getByRole("region", { name: "Comments: Whole dashboard" })).toBeTruthy();
   });
 
+  it("shows of a thread its first comment and who answered, and all of it once it is chosen", async () => {
+    const { user } = setup((state) => {
+      const at = Date.now() - 2 * 3_600_000;
+      state.threads = [
+        fakeThread("t0", [
+          fakeComment("t0", "About everything"),
+          fakeComment("a1", "First answer"),
+          fakeComment("a2", "Second answer", { createdAt: at }),
+        ]),
+      ];
+    });
+    const side = await openAll(user);
+    const thread = await within(side).findByRole("article", { name: "Thread by Jonas Brandt" });
+    expect(within(thread).queryByText("First answer")).toBeNull();
+    expect(within(thread).queryByRole("textbox")).toBeNull();
+    await user.click(within(thread).getByRole("button", { name: /^2 answers\s*last 2 hr\. ago$/ }));
+    expect(within(thread).getByText("First answer")).toBeTruthy();
+    expect(within(thread).getByText("Second answer")).toBeTruthy();
+    expect(within(thread).getByRole("textbox", { name: "Answer to Jonas Brandt" })).toBeTruthy();
+    expect(thread.getAttribute("aria-current")).toBe("true");
+    // The button is gone; the focus is not.
+    expect(document.activeElement).toBe(thread);
+    const head = within(thread).getByRole("button", { name: "Whole dashboard", expanded: true });
+    await user.click(head);
+    expect(within(thread).queryByText("First answer")).toBeNull();
+    // A click on what was said chooses it too.
+    await user.click(within(thread).getByText("About everything"));
+    expect(within(thread).getByText("First answer")).toBeTruthy();
+  });
+
+  it("opens the thread of an answer that a link names", async () => {
+    setup((state) => {
+      state.threads[1]?.comments.push(fakeComment("a1", "An answer"));
+    }, "?comment=a1");
+    const side = await drawer();
+    expect(await within(side).findByText("An answer")).toBeTruthy();
+    expect(within(side).queryByText("This thread no longer exists.")).toBeNull();
+  });
+
+  it("shows a thread with an answer that was not sent, also while it is not chosen", async () => {
+    const { user } = setup();
+    const side = await openAll(user);
+    const named = { name: "Thread by Jonas Brandt" };
+    const [inlet, whole] = await within(side).findAllByRole("article", named);
+    await user.click(within(inlet as HTMLElement).getByRole("button", { name: "Inlet" }));
+    await user.type(within(inlet as HTMLElement).getByRole("textbox"), "Half an ans");
+    await user.click(within(whole as HTMLElement).getByRole("button", { name: "Whole dashboard" }));
+    expect(inlet?.getAttribute("aria-current")).toBeNull();
+    const field = within(inlet as HTMLElement).getByRole("textbox") as HTMLTextAreaElement;
+    expect(field.value).toBe("Half an ans");
+  });
+
+  it("copies a thread's link from the menu of its first comment", async () => {
+    const { user } = setup((state) => {
+      state.access = { mayWrite: false, readOnly: "permission", mayModerate: false };
+    });
+    const copied = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    const side = await openAll(user);
+    const thread = (await within(side).findAllByRole("article"))[0] as HTMLElement;
+    await user.click(within(thread).getByRole("button", { name: /^More for the comment/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Copy link" }));
+    expect(copied).toHaveBeenCalledWith(expect.stringContaining("/dashboards/d-main?comment=t1"));
+  });
+
   it("shows a panel's threads from its mark and writes one about it", async () => {
     const { user, comments } = setup();
     await user.click(await screen.findByRole("button", { name: "1 open comment on “Inlet”" }));
@@ -114,11 +177,18 @@ describe("comments on a dashboard", () => {
     const whole = { name: "Comment on the whole dashboard" };
     await user.type(within(side).getByRole("textbox", whole), "For all");
     // Picked in the filter, the panel has a field of its own.
-    await pickOption(user, within(side).getByRole("combobox", { name: "Panel" }), "Inlet");
+    await user.click(within(side).getByRole("button", { name: "Panel: All panels" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Inlet" }));
     const about = await drawer("Comments · Inlet");
     const field = within(about).getByRole("textbox", { name: "Comment on “Inlet”" });
     expect((field as HTMLTextAreaElement).value).toBe("");
     await user.click(within(about).getByRole("button", { name: "Time range" }));
+    expect(within(about).getByRole("button", { name: "Panel: Inlet" })).toBeTruthy();
+    // Taken away on its chip, and given again.
+    await user.click(within(about).getByRole("button", { name: "Remove the time range" }));
+    expect(document.activeElement).toBe(within(about).getByRole("button", { name: "Time range" }));
+    await user.keyboard("{Enter}");
+    expect(within(about).getByRole("button", { name: "Remove the time range" })).toBeTruthy();
     await user.type(field, "For the panel{Enter}");
     await within(about).findByText("For the panel");
     expect(comments.written).toEqual([
@@ -215,11 +285,11 @@ describe("comments on a dashboard", () => {
     });
     const side = await openAll(user);
     const thread = await within(side).findByRole("article", { name: "Thread by Jonas Brandt" });
-    // Going into a thread selects it and leaves the focus where the person put it.
-    act(() => within(thread).getByRole("button", { name: "Answer" }).focus());
+    // Choosing a thread leaves the focus where the person put it.
+    act(() => within(thread).getByRole("button", { name: "Whole dashboard" }).focus());
+    await user.keyboard("{Enter}");
     expect(thread.getAttribute("aria-current")).toBe("true");
-    expect(document.activeElement?.textContent).toBe("Answer");
-    await user.click(within(thread).getByRole("button", { name: "Answer" }));
+    expect(document.activeElement?.textContent).toBe("Whole dashboard");
     await user.type(
       within(thread).getByRole("textbox", { name: "Answer to Jonas Brandt" }),
       "Yes{Enter}",
@@ -228,7 +298,7 @@ describe("comments on a dashboard", () => {
     expect(comments.written.at(-1)).toEqual({ text: "Yes", threadId: "t0" });
     await user.click(within(side).getByRole("button", { name: "Mark as resolved" }));
     await within(side).findByRole("heading", { name: "No comments yet" });
-    await user.click(within(side).getByRole("radio", { name: "Resolved 1" }));
+    await user.click(within(side).getByRole("tab", { name: "Resolved 1" }));
     expect(await within(side).findByText(/Resolved by Ada Lovelace/)).toBeTruthy();
     await user.click(within(side).getByRole("button", { name: "Reopen" }));
     await waitFor(() => expect(comments.threads[0]?.resolvedAt).toBeNull());
@@ -241,6 +311,8 @@ describe("comments on a dashboard", () => {
     });
     const side = await openAll(user);
     await within(side).findByText("Mine");
+    await user.click(within(side).getByRole("button", { name: "Whole dashboard" }));
+    expect(within(side).getByText("Theirs")).toBeTruthy();
     const menus = within(side).getAllByRole("button", { name: /^More for the comment/ });
     expect(menus).toHaveLength(1);
     await user.click(menus[0] as HTMLElement);
@@ -270,7 +342,9 @@ describe("comments on a dashboard", () => {
     expect(await within(side).findByText(new RegExp(words))).toBeTruthy();
     await within(side).findByText("warm");
     expect(within(side).queryByRole("textbox")).toBeNull();
-    expect(within(side).queryByRole("button", { name: "Answer" })).toBeNull();
+    await user.click(within(side).getByRole("button", { name: "Whole dashboard" }));
+    expect(within(side).queryByRole("textbox")).toBeNull();
+    expect(within(side).queryByRole("button", { name: "Mark as resolved" })).toBeNull();
   });
 
   it("opens the thread a link names, also a resolved one, and clears the address", async () => {
@@ -298,6 +372,7 @@ describe("comments on a dashboard", () => {
     const { user, comments } = setup();
     const side = await openAll(user);
     await within(side).findByText("warm");
+    await user.click(within(side).getByRole("button", { name: "Inlet" }));
     await waitFor(() => expect(live.sockets).toHaveLength(1));
     const socket = live.last();
     act(() => socket.open());

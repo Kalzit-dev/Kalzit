@@ -54,6 +54,13 @@ export interface ComposerProps {
   onSubmit: () => void;
   /** An example or invitation in the empty field ("Ask your data …"); never its only name. */
   placeholder?: string | undefined;
+  /** Before the text: who writes (an `Avatar`). */
+  lead?: ReactNode;
+  /**
+   * One quiet line until the field is used or holds a text, for an answer under what it answers;
+   * then it has its row, and keeps it.
+   */
+  compact?: boolean;
   /** What the message goes with, at the start of the row under the field (sources, context). */
   controls?: ReactNode;
   /** A short remark before the button (requests left today), announced when it appears. */
@@ -99,6 +106,8 @@ export function Composer({
   suggestions,
   onSubmit,
   placeholder,
+  lead,
+  compact = false,
   controls,
   note,
   busy = false,
@@ -120,6 +129,8 @@ export function Composer({
   // Set when Enter was pressed and nothing was sent, so the reason is announced then.
   const [refused, setRefused] = useState(false);
   const empty = value.trim() === "";
+  const [used, setUsed] = useState(false);
+  const line = compact && !used && value === "";
   const blocked =
     disabledReason ??
     (busy ? t("common.composer.busy") : empty ? t("common.composer.empty") : undefined);
@@ -164,7 +175,11 @@ export function Composer({
 
   return (
     <div className="composer">
-      <div className={disabledReason === undefined ? "composer__box" : "composer__box is-blocked"}>
+      <div
+        className={disabledReason === undefined ? "composer__box" : "composer__box is-blocked"}
+        data-line={line ? "" : undefined}
+      >
+        {lead === undefined ? null : <span className="composer__lead">{lead}</span>}
         <Textarea
           ref={fieldRef}
           className="composer__field"
@@ -190,13 +205,14 @@ export function Composer({
               : (event) => onCaret(event.currentTarget.selectionStart)
           }
           onKeyDown={onKeyDown}
+          onFocus={() => setUsed(true)}
         />
         {submitDetail === undefined ? null : (
           <span id={detailId} className="visually-hidden">
             {submitDetail}
           </span>
         )}
-        <div className="composer__row">
+        <div className="composer__row" hidden={line}>
           <div className="composer__controls">{controls}</div>
           <span className="composer__note" role="status">
             {note}

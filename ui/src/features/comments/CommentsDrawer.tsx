@@ -3,14 +3,15 @@ import { useEffect, useId, useRef } from "react";
 import { Button } from "../../components/Button";
 import { Drawer } from "../../components/Drawer";
 import { EmptyState } from "../../components/EmptyState";
+import { IconButton } from "../../components/IconButton";
 import { Notice } from "../../components/Notice";
-import { SegmentedControl } from "../../components/SegmentedControl";
-import { Select } from "../../components/Select";
 import { Skeleton } from "../../components/Skeleton";
+import { TabPanel, Tabs } from "../../components/Tabs";
+import { Tag } from "../../components/Tag";
+import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { useMinuteClock } from "../alerting/silenceModel";
-import { shortRangeLabel } from "../dashboards/rangeLabel";
-import { toStoredAbsolute } from "../dashboards/timeRange";
+import { panelIcon } from "../dashboards/panelIcons";
 import { errorMessage } from "../dashboards/ui/errors";
 import { type CommentThread, createThread, type ReadOnly, type TimeSpan } from "./api";
 import { CommentThreadView } from "./CommentThreadView";
@@ -18,6 +19,7 @@ import { CommentWriter } from "./CommentWriter";
 import { applyAnswer, type CommentsScope, listQuery, threadQuery } from "./cache";
 import { newPlace, useWriting } from "./drafts";
 import { type CommentsHub, useCommentsState } from "./hub";
+import { spanLabel } from "./spanLabel";
 import { useLost } from "./useLost";
 import "./comments.css";
 
@@ -25,7 +27,7 @@ export interface CommentsDrawerProps {
   scope: CommentsScope;
   hub: CommentsHub;
   /** The dashboard's panels as they are now, in reading order. */
-  panels: readonly { id: string; title: string }[];
+  panels: readonly { id: string; title: string; type: string }[];
   /** The time the dashboard shows. */
   range: TimeSpan;
   /** The dashboard comes from files: what comments have to do with that. */
@@ -78,10 +80,12 @@ export default function CommentsDrawer({
   onRange,
   onAnnotate,
 }: CommentsDrawerProps) {
-  const { t, language, dateLocale, timeZone } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const client = useQueryClient();
   const now = useMinuteClock();
-  const filterId = useId();
+  const tabsId = useId();
+  const clockRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const writerRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLElement>(null);
@@ -89,15 +93,17 @@ export default function CommentsDrawer({
   const list = useInfiniteQuery(listQuery(scope, filter));
   useLost(scope, hub, list.error);
   const threads = list.data?.pages.flatMap((page) => page.items) ?? [];
-  // A thread that a link names may be resolved or on a later page: it stands first then.
-  const missing =
-    selected !== null && list.data !== undefined && !threads.some(({ id }) => id === selected);
+  // A link names a thread, or an answer in it. The thread may be resolved or on a later page: it stands first then.
+  const chosen = (thread: CommentThread) =>
+    thread.id === selected || thread.comments.some(({ id }) => id === selected);
+  const missing = selected !== null && list.data !== undefined && !threads.some(chosen);
   const linked = useQuery({ ...threadQuery(scope, selected ?? ""), enabled: missing });
   const first = missing ? (linked.data?.thread ?? null) : null;
   const gone = missing && (linked.isError || (linked.data !== undefined && first === null));
   const found = selected !== null && (first !== null || (!missing && list.data !== undefined));
 
   const titles = new Map(panels.map((panel) => [panel.id, panel.title]));
+  const types = new Map(panels.map((panel) => [panel.id, panel.type]));
   const named = (title: string) => (title === "" ? t("dashboards.panel.untitled") : title);
   const titleOf = (thread: CommentThread): string => {
     if (thread.panelId === null) return t("comments.wholeDashboard");
@@ -127,15 +133,18 @@ export default function CommentsDrawer({
   const about = targetTitle === undefined ? null : target;
   const place = newPlace(about);
   const span = useWriting(hub.drafts, place, (writing) => writing.span);
-  const spanText = (value: TimeSpan) =>
-    shortRangeLabel(
-      t,
-      language,
-      { from: toStoredAbsolute(value.from), to: toStoredAbsolute(value.to) },
-      dateLocale,
-      timeZone,
-    );
   const filterTitle = filter.panelId === null ? undefined : titles.get(filter.panelId);
+  const filterBy = (panelId: string | null) =>
+    hub.set({
+      filter: { ...filter, panelId },
+      selected: null,
+      place: panelId === null ? null : { panelId, span: null },
+      target: panelId,
+    });
+  const writes =
+    about === null
+      ? t("comments.write.dashboard")
+      : t("comments.write.panel", { title: named(targetTitle ?? "") });
 
   return (
     <Drawer
@@ -149,6 +158,38 @@ export default function CommentsDrawer({
           : t("comments.titlePanel", { title: named(filterTitle) })
       }
       onClose={hub.close}
+      headerEnd={
+        <ToolbarMenu
+          icon="filter"
+          label={t("comments.filter.panel", {
+            title:
+              filter.panelId === null ? t("comments.filter.allPanels") : named(filterTitle ?? ""),
+          })}
+          active={filter.panelId !== null}
+          entries={[null, ...panels].map((panel) => ({
+            kind: "radio" as const,
+            key: panel?.id ?? "",
+            label: panel === null ? t("comments.filter.allPanels") : named(panel.title),
+            checked: filter.panelId === (panel?.id ?? null),
+            onSelect: () => filterBy(panel?.id ?? null),
+          }))}
+        />
+      }
+      headerBelow={
+        <Tabs
+          size="small"
+          label={t("comments.filter.state")}
+          idBase={tabsId}
+          value={filter.state}
+          onChange={(state) =>
+            hub.set({ filter: { ...filter, state }, selected: null, place: null })
+          }
+          tabs={[
+            { key: "open", label: t("comments.filter.open"), count: counts?.open ?? 0 },
+            { key: "resolved", label: t("comments.filter.resolved"), count: counts?.resolved ?? 0 },
+          ]}
+        />
+      }
       footer={
         access === null ? null : access.mayWrite ? (
           <CommentWriter
@@ -156,16 +197,8 @@ export default function CommentsDrawer({
             hub={hub}
             key={place}
             place={place}
-            label={
-              about === null
-                ? t("comments.write.dashboard")
-                : t("comments.write.panel", { title: named(targetTitle ?? "") })
-            }
-            placeholder={
-              about === null
-                ? t("comments.write.dashboard")
-                : t("comments.write.panel", { title: named(targetTitle ?? "") })
-            }
+            label={writes}
+            placeholder={writes}
             submitLabel={t("comments.write.send")}
             fieldRef={writerRef}
             onSend={async (text, timeRange) => {
@@ -183,16 +216,27 @@ export default function CommentsDrawer({
             }}
             controls={
               <>
-                <Button
-                  variant="ghost"
-                  size="small"
+                <IconButton
+                  ref={clockRef}
                   icon="clock"
+                  size="small"
+                  label={t("comments.write.span")}
+                  detail={t("comments.write.spanHint")}
                   pressed={span !== null}
-                  title={t("comments.write.spanHint")}
                   onClick={() => hub.drafts.set(place, { span: span === null ? range : null })}
-                >
-                  {span === null ? t("comments.write.span") : spanText(span)}
-                </Button>
+                />
+                {span === null ? null : (
+                  <Tag
+                    icon="clock"
+                    removeLabel={t("comments.write.spanRemove")}
+                    onRemove={() => {
+                      hub.drafts.set(place, { span: null });
+                      clockRef.current?.focus();
+                    }}
+                  >
+                    {spanLabel(i18n, span, now)}
+                  </Tag>
+                )}
                 {about === null ? null : (
                   <Button variant="ghost" size="small" onClick={() => hub.compose(null)}>
                     {t("comments.write.toDashboard")}
@@ -208,117 +252,86 @@ export default function CommentsDrawer({
         )
       }
     >
-      <div ref={bodyRef} className="comments-drawer__body" tabIndex={-1}>
-        <div className="comments-drawer__filters">
-          <div className="comments-drawer__states">
-            <SegmentedControl
-              size="small"
-              label={t("comments.filter.state")}
-              value={filter.state}
-              onChange={(state) =>
-                hub.set({ filter: { ...filter, state }, selected: null, place: null })
+      <TabPanel idBase={tabsId} value={filter.state}>
+        <div ref={bodyRef} className="comments-drawer__body" tabIndex={-1}>
+          {managed ? <Notice>{t("comments.managed")}</Notice> : null}
+          {gone ? <Notice role="status">{t("comments.threadGone")}</Notice> : null}
+          {list.isPending ? (
+            <Skeleton lines={4} />
+          ) : list.isError && list.data === undefined ? (
+            <Notice
+              tone="danger"
+              role="alert"
+              actions={
+                <Button size="small" onClick={() => void list.refetch()}>
+                  {t("comments.retry")}
+                </Button>
               }
-              options={[
-                { value: "open", label: t("comments.filter.open", { count: counts?.open ?? 0 }) },
-                {
-                  value: "resolved",
-                  label: t("comments.filter.resolved", { count: counts?.resolved ?? 0 }),
-                },
-              ]}
-            />
-          </div>
-          <Select
-            id={filterId}
-            aria-label={t("comments.filter.panel")}
-            value={filter.panelId ?? ""}
-            onChange={(id) => {
-              const panelId = id === "" ? null : id;
-              hub.set({
-                filter: { ...filter, panelId },
-                selected: null,
-                place: panelId === null ? null : { panelId, span: null },
-                target: panelId,
-              });
-            }}
-          >
-            <option value="">{t("comments.filter.allPanels")}</option>
-            {panels.map((panel) => (
-              <option key={panel.id} value={panel.id}>
-                {named(panel.title)}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {managed ? <Notice>{t("comments.managed")}</Notice> : null}
-        {gone ? <Notice role="status">{t("comments.threadGone")}</Notice> : null}
-        {list.isPending ? (
-          <Skeleton lines={4} />
-        ) : list.isError && list.data === undefined ? (
-          <Notice
-            tone="danger"
-            role="alert"
-            actions={
-              <Button size="small" onClick={() => void list.refetch()}>
-                {t("comments.retry")}
-              </Button>
-            }
-          >
-            {errorMessage(t, list.error)}
-          </Notice>
-        ) : groups.length === 0 ? (
-          <EmptyState
-            icon="channel"
-            title={t(
-              filter.state === "open" ? "comments.empty.title" : "comments.empty.titleResolved",
-            )}
-          >
-            {t(
-              filter.state === "resolved"
-                ? "comments.empty.textResolved"
-                : access?.mayWrite === true
-                  ? "comments.empty.text"
-                  : "comments.empty.textReader",
-            )}
-          </EmptyState>
-        ) : (
-          groups.map((group) => (
-            <section
-              key={group.key}
-              className="comments-drawer__group"
-              // Not the panel's own name, which its region has already.
-              aria-label={t("comments.groupLabel", { title: group.title })}
             >
-              <h3 className="comments-drawer__heading">{group.title}</h3>
-              {group.threads.map((thread) => (
-                <CommentThreadView
-                  key={thread.id}
-                  ref={thread.id === selected ? threadRef : undefined}
-                  scope={scope}
-                  hub={hub}
-                  thread={thread}
-                  access={access ?? { mayWrite: false, readOnly: null, mayModerate: false }}
-                  selected={thread.id === selected}
-                  now={now}
-                  onRange={onRange}
-                  onAnnotate={onAnnotate}
-                />
-              ))}
-            </section>
-          ))
-        )}
-        {list.hasNextPage ? (
-          <Button
-            size="small"
-            loading={list.isFetchingNextPage}
-            onClick={() => void list.fetchNextPage()}
-          >
-            {t("comments.older")}
-          </Button>
-        ) : null}
-        <span className="visually-hidden" role="status">
-          {counts === null ? null : t("comments.announce", { count: counts.open })}
-        </span>
-      </div>
+              {errorMessage(t, list.error)}
+            </Notice>
+          ) : groups.length === 0 ? (
+            <EmptyState
+              icon="channel"
+              title={t(
+                filter.state === "open" ? "comments.empty.title" : "comments.empty.titleResolved",
+              )}
+            >
+              {t(
+                filter.state === "resolved"
+                  ? "comments.empty.textResolved"
+                  : access?.mayWrite === true
+                    ? "comments.empty.text"
+                    : "comments.empty.textReader",
+              )}
+            </EmptyState>
+          ) : (
+            groups.map((group) => (
+              <section
+                key={group.key}
+                className="comments-drawer__group"
+                // Not the panel's own name, which its region has already.
+                aria-label={t("comments.groupLabel", { title: group.title })}
+              >
+                {group.threads.map((thread) => (
+                  <CommentThreadView
+                    key={thread.id}
+                    ref={chosen(thread) ? threadRef : undefined}
+                    scope={scope}
+                    hub={hub}
+                    thread={thread}
+                    access={access ?? { mayWrite: false, readOnly: null, mayModerate: false }}
+                    about={group.title}
+                    icon={
+                      thread.panelId === null
+                        ? "dashboards"
+                        : titles.has(thread.panelId)
+                          ? panelIcon(types.get(thread.panelId) ?? "")
+                          : "channel"
+                    }
+                    selected={chosen(thread)}
+                    now={now}
+                    onRange={onRange}
+                    onAnnotate={onAnnotate}
+                  />
+                ))}
+              </section>
+            ))
+          )}
+          {list.hasNextPage ? (
+            <Button
+              size="small"
+              loading={list.isFetchingNextPage}
+              onClick={() => void list.fetchNextPage()}
+            >
+              {t("comments.older")}
+            </Button>
+          ) : null}
+          <span className="visually-hidden" role="status">
+            {counts === null ? null : t("comments.announce", { count: counts.open })}
+          </span>
+        </div>
+      </TabPanel>
     </Drawer>
   );
 }

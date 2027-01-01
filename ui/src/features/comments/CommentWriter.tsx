@@ -10,6 +10,7 @@ import {
 import { Combobox, ComboboxList } from "../../components/Combobox";
 import { Composer } from "../../components/Composer";
 import { FormAlert } from "../../components/FormAlert";
+import { IconButton } from "../../components/IconButton";
 import { type ComboboxOption, useCombobox } from "../../components/useCombobox";
 import { useI18n } from "../../i18n/i18n";
 import { useEscapeLayer } from "../../lib/layers";
@@ -47,7 +48,12 @@ interface CommentWriterProps {
   initial?: MentionDraft | undefined;
   /** The text replaces one that is there, and is sent as a whole again after a change. */
   whole?: boolean | undefined;
+  /** After the button for a mention. */
   controls?: ReactNode;
+  /** Who writes, before the text (`Composer`). */
+  lead?: ReactNode;
+  /** One line until it is used (`Composer`). */
+  compact?: boolean | undefined;
   /** Sends the text as it is stored, with its time; what it throws is said under the field. */
   onSend: (text: string, span: TimeSpan | null) => Promise<unknown>;
   /** After it was sent, and nothing was typed since. */
@@ -70,6 +76,8 @@ export function CommentWriter({
   initial = EMPTY_DRAFT,
   whole = false,
   controls,
+  lead,
+  compact = false,
   onSend,
   onSent,
   focusOnOpen = false,
@@ -138,6 +146,22 @@ export function CommentWriter({
   });
   // Before a drawer that is a sheet, which Escape would close with all that is typed in view.
   useEscapeLayer(combobox.open, () => setLeft(wanted?.start ?? null), { blocking: false });
+  // An "@" at the caret, as if typed: apart from the word before it, or it would begin no name.
+  const mention = () => {
+    const caret = field.current?.selectionEnd ?? draft.text.length;
+    const before = draft.text.slice(0, caret);
+    const sign = before.endsWith("@") ? "" : before === "" || /\s$/.test(before) ? "@" : " @";
+    const at = caret + sign.length;
+    const next =
+      sign === "" ? draft : changeDraft(draft, before + sign + draft.text.slice(caret), at);
+    if (next !== draft) {
+      write(next);
+      caretTo.current = at;
+    }
+    look(next, at);
+    setLeft(null);
+    field.current?.focus();
+  };
   const searchStatus =
     wanted === null
       ? undefined
@@ -201,7 +225,19 @@ export function CommentWriter({
               ? t("datasources.reason.comments.too_long", { max: MAX_COMMENT_CHARS })
               : undefined
         }
-        controls={controls}
+        lead={lead}
+        compact={compact}
+        controls={
+          <>
+            <IconButton
+              icon={<span aria-hidden="true">@</span>}
+              label={t("comments.write.mention")}
+              size="small"
+              onClick={mention}
+            />
+            {controls}
+          </>
+        }
         fieldRef={field}
       />
       <FormAlert>{error === null ? null : errorMessage(t, error)}</FormAlert>

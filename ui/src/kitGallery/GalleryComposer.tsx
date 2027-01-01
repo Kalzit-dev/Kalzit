@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
 import { ComboboxList } from "../components/Combobox";
 import { Composer } from "../components/Composer";
@@ -25,6 +26,7 @@ function Writing({
   busy = false,
   reason,
   footer = false,
+  compact = false,
 }: {
   label: string;
   start: string;
@@ -33,6 +35,7 @@ function Writing({
   busy?: boolean;
   reason?: string;
   footer?: boolean;
+  compact?: boolean;
 }) {
   const g = useGalleryText();
   const [value, setValue] = useState(start);
@@ -44,6 +47,8 @@ function Writing({
         value={value}
         onChange={setValue}
         onSubmit={none}
+        lead={compact ? <Avatar name="Maren Holt" person="maren" size="large" /> : undefined}
+        compact={compact}
         controls={controls}
         note={note}
         busy={busy}
@@ -165,6 +170,9 @@ export function Writings() {
       </Case>
       <Case name="Composer: completing a name">
         <Completing />
+      </Case>
+      <Case name="Composer: one line until it is used, with who writes">
+        <Writing label={g("kitGallery.composerCompact")} start="" controls={controls} compact />
       </Case>
       <Case name="Composer: blocked with a reason">
         <Writing

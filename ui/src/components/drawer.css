@@ -71,6 +71,12 @@
     gap: var(--space-1);
   }
 
+  .drawer__below {
+    min-width: 0;
+    padding: 0 var(--space-5) var(--space-2);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+
   .drawer__footer {
     display: flex;
     flex-wrap: wrap;

@@ -7,37 +7,13 @@
   .comments-drawer__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-
-  /* What is shown, in one line as far as the drawer allows: the panels take what is left. */
-  .comments-drawer__filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .comments-drawer__states {
-    flex: none;
-  }
-
-  .comments-drawer__filters > :not(.comments-drawer__states) {
-    flex: 1 1 var(--size-label);
-    min-width: 0;
+    gap: var(--space-1);
   }
 
   .comments-drawer__group {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-  }
-
-  .comments-drawer__heading {
-    color: var(--text-muted);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-    overflow-wrap: anywhere;
+    gap: var(--space-1);
   }
 
   .comments-drawer__read-only {
@@ -51,19 +27,16 @@
   }
 
   /*
-   * A thread has no frame of its own inside the drawer's: a hairline parts it from the next, and
-   * it reaches to the drawer's edges, so that its text stands under the title.
+   * A thread has no frame inside the drawer's; room parts it from the next. Its text stands under
+   * the title, and the tint of the chosen one reaches a little beyond it.
    */
   .comment-thread {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
-    margin-inline: calc(-1 * var(--space-5));
-    padding: var(--space-3) var(--space-5);
-  }
-
-  .comment-thread + .comment-thread {
-    border-block-start: var(--border-width) solid var(--border);
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border-radius: var(--radius-lg);
   }
 
   /* It takes the focus only from a link, never by Tab: the tint below shows it, without a ring. */
@@ -76,64 +49,107 @@
     background: var(--bg-hover);
   }
 
-  .comment-thread__actions,
-  .comment__head {
+  .comment-thread__head,
+  .comment-thread__more {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
   }
 
-  /* Words without a frame stand on the edge of the text, not their inset. */
-  .comment-thread__range {
+  .comment-thread__head {
+    justify-content: space-between;
+  }
+
+  /* What it is about, and its time on a second line where both have no room in one. */
+  .comment-thread__about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    /* Words without a frame stand on the edge of the text, not their inset. */
     margin-inline-start: var(--space-ghost-pull);
   }
 
-  .comment-thread__actions,
+  .comment-thread__about > h3 {
+    display: grid;
+    min-width: 0;
+    font-size: inherit;
+  }
+
   .comment-thread__more {
-    margin-inline-start: calc(var(--avatar-size) + var(--space-2) + var(--space-ghost-pull));
+    gap: var(--space-1);
   }
 
-  /* The buttons' insets keep the words apart; a gap on top would push the menu to a second line. */
-  .comment-thread__actions {
-    flex-wrap: wrap;
-    column-gap: 0;
+  /* The picture, and beside it the name and what was said. */
+  .comment {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--size-avatar) minmax(0, 1fr);
+    column-gap: var(--space-2);
+    padding-block-end: var(--space-3);
   }
 
-  /* Their dots stand under the drawer's X, whose button is wider than theirs but for a finger. */
-  .comment-thread__menu,
+  .comment:last-child {
+    padding-block-end: 0;
+  }
+
+  /* A hairline from picture to picture holds the answers together. */
+  .comment:not(:last-child)::before {
+    position: absolute;
+    inset-block: calc(var(--size-avatar) + var(--space-1)) var(--space-1);
+    inset-inline-start: calc(var(--size-avatar) / 2);
+    width: var(--border-width);
+    background: var(--border);
+    content: "";
+  }
+
+  .comment--deleted:not(:last-child)::before {
+    inset-block-start: 0;
+  }
+
+  .comment__head,
+  .comment__body {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .comment__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: calc(var(--control-height) - var(--space-2));
+  }
+
+  /* Under the name, beside the picture. */
+  .comment-thread__more,
+  .comment-thread__resolved {
+    margin-inline-start: calc(var(--size-avatar) + var(--space-2));
+  }
+
+  /* Its dots stand under the round button, which is wider. */
   .comment__menu {
     margin-inline: auto var(--space-1);
   }
 
-  @media (pointer: coarse) {
-    .comment-thread__menu,
-    .comment__menu {
-      margin-inline-end: 0;
+  /* Only where somebody is: the keyboard and a screen reader reach it all the same. */
+  @media (hover: hover) {
+    .comment:not(:hover, :focus-within) .comment__menu:not(:has([aria-expanded="true"])) {
+      opacity: 0;
     }
   }
 
-  .comment {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
+  /* As large as a finger needs, without making the line of the name higher. */
+  @media (pointer: coarse) {
+    .comment__head {
+      min-height: var(--size-avatar);
+    }
 
-  /* As high with its menu as without, so that the lines of a talk keep one rhythm. */
-  .comment__head {
-    min-height: max(calc(var(--control-height) - var(--space-2)), var(--size-tap));
-  }
-
-  /* Under the name, beside the picture. */
-  .comment__body,
-  .comment--deleted,
-  .comment-thread__resolved,
-  .comment-thread > .comment-writer {
-    margin-inline-start: calc(var(--avatar-size) + var(--space-2));
-  }
-
-  /* Clear of the text above, its ring included. */
-  .comment-thread > .comment-writer {
-    margin-block-start: var(--space-1);
+    .comment__menu {
+      margin-block: calc(-1 * var(--space-3));
+      margin-inline-end: 0;
+    }
   }
 
   .comment__author {

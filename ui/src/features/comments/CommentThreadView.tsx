@@ -1,9 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type Ref, useRef, useState } from "react";
+import { getRouteApi } from "@tanstack/react-router";
+import { type ReactNode, type Ref, useState, useSyncExternalStore } from "react";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/Dialog";
+import type { IconName } from "../../components/Icon";
+import { IconButton } from "../../components/IconButton";
 import { Prose } from "../../components/Prose";
+import { Tag } from "../../components/Tag";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { formatDateTime } from "../../lib/regionalFormat";
@@ -11,8 +15,6 @@ import { zoneOption } from "../../lib/timeSettings";
 import { showErrorToast, showToast } from "../../lib/toasts";
 import { PersonAvatar } from "../../people/PersonAvatar";
 import { relativeTime } from "../../shell/startData";
-import { shortRangeLabel } from "../dashboards/rangeLabel";
-import { toStoredAbsolute } from "../dashboards/timeRange";
 import { errorMessage } from "../dashboards/ui/errors";
 import {
   answerThread,
@@ -30,15 +32,29 @@ import { applyAnswer, type CommentsScope, refreshAll } from "./cache";
 import { isWriting, useWriting } from "./drafts";
 import type { CommentsHub } from "./hub";
 import { type MentionWords, mentionParts, toDraft } from "./mentionText";
+import { spanLabel } from "./spanLabel";
 import "./comments.css";
 
-/** With more answers than this, those in the middle are folded. */
-const ANSWERS_SHOWN = 2;
+const appRoute = getRouteApi("/_app");
 
-/** A time as "2 hours ago", with the date and time itself for who points at it. */
-function When({ at, now }: { at: number; now: number }) {
+/** So many of those who answered are shown under a thread that is not chosen. */
+const FACES = 2;
+
+/**
+ * How long ago, with the date and time itself for who points at it: "2 hr. ago", or beside a name
+ * (`brief`) only "2 hr".
+ */
+function When({ at, now, brief = false }: { at: number; now: number; brief?: boolean }) {
   const { t, language, dateLocale, timeZone } = useI18n();
-  const format = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+  const ago = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
+  const format: Pick<Intl.RelativeTimeFormat, "format"> = {
+    format: (value, unit) =>
+      !brief || unit === "day"
+        ? ago.format(value, unit)
+        : new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "short" }).format(
+            Math.abs(value),
+          ),
+  };
   return (
     <time
       dateTime={new Date(at).toISOString()}
@@ -58,6 +74,9 @@ interface ThreadProps {
   scope: CommentsScope;
   hub: CommentsHub;
   thread: CommentThread;
+  /** What it is about, in words and as a sign: the panel, or the whole dashboard. */
+  about: string;
+  icon: IconName;
   access: CommentAccess;
   selected: boolean;
   now: number;
@@ -68,11 +87,16 @@ interface ThreadProps {
   ref?: Ref<HTMLElement> | undefined;
 }
 
-/** One thread: what it is about in time, its comments, and what can be done with it. */
+/**
+ * One thread: what it is about, its first comment, and, once it is chosen, its answers and the
+ * field for the next one.
+ */
 export function CommentThreadView({
   scope,
   hub,
   thread,
+  about,
+  icon,
   access,
   selected,
   now,
@@ -80,14 +104,17 @@ export function CommentThreadView({
   onAnnotate,
   ref,
 }: ThreadProps) {
-  const { t, language, dateLocale, timeZone } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { me } = appRoute.useRouteContext();
   const client = useQueryClient();
   const words = useMentionWords();
   const answerPlace = `answer:${thread.id}`;
-  const [opened, setOpened] = useState(false);
-  const answering = useWriting(hub.drafts, answerPlace, isWriting) || opened;
-  const [unfolded, setUnfolded] = useState(false);
-  const answerRef = useRef<HTMLButtonElement>(null);
+  const answering = useWriting(hub.drafts, answerPlace, isWriting);
+  // A change that was begun in an answer stays in sight.
+  const changing = () =>
+    thread.comments.some(({ id }) => isWriting(hub.drafts.get(`edit:${id}`)));
+  const open = useSyncExternalStore(hub.drafts.subscribe, changing, changing) || selected;
   const { orgId, dashboardId } = scope;
   const [first, ...answers] = thread.comments;
   const resolved = thread.resolvedAt !== null;
@@ -98,7 +125,7 @@ export function CommentThreadView({
     mutationFn: (done: boolean) => setResolved(orgId, dashboardId, thread.id, done),
     onSuccess: (answer, done) => {
       take(answer);
-      if (hub.get().selected === thread.id) {
+      if (selected) {
         hub.set({ selected: null, place: null });
       }
       showToast({
@@ -114,12 +141,9 @@ export function CommentThreadView({
   });
 
   const select = () => {
-    const state = hub.get();
-    if (state.selected !== thread.id) {
-      const { panelId, timeRange } = thread;
-      const place = panelId === null ? null : { panelId, span: timeRange };
-      hub.set({ selected: thread.id, place });
-    }
+    const { panelId, timeRange } = thread;
+    const place = panelId === null ? null : { panelId, span: timeRange };
+    hub.set({ selected: thread.id, place });
   };
 
   async function copyLink() {
@@ -147,9 +171,11 @@ export function CommentThreadView({
     });
   }
 
-  const folded = !unfolded && answers.length > ANSWERS_SHOWN ? answers.length - 1 : 0;
-  const shown = folded === 0 ? answers : answers.slice(-1);
   const span = thread.timeRange;
+  const last = answers.at(-1);
+  const faces = new Map(
+    answers.toReversed().flatMap(({ author }) => (author === null ? [] : [[author.id, author] as const])),
+  );
   const line = (comment: Comment) => (
     <CommentView
       key={comment.id}
@@ -160,47 +186,85 @@ export function CommentThreadView({
       locked={resolved}
       now={now}
       words={words}
+      threadEntries={comment === first ? entries : []}
       onAnswer={take}
     />
   );
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: with the keyboard the button in its head chooses it
     <article
       ref={ref}
       className={selected ? "comment-thread is-selected" : "comment-thread"}
       aria-label={t("comments.threadBy", { name: firstName })}
       aria-current={selected ? "true" : undefined}
       tabIndex={-1}
-      onFocus={select}
+      onClick={({ target, currentTarget }) => {
+        // Not what its buttons do, nor a menu or dialog of it, which stands elsewhere.
+        const inside = target instanceof Element && currentTarget.contains(target);
+        if (inside && !selected && target.closest("a, button") === null) select();
+      }}
     >
-      {span === null ? null : (
-        <div className="comment-thread__range">
+      <div className="comment-thread__head">
+        <div className="comment-thread__about">
+          <h3>
+            <Button
+              variant="ghost"
+              size="small"
+              icon={icon}
+              aria-expanded={open}
+              onClick={() => (selected ? hub.set({ selected: null, place: null }) : select())}
+            >
+              <span className="truncate">{about}</span>
+            </Button>
+          </h3>
+          {span === null ? null : (
+            <Tag icon="clock" title={t("comments.showRange")} onPress={() => onRange(span)}>
+              {spanLabel(i18n, span, now)}
+            </Tag>
+          )}
+        </div>
+        {access.mayWrite ? (
+          <IconButton
+            icon={resolved ? "undo" : "check"}
+            label={t(resolved ? "comments.reopen" : "comments.resolve")}
+            shape="round"
+            variant={selected ? "secondary" : "ghost"}
+            onClick={() => {
+              if (!resolve.isPending) resolve.mutate(!resolved);
+            }}
+          />
+        ) : null}
+      </div>
+      <div className="comment-thread__talk">
+        {first === undefined ? null : line(first)}
+        {open ? answers.map(line) : null}
+      </div>
+      {open || last === undefined ? null : (
+        <div className="comment-thread__more">
+          {[...faces.values()].slice(0, FACES).map(({ id, name }) => (
+            <PersonAvatar key={id} id={id} name={name} size="small" />
+          ))}
           <Button
             variant="ghost"
             size="small"
-            icon="clock"
-            title={t("comments.showRange")}
-            onClick={() => onRange(span)}
+            detail={
+              <>
+                {t("comments.lastAnswer")} <When at={last.createdAt} now={now} />
+              </>
+            }
+            onClick={({ currentTarget }) => {
+              // The button goes with the line; the thread it opens takes the focus.
+              currentTarget.closest("article")?.focus({ preventScroll: true });
+              select();
+            }}
           >
-            {shortRangeLabel(
-              t,
-              language,
-              { from: toStoredAbsolute(span.from), to: toStoredAbsolute(span.to) },
-              dateLocale,
-              timeZone,
-            )}
+            {t(answers.length === 1 ? "comments.answersOne" : "comments.answers", {
+              count: answers.length,
+            })}
           </Button>
         </div>
       )}
-      {first === undefined ? null : line(first)}
-      {folded === 0 ? null : (
-        <div className="comment-thread__more">
-          <Button variant="ghost" size="small" onClick={() => setUnfolded(true)}>
-            {t(folded === 1 ? "comments.moreAnswerOne" : "comments.moreAnswers", { count: folded })}
-          </Button>
-        </div>
-      )}
-      {shown.map(line)}
       {resolved && thread.resolvedAt !== null ? (
         <p className="comment-thread__resolved">
           {t("comments.resolvedBy", {
@@ -209,7 +273,7 @@ export function CommentThreadView({
           <When at={thread.resolvedAt} now={now} />
         </p>
       ) : null}
-      {access.mayWrite && answering && !resolved ? (
+      {access.mayWrite && !resolved && (open || answering) ? (
         <CommentWriter
           scope={scope}
           hub={hub}
@@ -217,60 +281,11 @@ export function CommentThreadView({
           label={t("comments.answerTo", { name: firstName })}
           placeholder={t("comments.answerPlaceholder")}
           submitLabel={t("comments.answer")}
-          focusOnOpen
+          lead={<PersonAvatar id={me.id} name={me.name} />}
+          compact
           onSend={async (text) => take(await answerThread(orgId, dashboardId, thread.id, text))}
-          onSent={() => {
-            setOpened(false);
-            requestAnimationFrame(() => answerRef.current?.focus());
-          }}
-          controls={
-            <Button
-              variant="ghost"
-              size="small"
-              onClick={() => {
-                hub.drafts.forget(answerPlace);
-                setOpened(false);
-                requestAnimationFrame(() => answerRef.current?.focus());
-              }}
-            >
-              {t("common.dialog.cancel")}
-            </Button>
-          }
         />
-      ) : (
-        <div className="comment-thread__actions">
-          {!access.mayWrite || resolved ? null : (
-            <Button ref={answerRef} variant="ghost" size="small" onClick={() => setOpened(true)}>
-              {t("comments.answer")}
-            </Button>
-          )}
-          {access.mayWrite ? (
-            <Button
-              variant="ghost"
-              size="small"
-              loading={resolve.isPending}
-              onClick={() => resolve.mutate(!resolved)}
-            >
-              {t(resolved ? "comments.reopen" : "comments.resolve")}
-            </Button>
-          ) : null}
-          {access.mayWrite || entries.length > 1 ? (
-            <div className="comment-thread__menu">
-              <ToolbarMenu
-                label={t("comments.threadMenu", { name: firstName })}
-                icon="more"
-                size="small"
-                entries={entries}
-              />
-            </div>
-          ) : (
-            // All that is left to a reader: no menu for a single entry.
-            <Button variant="ghost" size="small" onClick={() => void copyLink()}>
-              {t("comments.copyLink")}
-            </Button>
-          )}
-        </div>
-      )}
+      ) : null}
     </article>
   );
 }
@@ -284,6 +299,8 @@ interface CommentViewProps {
   locked: boolean;
   now: number;
   words: MentionWords;
+  /** What its menu offers for the whole thread: on the first comment. */
+  threadEntries: readonly ToolbarMenuEntry[];
   onAnswer: (answer: ThreadAnswer) => void;
 }
 
@@ -295,6 +312,7 @@ function CommentView({
   locked,
   now,
   words,
+  threadEntries,
   onAnswer,
 }: CommentViewProps) {
   const { t } = useI18n();
@@ -312,16 +330,6 @@ function CommentView({
     },
   });
   const name = comment.author?.name ?? t("comments.deletedPerson");
-
-  if (comment.deletedAt !== null) {
-    return (
-      <p className="comment comment--deleted">
-        {t("comments.deletedBy", {
-          name: comment.deletedBy?.name ?? t("comments.deletedPerson"),
-        })}
-      </p>
-    );
-  }
 
   const entries: ToolbarMenuEntry[] = [];
   if (comment.own && access.mayWrite && !locked) {
@@ -341,6 +349,33 @@ function CommentView({
       onSelect: () => setDeleting(true),
     });
   }
+  const menu = (own: readonly ToolbarMenuEntry[]): ReactNode =>
+    own.length === 0 ? null : (
+      <div className="comment__menu">
+        <ToolbarMenu
+          label={t("comments.commentMenu", { name })}
+          icon="more"
+          size="small"
+          entries={own}
+        />
+      </div>
+    );
+
+  if (comment.deletedAt !== null) {
+    return (
+      <div className="comment comment--deleted">
+        <div className="comment__head">
+          <p>
+            {t("comments.deletedBy", {
+              name: comment.deletedBy?.name ?? t("comments.deletedPerson"),
+            })}
+          </p>
+          {menu(threadEntries)}
+        </div>
+      </div>
+    );
+  }
+
   const stopEditing = () => {
     hub.drafts.forget(place);
     setOpened(false);
@@ -348,29 +383,20 @@ function CommentView({
 
   return (
     <div className="comment">
+      {comment.author === null ? (
+        <Avatar gone name={name} size="large" />
+      ) : (
+        <PersonAvatar id={comment.author.id} name={name} size="large" />
+      )}
       <div className="comment__head">
-        {comment.author === null ? (
-          <Avatar gone name={name} />
-        ) : (
-          <PersonAvatar id={comment.author.id} name={name} />
-        )}
         <strong className="comment__author truncate" title={name}>
           {name}
         </strong>
         <span className="comment__when">
-          <When at={comment.createdAt} now={now} />
+          <When at={comment.createdAt} now={now} brief />
           {comment.editedAt === null ? null : ` · ${t("comments.edited")}`}
         </span>
-        {entries.length === 0 ? null : (
-          <div className="comment__menu">
-            <ToolbarMenu
-              label={t("comments.commentMenu", { name })}
-              icon="more"
-              size="small"
-              entries={entries}
-            />
-          </div>
-        )}
+        {menu([...entries, ...threadEntries])}
       </div>
       <div className="comment__body">
         {editing ? (
