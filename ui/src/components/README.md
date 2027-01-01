@@ -252,6 +252,9 @@ Each component brings its keyboard handling; a screen adds none of its own.
 - **NumberStepper**, **NumberInput**: typing and the arrow keys change only the text; it counts on
   Enter or on leaving the field. Enter does not send the form around it. The two buttons move by
   one at once and keep the focus at a limit (`aria-disabled`).
+- **useNumberText**: a number `Input` whose number counts while it is typed, for an option with a
+  live preview. The text stays until the field is left or Enter is pressed; outside the limits the
+  nearest allowed number counts and `note` says them (give it to the field as its `hint`).
 - **ValueButton**, **LegendKey**: buttons; `pressed` and `shown` are announced as pressed.
 - **ChoiceCard**, **PictureTile**: radios of their `RadioGroup`; a double click on a card confirms
   only with `onConfirm`, which the dialog's main button does for the keyboard.
