@@ -78,6 +78,16 @@
     font-size: var(--font-size-sm);
   }
 
+  .comment-thread__done {
+    flex: none;
+    border-radius: var(--radius-pill);
+  }
+
+  /* On the tint the round button is seen as one, without a frame. */
+  .is-selected .comment-thread__done {
+    background: var(--bg-raised);
+  }
+
   .comment-thread__more {
     gap: var(--space-1);
   }

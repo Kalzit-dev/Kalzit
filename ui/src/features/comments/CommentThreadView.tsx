@@ -228,15 +228,16 @@ export function CommentThreadView({
           )}
         </div>
         {access.mayWrite ? (
-          <IconButton
-            icon={resolved ? "undo" : "check"}
-            label={t(resolved ? "comments.reopen" : "comments.resolve")}
-            shape="round"
-            variant={selected ? "secondary" : "ghost"}
-            onClick={() => {
-              if (!resolve.isPending) resolve.mutate(!resolved);
-            }}
-          />
+          <div className="comment-thread__done">
+            <IconButton
+              icon={resolved ? "undo" : "check"}
+              label={t(resolved ? "comments.reopen" : "comments.resolve")}
+              shape="round"
+              onClick={() => {
+                if (!resolve.isPending) resolve.mutate(!resolved);
+              }}
+            />
+          </div>
         ) : null}
       </div>
       <div className="comment-thread__talk">

@@ -77,6 +77,11 @@
     border-block-end: var(--border-width) solid var(--border);
   }
 
+  /* The X ends the line, also where a menu beside it goes to the end of its row (menu.css). */
+  .drawer__tools > :last-child {
+    order: 3;
+  }
+
   .drawer__footer {
     display: flex;
     flex-wrap: wrap;
