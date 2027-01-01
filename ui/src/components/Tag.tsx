@@ -55,6 +55,7 @@ type Selectable =
 type Pressable =
   | { onPress?: undefined }
   | {
+      /** What a press does with the value. */
       onPress: () => void;
       selected?: undefined;
       onToggle?: undefined;
