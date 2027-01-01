@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Combobox, ComboboxList } from "../../components/Combobox";
 import { Composer } from "../../components/Composer";
 import { FormAlert } from "../../components/FormAlert";
@@ -89,6 +89,15 @@ export function CommentWriter({
     if (send.isError) send.reset();
   };
 
+  // Behind a name that was put in, before the next key arrives.
+  const caretTo = useRef<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once the field has the new text
+  useLayoutEffect(() => {
+    if (caretTo.current === null) return;
+    field.current?.setSelectionRange(caretTo.current, caretTo.current);
+    caretTo.current = null;
+  }, [draft]);
+
   // What stands after an "@" at the caret. Escape leaves that word alone until another begins.
   const [typed, setTyped] = useState<MentionQuery | null>(null);
   const [left, setLeft] = useState<number | null>(null);
@@ -111,10 +120,7 @@ export function CommentWriter({
       const next = insertMention(draft, wanted, option);
       write(next.draft);
       setTyped(null);
-      requestAnimationFrame(() => {
-        field.current?.focus();
-        field.current?.setSelectionRange(next.caret, next.caret);
-      });
+      caretTo.current = next.caret;
     },
   });
   const searchStatus =
@@ -150,8 +156,7 @@ export function CommentWriter({
         }}
         suggestions={{
           combobox,
-          activeId:
-            combobox.active === undefined ? undefined : combobox.optionId(combobox.active),
+          activeId: combobox.active === undefined ? undefined : combobox.optionId(combobox.active),
           title: t("comments.mention.title"),
           // The note beside the button says it, and is read out there.
           status: paused || failed ? undefined : searchStatus,
@@ -159,7 +164,7 @@ export function CommentWriter({
             <ComboboxList
               combobox={combobox}
               label={t("comments.mention.title")}
-              renderOption={(option) => <MentionEntry {...option} />}
+              renderOption={(option) => <MentionEntry one={option} />}
             />
           ),
         }}

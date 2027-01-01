@@ -268,7 +268,10 @@ export async function searchMentionable(
   query: string,
 ): Promise<Mentionable[]> {
   const params = new URLSearchParams({ q: query });
-  const answer = await send("GET", `${orgPath(orgId, "dashboards", dashboardId, "mentionable")}?${params}`);
+  const answer = await send(
+    "GET",
+    `${orgPath(orgId, "dashboards", dashboardId, "mentionable")}?${params}`,
+  );
   const found = isRecord(answer) ? answer : {};
   const parse = (kind: Mention["kind"]) => (value: unknown) =>
     isRecord(value) && typeof value.id === "string" && typeof value.name === "string"

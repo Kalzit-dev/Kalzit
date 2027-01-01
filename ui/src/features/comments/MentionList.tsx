@@ -2,9 +2,11 @@ import { Icon } from "../../components/Icon";
 import { useI18n } from "../../i18n/i18n";
 import { PersonAvatar } from "../../people/PersonAvatar";
 import type { Mentionable } from "./api";
+import "./comments.css";
 
 /** An entry of the list after "@": a person with what they do, or a team with how many they are. */
-export function MentionEntry({ kind, id, name, job, members }: Mentionable) {
+export function MentionEntry({ one }: { one: Mentionable }) {
+  const { kind, id, name, job, members } = one;
   const { t } = useI18n();
   const detail =
     kind === "user"

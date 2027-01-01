@@ -303,7 +303,7 @@ describe("server settings rows", () => {
         }
       },
     });
-    const rows = within(await row(key));
+    const rows = within(await row(`org.${key}`));
     expect(rows.getByText("Changed · default: Edit")).toBeTruthy();
     await user.click(rows.getByRole("button", { name: /^Reset / }));
     const stored = admin.orgSettings.find((s) => s.key === key);
