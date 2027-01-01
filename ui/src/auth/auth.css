@@ -1169,6 +1169,8 @@
     .access--split .access__panel-body,
     .access--split .access__panel-body:not(:has(.access__notice)) {
       display: block;
+      /* Painted after the picture, which would cover it: the order is for one column only. */
+      order: 0;
       max-width: none;
       margin: 0;
       padding: var(--space-10);
@@ -1353,6 +1355,11 @@
     padding: var(--space-3) var(--space-3) 0;
     background: var(--bg);
     color: var(--text);
+  }
+
+  /* A picture behind the whole page starts right below it. */
+  .access__banner:has(~ .access--full) {
+    padding-block-end: var(--space-3);
   }
 
   /* The mark in its larger sizes: the picture keeps its shape, up to the widest there is. */

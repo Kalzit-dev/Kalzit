@@ -158,6 +158,54 @@ test.describe("what the designed sign-in page does", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
+  for (const side of ["left", "right"] as const) {
+    test(`the notice stands on the own picture, form ${side}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await arrange(page, {
+        layout: "split",
+        formSide: side,
+        picture: PICTURE,
+        notice: "**New here?** Ask your team lead for an invitation.",
+      });
+      await page.goto("/login");
+      await expect(page.locator(".access-photo__img")).toBeVisible();
+      const notice = page.locator(".access__notice");
+      await expect(notice).toBeVisible();
+      // A covered notice counts as visible too, so what is painted on top is asked as well. The
+      // picture takes no clicks and would not be found; here it does.
+      await page.locator(".access-photo").evaluate((element) => {
+        (element as HTMLElement).style.pointerEvents = "auto";
+      });
+      expect(
+        await notice.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return top !== null && element.contains(top);
+        }),
+      ).toBe(true);
+      await attach(page, testInfo, `notice on the picture, form ${side}`);
+    });
+  }
+
+  test("an announcement keeps its distance from a picture behind the page", async ({ page }) => {
+    await arrange(page, {
+      layout: "full",
+      formSide: "center",
+      picture: PICTURE,
+      banner: { text: "Maintenance on Saturday", kind: "note" },
+    });
+    await page.goto("/login");
+    const banner = page.getByRole("region", { name: t("access.banner.label") });
+    await expect(banner).toBeVisible();
+    const padding = await page
+      .locator(".access__banner")
+      .evaluate((element) => [
+        getComputedStyle(element).paddingTop,
+        getComputedStyle(element).paddingBottom,
+      ]);
+    expect(padding[1]).toBe(padding[0]);
+  });
+
   test("a method that is not shown is reached with its address", async ({ page }) => {
     const provider = { slug: "corp", name: "Corp", kind: "oidc", label: "" };
     const answer = {
