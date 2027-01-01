@@ -27,11 +27,13 @@ export interface AvatarRowProps {
   shown: number;
   /** A press on an avatar or on "+n": opens the list of everyone. */
   onOpen: () => void;
-  /** Whether that list is open, and its id. */
+  /** Whether that list is open. */
   open: boolean;
+  /** The id of that list while it is open. */
   controls?: string | undefined;
   /** The element the list belongs to. */
   ref?: Ref<HTMLFieldSetElement>;
+  /** Further classes for the place it sits in (layout only). */
   className?: string | undefined;
 }
 
