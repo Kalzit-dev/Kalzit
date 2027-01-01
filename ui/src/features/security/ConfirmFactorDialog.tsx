@@ -31,6 +31,20 @@ export function isConfirmed(status: SecurityStatus): boolean {
   return status.confirmedUntil !== null && status.confirmedUntil - 5_000 > Date.now();
 }
 
+export interface ConfirmFactorDialogProps {
+  open: boolean;
+  title: string;
+  children: ReactNode;
+  confirmLabel: string;
+  status: SecurityStatus;
+  action: () => Promise<void>;
+  onClose: () => void;
+  /** More fields above the confirmation, such as a reason. */
+  extra?: ReactNode;
+  /** The text of a failed action, where the general one says too little. */
+  describeError?: (failure: unknown) => string | undefined;
+}
+
 /**
  * A change that needs a fresh confirmation with the second factor (frames 4E, 4F and 7D): the
  * dialog says what happens, asks for a factor unless the session confirmed one in the last
@@ -46,19 +60,7 @@ export function ConfirmFactorDialog({
   onClose,
   extra,
   describeError,
-}: {
-  open: boolean;
-  title: string;
-  children: ReactNode;
-  confirmLabel: string;
-  status: SecurityStatus;
-  action: () => Promise<void>;
-  onClose: () => void;
-  /** More fields above the confirmation, such as a reason. */
-  extra?: ReactNode;
-  /** The text of a failed action, where the general one says too little. */
-  describeError?: (failure: unknown) => string | undefined;
-}) {
+}: ConfirmFactorDialogProps) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
