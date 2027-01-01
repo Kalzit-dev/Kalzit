@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { isRecord } from "../../../api/client";
+import { LimitedMarkdown } from "../../../appearance/LimitedMarkdown";
 import { Button, LinkButton } from "../../../components/Button";
 import { ConfirmDialog, FormDialog } from "../../../components/Dialog";
 import { Field, Input } from "../../../components/Field";
@@ -694,7 +695,10 @@ function BannerRow({ page }: { page: PageContext }) {
           <Hint>{state}</Hint>
           {banner === null ? null : (
             <Notice tone={banner.kind === "warning" ? "warning" : "info"}>
-              {readable(banner.text, language)}
+              <LimitedMarkdown
+                text={readable(banner.text, language)}
+                className="limited-markdown"
+              />
             </Notice>
           )}
           <div className="signin-page__actions">

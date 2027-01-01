@@ -1108,6 +1108,20 @@
   }
 }
 
+@layer tokens {
+  /* The status colors of a preview's own side, as on the page itself (styles.test.ts compares). */
+  :root :is([data-light], [data-dark]) {
+    --danger-text: light-dark(oklch(48% 0.16 27), oklch(77% 0.12 25));
+    --danger-bg: light-dark(oklch(95.4% 0.022 27), oklch(26% 0.04 25));
+    --success-text: light-dark(oklch(46% 0.1 150), oklch(78% 0.12 150));
+    --success-bg: light-dark(oklch(95.4% 0.025 150), oklch(26% 0.035 150));
+    --warning-text: light-dark(oklch(48% 0.1 70), oklch(82% 0.11 80));
+    --warning-bg: light-dark(oklch(95% 0.035 82), oklch(27% 0.04 75));
+    --info-text: light-dark(oklch(47% 0.09 245), oklch(79% 0.08 245));
+    --info-bg: light-dark(oklch(95.4% 0.018 245), oklch(26% 0.035 245));
+  }
+}
+
 /* Mixed from the text's color where the picture stands, so a preview draws them from its own side. */
 @layer tokens {
   :root,

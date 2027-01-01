@@ -259,9 +259,12 @@ describe("the settings of the sign-in page", () => {
 
   it("says when an announcement is over", async () => {
     await open("#content", {
-      "signin.banner": { text: { de: "Wartung", en: "" }, kind: "warning", until: 1_000 },
+      "signin.banner": { text: { de: "**Wartung** heute", en: "" }, kind: "warning", until: 1_000 },
     });
-    expect(await (await row("signin.banner")).findByText(/^Expired since/)).toBeTruthy();
+    const banner = await row("signin.banner");
+    expect(await banner.findByText(/^Expired since/)).toBeTruthy();
+    // Drawn as visitors see it, not with its marks.
+    expect(banner.getByText("Wartung").tagName).toBe("STRONG");
   });
 
   it("orders, hides and brings back the methods, and never takes the last one", async () => {
