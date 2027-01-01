@@ -38,7 +38,7 @@ Each of these is off, or only used after an administrator configured it:
 | Alert contact points: webhooks, Slack, Microsoft Teams | The addresses you enter in the contact point | None until you add one |
 | Sign-in providers: OpenID Connect, SAML, LDAP | The identity provider or directory you enter | Off; local accounts work |
 | Automatic certificates (ACME, Let's Encrypt) | The certificate authority you enter | Off; use your own certificate files |
-| Plugin catalog | The catalog address you enter | Off, no address by default; installing from a file always works |
+| Plugin catalog | The project's catalog on `kalzit-dev.github.io` and the packages it lists, or the address you enter | Off; installing from a file always works |
 | Update check and download | `api.github.com` and GitHub's file hosts | Check only on request; "Check automatically" is off |
 | Map images | The map image source you enter under Administration > Server > Map; the Kalzit server fetches the pictures, browsers never do | Off; maps draw their places on outlines that ship with Kalzit |
 

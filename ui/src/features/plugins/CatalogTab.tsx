@@ -175,6 +175,7 @@ export function CatalogTab({
             <strong>{t("plugins.catalog.unconfigured")}</strong>{" "}
             {t("plugins.catalog.unconfiguredText")}
           </span>
+          <UseProjectButton view={view} onStored={() => refresh.mutate(false)} />
           <TurnOffButton view={view} />
         </p>
       ) : null}
@@ -242,6 +243,35 @@ function TurnOffButton({ view }: { view: CatalogView }) {
   );
 }
 
+/** The host of an address, or nothing while it is no address. */
+function hostOf(url: string): string | undefined {
+  return URL.canParse(url) ? new URL(url).host : undefined;
+}
+
+/** Stores the address of the project's catalog; the button names the host Kalzit then uses. */
+function UseProjectButton({ view, onStored }: { view: CatalogView; onStored: () => void }) {
+  const { t } = useI18n();
+  const change = useSettingChange();
+  const { projectUrl } = view;
+  const { url } = view.settings;
+  const host = hostOf(projectUrl ?? "");
+  if (projectUrl === undefined || host === undefined) return null;
+  return (
+    <Button
+      size="small"
+      disabled={!url.editable}
+      onClick={() =>
+        change.mutate(
+          { key: "url", value: projectUrl, version: url.version, undoValue: url.value },
+          { onSuccess: onStored },
+        )
+      }
+    >
+      {t("plugins.catalog.useHost", { host })}
+    </Button>
+  );
+}
+
 /** Board frame 5A: what the catalog is, its switch, and that files always work. */
 function OffCard({
   view,
@@ -255,8 +285,14 @@ function OffCard({
   const { t } = useI18n();
   const titleId = useId();
   const switchId = useId();
+  const hostId = useId();
   const change = useSettingChange();
-  const enabled = view.settings.enabled;
+  const { enabled, url } = view.settings;
+  // Without an address of its own the switch takes the project's; both are one decision, and the
+  // text next to the switch names the host before it is made.
+  const offered = url.value === "" && url.editable ? view.projectUrl : undefined;
+  const address = offered ?? url.value;
+  const host = hostOf(address);
   return (
     <>
       <section className="plugins-card catalog-off" aria-labelledby={titleId}>
@@ -273,12 +309,21 @@ function OffCard({
               id={switchId}
               checked={false}
               disabled={!enabled.editable}
+              aria-describedby={host === undefined ? undefined : hostId}
               onChange={() =>
                 change.mutate(
-                  { key: "enabled", value: true, version: enabled.version, undoValue: false },
+                  {
+                    key: "enabled",
+                    value: true,
+                    version: enabled.version,
+                    undoValue: false,
+                    ...(offered === undefined
+                      ? {}
+                      : { first: { key: "url", value: offered, version: url.version } }),
+                  },
                   {
                     onSuccess: () => {
-                      if (view.settings.url.value !== "") onTurnedOn();
+                      if (address !== "") onTurnedOn();
                     },
                   },
                 )
@@ -286,6 +331,11 @@ function OffCard({
             />
             <span>{t("plugins.catalog.use")}</span>
           </label>
+          {host === undefined ? null : (
+            <p className="plugins-hint" id={hostId}>
+              {t("plugins.catalog.useFrom", { host })}
+            </p>
+          )}
           {enabled.editable ? null : (
             <p className="plugins-hint plugins-lock">
               <Icon name="lock" />
@@ -312,6 +362,8 @@ interface Change {
   version: number;
   /** The value Undo goes back to. */
   undoValue: unknown;
+  /** A setting stored right before, part of the same decision; Undo leaves it. */
+  first?: Pick<Change, "key" | "value" | "version">;
 }
 
 /** Changes one catalog setting at once, with Undo in the toast. */
@@ -319,8 +371,12 @@ function useSettingChange() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: ({ key, value, version }: Change) =>
-      updateServerSetting(CATALOG_SETTING_KEYS[key], value, version),
+    mutationFn: async ({ key, value, version, first }: Change) => {
+      if (first !== undefined) {
+        await updateServerSetting(CATALOG_SETTING_KEYS[first.key], first.value, first.version);
+      }
+      return updateServerSetting(CATALOG_SETTING_KEYS[key], value, version);
+    },
     onSuccess: (setting, change) => {
       void queryClient.invalidateQueries({ queryKey: catalogKeys.all });
       const message: MessageKey =

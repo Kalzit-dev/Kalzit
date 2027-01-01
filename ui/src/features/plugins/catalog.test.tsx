@@ -98,6 +98,69 @@ describe("Plugins, catalog", () => {
     expect(await screen.findByRole("heading", { name: "BigQuery" })).toBeTruthy();
   });
 
+  it("names the project's host before turning on, and stores its address with that decision", async () => {
+    const projectUrl = "https://kalzit-dev.github.io/kalzit-plugins/catalog.json";
+    const { user, server } = await openCatalog((s) => {
+      s.areas.pluginCatalog.projectUrl = projectUrl;
+    });
+    const useCatalog = await screen.findByRole("switch", { name: "Use the catalog" });
+    const hint = screen.getByText("Kalzit loads the list from kalzit-dev.github.io.");
+    expect(useCatalog.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(server.areas.pluginCatalog.url).toBe("");
+    await user.click(useCatalog);
+    await waitFor(() => expect(calls(server, "POST", "/plugin-catalog/refresh")).toHaveLength(1));
+    expect(calls(server, "PATCH", "/api/admin/settings/").map((call) => call.path)).toEqual([
+      "/api/admin/settings/plugins.catalog_url",
+      "/api/admin/settings/plugins.catalog_enabled",
+    ]);
+    expect(server.areas.pluginCatalog.url).toBe(projectUrl);
+  });
+
+  it("names the host of the server's own address and keeps it", async () => {
+    const { user, server } = await openCatalog((s) => {
+      s.areas.pluginCatalog.projectUrl = "https://kalzit-dev.github.io/kalzit-plugins/catalog.json";
+      s.areas.pluginCatalog.url = "https://mirror.intern/index.json";
+    });
+    expect(await screen.findByText("Kalzit loads the list from mirror.intern.")).toBeTruthy();
+    await user.click(screen.getByRole("switch", { name: "Use the catalog" }));
+    await waitFor(() => expect(server.areas.pluginCatalog.enabled).toBe(true));
+    expect(server.areas.pluginCatalog.url).toBe("https://mirror.intern/index.json");
+  });
+
+  it("asks before using the project's address where the catalog is on without one", async () => {
+    const projectUrl = "https://kalzit-dev.github.io/kalzit-plugins/catalog.json";
+    const { user, server } = await openCatalog((s) => {
+      s.areas.pluginCatalog.enabled = true;
+      s.areas.pluginCatalog.projectUrl = projectUrl;
+    });
+    const use = await screen.findByRole("button", { name: "Use kalzit-dev.github.io" });
+    expect(calls(server, "POST", "/plugin-catalog/refresh")).toHaveLength(0);
+    expect(calls(server, "PATCH", "/api/admin/settings/")).toHaveLength(0);
+    await user.click(use);
+    await waitFor(() => expect(server.areas.pluginCatalog.url).toBe(projectUrl));
+    await waitFor(() => expect(calls(server, "POST", "/plugin-catalog/refresh")).toHaveLength(1));
+  });
+
+  it("offers nothing to choose for a key of Kalzit's catalog added by hand", async () => {
+    await openAdmin("/admin/server/plugins#trust", {
+      isServerAdmin: true,
+      setupServer: (s) => {
+        s.areas.plugins.keys.push({
+          keyId: "7f3a91c20d5be4a8",
+          publicKey: "AAAA",
+          name: "Kalzit-Katalog",
+          addedAt: CATALOG_AT,
+          plugins: [],
+          maySignCatalog: true,
+          catalogOnly: true,
+        });
+      },
+    });
+    expect(await screen.findByText("Signs the catalog only")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /the catalog.*Kalzit-Katalog/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove key of Kalzit-Katalog" })).toBeTruthy();
+  });
+
   it("lists entries with publisher key, version and targets, filters them and offers updates", async () => {
     const { user, server } = await openCatalog((s) => {
       s.areas.plugins.plugins.push(fakePlugin());

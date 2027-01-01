@@ -54,7 +54,8 @@ What exists today and stays valid (details in docs/api/plugins.md and docs/plugi
   hand-over. Unsigned packages only behind an admin switch that is off by default; an invalid
   signature is always refused.
 - **Catalog in Kalzit.** Off by default, without a preset address (`plugins.catalog_url` is empty;
-  docs/api/plugins.md says the project's address is set once hosting is decided, which it now is).
+  Kalzit offers the project's address, docs/api/plugins.md, and stores it when an administrator
+  turns the catalog on).
   The tests already use `plugins.kalzit.dev` as their sample host
   (`server/src/outbound.rs`, `ui/src/features/plugins/catalog.test.tsx`, `test/fakeCatalog.ts`),
   so nothing there has to change; M9 adds the address as the suggestion of D19. A signed index (format 1) with

@@ -159,12 +159,12 @@ The catalog (Katalog) is a signed list of plugins to install from. It is **off b
 while it is off Kalzit makes no connection for it. Installing from a file always works, with or
 without it.
 
-To use it, a server administrator enters the **Address of the catalog** (Adresse des Katalogs) on
-the Catalog tab, an `https://` address of the list, and turns on **Use the catalog** (Katalog
-verwenden). There is no address by default; it can be the project's catalog or your own mirror in
-the internal network. The list must be signed with Kalzit's plugin key or a publisher key you
-allowed for the catalog: under **Signature and trust**, **Allow for the catalog…** (Für den Katalog
-erlauben…) on a trusted key, after a confirmation. Trusting a key for plugins alone does not let
+To use it, a server administrator turns on **Use the catalog** (Katalog verwenden) on the Catalog
+tab. Next to the switch Kalzit names the host it loads the list from: the project's catalog, whose key is
+built into Kalzit, unless you entered an **Address of the catalog** (Adresse des Katalogs) of your
+own, an `https://` address such as a mirror in the internal network. If the catalog was already on
+without an address, Kalzit still connects nowhere until you choose one. A list must be signed with one of Kalzit's keys or a publisher key you allowed for the
+catalog: under **Signature and trust**, **Allow for the catalog…** (Für den Katalog erlauben…) on a trusted key, after a confirmation. Trusting a key for plugins alone does not let
 it sign the catalog. The signature lies next to the list at the same address with `.sig`
 appended. Packages and redirects on other hosts than the catalog's own must be public addresses,
 and the catalog address can never be Kalzit itself. **Load again every** (Erneut laden alle)
@@ -183,6 +183,11 @@ takes a list only when
   refused, also after the address changed,
 - it has not expired: every list says until when it is valid (at most 31 days), and an expired
   list offers nothing to install.
+
+The key built into Kalzit signs the project's list only, never a plugin. If you added it by hand for an
+earlier version, Kalzit no longer counts it for plugins; you can remove it. If the project ever
+reports that this key was exposed, turn the catalog off until you have updated Kalzit: the update
+knows only the new key.
 
 When a check fails, the tab says why and keeps the list taken before; **Refresh now** (Jetzt
 aktualisieren) tries again at once.

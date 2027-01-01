@@ -52,6 +52,7 @@ export interface WireKey {
   addedAt: number;
   plugins: string[];
   maySignCatalog?: boolean;
+  catalogOnly?: boolean;
 }
 
 export interface FakePluginsState {

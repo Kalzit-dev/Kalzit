@@ -1,14 +1,16 @@
 //! The plugin catalog, host side (docs/api/plugins.md, "Catalog"): a signed index of plugins
 //! hosted by the project or a mirror, off by default. Turned on, Kalzit itself loads the index
 //! (never a plugin) through the one HTTP client with the data source target rules, a time limit
-//! and a size limit, checks its signature against the keys trusted for plugins, its sequence (no
+//! and a size limit, checks its signature against the keys allowed for the catalog (the project's
+//! catalog keys, Kalzit's plugin keys, publisher keys an administrator allowed), its sequence (no
 //! rollback) and its expiry, and keeps it in `plugin_catalog` (migration 0024). A package chosen
 //! from the index is downloaded, compared with the entry (size, SHA-256, id, version, signing key)
 //! and then installed through exactly the path of an uploaded file (`PluginHost::install`):
 //! the same checks, the same approval of network targets, the same sandbox.
 //!
-//! Settings (`settings::REGISTRY`): `plugins.catalog_enabled`, `plugins.catalog_url` (no default
-//! host), `plugins.catalog_refresh_hours` and `plugins.catalog_use_proxy` (whether the index and
+//! Settings (`settings::REGISTRY`): `plugins.catalog_enabled`, `plugins.catalog_url` (empty until
+//! an administrator decides: the view offers the project's address, `projectUrl`, and nothing uses
+//! it by itself), `plugins.catalog_refresh_hours` and `plugins.catalog_use_proxy` (whether the index and
 //! packages go through the outbound proxy). While the catalog is off, nothing connects.
 
 use std::collections::BTreeMap;
@@ -54,6 +56,26 @@ pub const ENABLED: &str = "plugins.catalog_enabled";
 pub const URL: &str = "plugins.catalog_url";
 pub const REFRESH_HOURS: &str = "plugins.catalog_refresh_hours";
 pub const USE_PROXY: &str = "plugins.catalog_use_proxy";
+
+/// The project's own catalog, published by Kalzit-dev/kalzit-plugins.
+pub const PROJECT_URL: &str = "https://kalzit-dev.github.io/kalzit-plugins/catalog.json";
+
+/// The public keys the project's catalog is signed with (base64): `keys/catalog.pub` of
+/// Kalzit-dev/kalzit-plugins. They sign catalog lists only, never plugins, also when an
+/// administrator added one by hand. A planned rotation keeps the old key next to the new one until
+/// the servers have updated; after a leak only the new key stays here. Either way a key taken out
+/// moves to [`RETIRED_CATALOG_KEYS`].
+pub const COMPILED_CATALOG_KEYS: &[&str] = &[];
+
+/// Former keys of the project's catalog: they sign nothing any more, neither lists nor plugins,
+/// also when an administrator added one by hand. No key ever leaves this list.
+pub const RETIRED_CATALOG_KEYS: &[&str] = &[];
+
+/// Every key the project's catalog is or was signed with; `PluginHost` counts none of them as a
+/// publisher key.
+pub fn reserved_keys() -> Vec<VerifyingKey> {
+    COMPILED_CATALOG_KEYS.iter().chain(RETIRED_CATALOG_KEYS).copied().filter_map(package::parse_public_key).collect()
+}
 
 /// Why the catalog refused or failed something: a reason code (`catalog.*`, or a `target.*`
 /// reason of the target rules), its parameters and an English text.
@@ -292,9 +314,25 @@ pub struct Catalog {
     /// Root certificates trusted in addition to the platform's, for the catalog's HTTPS (tests
     /// serve a local catalog with a certificate of their own).
     extra_root_pem: RwLock<Option<String>>,
+    /// Catalog keys next to the compiled ones (tests sign with keys of their own).
+    extra_project_keys: RwLock<Vec<VerifyingKey>>,
 }
 
 impl Catalog {
+    /// Takes `key` as a key of the project's catalog, as if it were compiled in (tests).
+    pub fn add_project_key(&self, plugins: &super::host::PluginHost, key: VerifyingKey) {
+        self.extra_project_keys.write_or_recover().push(key);
+        plugins.reserve_for_catalog(key);
+    }
+
+    /// The keys of the project's catalog: they may sign the list, never a plugin.
+    fn project_keys(&self) -> Vec<VerifyingKey> {
+        let mut keys: Vec<VerifyingKey> =
+            COMPILED_CATALOG_KEYS.iter().copied().filter_map(package::parse_public_key).collect();
+        keys.extend(self.extra_project_keys.read_or_recover().iter().copied());
+        keys
+    }
+
     /// Trusts `pem` for the catalog's HTTPS in addition to the platform's store (tests).
     pub fn set_extra_root(&self, pem: Option<String>) {
         *self.extra_root_pem.write_or_recover() = pem;
@@ -571,6 +609,7 @@ impl Catalog {
         let mut view = CatalogView {
             state: "off",
             settings,
+            project_url: (!self.project_keys().is_empty()).then_some(PROJECT_URL),
             index: None,
             last_error: None,
             checked_at: None,
@@ -619,7 +658,10 @@ impl Catalog {
             expires_at: millis(index.expires_at),
             fetched_at: saved.fetched_at.unwrap_or_default(),
             key_id: signer.as_ref().map(signing::key_id).unwrap_or_default(),
-            signer: signer.as_ref().and_then(|k| names.get(&signing::key_id(k)).cloned()),
+            signer: signer.as_ref().and_then(|k| {
+                let project = || state.catalog.project_keys().contains(k).then(|| "Kalzit".to_string());
+                names.get(&signing::key_id(k)).cloned().or_else(project)
+            }),
             host: Url::parse(&cfg.url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default(),
         });
         let installed = store::all(&state.db).await?;
@@ -883,15 +925,16 @@ impl Clients {
     }
 }
 
-/// The keys that may sign the catalog index: Kalzit's own plugin keys, and the trusted publisher
-/// keys an administrator explicitly allowed to (`may_sign_catalog`). Trusting a key for plugins
+/// The keys that may sign the catalog index: the project's catalog keys, Kalzit's own plugin
+/// keys, and the trusted publisher keys an administrator explicitly allowed to (`may_sign_catalog`). Trusting a key for plugins
 /// alone does not let it sign the catalog.
 async fn catalog_keys(state: &AppState) -> ApiResult<Vec<TrustedKey>> {
     let trusted = state.plugins.trusted_keys(&state.db).await?;
     let allowed: Vec<(String,)> =
         sqlx::query_as("SELECT public_key FROM plugin_keys WHERE may_sign_catalog = 1").fetch_all(&state.db).await?;
     let allowed: Vec<VerifyingKey> = allowed.iter().filter_map(|(k,)| key_from_hex(k)).collect();
-    Ok(trusted.into_iter().filter(|t| t.signer == Signer::Kalzit || allowed.contains(&t.key)).collect())
+    let project = state.catalog.project_keys().into_iter().map(|key| TrustedKey { key, signer: Signer::Publisher });
+    Ok(trusted.into_iter().filter(|t| t.signer == Signer::Kalzit || allowed.contains(&t.key)).chain(project).collect())
 }
 
 /// Whether the trusted publisher key `key_id` may sign the catalog.
@@ -967,7 +1010,9 @@ async fn key_names(state: &AppState, trusted: &[TrustedKey]) -> ApiResult<BTreeM
         .map(|t| (signing::key_id(&t.key), "Kalzit".to_string()))
         .collect();
     for k in store::keys(&state.db).await? {
-        names.entry(k.key_id).or_insert(k.name);
+        if !state.plugins.is_catalog_only(&k.public_key) {
+            names.entry(k.key_id).or_insert(k.name);
+        }
     }
     Ok(names)
 }
@@ -1224,6 +1269,10 @@ pub struct CatalogView {
     /// be taken), `untrusted` (its key is trusted no more), `expired` or `ready`.
     state: &'static str,
     settings: SettingsView,
+    /// The address of the project's catalog, when this build knows its key. Only offered: Kalzit
+    /// connects to it once an administrator stores it as the catalog's address.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project_url: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     index: Option<IndexView>,
     /// The last failed try, while no later check succeeded.

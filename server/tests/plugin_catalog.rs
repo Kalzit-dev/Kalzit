@@ -867,6 +867,110 @@ async fn only_keys_allowed_for_the_catalog_sign_it() {
     t.finish().await;
 }
 
+/// A key of the project's catalog signs the list without any key step, and nothing else: a plugin
+/// signed with it is as unknown as any other.
+#[tokio::test]
+async fn the_project_catalog_needs_no_key_step() {
+    for text in kalzit::plugins::catalog::COMPILED_CATALOG_KEYS {
+        assert!(kalzit::plugins::package::parse_public_key(text).is_some(), "{text} is a public key");
+    }
+    let t = test_app().await;
+    let project = key(9);
+    t.state.catalog.add_project_key(&t.state.plugins, project.verifying_key());
+    t.turn_on().await;
+    let zip = package(ID, "1.0.0", Some(&project), false, "");
+    t.publish(&index(1, vec![t.offer(ID, "1.0.0", &project, zip)]), &project);
+    let r = t.refresh().await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let c = t.catalog("").await;
+    assert_eq!((c["state"].as_str(), c["index"]["signer"].as_str()), (Some("ready"), Some("Kalzit")), "{c}");
+    assert_eq!(c["items"][0]["action"], "untrusted", "{c}");
+    let r = t.install(ID, "1.0.0").await;
+    assert!(r.status.is_client_error(), "{} {}", r.status, r.body);
+    let keys = t.send(Method::GET, "/admin/plugin-keys", None).await;
+    assert_eq!(keys.body["items"].as_array().map(Vec::len), Some(0), "{}", keys.body);
+    // Nor can an administrator make it a publisher key.
+    let public = base64::engine::general_purpose::STANDARD.encode(project.verifying_key().as_bytes());
+    let body = json!({ "name": "Katalog", "publicKey": public });
+    let r = t.send(Method::POST, "/admin/plugin-keys", Some(body)).await;
+    assert_eq!((r.status, r.reason()), (StatusCode::CONFLICT, "plugin.key_catalog_only"), "{}", r.body);
+    t.finish().await;
+}
+
+/// The keys of the project's catalog and Kalzit's plugin keys are different keys, and a former
+/// catalog key is no current one.
+#[test]
+fn the_compiled_catalog_keys_are_no_plugin_keys() {
+    use kalzit::plugins::{catalog, package};
+    let plugin_keys = package::kalzit_keys();
+    assert!(catalog::reserved_keys().iter().all(|k| !plugin_keys.contains(k)));
+    assert_eq!(
+        catalog::reserved_keys().len(),
+        catalog::COMPILED_CATALOG_KEYS.len() + catalog::RETIRED_CATALOG_KEYS.len(),
+        "every entry is a public key"
+    );
+    assert!(catalog::COMPILED_CATALOG_KEYS.iter().all(|k| !catalog::RETIRED_CATALOG_KEYS.contains(k)));
+}
+
+/// Up to 0.9.0 an administrator had to add the catalog's key by hand, which trusted it for plugins
+/// too. Once Kalzit knows it as a catalog key, that entry counts for plugins no longer: what it
+/// signed stops and is refused, while the list it signs is still taken.
+#[tokio::test]
+async fn a_catalog_key_added_by_hand_no_longer_counts_for_plugins() {
+    let t = test_app().await;
+    let project = key(9);
+    t.trust_catalog(&project, "Kalzit-Katalog").await;
+    t.turn_on().await;
+    let zip = package(ID, "1.0.0", Some(&project), false, "");
+    t.publish(&index(1, vec![t.offer(ID, "1.0.0", &project, zip.clone())]), &project);
+    assert_eq!(t.refresh().await.status, StatusCode::OK);
+    let r = t.install(ID, "1.0.0").await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    assert_eq!(r.body["trusted"], true, "{}", r.body);
+
+    // The new version starts with the key compiled in.
+    t.state.catalog.add_project_key(&t.state.plugins, project.verifying_key());
+    t.state.plugins.sync(&t.state).await.unwrap();
+    let plugin = t.send(Method::GET, &format!("/admin/plugins/{ID}"), None).await;
+    assert_eq!(plugin.body["trusted"], false, "{}", plugin.body);
+    let keys = t.send(Method::GET, "/admin/plugin-keys", None).await;
+    assert_eq!(keys.body["items"][0]["catalogOnly"], true, "{}", keys.body);
+    let r = t.upload(package(ID, "1.1.0", Some(&project), false, ""), false).await;
+    assert_eq!(r.reason(), "plugin.signer_untrusted", "{}", r.body);
+
+    // The catalog itself goes on with the same key, and offers nothing signed with it.
+    t.publish(&index(2, vec![t.offer("dev.example.other", "1.0.0", &project, zip)]), &project);
+    let r = t.refresh().await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let c = t.catalog("").await;
+    assert_eq!((c["state"].as_str(), c["index"]["signer"].as_str()), (Some("ready"), Some("Kalzit")), "{c}");
+    assert_eq!(c["items"][0]["action"], "untrusted", "{c}");
+    t.finish().await;
+}
+
+/// A server whose catalog was on without an address connects nowhere by itself once Kalzit knows
+/// the project's catalog: the address is only offered until an administrator stores it.
+#[tokio::test]
+async fn the_project_address_is_offered_never_used_by_itself() {
+    let t = test_app().await;
+    t.setting("plugins.catalog_enabled", json!(true)).await;
+    let c = t.catalog("").await;
+    let known = !kalzit::plugins::catalog::COMPILED_CATALOG_KEYS.is_empty();
+    assert_eq!(c["projectUrl"].is_string(), known, "offered only with its key: {c}");
+
+    t.state.catalog.add_project_key(&t.state.plugins, key(9).verifying_key());
+    let c = t.catalog("").await;
+    assert_eq!(c["projectUrl"], kalzit::plugins::catalog::PROJECT_URL, "{c}");
+    assert_eq!((c["state"].as_str(), c["settings"]["url"]["value"].as_str()), (Some("unconfigured"), Some("")), "{c}");
+    t.state.catalog.tick(&t.state).await;
+    let r = t.refresh().await;
+    assert_eq!(r.reason(), "catalog.url_missing", "{}", r.body);
+    let c = t.catalog("").await;
+    assert_eq!(c["state"], "unconfigured", "no try was made: {c}");
+    assert!(c["lastError"].is_null(), "{c}");
+    t.finish().await;
+}
+
 /// The catalog's own host may be a private mirror, but packages and redirects on any other host
 /// must be public, and the catalog address can never be Kalzit's own port.
 #[tokio::test]

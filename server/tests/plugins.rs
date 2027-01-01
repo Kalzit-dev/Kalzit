@@ -1303,7 +1303,9 @@ async fn the_example_plugin_built_with_the_sdk_installs_and_answers() {
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     assert_eq!(r.body["signer"], "kalzit", "{}", r.body);
     assert_eq!(r.body["permissions"][0]["setting"], "url", "{}", r.body);
-    let r = t.send(Method::POST, &format!("/admin/plugins/{KIND}/approve"), Some(json!({ "version": "0.1.0" }))).await;
+    // The example's version goes up with releases; the one just installed is approved.
+    let installed = json!({ "version": r.body["version"] });
+    let r = t.send(Method::POST, &format!("/admin/plugins/{KIND}/approve"), Some(installed)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let r = t.send(Method::POST, &format!("/admin/plugins/{KIND}/enable"), None).await;
     assert_eq!(r.body["running"], true, "{}", r.body);

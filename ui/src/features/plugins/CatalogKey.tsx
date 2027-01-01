@@ -15,7 +15,7 @@ import "./plugins.css";
  * Whether a trusted publisher key may sign the catalog index (docs/api/plugins.md, "Catalog"):
  * trusting a key for plugins alone does not let it sign the catalog. Allowing asks first, since
  * the key then decides which plugins and withdrawals the catalog lists; taking it back is
- * immediate.
+ * immediate. A key of the project's catalog has nothing to choose: it signs lists only.
  */
 export function CatalogKeyCell({ trustedKey }: { trustedKey: TrustedKey }) {
   const { t } = useI18n();
@@ -34,6 +34,7 @@ export function CatalogKeyCell({ trustedKey }: { trustedKey: TrustedKey }) {
     },
     onError: (error) => showToast({ message: errorMessage(t, error), error: true }),
   });
+  if (trustedKey.catalogOnly) return <span>{t("plugins.trust.catalog.only")}</span>;
   return (
     <>
       {trustedKey.maySignCatalog ? (
