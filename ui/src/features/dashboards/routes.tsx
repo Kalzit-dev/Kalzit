@@ -34,6 +34,8 @@ export interface DashboardSearch {
    * leads back there (board ContextMenus086, D11). `from` already names the time range.
    */
   origin?: "view" | undefined;
+  /** A thread of comments to show in the drawer: where a link to it leads. */
+  comment?: string | undefined;
 }
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
@@ -83,6 +85,7 @@ const dashboardRoute = createRoute({
     viewPanel: text(search.viewPanel) ?? text(search.panel),
     section: text(search.section),
     origin: search.origin === "view" ? "view" : undefined,
+    comment: text(search.comment),
   }),
   component: lazyRouteComponent(() => import("./DashboardPage"), "DashboardPage"),
 });

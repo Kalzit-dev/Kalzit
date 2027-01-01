@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type RefObject,
   startTransition,
+  use,
   useCallback,
   useEffect,
   useId,
@@ -50,7 +51,11 @@ import { inline } from "../../panels/text/markdown";
 // PanelBody's own layout; Explore shows it without the dashboard stylesheet.
 import "../../panels/panels.css";
 import { projectionApplies } from "../../documents/projection";
-import { type PanelAnnotations, PanelAnnotationsContext } from "../../panels/annotations";
+import {
+  type PanelAnnotation,
+  type PanelAnnotations,
+  PanelAnnotationsContext,
+} from "../../panels/annotations";
 import { type PanelHost, PanelHostContext, usePanelHost } from "../../panels/host";
 import { imageFileName, panelImage } from "../../panels/image";
 import { PanelErrorBoundary } from "../../panels/PanelErrorBoundary";
@@ -78,6 +83,8 @@ import {
   usePanelAlerts,
 } from "../alerting/PanelAlerts";
 import { formatNumber } from "../alerting/ruleModel";
+import { CommentsContext, useMayComment, usePanelPlace } from "../comments/hub";
+import { PanelCommentMark } from "../comments/PanelCommentMark";
 import { noticeText, reasonText } from "../datasources/reasons";
 import { clampSize } from "./gridEngine";
 import { dragCells, freeResizeSize, readSnap, swallowAltRelease } from "./gridSnap";
@@ -410,6 +417,22 @@ export function PanelCard({
           value: limits.map((limit) => formatNumber(limit, language)).join(", "),
         })
       : null;
+  // Comments are about the saved panel: a repeat copy shares those of the panel it repeats.
+  const comments = use(CommentsContext);
+  const mayComment = useMayComment(comments);
+  const commentPlace = usePanelPlace(comments, panel.id);
+  const commentSpan: PanelAnnotation[] =
+    commentPlace.span === null
+      ? []
+      : [
+          {
+            key: "comment:span",
+            time: commentPlace.span.from,
+            timeEnd: commentPlace.span.to,
+            text: t("comments.spanMark"),
+            tags: [],
+          },
+        ];
   const annotations: PanelAnnotations | null =
     view === undefined || !isTimePanel
       ? null
@@ -417,6 +440,7 @@ export function PanelCard({
           marks: [
             ...view.marks.filter((m) => m.panelId === null || m.panelId === panel.id),
             ...firingSpans,
+            ...commentSpan,
           ],
           onOpen: (mark) => {
             if (mark.key.startsWith("alert:")) {
@@ -425,6 +449,9 @@ export function PanelCard({
                 to: "/alerting/history",
                 search: rule === undefined ? {} : { rule },
               });
+              return;
+            }
+            if (mark.key.startsWith("comment:")) {
               return;
             }
             view.onOpenMark(mark as DashboardMark);
@@ -910,6 +937,16 @@ export function PanelCard({
     });
   }
   const alertGroup: MenuEntry[] = [];
+  // Only for a panel the server knows: one that was never saved has nothing to hang a comment on.
+  if (comments !== null && mayComment && edit === undefined && !alone) {
+    alertGroup.push({
+      key: "comment",
+      label: t("comments.add"),
+      name: t("comments.addNamed", { title }),
+      icon: "channel",
+      onSelect: () => comments.showPanel(panel.id, "compose"),
+    });
+  }
   if (onAnnotate !== undefined && isTimePanel) {
     alertGroup.push({
       key: "annotate",
@@ -1065,6 +1102,9 @@ export function PanelCard({
         />
       )}
       <PanelAlertBadge rules={panelRules} title={title} />
+      {comments === null || alone ? null : (
+        <PanelCommentMark hub={comments} panelId={panel.id} title={title} />
+      )}
       {limitText === null ? null : (
         <span className="panel-card__note panel-card__note--limit" title={limitText}>
           {limitText}

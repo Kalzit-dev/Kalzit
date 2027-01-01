@@ -1,0 +1,94 @@
+/*
+ * The comments of a dashboard (CommentsDrawer.tsx): threads under what they are about. The drawer
+ * and every control in it are the kit's; here is only how they stand.
+ */
+@layer features {
+  /* The body is one element, so that the focus can go to it when the drawer opens. */
+  .comments-drawer__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .comments-drawer__filters {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .comments-drawer__group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .comments-drawer__heading {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .comments-drawer__read-only {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .comments-drawer .comment-writer {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .comment-thread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  /* The thread whose panel and time the dashboard shows: a quiet tint, no colour. */
+  .comment-thread.is-selected {
+    background: var(--bg-hover);
+  }
+
+  .comment-thread__head,
+  .comment-thread__actions,
+  .comment__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .comment-thread__actions {
+    flex-wrap: wrap;
+  }
+
+  .comment-thread__menu,
+  .comment__menu {
+    margin-inline-start: auto;
+  }
+
+  .comment {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .comment__author {
+    min-width: 0;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .comment__when,
+  .comment--deleted,
+  .comment-thread__resolved {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .comment__when {
+    flex: none;
+  }
+}

@@ -5,6 +5,11 @@
     color: var(--text-muted);
   }
 
+  /* Who is mentioned in a comment: weight, no colour; the name stays in one direction. */
+  .md-mention {
+    font-weight: var(--font-weight-semibold);
+  }
+
   .md-table {
     /* Its hidden texts (absolute) stay inside what scrolls here, not the page around it. */
     position: relative;

@@ -14,6 +14,7 @@ import { AutoRefreshSheet, type LiveChoice, RefreshControl, refreshState } from 
 import { rangeLabel } from "./rangeLabel";
 import { TimeControls, useRangeSteps } from "./TimeRangePicker";
 import type { TextRange } from "./timeRange";
+import { useCommentsButton } from "../comments/hub";
 import { usePhoneFold, useToolbarFold } from "./toolbarFold";
 import "./toolbar.css";
 
@@ -268,6 +269,7 @@ export function DashboardToolbar({
   ];
 
   // The first entries of a phone's sheet: what is done most, and what the row has no room for.
+  const comments = useCommentsButton();
   const first: ToolbarMenuEntry[] = [];
   if (!wide) {
     if (editing) {
@@ -301,6 +303,14 @@ export function DashboardToolbar({
       icon: "share",
       onSelect: actions.share,
     });
+    if (comments !== null) {
+      first.push({
+        key: "comments",
+        label: t("comments.toolbarCount", { count: comments.count }),
+        icon: "channel",
+        onSelect: () => comments.hub.show(),
+      });
+    }
     if (star !== undefined) {
       first.push({
         key: "star",
@@ -577,6 +587,20 @@ export function DashboardToolbar({
           tvExit
         ) : (
           <>
+            {comments === null || !wide ? null : (
+              <WithTooltip label={t("comments.toolbarCount", { count: comments.count })}>
+                <Button
+                  variant="ghost"
+                  icon="channel"
+                  pressed={comments.open}
+                  aria-label={t("comments.toolbarCount", { count: comments.count })}
+                  onClick={() => (comments.open ? comments.hub.close() : comments.hub.show())}
+                >
+                  <span className="dash-toolbar__text">{t("comments.title")}</span>
+                  {comments.count === 0 ? null : ` ${comments.count}`}
+                </Button>
+              </WithTooltip>
+            )}
             {/* biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields */}
             <div className="split-control" role="group" aria-label={t("toolbar.share")}>
               <WithTooltip label={t("toolbar.shareButton")}>
