@@ -2051,6 +2051,8 @@ export function readPercentiles(
   const comma = new Intl.NumberFormat(language).format(0.5).includes(",");
   const parts = text
     .split(/[\s;]+/)
+    // "99,5, 99,9": the comma before a space separates, it belongs to no number.
+    .map((part) => part.replace(/^,+|,+$/g, ""))
     .flatMap((part) => (comma && /^\d+,\d+$/.test(part) ? part.replace(",", ".") : part.split(",")))
     .filter((part) => part !== "");
   const isPercentile = (part: string) => Number(part) >= 0 && Number(part) <= 100;

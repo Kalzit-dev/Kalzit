@@ -59,6 +59,8 @@ describe("typed percentiles", () => {
     expect(values("90, 99", "de")).toEqual([90, 99]);
     // Two decimal marks make no number, so this is a list.
     expect(values("50,90,99", "de")).toEqual([50, 90, 99]);
+    expect(values("99,5, 99,9", "de")).toEqual([99.5, 99.9]);
+    expect(values("50, 90, 99,", "de")).toEqual([50, 90, 99]);
   });
 
   it("names what it cannot read", () => {
