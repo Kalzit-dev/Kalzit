@@ -44,6 +44,11 @@
     min-width: 0;
   }
 
+  /* Its lines stay readable where the notice is as wide as the page; the tint goes all the way. */
+  .notice__text {
+    max-width: var(--size-prose);
+  }
+
   /* An action under a notice's text, such as Retry after a failed load. */
   .notice__action {
     margin-block-start: var(--space-2);

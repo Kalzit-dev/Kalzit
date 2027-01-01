@@ -183,6 +183,24 @@ test("at 3440 px one card keeps its size, and loading or no match moves nothing"
   expect(await steadyParts(page)).toEqual(parts);
 });
 
+for (const width of [1280, 3440]) {
+  test(`at ${width} px an empty dashboard is a frame over the whole canvas`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await signInOwner(page);
+    await page.goto(`/dashboards/${dashboardIds[0]}`);
+    const edit = page.locator(".empty-state").getByRole("button", { name: t("dashboards.edit") });
+    await expect(edit).toBeVisible();
+    const canvas = await box(page, ".dash-canvas");
+    const frame = await box(page, ".dash-canvas .empty-state__frame");
+    expect(frame.left).toBe(canvas.left);
+    expect(frame.width).toBe(canvas.width);
+    // The words and the button under them start at one edge, inside the frame.
+    const title = await box(page, ".empty-state__title");
+    expect((await box(page, ".empty-state__actions")).left).toBe(title.left);
+    expect(title.left - frame.left).toBeLessThan(40);
+  });
+}
+
 test("at 3440 px Load more stands at the left edge, under the list and under the cards", async ({
   page,
 }) => {

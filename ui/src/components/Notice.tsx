@@ -58,7 +58,9 @@ export function Notice({
   return (
     <div className={classes} {...rest}>
       {shown === null ? null : <Icon name={shown} play={playIcon} />}
-      <div className="notice__body">{children}</div>
+      <div className="notice__body">
+        <div className="notice__text">{children}</div>
+      </div>
       {actions}
     </div>
   );

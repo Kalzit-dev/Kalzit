@@ -191,3 +191,52 @@ test("every page's header, toolbar, content and save bar share the page's edges"
   }
   expect(wrong, wrong.join("\n")).toEqual([]);
 });
+
+/** Where a list's columns begin, each is at its narrowest. */
+test("the accounts at 1160 px: no address and no word breaks", async ({ page }) => {
+  await signInOwner(page);
+  // One account with a long name, organization and address, as in a German company.
+  await page.route(/\/api\/admin\/users(\?|$)/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const answer = await route.fetch();
+    const body = (await answer.json()) as { items: Record<string, unknown>[] };
+    const first = body.items[0];
+    if (first !== undefined) {
+      first.name = "Maria-Luise Kesselring";
+      first.email = "maria.kesselring@basalt-operations.example";
+      const orgs = first.orgs as Record<string, unknown>[] | undefined;
+      if (orgs?.[0] !== undefined) orgs[0].name = "Basalt Operations Norddeutschland";
+    }
+    await route.fulfill({ response: answer, json: body });
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/admin/server/users");
+  const list = page.locator(".list--columns");
+  await expect(list.getByText("maria.kesselring@basalt-operations.example")).toBeVisible();
+  const ownWidth = () => page.locator("[data-list-room]").evaluate((area) => area.clientWidth);
+  await page.setViewportSize({ width: 1440 + 1160 - (await ownWidth()), height: 1000 });
+  await expect.poll(ownWidth).toBe(1160);
+  await settle(page);
+  const broken = await list.evaluate((node) => {
+    const found: string[] = [];
+    const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      for (const word of text.data.matchAll(/[^\s]+/g)) {
+        // A hyphen is a good place to break, except in an address.
+        const parts = word[0].includes("@") ? [word[0]] : word[0].split(/(?<=-)/);
+        let at = word.index;
+        for (const part of parts) {
+          const range = document.createRange();
+          range.setStart(text, at);
+          range.setEnd(text, at + part.length);
+          at += part.length;
+          const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+          if (lines.size > 1) found.push(part);
+        }
+      }
+    }
+    return found;
+  });
+  expect(broken).toEqual([]);
+});

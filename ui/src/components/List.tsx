@@ -117,6 +117,8 @@ export type RowFact =
       node?: ReactNode | undefined;
       /** One that should not be missed (no second factor): in the text's colour and weight. */
       strong?: boolean | undefined;
+      /** An address or another long word: two shares where the facts stand in columns. */
+      wide?: boolean | undefined;
       /**
        * Only where the facts stand in columns (`List columns`): from 72rem (1), 1500 px (2) or
        * 2600 px (3) of the list's width on.
@@ -214,7 +216,13 @@ function RowFacts({ facts }: { facts: readonly RowFactPlace[] }) {
           const drawn = parts.map((part) => (
             <span
               key={part.place}
-              className={part.strong === true ? "list__fact list__fact--strong" : "list__fact"}
+              className={[
+                "list__fact",
+                part.strong === true ? "list__fact--strong" : null,
+                part.wide === true ? "list__fact--wide" : null,
+              ]
+                .filter((name) => name !== null)
+                .join(" ")}
             >
               {part.place === 0 ? null : <span className="list__dot">{" · "}</span>}
               {part.node ?? part.text}

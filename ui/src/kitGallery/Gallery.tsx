@@ -64,7 +64,7 @@ import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
 import { WideLists } from "./GalleryLists";
-import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
+import { CutLines, Entries, Layout, Parts, wholePixels } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Popovers } from "./GalleryPopovers";
 import { Texts } from "./GalleryProse";
@@ -735,6 +735,11 @@ function Feedback() {
             onClick: () => undefined,
           }}
         >
+          {g("kitGallery.dashboardsCollectPanelsThat")}
+        </EmptyState>
+      </Case>
+      <Case name="EmptyState compact: in a box among others">
+        <EmptyState compact icon="search" title={g("kitGallery.noDashboardsYet")}>
           {g("kitGallery.dashboardsCollectPanelsThat")}
         </EmptyState>
       </Case>

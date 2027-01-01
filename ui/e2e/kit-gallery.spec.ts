@@ -74,6 +74,40 @@ for (const variant of VARIANTS) {
   });
 }
 
+test("an empty state follows its own place, not the window", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: baseUrl(),
+    locale: "en-US",
+    viewport: { width: 1920, height: 1080 },
+  });
+  const page = await context.newPage();
+  await page.goto(GALLERY_PATH);
+  const state = page.locator("#kit-wide-lists .empty-state");
+  const look = () =>
+    state.evaluate((node) => ({
+      align: getComputedStyle(node.querySelector(".empty-state__frame") as Element).textAlign,
+      icon: (node.querySelector(".empty-state__icon") as HTMLElement).offsetHeight > 0,
+      steps: (node.querySelector(".empty-state__steps") as HTMLElement).offsetHeight > 0,
+    }));
+  const wide = { align: "start", icon: false, steps: true };
+  const small = { align: "center", icon: true, steps: false };
+  await expect(state).toBeVisible();
+  expect(await look()).toEqual(wide);
+  const place = (width: string) =>
+    state.evaluate((node, value) => {
+      (node.parentElement as HTMLElement).style.maxWidth = value;
+    }, width);
+  await place("400px");
+  expect(await look()).toEqual(small);
+  await place("600px");
+  expect(await look()).toEqual(wide);
+  // In a box among others it stays small, however wide the box.
+  const compact = page.locator(".empty-state--compact > .empty-state__frame");
+  await expect(compact).toHaveCSS("text-align", "center");
+  expect((await compact.boundingBox())?.width ?? 0).toBeGreaterThan(600);
+  await context.close();
+});
+
 /** A case a fraction of a pixel high in the first group, as a text or a table may be. */
 async function addBrokenCase(page: Page): Promise<void> {
   await page.locator("#kit-buttons").evaluate((group) => {

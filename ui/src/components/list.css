@@ -263,6 +263,11 @@
     padding-inline-start: 0;
   }
 
+  /* An address breaks inside its words where a column is narrower than it. */
+  .list--columns .list__facts-run > .list__fact--wide {
+    flex-grow: 2;
+  }
+
   .list--columns .list__fact-group .list__dot {
     position: static;
   }
