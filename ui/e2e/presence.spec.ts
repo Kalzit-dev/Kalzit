@@ -9,6 +9,9 @@ import { expect, signIn, test } from "./support/test";
 
 const PRESENCE = "collaboration.presence_enabled";
 
+// One after the other: they turn the same switch of the one server on and off.
+test.describe.configure({ mode: "default" });
+
 let anna: Member;
 let ben: Member;
 let dashboardId = "";
