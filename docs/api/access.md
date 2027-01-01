@@ -606,6 +606,10 @@ the set). Errors: `403` (a built-in role id, or the current or new permissions e
 caller's), `404` (unknown id), validation and name conflicts as for `POST`. Audit `role.updated`
 with the changed field names.
 
+A new version may bring new permissions. The built-in roles get them, custom roles do not: a custom
+role keeps exactly what it was given. A version that does not know a permission of a role leaves it
+out when reading, and saving the role there removes it for good.
+
 **`DELETE`** removes the role, its use as a team role and the grants to it. With `?moveTo=<role
 key>` its holders get that role instead, in the same transaction: members and service accounts as
 their org role, teams as a team role (once); the caller must hold every permission of that role
@@ -1433,6 +1437,8 @@ interface Me {
   id: string;
   email: string;
   name: string;
+  job: string;                  // what the person does, in their own words; "" for nothing (docs/api/profiles.md)
+  showPresence: boolean;        // whether others see which dashboard this person has open (docs/api/live.md)
   isServerAdmin: boolean;
   emailConfirmed: boolean;      // false for an account from a passed-on invitation link until confirmed
   orgs: OrgMembership[];        // the caller's memberships, by name (then id); trashed organizations left out
@@ -1479,7 +1485,9 @@ token works only on the routes of its own organization, so the person who sets i
 here and hands it on with the token; `GET /orgs/{orgId}` with the token then confirms it (`200`
 with the organization's name and the account's role).
 
-**`PATCH /me`** `{ "name" }`. Errors: `validation` `name`. Audit `user.updated`.
+**`PATCH /me`** `{ "name"?, "job"?, "showPresence"? }`, at least one of them; an absent field stays. `job` is one line of
+at most 80 characters, `""` clears it. Errors: `validation` `name` or `job`. Audit `user.updated` with
+the changed `fields`.
 
 **`POST /me/password`** `{ "current", "new" }`. Ends every other session of the account; this one
 stays. Attempts count against a budget of their own, one per account shared by all its

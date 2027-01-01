@@ -525,6 +525,8 @@ pub async fn complete(
         })
     };
 
+    let comments_from = settings::get(&state, crate::comments::FROM_DEFAULT).await?;
+
     let org_id = new_id();
     let user_id = new_id();
     let mut tx = crate::db::begin(&state.db).await?;
@@ -588,6 +590,7 @@ pub async fn complete(
     if let Some((def, value)) = &org_time_zone {
         store_setup_setting(&mut tx, Some(&org_id), def.key, value, &user_id, &info, now).await?;
     }
+    crate::comments::start_org(&mut tx, &org_id, &comments_from, &user_id, now).await?;
     // The session (or, with a second factor required, the half-signed-in state) and the answer are
     // part of the transaction: once it is committed, nothing may fail as "busy, nothing changed".
     let mut headers = HeaderMap::new();

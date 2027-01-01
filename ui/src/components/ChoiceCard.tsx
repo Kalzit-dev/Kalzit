@@ -96,23 +96,61 @@ export interface PictureTileProps extends ChoiceProps {
   hint?: ReactNode;
   /** What it looks like, drawn by the place that knows it. Decoration: the name says it. */
   picture: ReactNode;
+  /** A `Badge` or `Tag` after the name ("New"), read with the description. */
+  badge?: ReactNode;
+  /**
+   * It cannot be chosen, for the reason `hint` gives. Other than `disabled` it is still reached
+   * with the keyboard, so the reason is read there.
+   */
+  unavailable?: boolean;
+  /**
+   * What makes an unavailable one available: a `Button` below it, a target of its own. `null` for
+   * a tile that had one or may get one, so it keeps its place and the focus when that changes.
+   */
+  action?: ReactNode;
+  /** `row`: the picture at the start, name and hint beside it, for a narrow list. */
+  layout?: "tile" | "row";
 }
 
+const ignore = () => undefined;
+
 /**
- * One choice of a `RadioGroup` that is judged by its look (a theme): the picture, the name under
- * it, a check on the chosen one. The group's `columns` lays the tiles out.
+ * One choice of a `RadioGroup` that is judged by its look (a theme, a chart type): the picture,
+ * the name under it, a check on the chosen one. The group's `columns` lays the tiles out, or a
+ * grid of the place around them.
  */
-export function PictureTile({ value, label, hint, picture, disabled = false }: PictureTileProps) {
+export function PictureTile({
+  value,
+  label,
+  hint,
+  picture,
+  badge,
+  disabled = false,
+  unavailable = false,
+  action,
+  layout = "tile",
+}: PictureTileProps) {
   const radio = useRadio(value);
   const id = useId();
-  return (
-    <label className="choice-card choice-card--picture">
+  const described = [
+    badge === undefined ? null : `${id}-badge`,
+    hint === undefined ? null : `${id}-hint`,
+  ].filter((part) => part !== null);
+  const classes = [
+    "choice-card",
+    "choice-card--picture",
+    layout === "row" ? "choice-card--row" : null,
+  ].filter((name) => name !== null);
+  const card = (
+    <label className={classes.join(" ")}>
       <input
         {...radio}
+        onChange={unavailable ? ignore : radio.onChange}
         className="choice-card__input choice-card__input--over"
         disabled={disabled}
+        aria-disabled={unavailable ? true : undefined}
         aria-labelledby={`${id}-label`}
-        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+        aria-describedby={described.length === 0 ? undefined : described.join(" ")}
       />
       <span className="choice-card__picture" aria-hidden="true">
         {picture}
@@ -123,11 +161,24 @@ export function PictureTile({ value, label, hint, picture, disabled = false }: P
         </span>
         <Icon name="check" className="choice-card__check" />
       </span>
+      {badge === undefined ? null : (
+        <span className="choice-card__badge" id={`${id}-badge`}>
+          {badge}
+        </span>
+      )}
       {hint === undefined ? null : (
         <span className="choice-card__description" id={`${id}-hint`}>
           {hint}
         </span>
       )}
     </label>
+  );
+  return action === undefined ? (
+    card
+  ) : (
+    <div className="choice-card-with-action">
+      {card}
+      {action}
+    </div>
   );
 }

@@ -56,37 +56,49 @@
     font-size: var(--font-size-sm);
   }
 
-  /* In one frame across the width (`appearance="frame"`): the chosen tab lies on it. */
+  /*
+   * In one frame across the width (`appearance="frame"`): the look of a segmented choice
+   * (segmented.css), the tabs on the border color with a hairline between them.
+   */
   .tabs--frame {
     flex-wrap: nowrap;
-    gap: var(--space-half);
-    padding: var(--space-half);
-    border: var(--border-width) solid var(--border);
+    gap: var(--space-px);
+    overflow: hidden;
+    border: var(--border-width) solid var(--border-strong);
     border-radius: var(--radius-md);
-    background: var(--bg-surface);
+    background: var(--border);
   }
 
   .tabs--frame .tabs__tab {
     position: relative;
     /* Equal parts, as far as the longest label leaves them. */
     flex: 1 1 0;
+    min-width: max-content;
     justify-content: center;
     gap: var(--space-1);
-    min-height: max(calc(var(--control-height) - var(--space-half)), var(--size-tap));
+    min-height: var(--control-height);
     padding: 0 var(--space-2);
+    border-radius: 0;
+    background: var(--bg-raised);
     color: var(--text-muted);
     font-size: var(--font-size-sm);
     white-space: nowrap;
   }
 
   .tabs--frame .tabs__tab:hover {
+    background: var(--bg-hover);
     color: var(--text);
   }
 
   .tabs--frame .tabs__tab[aria-selected="true"] {
-    background: var(--bg-raised);
+    background: var(--bg-active);
     color: var(--text);
-    box-shadow: var(--shadow-raised);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* The frame clips its corners, so the ring is drawn inside the tab. */
+  .tabs--frame .tabs__tab:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
   }
 
   /* The short label is for a phone only (`short`). */
@@ -209,7 +221,14 @@
     }
   }
 
-  /* There the ring is drawn inside the tab, so on its fill. */
+  /* In the frame the ring is drawn inside the tab, so on its fill. */
+  @media (forced-colors: active) {
+    .tabs--frame .tabs__tab[aria-selected="true"] {
+      --focus-outline: var(--focus-ring-width) solid HighlightText;
+    }
+  }
+
+  /* So it is in every row on a phone. */
   @media (width < 48rem) and (forced-colors: active) {
     .tabs__tab:is([aria-selected="true"], [aria-current="page"]) {
       --focus-outline: var(--focus-ring-width) solid HighlightText;

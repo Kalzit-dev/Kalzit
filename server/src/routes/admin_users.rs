@@ -447,6 +447,7 @@ async fn end_sessions(
     let summary = json!({ "userId": user_id, "sessionsEnded": ended });
     audit(&mut tx, &actor, None, "user.sessions_ended", ("user", &user_id), summary).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user_id).await;
     Ok(Json(Ended { ended }))
 }
 
@@ -473,6 +474,7 @@ async fn end_session(
     let summary = json!({ "userId": user_id, "sessionId": session_id, "sessionsEnded": 1 });
     audit(&mut tx, &actor, None, "user.sessions_ended", ("user", &user_id), summary).await?;
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user_id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -776,6 +778,7 @@ async fn update(
         audit(&mut tx, &actor, None, action, ("user", &user_id), json!({ "userId": user_id })).await?;
     }
     crate::db::commit(tx).await?;
+    crate::live::check_person(&state, &user_id).await;
     let user = load_one(&state, &user_id).await?;
     if is_admin != current.is_server_admin.0 {
         crate::mail::notify_server_admin_change(&state, &admin.id, &user_id, is_admin);

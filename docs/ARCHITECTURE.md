@@ -153,13 +153,13 @@ Guards that keep this airtight:
 
 - **Permission** = action on a resource type: `dashboards:read|write|delete|share|public`,
   `folders:read|write|permissions`, `datasources:query|read|write|permissions`,
-  `analyses:read|write`, `data:export`, `annotations:write`, `teams:read|write|members`,
+  `analyses:read|write`, `data:export`, `annotations:write`, `comments:write` (docs/api/comments.md), `teams:read|write|members`,
   `users:read|invite|write`, `roles:read|write`, `serviceaccounts:write`, `audit:read`,
   `plugins:configure`, `settings:read|write`, `provisioning:read|write`, `org:write|delete`, `alerts:read|write|contacts`
   (docs/api/alerting.md), `reports:read|write` (docs/guide/reports.md). Installing plugins is a server
   action for server admins, not an organization permission.
 - **Built-in roles** (pinned by a test, so a new permission is granted only by an explicit edit):
-  - `viewer`: `dashboards:read`, `folders:read`, `analyses:read`, `teams:read`, `alerts:read`. Viewers do not
+  - `viewer`: `dashboards:read`, `folders:read`, `analyses:read`, `comments:write`, `teams:read`, `alerts:read`. Viewers do not
     run their own queries; the panel query route runs the stored queries of a dashboard they may
     read.
   - `editor`: viewer plus `dashboards:write|delete|share`, `folders:write`,
@@ -1830,6 +1830,9 @@ availability is the operator's. SQLite serves one server (`db::InstanceLock`, "S
   - through a queue from synchronous code (`Cluster::publish`, flushed by `cluster::stop` before
     the lease is handed over): `DataSources::forget`, `RightsBump` when a request was dropped
     mid-change.
+  - without a row, as the text of the notification (`cluster::Signal`): who is present on a dashboard
+    changed, a person's live connections are to be checked, a comment thread changed. Nothing keeps these; a server that
+    misses one finds out at its next heartbeat or check.
   A dedicated `PgListener` connection wakes the reader, which reads the rows newer than the
   newest it saw less 30 s (a transaction that commits late may make its row visible after newer
   ones; ids already applied are skipped) every 5 s anyway, and every second while the listener
@@ -2080,6 +2083,9 @@ Numbered and never edited after release (`engineering/data-and-apis.md`).
 | 0028 | second factor: app keys, passkeys, recovery codes, lockouts, half-signed-in states; sessions' confirmation and ceremonies | m5/two-factor |
 | additions 0001 | stars of saved analyses (docs/api/analyses.md) | feat/analysis-stars |
 | additions 0002 | views of the start page (docs/api/start.md) | feat/start-views |
+| additions 0005 | profile pictures and tasks (docs/api/profiles.md) | feat/profile-pictures-server |
+| additions 0006 | who has a dashboard open, between servers (docs/api/live.md) | feat/presence-server |
+| additions 0007 | comments and their mentions (docs/api/comments.md) | feat/comments-server |
 
 ## M1 work streams
 

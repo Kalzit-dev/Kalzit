@@ -48,9 +48,9 @@ pub const TABLES: &[&str] = &[
     "datasource_secrets", "explore_history", "folders", "invitations", "role_permissions",
     "scim_group_members", "sso_group_mappings", "sso_identity_groups", "team_members", "team_roles",
     "analyses", "dashboards", "library_panels", "analysis_sources", "analysis_uses", "analysis_versions", "analysis_opens",
-    "analysis_stars", "start_views",
+    "analysis_stars", "start_views", "profile_pictures", "profile_details", "presence",
     "exploration_notes", "exploration_snapshots", "exploration_links",
-    "annotations", "dashboard_pins", "dashboard_stars", "dashboard_tags", "dashboard_versions",
+    "annotations", "comments", "comment_mentions", "dashboard_pins", "dashboard_stars", "dashboard_tags", "dashboard_versions",
     "dashboard_views", "library_panel_uses", "panel_view_state",
     "alert_contact_points", "alert_contact_point_secrets", "alert_history", "alert_silences", "alert_rules",
     "alert_instances", "alert_rule_contact_points", "alert_deliveries", "alert_delivery_keys",
@@ -58,13 +58,14 @@ pub const TABLES: &[&str] = &[
     "alert_groups", "alert_group_pending", "alert_jira_issues",
     "registrations", "backup_runs", "app_org_settings", "app_storage",
     "provisioned_resources", "dashboard_import_reports", "public_links", "snapshots", "share_tombstones",
-    "reports", "report_runs", "report_unsubscribes",
+    "reports", "report_csv_options", "report_runs", "report_unsubscribes",
     "network_profiles", "network_profile_orgs", "network_routes",
 ];
 
 /// Tables whose rows refer to rows of the same table (by `id`), with the referring column: their
 /// rows are copied parents first.
-pub const SELF_REFERENCES: &[(&str, &str)] = &[("folders", "parent_id"), ("alert_policies", "parent_id")];
+pub const SELF_REFERENCES: &[(&str, &str)] =
+    &[("folders", "parent_id"), ("alert_policies", "parent_id"), ("comments", "thread_id")];
 
 /// The most bind parameters one INSERT carries (PostgreSQL allows 65535).
 const MAX_BINDS: usize = 30_000;

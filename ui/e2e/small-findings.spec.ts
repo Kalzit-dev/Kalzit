@@ -4,6 +4,7 @@ import { settle } from "./support/guard-pages";
 import { t } from "./support/i18n";
 import { readRouteSeed } from "./support/routeSeed";
 import { expect, signInOwner, test } from "./support/test";
+import { loadSourceRow } from "./support/ui";
 
 /**
  * Small findings of the UI test kit (docs/quality/ui/ui-testkit-2026-11-30.md and
@@ -187,7 +188,7 @@ test("the panel editor's query options never widen the list of queries (UT-2, UT
 });
 
 test("the data source tiles tell a cut note in full (UT-19)", async ({ page, world }) => {
-  // The tiles stand over the list once a source was tested.
+  // The tiles stand over the list once a source that it has loaded was tested.
   const owner = await Api.owner();
   const tested = await owner.context.post(
     `/api/orgs/${owner.orgId}/datasources/${world.sourceId}/health`,
@@ -197,6 +198,7 @@ test("the data source tiles tell a cut note in full (UT-19)", async ({ page, wor
   await owner.dispose();
   await signInOwner(page);
   await page.goto("/data-sources");
+  await loadSourceRow(page, page.locator(`.ds-table a[href="/data-sources/${world.sourceId}"]`));
   const notes = page.locator(".ds-tile__note");
   await expect(notes.first()).toBeVisible();
   const missing = async () =>
