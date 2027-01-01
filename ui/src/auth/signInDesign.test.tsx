@@ -239,6 +239,13 @@ describe("own text pages", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
   });
 
+  it("leads from the address without a page to the sign-in", async () => {
+    installFakeServer();
+    const { location } = renderApp("/seite");
+    expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+    expect(location().pathname).toBe("/login");
+  });
+
   it("marks lists everywhere and headings only on own pages", () => {
     const { container } = render(<LimitedMarkdown text={"# One\n1. a\n2. *b*\n- c\nend"} />);
     expect(container.innerHTML).toBe(

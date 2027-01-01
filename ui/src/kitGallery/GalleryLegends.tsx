@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Field } from "../components/Field";
-import { FocusPointField } from "../components/FocusPointField";
 import { LegendKey } from "../components/LegendKey";
 import { NumberInput, NumberStepper } from "../components/NumberStepper";
 import { RangeSlider } from "../components/RangeSlider";
 import { Slider } from "../components/Slider";
-import { withBase } from "../lib/basePath";
 import { Case, Group } from "./GalleryParts";
 import { useGalleryText } from "./messages";
 import "./kitGallery.css";
@@ -24,7 +22,6 @@ export function Legends() {
   const [low, setLow] = useState(20);
   const [high, setHigh] = useState(70);
   const [height, setHeight] = useState(8);
-  const [point, setPoint] = useState({ x: 70, y: 35 });
   return (
     <Group id="kit-legends" title={g("kitGallery.legendsAndSliders")}>
       <Case name="LegendKey: shown, hidden, one that selects, one that only explains">
@@ -67,21 +64,6 @@ export function Legends() {
         <Field label={g("kitGallery.amount")}>
           <Slider min={1} max={8} value={5} disabled onChange={none} />
         </Field>
-      </Case>
-      <Case name="FocusPointField: the point of a picture that stays visible, off">
-        {[false, true].map((off) => (
-          <FocusPointField
-            key={String(off)}
-            src={withBase("/favicon.svg")}
-            value={point}
-            disabled={off}
-            areaLabel={g("kitGallery.focusPoint")}
-            numbersLabel={g("kitGallery.focusPoint")}
-            xLabel="X"
-            yLabel="Y"
-            onChange={setPoint}
-          />
-        ))}
       </Case>
       <Case name="NumberStepper: within its limits, at the lower one, off">
         <Field label={g("kitGallery.amount")}>

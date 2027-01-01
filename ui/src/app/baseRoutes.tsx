@@ -242,6 +242,15 @@ export const ownPageRoute = createRoute({
   component: lazyRouteComponent(() => import("../auth/OwnPage"), "OwnPage"),
 });
 
+/** `/seite` alone names no page: on to the sign-in, whose footer leads to the pages there are. */
+export const ownPagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/seite",
+  beforeLoad: () => {
+    throw redirect({ to: "/login", replace: true });
+  },
+});
+
 /** Self-registration (docs/api/mail.md): asking for the link, and the page behind it. */
 export const registerRoute = createRoute({
   getParentRoute: () => rootRoute,

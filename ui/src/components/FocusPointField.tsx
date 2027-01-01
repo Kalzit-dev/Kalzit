@@ -11,6 +11,7 @@ export interface FocusPoint {
 export interface FocusPointFieldProps {
   /** The picture's address. */
   src: string;
+  /** Where the point is, in whole percentages from the left and from the top. */
   value: FocusPoint;
   /** Called with whole percentages, and only when the point is another one. */
   onChange: (value: FocusPoint) => void;
@@ -18,7 +19,9 @@ export interface FocusPointFieldProps {
   areaLabel: string;
   /** Above the two number fields. */
   numbersLabel: string;
+  /** Names the number field of the distance from the left. */
   xLabel: string;
+  /** Names the number field of the distance from the top. */
   yLabel: string;
   /** Shown, but the point cannot be moved now. */
   disabled?: boolean;

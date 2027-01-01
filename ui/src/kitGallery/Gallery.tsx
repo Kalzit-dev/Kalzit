@@ -59,6 +59,7 @@ import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Writings } from "./GalleryComposer";
 import { EditorFrames, Toggles, Toolbars } from "./GalleryExplore";
+import { FocusPoints } from "./GalleryFocusPoint";
 import { Forms } from "./GalleryForms";
 import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
@@ -1035,6 +1036,7 @@ export function Gallery() {
       <EditorFrames />
       <Calendars />
       <Popovers />
+      <FocusPoints />
     </main>
   );
 }
