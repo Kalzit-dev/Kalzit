@@ -23,8 +23,8 @@ import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarM
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
 import { useTogether } from "../../../org/useTogether";
 import { PersonAvatar } from "../../../people/PersonAvatar";
-import { useWithPicture } from "../../../people/people";
 import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
+import { useWithPicture } from "../../../people/withPicture";
 import { relativeTime } from "../../../shell/startData";
 import { errorReason, reasonText } from "../../datasources/reasons";
 import { resetMemberSecondFactor } from "../../security/api";

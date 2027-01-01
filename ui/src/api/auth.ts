@@ -3,7 +3,7 @@ import { forgetKeptDrafts } from "../features/comments/keptDrafts";
 import { forgetDrafts } from "../features/dashboards/draftStore";
 import type { Language } from "../i18n/i18n";
 import { withBase } from "../lib/basePath";
-import { resetLiveClients } from "../live/client";
+import { resetLiveClients } from "../live/registry";
 import { forgetPrimed } from "../shell/primedOrgs";
 import { endSession, expectShape, isApiError, isRecord, request } from "./client";
 

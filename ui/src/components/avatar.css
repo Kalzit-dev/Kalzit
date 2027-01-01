@@ -101,6 +101,9 @@
 
   .avatar__pen {
     position: absolute;
+    /* Small enough to leave both initials readable (board Together092, frame 3). */
+    --icon-size: var(--size-avatar-pen-icon);
+
     right: calc(-1 * var(--space-1));
     bottom: calc(-1 * var(--space-1));
     display: grid;

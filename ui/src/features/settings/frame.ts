@@ -124,7 +124,7 @@ const ALL_FRAME_SECTIONS: readonly FrameSection[] = [
     "org",
     "collaboration",
     "org-collaboration",
-    "settings.section.orgCollaboration.label",
+    "settings.section.collaboration.label",
     ORG_SETTINGS,
   ),
   settings("org", "alerting", "org-alerting", "settings.section.alerting.label", ORG_SETTINGS),

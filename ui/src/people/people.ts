@@ -1,4 +1,4 @@
-import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { fetchPeople, MAX_PEOPLE, type Person } from "./api";
 
 /**
@@ -62,20 +62,4 @@ export function personQuery(id: string) {
 /** What is known of a person: nothing while it loads, and for an id left out (`undefined`). */
 export function usePerson(id: string | undefined): Person | undefined {
   return useQuery({ ...personQuery(id ?? ""), enabled: id !== undefined && id !== "" }).data;
-}
-
-/** Which of these people show a picture, for what can only be done to one. */
-export function useWithPicture(ids: readonly string[], on: boolean): ReadonlySet<string> {
-  return useQueries({
-    queries: on ? ids.map((id) => personQuery(id)) : [],
-    combine: withPicture,
-  });
-}
-
-function withPicture(results: readonly { data: Person | undefined }[]): ReadonlySet<string> {
-  return new Set(
-    results.flatMap(({ data }) =>
-      data === undefined || data.picture === null ? [] : [data.userId],
-    ),
-  );
 }

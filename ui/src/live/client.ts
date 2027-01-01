@@ -6,6 +6,7 @@ import type {
   LiveSubscribe,
   QueryOutcome,
 } from "../api/generated/shapes";
+import { clients, resetLiveClients } from "./registry";
 
 /**
  * The live connection of one organization (docs/api/live.md): one WebSocket per browser tab that
@@ -681,8 +682,6 @@ function stopError(reason: string | undefined): ErrorBody {
   };
 }
 
-const clients = new Map<string, LiveClient>();
-
 /** The tab's live connection for an organization. */
 export function liveClient(orgId: string): LiveClient {
   let client = clients.get(orgId);
@@ -691,14 +690,6 @@ export function liveClient(orgId: string): LiveClient {
     clients.set(orgId, client);
   }
   return client;
-}
-
-/** Closes every live connection of the tab and forgets them (signing out). */
-export function resetLiveClients(): void {
-  for (const client of clients.values()) {
-    client.dispose();
-  }
-  clients.clear();
 }
 
 let clientOptions: LiveClientOptions = {};

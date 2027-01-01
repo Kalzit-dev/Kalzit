@@ -1059,7 +1059,8 @@
     --size-avatar-xlarge: 2rem;
     --size-avatar-choice: 3.5rem;
     --size-avatar-profile: 6rem;
-    --size-avatar-pen: 1.125rem;
+    --size-avatar-pen: 0.875rem;
+    --size-avatar-pen-icon: 0.625rem;
     /* People side by side (AvatarRow.tsx): how far one covers the next, and the ground between. */
     --space-avatar-overlap: -0.125rem;
     --size-avatar-gap: 0.125rem;

@@ -3,7 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import * as api from "./api";
-import { usePerson, useWithPicture } from "./people";
+import { usePerson } from "./people";
+import { useWithPicture } from "./withPicture";
 
 function Job({ id }: { id: string }) {
   const person = usePerson(id);
