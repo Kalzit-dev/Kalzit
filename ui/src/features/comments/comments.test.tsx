@@ -73,8 +73,8 @@ describe("comments on a dashboard", () => {
     const { user } = setup();
     const side = await openAll(user);
     expect(await within(side).findByText("warm")).toBeTruthy();
-    expect(within(side).getByRole("region", { name: "Inlet" })).toBeTruthy();
-    expect(within(side).getByRole("region", { name: "Whole dashboard" })).toBeTruthy();
+    expect(within(side).getByRole("region", { name: "Comments: Inlet" })).toBeTruthy();
+    expect(within(side).getByRole("region", { name: "Comments: Whole dashboard" })).toBeTruthy();
   });
 
   it("shows a panel's threads from its mark and writes one about it", async () => {

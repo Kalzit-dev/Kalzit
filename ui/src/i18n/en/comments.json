@@ -10,6 +10,7 @@
   "comments.loadFailed": "The comments could not be loaded. Try again.",
   "comments.wholeDashboard": "Whole dashboard",
   "comments.panelGone": "Without a panel · formerly “{title}”",
+  "comments.groupNamed": "Comments: {title}",
   "comments.filter.state": "State",
   "comments.filter.open": "Open {count}",
   "comments.filter.resolved": "Resolved {count}",
