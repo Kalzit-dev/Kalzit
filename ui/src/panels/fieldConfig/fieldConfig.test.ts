@@ -16,7 +16,15 @@ import {
 } from "./fieldConfig";
 import { parseLegend } from "./legendOptions";
 import { compilePattern, loadPatternEngine, MAX_TESTED_CHARS } from "./pattern";
-import { axisTickFormat, formatUnit, fromNow, fromToday, isKnownUnit, joinFormatted, UNITS } from "./units";
+import {
+  axisTickFormat,
+  formatUnit,
+  fromNow,
+  fromToday,
+  isKnownUnit,
+  joinFormatted,
+  UNITS,
+} from "./units";
 import { legacyUnit, upgradePanel } from "./upgrade";
 
 const NBSP = "\u00a0";

@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { describe, expect, it } from "vitest";
+import { settleNumberDrafts } from "../components/useNumberText";
 import { type MessageKey, translate } from "../i18n/i18n";
 import { FieldConfigEditor } from "./fieldConfig/FieldConfigEditor";
 import { type FieldConfig, parseFieldConfig } from "./fieldConfig/fieldConfig";
 import { GraphEditor } from "./graph/GraphEditor";
 import { parseGraphOptions } from "./graph/options";
 import { mapPanel } from "./map";
-import { settleNumberDrafts } from "../components/useNumberText";
 import { NumberField } from "./shared";
 import { parseXYOptions, xyPanel } from "./xy";
 

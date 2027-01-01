@@ -70,14 +70,19 @@ describe("typed percentiles", () => {
 
   it("says so at the field", async () => {
     const { user } = setup([
-      { id: "r", type: "reduce", frame: "A", fields: ["betrag"], stats: ["percentile"], percentiles: [50] },
+      {
+        id: "r",
+        type: "reduce",
+        frame: "A",
+        fields: ["betrag"],
+        stats: ["percentile"],
+        percentiles: [50],
+      },
     ]);
     const field = screen.getByLabelText("Percentiles, such as 90, 99");
     await user.clear(field);
     await user.type(field, "90 abc");
-    expect(
-      screen.getByText("Not read: abc. Percentiles are numbers from 0 to 100."),
-    ).toBeTruthy();
+    expect(screen.getByText("Not read: abc. Percentiles are numbers from 0 to 100.")).toBeTruthy();
   });
 });
 
