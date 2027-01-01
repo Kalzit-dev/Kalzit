@@ -1565,10 +1565,10 @@ mod tests {
             brand: &brand,
             org: Some("Sunstone Analytics"),
             creator: "Jonas Weber",
-            dashboard: Some(dashboard.as_str()).filter(|_| !outside),
+            dashboard: (!outside).then_some(dashboard.as_str()),
         };
         let leave = format!("{PUBLIC}/api/reports/unsubscribe/tok");
-        let unsubscribe = Some(leave.as_str()).filter(|_| outside);
+        let unsubscribe = outside.then_some(leave.as_str());
         report_mail(&stored(language), &g, &files, &[], &from, unsubscribe, false, NOW)
     }
 
