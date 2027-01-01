@@ -63,6 +63,11 @@ describe("Explore right after a source was added", () => {
     });
     window.localStorage.setItem("kalzit.explore.datasource", "gone");
     const { app } = renderApp("/explore");
+    await screen.findByRole("combobox", { name: "Data source" });
+    // Back again, the kept list is still fresh: this visit has not read it yet.
+    await act(() => app.router.navigate({ to: "/dashboards" }));
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Data source" })).toBeNull());
+    await act(() => app.router.navigate({ to: "/explore" }));
     const source = await screen.findByRole("combobox", { name: "Data source" });
     await act(() => app.queryClient.invalidateQueries({ queryKey: [DATASOURCES_KEY, "o1"] }));
     expect(source.isConnected).toBe(true);
