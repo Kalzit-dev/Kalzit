@@ -22,14 +22,23 @@ export interface Suggestion {
   type: string;
   /** Half a sentence: what in the result speaks for it. */
   why: MessageKey;
-  params?: Record<string, string | number>;
+  /** The number the reason names. */
+  count?: number;
   /** The query it draws, named where several queries answered in different shapes. */
   refId?: string;
 }
 
 type Rule = Omit<Suggestion, "refId">;
+type Why = Extract<MessageKey, `picker.why.${string}`> extends `picker.why.${infer W}` ? W : never;
 
-const TABLE: Rule = { type: "table", why: "picker.why.table" };
+/** One rule's answer; `count` goes into its reason. */
+const say = (type: string, why: Why, count?: number): Rule => ({
+  type,
+  why: `picker.why.${why}`,
+  ...(count === undefined ? {} : { count }),
+});
+
+const TABLE = say("table", "table");
 
 function positive({ values }: Field): boolean {
   return values.every((value) => (toNumber(value) ?? 0) >= 0);
@@ -37,85 +46,46 @@ function positive({ values }: Field): boolean {
 
 function forFrame(frame: FrameFacts, facts: Facts): Rule[] {
   const { time, numbers, texts, bools, rows } = frame;
-  if (frame.traceList) return [{ type: "trace", why: "picker.why.traceList" }, TABLE];
+  const [value] = numbers;
+  if (frame.traceList) return [say("trace", "traceList"), TABLE];
   if (rows === 0) return [TABLE];
-  const places: Rule[] = frameHasPlaces(frame.frame)
-    ? [{ type: "map", why: "picker.why.places" }]
-    : [];
-  if (time !== undefined && numbers.length > 0) {
+  const places = frameHasPlaces(frame.frame) ? [say("map", "places")] : [];
+  if (time !== undefined && value !== undefined) {
     const series = facts.frames.reduce(
       (sum, f) => sum + (f.time === undefined ? 0 : f.numbers.length),
       0,
     );
-    const lines: Rule = { type: "timeseries", why: "picker.why.time", params: { count: series } };
-    const last: Rule = { type: "stat", why: "picker.why.last" };
-    if (timesUpTo(time, FEW_TIMES) <= FEW_TIMES) {
-      return [
-        { type: "bar", why: "picker.why.fewTimes" },
-        lines,
-        ...places,
-        last,
-        { ...TABLE, params: { count: rows } },
-      ];
-    }
-    return [
-      lines,
-      ...(series > MANY_SERIES
-        ? [{ type: "heatmap", why: "picker.why.manySeries", params: { count: series } } as const]
-        : []),
-      ...places,
-      last,
-      { ...TABLE, params: { count: rows } },
-    ];
+    const lines = say("timeseries", "time", series);
+    const rest = [...places, say("stat", "last"), TABLE];
+    if (timesUpTo(time, FEW_TIMES) <= FEW_TIMES) return [say("bar", "fewTimes"), lines, ...rest];
+    return series > MANY_SERIES
+      ? [lines, say("heatmap", "manySeries", series), ...rest]
+      : [lines, ...rest];
   }
   if (time !== undefined && texts.length + bools.length > 0) {
-    return [
-      { type: "state-timeline", why: "picker.why.states" },
-      { type: "status-history", why: "picker.why.states" },
-      TABLE,
-    ];
+    return [say("state-timeline", "states"), say("status-history", "states"), TABLE];
   }
-  if (rows === 1 && numbers.length > 0) {
-    return [
-      { type: "stat", why: "picker.why.oneValue" },
-      { type: "gauge", why: "picker.why.oneValue" },
-      { type: "bargauge", why: "picker.why.oneValue" },
-      TABLE,
-    ];
+  if (rows === 1 && value !== undefined) {
+    return [...["stat", "gauge", "bargauge"].map((type) => say(type, "oneValue")), TABLE];
   }
-  const [value] = numbers;
+  const bar = say("bar", "categories", rows);
   if (texts.length === 1 && numbers.length === 1 && value !== undefined) {
-    if (rows > FEW_CATEGORIES) {
-      return [
-        ...places,
-        TABLE,
-        { type: "bar", why: "picker.why.categories", params: { count: rows } },
-      ];
-    }
-    const categories = { why: "picker.why.categories", params: { count: rows } } as const;
+    if (rows > FEW_CATEGORIES) return [...places, TABLE, bar];
     return [
       ...places,
-      { type: "bar", ...categories },
-      ...(positive(value) ? [{ type: "piechart", why: "picker.why.shares" } as const] : []),
-      { type: "bargauge", ...categories },
+      bar,
+      ...(positive(value) ? [say("piechart", "shares")] : []),
+      say("bargauge", "categories", rows),
       TABLE,
     ];
   }
-  if (texts.length === 2 && numbers.length === 1) {
-    return [
-      ...places,
-      { type: "bar", why: "picker.why.categories", params: { count: rows } },
-      TABLE,
-    ];
-  }
+  if (texts.length === 2 && numbers.length === 1) return [...places, bar, TABLE];
   if (looksLikeXY(frame.frame)) {
     return [
       ...places,
-      ...(looksLikeTrend(frame.frame)
-        ? [{ type: "trend", why: "picker.why.ascending" } as const]
-        : []),
-      { type: "xy", why: "picker.why.numbers", params: { count: numbers.length } },
-      { type: "histogram", why: "picker.why.spread" },
+      ...(looksLikeTrend(frame.frame) ? [say("trend", "ascending")] : []),
+      say("xy", "numbers", numbers.length),
+      say("histogram", "spread"),
       TABLE,
     ];
   }
@@ -125,17 +95,14 @@ function forFrame(frame: FrameFacts, facts: Facts): Rule[] {
 function forGraph({ graph }: Facts["graphs"][number]): Rule[] {
   const count = graph.nodes.length;
   const held = "held" in graph;
-  const network: Rule =
-    held || count === 0
-      ? { type: "network", why: "picker.why.graph" }
-      : { type: "network", why: "picker.why.nodes", params: { count } };
+  const network =
+    held || count === 0 ? say("network", "graph") : say("network", "nodes", count);
   const paths = graph.paths?.length ?? 0;
-  if (paths > 0)
-    return [{ type: "path", why: "picker.why.paths", params: { count: paths } }, network];
+  if (paths > 0) return [say("path", "paths", paths), network];
   return [
     network,
-    ...(!held && acyclic(graph) ? [{ type: "hierarchy", why: "picker.why.acyclic" } as const] : []),
-    ...(graphHasPlaces(graph) ? [{ type: "map", why: "picker.why.places" } as const] : []),
+    ...(!held && acyclic(graph) ? [say("hierarchy", "acyclic")] : []),
+    ...(graphHasPlaces(graph) ? [say("map", "places")] : []),
   ];
 }
 
@@ -175,14 +142,10 @@ function forDocuments({ documents }: Facts["documents"][number]): Rule[] {
   const has = (...words: string[]) => names.some((name) => words.some((w) => name.endsWith(w)));
   const placed = has("coordinates") || (has("lat", "latitude") && has("lon", "lng", "longitude"));
   return [
-    {
-      type: "documents",
-      why: "picker.why.documents",
-      params: { count: documents.documents.length },
-    },
-    { type: "schema", why: "picker.why.schema", params: { count: documents.schema.length } },
-    { type: "distribution", why: "picker.why.distribution" },
-    ...(placed ? [{ type: "map", why: "picker.why.places" } as const] : []),
+    say("documents", "documents", documents.documents.length),
+    say("schema", "schema", documents.schema.length),
+    say("distribution", "distribution"),
+    ...(placed ? [say("map", "places")] : []),
   ];
 }
 
@@ -191,7 +154,7 @@ export function suggestionsFor(facts: Facts): Suggestion[] {
   const lists: { refId: string; rules: Rule[] }[] = [
     ...facts.traces.map(({ name }) => ({
       refId: name,
-      rules: [{ type: "trace", why: "picker.why.trace" }] as Rule[],
+      rules: [say("trace", "trace")],
     })),
     ...facts.graphs.map((graph) => ({ refId: graph.name, rules: forGraph(graph) })),
     ...facts.documents.map((set) => ({ refId: set.name, rules: forDocuments(set) })),

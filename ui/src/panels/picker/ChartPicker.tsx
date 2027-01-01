@@ -10,7 +10,7 @@ import { Hint } from "../../components/Hint";
 import { ListSearch } from "../../components/ListToolbar";
 import { RadioGroup } from "../../components/Radio";
 import { SegmentedControl } from "../../components/SegmentedControl";
-import { type MessageKey, useI18n } from "../../i18n/i18n";
+import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { useEscapeLayer } from "../../lib/layers";
 import { dateTimeFormat } from "../../lib/regionalFormat";
@@ -64,20 +64,6 @@ interface Choice {
   name: string;
   unfit: Unfit | null;
 }
-
-const GROUP_NAMES: Record<PickerGroup, MessageKey> = {
-  time: "picker.group.time",
-  compare: "picker.group.compare",
-  part: "picker.group.part",
-  spread: "picker.group.spread",
-  single: "picker.group.single",
-  table: "picker.group.table",
-  documents: "picker.group.documents",
-  graph: "picker.group.graph",
-  map: "picker.group.map",
-  trace: "picker.group.trace",
-  plugins: "picker.group.plugins",
-};
 
 /** A panel of a plugin: it names its shapes, and draws with code of its own, so no live picture. */
 function pluginEntry(panel: AnyPanelPlugin): PickerEntry {
@@ -149,6 +135,9 @@ export function ChartPicker({
   onClose,
   phone,
 }: ChartPickerProps) {
+  // The sample, the options and the pictures are kept by hand below. The compiler would keep every
+  // tile as well, which costs a tenth of the picker's code and nothing measurable without it.
+  "use no memo";
   const { t, language, dateLocale, timeZone } = useI18n();
   const root = useRef<HTMLDivElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
@@ -265,10 +254,7 @@ export function ChartPicker({
         return unfit.have === undefined ? t(unfit.need) : `${t(unfit.need)} ${t(unfit.have)}`;
       }
       if (suggestion === undefined) return panelDescription(t, panel);
-      const { count } = suggestion.params ?? {};
-      const why = t(suggestion.why, {
-        count: typeof count === "number" ? number.format(count) : "",
-      });
+      const why = t(suggestion.why, { count: number.format(suggestion.count ?? 0) });
       return suggestion.refId === undefined
         ? why
         : `${why} · ${t("picker.fromQuery", { query: suggestion.refId })}`;
@@ -341,7 +327,7 @@ export function ChartPicker({
           key={group}
           size="small"
           titleAs="h4"
-          title={t(GROUP_NAMES[group])}
+          title={t(`picker.group.${group}`)}
           summaryStays
           summary={
             <span>
