@@ -255,13 +255,14 @@ export function CommentThreadView({
             </Button>
           ) : null}
           {access.mayWrite || entries.length > 1 ? (
-            <ToolbarMenu
-              label={t("comments.threadMenu", { name: firstName })}
-              icon="more"
-              size="small"
-              className="comment-thread__menu"
-              entries={entries}
-            />
+            <div className="comment-thread__menu">
+              <ToolbarMenu
+                label={t("comments.threadMenu", { name: firstName })}
+                icon="more"
+                size="small"
+                entries={entries}
+              />
+            </div>
           ) : (
             // All that is left to a reader: no menu for a single entry.
             <Button variant="ghost" size="small" onClick={() => void copyLink()}>
@@ -361,13 +362,14 @@ function CommentView({
           {comment.editedAt === null ? null : ` · ${t("comments.edited")}`}
         </span>
         {entries.length === 0 ? null : (
-          <ToolbarMenu
-            label={t("comments.commentMenu", { name })}
-            icon="more"
-            size="small"
-            className="comment__menu"
-            entries={entries}
-          />
+          <div className="comment__menu">
+            <ToolbarMenu
+              label={t("comments.commentMenu", { name })}
+              icon="more"
+              size="small"
+              entries={entries}
+            />
+          </div>
         )}
       </div>
       <div className="comment__body">

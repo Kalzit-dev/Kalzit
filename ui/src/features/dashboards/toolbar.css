@@ -363,6 +363,8 @@
   .dash-sheet--comments > * {
     flex: 1;
     min-width: 0;
+    /* Stretched to the sheet, which ends with the window; 100% of no height would be its own. */
+    height: auto;
   }
 
   /*

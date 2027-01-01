@@ -151,8 +151,21 @@ test("a link opens its thread, and a phone shows it as a sheet", async ({ page }
   });
   expect(answer.status()).toBe(201);
   const { thread } = (await answer.json()) as { thread: { id: string } };
-  await page.setViewportSize({ width: 360, height: 740 });
+  // Beside the panels the field to write stays in the window, however many threads there are.
+  for (let n = 1; n <= 8; n++) {
+    await owner.context.post(`/api/orgs/${owner.orgId}/dashboards/${id}/comments`, {
+      data: { text: `Another question, number ${n}` },
+    });
+  }
   await signInByRequest(page, viewer.email, viewer.password);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`/dashboards/${id}?comment=${thread.id}`);
+  const column = drawer(page);
+  await expect(column.getByText("See here")).toBeInViewport();
+  await expect(column.getByRole("button", { name: t("comments.write.send") })).toBeInViewport({
+    ratio: 1,
+  });
+  await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`/dashboards/${id}?comment=${thread.id}`);
   const sheet = page.getByRole("dialog", { name: t("comments.title") });
   await expect(sheet.getByText("See here")).toBeVisible();
