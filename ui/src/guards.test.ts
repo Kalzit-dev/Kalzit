@@ -9,6 +9,7 @@ import {
   LIGHT_VARIANT_STORAGE_KEY,
   LIGHT_VARIANTS,
   PRE_SIGN_IN_PATHS,
+  SIGN_IN_SCHEME_CACHE_KEY,
   THEME_STORAGE_KEY,
   THEMES,
 } from "./theme/theme";
@@ -288,6 +289,7 @@ describe("source hygiene", () => {
       DARK_VARIANT_STORAGE_KEY,
       DEFAULT_LIGHT_CACHE_KEY,
       DEFAULT_DARK_CACHE_KEY,
+      SIGN_IN_SCHEME_CACHE_KEY,
     ]) {
       expect(boot).toContain(`"${key}"`);
     }

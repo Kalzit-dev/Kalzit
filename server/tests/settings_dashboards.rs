@@ -326,6 +326,9 @@ on_both_databases! {
     };
 }
 
+#[path = "settings_dashboards/sign_in_page.rs"]
+mod sign_in_page;
+
 /// Lock contention on SQLite is never a 500. Another connection holds the database's write lock
 /// for longer than the app waits: reads go on (WAL), writes answer `503 busy` with `Retry-After`,
 /// and once the lock is free the same write succeeds. The app's wait is cut to 300 ms so the test

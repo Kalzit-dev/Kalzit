@@ -9,12 +9,16 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import { meQuery, setupStatusQuery, signInProvidersQuery } from "../api/auth";
+import { meQuery, setupStatusQuery, signInProvidersIn } from "../api/auth";
+import { isApiError } from "../api/client";
 import { ORG_QUERY_KEY } from "../api/orgs";
+import { brandingIn } from "../appearance/api";
+import { ownPageIn } from "../auth/ownPageApi";
 import { safeRedirect } from "../auth/redirect";
 import { SsoTestDonePage } from "../auth/SsoTestDonePage";
 import { SSO_OUTCOMES, type SsoOutcome } from "../auth/ssoOutcome";
 import { HELP_PAGES } from "../help/helpPages";
+import { getLanguage } from "../i18n/i18n";
 import { ErrorPage, NotFoundPage } from "../pages/StatusPages";
 import { AppShell } from "../shell/AppShell";
 import { primeShell } from "../shell/primeShell";
@@ -38,6 +42,10 @@ export interface LoginSearch {
   ref?: string | undefined;
   /** Set when a sign-in through a provider goes on with Kalzit's second factor. */
   secondFactor?: true | undefined;
+  /** A way to sign in that is not on the page: a provider's slug, `passkey` or `password`. */
+  weg?: string | undefined;
+  /** Shows the page to someone signed in too (the settings of the sign-in page open it). */
+  vorschau?: true | undefined;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -64,7 +72,20 @@ export function parseLoginSearch(search: Record<string, unknown>): LoginSearch {
       search.secondFactor === 1 || search.secondFactor === "1" || search.secondFactor === true
         ? true
         : undefined,
+    weg: matching(search.weg, SLUG),
+    vorschau:
+      search.vorschau === 1 || search.vorschau === "1" || search.vorschau === true
+        ? true
+        : undefined,
   };
+}
+
+/**
+ * The page's design before its first frame, so its layout does not change under the person's
+ * eyes. Without an answer the page is the standard one.
+ */
+async function primeDesign(queryClient: QueryClient): Promise<void> {
+  await queryClient.ensureQueryData(brandingIn(getLanguage())).catch(() => undefined);
 }
 
 async function isSetupNeeded(queryClient: QueryClient): Promise<boolean> {
@@ -115,12 +136,18 @@ export const loginRoute = createRoute({
       throw redirect({ to: "/setup", replace: true });
     }
     const me = await currentUser(context.queryClient, preload);
-    if (me !== null) {
+    if (me !== null && search.vorschau !== true) {
       throw redirect({ href: search.redirect ?? "/", replace: true });
     }
     // The buttons of the identity providers come first; the page shows once they are known, so
     // the password form does not flash and fold away. Without an answer it shows the plain form.
-    await context.queryClient.ensureQueryData(signInProvidersQuery).catch(() => undefined);
+    const { queryClient } = context;
+    await Promise.all([
+      queryClient
+        .ensureQueryData(signInProvidersIn(getLanguage(), search.weg ?? search.provider))
+        .catch(() => undefined),
+      primeDesign(queryClient),
+    ]);
   },
   component: lazyRouteComponent(() => import("../auth/LoginPage"), "LoginPage"),
 });
@@ -176,6 +203,7 @@ export const inviteRoute = createRoute({
     if (await isSetupNeeded(context.queryClient)) {
       throw redirect({ to: "/setup", replace: true });
     }
+    await primeDesign(context.queryClient);
   },
   component: lazyRouteComponent(() => import("../auth/InvitePage"), "InvitePage"),
 });
@@ -187,8 +215,40 @@ export const resetPasswordRoute = createRoute({
     if (await isSetupNeeded(context.queryClient)) {
       throw redirect({ to: "/setup", replace: true });
     }
+    await primeDesign(context.queryClient);
   },
   component: lazyRouteComponent(() => import("../auth/ResetPasswordPage"), "ResetPasswordPage"),
+});
+
+/**
+ * An own text page of the server (imprint, privacy; docs/api/sign-in-page.md), public and in the
+ * layout of the sign-in page. An unknown one is not found, like every unknown address.
+ */
+export const ownPageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/seite/$slug",
+  beforeLoad: async ({ context, params }) => {
+    const { queryClient } = context;
+    await Promise.all([
+      queryClient.ensureQueryData(ownPageIn(params.slug, getLanguage())).catch((error: unknown) => {
+        if (isApiError(error, "not_found")) {
+          throw notFound();
+        }
+        throw error;
+      }),
+      primeDesign(queryClient),
+    ]);
+  },
+  component: lazyRouteComponent(() => import("../auth/OwnPage"), "OwnPage"),
+});
+
+/** `/seite` alone names no page: on to the sign-in, whose footer leads to the pages there are. */
+export const ownPagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/seite",
+  beforeLoad: () => {
+    throw redirect({ to: "/login", replace: true });
+  },
 });
 
 /** Self-registration (docs/api/mail.md): asking for the link, and the page behind it. */
@@ -199,6 +259,7 @@ export const registerRoute = createRoute({
     if (await isSetupNeeded(context.queryClient)) {
       throw redirect({ to: "/setup", replace: true });
     }
+    await primeDesign(context.queryClient);
   },
   component: lazyRouteComponent(() => import("../auth/RegisterPage"), "RegisterPage"),
 });
@@ -206,6 +267,7 @@ export const registerRoute = createRoute({
 export const confirmEmailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/confirm-email",
+  beforeLoad: ({ context }) => primeDesign(context.queryClient),
   component: lazyRouteComponent(() => import("../auth/ConfirmEmailPage"), "ConfirmEmailPage"),
 });
 

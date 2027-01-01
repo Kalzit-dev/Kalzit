@@ -1,39 +1,29 @@
 import { type UseQueryResult, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { isApiError } from "../../../api/client";
+import { buttonClass } from "../../../components/Button";
 import { Card, CardBody } from "../../../components/Card";
 import { Hint } from "../../../components/Hint";
 import { Icon } from "../../../components/Icon";
 import { Notice } from "../../../components/Notice";
-import { SegmentedControl } from "../../../components/SegmentedControl";
 import { SettingCard, SettingRow } from "../../../components/SettingRow";
 import { Switch } from "../../../components/Switch";
-import { type MessageKey, useI18n } from "../../../i18n/i18n";
+import { useI18n } from "../../../i18n/i18n";
 import { adminKeys, listUsers, MAX_PAGE_SIZE } from "../api";
 import { usePagedList } from "../components/lists";
 import { useNotice } from "../components/Notice";
 import { LoadState } from "../components/Section";
-import {
-  type LocalInput,
-  type LocalSignIn,
-  type PasswordFormMode,
-  setLocalSignIn,
-  ssoKeys,
-} from "./api";
+import { type LocalInput, type LocalSignIn, setLocalSignIn, ssoKeys } from "./api";
 import { ssoErrorText } from "./texts";
 import "./sso.css";
 import { Select } from "../../../components/Select";
-
-const FORM_LABEL: Record<PasswordFormMode, MessageKey> = {
-  expanded: "sso.local.formExpanded",
-  collapsed: "sso.local.formCollapsed",
-  hidden: "sso.local.formHidden",
-};
 
 function inputOf(local: LocalSignIn): LocalInput {
   return {
     localPassword: local.localPassword,
     passwordForm: local.passwordForm,
     breakGlassUserId: local.breakGlass?.userId ?? null,
+    version: local.version,
   };
 }
 
@@ -53,7 +43,7 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
   const change = useMutation({
     mutationFn: (input: { next: LocalInput; previous: LocalInput; undo: boolean }) =>
       setLocalSignIn(input.next),
-    onSuccess: async (_, input) => {
+    onSuccess: async (saved, input) => {
       await queryClient.invalidateQueries({ queryKey: ssoKeys.all });
       let message: string;
       if (input.undo) {
@@ -62,8 +52,6 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
         message = t(
           input.next.localPassword === "on" ? "sso.local.turnedOn" : "sso.local.turnedOff",
         );
-      } else if (input.next.passwordForm !== input.previous.passwordForm) {
-        message = t("sso.local.formChanged", { form: t(FORM_LABEL[input.next.passwordForm]) });
       } else {
         message = t("sso.local.breakGlassChanged");
       }
@@ -72,11 +60,20 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
           ? { message }
           : {
               message,
-              undo: () => change.mutate({ next: input.previous, previous: input.next, undo: true }),
+              undo: () =>
+                change.mutate({
+                  next: { ...input.previous, version: saved.version },
+                  previous: input.next,
+                  undo: true,
+                }),
             },
       );
     },
     onError: (error) => {
+      if (isApiError(error, "version_conflict")) {
+        // Someone else changed it first: show what is stored now.
+        void queryClient.invalidateQueries({ queryKey: ssoKeys.all });
+      }
       if (!(isApiError(error) && error.field === "breakGlassUserId")) {
         notice.showError(ssoErrorText(t, error));
       }
@@ -170,19 +167,17 @@ export function LocalTab({ local }: { local: UseQueryResult<LocalSignIn> }) {
               </Select>
             )}
           </SettingRow>
-          <SettingRow
-            id="signin.password_form"
-            label={t("sso.local.form")}
-            help={t("sso.local.formHint")}
-          >
-            <SegmentedControl<PasswordFormMode>
-              value={data.passwordForm}
-              options={(["expanded", "collapsed", "hidden"] as const).map((value) => ({
-                value,
-                label: t(FORM_LABEL[value]),
-              }))}
-              onChange={(value) => apply({ passwordForm: value })}
-            />
+          <SettingRow label={t("sso.local.form")} help={t("sso.local.formHint")}>
+            {() => (
+              <Link
+                to="/admin/server/$section"
+                params={{ section: "signin-page" }}
+                hash="signin.password_form"
+                className={buttonClass()}
+              >
+                {t("settings.signInPage.arrange")}
+              </Link>
+            )}
           </SettingRow>
         </SettingCard>
       </div>

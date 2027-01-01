@@ -59,10 +59,12 @@ import { ChoiceCards } from "./GalleryChoices";
 import { Comboboxes } from "./GalleryCombobox";
 import { Writings } from "./GalleryComposer";
 import { EditorFrames, Toggles, Toolbars } from "./GalleryExplore";
+import { FocusPoints } from "./GalleryFocusPoint";
 import { Forms } from "./GalleryForms";
 import { IconButtons } from "./GalleryIconButtons";
 import { Colors, Files } from "./GalleryInputs";
 import { Legends } from "./GalleryLegends";
+import { NoticeStrips } from "./GalleryNoticeStrip";
 import { CutLines, Entries, Layout, Parts } from "./GalleryParts";
 import { Pickers } from "./GalleryPickers";
 import { Popovers } from "./GalleryPopovers";
@@ -1034,6 +1036,8 @@ export function Gallery() {
       <Toolbars />
       <EditorFrames />
       <Calendars />
+      <FocusPoints />
+      <NoticeStrips />
       <Popovers />
     </main>
   );

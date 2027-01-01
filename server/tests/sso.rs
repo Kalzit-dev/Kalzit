@@ -502,7 +502,8 @@ async fn oidc_sign_in_with_mapping_and_break_glass() {
         sqlx::query_as("SELECT ciphertext FROM sso_provider_secrets").fetch_one(&app.state.db).await.unwrap();
     assert!(!stored.0.contains(CLIENT_SECRET), "the secret is stored encrypted");
     let r = app.send(Method::GET, "/api/auth/providers", None, None).await;
-    assert_eq!(r.body["providers"][0], json!({ "slug": "mueller-sso", "name": "Müller SSO", "kind": "oidc" }));
+    let public = json!({ "slug": "mueller-sso", "name": "Müller SSO", "kind": "oidc", "label": "" });
+    assert_eq!(r.body["providers"][0], public);
 
     // Mappings: admins decided by the provider, everyone else at least a viewer.
     let teams = app.post(&format!("/api/orgs/{org}/teams"), json!({ "name": "Plattform" }), &admin).await;
@@ -1135,6 +1136,33 @@ async fn add_provider(app: &TestApp, issuer: &str, admin: &str) -> String {
     let r = app.post("/api/admin/sign-in/providers", body, admin).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     r.body["id"].as_str().unwrap().to_string()
+}
+
+/// A provider that is not on the sign-in page is not turned off: it still signs people in, and
+/// pausing it is what ends that (docs/api/sign-in-page.md, "Hiding is not turning off").
+#[tokio::test]
+async fn a_provider_not_on_the_page_still_signs_people_in_until_it_is_paused() {
+    let app = test_app().await;
+    let idp = fake_idp().await;
+    let issuer = idp.lock().unwrap().issuer.clone();
+    let (admin, _, _) = app.setup().await;
+    let id = add_provider(&app, &issuer, &admin).await;
+    let methods = json!([{ "id": id, "shown": false }]);
+    let body = json!({ "methods": methods, "passwordForm": "collapsed", "version": 0 });
+    let r = app.put("/api/admin/sign-in/methods", body, &admin).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let r = app.send(Method::GET, "/api/auth/providers", None, None).await;
+    assert_eq!(r.body["providers"], json!([]), "{}", r.body);
+    let uwe = Who { sub: "sub-uwe", email: "uwe@example.de", verified: true, groups: &[] };
+    let (r, _) = sign_in(&app, &idp, &uwe, |_| {}).await;
+    assert_eq!(r.location(), "/dashboards", "{}", r.location());
+    let path = format!("/api/admin/sign-in/providers/{id}/enabled");
+    let r = app.send(Method::PATCH, &path, Some(json!({ "enabled": false })), Some(&admin)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let r = app.send(Method::GET, "/api/auth/sso/mueller-sso/start", None, None).await;
+    assert!(r.location().contains("sso=unavailable"), "{}", r.location());
+    let r = app.send(Method::GET, "/api/auth/providers?way=mueller-sso", None, None).await;
+    assert_eq!(r.body["providers"], json!([]), "{}", r.body);
 }
 
 /// An account a provider made from an email it did not verify is unconfirmed: nobody adds it by

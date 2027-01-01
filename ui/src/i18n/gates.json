@@ -4,10 +4,18 @@
   "auth/ConfirmEmailPage.tsx": ["access"],
   "auth/InvitePage.tsx": ["access", "core", "security"],
   "auth/LoginPage.tsx": ["access", "core", "security"],
+  "auth/OwnPage.tsx": ["access"],
   "auth/RegisterPage.tsx": ["access", "core", "serverAdmin"],
   "auth/ResetPasswordPage.tsx": ["access", "core"],
   "auth/SetupPage.tsx": ["access", "core", "security"],
-  "features/admin/org/AuditPage.tsx": ["admin", "analysis", "core", "serverAdmin"],
+  "features/admin/org/AuditPage.tsx": [
+    "admin",
+    "admin.settings",
+    "analysis",
+    "core",
+    "serverAdmin",
+    "signInPage"
+  ],
   "features/admin/org/MembersPage.tsx": ["admin", "core", "security"],
   "features/admin/org/ReadPages.tsx": ["admin", "core"],
   "features/admin/org/Registrations.tsx": ["admin", "core", "serverAdmin"],
@@ -19,7 +27,14 @@
   "features/admin/server/InstancesPage.tsx": ["admin", "core"],
   "features/admin/server/OrgPage.tsx": ["admin", "core", "security"],
   "features/admin/server/OrgsPage.tsx": ["admin", "core"],
-  "features/admin/server/ServerAuditPage.tsx": ["admin", "analysis", "core", "serverAdmin"],
+  "features/admin/server/ServerAuditPage.tsx": [
+    "admin",
+    "admin.settings",
+    "analysis",
+    "core",
+    "serverAdmin",
+    "signInPage"
+  ],
   "features/admin/server/UpdatesPage.tsx": [
     "access",
     "admin",
@@ -33,6 +48,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -236,7 +252,8 @@
     "admin.settings",
     "apps",
     "core",
-    "settings"
+    "settings",
+    "signInPage"
   ],
   "features/plugins/apps/PluginAppCard.tsx": ["apps", "core", "plugins"],
   "features/plugins/apps/parts.tsx": ["apps"],
@@ -269,6 +286,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -288,6 +306,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -305,6 +324,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -324,6 +344,7 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
@@ -340,11 +361,29 @@
     "settings",
     "shell",
     "shortcuts",
+    "signInPage",
     "sso",
     "toolbar"
   ],
-  "features/settings/SettingsLayout.tsx": ["admin", "admin.settings", "core", "settings"],
+  "features/settings/SettingsLayout.tsx": [
+    "admin",
+    "admin.settings",
+    "core",
+    "settings",
+    "signInPage"
+  ],
   "features/settings/releaseNotes/ReleaseNotes.tsx": ["handbook"],
+  "features/settings/signInPage/SignInPageSection.tsx": [
+    "access",
+    "admin",
+    "admin.settings",
+    "core",
+    "dashboards",
+    "security",
+    "settings",
+    "signInPage",
+    "toolbar"
+  ],
   "features/sharing/ExplorationShareDialog.tsx": [
     "core",
     "dashboards",
