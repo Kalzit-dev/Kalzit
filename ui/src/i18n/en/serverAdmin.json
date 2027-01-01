@@ -426,7 +426,7 @@
   "serverAdmin.auditField.connectTimeoutSecs": "Connect timeout (s)",
   "serverAdmin.auditField.pinned": "Proxy fingerprint set",
   "serverAdmin.auditField.passwordChanged": "Password changed",
-  "serverAdmin.auditField.shared": "Released",
+  "serverAdmin.auditField.shared": "Shared",
   "serverAdmin.auditField.orgs": "Organizations",
   "serverAdmin.auditField.extraCertificates": "Additional root certificates",
   "serverAdmin.outbound.profiles": "Profiles",

@@ -83,7 +83,7 @@ function serverAudit() {
     // A function that builds a summary may work something out before its `json!`.
     for (const fn of text.matchAll(/\bfn \w*summary\w*\([^{]*->\s*(?:serde_json::)?Value\s*\{/g)) {
       const open = fn.index + fn[0].length - 1;
-      addKeys(text.slice(open, closing(text, open)), /(?<=^    |= )(?:serde_json::)?json!\(/gm);
+      addKeys(text.slice(open, closing(text, open)), /(?<=^ {4}|= )(?:serde_json::)?json!\(/gm);
     }
     add(fields, text, /\bsummary\w*(?:\.insert\(\s*"|\[\s*")(\w+)"/g);
     add(fields, text, /\b(?:fields|changed|keys)\.push\(\s*"(\w+)"/g);
