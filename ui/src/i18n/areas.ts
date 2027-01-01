@@ -6,6 +6,7 @@
 export const AREAS = [
   "access",
   "admin",
+  "admin.settings",
   "ai",
   "alerting",
   "analyses",
@@ -64,8 +65,6 @@ export const START_FAMILIES: readonly string[] = [
   "access.legal.*",
   "admin.auditAction.*",
   "admin.role.*",
-  "admin.settings.*.*",
-  "admin.settings.*.label",
   "analysis.export.formatName.*",
   "analysis.export.shape.*",
   "analysis.valueType.*",
@@ -82,6 +81,7 @@ export const START_FAMILIES: readonly string[] = [
 /** The texts of every area's chunk, typed by the English files. */
 export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/admin.json") &
+  typeof import("./en/admin.settings.json") &
   typeof import("./en/ai.json") &
   typeof import("./en/alerting.json") &
   typeof import("./en/analyses.json") &

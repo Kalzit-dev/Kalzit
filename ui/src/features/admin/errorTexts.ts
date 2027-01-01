@@ -62,12 +62,6 @@ export const GRANT_ERRORS: ErrorTexts = {
   forbidden: "admin.access.cannotGrant",
 };
 
-/** Changing a setting the environment or file sets, or a value the server rejects. */
-export const SETTING_ERRORS: ErrorTexts = {
-  conflict: "admin.settings.notEditable",
-  "validation:value": "admin.settings.rejected",
-};
-
 /** Changing an account's address (RG-15): managed, unchanged, taken, or no way to send the link. */
 export const EMAIL_CHANGE_ERRORS: ErrorTexts = {
   "reason:users.email_managed": "admin.userPage.emailManagedError",

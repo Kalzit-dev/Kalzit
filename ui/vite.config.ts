@@ -32,7 +32,7 @@ const proxy = {
 const NOT_COMPILED_IN_TESTS = /[\\/]src[\\/]panels[\\/]graph[\\/]GraphPanelBody\.tsx$/;
 const compiler = reactCompilerPreset();
 // An area's catalog file (src/i18n/<lang>/<area>.json), not the start catalogs in <lang>/start/.
-const CATALOG_FILE = /[\\/]src[\\/]i18n[\\/](de|en)[\\/](\w+)\.json$/;
+const CATALOG_FILE = /[\\/]src[\\/]i18n[\\/](de|en)[\\/]([\w.]+)\.json$/;
 if (process.env.VITEST !== undefined) {
   compiler.rolldown.filter = {
     ...compiler.rolldown.filter,
