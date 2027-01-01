@@ -11,6 +11,14 @@
 //! `prefers-color-scheme`. Every value from outside is escaped. Nothing is loaded from the
 //! network: system fonts, the mark as an image inside the mail (Content-ID), no tracking, and
 //! links only to the server's own address.
+//!
+//! Classic Outlook for Windows lays mails out with Word, which reads only part of CSS. What it
+//! needs stands next to what every other client reads: a table 560 px wide around the card (it
+//! ignores `max-width`), grounds as `bgcolor`, the button's space on its cell (it ignores padding
+//! on links), space after tables as lines of their own (it ignores their margins), line heights in
+//! pixels with `mso-line-height-rule`, fixed columns so a long address cannot widen the card, and
+//! a font Windows has, first in the list and on every cell, heading and paragraph (with an unknown
+//! first name it falls back to Times New Roman).
 
 use std::borrow::Cow;
 
@@ -100,6 +108,16 @@ pub fn moment(ms: i64, zone: Option<&str>, lang: Lang) -> String {
     match lang {
         Lang::De => format!("{day}. {} {year}, {hour:02}:{minute:02}{suffix}", MONTHS_DE[month as usize]),
         Lang::En => format!("{} {day}, {year}, {hour:02}:{minute:02}{suffix}", MONTHS_EN[month as usize]),
+    }
+}
+
+/// `moment` for a mail sent at `now`: on the same day only the time ("14:20"), else the whole date.
+pub fn moment_near(ms: i64, now: i64, zone: Option<&str>, lang: Lang) -> String {
+    let whole = moment(ms, zone, lang);
+    let day = |text: &str| text.rsplit_once(", ").map(|(day, _)| day.to_string());
+    match whole.rsplit_once(", ") {
+        Some((_, time)) if day(&whole) == day(&moment(now, zone, lang)) => time.to_string(),
+        _ => whole,
     }
 }
 
@@ -340,6 +358,70 @@ pub struct Mail {
     pub org: Option<String>,
 }
 
+/// The tint behind a state's word in an alert mail (board frames 10 and 11). The word carries the
+/// meaning, the tint only repeats it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tone {
+    Fire,
+    Ok,
+    Warn,
+    Quiet,
+}
+
+/// Every tone with its class and its ground and text in the light and the dark version.
+const TONES: [(Tone, &str, [&str; 4]); 4] = [
+    (Tone::Fire, "k-fire", ["#fbeceb", "#b4342f", "#3a2224", "#f08a8a"]),
+    (Tone::Ok, "k-ok", ["#eaf5ee", "#2f7a46", "#1d2d24", "#4fb477"]),
+    (Tone::Warn, "k-warn", ["#f8f0dc", "#8a6414", "#352d1c", "#d9b45b"]),
+    (Tone::Quiet, "k-quiet", ["#ededf0", "#59606a", "#2e2e33", "#a6a6ae"]),
+];
+
+/// The columns of a `Table`: what it is about, its state, its value, and since when.
+pub const TABLE_COLUMNS: usize = 4;
+const COLUMN_WIDTHS: [&str; TABLE_COLUMNS] = ["40%", "20%", "18%", "22%"];
+
+/// A table of instances in an alert mail.
+#[derive(Clone, Debug)]
+pub struct Table {
+    /// A heading of its own, when the mail has more than one table.
+    pub heading: Option<String>,
+    pub columns: [String; TABLE_COLUMNS],
+    pub rows: Vec<Row>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub cells: [String; TABLE_COLUMNS],
+    /// Quiet lines under the first cell: the condition, an error, why an instance is resolved.
+    pub more: Vec<String>,
+    /// The row as the text part says it.
+    pub text: String,
+}
+
+/// The way out for a recipient without an account: the link's words, the rest of the sentence,
+/// and the address.
+#[derive(Clone, Debug)]
+pub struct Unsubscribe {
+    pub label: String,
+    pub rest: String,
+    pub link: String,
+}
+
+/// What alert and report mails carry beyond the parts of every mail (board frames 10 to 12).
+#[derive(Clone, Debug, Default)]
+pub struct Details {
+    /// The state in a word, under the heading.
+    pub state: Option<(Tone, String)>,
+    pub tables: Vec<Table>,
+    /// Paragraphs after the facts and the tables.
+    pub after: Vec<String>,
+    /// Further links under the button, each with its words.
+    pub links: Vec<(String, String)>,
+    /// The person the mail is sent on behalf of; the footer names them instead of the organization.
+    pub behalf: Option<String>,
+    pub unsubscribe: Option<Unsubscribe>,
+}
+
 /// The text part's width; links stay whole on a line of their own.
 pub const TEXT_WIDTH: usize = 72;
 
@@ -377,17 +459,38 @@ const TEXT: &str = "#1f2328";
 const MUTED: &str = "#59606a";
 const LINE: &str = "#e3e4e8";
 const WELL: &str = "#f6f6f7";
-const FONT: &str = "system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-const MONO: &str = "ui-monospace,Menlo,Consolas,monospace";
+/// Outlook for Windows takes the first name only and shows Times New Roman when it does not know
+/// it, so a font Windows has comes first; other systems go on to their own.
+const FONT: &str = "'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif";
+const MONO: &str = "Consolas,ui-monospace,Menlo,monospace";
+/// Long words and addresses break inside their column.
+const BREAK: &str = "word-wrap:break-word;overflow-wrap:break-word";
+
+/// The type of one cell, heading or paragraph, set on each of them: Outlook does not reliably
+/// pass it on to tables and headings. It takes the line height as it stands only after the rule
+/// in front of it.
+fn type_of(size: u32, line: u32) -> String {
+    format!("font-family:{FONT};font-size:{size}px;mso-line-height-rule:exactly;line-height:{line}px")
+}
+
+/// Space after a table as a line of its own: Outlook ignores the margins of tables.
+fn gap(px: u32) -> String {
+    format!(
+        "<div aria-hidden=\"true\" style=\"height:{px}px;font-size:1px;mso-line-height-rule:exactly;\
+         line-height:{px}px\">&nbsp;</div>\n"
+    )
+}
 
 impl Mail {
-    fn sent_by(&self, brand: &Brand) -> String {
+    fn sent_by(&self, brand: &Brand, details: &Details) -> String {
         let (product, host) = (&brand.product, &brand.host);
-        let mut line = match (self.lang, &self.org) {
-            (Lang::De, Some(org)) => format!("Gesendet von {product} auf {host} für {org}."),
-            (Lang::De, None) => format!("Gesendet von {product} auf {host}."),
-            (Lang::En, Some(org)) => format!("Sent by {product} on {host} for {org}."),
-            (Lang::En, None) => format!("Sent by {product} on {host}."),
+        let mut line = match (self.lang, &details.behalf, &self.org) {
+            (Lang::De, Some(person), _) => format!("Gesendet von {product} auf {host} im Auftrag von {person}."),
+            (Lang::De, None, Some(org)) => format!("Gesendet von {product} auf {host} für {org}."),
+            (Lang::De, None, None) => format!("Gesendet von {product} auf {host}."),
+            (Lang::En, Some(person), _) => format!("Sent by {product} on {host} on behalf of {person}."),
+            (Lang::En, None, Some(org)) => format!("Sent by {product} on {host} for {org}."),
+            (Lang::En, None, None) => format!("Sent by {product} on {host}."),
         };
         // Kalzit is named once in the footer, also under a name of the server's own.
         if brand.own_name() {
@@ -415,6 +518,11 @@ impl Mail {
 
     /// The mail in both parts, with the header's image when the brand has one.
     pub fn render(&self, brand: &Brand) -> Content {
+        self.render_with(brand, &Details::default())
+    }
+
+    /// `render` with the parts only alert and report mails have.
+    pub fn render_with(&self, brand: &Brand, details: &Details) -> Content {
         let images = brand
             .mark
             .as_ref()
@@ -427,10 +535,15 @@ impl Mail {
                 }]
             })
             .unwrap_or_default();
-        Content { subject: self.subject.clone(), text: self.text(brand), html: self.html(brand), images }
+        Content {
+            subject: self.subject.clone(),
+            text: self.text(brand, details),
+            html: self.html(brand, details),
+            images,
+        }
     }
 
-    fn text(&self, brand: &Brand) -> String {
+    fn text(&self, brand: &Brand, details: &Details) -> String {
         let mut blocks: Vec<String> = Vec::new();
         let top = match &self.org {
             Some(org) => format!("{} · {org}", brand.product.to_uppercase()),
@@ -439,6 +552,9 @@ impl Mail {
         let heading = wrap(&self.heading, "", "");
         let underline = "=".repeat(heading.lines().map(|l| l.chars().count()).max().unwrap_or(0));
         blocks.push(format!("{}\n{}\n{heading}\n{underline}", wrap(&top, "", ""), wrap(&self.kind, "", "")));
+        if let Some((_, word)) = &details.state {
+            blocks.push(wrap(word, "", ""));
+        }
         for p in &self.paragraphs {
             blocks.push(wrap(p, "", ""));
         }
@@ -447,32 +563,61 @@ impl Mail {
                 self.facts.iter().map(|(name, value)| wrap(&format!("{name}: {value}"), "  ", "    ")).collect();
             blocks.push(lines.join("\n"));
         }
-        if let Some((label, link)) = &self.button {
+        for table in &details.tables {
+            let heading = table.heading.as_ref().map(|h| wrap(&format!("{h}:"), "", ""));
+            let rows = table.rows.iter().map(|row| wrap(&row.text, "  ", "    "));
+            blocks.push(heading.into_iter().chain(rows).collect::<Vec<_>>().join("\n"));
+        }
+        for p in &details.after {
+            blocks.push(wrap(p, "", ""));
+        }
+        for (label, link) in self.button.iter().chain(&details.links) {
             blocks.push(format!("{}\n{link}", wrap(&format!("{label}:"), "", "")));
         }
         if let Some((lead, rest)) = &self.note {
             blocks.push(wrap(&format!("{lead} {rest}"), "", ""));
         }
-        let footer =
-            [wrap(&self.why, "", ""), wrap(&self.sent_by(brand), "", ""), wrap(self.automatic(), "", "")].join("\n");
+        let mut footer = vec![wrap(&self.why, "", "")];
+        if let Some(u) = &details.unsubscribe {
+            footer.push(format!("{}\n{}", wrap(&format!("{} {}", u.label, u.rest), "", ""), u.link));
+        }
+        footer.push(wrap(&self.sent_by(brand, details), "", ""));
+        footer.push(wrap(self.automatic(), "", ""));
         // "-- " starts the signature, which clients may fold away.
         let mut out = blocks.join("\n\n");
         out.push_str("\n\n-- \n");
-        out.push_str(&footer);
+        out.push_str(&footer.join("\n"));
         out.push('\n');
         out
     }
 
-    fn html(&self, brand: &Brand) -> String {
+    fn html(&self, brand: &Brand, details: &Details) -> String {
         let (light_fill, light_label) = &brand.button.light;
         let (dark_fill, dark_label) = &brand.button.dark;
-        let mut h = String::with_capacity(8 * 1024);
+        let (body, small) = (type_of(15, 23), type_of(13, 20));
+        let dark_tones: String = TONES
+            .iter()
+            .map(|(_, class, [_, _, ground, text])| {
+                format!(".{class}{{background:{ground} !important;color:{text} !important}}\n")
+            })
+            .collect();
+        let mut h = String::with_capacity(16 * 1024);
         h.push_str(&format!(
-            "<!doctype html>\n<html lang=\"{lang}\" dir=\"ltr\">\n<head>\n<meta charset=\"utf-8\">\n\
+            "<!doctype html>\n<html lang=\"{lang}\" dir=\"ltr\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">\n\
+             <head>\n<meta charset=\"utf-8\">\n\
              <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
              <meta name=\"color-scheme\" content=\"light dark\">\n\
              <meta name=\"supported-color-schemes\" content=\"light dark\">\n\
-             <title>{title}</title>\n<style>\n\
+             <title>{title}</title>\n\
+             <!--[if mso]>\n\
+             <xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>\n\
+             <style>\n\
+             body,table,td,th,p,a,h1,h2,strong{{font-family:'Segoe UI',Arial,sans-serif}}\n\
+             .k-mono{{font-family:Consolas,'Courier New',monospace}}\n\
+             table{{mso-table-lspace:0pt;mso-table-rspace:0pt}}\n\
+             </style>\n\
+             <![endif]-->\n\
+             <style>\n\
              :root{{color-scheme:light dark;supported-color-schemes:light dark}}\n\
              @media (prefers-color-scheme: dark){{\n\
              .k-out{{background:#141416 !important}}\n\
@@ -482,13 +627,16 @@ impl Mail {
              .k-line{{border-color:#2e2e33 !important}}\n\
              .k-well{{background:#18181b !important}}\n\
              .k-link{{color:#ececef !important}}\n\
+             .k-fill{{background:{dark_fill} !important}}\n\
              .k-btn{{background:{dark_fill} !important;color:{dark_label} !important}}\n\
+             {dark_tones}\
              }}\n\
              @media (max-width:480px){{\n\
              .k-frame{{padding:0 !important}}\n\
              .k-card{{border-radius:0 !important;border-left:0 !important;border-right:0 !important}}\n\
              .k-pad{{padding-left:16px !important;padding-right:16px !important}}\n\
              .k-org{{display:none !important}}\n\
+             .k-box{{width:100% !important}}\n\
              .k-btn{{display:block !important;text-align:center !important}}\n\
              }}\n\
              </style>\n</head>\n",
@@ -496,142 +644,243 @@ impl Mail {
             title = escape(&self.subject),
         ));
         h.push_str(&format!(
-            "<body class=\"k-out\" style=\"margin:0;padding:0;background:{OUT};font-family:{FONT};font-size:15px;\
-             line-height:1.55;color:{TEXT}\">\n\
+            "<body class=\"k-out\" style=\"margin:0;padding:0;background:{OUT};{body};color:{TEXT}\">\n\
              <table role=\"presentation\" class=\"k-out\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
-             style=\"background:{OUT}\"><tr><td class=\"k-frame\" align=\"center\" style=\"padding:24px 16px\">\n\
+             bgcolor=\"{OUT}\" style=\"background:{OUT}\"><tr><td class=\"k-frame\" align=\"center\" \
+             style=\"padding:24px 16px\">\n\
+             <!--[if mso]><table role=\"presentation\" align=\"center\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" \
+             border=\"0\" style=\"width:560px;table-layout:fixed\"><tr><td width=\"560\"><![endif]-->\n\
              <table role=\"presentation\" class=\"k-card\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
-             style=\"max-width:560px;background:{CARD};border:1px solid {LINE};border-radius:12px;\
-             border-collapse:separate\">\n"
+             bgcolor=\"{CARD}\" style=\"width:100%;max-width:560px;table-layout:fixed;background:{CARD};\
+             border:1px solid {LINE};border-radius:12px;border-collapse:separate\">\n"
         ));
-        // Header: the mark and the name, the organization on the right.
+        // Header: the mark and the name, the organization on the right. The mark's cell sets no
+        // exact line height, which would cut the image in Outlook.
         let mark = brand.mark.as_ref().map_or(String::new(), |m| {
             format!(
-                "<td style=\"padding:0 10px 0 0;vertical-align:middle;width:{w}px\"><img src=\"cid:{MARK_CID}\" \
-                 width=\"{w}\" height=\"{hh}\" alt=\"\" style=\"display:block;border:0;width:{w}px;height:{hh}px\"></td>",
+                "<td width=\"{cell}\" style=\"padding:0 10px 0 0;vertical-align:middle;width:{w}px;\
+                 mso-line-height-rule:at-least\"><img src=\"cid:{MARK_CID}\" width=\"{w}\" height=\"{hh}\" alt=\"\" \
+                 style=\"display:block;border:0;width:{w}px;height:{hh}px\"></td>",
+                cell = m.width + 10,
                 w = m.width,
                 hh = m.height
             )
         });
         let org = self.org.as_ref().map_or(String::new(), |org| {
             format!(
-                "<td class=\"k-org k-muted\" align=\"right\" style=\"vertical-align:middle;font-size:13px;color:{MUTED}\">\
-                 {}</td>",
+                "<td class=\"k-org k-muted\" align=\"right\" style=\"vertical-align:middle;padding:0 0 0 12px;{small};\
+                 color:{MUTED}\">{}</td>",
                 escape(org)
             )
         });
         h.push_str(&format!(
             "<tr><td class=\"k-pad k-line\" style=\"padding:18px 28px;border-bottom:1px solid {LINE}\">\
              <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>{mark}\
-             <td class=\"k-text\" style=\"vertical-align:middle;font-weight:600;font-size:15px;color:{TEXT}\">{}</td>\
+             <td class=\"k-text\" style=\"vertical-align:middle;{body};font-weight:600;color:{TEXT}\">{}</td>\
              {org}</tr></table></td></tr>\n",
             escape(&brand.product)
         ));
         // Body.
-        h.push_str("<tr><td class=\"k-pad\" style=\"padding:26px 28px 8px\">\n");
+        h.push_str(&format!("<tr><td class=\"k-pad\" style=\"padding:26px 28px 8px;{body};{BREAK}\">\n"));
         h.push_str(&format!(
-            "<p class=\"k-muted\" style=\"margin:0 0 6px;font-size:13px;color:{MUTED}\">{}</p>\n\
-             <h1 class=\"k-text\" style=\"margin:0 0 14px;font-size:21px;line-height:1.3;font-weight:600;color:{TEXT}\">\
-             {}</h1>\n",
+            "<p class=\"k-muted\" style=\"margin:0 0 6px;{small};color:{MUTED}\">{}</p>\n\
+             <h1 class=\"k-text\" style=\"margin:0 0 14px;{};font-weight:600;color:{TEXT}\">{}</h1>\n",
             escape(&self.kind),
+            type_of(21, 27),
             escape(&self.heading)
         ));
-        for p in &self.paragraphs {
-            h.push_str(&format!("<p class=\"k-text\" style=\"margin:0 0 14px;color:{TEXT}\">{}</p>\n", escape(p)));
+        if let Some((tone, word)) = &details.state {
+            h.push_str(&state_chip(*tone, word));
         }
+        let paragraph = |p: &String| {
+            format!("<p class=\"k-text\" style=\"margin:0 0 14px;{body};color:{TEXT}\">{}</p>\n", escape(p))
+        };
+        h.extend(self.paragraphs.iter().map(paragraph));
         if !self.facts.is_empty() {
-            h.push_str(
-                "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" \
-                 style=\"border-collapse:collapse;margin:0 0 16px;font-size:14px\">\n",
-            );
-            let last = self.facts.len() - 1;
-            for (i, (name, value)) in self.facts.iter().enumerate() {
-                let bottom = if i == last { format!(";border-bottom:1px solid {LINE}") } else { String::new() };
-                h.push_str(&format!(
-                    "<tr><th scope=\"row\" class=\"k-muted k-line\" style=\"text-align:left;font-weight:400;width:38%;\
-                     padding:7px 12px 7px 0;vertical-align:top;color:{MUTED};border-top:1px solid {LINE}{bottom}\">{}</th>\
-                     <td class=\"k-text k-line\" style=\"padding:7px 0;vertical-align:top;color:{TEXT};\
-                     border-top:1px solid {LINE}{bottom}\">{}</td></tr>\n",
-                    escape(name),
-                    escape(value)
-                ));
-            }
-            h.push_str("</table>\n");
+            h.push_str(&self.facts_html());
         }
+        for table in &details.tables {
+            h.push_str(&table.html());
+        }
+        h.extend(details.after.iter().map(paragraph));
         if let Some((label, link)) = &self.button {
             let href = escape(link);
+            // The cell carries the surface and, for Outlook alone, the space around the words;
+            // everywhere else the link fills the cell, so the whole surface is the link.
             h.push_str(&format!(
-                "<p style=\"margin:4px 0 14px\"><a class=\"k-btn\" href=\"{href}\" style=\"display:inline-block;\
-                 background:{light_fill};color:{light_label};font-weight:600;font-size:15px;line-height:20px;\
-                 padding:12px 22px;border-radius:8px;text-decoration:none\">{}</a></p>\n\
-                 <p class=\"k-muted\" style=\"margin:0 0 16px;font-size:13px;color:{MUTED}\">{}<br>\
-                 <a class=\"k-link\" href=\"{href}\" style=\"font-family:{MONO};font-size:13px;color:{TEXT};\
+                "<table role=\"presentation\" class=\"k-box\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
+                 style=\"border-collapse:separate\"><tr><td class=\"k-fill\" align=\"center\" bgcolor=\"{light_fill}\" \
+                 style=\"background:{light_fill};border-radius:8px;mso-padding-alt:12px 22px\">\
+                 <a class=\"k-btn\" href=\"{href}\" style=\"display:inline-block;\
+                 background:{light_fill};color:{light_label};font-weight:600;{button};\
+                 padding:12px 22px;mso-padding-alt:0;border-radius:8px;text-decoration:none\">{}</a></td></tr></table>\n\
+                 {gap}\
+                 <p class=\"k-muted\" style=\"margin:0 0 16px;{small};color:{MUTED}\">{}<br>\
+                 <a class=\"k-link k-mono\" href=\"{href}\" style=\"font-family:{MONO};font-size:13px;color:{TEXT};\
                  text-decoration:underline;word-break:break-all\">{href}</a></p>\n",
                 escape(label),
                 escape(self.copy_link()),
+                button = type_of(15, 20),
+                gap = gap(14),
+            ));
+        }
+        if !details.links.is_empty() {
+            let links: Vec<String> = details
+                .links
+                .iter()
+                .map(|(label, link)| {
+                    format!(
+                        "<a class=\"k-link\" href=\"{}\" style=\"font-family:{FONT};color:{TEXT};\
+                         text-decoration:underline\">{}</a>",
+                        escape(link),
+                        escape(label)
+                    )
+                })
+                .collect();
+            h.push_str(&format!(
+                "<p class=\"k-text\" style=\"margin:0 0 16px;{};color:{TEXT}\">{}</p>\n",
+                type_of(14, 22),
+                links.join("&nbsp;&nbsp;&nbsp; ")
             ));
         }
         if let Some((lead, rest)) = &self.note {
+            let lead = if lead.is_empty() { String::new() } else { format!("<strong>{}</strong> ", escape(lead)) };
             h.push_str(&format!(
                 "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
-                 style=\"margin:0 0 18px\"><tr><td class=\"k-well k-text\" style=\"background:{WELL};border-radius:8px;\
-                 padding:12px 14px;font-size:14px;color:{TEXT}\"><strong>{}</strong> {}</td></tr></table>\n",
-                escape(lead),
-                escape(rest)
+                 style=\"border-collapse:separate\"><tr><td class=\"k-well k-text\" bgcolor=\"{WELL}\" \
+                 style=\"background:{WELL};border-radius:8px;padding:12px 14px;{};color:{TEXT}\">{lead}{}</td></tr>\
+                 </table>\n{}",
+                type_of(14, 22),
+                escape(rest),
+                gap(18),
             ));
         }
         h.push_str("</td></tr>\n");
-        // Footer, always three lines.
+        // Footer, always three lines; before the second the way out, when the mail has one.
+        let line = |bottom: u32, html: &str| format!("<p style=\"margin:0 0 {bottom}px;{small}\">{html}</p>\n");
         h.push_str(&format!(
             "<tr><td class=\"k-pad k-line k-muted\" style=\"padding:16px 28px 22px;border-top:1px solid {LINE};\
-             font-size:13px;line-height:1.55;color:{MUTED}\">\n\
-             <p style=\"margin:0 0 6px\">{}</p>\n<p style=\"margin:0 0 6px\">{}</p>\n<p style=\"margin:0\">{}</p>\n\
-             </td></tr>\n</table>\n</td></tr></table>\n</body>\n</html>\n",
-            escape(&self.why),
-            escape(&self.sent_by(brand)),
-            escape(self.automatic())
+             {small};{BREAK};color:{MUTED}\">\n{}",
+            line(6, &escape(&self.why))
         ));
+        if let Some(u) = &details.unsubscribe {
+            h.push_str(&line(
+                6,
+                &format!(
+                    "<a class=\"k-link\" href=\"{}\" style=\"font-family:{FONT};color:{TEXT};text-decoration:underline\">\
+                     {}</a> {}",
+                    escape(&u.link),
+                    escape(&u.label),
+                    escape(&u.rest)
+                ),
+            ));
+        }
+        h.push_str(&line(6, &escape(&self.sent_by(brand, details))));
+        h.push_str(&line(0, &escape(self.automatic())));
+        h.push_str(
+            "</td></tr>\n</table>\n<!--[if mso]></td></tr></table><![endif]-->\n</td></tr></table>\n</body>\n</html>\n",
+        );
+        h
+    }
+
+    /// The facts as a list of two columns.
+    fn facts_html(&self) -> String {
+        let text = type_of(14, 22);
+        let mut h = String::from(
+            "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
+             style=\"width:100%;table-layout:fixed;border-collapse:collapse\">\n",
+        );
+        let last = self.facts.len() - 1;
+        for (i, (name, value)) in self.facts.iter().enumerate() {
+            let bottom = if i == last { format!(";border-bottom:1px solid {LINE}") } else { String::new() };
+            h.push_str(&format!(
+                "<tr><th scope=\"row\" width=\"38%\" class=\"k-muted k-line\" style=\"text-align:left;font-weight:400;\
+                 width:38%;padding:7px 12px 7px 0;vertical-align:top;{text};{BREAK};color:{MUTED};\
+                 border-top:1px solid {LINE}{bottom}\">{}</th>\
+                 <td class=\"k-text k-line\" style=\"padding:7px 0;vertical-align:top;{text};{BREAK};color:{TEXT};\
+                 border-top:1px solid {LINE}{bottom}\">{}</td></tr>\n",
+                escape(name),
+                escape(value)
+            ));
+        }
+        h.push_str("</table>\n");
+        h.push_str(&gap(16));
         h
     }
 }
 
-/// The frame of alert and report mails until they move onto `Mail` (board decision 10, step 2):
-/// paragraphs, an optional button and the line about the sender.
-pub(crate) fn html(paragraphs: &[String], button: Option<(&str, &str)>, footer: &str) -> String {
-    let mut body = String::new();
-    for p in paragraphs {
-        body.push_str(&format!("<p style=\"margin:0 0 16px\">{}</p>\n", escape(p)));
-    }
-    if let Some((label, link)) = button {
-        body.push_str(&format!(
-            "<p style=\"margin:24px 0\"><a href=\"{}\" style=\"display:inline-block;padding:10px 18px;\
-             border-radius:6px;background:#1f2328;color:#ffffff;text-decoration:none;font-weight:600\">{}</a></p>\n\
-             <p style=\"margin:0 0 16px;color:#57606a;font-size:13px;word-break:break-all\">{}</p>\n",
-            escape(link),
-            escape(label),
-            escape(link)
-        ));
-    }
+/// A state's word on its tint.
+fn state_chip(tone: Tone, word: &str) -> String {
+    let (_, class, [ground, text, _, _]) = TONES.iter().find(|(t, _, _)| *t == tone).expect("every tone is listed");
     format!(
-        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"light dark\"></head>\n\
-         <body style=\"margin:0;padding:24px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;\
-         line-height:1.5;color:#1f2328\">\n<div style=\"max-width:560px\">\n{body}\
-         <p style=\"margin:32px 0 0;color:#57606a;font-size:13px\">{}</p>\n</div>\n</body></html>\n",
-        escape(footer)
+        "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
+         style=\"border-collapse:separate\"><tr><td class=\"{class}\" bgcolor=\"{ground}\" \
+         style=\"background:{ground};border-radius:12px;padding:2px 10px;{};font-weight:600;color:{text}\">{}</td></tr>\
+         </table>\n{}",
+        type_of(13, 20),
+        escape(word),
+        gap(10),
     )
 }
 
-/// The text part of alert and report mails until they move onto `Mail`.
-pub(crate) fn text(paragraphs: &[String], link: Option<&str>, footer: &str) -> String {
-    let mut out = paragraphs.join("\n\n");
-    if let Some(link) = link {
-        out.push_str("\n\n");
-        out.push_str(link);
+impl Table {
+    fn html(&self) -> String {
+        let (small, mono) = (type_of(13, 20), format!("font-family:{MONO}"));
+        let mut h = String::new();
+        if let Some(heading) = &self.heading {
+            h.push_str(&format!(
+                "<h2 class=\"k-text\" style=\"margin:0 0 4px;{};font-weight:600;color:{TEXT}\">{}</h2>\n",
+                type_of(14, 22),
+                escape(heading)
+            ));
+        }
+        h.push_str(
+            "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" \
+             style=\"width:100%;table-layout:fixed;border-collapse:collapse\">\n<tr>",
+        );
+        let pad = |i: usize| if i + 1 == TABLE_COLUMNS { "0" } else { "8px" };
+        for (i, column) in self.columns.iter().enumerate() {
+            h.push_str(&format!(
+                "<th scope=\"col\" width=\"{w}\" class=\"k-muted k-line\" style=\"width:{w};text-align:left;\
+                 font-weight:400;padding:6px {} 6px 0;vertical-align:top;{small};{BREAK};color:{MUTED};\
+                 border-bottom:1px solid {LINE}\">{}</th>",
+                pad(i),
+                escape(column),
+                w = COLUMN_WIDTHS[i],
+            ));
+        }
+        h.push_str("</tr>\n");
+        for row in &self.rows {
+            h.push_str("<tr>");
+            for (i, cell) in row.cells.iter().enumerate() {
+                // Names of labels and instances in the fixed font, what is said about them below.
+                let content = if i == 0 {
+                    let more: String = row
+                        .more
+                        .iter()
+                        .map(|m| format!("<br><span class=\"k-muted\" style=\"color:{MUTED}\">{}</span>", escape(m)))
+                        .collect();
+                    format!("<span class=\"k-mono\" style=\"{mono}\">{}</span>{more}", escape(cell))
+                } else {
+                    escape(cell)
+                };
+                h.push_str(&format!(
+                    "<td class=\"k-text k-line\" style=\"padding:8px {} 8px 0;vertical-align:top;{small};{BREAK};\
+                     color:{TEXT};border-bottom:1px solid {LINE}\">{content}</td>",
+                    pad(i)
+                ));
+            }
+            h.push_str("</tr>\n");
+        }
+        h.push_str("</table>\n");
+        h.push_str(&gap(16));
+        h
     }
-    out.push_str("\n\n-- \n");
-    out.push_str(footer);
-    out.push('\n');
-    out
+}
+
+/// Text a person wrote (a description), line by line as paragraphs.
+pub fn paragraphs(text: &str) -> Vec<String> {
+    text.lines().map(str::trim).filter(|line| !line.is_empty()).map(str::to_string).collect()
 }
 
 fn de_en(lang: Lang, de: impl Into<String>, en: impl Into<String>) -> String {
@@ -1806,9 +2055,162 @@ mod tests {
         }
     }
 
+    /// The opening tags of `html` named `name`.
+    fn tags<'a>(html: &'a str, name: &str) -> Vec<&'a str> {
+        let open = format!("<{name} ");
+        html.match_indices(&open).map(|(at, _)| &html[at..at + html[at..].find('>').unwrap()]).collect()
+    }
+
+    /// A mail with every part the frame knows.
+    fn full_mail(brand: &Brand) -> Content {
+        let row = Row {
+            cells: ["host=a".into(), "feuert".into(), "1,84".into(), "14:05".into()],
+            more: vec!["Bedingung: max > 1,5".into()],
+            text: "host=a: feuert".into(),
+        };
+        let columns = ["Instanz".to_string(), "Zustand".into(), "Wert".into(), "Seit".into()];
+        let details = Details {
+            state: Some((Tone::Fire, "Feuert".into())),
+            tables: vec![Table { heading: Some("Neu".into()), columns, rows: vec![row] }],
+            after: vec!["Und 2 weitere.".into()],
+            links: vec![("Panel öffnen".into(), format!("{PUBLIC}/dashboards/d"))],
+            behalf: Some("Jonas <b>Albers</b>".into()),
+            unsubscribe: Some(Unsubscribe {
+                label: "Abbestellen".into(),
+                rest: "geht mit einem Klick.".into(),
+                link: format!("{PUBLIC}/leave"),
+            }),
+        };
+        Mail {
+            lang: Lang::De,
+            subject: "S".into(),
+            kind: "Alerting".into(),
+            heading: "H".into(),
+            paragraphs: vec!["P".into()],
+            facts: vec![("Name".into(), "Wert".into())],
+            button: Some(("Regel öffnen".into(), format!("{PUBLIC}/r"))),
+            note: Some(("Gut zu wissen.".into(), "Rest".into())),
+            why: "Darum.".into(),
+            org: Some("Müller & Söhne".into()),
+        }
+        .render_with(brand, &details)
+    }
+
+    fn every_mail_and_the_full_one() -> Vec<(&'static str, Content)> {
+        let mut all = every_mail(&brand());
+        all.push(("full", full_mail(&brand())));
+        all
+    }
+
+    /// Classic Outlook ignores `max-width`: a table of fixed width around the card, which only
+    /// Outlook sees, keeps it at 560 px, and fixed columns keep long addresses inside.
+    #[test]
+    fn classic_outlook_gets_a_card_of_fixed_width() {
+        for (name, c) in every_mail_and_the_full_one() {
+            let (_, rest) = c.html.split_once("<!--[if mso]><table ").unwrap_or_else(|| panic!("{name}: no table"));
+            let (open, rest) = rest.split_once("<![endif]-->").unwrap();
+            assert!(open.contains("width=\"560\"") && open.contains("<td width=\"560\">"), "{name}: {open}");
+            let (card, _) = rest.split_once("<!--[if mso]></td></tr></table><![endif]-->").unwrap();
+            assert!(card.trim_start().starts_with("<table role=\"presentation\" class=\"k-card\""), "{name}");
+            assert!(card.contains("max-width:560px;table-layout:fixed"), "{name}: the others keep the flexible width");
+            assert_eq!(card.matches("<table").count(), card.matches("</table>").count(), "{name}: the card is whole");
+        }
+    }
+
+    /// It ignores padding on links too: the cell around the button carries its ground and, for
+    /// Outlook alone, the space; the link still fills the surface everywhere else.
+    #[test]
+    fn the_button_keeps_its_surface_in_classic_outlook() {
+        let mut buttons = 0;
+        for (name, c) in every_mail_and_the_full_one() {
+            let Some(at) = c.html.find("<a class=\"k-btn\"") else { continue };
+            buttons += 1;
+            let cell = &c.html[c.html[..at].rfind("<td").unwrap()..at];
+            assert!(cell.contains("class=\"k-fill\"") && cell.contains("bgcolor=\"#8f5129\""), "{name}: {cell}");
+            assert!(cell.contains("mso-padding-alt:12px 22px"), "{name}: {cell}");
+            let link = &c.html[at..at + c.html[at..].find('>').unwrap()];
+            assert!(link.contains(";padding:12px 22px;") && link.contains("display:inline-block"), "{name}: {link}");
+            assert!(c.html.contains(".k-fill{background:#d79a6b !important}"), "{name}: the dark version");
+            assert!(c.html.contains(".k-box{width:100% !important}"), "{name}: the phone's full width");
+        }
+        assert!(buttons > 10);
+    }
+
+    /// With a first font it does not know Outlook shows Times New Roman, and it does not pass a
+    /// font on to tables and headings: one that Windows has leads every list, on every element.
+    #[test]
+    fn every_text_names_a_font_windows_has_first() {
+        for (name, c) in every_mail_and_the_full_one() {
+            let firsts: Vec<&str> =
+                c.html.match_indices("font-family:").map(|(at, m)| &c.html[at + m.len()..]).collect();
+            assert!(firsts.iter().all(|f| f.starts_with("'Segoe UI',") || f.starts_with("Consolas,")), "{name}");
+            for tag in ["p", "h1", "h2", "th", "a", "strong"].iter().flat_map(|t| tags(&c.html, t)) {
+                assert!(tag.contains("font-family:"), "{name}: {tag}");
+            }
+            // A cell with text of its own, not with a table or an image in it.
+            for (at, _) in c.html.match_indices("<td ") {
+                let (tag, rest) = c.html[at..].split_once('>').unwrap();
+                let bare = rest.starts_with('<') && !rest.starts_with("<strong>") && !rest.starts_with("<span");
+                assert!(bare || rest.starts_with('\n') || tag.contains("font-family:"), "{name}: {tag}");
+            }
+            // A line height counts as written only after Outlook's own rule.
+            for (at, _) in c.html.match_indices("line-height:") {
+                assert!(c.html[..at].ends_with("mso-line-height-rule:exactly;"), "{name}: {}", &c.html[at..at + 20]);
+            }
+            let (_, mso) = c.html.split_once("<!--[if mso]>\n").unwrap();
+            let (mso, _) = mso.split_once("<![endif]-->").unwrap();
+            assert!(mso.contains("h1,h2,strong{font-family:'Segoe UI',Arial,sans-serif}"), "{name}: {mso}");
+        }
+    }
+
+    /// Grounds as an attribute, no margins on tables: Outlook reads the one and ignores the other.
+    #[test]
+    fn classic_outlook_gets_grounds_and_space_it_reads() {
+        for (name, c) in every_mail_and_the_full_one() {
+            for class in ["k-out", "k-card", "k-well", "k-fill", "k-fire"] {
+                for tag in ["table", "td"].iter().flat_map(|t| tags(&c.html, t)) {
+                    if tag.contains(&format!("class=\"{class}")) {
+                        assert!(tag.contains("bgcolor=\"#"), "{name}: {tag}");
+                    }
+                }
+            }
+            assert!(tags(&c.html, "table").iter().all(|t| !t.contains("margin")), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_full_frame_says_the_same_in_both_parts() {
+        let c = full_mail(&brand());
+        let text = c.text.split_whitespace().collect::<Vec<_>>().join(" ");
+        for said in [
+            "Feuert P Name: Wert Neu: host=a: feuert Und 2 weitere.",
+            "Regel öffnen: https://kalzit.example.com/r",
+            "Panel öffnen: https://kalzit.example.com/dashboards/d",
+            "Darum. Abbestellen geht mit einem Klick. https://kalzit.example.com/leave",
+            "Gesendet von Kalzit auf kalzit.example.com im Auftrag von Jonas <b>Albers</b>.",
+        ] {
+            assert!(text.contains(said), "{said}: {}", c.text);
+        }
+        assert!(c.html.contains("im Auftrag von Jonas &lt;b&gt;Albers&lt;/b&gt;."), "{}", c.html);
+        assert!(c.html.contains(">Abbestellen</a> geht mit einem Klick.</p>"), "{}", c.html);
+        // Every state's word reads on its tint in both versions.
+        for (tone, _, [ground, word, dark_ground, dark_word]) in TONES {
+            assert!(reads(ground, word) && reads(dark_ground, dark_word), "{tone:?}");
+        }
+    }
+
+    #[test]
+    fn a_time_on_the_day_of_the_mail_stands_alone() {
+        let at = 1_793_884_800_000; // 2026-11-05T13:20:00Z
+        let zone = Some("Europe/Berlin");
+        assert_eq!(moment_near(at, at + 3_600_000, zone, Lang::De), "14:20");
+        assert_eq!(moment_near(at, at + 3_600_000, None, Lang::En), "13:20 UTC");
+        assert_eq!(moment_near(at, at + 86_400_000, zone, Lang::De), "5. November 2026, 14:20");
+    }
+
     #[test]
     fn mails_load_nothing_and_link_only_to_the_server() {
-        for (name, c) in every_mail(&brand()) {
+        for (name, c) in every_mail_and_the_full_one() {
             for part in [&c.html, &c.text] {
                 for url in urls(part) {
                     assert!(url.starts_with(&format!("{PUBLIC}/")), "{name}: {url} is not the server's own");

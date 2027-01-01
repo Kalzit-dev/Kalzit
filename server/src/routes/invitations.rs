@@ -443,13 +443,7 @@ async fn send_all(
     issued: &[Issued],
 ) {
     let zone = mail::time_zone(state, Some(&letter.org_id)).await.unwrap_or(None);
-    let brand = match mail::brand(state).await {
-        Ok(brand) => brand,
-        Err(e) => {
-            tracing::warn!("the look of mails could not be read, Kalzit's own is used: {}", e.message);
-            templates::Brand::kalzit(&mail::host(state))
-        }
-    };
+    let brand = mail::brand_or_own(state).await;
     // An organization without passwords of its own signs in through providers; the mail names
     // them, the button still leads to the invitation page (docs/design/blueprint/Mails.dc.html).
     let providers = sso_providers_for_mail(state, &letter.org_id).await;

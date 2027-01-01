@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::eval::{EvalError, Event, Labels, Notification, ResolveReason, State};
 use super::rule::{Beyond, Condition, DocumentMode, GraphCount, GraphMeasure, Op, Reduce};
 use crate::mail::message::Content;
-use crate::mail::templates::{self, Lang};
+use crate::mail::templates::{self, Brand, Details, Lang, Mail, Row, Table, Tone};
 
 /// The webhook payload's version.
 pub const VERSION: u32 = 1;
@@ -221,11 +221,19 @@ impl Message {
         .expect("a message always serializes")
     }
 
-    /// The mail in `lang`; times in `zone` (an IANA name, else UTC), `host` names the sender.
-    pub fn mail(&self, lang: Lang, zone: Option<&str>, host: &str) -> Content {
+    /// The mail in `lang` (board Mails.dc.html, frame 10); times in `zone` (an IANA name, else
+    /// UTC). `contact` is the contact point's name, which tells people why they get it.
+    pub fn mail(&self, lang: Lang, zone: Option<&str>, brand: &Brand, contact: Option<&str>) -> Content {
         let word = |de: &'static str, en: &'static str| if lang == Lang::De { de } else { en };
-        let subject_word = event_word(&self.event, lang);
-        let subject = format!("[{subject_word}] {} · {}", self.rule.name, self.organization.name);
+        let name = &self.rule.name;
+        let state = event_word(&self.event, lang);
+        let heading = match (self.event.as_str(), lang) {
+            ("firing", Lang::De) => format!("{name} feuert"),
+            ("firing", Lang::En) => format!("{name} is firing"),
+            ("resolved", Lang::De) => format!("{name} ist behoben"),
+            ("resolved", Lang::En) => format!("{name} is resolved"),
+            _ => format!("{state}: {name}"),
+        };
         let mut paragraphs = Vec::new();
         if self.event == TEST_EVENT {
             paragraphs.push(
@@ -237,50 +245,161 @@ impl Message {
                 .to_string(),
             );
         }
-        for i in &self.instances {
-            paragraphs.push(instance_line(&self.rule, i, lang, zone));
+        let mut facts = vec![(word("Bedingung", "Condition").to_string(), limit(&self.rule, lang))];
+        if !self.rule.labels.is_empty() {
+            facts.push(("Labels".to_string(), plain_labels(&self.rule.labels)));
         }
+        // What changed for the worse first; resolved instances in a table of their own.
+        let (resolved, active): (Vec<&Instance>, Vec<&Instance>) =
+            self.instances.iter().partition(|i| i.event == Event::Resolved);
+        let both = !resolved.is_empty() && !active.is_empty();
+        let tables = [(active, word("Instanzen", "Instances")), (resolved, word("Behoben", "Resolved"))]
+            .into_iter()
+            .filter(|(instances, _)| !instances.is_empty())
+            .map(|(instances, heading)| {
+                let rows = instances
+                    .iter()
+                    .map(|i| {
+                        let who = if i.labels.is_empty() { name.clone() } else { plain_labels(&i.labels) };
+                        instance_row(who, instance_line(&self.rule, i, lang, zone), i, lang, zone, self.evaluated_at)
+                    })
+                    .collect();
+                let ended = instances.iter().all(|i| i.event == Event::Resolved);
+                instance_table(both.then(|| heading.to_string()), word("Instanz", "Instance"), ended, rows, lang)
+            })
+            .collect();
+        let mut after = Vec::new();
         if self.omitted_instances > 0 {
-            paragraphs.push(match lang {
+            after.push(match lang {
                 Lang::De => format!("Dazu {} weitere Instanzen.", self.omitted_instances),
                 Lang::En => format!("And {} more instances.", self.omitted_instances),
             });
         }
-        if !self.rule.labels.is_empty() {
-            paragraphs.push(format!("Labels: {}", plain_labels(&self.rule.labels)));
+        after.extend(templates::paragraphs(&self.rule.description));
+        let links = [
+            (&self.links.panel, word("Panel öffnen", "Open panel")),
+            (&self.links.silence, word("Stummschalten", "Silence")),
+            (&self.rule.runbook_url, word("Anleitung", "Runbook")),
+        ];
+        Mail {
+            lang,
+            subject: format!("[{state}] {name} · {}", self.organization.name),
+            kind: "Alerting".to_string(),
+            heading,
+            paragraphs,
+            facts,
+            button: self.links.rule.clone().map(|url| (word("Regel öffnen", "Open rule").to_string(), url)),
+            note: Some((String::new(), reduced_only(lang).to_string())),
+            why: why(contact, lang),
+            org: Some(self.organization.name.clone()),
         }
-        if !self.rule.description.trim().is_empty() {
-            paragraphs.push(self.rule.description.trim().to_string());
+        .render_with(
+            brand,
+            &Details {
+                state: Some((tone(&self.event), state.to_string())),
+                tables,
+                after,
+                links: links.into_iter().filter_map(|(url, label)| Some((label.to_string(), url.clone()?))).collect(),
+                ..Details::default()
+            },
+        )
+    }
+}
+
+/// The tint of a message event's word.
+pub fn tone(event: &str) -> Tone {
+    match event {
+        "firing" | "error" => Tone::Fire,
+        "resolved" => Tone::Ok,
+        TEST_EVENT => Tone::Quiet,
+        _ => Tone::Warn,
+    }
+}
+
+/// What every alert mail says about the data in it.
+pub fn reduced_only(lang: Lang) -> &'static str {
+    match lang {
+        Lang::De => {
+            "Die Mail enthält nur zusammengefasste Werte, keine Zeilen, Dokumente oder Knoten aus dem Ergebnis."
         }
-        let mut links = Vec::new();
-        if let Some(url) = &self.links.rule {
-            links.push(format!("{}: {url}", word("Regel öffnen", "Open rule")));
-        }
-        if let Some(url) = &self.links.panel {
-            links.push(format!("{}: {url}", word("Panel öffnen", "Open panel")));
-        }
-        if let Some(url) = &self.links.silence {
-            links.push(format!("{}: {url}", word("Stummschalten", "Silence")));
-        }
-        if let Some(url) = &self.rule.runbook_url {
-            links.push(format!("{}: {url}", word("Anleitung", "Runbook")));
-        }
-        paragraphs.extend(links);
-        let footer = match lang {
-            Lang::De => format!(
-                "Gesendet von Kalzit ({host}). Nur reduzierte Werte, keine Zeilen, Dokumente oder Knoten aus dem \
-                 Ergebnis."
-            ),
-            Lang::En => {
-                format!("Sent by Kalzit ({host}). Reduced values only, no rows, documents or nodes of the result.")
-            }
-        };
-        Content {
-            text: templates::text(&paragraphs, None, &footer),
-            html: templates::html(&paragraphs, None, &footer),
-            images: Vec::new(),
-            subject,
-        }
+        Lang::En => "This mail holds reduced values only, no rows, documents or nodes of the result.",
+    }
+}
+
+/// Why somebody gets an alert mail: their address is in the contact point.
+pub fn why(contact: Option<&str>, lang: Lang) -> String {
+    match (contact, lang) {
+        (Some(name), Lang::De) => format!(
+            "Du bekommst diese Mail, weil deine Adresse im Kontaktpunkt „{name}“ steht. Admins der Organisation \
+             ändern das unter Alerting > Kontaktpunkte."
+        ),
+        (None, Lang::De) => "Du bekommst diese Mail, weil deine Adresse in einem Kontaktpunkt steht. Admins der \
+             Organisation ändern das unter Alerting > Kontaktpunkte."
+            .to_string(),
+        (Some(name), Lang::En) => format!(
+            "You get this mail because your address is in the contact point \"{name}\". Admins of the organization \
+             change that under Alerting > Contact points."
+        ),
+        (None, Lang::En) => "You get this mail because your address is in a contact point. Admins of the \
+             organization change that under Alerting > Contact points."
+            .to_string(),
+    }
+}
+
+/// "max > 1,5": what the rule reduces to and the limit it is held against.
+pub fn limit(rule: &RuleInfo, lang: Lang) -> String {
+    format!("{} {}", reduce_text(&rule.reduce), limit_text(&rule.condition, lang))
+}
+
+/// A table of instances in a mail; `ended` when every one of them is resolved, whose time is the
+/// start of what ended.
+pub fn instance_table(heading: Option<String>, first: &str, ended: bool, rows: Vec<Row>, lang: Lang) -> Table {
+    let word = |de: &str, en: &str| if lang == Lang::De { de.to_string() } else { en.to_string() };
+    let since = if ended { word("Gemeldet seit", "Reported since") } else { word("Seit", "Since") };
+    Table { heading, columns: [first.to_string(), word("Zustand", "State"), word("Wert", "Value"), since], rows }
+}
+
+/// An instance's row: its name, state, value and since when, a time alone for the day of the
+/// message (`now`). An error or the reason it is resolved stands under the name.
+pub fn instance_row(who: String, text: String, i: &Instance, lang: Lang, zone: Option<&str>, now: i64) -> Row {
+    let (state, more) = if i.event == Event::Resolved {
+        (if lang == Lang::De { "behoben" } else { "resolved" }.to_string(), i.reason.map(|r| reason_text(r, lang)))
+    } else {
+        (format!("{}{}", state_word(i.state, lang), reminder_text(i.reminder, lang)), None)
+    };
+    let error = i.error.as_ref().filter(|_| i.event != Event::Resolved).map(|e| error_text(e, lang));
+    Row {
+        cells: [
+            who,
+            state,
+            i.value.filter(|_| error.is_none()).map_or_else(|| "–".to_string(), |v| number(v, lang)),
+            templates::moment_near(i.state_since, now, zone, lang),
+        ],
+        more: more.map(str::to_string).into_iter().chain(error).collect(),
+        text,
+    }
+}
+
+/// Why a resolved instance went back to OK.
+fn reason_text(reason: ResolveReason, lang: Lang) -> &'static str {
+    match (reason, lang) {
+        (ResolveReason::SeriesGone, Lang::De) => "Serie nicht mehr vorhanden",
+        (ResolveReason::Replaced, Lang::De) => "ersetzt durch die Serien des Ergebnisses",
+        (ResolveReason::Rerouted, Lang::De) => "geht jetzt einen anderen Weg",
+        (ResolveReason::SourceChanged, Lang::De) => "Regel nutzt jetzt eine andere Datenquelle",
+        (ResolveReason::SeriesGone, Lang::En) => "series no longer present",
+        (ResolveReason::Replaced, Lang::En) => "replaced by the series of the result",
+        (ResolveReason::Rerouted, Lang::En) => "now takes another way",
+        (ResolveReason::SourceChanged, Lang::En) => "the rule now uses another data source",
+    }
+}
+
+/// " (Erinnerung 2)", nothing for the change itself.
+fn reminder_text(reminder: u32, lang: Lang) -> String {
+    match (reminder, lang) {
+        (0, _) => String::new(),
+        (n, Lang::De) => format!(" (Erinnerung {n})"),
+        (n, Lang::En) => format!(" (reminder {n})"),
     }
 }
 
@@ -299,41 +418,20 @@ pub fn instance_detail(rule: &RuleInfo, i: &Instance, lang: Lang, zone: Option<&
     let reduced = reduce_text(&rule.reduce);
     let value = i.value.map(|v| format!("{reduced} = {}", number(v, lang)));
     let error = i.error.as_ref().map(|e| error_text(e, lang));
+    let why = i.reason.map(|r| format!(", {}", reason_text(r, lang))).unwrap_or_default();
     match (i.event, lang) {
-        (Event::Resolved, Lang::De) => {
-            let why = match i.reason {
-                Some(ResolveReason::SeriesGone) => ", Serie nicht mehr vorhanden",
-                Some(ResolveReason::Replaced) => ", ersetzt durch die Serien des Ergebnisses",
-                Some(ResolveReason::Rerouted) => ", geht jetzt einen anderen Weg",
-                Some(ResolveReason::SourceChanged) => ", Regel nutzt jetzt eine andere Datenquelle",
-                None => "",
-            };
-            match value {
-                Some(v) => format!("behoben{why}, {v}, {condition}; gemeldet seit {since}"),
-                None => format!("behoben{why}; gemeldet seit {since}"),
-            }
-        }
-        (Event::Resolved, Lang::En) => {
-            let why = match i.reason {
-                Some(ResolveReason::SeriesGone) => ", series no longer present",
-                Some(ResolveReason::Replaced) => ", replaced by the series of the result",
-                Some(ResolveReason::Rerouted) => ", now takes another way",
-                Some(ResolveReason::SourceChanged) => ", the rule now uses another data source",
-                None => "",
-            };
-            match value {
-                Some(v) => format!("resolved{why}, {v}, {condition}; reported since {since}"),
-                None => format!("resolved{why}; reported since {since}"),
-            }
-        }
+        (Event::Resolved, Lang::De) => match value {
+            Some(v) => format!("behoben{why}, {v}, {condition}; gemeldet seit {since}"),
+            None => format!("behoben{why}; gemeldet seit {since}"),
+        },
+        (Event::Resolved, Lang::En) => match value {
+            Some(v) => format!("resolved{why}, {v}, {condition}; reported since {since}"),
+            None => format!("resolved{why}; reported since {since}"),
+        },
         (_, _) => {
             let since_word = if lang == Lang::De { "seit" } else { "since" };
             let state = state_word(i.state, lang);
-            let reminder = match (i.reminder, lang) {
-                (0, _) => String::new(),
-                (n, Lang::De) => format!(" (Erinnerung {n})"),
-                (n, Lang::En) => format!(" (reminder {n})"),
-            };
+            let reminder = reminder_text(i.reminder, lang);
             match (value, error) {
                 (_, Some(error)) => format!("{state}{reminder}: {error}, {since_word} {since}"),
                 (Some(v), None) => format!("{state}{reminder}, {v}, {condition}, {since_word} {since}"),
@@ -416,8 +514,12 @@ pub fn number(v: f64, lang: Lang) -> String {
 
 /// "Bedingung > 1,5" or "condition outside 10 to 20".
 pub fn condition_text(c: &Condition, lang: Lang) -> String {
+    format!("{} {}", if lang == Lang::De { "Bedingung" } else { "condition" }, limit_text(c, lang))
+}
+
+/// "> 1,5" or "outside 10 to 20".
+fn limit_text(c: &Condition, lang: Lang) -> String {
     let n = |v: Option<f64>| number(v.unwrap_or(f64::NAN), lang);
-    let word = if lang == Lang::De { "Bedingung" } else { "condition" };
     let op = match c.op {
         Op::Gt => ">",
         Op::Gte => "≥",
@@ -433,10 +535,10 @@ pub fn condition_text(c: &Condition, lang: Lang) -> String {
                 _ => "inside",
             };
             let to = if lang == Lang::De { "bis" } else { "to" };
-            return format!("{word} {range} {} {to} {}", n(c.low), n(c.high));
+            return format!("{range} {} {to} {}", n(c.low), n(c.high));
         }
     };
-    format!("{word} {op} {}", n(c.value))
+    format!("{op} {}", n(c.value))
 }
 
 /// The reduce step in short: `last`, `count`, `max($.queue.depth)`, `nodes:Dienst`, and for the
@@ -621,10 +723,17 @@ pub(crate) mod tests {
         }
     }
 
+    /// A text part as one line, its wrapping aside.
+    pub(crate) fn flat(text: &str) -> String {
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
     #[test]
     fn mails_follow_the_language_and_carry_reduced_values_only() {
         let m = sample();
-        let de = m.mail(Lang::De, Some("Europe/Berlin"), "kalzit.example");
+        let brand = Brand::kalzit("kalzit.example");
+        let mut de = m.mail(Lang::De, Some("Europe/Berlin"), &brand, Some("Bereitschaft <Lager>"));
+        de.text = flat(&de.text);
         assert_eq!(de.subject, "[Feuert] Lager-API Latenz p95 · MouseWerk");
         assert!(
             de.text
@@ -638,9 +747,11 @@ pub(crate) mod tests {
         assert!(de.text.contains("Panel öffnen: https://kalzit.example/dashboards/d?panel=p1"));
         assert!(de.text.contains("Stummschalten: https://kalzit.example/alerting/silences/new?ruleId=r"));
         assert!(de.text.contains("Anleitung: https://wiki.example/lager-api"));
-        assert!(de.html.contains("Bedingung &gt; 1,5"));
+        assert!(de.html.contains(">Bedingung</th>") && de.html.contains(">max &gt; 1,5</td>"), "{}", de.html);
+        assert!(de.text.contains("Bedingung: max > 1,5"), "{}", de.text);
 
-        let en = m.mail(Lang::En, None, "kalzit.example");
+        let mut en = m.mail(Lang::En, None, &brand, None);
+        en.text = flat(&en.text);
         assert_eq!(en.subject, "[Firing] Lager-API Latenz p95 · MouseWerk");
         assert!(
             en.text.contains(
@@ -662,9 +773,64 @@ pub(crate) mod tests {
             error: Some(EvalError::NotANumber { field: "$.depth".into(), found: "text".into() }),
             ..m.instances[0].clone()
         }];
-        let de = failed.mail(Lang::De, None, "h");
+        let de = failed.mail(Lang::De, None, &brand, None);
         assert_eq!(de.subject, "[Fehler] Lager-API Latenz p95 · MouseWerk");
-        assert!(de.text.contains("Fehler: $.depth enthält text, keine Zahl"), "{}", de.text);
+        assert!(flat(&de.text).contains("Fehler: $.depth enthält text, keine Zahl"), "{}", de.text);
+        assert!(de.html.contains("$.depth enthält text, keine Zahl</span>"), "{}", de.html);
+    }
+
+    /// Board Mails.dc.html, frame 10: the shared frame, the state as a word, the instances as a
+    /// table, real links, and why the mail came.
+    #[test]
+    fn alert_mails_have_the_shared_frame_and_a_table_of_instances() {
+        let m = sample();
+        let brand = Brand::kalzit("kalzit.example");
+        let c = m.mail(Lang::De, Some("Europe/Berlin"), &brand, Some("Bereitschaft <Lager>"));
+        assert!(c.html.contains("class=\"k-card\"") && c.html.contains("src=\"cid:mark@kalzit\""), "{}", c.html);
+        assert_eq!(c.images.len(), 1, "the mark travels with the mail");
+        assert!(c.html.contains(">Lager-API Latenz p95 feuert</h1>"), "{}", c.html);
+        assert!(c.html.contains("class=\"k-fire\"") && c.html.contains(">Feuert</td>"), "{}", c.html);
+        // The instances as a table, the resolved one apart; on the day of the message the time alone.
+        assert_eq!(c.html.matches("<h2").count(), 2, "{}", c.html);
+        for cell in [">instance=lager-api-1</span>", ">feuert</td>", ">1,84</td>", ">15:01</td>", ">behoben</td>"] {
+            assert!(c.html.contains(cell), "{cell}: {}", c.html);
+        }
+        assert!(c.html.contains(">Serie nicht mehr vorhanden</span>"), "{}", c.html);
+        // One button, the other links as links with words of their own.
+        assert_eq!(c.html.matches("class=\"k-btn\"").count(), 1);
+        assert!(c.html.contains("class=\"k-btn\" href=\"https://kalzit.example/alerting/rules/r\""), "{}", c.html);
+        for (url, label) in [
+            ("https://kalzit.example/dashboards/d?panel=p1", "Panel öffnen"),
+            ("https://kalzit.example/alerting/silences/new?ruleId=r", "Stummschalten"),
+            ("https://wiki.example/lager-api", "Anleitung"),
+        ] {
+            let at = c.html.find(&format!("<a class=\"k-link\" href=\"{url}\"")).expect(url);
+            let link = &c.html[at..];
+            assert!(link[..link.find("</a>").unwrap()].ends_with(&format!(">{label}")), "{link}");
+        }
+        assert!(c.html.contains("im Kontaktpunkt „Bereitschaft &lt;Lager&gt;“ steht"), "{}", c.html);
+        assert!(c.html.contains("keine Zeilen, Dokumente oder Knoten aus dem Ergebnis."), "{}", c.html);
+        assert!(c.text.starts_with("KALZIT · MouseWerk\nAlerting\nLager-API Latenz p95 feuert\n==="), "{}", c.text);
+        assert!(flat(&c.text).contains("Gesendet von Kalzit auf kalzit.example für MouseWerk."), "{}", c.text);
+
+        // Without a public address nothing leads into Kalzit, only to the rule's own runbook.
+        let offline = Message { links: Links::default(), ..m.clone() };
+        let c = offline.mail(Lang::En, None, &brand, None);
+        assert!(!c.html.contains("class=\"k-btn\"") && !c.html.contains("kalzit.example/"), "{}", c.html);
+
+        // A resolve says so in its own colour and names the time as the start of what ended.
+        let mut over = m.clone();
+        over.event = "resolved".into();
+        over.instances.remove(0);
+        let c = over.mail(Lang::En, None, &brand, None);
+        assert!(c.html.contains(">Lager-API Latenz p95 is resolved</h1>"), "{}", c.html);
+        assert!(c.html.contains("class=\"k-ok\"") && c.html.contains(">Reported since</th>"), "{}", c.html);
+        assert!(!c.html.contains("<h2"), "one table needs no heading");
+
+        // A test says that its values are examples.
+        let test = Message { event: TEST_EVENT.into(), ..m };
+        let c = test.mail(Lang::En, None, &brand, None);
+        assert!(c.html.contains("The values are examples.") && c.html.contains("class=\"k-quiet\""), "{}", c.html);
     }
 
     #[test]
