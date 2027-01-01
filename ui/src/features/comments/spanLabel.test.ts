@@ -7,9 +7,7 @@ const HOUR = 3_600_000;
 
 it("names only the times while both are today, otherwise the days too", () => {
   // No day in it, whichever clock the person has chosen ("11:00 AM").
-  expect(spanLabel(words, { from: noon - HOUR, to: noon }, noon)).toMatch(
-    /^11:00\D* – 12:00\D*$/,
-  );
+  expect(spanLabel(words, { from: noon - HOUR, to: noon }, noon)).toMatch(/^11:00\D* – 12:00\D*$/);
   const before = spanLabel(words, { from: noon - 24 * HOUR, to: noon }, noon);
   expect(before).toContain("29");
   expect(before).toContain("30");
