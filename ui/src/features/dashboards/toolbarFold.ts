@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { nextLevel } from "../../components/toolbarSteps";
 
 /**
  * What the dashboard's toolbar row drops, in order, when its filters and tools do not fit in one
@@ -33,6 +34,9 @@ export function foldLevel({ available, used, current, widths }: FoldMeasure): nu
   }
   return widths.length;
 }
+
+/** The steps in which tools go into "More": the steps of the time range, then Share. */
+const MOVES = 2;
 
 const widthOf = (element: Element) => element.getBoundingClientRect().width;
 const gapOf = (element: Element) => Number.parseFloat(getComputedStyle(element).columnGap) || 0;
@@ -98,8 +102,18 @@ export function observedControls(
  * drops only as much of the words (TOOLBAR_FOLDS) as the row needs, and takes them back when there
  * is room. The level is the row's `data-fold`. Off a wide screen (`wide`) the row is
  * a short one of its own (DashboardToolbar.tsx) and stays as it is.
+ *
+ * Returns what the tools put into "More" when they do not fit in one row even without the words
+ * and with the filters on a row of their own: 0 nothing, 1 the steps of the time range, 2 Share
+ * too. Only where they can (`intoMore`).
  */
-export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: boolean): void {
+export function useToolbarFold(
+  toolbarRef: RefObject<HTMLElement | null>,
+  wide: boolean,
+  intoMore: boolean,
+): number {
+  const [moved, setMoved] = useState(0);
+  const movedNow = useRef(0);
   // Laid out before the first paint, so the row never shows wrapped on load.
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current;
@@ -112,6 +126,12 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
       return;
     }
     const known: number[] = TOOLBAR_FOLDS.map(() => 0);
+    // The width of the tools without their words, at each step of what is in "More".
+    const wordless = new Map<number, number>();
+    const move = (step: number) => {
+      movedNow.current = step;
+      setMoved(step);
+    };
     let frame = 0;
     const show = (level: number) => {
       if (level === 0) delete toolbar.dataset.fold;
@@ -128,16 +148,35 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
       });
       const startWidth = start === null ? 0 : widthOf(start);
       const style = getComputedStyle(toolbar);
+      const available =
+        widthOf(toolbar) -
+        (Number.parseFloat(style.paddingInlineStart) || 0) -
+        (Number.parseFloat(style.paddingInlineEnd) || 0);
+      // With all its tools in the row: what is in "More" comes back before a word does.
+      const whole = movedNow.current === 0 ? undefined : wordless.get(0);
       const level = foldLevel({
-        available:
-          widthOf(toolbar) -
-          (Number.parseFloat(style.paddingInlineStart) || 0) -
-          (Number.parseFloat(style.paddingInlineEnd) || 0),
-        used: startWidth + (startWidth > 0 ? gapOf(toolbar) : 0) + rowWidth(tools),
+        available,
+        used: startWidth + (startWidth > 0 ? gapOf(toolbar) : 0) + (whole ?? rowWidth(tools)),
         current,
         widths: known,
       });
       show(level);
+      if (!intoMore || available <= 0) {
+        return;
+      }
+      // Other controls after a step: the observer of the children lays out again, still before
+      // the row is drawn.
+      const step =
+        level < TOOLBAR_FOLDS.length
+          ? 0
+          : nextLevel({
+              available,
+              needed: rowWidth(tools),
+              level: movedNow.current,
+              last: MOVES,
+              known: wordless,
+            });
+      if (step !== movedNow.current) move(step);
     };
     // Sizes are reported while the page lays out; a level changed then would change the sizes of
     // the row and its controls in the same frame, which the browser reports as a loop (to every
@@ -171,8 +210,10 @@ export function useToolbarFold(toolbarRef: RefObject<HTMLElement | null>, wide: 
       sizes.disconnect();
       children.disconnect();
       delete toolbar.dataset.fold;
+      move(0);
     };
-  }, [toolbarRef, wide]);
+  }, [toolbarRef, wide, intoMore]);
+  return moved;
 }
 
 /** Whether the filters stand on a row of their own, below the tools. */

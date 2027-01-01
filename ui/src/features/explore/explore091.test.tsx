@@ -798,7 +798,7 @@ describe("the work bar where it gets narrow", () => {
     vi.restoreAllMocks();
   });
 
-  it("folds the icons into More under their names, then shortens Save and Run", async () => {
+  it("folds the icons into More under their names, then shortens Save and Run, then Live", async () => {
     const user = userEvent.setup();
     const toggle = vi.fn();
     render(<WorkBar {...ALL} history={{ on: true, toggle }} />);
@@ -824,5 +824,9 @@ describe("the work bar where it gets narrow", () => {
     });
     expect(screen.getByRole("button", { name: "Run query" }).textContent).toBe("Run");
     expect(screen.getByRole("button", { name: "Save" }).textContent).toBe("");
+    // At last Live goes into the menu too, so the row stays one line.
+    expect(names()).toEqual(["More", "Time range", "Save", "Run query"]);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: /^Live/ })).toBeTruthy();
   });
 });

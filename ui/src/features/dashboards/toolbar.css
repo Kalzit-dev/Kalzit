@@ -773,6 +773,8 @@
 
     .dash-toolbar__tools--edit {
       flex: 1 1 var(--size-edit-tools);
+      /* As high as the view's split buttons with their frame, also where none is in the row. */
+      min-height: calc(var(--control-height) + 2 * var(--border-width));
     }
 
     .dash-toolbar[data-stacked] > .dash-toolbar__tools--edit {

@@ -181,7 +181,11 @@ export function DashboardToolbar({
   useHeightVar(toolbarRef, "--dash-toolbar-height", WIDE_QUERY);
   const wide = useWideLayout();
   const editTools = editing && wide && mode !== "tv" && panelView === undefined;
-  useToolbarFold(toolbarRef, wide && !editTools);
+  const moved = useToolbarFold(
+    toolbarRef,
+    wide && !editTools,
+    panelView === undefined && mode !== "tv",
+  );
   const filtersBelow = useSameRows(toolbarRef, wide && panelView === undefined, editTools);
   usePhoneFold(toolbarRef, !wide);
   const tv = mode === "tv";
@@ -484,6 +488,14 @@ export function DashboardToolbar({
     ...(folded.settings && can.edit ? [settings] : []),
     ...more,
   ];
+  // In the view it starts with what a narrow row has no room for (useToolbarFold).
+  const viewMore: ToolbarMenuEntry[] = [
+    ...(moved < 1 ? [] : [...timeSteps, { key: "time-sep", kind: "separator" as const }]),
+    ...(moved < 2
+      ? []
+      : [share, ...shareEntries, { key: "share-sep", kind: "separator" as const }]),
+    ...more,
+  ];
 
   const tvExit = !tv ? null : !wide ? (
     <IconButton
@@ -625,7 +637,11 @@ export function DashboardToolbar({
   }
 
   const tools = (
-    <div key="tools" className="dash-toolbar__tools">
+    <div
+      key="tools"
+      className="dash-toolbar__tools"
+      data-shortcuts={moved < 1 ? undefined : "time"}
+    >
       {rangeError === undefined ? null : <span className="field__error">{rangeError}</span>}
       <TimeControls
         value={range}
@@ -637,6 +653,7 @@ export function DashboardToolbar({
         // On a phone the single view's row keeps only the range button (board Panels, 7).
         compact={panelView !== undefined && !wide}
         framed={!wide}
+        chip={moved < 1 ? undefined : "whole"}
       />
       {panelView !== undefined && !wide ? (
         // On a phone the single view's row keeps the refresh icon only; the automatic refresh
@@ -663,27 +680,29 @@ export function DashboardToolbar({
         tvExit
       ) : (
         <>
-          {/* biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields */}
-          <div className="split-control" role="group" aria-label={t("toolbar.share")}>
-            <WithTooltip label={t("toolbar.shareButton")}>
-              <Button
-                variant="ghost"
-                className="icon-button split-control__main"
-                icon="share"
-                aria-label={t("toolbar.shareButton")}
-                aria-haspopup="dialog"
-                onClick={actions.share}
-              >
-                <span className="dash-toolbar__text">{t("toolbar.shareButton")}</span>
-              </Button>
-            </WithTooltip>
-            <ToolbarMenu
-              label={t("toolbar.shareOptions")}
-              icon="chevronDown"
-              className="split-control__menu"
-              entries={shareEntries}
-            />
-          </div>
+          {moved >= 2 ? null : (
+            // biome-ignore lint/a11y/useSemanticElements: a pair of buttons, not a set of form fields
+            <div className="split-control" role="group" aria-label={t("toolbar.share")}>
+              <WithTooltip label={t("toolbar.shareButton")}>
+                <Button
+                  variant="ghost"
+                  className="icon-button split-control__main"
+                  icon="share"
+                  aria-label={t("toolbar.shareButton")}
+                  aria-haspopup="dialog"
+                  onClick={actions.share}
+                >
+                  <span className="dash-toolbar__text">{t("toolbar.shareButton")}</span>
+                </Button>
+              </WithTooltip>
+              <ToolbarMenu
+                label={t("toolbar.shareOptions")}
+                icon="chevronDown"
+                className="split-control__menu"
+                entries={shareEntries}
+              />
+            </div>
+          )}
           {view !== undefined && wide ? (
             <ToolbarMenu
               label={t("toolbar.view")}
@@ -713,7 +732,7 @@ export function DashboardToolbar({
               </span>
             </>
           ) : null}
-          <ToolbarMenu label={t("toolbar.more")} icon="more" entries={more} />
+          <ToolbarMenu label={t("toolbar.more")} icon="more" entries={viewMore} />
         </>
       )}
     </div>

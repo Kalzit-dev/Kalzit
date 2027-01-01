@@ -54,7 +54,7 @@ for (const width of [768, 1024]) {
       ).toBe(true);
 
       // The shortcut list opens from the help menu by a tap.
-      await page.getByRole("button", { name: t("shell.top.help") }).click();
+      await page.getByRole("button", { name: t("shell.top.help"), exact: true }).click();
       await page.getByRole("menuitem", { name: t("shell.top.shortcuts") }).click();
       await expect(page.getByRole("dialog", { name: t("shortcuts.title") })).toBeVisible();
     });

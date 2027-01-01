@@ -159,13 +159,20 @@ function EditorText({ children }: { children: ReactNode }) {
     if (text === null || frame == null) {
       return;
     }
+    // The frame, and a box that one of its buttons opened, which is drawn at the page's end.
+    const inFrame = (to: EventTarget | null) =>
+      to instanceof Node &&
+      (frame.contains(to) ||
+        Array.from(frame.querySelectorAll("[aria-controls]")).some((button) =>
+          document.getElementById(button.getAttribute("aria-controls") ?? "")?.contains(to),
+        ));
     let pressed = false;
     let timer: number | undefined;
     const settle = () => {
       const active = document.activeElement;
       if (text.contains(active)) {
         setWriting(true);
-      } else if (!frame.contains(active)) {
+      } else if (!inFrame(active)) {
         setWriting(false);
       }
     };
@@ -192,7 +199,7 @@ function EditorText({ children }: { children: ReactNode }) {
       const to = event instanceof FocusEvent ? event.relatedTarget : null;
       // Another window came to the front: the focus is still here and comes back with this one.
       const away = frame.contains(document.activeElement);
-      if (!pressed && !away && !(to instanceof Node && frame.contains(to))) {
+      if (!pressed && !away && !inFrame(to)) {
         setWriting(false);
       }
     };

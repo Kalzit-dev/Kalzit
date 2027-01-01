@@ -185,7 +185,9 @@ test("an admin connects a provider and turns AI on; Explore explains a query and
     await page.getByRole("button", { name: t("explore.run") }).click();
     const result = page.getByRole("region", { name: t("explore.result") });
     await expect(result.getByText("Nord").first()).toBeVisible();
-    await result.getByRole("button", { name: t("ai.call.summarize") }).click();
+    // In the row, or in its menu where the row is narrow.
+    await result.getByRole("button", { name: t("explore.bar.more"), exact: true }).click();
+    await page.getByRole("menuitem", { name: t("ai.call.summarize") }).click();
     const summary = page.getByRole("region", { name: t("ai.call.summaryTitleExplore") });
     await expect(summary).toContainText(SUMMARY);
 

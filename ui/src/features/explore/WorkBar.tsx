@@ -56,7 +56,7 @@ export interface WorkBarProps {
  * Explore's one row of tools (board Explore091, frames 3, 11 and 12): the source, quiet icons,
  * time range and Live without a frame, Save with one, and Run as the only filled button. Where it
  * gets narrow the saved note goes first (it also stands in Save's menu), then the icons fold into
- * "More", then Save and Run get short. What a person may not use is not there. On a phone it is
+ * "More", then Save and Run get short, and at last Live is in "More" too. What a person may not use is not there. On a phone it is
  * the source, a menu and Run (frame 14); the time range is in the editor's foot there.
  */
 export function WorkBar({
@@ -100,6 +100,14 @@ export function WorkBar({
       ))}
     </Select>
   );
+  const liveEntry: MenuEntry = {
+    kind: "checkbox",
+    key: "live",
+    label: t("live.explore.toggle"),
+    description: t("live.explore.hint"),
+    checked: live.on,
+    onSelect: live.toggle,
+  };
   if (phone) {
     const card = (icon: "history" | "help", label: string, one: Toggle): MenuEntry => ({
       kind: "checkbox",
@@ -146,14 +154,7 @@ export function WorkBar({
       card("history", t("explore.history.button"), history),
       { key: "copyLink", label: t("explore.bar.copyLink"), icon: "link", onSelect: onCopyLink },
       ...(help === undefined ? [] : [card("help", t("explore.guide.cheatSheet"), help)]),
-      {
-        kind: "checkbox",
-        key: "live",
-        label: t("live.explore.toggle"),
-        description: t("live.explore.hint"),
-        checked: live.on,
-        onSelect: live.toggle,
-      },
+      liveEntry,
     ];
     return (
       // biome-ignore lint/a11y/useSemanticElements: a group of controls, not a field set
@@ -178,6 +179,8 @@ export function WorkBar({
         <ToolbarItem>
           <KindMark kind={source.kind} small />
         </ToolbarItem>
+      </ToolbarGroup>
+      <ToolbarGroup>
         <ToolbarItem shrink>{pickSource}</ToolbarItem>
         {savedAgo === undefined ? null : (
           <ToolbarItem fold={1}>
@@ -288,7 +291,7 @@ export function WorkBar({
         <ToolbarItem>
           <TimeRangePicker value={range} onChange={onRange} />
         </ToolbarItem>
-        <ToolbarItem>
+        <ToolbarItem fold={4} menuEntry={liveEntry}>
           <Button
             variant="ghost"
             pressed={live.on}

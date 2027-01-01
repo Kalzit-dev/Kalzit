@@ -75,6 +75,8 @@ for (const variant of [
     });
 
     test("the editor is as high as its text, up to a limit", async ({ page, world }) => {
+      // Wide enough for the history's button to stand in the bar in both languages.
+      await page.setViewportSize({ width: 1440, height: 900 });
       await signInOwner(page, variant.language);
       await page.goto(`/explore?source=${world.sourceId}`);
       const text = page.getByRole("textbox", {
@@ -125,7 +127,10 @@ for (const variant of [
       await page.goto(`/explore?source=${world.sourceId}`);
       const row = page.locator(".explore__result .toolbar-row:not([data-measure])").first();
       await expect(row).toBeVisible();
-      await expect(row.getByText(say("explore.result.notRun"), { exact: true })).toBeVisible();
+      // The blocked way to a dashboard says the same to screen readers.
+      await expect(
+        row.getByRole("paragraph").filter({ hasText: say("explore.result.notRun") }),
+      ).toBeVisible();
       await page
         .getByRole("textbox", { name: say("datasources.editor.label"), exact: true })
         .fill("SELECT 1 AS one");
@@ -133,7 +138,8 @@ for (const variant of [
         .getByRole("button", { name: say("explore.run"), exact: true })
         .click();
       await expect(row.getByRole("tab").first()).toBeVisible();
-      for (const width of [1440, 1024, 768, 375]) {
+      // A phone has a row of its own (the next test).
+      for (const width of [1440, 1024, 768]) {
         await page.setViewportSize({ width, height: 800 });
         await expect
           .poll(() => row.evaluate((box) => box.scrollWidth <= box.clientWidth + 1))

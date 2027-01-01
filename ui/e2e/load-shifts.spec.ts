@@ -302,7 +302,7 @@ const CASES: readonly Case[] = [
     path: () => `/explore?source=${tracesId}`,
     answers: [{ path: /\/schema$/, json: TAGS }],
     ready: async (page) => {
-      await expect(page.locator(".trace-query")).toBeVisible();
+      await expect(page.locator(".trace-query__grid")).toBeVisible();
       await expect(page.locator(".help-start__footer")).toBeVisible();
     },
   },

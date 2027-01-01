@@ -311,10 +311,10 @@ test.describe("Explore result height and the graph's floating parts", () => {
     });
   }
 
-  test("at 1600 px the rectangle folds into More tools and is still offered there", async ({
+  test("at 1440 px the rectangle folds into More tools and is still offered there", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await signInOwner(page);
     const { result } = await drawnResult(page, sourceId, sourceName);
     const tools = result.getByRole("group", { name: /./ }).filter({

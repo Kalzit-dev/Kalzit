@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import type { Registration } from "../../src/auth/registrationApi";
 import type { PluginDetail } from "../../src/features/plugins/api";
 import type { AppInfo, AppSetting } from "../../src/features/plugins/apps/api";
@@ -106,6 +106,13 @@ async function traceSearch(page: Page, language: Language): Promise<void> {
   ).toHaveCount(3);
 }
 
+/** The details of the failed span: beside or under the waterfall, on a phone a sheet over it. */
+function spanDetail(page: Page, language: Language): Locator {
+  return page
+    .getByRole("complementary", { name: t("traces.span", {}, language) })
+    .or(page.getByRole("dialog", { name: /psp\.authorize/ }));
+}
+
 async function traceWaterfall(page: Page, language: Language): Promise<void> {
   await traceSearch(page, language);
   await page
@@ -116,9 +123,7 @@ async function traceWaterfall(page: Page, language: Language): Promise<void> {
   await expect(grid.getByRole("row")).toHaveCount(13);
   await grid.locator('[data-span="00f067aa0ba902b7"]').click();
   await expect(
-    page
-      .getByRole("complementary", { name: t("traces.span", {}, language) })
-      .getByText("upstream timeout after 3 retries"),
+    spanDetail(page, language).getByText("upstream timeout after 3 retries"),
   ).toBeVisible();
 }
 
@@ -410,7 +415,7 @@ export const SERVER_ADMIN_PAGES: SweepPage[] = [
     prepare: tempoAnswers,
     ready: async (page, _world, language) => {
       await traceWaterfall(page, language);
-      const detail = page.getByRole("complementary", { name: t("traces.span", {}, language) });
+      const detail = spanDetail(page, language);
       await chooseTab(
         detail,
         t("traces.span", {}, language),

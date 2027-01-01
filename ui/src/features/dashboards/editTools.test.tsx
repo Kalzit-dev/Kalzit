@@ -327,3 +327,80 @@ describe("the tools fold", () => {
     expect(focused()).toBe("More");
   });
 });
+
+describe("the tools of the view in a narrow row", () => {
+  let width = 1000;
+  const reports = new Set<() => void>();
+  beforeEach(() => {
+    width = 1000;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        report: () => void;
+        constructor(callback: ResizeObserverCallback) {
+          this.report = () => callback([], this as unknown as ResizeObserver);
+          reports.add(this.report);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {
+          reports.delete(this.report);
+        }
+      },
+    );
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 0;
+    });
+    // Every button is 40 px wide, without gaps; the row is as wide as the page gives it.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const own = this.matches("button") ? 1 : this.querySelectorAll("button").length;
+      return new DOMRect(0, 0, this.matches(".dash-toolbar") ? width : own * 40, 32);
+    });
+  });
+  afterEach(() => {
+    reports.clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("puts the steps of the range into More, then Share too, and takes them back", async () => {
+    const server = installFakeServer({ signedIn: true, user: TEST_USER });
+    addDashboard(server.areas.dashboards, "d-main", emptyModel("Main"));
+    const { user } = renderApp("/dashboards/d-main");
+    await screen.findByRole("button", { name: "Edit" });
+    const resize = async (to: number) => {
+      await act(async () => {
+        width = to;
+        for (const report of [...reports]) report();
+      });
+    };
+    const inMore = async (name: string) => {
+      await user.click(screen.getByRole("button", { name: "More" }));
+      const found = screen.queryByRole("menuitem", { name: new RegExp(`^${name}`) }) !== null;
+      await user.keyboard("{Escape}");
+      return found;
+    };
+    const back = "Move the time range back";
+    expect(screen.getByRole("button", { name: back })).toBeTruthy();
+    expect(await inMore(back)).toBe(false);
+
+    // Range with three steps, refresh, Share, View, Edit and More: 440 px.
+    await resize(400);
+    expect(screen.queryByRole("button", { name: back })).toBeNull();
+    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+    expect(await inMore(back)).toBe(true);
+    expect(await inMore("Share")).toBe(false);
+
+    await resize(300);
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+    expect(await inMore("Share")).toBe(true);
+
+    await resize(1000);
+    expect(screen.getByRole("button", { name: back })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Share" })).toBeTruthy();
+    expect(await inMore(back)).toBe(false);
+  });
+});
