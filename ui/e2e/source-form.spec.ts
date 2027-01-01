@@ -97,6 +97,17 @@ test("a refused save and a filled new form both ask before the page is left", as
     .getByRole("button", { name: t("dashboards.dialog.cancel") })
     .click();
   await expect(field(page, "host")).toHaveValue("db.example.test");
+  // Another kind drops what was typed as well.
+  await page.getByRole("link", { name: t("datasources.new.changeKind") }).click();
+  await expect(leaveDialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(field(page, "host")).toHaveValue("db.example.test");
+  await page.getByRole("link", { name: t("datasources.new.changeKind") }).click();
+  await leaveDialog(page)
+    .getByRole("button", { name: t("dashboards.leave.confirm"), exact: true })
+    .click();
+  await expect(field(page, "host")).toBeHidden();
+  await expect(page).toHaveURL(/\/data-sources\/new$/);
 });
 
 test("what is typed stays over a slow save and a closed conflict question", async ({

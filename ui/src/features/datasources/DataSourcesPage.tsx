@@ -481,7 +481,7 @@ function SourceOverview({
     onDefault: (isDefault) => void setDefault(source, isDefault),
     onTrash: () => {
       void trash([source]).then((done) => {
-        if (done && source.id === selected) {
+        if (done.length > 0 && source.id === selected) {
           setSelected(null);
         }
       });
@@ -727,6 +727,9 @@ function SourceOverview({
               accessOf={accessOf}
               testing={testingAll}
               onTest={() => void testAll(chosen.map((source) => source.id))}
+              onTrashed={(ids) =>
+                setChecked((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+              }
               onClear={() => setChecked(new Set())}
             />
           ) : null}

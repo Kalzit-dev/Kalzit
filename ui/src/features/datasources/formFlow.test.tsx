@@ -155,25 +155,52 @@ describe("the form of a new data source", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("asks before another kind drops what was typed, and only then", async () => {
+    const { user, location } = open("/data-sources/new?kind=sqlite");
+    await nameField();
+    // Untouched: the kind changes at once.
+    await user.click(screen.getByRole("link", { name: "Change kind" }));
+    await user.click(await screen.findByRole("link", { name: "SQLite" }));
+    await user.type(await nameField(), "Local");
+    await user.click(screen.getByRole("link", { name: "Change kind" }));
+    const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect((await nameField()).value).toBe("Local");
+    expect(location().search).toMatchObject({ kind: "sqlite" });
+    await user.click(screen.getByRole("link", { name: "Change kind" }));
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Leave without saving?" })).getByRole(
+        "button",
+        { name: "Leave" },
+      ),
+    );
+    await waitFor(() => expect(location().search).not.toHaveProperty("kind"));
+    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
+  });
+
   it("drops a test when another kind is chosen, a running one too", async () => {
-    const { app, server, user } = open("/data-sources/new?kind=sqlite");
-    const choose = (kind: string) =>
-      act(() => app.router.navigate({ to: "/data-sources/new", search: { kind } }));
+    const { server, user } = open("/data-sources/new?kind=sqlite");
+    const choose = async (kind: string) => {
+      await user.click(screen.getByRole("link", { name: kind }));
+      const dialog = await screen.findByRole("dialog", { name: "Leave without saving?" });
+      await user.click(within(dialog).getByRole("button", { name: "Leave" }));
+    };
     await user.type(await nameField(), "Local");
     await user.type(field("Absolute path of the file"), "/data/a.db");
     await user.click(formTest());
     await screen.findByText("Connected in 7 ms");
-    await choose("postgres");
+    await choose("PostgreSQL");
     await screen.findByRole("textbox", { name: "Host" });
     await waitFor(() => expect(screen.getByText("Not tested yet")).toBeTruthy());
     expect(screen.queryByText("Connected in 7 ms")).toBeNull();
 
-    await choose("sqlite");
+    // Nothing was typed since, so nothing is asked.
+    await user.click(screen.getByRole("link", { name: "SQLite" }));
     await user.type(await nameField(), "Local");
     await user.type(field("Absolute path of the file"), "/data/a.db");
     const release = server.holdNext("/api/orgs/o1/datasources/test");
     await user.click(formTest());
-    await choose("postgres");
+    await choose("PostgreSQL");
     release();
     await waitFor(() => expect(server.areas.datasources.tests).toHaveLength(2));
     await new Promise((done) => setTimeout(done, 100));

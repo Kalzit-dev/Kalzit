@@ -101,4 +101,56 @@ describe("a list of more than 50 data sources", () => {
     await new Promise((done) => setTimeout(done, 300));
     expect(lists(server).length - before).toBe(2);
   });
+
+  /** Draws all 112 sources and selects them. */
+  async function selectAll() {
+    const opened = openLong(110);
+    const { user } = opened;
+    const table = await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    await user.click(within(table).getByRole("checkbox", { name: "Select all shown sources" }));
+    const bar = screen.getByRole("region", { name: "Selection" });
+    expect(within(bar).getByText("112 selected of 112")).toBeTruthy();
+    return { ...opened, bar };
+  }
+  const parts = (state: { bulk: Record<string, unknown>[] }) =>
+    state.bulk.map((body) => [body.action, (body.ids as string[]).length]);
+
+  it("moves more than 100 to the trash in parts, and Undo brings back all of them", async () => {
+    const { user, state, bar } = await selectAll();
+    await user.click(within(bar).getByRole("button", { name: "Move to trash" }));
+    expect(await screen.findByText("112 data sources are in the trash.")).toBeTruthy();
+    expect(parts(state)).toEqual([
+      ["delete", 100],
+      ["delete", 12],
+    ]);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Restored: 112")).toBeTruthy();
+    expect(parts(state).slice(2)).toEqual([
+      ["restore", 100],
+      ["restore", 12],
+    ]);
+    expect(await screen.findByText("112 of 112 sources")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Selection" })).toBeNull();
+  });
+
+  it("says how many were moved when a part fails, and keeps the rest selected", async () => {
+    const { user, state, bar } = await selectAll();
+    // Someone else trashed one of the second part meanwhile: the server refuses that part.
+    const gone = state.datasources.find((source) => source.id === "ds-109");
+    if (gone === undefined) throw new Error("no source");
+    gone.deletedAt = Date.now();
+    await user.click(within(bar).getByRole("button", { name: "Move to trash" }));
+    expect(await screen.findByText(/^Moved to the trash: 100 of 112\./)).toBeTruthy();
+    expect(await screen.findByText("11 selected of 11")).toBeTruthy();
+    // Undo is for those that were moved, and leaves the selection of the others alone.
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Restored: 100")).toBeTruthy();
+    expect(await screen.findByText("11 selected of 111")).toBeTruthy();
+    expect(parts(state)).toEqual([
+      ["delete", 100],
+      ["restore", 100],
+    ]);
+  });
 });

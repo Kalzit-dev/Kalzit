@@ -10,3 +10,5 @@
 - Data source form: a connection string with a password can be typed by hand; the password is masked once you leave the box.
 - Data source form: no test result stands beside settings or a kind of source it did not test.
 - Plugin catalog: Enter and then Tab in the address saves it once, without a conflict nobody caused; only a refused address is called invalid.
+- Data sources: more than 100 selected sources can be moved to the trash at once, and Undo brings all of them back; if some cannot be moved, Kalzit says how many were, and the others stay selected.
+- Add data source: "Change kind" asks before it drops what you typed.

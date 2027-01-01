@@ -239,13 +239,25 @@ export function NewDataSourcePage() {
   );
 }
 
+/** Whether a move within the add page goes to another kind: its form starts empty. */
+function anotherKind(current: { search: object }, next: { search: object }): boolean {
+  const kindOf = (search: object) => ("kind" in search ? search.kind : undefined);
+  return kindOf(current.search) !== kindOf(next.search);
+}
+
 function NewDataSource({ orgId }: { orgId: string }) {
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { kind: chosen, from } = newRoute.useSearch();
   const [dirty, setDirty] = useState(false);
-  const leave = useLeaveGuard(dirty, t("datasources.edit.leaveText"));
+  const leave = useLeaveGuard(
+    dirty,
+    t("datasources.edit.leaveText"),
+    undefined,
+    undefined,
+    anotherKind,
+  );
   const pickerId = useId();
   const [search, setSearch] = useState("");
   const kinds = useQuery(kindsQuery(orgId));

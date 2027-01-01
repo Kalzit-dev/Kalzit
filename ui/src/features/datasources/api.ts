@@ -745,7 +745,10 @@ export async function restoreDatasource(orgId: string, id: string): Promise<void
   await send("POST", orgPath(orgId, "datasources", id, "restore"));
 }
 
-/** Moves several sources to the trash, or brings them back: all of them or none. */
+/** The most sources one bulk request takes (docs/api/datasources.md). */
+export const BULK_MAX = 100;
+
+/** Moves up to `BULK_MAX` sources to the trash, or brings them back: all of them or none. */
 export async function bulkDatasources(
   orgId: string,
   action: "delete" | "restore",
