@@ -1490,6 +1490,13 @@ async fn all_queries_come_in_one_csv_file_when_the_report_says_so() {
     all["version"] = t.call(&Who::Owner, Method::GET, &report, None).await.body["version"].clone();
     let r = t.call(&Who::Owner, Method::PUT, &report, Some(all)).await;
     assert_eq!((r.status, &r.body["csvOneFile"]), (StatusCode::OK, &json!(false)), "{}", r.body);
+    // The audit log names the choice only for a report that has CSV files.
+    for (action, one) in [("report.created", Some(true)), ("report.updated", None)] {
+        let sql = "SELECT summary FROM audit_events WHERE action = $1 ORDER BY created_at DESC, id DESC LIMIT 1";
+        let text: String = sqlx::query_scalar(sql).bind(action).fetch_one(&t.state.db).await.unwrap();
+        let summary: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(summary.get("csvOneFile").and_then(Value::as_bool), one, "{action}: {text}");
+    }
     let left: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM report_csv_options").fetch_one(&t.state.db).await.unwrap();
     assert_eq!(left, 0);
     t.finish().await;

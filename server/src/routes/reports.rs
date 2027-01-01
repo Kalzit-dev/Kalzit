@@ -315,16 +315,20 @@ async fn check_recipients(
 /// What an audit entry says about a report: never an address.
 fn summary(id: &str, c: &Checked) -> serde_json::Value {
     let external = c.recipients.iter().filter(|r| r.email.is_some()).count();
-    json!({
+    let mut summary = json!({
         "reportId": id,
         "name": c.name,
         "formats": c.formats,
-        "csvOneFile": c.csv_one_file,
         "recipients": c.recipients.len(),
         "externalRecipients": external,
         "schedule": c.schedule,
         "timeZone": c.zone.name(),
-    })
+    });
+    // Says nothing about a report without CSV files.
+    if c.formats.contains(&ReportFormat::Csv) {
+        summary["csvOneFile"] = json!(c.csv_one_file);
+    }
+    summary
 }
 
 fn next_run(c: &Checked, paused: bool, now: i64) -> Option<i64> {
