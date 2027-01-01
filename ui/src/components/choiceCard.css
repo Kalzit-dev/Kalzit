@@ -103,7 +103,7 @@
   }
 
   /* The check stands of a small tile at the corner on its own ground, so the name keeps the middle. */
-  .choice-card--small .choice-card__check {
+  .choice-card--small > .choice-card__line > .choice-card__check {
     position: absolute;
     inset-block-start: var(--space-1);
     inset-inline-end: var(--space-1);
