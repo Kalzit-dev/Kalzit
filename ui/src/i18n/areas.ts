@@ -86,6 +86,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/analysis.json") &
   typeof import("./en/annotations.json") &
   typeof import("./en/apps.json") &
+  typeof import("./en/comments.json") &
   typeof import("./en/core.json") &
   typeof import("./en/dashboards.json") &
   typeof import("./en/dashboardTools.json") &
