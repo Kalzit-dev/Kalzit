@@ -42,7 +42,9 @@ export function reportResizeLoops(): void {
     const found: string[] = [];
     for (const boxes of watched.values()) {
       for (const [element, last] of boxes) {
-        if (!element.isConnected) continue;
+        // The browser owes no report for what it does not lay out (`content-visibility: auto`).
+        const laidOut = element.checkVisibility?.({ contentVisibilityAuto: true }) ?? true;
+        if (!element.isConnected || !laidOut) continue;
         const now = contentBox(element);
         if (Math.abs(now.width - last.width) < 0.5 && Math.abs(now.height - last.height) < 0.5) {
           continue;
