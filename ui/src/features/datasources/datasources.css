@@ -1256,18 +1256,6 @@
     gap: var(--space-3);
   }
 
-  .ds-grants__initials {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: var(--size-avatar);
-    height: var(--size-avatar);
-    border-radius: var(--radius-sm);
-    background: var(--bg-active);
-    font-size: var(--font-size-2xs);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .ds-grants__who {
     display: grid;
     flex: 1;

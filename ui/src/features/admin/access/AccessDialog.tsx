@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { isApiError } from "../../../api/client";
 import type { Permission } from "../../../api/generated/shapes";
+import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
 import { Button } from "../../../components/Button";
 import { Dialog, DialogText } from "../../../components/Dialog";
@@ -12,6 +13,7 @@ import { Notice as KitNotice } from "../../../components/Notice";
 import { Select } from "../../../components/Select";
 import { useI18n } from "../../../i18n/i18n";
 import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
+import { PersonAvatar } from "../../../people/PersonAvatar";
 import {
   addGrant,
   adminKeys,
@@ -150,6 +152,13 @@ export function AccessDialog({ open, onClose, resource, orgId }: AccessDialogPro
           <Row
             key={grant.id}
             {...keys.rowProps(index)}
+            leading={
+              grant.subjectType === "user" ? (
+                <PersonAvatar id={grant.subjectId} name={grant.subjectName} />
+              ) : (
+                <Avatar name={grant.subjectName} />
+              )
+            }
             title={
               grant.subjectType === "role"
                 ? roleLabel(t, grant.subjectName, undefined)

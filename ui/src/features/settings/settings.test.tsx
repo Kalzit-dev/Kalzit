@@ -9,7 +9,7 @@ import { pickOption } from "../../test/select";
 import { openAdmin, sent } from "../admin/test/openAdmin";
 import { numberText, parseNumber } from "./rows";
 import { buildIndex, search } from "./search";
-import { SECTIONS } from "./sections";
+import { ALL_SECTIONS, SECTIONS } from "./sections";
 
 function nav() {
   return screen.findByRole("navigation", { name: "Administration sections" });
@@ -192,8 +192,26 @@ describe("settings shell", () => {
   });
 
   it("places every setting of the registry in a section", () => {
-    const placed = new Set(SECTIONS.flatMap((section) => section.keys ?? []));
+    const placed = new Set(ALL_SECTIONS.flatMap((section) => [...(section.keys ?? []), ...(section.laterKeys ?? [])]));
     expect(generatedUnion("SettingKey").filter((key) => !placed.has(key as never))).toEqual([]);
+  });
+
+  it("shows what belongs to a later page neither in the cards nor in the search", () => {
+    const access = {
+      permissions: { has: () => true, isServerAdmin: true, loaded: true },
+      orgId: "o1",
+    };
+    const index = buildIndex(SECTIONS, access);
+    for (const section of SECTIONS) {
+      const inCards = section.cards?.flatMap((card) => card.keys);
+      if (inCards !== undefined) {
+        expect(inCards, section.id).toEqual(section.keys);
+      }
+      for (const key of section.laterKeys ?? []) {
+        expect(section.keys, key).not.toContain(key);
+        expect(index.some((entry) => entry.rowId === key)).toBe(false);
+      }
+    }
   });
 
   it("searches only sections the user may open", () => {

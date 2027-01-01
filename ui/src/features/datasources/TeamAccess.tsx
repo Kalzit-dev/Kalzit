@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Avatar } from "../../components/Avatar";
 import { Badge } from "../../components/Badge";
 import { IconButton } from "../../components/IconButton";
 import { Select } from "../../components/Select";
@@ -21,7 +22,6 @@ import { usePagedList } from "../admin/components/lists";
 import { errorText } from "../admin/errors";
 import { GRANT_ERRORS } from "../admin/errorTexts";
 import { DATASOURCES_KEY, type DatasourceSummary } from "./api";
-import { initials } from "./listCells";
 import "./datasources.css";
 
 /**
@@ -149,9 +149,7 @@ export function TeamAccess({
         <ul className="ds-grants">
           {grants.map((grant) => (
             <li key={grant.id} className="ds-grants__row">
-              <span className="ds-grants__initials" aria-hidden="true">
-                {initials(grant.subjectName)}
-              </span>
+              <Avatar name={grant.subjectName} size="large" />
               <span className="ds-grants__who">
                 <span className="ds-grants__name">{grant.subjectName}</span>
               </span>

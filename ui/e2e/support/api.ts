@@ -242,6 +242,19 @@ export class Api {
   }
 
   /** A new account (server admin route), added to the organization with this role. */
+  /** Sets a server setting, as the settings page does; the caller is a server admin. */
+  async setServerSetting(key: string, value: unknown): Promise<void> {
+    const { items } = await json<{ items: { key: string; version: number }[] }>(
+      await this.context.get("/api/admin/settings"),
+      "server settings",
+    );
+    const version = items.find((item) => item.key === key)?.version ?? 0;
+    await json(
+      await this.context.patch(`/api/admin/settings/${key}`, { data: { value, version } }),
+      `set ${key}`,
+    );
+  }
+
   async createMember(name: string, role: string): Promise<Member> {
     const email = `${name.toLowerCase().replace(/[^a-z0-9]+/g, ".")}@kalzit.test`;
     const password = `pw-${Math.random().toString(36).slice(2)}-e2e`;

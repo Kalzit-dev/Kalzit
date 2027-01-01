@@ -475,5 +475,7 @@
   "settings.frame.group.basics": "Grundlagen",
   "settings.frame.group.features": "Funktionen",
   "settings.frame.group.operations": "Betrieb",
-  "settings.frame.transfer": "Export und Import"
+  "settings.frame.transfer": "Export und Import",
+  "settings.collaboration.pictures": "Profilbilder",
+  "settings.collaboration.picturesLead": "Bilder liegen in Kalzits eigener Datenbank. Kalzit fragt keinen Bilderdienst im Internet."
 }

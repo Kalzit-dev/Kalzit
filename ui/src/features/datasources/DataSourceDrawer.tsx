@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import type { Shape } from "../../api/generated/shapes";
+import { Avatar } from "../../components/Avatar";
 import { Button, buttonClass } from "../../components/Button";
 import { CutText } from "../../components/CutText";
 import { Disclosure } from "../../components/Disclosure";
@@ -11,6 +12,7 @@ import { Tabs } from "../../components/Tabs";
 import { type MessageKey, useI18n } from "../../i18n/i18n";
 import { zoneOption } from "../../lib/timeSettings";
 import { useOrgPermissions } from "../../org/useOrg";
+import { PersonAvatar } from "../../people/PersonAvatar";
 import { AccessDialog } from "../admin/access";
 import { adminKeys, type Grant, listGrants, type SubjectType } from "../admin/api";
 import { LEVEL_TEXT, roleLabel, SUBJECT_TEXT } from "../admin/catalog";
@@ -26,14 +28,12 @@ import {
 } from "./api";
 import { HealthResult } from "./DataSourceForm";
 import { KindMark } from "./kindMarks";
-import { initials, Sparkline, UsageCell, useAgo } from "./listCells";
+import { Sparkline, UsageCell, useAgo } from "./listCells";
 import { StatusLabel } from "./StatusLabel";
 import { type HealthEntry, median, type SourceStatus } from "./sourceStatus";
 import { TeamAccess } from "./TeamAccess";
 import "./datasources.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
-
-export { initials };
 
 const TABS = ["overview", "access", "usage", "history"] as const;
 export type DrawerTab = (typeof TABS)[number];
@@ -347,9 +347,11 @@ export function AccessSection({
           <ul className="ds-grants" aria-label={t("admin.access.listLabel")}>
             {others.map((grant) => (
               <li key={grant.id} className="ds-grants__row">
-                <span className="ds-grants__initials" aria-hidden="true">
-                  {initials(subjectName(grant))}
-                </span>
+                {grant.subjectType === "user" ? (
+                  <PersonAvatar id={grant.subjectId} name={subjectName(grant)} size="large" />
+                ) : (
+                  <Avatar name={subjectName(grant)} size="large" />
+                )}
                 <span className="ds-grants__who">
                   <span className="ds-grants__name">{subjectName(grant)}</span>
                   <span className="ds-grants__type">{t(SUBJECT_TEXT[grant.subjectType])}</span>

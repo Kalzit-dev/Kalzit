@@ -23,6 +23,10 @@ import { Select } from "../../../components/Select";
 import { TextField } from "../../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../../components/ToolbarMenu";
 import { type MessageKey, type Translate, useI18n } from "../../../i18n/i18n";
+import { useTogether } from "../../../org/useTogether";
+import { useWithPicture } from "../../../people/people";
+import { PersonAvatar } from "../../../people/PersonAvatar";
+import { RemovePictureDialog } from "../../../people/RemovePictureDialog";
 import { resetUserSecondFactor } from "../../security/api";
 import { UserSignInsDialog } from "../../security/RecentSignIns";
 import { ResetSecondFactorDialog, SecondFactorBadge } from "../../security/ResetDialog";
@@ -181,6 +185,12 @@ export function UsersPage() {
   const [signIns, setSignIns] = useState<AdminUser | null>(null);
   const users = list.items ?? [];
   const keys = useRowKeys(users.length);
+  // Who shows a picture, and whose is about to be taken away.
+  const pictured = useWithPicture(
+    users.map((user) => user.id),
+    useTogether().pictures,
+  );
+  const [pictureOf, setPictureOf] = useState<{ id: string; name: string } | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.server });
 
@@ -277,6 +287,13 @@ export function UsersPage() {
         key: "reset",
         label: t("security.admin.reset"),
         onSelect: () => setResetting(user),
+      });
+    }
+    if (!self && pictured.has(user.id)) {
+      entries.push({
+        key: "picture",
+        label: t("admin.picture.removeOfAsk"),
+        onSelect: () => setPictureOf({ id: user.id, name: user.name }),
       });
     }
     entries.push({ kind: "separator", key: "rights" });
@@ -402,6 +419,7 @@ export function UsersPage() {
               entry
               {...keys.rowProps(index)}
               {...rowMenu.row(user.id)}
+              leading={<PersonAvatar id={user.id} name={user.name} />}
               title={
                 <>
                   <Link to="/admin/server/users/$userId" params={{ userId: user.id }}>
@@ -486,6 +504,7 @@ export function UsersPage() {
           }}
         />
       )}
+      <RemovePictureDialog person={pictureOf} onClose={() => setPictureOf(null)} />
       <ConfirmDialog
         open={confirming !== null}
         title={t(CONFIRM_TEXT[confirming?.kind ?? "lock"].title)}

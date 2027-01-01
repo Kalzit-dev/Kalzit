@@ -76,6 +76,7 @@ const UNITS: Readonly<Record<string, { scale: number; unit: string }>> = {
   "sharing.snapshot_max_bytes": MIB,
   "sharing.snapshot_bytes_per_org": MIB,
   "reports.max_attachment_bytes": MIB,
+  "collaboration.picture_max_bytes": MIB,
   "datasources.max_response_bytes": MIB,
   "datasources.max_inflight_bytes": MIB,
   "datasources.cache_max_bytes": MIB,

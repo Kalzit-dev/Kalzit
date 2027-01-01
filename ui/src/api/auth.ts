@@ -39,6 +39,8 @@ export interface Me {
    * confirms the address by mail (docs/api/mail.md, "Email confirmation").
    */
   emailConfirmed?: boolean;
+  /** What they do, one line others see at their picture; "" for nothing. */
+  job?: string | undefined;
   orgs: OrgMembership[];
   /** For server admins: the organizations opened lately without a membership, newest first. */
   serverAdminOrgs?: RecentServerAdminOrg[] | undefined;

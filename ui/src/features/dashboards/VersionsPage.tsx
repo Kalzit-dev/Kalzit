@@ -14,6 +14,7 @@ import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
+import { PersonAvatar } from "../../people/PersonAvatar";
 import {
   DASHBOARDS_KEY,
   type DashboardVersion,
@@ -181,6 +182,9 @@ export function VersionHistory({
                   {item.authorName === null ? null : (
                     <span className="data-table__muted">
                       {" "}
+                      {item.authorId === null ? null : (
+                        <PersonAvatar id={item.authorId} name={item.authorName} size="small" />
+                      )}{" "}
                       {t("dashboards.updatedBy", { name: item.authorName })}
                     </span>
                   )}

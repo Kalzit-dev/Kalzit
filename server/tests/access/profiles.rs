@@ -119,6 +119,10 @@ async fn only_people_of_a_shared_organization_see_a_picture_on(t: TestApp) {
     assert_eq!(r.status, StatusCode::NO_CONTENT, "{}", r.body);
     assert_eq!(t.picture(&ada, &eve).await, StatusCode::NOT_FOUND);
 
+    // The organization says what is on, so the UI asks for nothing that is off.
+    let r = t.get(&format!("/api/orgs/{org}"), &bob).await;
+    assert_eq!(r.body["together"], json!({ "pictures": true, "presence": false, "comments": false }), "{}", r.body);
+
     // The server's switch hides every picture and keeps them.
     t.set("/api/admin/settings", ENABLED, json!(false), &owner).await;
     for who in [&ada, &owner] {

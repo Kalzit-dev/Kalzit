@@ -24,8 +24,12 @@ opens from the account menu at the bottom of the sidebar.
 Open your name at the bottom of the sidebar, then **Your account** (it opens **Account** >
 **Profile and language**):
 
-- **Profile**: your name (applies when you leave the field, with undo); the email address is
-  changed by a server admin.
+- **Profile picture** (when the server allows pictures): **Upload picture** takes a PNG, JPEG or
+  WebP file, then you choose the round part that shows, by dragging, with the slider or with the
+  arrow keys, **+** and **-**. It applies at once, with undo; **Remove** brings back your initials,
+  or the picture of your sign-in service. Kalzit keeps only a small copy, in its own database.
+- **Profile**: your name and your **Task**, one line others see when they point at your picture
+  (both apply when you leave the field, with undo); the email address is changed by a server admin.
 - **Language and region**: **Language**, **Regional format**, **Time zone** (for axes, tables and
   schedules) and **Week starts on**. A regional format of your own is marked as changed, names
   your organization's default and has **Reset**.
@@ -85,7 +89,8 @@ Quotas for members, dashboards, data sources, service accounts and tokens are se
 - An organization always keeps at least one owner. You can only give a role, change or remove a
   member whose permissions you hold yourself.
 - The menu of a member (**More for ...**) has **Send password link**: the member gets the same
-  mail as with **Forgot password?**. It needs a mail server.
+  mail as with **Forgot password?**. It needs a mail server. **Remove profile picture...** takes
+  away a picture that should not show; the person reads that in their account.
 - The list shows where each membership comes from (an invitation, added by hand, SCIM or a group
   of a sign-in provider) and marks server admins and technical accounts (**Technical**). **With
   removed people** lists people removed by hand who are still in a provider's group, with
@@ -250,10 +255,10 @@ address.
   second factor), Registration, Sessions and security, Rules for accounts, General, Appearance and
   brand, Network and HTTPS, Outbound connections ([HTTPS](https.md),
   [reverse proxy](reverse-proxy.md)), CORS, Email, Data sources and targets, Graph, Map, Sharing,
-  Alerting, Reports, AI ([AI](ai.md)), Plugins ([Plugins](plugins.md)), Storage and retention,
+  Working together, Alerting, Reports, AI ([AI](ai.md)), Plugins ([Plugins](plugins.md)), Storage and retention,
   Quotas, Backups ([Backup and restore](backup.md)), Updates, Export and import and About Kalzit.
-  **Administration** > **Organization**: General, Sharing, Alerting, Reports, AI, Graph, Plugins
-  and Apps. **Account**: Profile and language, Sign-in and security
+  **Administration** > **Organization**: General, Sharing, Working together, Alerting, Reports,
+  AI, Graph, Plugins and Apps. **Account**: Profile and language, Sign-in and security
   ([Sign-in and security](account-security.md)), Keyboard shortcuts and My shares.
 
 ![Administration > Server > Appearance and brand](../screenshots/settings-dark.png)
@@ -317,6 +322,20 @@ sign-in form** turns the picture off; the panel then stays a plain surface with 
 the line about the product. The change applies at once and can be undone. On a server with its
 own product name or logo the picture is drawn fainter. Narrow screens, the high-contrast theme and
 the forced colors of the operating system never show it.
+
+### Working together
+
+**Administration** > **Server** > **Working together** says what people see of each other. It is off
+until a server admin turns it on.
+
+- **Allow profile pictures**: everyone can upload a picture of themselves. Off, Kalzit shows
+  initials everywhere; stored pictures are kept.
+- **Take the picture from the sign-in service**: the server fetches it when a person signs in with
+  OpenID Connect, SAML or LDAP. A picture the person uploaded goes first.
+- **Largest picture file**: 100 kB to 20 MB.
+
+An organization can turn pictures off for its members under **Administration** > **Organization** >
+**Working together**. Pictures never appear in mails, reports or public links.
 
 ### Outbound connections
 
