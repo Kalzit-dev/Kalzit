@@ -2,7 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { generatedUnion } from "../../test/generated";
 import { pickOption } from "../../test/select";
-import { holdsAll, PERMISSION_GROUPS, PERMISSION_TEXT } from "./catalog";
+import {
+  HIDDEN_PERMISSIONS,
+  holdsAll,
+  PERMISSION_GROUPS,
+  PERMISSION_TEXT,
+  shownPermissionCount,
+} from "./catalog";
 import { openAdmin, sent } from "./test/openAdmin";
 
 describe("permission catalog", () => {
@@ -11,6 +17,10 @@ describe("permission catalog", () => {
     expect([...grouped].sort()).toEqual(generatedUnion("Permission").sort());
     expect(new Set(grouped).size).toBe(grouped.length);
     expect(Object.keys(PERMISSION_TEXT).sort()).toEqual([...grouped].sort());
+  });
+
+  it("counts only the permissions a person sees", () => {
+    expect(shownPermissionCount(["dashboards:read", ...HIDDEN_PERMISSIONS])).toBe(1);
   });
 
   // As `authz::covers` on the server: roles from before there were comments still manage viewers.

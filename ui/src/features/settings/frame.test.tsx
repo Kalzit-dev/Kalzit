@@ -208,6 +208,7 @@ describe("the addresses of Konto and Verwaltung", () => {
 
 describe("a section that is not in the product yet", () => {
   const hidden = ALL_SECTIONS.filter((section) => section.hidden === true);
+  const still = hidden.some((section) => section.id === "collaboration");
 
   it("has no place, and its address among the earlier ones leads to the settings' start", () => {
     for (const section of hidden) {
@@ -216,19 +217,16 @@ describe("a section that is not in the product yet", () => {
     }
   });
 
-  it.runIf(hidden.some((s) => s.id === "collaboration"))(
-    "opens like no section at all",
-    async () => {
-      const shown: (string | null | undefined)[] = [];
-      for (const slug of ["collaboration", "no-such-section"]) {
-        await openAdmin(`/admin/server/${slug}`, { isServerAdmin: true });
-        await screen.findByRole("heading", { name: "No access" });
-        shown.push(document.querySelector("main")?.textContent);
-        cleanup();
-      }
-      expect(shown[0]).toBe(shown[1]);
-    },
-  );
+  it.runIf(still)("opens like no section at all", async () => {
+    const shown: (string | null | undefined)[] = [];
+    for (const slug of ["collaboration", "no-such-section"]) {
+      await openAdmin(`/admin/server/${slug}`, { isServerAdmin: true });
+      await screen.findByRole("heading", { name: "No access" });
+      shown.push(document.querySelector("main")?.textContent);
+      cleanup();
+    }
+    expect(shown[0]).toBe(shown[1]);
+  });
 });
 
 // The UI sweep (e2e/sweep/pages.ts) opens the settings sections its person, the owner and server
