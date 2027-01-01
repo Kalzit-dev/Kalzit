@@ -1387,8 +1387,8 @@
     }
 
     /* The announcement begins on the line of the form, or of the tools where the picture is first. */
-    .access__banner:has(~ .access--split.access--left) .access__strip {
-      padding-inline-start: calc(
+    .access__banner:has(~ .access--split.access--left) {
+      --notice-inset-start: calc(
         max(0px, (100% - var(--size-access-split)) / 2) +
         var(--space-access-edge)
       );
@@ -1424,13 +1424,8 @@
     color: var(--text);
   }
 
-  .access__strip {
-    padding: var(--space-3) var(--space-6);
-    border-radius: 0;
-  }
-
-  .access__banner:has(~ .access--full) .access__strip {
-    padding-inline: var(--space-4);
+  .access__banner:has(~ .access--full) {
+    --notice-inset: var(--space-4);
   }
 
   /* The mark in its larger sizes: the picture keeps its shape, up to the widest there is. */
@@ -1673,8 +1668,8 @@
       padding: 0 var(--space-3) 0 var(--space-4);
     }
 
-    .access__strip {
-      padding-inline: var(--space-4);
+    .access__banner {
+      --notice-inset: var(--space-4);
     }
 
     /* Without its name, a logo with a ground of its own stands right on the picture. */

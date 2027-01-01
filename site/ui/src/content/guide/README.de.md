@@ -1,4 +1,4 @@
-<!-- source: sha256:7be9702cbdd6ad0c30f7e9ebd992d45007ff1ec3fce18aa415a51640654708e8 -->
+<!-- source: sha256:2f5d7cda22cf8a1a94c01f4a3d277f2833d4b5acd803eb68a4c5c01ee13df528 -->
 # Das Kit von Kalzit
 
 Jeder Bildschirm von Kalzit ist aus den Komponenten in diesem Ordner gebaut. In M9 wird daraus das
@@ -117,7 +117,7 @@ Klick nimmt.
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Ein kurzes Wort oder eine Zahl                         | `Badge` (`neutral`, `quiet`, `outlined`; `danger` und `warning` nur für einen Problemzustand, immer mit seinem Wort)                                                                  | eine eigene `*-badge`-Klasse            |
 | Ein Wert, der zu etwas gehört (`region = eu`)          | `Tag` (`mono` für Code und Labels)                                                                                                                                                    | ein eigener Chip                        |
-| Eine Meldung in der Seite                              | `Notice` (`info`, `success`, `warning`, `danger`)                                                                                                                                     | ein farbiger Kasten                     |
+| Eine Meldung in der Seite                              | `Notice` (`info`, `success`, `warning`, `danger`); `strip` von Rand zu Rand                                                                                                          | ein farbiger Kasten                     |
 | Ein Fehler, der zu keinem Feld gehört                  | `FormAlert`                                                                                                                                                                           | ein roter Absatz                        |
 | Ein ruhiger Hinweis unter einem Bedienelement          | `Hint`                                                                                                                                                                                | gedämpfter Text in einer eigenen Klasse |
 | Eine Zahl einer Übersicht                              | `FigureTile` in `FigureTiles` (`onPress`, `pressed` zum Filtern; `pairs` für vier): gleichmäßige Reihen, keine Kachel allein; keine auf einer leeren Seite                            | eine eigene Kachel                      |

@@ -14,6 +14,14 @@
     font-size: var(--font-size-sm);
   }
 
+  /* One strip from edge to edge; the area around it says where the page's text begins. */
+  .notice--strip {
+    padding-block: var(--space-3);
+    padding-inline: var(--notice-inset-start, var(--notice-inset, var(--space-6)))
+      var(--notice-inset, var(--space-6));
+    border-radius: 0;
+  }
+
   .notice--success {
     background: var(--success-bg);
   }

@@ -330,10 +330,7 @@ export function AccessLayout({
       <SkipLink target={main}>{t("access.top.skip")}</SkipLink>
       {announcement === undefined || announcement === null ? null : (
         <section className="access__banner" aria-label={t("access.banner.label")}>
-          <Notice
-            tone={announcement.kind === "warning" ? "warning" : "info"}
-            className="access__strip"
-          >
+          <Notice tone={announcement.kind === "warning" ? "warning" : "info"} strip>
             <LimitedMarkdown text={announcement.text} className="limited-markdown" />
           </Notice>
         </section>
