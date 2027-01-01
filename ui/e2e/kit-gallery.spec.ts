@@ -3,14 +3,7 @@ import { baseUrl } from "./support/api";
 import { seriousViolations } from "./support/axe";
 import { shareBehindText, systemColor } from "./support/colors";
 import { expect, test } from "./support/test";
-import {
-  GALLERY_PATH,
-  type Group,
-  onlyGroup,
-  STEPS,
-  sectionOf,
-  toTop,
-} from "./visual/kitGallery";
+import { GALLERY_PATH, type Group, onlyGroup, STEPS, sectionOf, toTop } from "./visual/kitGallery";
 
 /**
  * The kit gallery (ui/src/kitGallery, board KitCss087 frame 13) has no serious accessibility
