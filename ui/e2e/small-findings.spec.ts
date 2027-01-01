@@ -186,7 +186,15 @@ test("the panel editor's query options never widen the list of queries (UT-2, UT
   expect(ring).toEqual({ outlineStyle: "solid", wide: true });
 });
 
-test("the data source tiles tell a cut note in full (UT-19)", async ({ page }) => {
+test("the data source tiles tell a cut note in full (UT-19)", async ({ page, world }) => {
+  // The tiles stand over the list once a source was tested.
+  const owner = await Api.owner();
+  const tested = await owner.context.post(
+    `/api/orgs/${owner.orgId}/datasources/${world.sourceId}/health`,
+    { data: {} },
+  );
+  expect(tested.ok()).toBe(true);
+  await owner.dispose();
   await signInOwner(page);
   await page.goto("/data-sources");
   const notes = page.locator(".ds-tile__note");
