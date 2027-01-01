@@ -29,6 +29,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
+  .radio-field--columns-8 {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
   @media (max-width: 40rem) {
     .radio-field--columns-3 {
       grid-template-columns: minmax(0, 1fr);
@@ -36,6 +40,10 @@
 
     .radio-field--columns-4 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .radio-field--columns-8 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 

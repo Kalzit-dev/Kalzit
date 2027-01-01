@@ -1042,9 +1042,10 @@
     --size-handbook-search: 28rem;
     --size-avatar: 1.75rem;
     /* A person inside a line of a list (the owner of a saved analysis), beside two lines of text,
-       on their own profile, and the pen of someone who edits. */
+       a picture to choose, on their own profile, and the pen of someone who edits. */
     --size-avatar-small: 1.25rem;
     --size-avatar-xlarge: 2rem;
+    --size-avatar-choice: 3.5rem;
     --size-avatar-profile: 6rem;
     --size-avatar-pen: 1.125rem;
     /* People side by side (AvatarRow.tsx): how far one covers the next, and the ground between. */

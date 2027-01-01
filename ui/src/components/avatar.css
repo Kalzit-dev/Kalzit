@@ -35,6 +35,11 @@
     font-size: var(--font-size-xs);
   }
 
+  .avatar--choice {
+    width: var(--size-avatar-choice);
+    height: var(--size-avatar-choice);
+  }
+
   .avatar--profile {
     width: var(--size-avatar-profile);
     height: var(--size-avatar-profile);

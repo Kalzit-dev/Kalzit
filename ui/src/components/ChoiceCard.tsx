@@ -108,8 +108,11 @@ export interface PictureTileProps extends ChoiceProps {
    * a tile that had one or may get one, so it keeps its place and the focus when that changes.
    */
   action?: ReactNode;
-  /** `row`: the picture at the start, name and hint beside it, for a narrow list. */
-  layout?: "tile" | "row";
+  /**
+   * `row`: the picture at the start, name and hint beside it, for a narrow list. `small`: for many
+   * small pictures, without a frame, the name in the middle under each.
+   */
+  layout?: "tile" | "row" | "small";
 }
 
 const ignore = () => undefined;
@@ -139,7 +142,7 @@ export function PictureTile({
   const classes = [
     "choice-card",
     "choice-card--picture",
-    layout === "row" ? "choice-card--row" : null,
+    layout === "tile" ? null : `choice-card--${layout}`,
   ].filter((name) => name !== null);
   const card = (
     <label className={classes.join(" ")}>

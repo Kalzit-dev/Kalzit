@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { Me } from "../api/auth";
 import { fetchOwnFile } from "../api/client";
@@ -25,6 +25,8 @@ import {
   removePicture,
   uploadPicture,
 } from "./api";
+import type { BuiltInPicturesProps } from "./builtIn/BuiltInPictures";
+import { renderBuiltIn } from "./builtIn/render";
 import type { CropDialogProps } from "./CropDialog";
 import { personQuery } from "./people";
 import { type ChosenPicture, PICTURE_TYPES, type PictureProblem, readPicture } from "./readPicture";
@@ -35,6 +37,20 @@ export const OWN_PICTURE_KEY = ["own-picture"] as const;
 const CROP = pieceSource<CropDialogProps>(() =>
   import("./CropDialog").then((module) => ({ default: module.CropDialog })),
 );
+
+const BUILT_IN = pieceSource<BuiltInPicturesProps>(() =>
+  import("./builtIn/BuiltInPictures").then((module) => ({ default: module.BuiltInPictures })),
+);
+
+// Which stored versions are built-in pictures, as far as this visit of the app chose them: a
+// stored picture does not say where it came from.
+const PICKED = new WeakMap<QueryClient, Map<string, string>>();
+
+function pickedIn(client: QueryClient): Map<string, string> {
+  const known = PICKED.get(client) ?? new Map<string, string>();
+  PICKED.set(client, known);
+  return known;
+}
 
 function problemText(
   t: Translate,
@@ -76,7 +92,10 @@ function uploadsText(t: Translate, { origin, uploadsLeft, maxUploadsPerHour }: O
 }
 
 /** What to do with the own picture; `back` is the file to bring back with Undo, if there was one. */
-type Change = { kind: "save"; file: Blob; square?: CropSquare } | { kind: "remove" };
+type Change =
+  | { kind: "save"; file: Blob; square?: CropSquare; builtIn?: string | undefined }
+  | { kind: "built-in"; id: string; url: string }
+  | { kind: "remove" };
 
 /**
  * Konto > Profil, card "Profilbild" (board Together092, frames 1 and 2): the person's picture or
@@ -111,18 +130,32 @@ export function OwnPictureCard({ me }: { me: Me }) {
         before?.origin === "own" && before.picture !== null
           ? await fetchOwnFile(pictureUrl(me.id, before.picture, 256))
           : null;
-      const answer =
-        next.kind === "save" ? await uploadPicture(next.file, next.square) : await removePicture();
+      const keptBuiltIn = pickedIn(queryClient).get(before?.picture ?? "");
+      let answer: OwnPicture;
+      if (next.kind === "remove") {
+        answer = await removePicture();
+      } else if (next.kind === "built-in") {
+        answer = await uploadPicture(await renderBuiltIn(next.url));
+      } else {
+        answer = await uploadPicture(next.file, next.square);
+      }
       // Without an upload left the picture cannot come back: the card said so before.
       const back: Change | null =
         before?.origin !== "own"
           ? { kind: "remove" }
           : kept === null || answer.uploadsLeft === 0
             ? null
-            : { kind: "save", file: kept };
+            : { kind: "save", file: kept, builtIn: keptBuiltIn };
       return { answer, back };
     },
     onSuccess: ({ answer, back }, { change: next, undo }) => {
+      const builtIn =
+        next.kind === "built-in" ? next.id : next.kind === "save" ? next.builtIn : undefined;
+      if (builtIn !== undefined && answer.picture !== null) {
+        pickedIn(queryClient).set(answer.picture, builtIn);
+        // The file of an earlier upload is not what shows: no part of it to choose again.
+        setChosen(null);
+      }
       queryClient.setQueryData<OwnPicture>(OWN_PICTURE_KEY, answer);
       // Everywhere the person shows on this page, at once.
       queryClient.setQueryData<Person>(personQuery(me.id).queryKey, (known) =>
@@ -130,7 +163,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
       );
       setCropping(false);
       setProblem(null);
-      const message = t(next.kind === "save" ? "people.picture.saved" : "people.picture.removed");
+      const message = t(next.kind === "remove" ? "people.picture.removed" : "people.picture.saved");
       showToast(
         undo || back === null
           ? { message }
@@ -139,7 +172,7 @@ export function OwnPictureCard({ me }: { me: Me }) {
     },
     onError: (error, { change: next, undo }) => {
       // The dialog shows its own error; the rest has no place to stand in.
-      if (next.kind === "remove" || undo) {
+      if (next.kind !== "save" || undo) {
         showErrorToast(failureText(t, error));
       }
       // Pictures may be off now, and a refused file counts as an upload.
@@ -255,6 +288,23 @@ export function OwnPictureCard({ me }: { me: Me }) {
           </div>
         </div>
       </div>
+      <LazyPiece
+        source={BUILT_IN}
+        props={{
+          value:
+            data.origin === "own" && data.picture !== null
+              ? (pickedIn(queryClient).get(data.picture) ?? null)
+              : null,
+          disabled: data.uploadsLeft === 0,
+          onPick: (id: string, url: string) => {
+            if (!busy) {
+              change.reset();
+              setProblem(null);
+              change.mutate({ change: { kind: "built-in", id, url }, undo: false });
+            }
+          },
+        }}
+      />
       {cropping && chosen !== null ? (
         <LazyPiece
           source={CROP}
