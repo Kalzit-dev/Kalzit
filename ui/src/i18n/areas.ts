@@ -74,6 +74,7 @@ export const START_FAMILIES: readonly string[] = [
   "datasources.status.*",
   "errors.*",
   "language.*",
+  "security.factor.*",
   "shell.start.changeAny.*",
   "shell.start.changeOf.*",
   "shell.start.since.*.*",

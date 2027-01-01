@@ -17,6 +17,23 @@ import { useCurrentOrg } from "./useOrg";
 
 export { isOrgGateCode, type OrgGateCode };
 
+// The dialog's texts stay in the start catalogs (scripts/i18n-split.mjs keeps what a prefix
+// here names), so it opens with them and the security catalog stays within its size.
+export const CONFIRM_TEXTS = [
+  "security.factor.",
+  "security.dialog.cancel",
+  "security.dialog.confirmFirst",
+  "security.dialog.settingText",
+  "security.totp.scan",
+  "security.totp.manual",
+  "security.totp.meta",
+  "security.totp.open",
+  "security.totp.codeStep",
+  "security.totp.copyKey",
+  "security.totp.copied",
+  "security.totp.qrLabel",
+];
+
 // Loaded when someone presses "confirm": the dialog stays out of the first page load.
 const CONFIRM_FACTOR = pieceSource<ConfirmFactorDialogProps>(() =>
   import("../features/security/ConfirmFactorDialog").then((module) => ({
