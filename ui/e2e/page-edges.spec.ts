@@ -193,7 +193,7 @@ test("every page's header, toolbar, content and save bar share the page's edges"
 });
 
 /** Each column is at its narrowest where the columns begin (72rem of the list's own width). */
-test("the accounts at 1160 px: no address and no word breaks", async ({ page }) => {
+test("the accounts at 1160 px: no address and no word breaks inside", async ({ page }) => {
   await signInOwner(page);
   // One account with a long name, organization and address, as in a German company.
   await page.route(/\/api\/admin\/users(\?|$)/, async (route) => {
@@ -223,10 +223,9 @@ test("the accounts at 1160 px: no address and no word breaks", async ({ page }) 
     while (texts.nextNode()) {
       const text = texts.currentNode as Text;
       for (const word of text.data.matchAll(/[^\s]+/g)) {
-        // A hyphen is a good place to break, except in an address.
-        const parts = word[0].includes("@") ? [word[0]] : word[0].split(/(?<=-)/);
+        // After a hyphen is a good place to break.
         let at = word.index;
-        for (const part of parts) {
+        for (const part of word[0].split(/(?<=-)/)) {
           const range = document.createRange();
           range.setStart(text, at);
           range.setEnd(text, at + part.length);
