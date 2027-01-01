@@ -112,8 +112,7 @@ export function CommentThreadView({
   const answerPlace = `answer:${thread.id}`;
   const answering = useWriting(hub.drafts, answerPlace, isWriting);
   // A change that was begun in an answer stays in sight.
-  const changing = () =>
-    thread.comments.some(({ id }) => isWriting(hub.drafts.get(`edit:${id}`)));
+  const changing = () => thread.comments.some(({ id }) => isWriting(hub.drafts.get(`edit:${id}`)));
   const open = useSyncExternalStore(hub.drafts.subscribe, changing, changing) || selected;
   const { orgId, dashboardId } = scope;
   const [first, ...answers] = thread.comments;
@@ -174,7 +173,9 @@ export function CommentThreadView({
   const span = thread.timeRange;
   const last = answers.at(-1);
   const faces = new Map(
-    answers.toReversed().flatMap(({ author }) => (author === null ? [] : [[author.id, author] as const])),
+    answers
+      .toReversed()
+      .flatMap(({ author }) => (author === null ? [] : [[author.id, author] as const])),
   );
   const line = (comment: Comment) => (
     <CommentView
