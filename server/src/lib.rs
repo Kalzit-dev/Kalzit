@@ -54,11 +54,13 @@ pub mod routes;
 pub mod saved_analyses;
 pub mod scim;
 pub mod secrets;
+pub mod selection;
 pub mod server;
 pub mod service;
 pub mod settings;
 pub mod shapes;
 pub mod sharing;
+pub mod sign_in_page;
 pub mod sso;
 pub mod start;
 #[cfg(test)]

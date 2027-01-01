@@ -1,0 +1,10 @@
+{
+  "reports.empty.title": "Noch keine Berichte",
+  "reports.empty.text": "Schicke ein Dashboard oder einzelne Panels regelmäßig per E-Mail, etwa montags um 7 Uhr.",
+  "reports.empty.step.dashboard": "Dashboard wählen",
+  "reports.empty.step.dashboardText": "Das ganze Dashboard oder einzelne Panels, als PDF, CSV oder beides.",
+  "reports.empty.step.recipients": "Empfänger nennen",
+  "reports.empty.step.recipientsText": "Personen der Organisation, die das Dashboard lesen dürfen.",
+  "reports.empty.step.schedule": "Zeitplan setzen",
+  "reports.empty.step.scheduleText": "Täglich, wöchentlich oder monatlich, mit Zeitzone."
+}

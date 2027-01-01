@@ -5,7 +5,9 @@
 use reqwest::Url;
 use serde_json::{Value, json};
 
-use super::{Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Source, T, WrongLogin};
+use super::{
+    Adapter, Asked, Case, Endpoint, Known, Mode, Param, RANGE, Selected, Source, T, WrongLogin, sql_selections,
+};
 use crate::shapes::Shape;
 
 pub(super) struct ClickHouseNative;
@@ -127,6 +129,10 @@ impl Endpoint for Database {
             { "name": "doc", "type": "json", "values": [{ "klein": 3 }, { "gross": large, "klein": 2 }] }
         ]);
         vec![(self.asked(format!("SELECT id, name, hoehe, doc FROM orte_{} ORDER BY id", self.suffix)), fields)]
+    }
+
+    fn selections(&self) -> Vec<Selected> {
+        sql_selections(&format!("orte_{}", self.suffix), ["name", "hoehe"], |sql| self.asked(sql))
     }
 
     fn schemas(&self) -> Vec<(Source, Known)> {

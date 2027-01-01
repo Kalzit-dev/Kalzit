@@ -48,7 +48,8 @@ export function SecondFactorBadge({
           : undefined
       }
     >
-      {summary.methods.length === 0 && summary.required ? <Icon name="alert" /> : null}
+      {/* Named, the words say it; the line then starts where the name above it does on a phone. */}
+      {summary.methods.length === 0 && summary.required && !named ? <Icon name="alert" /> : null}
       {named && summary.methods.length === 0 ? null : (
         <span className={named ? undefined : "visually-hidden"}>{t("security.admin.label")}: </span>
       )}

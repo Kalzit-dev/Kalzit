@@ -59,6 +59,8 @@ export const GROUPS = [
   "editor-frame",
   "calendar",
   "wide-lists",
+  "focus-point",
+  "notice-strip",
   "popovers",
 ] as const;
 export type Group = (typeof GROUPS)[number];

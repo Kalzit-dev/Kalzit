@@ -9,6 +9,8 @@ import {
   inviteRoute,
   localLoginRoute,
   loginRoute,
+  ownPageRoute,
+  ownPagesRoute,
   publicDashboardRoute,
   publicExplorationRoute,
   publicExplorationSnapshotRoute,
@@ -55,6 +57,9 @@ describe("route tree", () => {
       resetPasswordRoute.id,
       confirmEmailRoute.id,
       registerRoute.id,
+      // An admin's own text page (imprint, privacy): it is for everyone, like the sign-in page.
+      ownPageRoute.id,
+      ownPagesRoute.id,
       ...signInRoutes.map((route) => route.id),
     ]);
     const unguarded = routes

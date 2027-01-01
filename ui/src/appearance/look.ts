@@ -1,5 +1,6 @@
 import { readPreference, writePreference } from "../lib/storage";
 import {
+  accentShowsOn,
   checkAccent,
   DENSITIES,
   type Density,
@@ -37,13 +38,17 @@ export function lookFrom(value: { accent?: unknown; density?: unknown; fontSize?
   return { accent, density, fontSize };
 }
 
-/** Sets the look on `element`: the document for the app, a container for a preview. */
-export function applyLook(element: HTMLElement, look: Look): void {
+/**
+ * Sets the look on `element`: the document for the app, a container for a preview. `only` names
+ * the one side the page shows (sign-in pages that are always light or always dark): an accent
+ * then needs its contrast on that side alone.
+ */
+export function applyLook(element: HTMLElement, look: Look, only?: "light" | "dark"): void {
   const custom = !isAccentName(look.accent);
   const check = custom ? checkAccent(look.accent) : null;
   // A stored accent from before the theme variants was checked against Light and Dark only; it
   // keeps showing rather than falling back to copper by itself.
-  if (check === null || !check.shows) {
+  if (check === null || !(only === undefined ? check.shows : accentShowsOn(look.accent, only))) {
     element.dataset.accent = custom ? "copper" : look.accent;
     element.style.removeProperty("--accent-custom");
     delete element.dataset.accentOn;
@@ -63,6 +68,11 @@ export function setLook(look: Look): void {
   current = look;
   applyLook(document.documentElement, look);
   writePreference(LOOK_STORAGE_KEY, JSON.stringify(look));
+}
+
+/** Applies a look to the page without remembering it (the accent of the sign-in pages alone). */
+export function showLook(look: Look, only?: "light" | "dark"): void {
+  applyLook(document.documentElement, look, only);
 }
 
 export function getLook(): Look {

@@ -41,6 +41,7 @@ import { Switch } from "../../components/Switch";
 import { Tabs } from "../../components/Tabs";
 import { ToolbarMenu } from "../../components/ToolbarMenu";
 import { useEllipsisTitle } from "../../components/useEllipsisTitle";
+import { settleNumberDrafts } from "../../components/useNumberText";
 import { ProjectionEditor } from "../../documents/ProjectionEditor";
 import {
   type FrameProjection,
@@ -171,6 +172,8 @@ interface PanelEditorProps {
   panel: PanelModel;
   /** The dashboard's panel, when `panel` was kept from a reload; changes count against it. */
   original?: PanelModel | undefined;
+  /** The panel as a save stored it while the editor stayed open: changes count against it now. */
+  savedAs?: PanelModel | undefined;
   /** Bumped by the dashboard's Refresh: the preview runs again. */
   refresh?: number;
   /** The dashboard's time range and refresh controls, shown in the editor's bar. */
@@ -333,6 +336,7 @@ export function PanelEditor({
   pickerOpen = false,
   panel: initial,
   original,
+  savedAs,
   refresh = 0,
   toolbar,
   variablesBar,
@@ -362,7 +366,8 @@ export function PanelEditor({
   // Panels saved before the field options existed move their old options to the new place.
   const [opened] = useState(() => upgradePanel(initial));
   // What "changed" is measured against: the dashboard's panel, also after a reload.
-  const [baseline] = useState(() => (original === undefined ? opened : upgradePanel(original)));
+  const [first] = useState(() => (original === undefined ? opened : upgradePanel(original)));
+  const baseline = savedAs ?? first;
   // The preview as a plain table of what the queries return.
   const [tableView, setTableView] = useState(false);
   // The look: everything but the queries and steps, whose copies in it are not read.
@@ -1005,6 +1010,7 @@ export function PanelEditor({
         openLayerCount() === 0
       ) {
         event.preventDefault();
+        settleNumberDrafts();
         backRef.current();
       }
     };
@@ -1026,6 +1032,8 @@ export function PanelEditor({
       }
       event.preventDefault();
       if (!event.repeat && openLayerCount() === 0) {
+        // The focus may still be in a number field whose number waits for it to be left.
+        settleNumberDrafts();
         saveFromView.current?.();
       }
     };

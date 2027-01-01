@@ -7,8 +7,8 @@ import { SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
 import { adminKeys, listServerSettings, type Setting, updateServerSetting } from "../admin/api";
-import { settingText } from "../admin/catalog";
 import { ConflictDialog, useSettingChanges } from "../admin/components/Settings";
+import { settingText } from "../admin/settingTexts";
 import { resetSetting } from "./api";
 import {
   type Changes,

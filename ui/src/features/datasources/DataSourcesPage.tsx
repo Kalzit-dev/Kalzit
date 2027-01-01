@@ -7,15 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import {
-  type MouseEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type MouseEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { BackLink } from "../../components/BackLink";
 import { Breadcrumbs } from "../../components/Breadcrumbs";
 import { Button, buttonClass } from "../../components/Button";
@@ -29,11 +21,13 @@ import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { ListArea, ListStep, shareColumns } from "../../components/ListArea";
 import { LabelledSelect, ListSearch, ListToolbar } from "../../components/ListToolbar";
+import { Notice } from "../../components/Notice";
 import { Page, PageActions } from "../../components/Page";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
 import { isComposingKey } from "../../lib/ime";
+import { isMissing } from "../../lib/loadFailure";
 import { zoneOption } from "../../lib/timeSettings";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
@@ -44,6 +38,7 @@ import { errorMessage } from "../dashboards/ui/errors";
 import {
   DATASOURCES_KEY,
   type DatasourceSummary,
+  datasourcesQuery,
   fetchDatasourcePage,
   type Health,
   kindsQuery,
@@ -77,7 +72,6 @@ import {
   listedTeams,
   median,
   NO_FILTER,
-  needsAllPages,
   runHealthCheck,
   runHealthChecks,
   SORTS,
@@ -90,6 +84,9 @@ import {
 } from "./sourceStatus";
 import "./datasources.css";
 import { dateTimeFormat } from "../../lib/regionalFormat";
+
+/** The rows the table draws at first, and how many "Show more" adds. */
+const ROWS_STEP = 50;
 
 const listRoute = getRouteApi("/_app/data-sources");
 
@@ -159,13 +156,19 @@ function DataSourceList({
   const { dateLocale, t, language, timeZone } = useI18n();
   const permissions = useOrgPermissions();
   const queryClient = useQueryClient();
-  const list = useInfiniteQuery({
-    queryKey: [DATASOURCES_KEY, orgId, trash ? "trash" : "list"],
+  // The order, the filters and the figures are about every source, and the status also about the
+  // tests of this session, which only the browser knows: so the whole list is loaded at once,
+  // the same answer the pickers and the nav read, and always asked for again on this page.
+  const live = useQuery({ ...datasourcesQuery(orgId), enabled: !trash, staleTime: 0 });
+  const trashed = useInfiniteQuery({
+    queryKey: [DATASOURCES_KEY, orgId, "trash"],
     queryFn: ({ pageParam, signal }) =>
-      fetchDatasourcePage(orgId, { cursor: pageParam, trash }, signal),
+      fetchDatasourcePage(orgId, { cursor: pageParam, trash: true }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    enabled: trash,
   });
+  const list = trash ? trashed : live;
   const kinds = useQuery(kindsQuery(orgId));
   // Every kind the server offers (its registry), for the empty list's text.
   const names = (kinds.isSuccess ? kinds.data : []).map((kind) => kind.name);
@@ -187,7 +190,7 @@ function DataSourceList({
     },
   });
   const kindName = (kind: string) => kinds.data?.find((k) => k.kind === kind)?.name ?? kind;
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = (trash ? trashed.data?.pages.flatMap((page) => page.items) : live.data) ?? [];
   const accessOf = (source: DatasourceSummary) => sourceAccess(source.access, permissions);
   // The trash lists what the caller may restore: offer it to those who may change a source.
   const canSeeTrash = canCreate || items.some((source) => accessOf(source).write);
@@ -220,13 +223,29 @@ function DataSourceList({
   if (list.isPending) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  if (list.isError) {
+  // What was read once stays when reading it again fails: someone may be working in it. Only
+  // without a list, or when the server closed it to the person, the error takes its place.
+  if (list.isError && (list.data === undefined || isMissing(list.error))) {
     return <FormAlert>{errorMessage(t, list.error)}</FormAlert>;
   }
+  const stale = list.isError ? (
+    <Notice
+      tone="danger"
+      role="alert"
+      actions={
+        <Button size="small" disabled={list.isFetching} onClick={() => void list.refetch()}>
+          {t("common.retry")}
+        </Button>
+      }
+    >
+      {t("datasources.list.stale")}
+    </Notice>
+  ) : null;
   if (items.length === 0) {
     return (
       <>
         <PageActions>{toolbar}</PageActions>
+        {stale}
         {trash ? (
           <EmptyState icon="trash" title={t("datasources.trash.empty")}>
             {t("datasources.trash.emptyText")}
@@ -260,18 +279,10 @@ function DataSourceList({
       </>
     );
   }
-  const more = list.hasNextPage ? (
-    <Button
-      className="ds-list__more"
-      onClick={() => void list.fetchNextPage()}
-      disabled={list.isFetchingNextPage}
-    >
-      {t("datasources.loadMore")}
-    </Button>
-  ) : null;
   if (trash) {
     return (
       <div className="ds-list">
+        {stale}
         <FormAlert>{restore.isError ? errorMessage(t, restore.error) : null}</FormAlert>
         <PageActions>{toolbar}</PageActions>
         <TrashTable
@@ -284,7 +295,15 @@ function DataSourceList({
           onRestore={(id) => restore.mutate(id)}
           onPurge={setPurging}
         />
-        {more}
+        {trashed.hasNextPage ? (
+          <Button
+            className="ds-list__more"
+            onClick={() => void trashed.fetchNextPage()}
+            disabled={trashed.isFetchingNextPage}
+          >
+            {t("datasources.loadMore")}
+          </Button>
+        ) : null}
         {purging === null ? null : (
           <ConfirmDialog
             title={t("datasources.purge.title")}
@@ -306,6 +325,7 @@ function DataSourceList({
   return (
     <div className="ds-list">
       <PageActions>{toolbar}</PageActions>
+      {stale}
       <SourceOverview
         orgId={orgId}
         items={items}
@@ -313,14 +333,6 @@ function DataSourceList({
         shapesOf={(kind) => kinds.data?.find((k) => k.kind === kind)?.shapes ?? []}
         pluginOf={(kind) => kinds.data?.find((k) => k.kind === kind)?.plugin}
         added={(source) => dateFormat.format(source.createdAt)}
-        more={more}
-        partial={list.hasNextPage}
-        loadingMore={list.isFetchingNextPage}
-        onNeedAll={() => {
-          if (list.hasNextPage && !list.isFetchingNextPage) {
-            void list.fetchNextPage();
-          }
-        }}
       />
     </div>
   );
@@ -416,24 +428,15 @@ function SourceOverview({
   shapesOf,
   pluginOf,
   added,
-  more,
-  partial,
-  loadingMore,
-  onNeedAll,
 }: {
   orgId: string;
+  /** Every source the caller may see: the order, the filters and the figures are about them all. */
   items: readonly DatasourceSummary[];
   kindName: (kind: string) => string;
   shapesOf: (kind: string) => readonly ("frame" | "documents" | "graph" | "trace")[];
   /** A plugin kind's plugin, for its neutral publisher badge. */
   pluginOf: (kind: string) => PluginKindInfo | undefined;
   added: (source: DatasourceSummary) => string;
-  more: ReactNode;
-  /** More pages exist: counts and filters cover the loaded rows only. */
-  partial: boolean;
-  loadingMore: boolean;
-  /** Loads the next page; called while a filter or sort needs every source. */
-  onNeedAll: () => void;
 }) {
   const { dateLocale, t, language, timeZone } = useI18n();
   const permissions = useOrgPermissions();
@@ -455,6 +458,7 @@ function SourceOverview({
   // The tab the side panel opens on: "Share" in a row's menu opens it on access.
   const [drawerTab, setDrawerTab] = useState<DrawerTab>("overview");
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
+  const [drawn, setDrawn] = useState(ROWS_STEP);
   const [testingAll, setTestingAll] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const drawerHeading = useRef<HTMLDivElement>(null);
@@ -466,15 +470,6 @@ function SourceOverview({
     leaving.current = controller;
     return () => controller.abort();
   }, []);
-
-  // A filter or a sort over a partly loaded list would leave out or misplace the rest: load
-  // every page while one is set, a page at a time.
-  const wantAll = needsAllPages(filter);
-  useEffect(() => {
-    if (wantAll && partial && !loadingMore) {
-      onNeedAll();
-    }
-  }, [wantAll, partial, loadingMore, onNeedAll]);
 
   const combine = useCallback(
     (results: readonly QueryObserverResult<Health, Error>[]) =>
@@ -495,7 +490,8 @@ function SourceOverview({
   const statusById = (id: string): SourceStatus => storedStatus(entries.get(id), lastTestOf(id));
   const accessOf = (source: DatasourceSummary) => sourceAccess(source.access, permissions);
   const testable = testableIds(items, accessOf);
-  const rows = filterSources(items, filter, kindName, statusById, language);
+  const matches = filterSources(items, filter, kindName, statusById, language);
+  const rows = matches.slice(0, drawn);
   const current = items.find((source) => source.id === selected);
   const teams = listedTeams(items, language);
   // A column only where at least one source tells its address to this person.
@@ -511,7 +507,7 @@ function SourceOverview({
     onDefault: (isDefault) => void setDefault(source, isDefault),
     onTrash: () => {
       void trash([source]).then((done) => {
-        if (done && source.id === selected) {
+        if (done.length > 0 && source.id === selected) {
           setSelected(null);
         }
       });
@@ -640,7 +636,6 @@ function SourceOverview({
           items={items}
           statusById={statusById}
           entries={entries}
-          partial={partial}
           status={filter.status}
           onStatus={(status) =>
             setFilter((prev) => ({ ...prev, status: prev.status === status ? "all" : status }))
@@ -729,10 +724,8 @@ function SourceOverview({
           <p className="ds-filters__count">
             <span>
               {t("datasources.filter.shown", {
-                shown: rows.length,
-                total: partial
-                  ? t("datasources.tiles.atLeast", { count: items.length })
-                  : items.length,
+                shown: matches.length,
+                total: items.length,
               })}
             </span>
             {isFiltered(filter) ? (
@@ -756,16 +749,19 @@ function SourceOverview({
             <BulkBar
               orgId={orgId}
               selected={chosen}
-              total={rows.length}
+              total={matches.length}
               accessOf={accessOf}
               testing={testingAll}
               onTest={() => void testAll(chosen.map((source) => source.id))}
+              onTrashed={(ids) =>
+                setChecked((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+              }
               onClear={() => setChecked(new Set())}
             />
           ) : null}
           {rows.length === 0 ? (
             <EmptyState icon="search" title={t("datasources.filter.none")}>
-              {partial ? t("datasources.filter.noneLoading") : t("datasources.filter.noneText")}
+              {t("datasources.filter.noneText")}
             </EmptyState>
           ) : (
             <ListArea className="ds-table-frame">
@@ -1037,7 +1033,14 @@ function SourceOverview({
               </table>
             </ListArea>
           )}
-          {more}
+          {matches.length > rows.length ? (
+            <Button
+              className="ds-list__more"
+              onClick={() => setDrawn((count) => count + ROWS_STEP)}
+            >
+              {t("datasources.loadMore")}
+            </Button>
+          ) : null}
         </div>
         {current === undefined ? null : (
           // biome-ignore lint/a11y/noStaticElementInteractions: Escape closes the panel; the controls inside take the keys
@@ -1084,14 +1087,12 @@ function StatusTiles({
   items,
   statusById,
   entries,
-  partial,
   status,
   onStatus,
 }: {
   items: readonly DatasourceSummary[];
   statusById: (id: string) => SourceStatus;
   entries: ReadonlyMap<string, HealthEntry | undefined>;
-  partial: boolean;
   status: ListFilter["status"];
   onStatus: (status: "connected" | "slow" | "unreachable") => void;
 }) {
@@ -1164,7 +1165,7 @@ function StatusTiles({
       <FigureTiles pairs>
         <FigureTile
           label={t("datasources.tiles.sources")}
-          value={partial ? t("datasources.tiles.atLeast", { count: items.length }) : items.length}
+          value={items.length}
           note={
             <CutText
               className="ds-tile__note"

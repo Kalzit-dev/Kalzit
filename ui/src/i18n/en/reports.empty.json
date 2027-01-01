@@ -1,0 +1,10 @@
+{
+  "reports.empty.title": "No reports yet",
+  "reports.empty.text": "Send a dashboard or single panels by mail regularly, say Mondays at 7.",
+  "reports.empty.step.dashboard": "Choose a dashboard",
+  "reports.empty.step.dashboardText": "The whole dashboard or single panels, as PDF, CSV or both.",
+  "reports.empty.step.recipients": "Name the recipients",
+  "reports.empty.step.recipientsText": "People of the organization who may read the dashboard.",
+  "reports.empty.step.schedule": "Set a schedule",
+  "reports.empty.step.scheduleText": "Daily, weekly or monthly, with a time zone."
+}

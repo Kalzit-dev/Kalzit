@@ -266,11 +266,6 @@
     color: var(--text-muted);
   }
 
-  .settings-textarea {
-    width: 100%;
-    resize: vertical;
-  }
-
   /*
    * The cell of a segmented choice (rows.tsx, Segmented): the kit control measures it to turn
    * into a list where its row does not fit, so the cell may shrink below the row's width.

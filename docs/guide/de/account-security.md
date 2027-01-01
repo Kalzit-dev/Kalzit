@@ -107,6 +107,26 @@ schließt, spätestens nach 12 Stunden (statt nach der üblichen Dauer des Serve
 
 ![Der zweite Schritt der Anmeldung: der sechsstellige Code der Authenticator-App und der Link, stattdessen einen Wiederherstellungscode zu verwenden](../../screenshots/two-factor-sign-in-dark.png)
 
+## Wenn die Anmeldung nicht geht (Admins)
+
+Auf der Anmeldeseite steht immer mindestens ein Weg: Kalzit lehnt eine Änderung ab, die den letzten
+von ihr nähme. Kannst du die Seite trotzdem nicht benutzen, etwa weil ein Anbieter ausfällt, gibt es
+drei Wege zurück:
+
+1. Öffne `/anmelden/lokal` auf deinem Server, zum Beispiel
+   `https://kalzit.example.com/anmelden/lokal`. Dort steht das Passwortformular für lokale Konten,
+   immer im Standardaufbau. Ist die Anmeldung mit Passwort aus, kommt dort nur der Notfall-Admin
+   hinein.
+2. Führe auf dem Server `kalzit signin-page reset` aus. Der Befehl stellt Gestaltung, Texte und
+   Anmeldewege der Seite auf den Standard zurück. Du musst dich dafür nicht anmelden, und der Server
+   kann weiterlaufen; er folgt innerhalb von 30 Sekunden. Das Hintergrundbild bleibt erhalten, du
+   kannst es später wiederherstellen.
+3. Setze `KALZIT_SIGNIN_PAGE=default` in der Umgebung des Servers und starte ihn neu. Kalzit ignoriert
+   dann die Einstellungen der Seite, behält sie aber. Entferne die Variable danach wieder, und auf
+   jeden Fall, bevor du zu Version 0.9.1 oder früher zurückkehrst: Diese starten damit nicht.
+
+Das Audit-Log zeigt das Zurücksetzen und jeden Start mit der Variable.
+
 ## Einen zweiten Faktor verlangen (Admins)
 
 Server-Admins legen die Regel für den ganzen Server unter **Verwaltung > Server > Anmeldung** fest:

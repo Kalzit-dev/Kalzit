@@ -350,6 +350,436 @@ pub struct Checked {
     /// query reads, like `${x:identifier}` in SQL, so the same rule applies to them (see
     /// `neo4j::parameters`).
     pub identifier_params: BTreeSet<String>,
+    /// Why a parameter may be more than a value, also where the query hands it on under another
+    /// name; `None` when each is shown to be only one (`doubt`).
+    pub doubt: Option<Doubt>,
+}
+
+/// Functions, and the keywords that may stand before a parenthesis, that read nothing but their
+/// arguments. Any other may take a name (`apoc.any.property`) or tell one (`labels`).
+const VALUE_FUNCTIONS: &[&str] = &[
+    "ABS",
+    "ACOS",
+    "ALL",
+    "ALLSHORTESTPATHS",
+    "AND",
+    "ANY",
+    "AS",
+    "ASIN",
+    "ATAN",
+    "ATAN2",
+    "AVG",
+    "BTRIM",
+    "BY",
+    "CASE",
+    "CEIL",
+    "CHARACTER_LENGTH",
+    "CHAR_LENGTH",
+    "COALESCE",
+    "COLLECT",
+    "CONTAINS",
+    "COS",
+    "COT",
+    "COUNT",
+    "DATE",
+    "DATETIME",
+    "DEGREES",
+    "DISTINCT",
+    "DURATION",
+    "E",
+    "ELEMENTID",
+    "ELSE",
+    "ENDNODE",
+    "ENDS",
+    "ENDSWITH",
+    "EXISTS",
+    "EXP",
+    "EXTRACT",
+    "FILTER",
+    "FLOOR",
+    "HAVERSIN",
+    "HEAD",
+    "ID",
+    "IN",
+    "ISEMPTY",
+    "ISNAN",
+    "LAST",
+    "LEFT",
+    "LENGTH",
+    "LIMIT",
+    "LOCALDATETIME",
+    "LOCALTIME",
+    "LOG",
+    "LOG10",
+    "LOWER",
+    "LTRIM",
+    "MATCH",
+    "MAX",
+    "MIN",
+    "NODES",
+    "NONE",
+    "NORMALIZE",
+    "NOT",
+    "NULLIF",
+    "OFFSET",
+    "OR",
+    "PERCENTILECONT",
+    "PERCENTILEDISC",
+    "PI",
+    "POINT",
+    "RADIANS",
+    "RAND",
+    "RANDOMUUID",
+    "RANGE",
+    "REDUCE",
+    "RELATIONSHIPS",
+    "REPLACE",
+    "RETURN",
+    "REVERSE",
+    "RIGHT",
+    "ROUND",
+    "RTRIM",
+    "SHORTESTPATH",
+    "SIGN",
+    "SIN",
+    "SINGLE",
+    "SIZE",
+    "SKIP",
+    "SPLIT",
+    "SQRT",
+    "STARTNODE",
+    "STARTS",
+    "STARTSWITH",
+    "STDEV",
+    "STDEVP",
+    "SUBSTRING",
+    "SUM",
+    "TAIL",
+    "TAN",
+    "THEN",
+    "TIME",
+    "TIMESTAMP",
+    "TOBOOLEAN",
+    "TOBOOLEANLIST",
+    "TOBOOLEANORNULL",
+    "TOFLOAT",
+    "TOFLOATLIST",
+    "TOFLOATORNULL",
+    "TOINTEGER",
+    "TOINTEGERLIST",
+    "TOINTEGERORNULL",
+    "TOLOWER",
+    "TOSET",
+    "TOSTRING",
+    "TOSTRINGLIST",
+    "TOSTRINGORNULL",
+    "TOUPPER",
+    "TRIM",
+    "UNWIND",
+    "UPPER",
+    "WHEN",
+    "WHERE",
+    "WITH",
+    "XOR",
+];
+/// Namespaces whose functions read nothing but their arguments. Not `apoc.coll.`, `apoc.map.`,
+/// `apoc.convert.`, `apoc.node.` and others that take a property's or type's name.
+const VALUE_NAMESPACES: &[&str] = &[
+    "apoc.date.",
+    "apoc.math.",
+    "apoc.number.",
+    "apoc.temporal.",
+    "apoc.text.",
+    "date.",
+    "datetime.",
+    "duration.",
+    "localdatetime.",
+    "localtime.",
+    "point.",
+    "time.",
+    "vector.similarity.",
+];
+/// Functions that tell names (`doubt`).
+const NAME_FUNCTIONS: &[&str] = &["KEYS", "LABELS", "PROPERTIES", "TYPE"];
+/// Functions of one value that answer with a value (`operand`).
+const ONE_VALUE_FUNCTIONS: &[&str] = &[
+    "ABS",
+    "BTRIM",
+    "DATE",
+    "DATETIME",
+    "DURATION",
+    "LOCALDATETIME",
+    "LOCALTIME",
+    "LOWER",
+    "LTRIM",
+    "RTRIM",
+    "SIZE",
+    "TIME",
+    "TOBOOLEAN",
+    "TOFLOAT",
+    "TOINTEGER",
+    "TOLOWER",
+    "TOSTRING",
+    "TOUPPER",
+    "TRIM",
+    "UPPER",
+];
+
+/// Tokens of an operand looked at before a comparison, at most.
+const MAX_OPERAND: usize = 16;
+/// Clauses and parts of them that end the patterns of a `MATCH` (`in_a_pattern`).
+const CLAUSES: &[&str] = &["FILTER", "LET", "MATCH", "ORDER", "RETURN", "UNWIND", "WHERE", "WITH"];
+
+/// Why a parameter of a query may be more than a value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Doubt {
+    /// The query reads names, and a parameter could be compared with one.
+    Names,
+    /// A parameter could name what is read or pick what is shown.
+    Use,
+}
+
+/// Why a parameter of the query could name what it reads, under whatever name it is handed on;
+/// `None` when none can: there is no dynamic label, type or property key, no procedure, no function
+/// that may read by a name, and each parameter stands where Cypher takes a value, so no label
+/// (`n:$x`, Memgraph). Where the query tells names (`NAME_FUNCTIONS`) or chooses (`CASE`), each
+/// parameter must also be only compared with a property (`compared_with_a_property`), unless the
+/// names are only part of the answer.
+fn doubt(toks: &[Tok]) -> Option<Doubt> {
+    let word = |i: usize, word: &str| keyword(toks, i).is_some_and(|k| k == word);
+    let answer = (0..toks.len()).rev().find(|&i| word(i, "RETURN")).unwrap_or(toks.len());
+    // An answer that compares nothing only lists the names.
+    let only_lists = (answer..toks.len()).all(|i| {
+        !matches!(toks[i], Tok::Param(_) | Tok::Sym('=' | '<' | '>' | '~'))
+            && !["CASE", "CONTAINS", "ENDS", "IN", "STARTS"].iter().any(|w| word(i, w))
+    });
+    let compared = (0..toks.len()).all(|i| !is_readers(&toks[i]) || compared_with_a_property(toks, i));
+    let count = |w: &str| (0..toks.len()).filter(|&i| word(i, w)).count();
+    let cases = count("CASE");
+    if cases > 0 && (!compared || cases != count("END")) {
+        return Some(Doubt::Use);
+    }
+    let mut inside_case = 0usize;
+    let mut open: Vec<char> = Vec::new();
+    for (i, t) in toks.iter().enumerate() {
+        let before = i.checked_sub(1).map(|b| &toks[b]);
+        // The value of a map: `{ort: $x}`, never the label of `(n:$x)`.
+        let in_a_map = |i: usize| open.last() == Some(&'{') && i > 2 && matches!(toks[i - 3], Tok::Sym('{' | ','));
+        let fine = match t {
+            Tok::Sym(c @ ('(' | '[' | '{')) => {
+                open.push(*c);
+                true
+            }
+            Tok::Sym(')' | ']' | '}') => {
+                open.pop();
+                true
+            }
+            Tok::Ident { .. } if matches!(toks.get(i + 1), Some(Tok::Sym('('))) => {
+                let (start, name) = function_name(toks, i);
+                let plain = toks[start..=i].iter().all(|t| !matches!(t, Tok::Ident { quoted: true, .. }));
+                let of_a_label = start > 0 && toks[start - 1] == Tok::Sym(':') && !in_a_map(start);
+                let upper = name.to_uppercase();
+                if plain && !of_a_label && NAME_FUNCTIONS.contains(&upper.as_str()) {
+                    if !compared && !(only_lists && i > answer) {
+                        return Some(Doubt::Names);
+                    }
+                    true
+                } else {
+                    let lower = name.to_lowercase();
+                    plain
+                        && !of_a_label
+                        && (VALUE_FUNCTIONS.contains(&upper.as_str())
+                            || VALUE_NAMESPACES.iter().any(|n| lower.starts_with(n)))
+                }
+            }
+            Tok::Ident { .. } if word(i, "CASE") => {
+                inside_case += 1;
+                true
+            }
+            Tok::Ident { .. } if word(i, "END") => {
+                inside_case = inside_case.saturating_sub(1);
+                true
+            }
+            Tok::Param(_) => {
+                (inside_case == 0 || !is_readers(t))
+                    && match before {
+                        Some(Tok::Sym(':')) => in_a_map(i),
+                        Some(Tok::Sym(c)) => {
+                            matches!(c, '=' | '<' | '>' | '(' | '[' | ',' | '+' | '-' | '*' | '/' | '~')
+                        }
+                        Some(Tok::Ident { quoted, .. }) => !quoted,
+                        _ => false,
+                    }
+            }
+            _ => true,
+        };
+        if !fine || word(i, "CALL") || dynamic_open(toks, i).is_some_and(|(at, _)| !is_a_fixed_place(toks, at)) {
+            return Some(Doubt::Use);
+        }
+    }
+    None
+}
+
+/// Whether `t` is a parameter that takes a variable; a macro is a time or a length.
+fn is_readers(t: &Tok) -> bool {
+    matches!(t, Tok::Param(name) if !name.starts_with("__"))
+}
+
+/// Whether the subscript that opens at `open` has only written-out numbers: `[0]`, `[1..-1]`.
+fn is_a_fixed_place(toks: &[Tok], open: usize) -> bool {
+    let inside = toks[open + 1..].iter().take_while(|t| **t != Tok::Sym(']'));
+    toks[open] == Tok::Sym('[') && inside.clone().all(|t| matches!(t, Tok::Num | Tok::Sym('.' | '-')))
+}
+
+/// The function whose last part is at `i`, and where its name starts.
+fn function_name(toks: &[Tok], i: usize) -> (usize, String) {
+    let mut start = i;
+    while start >= 2 && toks[start - 1] == Tok::Sym('.') && matches!(toks[start - 2], Tok::Ident { .. }) {
+        start -= 2;
+    }
+    let parts = toks[start..=i].iter().filter_map(|t| match t {
+        Tok::Ident { text, .. } => Some(text.as_str()),
+        _ => None,
+    });
+    (start, parts.collect::<Vec<_>>().join("."))
+}
+
+/// Whether the parameter at `i` is nothing but compared with a property or a written-out value
+/// (`n.ort IN $x`, `size($x) = 0`, `(n {ort: $x})` in a `MATCH`), or limits the rows: what comes
+/// out is true, false or a count, which carries the value nowhere else.
+fn compared_with_a_property(toks: &[Tok], i: usize) -> bool {
+    let word =
+        |i: usize, words: &[&str]| i < toks.len() && keyword(toks, i).is_some_and(|k| words.contains(&k.as_str()));
+    let sym = |i: usize, c: char| toks.get(i) == Some(&Tok::Sym(c));
+    // The parameter with the functions of one value around it, or as the one item of a list.
+    let (mut lo, mut hi) = (i, i);
+    loop {
+        if lo >= 2 && sym(lo - 1, '(') && sym(hi + 1, ')') && is_one_value_function(toks, lo - 2) {
+            lo -= 2;
+        } else if lo >= 1 && sym(lo - 1, '[') && sym(hi + 1, ']') && dynamic_open(toks, lo - 1).is_none() {
+            lo -= 1;
+        } else {
+            break;
+        }
+        hi += 1;
+    }
+    let starts = |at: usize| {
+        at > 0 && (sym(at - 1, '(') || word(at - 1, &["WHERE", "AND", "OR", "XOR", "NOT", "WHEN", "FILTER"]))
+    };
+    let ends = |at: usize| match toks.get(at + 1) {
+        None | Some(Tok::Sym(')' | ']' | '}' | '|')) => true,
+        Some(Tok::Ident { .. }) => word(
+            at + 1,
+            &[
+                "AND", "FILTER", "LIMIT", "MATCH", "OFFSET", "OPTIONAL", "OR", "ORDER", "RETURN", "SKIP", "THEN",
+                "UNION", "UNWIND", "WITH", "XOR",
+            ],
+        ),
+        _ => false,
+    };
+    if lo > 0 && word(lo - 1, &["LIMIT", "SKIP", "OFFSET"]) {
+        return ends(hi);
+    }
+    if lo > 2 && sym(lo - 1, ':') && matches!(toks[lo - 3], Tok::Sym('{' | ',')) {
+        return matches!(toks.get(hi + 1), Some(Tok::Sym(',' | '}'))) && in_a_pattern(toks, lo);
+    }
+    if starts(lo) {
+        let null = if word(hi + 2, &["NOT"]) { hi + 3 } else { hi + 2 };
+        return word(hi + 1, &["IS"]) && word(null, &["NULL"]) && ends(null)
+            || comparison(toks, hi + 1).and_then(|next| operand(toks, next)).is_some_and(ends);
+    }
+    // `n.ort = $x`: an operand that starts a condition and ends where the comparison begins.
+    ends(hi)
+        && (lo.saturating_sub(2)..lo).filter(|&at| comparison(toks, at) == Some(lo)).any(|at| {
+            (at.saturating_sub(MAX_OPERAND)..at).any(|start| starts(start) && operand(toks, start) == Some(at - 1))
+        })
+}
+
+/// Where the operand after the comparison at `i` starts.
+fn comparison(toks: &[Tok], i: usize) -> Option<usize> {
+    let sym = |i: usize, c: char| toks.get(i) == Some(&Tok::Sym(c));
+    match toks.get(i)? {
+        Tok::Sym('=') => Some(if sym(i + 1, '~') { i + 2 } else { i + 1 }),
+        Tok::Sym('<') => Some(if sym(i + 1, '>') || sym(i + 1, '=') { i + 2 } else { i + 1 }),
+        Tok::Sym('>') => Some(if sym(i + 1, '=') { i + 2 } else { i + 1 }),
+        Tok::Ident { .. } => match keyword(toks, i)?.as_str() {
+            "IN" | "CONTAINS" => Some(i + 1),
+            "STARTS" | "ENDS" if is_word(toks.get(i + 1)?, "WITH") => Some(i + 2),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// The last token of the operand at `i`, where it is a property of what a pattern found, its id, a
+/// written-out value, a parameter, or a function of one value with one of these.
+fn operand(toks: &[Tok], i: usize) -> Option<usize> {
+    let sym = |i: usize, c: char| toks.get(i) == Some(&Tok::Sym(c));
+    match toks.get(i)? {
+        Tok::Str | Tok::Num | Tok::Param(_) => Some(i),
+        Tok::Sym('-') if toks.get(i + 1) == Some(&Tok::Num) => Some(i + 1),
+        Tok::Ident { .. } if is_one_value_function(toks, i) && sym(i + 1, '(') => {
+            operand(toks, i + 2).map(|end| end + 1).filter(|&end| sym(end, ')'))
+        }
+        t @ Tok::Ident { .. } if (is_word(t, "ID") || is_word(t, "ELEMENTID")) && sym(i + 1, '(') => {
+            (matches!(toks.get(i + 2), Some(Tok::Ident { .. })) && sym(i + 3, ')')).then_some(i + 3)
+        }
+        Tok::Ident { text, .. } => {
+            let property = sym(i + 1, '.') && matches!(toks.get(i + 2), Some(Tok::Ident { .. }));
+            (property && is_from_a_pattern(toks, text)).then_some(i + 2)
+        }
+        _ => None,
+    }
+}
+
+fn is_one_value_function(toks: &[Tok], i: usize) -> bool {
+    keyword(toks, i).is_some_and(|k| ONE_VALUE_FUNCTIONS.contains(&k.as_str()))
+}
+
+/// Whether `name` is only ever a node or relationship a pattern found: a map made in the query
+/// (`WITH {art: type(r)} AS m`) could hold a name under any key.
+fn is_from_a_pattern(toks: &[Tok], name: &str) -> bool {
+    let sym = |i: usize, c: char| toks.get(i) == Some(&Tok::Sym(c));
+    let made = |i: usize| {
+        let before = &toks[i - 1];
+        is_word(before, "AS")
+            || *before == Tok::Sym('(') && sym(i + 1, '=')
+            || matches!(before, Tok::Sym('(' | '[' | ',')) && toks.get(i + 1).is_some_and(|t| is_word(t, "IN"))
+    };
+    !toks.iter().any(|t| is_word(t, "LET"))
+        && !(1..toks.len()).any(|i| matches!(&toks[i], Tok::Ident { text, .. } if text == name) && made(i))
+}
+
+/// Whether the map entry at `i` is one of a node or relationship in a `MATCH`, not of a map the
+/// query makes (`WITH {ort: $x} AS m`, `n {ort: $x}`).
+fn in_a_pattern(toks: &[Tok], i: usize) -> bool {
+    let mut depth = 0usize;
+    let brace = (0..i).rev().find(|&at| match toks[at] {
+        Tok::Sym(')' | ']' | '}') => {
+            depth += 1;
+            false
+        }
+        Tok::Sym('(' | '[' | '{') if depth > 0 => {
+            depth -= 1;
+            false
+        }
+        Tok::Sym(c) => matches!(c, '(' | '[' | '{'),
+        _ => false,
+    });
+    let Some(brace) = brace.filter(|&at| toks[at] == Tok::Sym('{')) else { return false };
+    let element = |t: &Tok| matches!(t, Tok::Ident { .. } | Tok::Num | Tok::Sym(':' | '|' | '&' | '!' | '*' | '.'));
+    let Some(open) = (0..brace).rev().find(|&at| !element(&toks[at])) else { return false };
+    let placed = match (&toks[open], open.checked_sub(1).map(|at| &toks[at])) {
+        (Tok::Sym('('), Some(Tok::Sym('-' | '>' | ',' | '='))) => true,
+        (Tok::Sym('('), Some(Tok::Sym('('))) => {
+            open > 1 && (is_word(&toks[open - 2], "SHORTESTPATH") || is_word(&toks[open - 2], "ALLSHORTESTPATHS"))
+        }
+        (Tok::Sym('('), Some(t)) => is_word(t, "MATCH"),
+        (Tok::Sym('['), Some(t)) => *t == Tok::Sym('-'),
+        _ => false,
+    };
+    let clause = (0..open).rev().find_map(|at| keyword(toks, at).filter(|k| CLAUSES.contains(&k.as_str())));
+    placed && clause.as_deref() == Some("MATCH")
 }
 
 /// Words after which `[` starts a list literal (`IN [$a]`, `RETURN [$a]`), not a subscript.
@@ -485,6 +915,7 @@ fn check_by(q: &str, author: Author) -> Result<Checked, Detail> {
     }
     let mut checked = Checked::default();
     let (marker, dynamic) = dynamic_spans(&toks);
+    checked.doubt = doubt(&toks);
     for i in 0..toks.len() {
         if let Tok::Param(name) = &toks[i]
             && !marker[i]
@@ -800,21 +1231,10 @@ fn check_function(toks: &[Tok], i: usize, author: Author) -> Result<(), Detail> 
     if !matches!(toks.get(i), Some(Tok::Ident { .. })) || toks.get(i + 1) != Some(&Tok::Sym('(')) {
         return Ok(());
     }
-    let mut start = i;
-    while start >= 2 && toks[start - 1] == Tok::Sym('.') && matches!(toks[start - 2], Tok::Ident { .. }) {
-        start -= 2;
-    }
+    let (start, name) = function_name(toks, i);
     if start > 0 && is_word(&toks[start - 1], "CALL") {
         return Ok(());
     }
-    let name: String = toks[start..=i]
-        .iter()
-        .filter_map(|t| match t {
-            Tok::Ident { text, .. } => Some(text.as_str()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join(".");
     let single_keyword = start == i
         && matches!(&toks[i], Tok::Ident { text, quoted: false } if NOT_FUNCTIONS.contains(&text.to_uppercase().as_str()));
     let lower = name.to_lowercase();

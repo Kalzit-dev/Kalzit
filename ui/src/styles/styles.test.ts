@@ -1695,9 +1695,30 @@ describe("contrast in every theme", () => {
       // A preview tile composes them again from its own side.
       expect(preview.get(`--${name}`), name).toBe(composed);
     }
-    expect([...preview.keys()].sort()).toEqual(SIDE_TOKENS.map((name) => `--${name}`).sort());
+    // The plates behind a logo are one side's surface each, so a preview needs its own ones too.
+    const plates = ["--logo-plate-light", "--logo-plate-dark"];
+    for (const plate of plates) {
+      expect(root.get(plate), plate).toMatch(/^var\(--(light|dark)-bg-raised\)$/);
+      expect(preview.get(plate), plate).toBe(root.get(plate));
+    }
+    expect([...preview.keys()].sort()).toEqual(
+      [...SIDE_TOKENS.map((name) => `--${name}`), ...plates].sort(),
+    );
     expect(declarationsOf(":root [data-light]").get("color-scheme")).toBe("light");
     expect(declarationsOf(":root [data-dark]").get("color-scheme")).toBe("dark");
+  });
+
+  it("gives a preview the status colors of its own side", () => {
+    const root = declarationsOf(":root");
+    const preview = declarationsOf(":root :is([data-light], [data-dark])");
+    const names = ["danger", "success", "warning", "info"].flatMap((tone) => [
+      `--${tone}-text`,
+      `--${tone}-bg`,
+    ]);
+    expect([...preview.keys()].sort()).toEqual([...names].sort());
+    for (const name of names) {
+      expect(preview.get(name), name).toBe(root.get(name));
+    }
   });
 
   it("defines both default sides completely", () => {

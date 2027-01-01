@@ -2,17 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "../../api/client";
-import { brandingQuery } from "../../appearance/api";
+import { BRANDING_KEY, useBranding } from "../../appearance/api";
 import { LogoImage } from "../../appearance/BrandMark";
 import { logoUrlFor } from "../../appearance/brand";
 import { isAccentName } from "../../appearance/contrast";
-import { LimitedMarkdown } from "../../appearance/LimitedMarkdown";
 import { applyLook, lookFrom } from "../../appearance/look";
-import { Button } from "../../components/Button";
-import { Dialog } from "../../components/Dialog";
-import { Field, FieldError, Textarea } from "../../components/Field";
+import { Button, buttonClass } from "../../components/Button";
 import { FileButton } from "../../components/FileButton";
-import { Notice } from "../../components/Notice";
 import { SettingCard, SettingRow } from "../../components/SettingRow";
 import { useI18n } from "../../i18n/i18n";
 import { withBase } from "../../lib/basePath";
@@ -22,16 +18,14 @@ import { useNotice } from "../admin/components/Notice";
 import { ConflictDialog } from "../admin/components/Settings";
 import { errorText } from "../admin/errors";
 import {
-  applyBatch,
   fileToBase64,
   LOGO_TYPES,
   MAX_LOGO_BYTES,
   removeLogo,
   restoreLogo,
-  undoChange,
   uploadLogo,
 } from "./api";
-import { type Changes, contrastText, lockHint, RegistrySettingRow, settingState } from "./rows";
+import { type Changes, contrastText, RegistrySettingRow } from "./rows";
 import { useFoundRow } from "./SectionPage";
 import { APPEARANCE_ROWS, LOGO_ROW, SIGN_IN_ROW } from "./sections";
 import "../../appearance/appearance.css";
@@ -41,8 +35,8 @@ import "../admin/admin.css";
 const appRoute = getRouteApi("/_app");
 
 /**
- * "Appearance and brand": theme, accent, logo and name, density, font size, language and the
- * sign-in page, with a live preview of the look in light and dark beside the card.
+ * "Appearance and brand": theme, accent, logo and name, density, font size and language, and the way
+ * to the sign-in page's own settings, with a live preview of the look in light and dark beside the card.
  */
 export function AppearanceSection({
   settings,
@@ -64,17 +58,7 @@ export function AppearanceSection({
               return <LogoRow key={row} found={found === row} />;
             }
             if (row === SIGN_IN_ROW) {
-              const welcome = byKey.get("signin.welcome");
-              const notice = byKey.get("signin.notice");
-              return welcome === undefined || notice === undefined ? null : (
-                <SignInRow
-                  key={row}
-                  welcome={welcome}
-                  notice={notice}
-                  changes={changes}
-                  found={found === row}
-                />
-              );
+              return <SignInRow key={row} found={found === row} />;
             }
             const setting = byKey.get(row);
             return setting === undefined ? null : (
@@ -180,7 +164,7 @@ function LookPreview({
 function LogoRow({ found }: { found: boolean }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const branding = useQuery(brandingQuery);
+  const branding = useBranding();
   const notice = useNotice();
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -190,7 +174,7 @@ function LogoRow({ found }: { found: boolean }) {
   function undoLogo() {
     void restoreLogo().then(
       async () => {
-        await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+        await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
         notice.show({ message: t("settings.logo.restored") });
       },
       (failure: unknown) => notice.showError(errorText(t, failure)),
@@ -210,7 +194,7 @@ function LogoRow({ found }: { found: boolean }) {
     setBusy(true);
     try {
       await uploadLogo(file.type, await fileToBase64(file));
-      await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
       notice.show({ message: t("settings.logo.saved"), undo: undoLogo });
     } catch (failure) {
       setError(errorText(t, failure));
@@ -223,7 +207,7 @@ function LogoRow({ found }: { found: boolean }) {
     setBusy(true);
     try {
       await removeLogo();
-      await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: BRANDING_KEY });
       notice.show({ message: t("settings.logo.removed"), undo: undoLogo });
     } catch (failure) {
       if (!isApiError(failure, "not_found")) {
@@ -275,175 +259,25 @@ function LogoRow({ found }: { found: boolean }) {
   );
 }
 
-/** The welcome text and notice, edited together in a dialog and saved as one change with undo. */
-function SignInRow({
-  welcome,
-  notice,
-  changes,
-  found,
-}: {
-  welcome: Setting;
-  notice: Setting;
-  changes: Changes;
-  found: boolean;
-}) {
+/** Where the sign-in page is arranged: a page of its own, with a preview. */
+function SignInRow({ found }: { found: boolean }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const held = [welcome, notice].find((setting) => lockHint(t, setting) !== undefined);
-  const summary = [welcome.value, notice.value].some((value) => String(value ?? "").trim() !== "")
-    ? null
-    : t("settings.signInPage.empty");
   return (
     <SettingRow
       id={SIGN_IN_ROW}
       label={t("settings.signInPage.label")}
-      help={summary ?? t("settings.signInPage.description")}
-      state={held === undefined ? undefined : settingState(t, held, changes, String)}
+      help={t("settings.signInPage.description")}
       found={found}
     >
-      {({ "aria-labelledby": name, "aria-describedby": texts }) => (
-        <>
-          {/* Texts set in kalzit.toml or the environment keep the button, turned off. */}
-          <Button
-            aria-describedby={texts === undefined ? name : `${name} ${texts}`}
-            disabled={held !== undefined}
-            onClick={() => setOpen(true)}
-          >
-            {t("settings.signInPage.edit")}
-          </Button>
-          {open ? (
-            <SignInDialog welcome={welcome} notice={notice} onClose={() => setOpen(false)} />
-          ) : null}
-        </>
+      {() => (
+        <Link
+          to="/admin/server/$section"
+          params={{ section: "signin-page" }}
+          className={buttonClass()}
+        >
+          {t("settings.signInPage.arrange")}
+        </Link>
       )}
     </SettingRow>
-  );
-}
-
-function SignInDialog({
-  welcome,
-  notice,
-  onClose,
-}: {
-  welcome: Setting;
-  notice: Setting;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const queryClient = useQueryClient();
-  const toast = useNotice();
-  const [welcomeText, setWelcomeText] = useState(String(welcome.value ?? ""));
-  const [noticeText, setNoticeText] = useState(String(notice.value ?? ""));
-  const [error, setError] = useState<string | undefined>(undefined);
-  const [busy, setBusy] = useState(false);
-
-  async function refresh() {
-    await queryClient.invalidateQueries({ queryKey: ["admin", "server", "settings"] });
-    await queryClient.invalidateQueries({ queryKey: brandingQuery.queryKey });
-  }
-
-  async function save() {
-    const changes = [
-      { setting: welcome, value: welcomeText },
-      { setting: notice, value: noticeText },
-    ].filter(({ setting, value }) => value !== setting.value);
-    if (changes.length === 0) {
-      onClose();
-      return;
-    }
-    setBusy(true);
-    try {
-      const saved = await applyBatch(
-        { kind: "server" },
-        changes.map(({ setting, value }) => ({
-          key: setting.key,
-          value,
-          version: setting.version,
-        })),
-      );
-      await refresh();
-      onClose();
-      toast.show({
-        message: t("settings.signInPage.saved"),
-        undo: () => {
-          void applyBatch(
-            { kind: "server" },
-            saved.map((setting) => {
-              const before = changes.find((change) => change.setting.key === setting.key)?.setting;
-              return undoChange(
-                setting.key,
-                { value: before?.value, source: before?.source },
-                setting.version,
-              );
-            }),
-          ).then(refresh, (failure: unknown) => toast.showError(errorText(t, failure)));
-        },
-      });
-    } catch (failure) {
-      setError(errorText(t, failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Dialog
-      open
-      size="medium"
-      title={t("settings.signInPage.title")}
-      onClose={onClose}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("settings.transfer.cancel")}</Button>
-          <Button
-            variant="primary"
-            aria-disabled={busy}
-            onClick={() => {
-              if (!busy) {
-                void save();
-              }
-            }}
-          >
-            {t("settings.signInPage.save")}
-          </Button>
-        </>
-      }
-    >
-      <div className="settings-signin">
-        <p className="settings-hint">{t("settings.signInPage.markdown")}</p>
-        <Field label={t("settings.signInPage.welcome")} hint={t("settings.signInPage.welcomeHint")}>
-          <Textarea
-            className="settings-textarea"
-            rows={3}
-            maxLength={280}
-            value={welcomeText}
-            onChange={(event) => setWelcomeText(event.currentTarget.value)}
-          />
-        </Field>
-        <Field label={t("settings.signInPage.notice")} hint={t("settings.signInPage.noticeHint")}>
-          <Textarea
-            className="settings-textarea"
-            rows={5}
-            maxLength={2000}
-            value={noticeText}
-            onChange={(event) => setNoticeText(event.currentTarget.value)}
-          />
-        </Field>
-        {error === undefined ? null : <FieldError>{error}</FieldError>}
-        {welcomeText.trim() === "" && noticeText.trim() === "" ? null : (
-          <div className="settings-signin__preview">
-            <h3 className="settings-preview__title">{t("settings.signInPage.preview")}</h3>
-            {welcomeText.trim() === "" ? null : (
-              <LimitedMarkdown text={welcomeText} className="limited-markdown settings-hint" />
-            )}
-            {noticeText.trim() === "" ? null : (
-              <Notice icon={null}>
-                <LimitedMarkdown text={noticeText} className="limited-markdown" />
-              </Notice>
-            )}
-          </div>
-        )}
-      </div>
-    </Dialog>
   );
 }
