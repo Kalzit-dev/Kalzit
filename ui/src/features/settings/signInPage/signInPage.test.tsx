@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { FakeServer } from "../../../test/fakeServer";
+import { sampleProvider } from "../../admin/sso/test/fakeSso";
 import type { FakeAdminState } from "../../admin/test/fakeAdmin";
 import { openAdmin, sent } from "../../admin/test/openAdmin";
 import { pageMethod } from "../test/fakeSignInPage";
@@ -351,6 +352,28 @@ describe("the preview of the sign-in page", () => {
     expect(document.documentElement.lang).toBe("en");
     expect(screen.getByRole("tab", { name: "Picture and colors" })).toBeTruthy();
     expect(server.calls.filter((call) => call.path.includes("/auth/login"))).toEqual([]);
+  });
+
+  it("shows the ways in and the password form as the page has them now", async () => {
+    const { user, server } = await open("", {}, (server) => {
+      server.areas.sso.providers = [sampleProvider()];
+      server.areas.sso.passwordForm = "expanded";
+    });
+    const preview = within(
+      await screen.findByRole("region", { name: "Preview of the sign-in page" }),
+    );
+    const stage = () => document.querySelector(".signin-preview__stage");
+    const password = () => stage()?.querySelector('input[type="password"]') ?? null;
+    await waitFor(() => expect(stage()?.textContent).toContain("Müller SSO"));
+    expect(password()).not.toBeNull();
+
+    // Changed on another page meanwhile: the answer of a moment ago is not enough.
+    server.areas.sso.passwordForm = "collapsed";
+    await user.click(preview.getByRole("radio", { name: "Deutsch" }));
+    await waitFor(() => expect(stage()?.textContent).toContain("Mit Müller SSO anmelden"));
+    await user.click(preview.getByRole("radio", { name: "English" }));
+    await waitFor(() => expect(stage()?.textContent).toContain("Sign in with Müller SSO"));
+    await waitFor(() => expect(password()).toBeNull());
   });
 });
 

@@ -84,8 +84,10 @@ export function SignInPreview({
     };
   }, [language]);
 
-  const branding = useQuery(brandingIn(ready));
-  const providers = useQuery(signInProvidersIn(ready));
+  // Asked anew, not taken from a minute ago: a provider or the password sign-in may just have
+  // changed on another page, and the preview shows what people get now.
+  const branding = useQuery({ ...brandingIn(ready), staleTime: 0 });
+  const providers = useQuery({ ...signInProvidersIn(ready), staleTime: 0 });
   const signUp = useQuery({ queryKey: registrationKey, queryFn: getRegistration, retry: false });
   const fixed = branding.data?.signIn.design.scheme;
   const scheme = fixed === "light" || fixed === "dark" ? fixed : chosen;
