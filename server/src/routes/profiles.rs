@@ -317,12 +317,7 @@ impl Rules {
     }
 }
 
-async fn own(
-    state: &AppState,
-    rules: &Rules,
-    conn: &mut sqlx::AnyConnection,
-    user_id: &str,
-) -> ApiResult<OwnPicture> {
+async fn own(state: &AppState, rules: &Rules, conn: &mut sqlx::AnyConnection, user_id: &str) -> ApiResult<OwnPicture> {
     let rows: Vec<(String, String)> = sqlx::query_as("SELECT origin, sha256 FROM profile_pictures WHERE user_id = $1")
         .bind(user_id)
         .fetch_all(&mut *conn)
