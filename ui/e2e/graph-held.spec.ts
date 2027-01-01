@@ -602,6 +602,10 @@ test.describe("Large graph results on the canvas", () => {
     ).toBeVisible({ timeout: STEP_MS });
     await page.keyboard.press("v");
     await expect(page).not.toHaveURL(/viewPanel=/);
+    // The address changes first; until the dashboard is drawn the panel alone still stands there.
+    await expect(page.getByRole("button", { name: t("dashboardTools.view.back") })).toHaveCount(0, {
+      timeout: STEP_MS,
+    });
 
     // Working in it after a while still reaches the same result: nothing was released.
     const back = page.getByRole("article", { name: title, exact: true });

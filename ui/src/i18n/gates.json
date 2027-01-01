@@ -452,7 +452,20 @@
   "panels/map/MapBackdrop.tsx": ["map"],
   "panels/map/MapEditor.tsx": ["core", "dashboards", "map", "panels"],
   "panels/map/MapPanel.tsx": ["core", "dashboards", "map", "panels"],
+  "panels/map/mini.tsx": ["core"],
   "panels/path/PathPanel.tsx": ["core", "graph", "graphCanvas", "graphStyle", "panels"],
+  "panels/picker/ChartPicker.tsx": [
+    "analysis",
+    "annotations",
+    "core",
+    "dashboards",
+    "documents",
+    "graph",
+    "panelPlugins",
+    "panels",
+    "picker"
+  ],
+  "panels/picker/drawGraph.tsx": ["core", "panels"],
   "panels/timeseries/UplotTimeSeriesChart.tsx": ["annotations", "core", "dashboards", "panels"],
   "panels/trace/TracePanel.tsx": [
     "access",
@@ -465,6 +478,7 @@
     "panels",
     "traces"
   ],
+  "panels/trace/mini.tsx": ["core"],
   "people/CropDialog.tsx": ["people"],
   "shell/AllOrgsDialog.tsx": ["shell"],
   "shell/ServerAdminBand.tsx": ["shell"],

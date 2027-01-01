@@ -4,6 +4,7 @@ import { FRAME_SECTIONS, framePath } from "../../src/features/settings/frame";
 import { Api, fixtureNow, fixturesDir, SQL, unique } from "../support/api";
 import { t } from "../support/i18n";
 import { MAIN_PAGES, type MainPage } from "../support/pages";
+import { enableSwitches } from "../support/switches";
 import { expect, type World } from "../support/test";
 import { startEditing } from "../support/ui";
 import { SERVER_ADMIN_PAGES, SERVER_ADMIN_VISITOR_PAGES, traceDashboard } from "./server-admin";
@@ -397,6 +398,17 @@ const app: SweepPage[] = [
     ready: async (page) => {
       await anyHeading(page);
       await expect(page.locator(".cm-editor").first()).toBeVisible();
+    },
+  },
+  {
+    // Every type, drawn from the panel's own result (board ChartPicker09); a sheet on a phone.
+    name: "chart picker",
+    path: (w) => `/dashboards/${w.dashboardId}/panels/p1/edit?viz=open`,
+    prepare: (page) => enableSwitches(page, "chart_picker"),
+    ready: async (page, _world, language) => {
+      const picker = page.locator(".chart-picker");
+      await picker.getByRole("radio", { name: t("picker.view.all", {}, language) }).click();
+      await expect(picker.locator("[data-live]").first()).toBeVisible();
     },
   },
   {

@@ -36,6 +36,8 @@ export interface DashboardSearch {
   origin?: "view" | undefined;
   /** A thread of comments to show in the drawer: where a link to it leads. */
   comment?: string | undefined;
+  /** `open`: the panel editor opens with the chart picker open. */
+  viz?: "open" | undefined;
 }
 
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
@@ -86,6 +88,7 @@ const dashboardRoute = createRoute({
     section: text(search.section),
     origin: search.origin === "view" ? "view" : undefined,
     comment: text(search.comment),
+    viz: search.viz === "open" ? "open" : undefined,
   }),
   component: lazyRouteComponent(() => import("./DashboardPage"), "DashboardPage"),
 });

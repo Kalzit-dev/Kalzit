@@ -37,6 +37,7 @@ export const AREAS = [
   "panels",
   "panelSave",
   "people",
+  "picker",
   "playlists",
   "plugins",
   "presence",
@@ -113,6 +114,7 @@ export type AreaMessages = typeof import("./en/access.json") &
   typeof import("./en/panels.json") &
   typeof import("./en/panelSave.json") &
   typeof import("./en/people.json") &
+  typeof import("./en/picker.json") &
   typeof import("./en/playlists.json") &
   typeof import("./en/plugins.json") &
   typeof import("./en/presence.json") &
