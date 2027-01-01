@@ -334,8 +334,8 @@ function AcmeCards({ view }: { view: AcmeView }) {
           value={draft.challenge}
           onChange={(challenge) => change({ challenge })}
         >
-          <Radio value="http-01" label="HTTP-01" />
-          <Radio value="tls-alpn-01" label="TLS-ALPN-01" />
+          <Radio value="http-01" label={t("settings.acme.challenge.httpName")} />
+          <Radio value="tls-alpn-01" label={t("settings.acme.challenge.alpnName")} />
         </RadioGroup>
         <Checkbox
           label={t("settings.acme.terms.label")}
