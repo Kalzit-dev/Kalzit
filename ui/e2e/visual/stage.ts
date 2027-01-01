@@ -483,8 +483,9 @@ export interface Unplaced {
  * Replaces text that differs by machine or run with the same placeholder in every run, in text
  * and in fields of the places steadyRules names, just before a picture. The placeholder keeps the
  * boxes around it the same size in every run, which a mask over the varying text would not.
- * The initials of a person get a tint by their letters instead of their id, for the same reason; the
- * kit gallery shows every tint by fixed ids. With `discover`, it replaces matches anywhere and answers those outside the known places.
+ * The initials of a person get a tint by their letters instead of their id, for the same reason;
+ * the kit gallery shows every tint by fixed ids.
+ * With `discover`, it replaces matches anywhere and answers those outside the known places.
  */
 export async function steadyText(
   page: Page,
