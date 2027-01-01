@@ -6,9 +6,10 @@ import "./avatar.css";
 
 /**
  * 1.25rem inside a line, 1.5rem by default (lists of people), 1.75rem on a card's head and in the
- * row of who is here, 2rem beside two lines of text, 6rem for the person's own profile.
+ * row of who is here, 2rem beside two lines of text, 3.5rem for a picture to choose, 6rem for the
+ * person's own profile.
  */
-export type AvatarSize = "small" | "medium" | "large" | "xlarge" | "profile";
+export type AvatarSize = "small" | "medium" | "large" | "xlarge" | "choice" | "profile";
 
 export interface AvatarProps {
   /** The person's or team's name; the avatar shows its initials where there is no picture. */

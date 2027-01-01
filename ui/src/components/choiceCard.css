@@ -102,6 +102,15 @@
     visibility: hidden;
   }
 
+  /* The check stands of a small tile at the corner on its own ground, so the name keeps the middle. */
+  .choice-card--small .choice-card__check {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--bg-active);
+  }
+
   .choice-card:has(> .choice-card__input:checked) .choice-card__check {
     visibility: visible;
   }
@@ -153,6 +162,19 @@
 
   .choice-card--row > :not(.choice-card__picture, .choice-card__input) {
     grid-column: 2;
+  }
+
+  /* Many small pictures: no frame each, only the chosen one has a ground. */
+  .choice-card--small {
+    justify-items: center;
+    padding: var(--space-2) 0;
+    border-color: transparent;
+    font-size: var(--font-size-xs);
+    text-align: center;
+  }
+
+  .choice-card--small:not(:hover, :has(> .choice-card__input:checked)) {
+    background: transparent;
   }
 
   /* A tile and the button that makes it fit: the button is no part of the label. */

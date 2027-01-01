@@ -72,19 +72,20 @@ export function BuiltInPictures({ value, disabled, onPick }: BuiltInPicturesProp
       <RadioGroup
         label={t("people.picture.builtIn.title")}
         hint={t("people.picture.builtIn.keys")}
-        columns={4}
+        columns={8}
         value={value}
         onChange={(id) => onPick(id, url(id))}
       >
         {PICTURES.map(([id, name]) => (
           <PictureTile
             key={id}
+            layout="small"
             value={id}
             label={t(name)}
             disabled={disabled}
             picture={
               <span className="built-in-pictures__face">
-                <Avatar name={t(name)} size="profile" src={url(id)} />
+                <Avatar name={t(name)} size="choice" src={url(id)} />
               </span>
             }
           />

@@ -29,6 +29,6 @@ related:
 
 ## PictureTile
 
-A choice that is judged by its look, such as a theme: a picture, the name under it and a check when it is chosen. The `columns` of the group lay the tiles out, `layout="row"` puts the picture beside the words for a narrow list.
+A choice that is judged by its look, such as a theme: a picture, the name under it and a check when it is chosen. The `columns` of the group lay the tiles out, `layout="row"` puts the picture beside the words for a narrow list, and `layout="small"` shows many small pictures without a frame.
 
 A tile that cannot be chosen now is `unavailable`: it is still reached with the keyboard, its `hint` says why, and an `action` below it may help. A `badge` stands after the name.
