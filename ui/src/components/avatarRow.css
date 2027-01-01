@@ -4,6 +4,7 @@
  */
 @layer kit.parts {
   .avatar-row {
+    isolation: isolate;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -26,7 +27,7 @@
 
   /* The one pointed at or focused lies over its neighbors, whole. */
   .avatar-row__item:is(:hover, :focus-within) {
-    z-index: 1;
+    z-index: var(--z-over-neighbor);
   }
 
   .avatar-row__button {
