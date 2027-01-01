@@ -237,7 +237,7 @@ describe("the form of a new data source", () => {
     await user.clear(box);
     await user.click(box);
     await user.paste("postgres://reader:se/cret@db.intern/shop");
-    expect(screen.getByText(/holds a character that must be escaped/)).toBeTruthy();
+    expect(screen.getByText(/character in the login must be escaped/)).toBeTruthy();
     expect(box.value).toBe("postgres://reader:••••••••/••••••••@db.intern/shop");
     expect(document.body.textContent).not.toMatch(/cret/);
     await user.click(screen.getByRole("button", { name: "Add data source" }));

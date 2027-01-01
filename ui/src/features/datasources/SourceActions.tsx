@@ -81,15 +81,11 @@ export function useTrash(orgId: string) {
       showToast({ message: t("datasources.bulk.restored", { count: done.length }) });
       return;
     }
-    const reason = errorMessage(t, error);
+    showErrorToast(errorMessage(t, error));
     if (done.length === 0) {
-      showErrorToast(reason);
       return;
     }
-    showErrorToast(
-      t("datasources.bulk.restoredPart", { done: done.length, total: ids.length, reason }),
-    );
-    // The others can still be brought back.
+    // The others can still be brought back; the message says how many.
     const rest = ids.slice(done.length);
     offerUndo(rest, t("datasources.bulk.trashed", { count: rest.length }));
   }
@@ -109,7 +105,7 @@ export function useTrash(orgId: string) {
       showErrorToast(
         done.length === 0
           ? reason
-          : t("datasources.bulk.trashedPart", { done: done.length, total: sources.length, reason }),
+          : `${t("datasources.bulk.trashed", { count: done.length })} ${reason}`,
       );
     }
     if (done.length === 0) {

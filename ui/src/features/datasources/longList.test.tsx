@@ -154,7 +154,7 @@ describe("a list of more than 50 data sources", () => {
     if (gone === undefined) throw new Error("no source");
     gone.deletedAt = Date.now();
     await user.click(within(bar).getByRole("button", { name: "Move to trash" }));
-    expect(await screen.findByText(/^Moved to the trash: 100 of 112\./)).toBeTruthy();
+    expect(await screen.findByText(/^100 data sources are in the trash\. ./)).toBeTruthy();
     expect(await screen.findByText("11 selected of 11")).toBeTruthy();
     // Undo is for those that were moved, and leaves the selection of the others alone.
     await user.click(screen.getByRole("button", { name: "Undo" }));
