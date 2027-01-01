@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUILT_IN_ROLE_PERMISSIONS, installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
@@ -85,6 +85,70 @@ function saveByAnna(stored: StoredDashboard, change: (panels: PanelModel[]) => P
     model: { ...last.model, panels: change(last.model.panels) },
   });
 }
+
+/** Time passes for the page; the answer that is held does not come. */
+const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+describe("a panel's save on its way", () => {
+  const PANEL_PATH = "/api/orgs/o1/dashboards/d-main/panels/p1";
+  const LATE = "No answer yet. The save may still arrive.";
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Waits for the answer first; once it is late, answers how to leave. */
+  async function waits(dialog: HTMLElement, side: string) {
+    const offered = ["Close", side].map((name) => within(dialog).getByRole("button", { name }));
+    for (const button of offered) {
+      expect(button).toHaveProperty("disabled", true);
+    }
+    expect(within(dialog).getByRole("status").textContent).toBe("Saving…");
+    await pass(16_000);
+    expect(within(dialog).getByRole("status").textContent).toBe(LATE);
+    for (const button of offered) {
+      expect(button).toHaveProperty("disabled", false);
+    }
+  }
+
+  it("holds the leave question until it is answered or late, and keeps later changes", async () => {
+    const { server, stored } = setup();
+    const { user, location } = renderApp("/dashboards/d-main");
+    const editor = await editFromView(user, "Orders");
+    await retitle(user, editor, "Orders today");
+    await user.click(within(editor).getByRole("button", { name: /Main/ }));
+    const ask = await screen.findByRole("dialog", { name: "Save the change to “Orders today”?" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const release = server.holdNext(PANEL_PATH);
+    await user.click(within(ask).getByRole("button", { name: "Save" }));
+    await waits(ask, "Discard");
+    await user.click(within(ask).getByRole("button", { name: "Close" }));
+    await retitle(user, editor, "Orders tomorrow");
+    release();
+    expect(await screen.findByText("Panel “Orders today” saved · version 2")).toBeTruthy();
+    expect(location().pathname).toBe("/dashboards/d-main/panels/p1/edit");
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(latest(stored).version).toBe(3));
+    expect(latest(stored).model.panels[0]?.title).toBe("Orders tomorrow");
+  });
+
+  it("holds the comparison until it is answered or late", async () => {
+    const { server, stored } = setup();
+    const { user } = renderApp("/dashboards/d-main");
+    const editor = await editFromView(user, "Orders");
+    saveByAnna(stored, (panels) =>
+      panels.map((p) => (p.id === "p1" ? { ...p, title: "Orders by Anna" } : p)),
+    );
+    await retitle(user, editor, "Orders today");
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
+    const conflict = await screen.findByRole("dialog", {
+      name: "Anna Weber changed this panel in the meantime",
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server.holdNext(PANEL_PATH);
+    await user.click(within(conflict).getByRole("button", { name: "Save mine" }));
+    await waits(conflict, "Discard mine");
+  });
+});
 
 describe("editing a panel from the normal view", () => {
   it("opens the editor without edit mode, with Save in place of Apply", async () => {

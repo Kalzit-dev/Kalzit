@@ -1,4 +1,5 @@
-import type { UseQueryResult } from "@tanstack/react-query";
+import { hashKey, type QueryKey, type UseQueryResult, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { isApiError } from "../api/client";
 
 /** A read that failed and has nothing to show. */
@@ -40,6 +41,23 @@ export function pageFailure(read: Read): LoadFailure | null {
       ? { error: read.error, retry: () => void read.refetch() }
       : null)
   );
+}
+
+/**
+ * `pageFailure` for a page that shows `read` of `queryKey`. What the server says is gone or closed
+ * to the person is also dropped from the cache, so a later failure of another kind (a lost
+ * connection) does not bring the old content back.
+ */
+export function usePageFailure(read: Read, queryKey: QueryKey): LoadFailure | null {
+  const queryClient = useQueryClient();
+  const hash = hashKey(queryKey);
+  const closed = read.data !== undefined && read.isError && isMissing(read.error);
+  useEffect(() => {
+    if (closed) {
+      queryClient.getQueryCache().get(hash)?.setState({ data: undefined });
+    }
+  }, [closed, queryClient, hash]);
+  return pageFailure(read);
 }
 
 /** Whether what was asked for is gone or closed to the person: asking again changes nothing. */

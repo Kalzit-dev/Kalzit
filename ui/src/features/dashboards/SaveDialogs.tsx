@@ -4,6 +4,7 @@ import { Dialog } from "../../components/Dialog";
 import { FieldHint } from "../../components/Field";
 import { Form } from "../../components/Form";
 import { FormAlert } from "../../components/FormAlert";
+import { Notice } from "../../components/Notice";
 import { Tabs } from "../../components/Tabs";
 import { TextField } from "../../components/TextField";
 import { type MessageKey, type Translate, useI18n } from "../../i18n/i18n";
@@ -26,6 +27,23 @@ export interface SaveKeep {
 type SaveTab = "changes" | "json";
 
 /**
+ * How a save on its way is doing: "Saving…" for screen readers (the button shows it to everyone
+ * else), and for everyone once the answer is late. The region is there before it speaks.
+ */
+export function SaveStatus({ busy, late }: { busy: boolean; late: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div role="status" className={late ? undefined : "visually-hidden"}>
+      {late ? (
+        <Notice tone="warning">{t("dashboards.save.late")}</Notice>
+      ) : busy ? (
+        t("dashboards.save.saving")
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Saves the dashboard (ParityEditors board, frame 13): the changes in words, or line by line as
  * JSON, a version message, and, when the range or the variable values on screen differ from the
  * saved defaults, the offer to keep them as the new defaults (unticked, the stored ones stay).
@@ -33,6 +51,7 @@ type SaveTab = "changes" | "json";
  */
 export function SaveDialog({
   busy,
+  late = false,
   error,
   base,
   draft,
@@ -45,6 +64,8 @@ export function SaveDialog({
   onClose,
 }: {
   busy: boolean;
+  /** The answer is late (`useLate`): the dialog lets go, the save may still arrive. */
+  late?: boolean;
   error: string | undefined;
   /** The saved dashboard this edit started from, and the edited one. */
   base: DashboardModel;
@@ -73,21 +94,22 @@ export function SaveDialog({
   const formId = useId();
   const tabsId = useId();
   const changes = diffModels(base, draft);
+  // A save on its way cannot be taken back, so nothing here offers to, until its answer is late.
+  const locked = busy && !late;
   const nothing = !changed && !(rangeChanged && keepRange) && !(valuesChanged && keepValues);
   return (
     <Dialog
       title={t("dashboards.save.title")}
       onClose={onClose}
-      // A save on its way cannot be taken back, so nothing here offers to.
-      locked={busy}
+      locked={locked}
       size="large"
       footer={
         <>
-          <Button onClick={onClose} disabled={busy}>
+          <Button onClick={onClose} disabled={locked}>
             {t("dashboards.dialog.cancel")}
           </Button>
           {onSaveCopy === undefined ? null : (
-            <Button onClick={onSaveCopy} disabled={busy}>
+            <Button onClick={onSaveCopy} disabled={locked}>
               {t("dashboards.save.copy")}
             </Button>
           )}
@@ -143,6 +165,7 @@ export function SaveDialog({
           </div>
         </div>
       )}
+      <SaveStatus busy={busy} late={late} />
       <Form
         id={formId}
         onSubmit={() => {
@@ -329,6 +352,7 @@ export function ConflictDialog({
   mine,
   current,
   busy,
+  late = false,
   error,
   onOverwrite,
   onTakeTheirs,
@@ -339,6 +363,8 @@ export function ConflictDialog({
   mine: DashboardModel;
   current: Dashboard;
   busy: boolean;
+  /** The answer is late (`useLate`): the dialog lets go, the save may still arrive. */
+  late?: boolean;
   error: string | undefined;
   onOverwrite: () => void;
   onTakeTheirs: () => void;
@@ -347,22 +373,23 @@ export function ConflictDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const locked = busy && !late;
   return (
     <Dialog
       title={t("dashboards.conflict.title")}
       onClose={onClose}
-      locked={busy}
+      locked={locked}
       size="large"
       footer={
         <>
-          <Button onClick={onClose} disabled={busy} data-autofocus>
+          <Button onClick={onClose} disabled={locked} data-autofocus>
             {t("dashboards.conflict.keepEditing")}
           </Button>
-          <Button onClick={onTakeTheirs} disabled={busy}>
+          <Button onClick={onTakeTheirs} disabled={locked}>
             {t("dashboards.conflict.takeTheirs")}
           </Button>
           {onSaveCopy === undefined ? null : (
-            <Button onClick={onSaveCopy} disabled={busy}>
+            <Button onClick={onSaveCopy} disabled={locked}>
               {t("dashboards.conflict.saveCopy")}
             </Button>
           )}
@@ -373,6 +400,7 @@ export function ConflictDialog({
       }
     >
       <p>{t("dashboards.conflict.text", { version: current.version })}</p>
+      <SaveStatus busy={busy} late={late} />
       <FormAlert>{error}</FormAlert>
       <div className="conflict">
         <ChangeList title={t("dashboards.conflict.mine")} changes={diffModels(base, mine)} />

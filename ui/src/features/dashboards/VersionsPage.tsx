@@ -12,7 +12,7 @@ import { FormAlert } from "../../components/FormAlert";
 import { Page } from "../../components/Page";
 import { STACK_ROLES } from "../../components/stackTable";
 import { useI18n } from "../../i18n/i18n";
-import { pageFailure } from "../../lib/loadFailure";
+import { usePageFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useCurrentOrg, useOrgPermissions } from "../../org/useOrg";
 import {
@@ -88,8 +88,9 @@ export function VersionHistory({
     ...foldersQuery(orgId),
     enabled: !embedded && permissions.has("folders:read"),
   });
+  const versionsKey = [DASHBOARDS_KEY, orgId, "versions", dashboardId];
   const versions = useInfiniteQuery({
-    queryKey: [DASHBOARDS_KEY, orgId, "versions", dashboardId],
+    queryKey: versionsKey,
     queryFn: ({ pageParam, signal }) => fetchVersions(orgId, dashboardId, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
@@ -120,7 +121,7 @@ export function VersionHistory({
     (dashboard.data?.access?.write ?? permissions.has("dashboards:write")) &&
     dashboard.data?.deletedAt === null;
 
-  const failure = pageFailure(versions);
+  const failure = usePageFailure(versions, versionsKey);
   if (failure !== null && failure.error !== null) {
     return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
   }

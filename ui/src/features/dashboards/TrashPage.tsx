@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "../../components/Table";
 import { useI18n } from "../../i18n/i18n";
-import { pageFailure } from "../../lib/loadFailure";
+import { usePageFailure } from "../../lib/loadFailure";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OrgUnavailable } from "../../org/OrgUnavailable";
 import { useCurrentOrg, useOrgLoadFailure, useOrgPermissions } from "../../org/useOrg";
@@ -86,18 +86,22 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   const { t, dateLocale, timeZone } = useI18n();
   const queryClient = useQueryClient();
   const [purging, setPurging] = useState<TrashItem | null>(null);
+  const dashboardsKey = [DASHBOARDS_KEY, orgId, "trash"];
   const dashboards = useInfiniteQuery({
-    queryKey: [DASHBOARDS_KEY, orgId, "trash"],
+    queryKey: dashboardsKey,
     queryFn: ({ pageParam, signal }) =>
       fetchDashboards(orgId, { trashed: true, cursor: pageParam }, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
+  const foldersKey = [FOLDERS_KEY, orgId, "trash"];
   const folders = useQuery({
-    queryKey: [FOLDERS_KEY, orgId, "trash"],
+    queryKey: foldersKey,
     queryFn: ({ signal }) => fetchTrashedFolders(orgId, signal),
     enabled: canFolders,
   });
+  const dashboardsFailure = usePageFailure(dashboards, dashboardsKey);
+  const foldersFailure = usePageFailure(folders, foldersKey);
   // Folders not in the trash: a dashboard whose folder is among them was not trashed with a
   // folder, whatever the time.
   const liveFolders = useQuery({ ...foldersQuery(orgId), enabled: canFolders });
@@ -127,7 +131,7 @@ function TrashList({ orgId, canFolders }: { orgId: string; canFolders: boolean }
   if (dashboards.isPending || (canFolders && (folders.isPending || liveFolders.isPending))) {
     return <p className="loading">{t("common.loading")}</p>;
   }
-  const failure = pageFailure(dashboards) ?? (canFolders ? pageFailure(folders) : null);
+  const failure = dashboardsFailure ?? (canFolders ? foldersFailure : null);
   if (failure !== null) {
     return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
   }

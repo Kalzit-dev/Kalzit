@@ -1,9 +1,10 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dismissToast } from "../../lib/toasts";
 import { installFakeServer, TEST_USER } from "../../test/fakeServer";
 import { renderApp } from "../../test/renderApp";
 import { PG_ID } from "../datasources/test/fakeDatasources";
-import { writeDraft } from "./draftStore";
+import { readDraft, writeDraft } from "./draftStore";
 import { emptyModel, type PanelModel } from "./model";
 import { addDashboard, latest, type StoredDashboard } from "./test/fakeDashboards";
 
@@ -80,6 +81,18 @@ async function submitSave(user: Rendered["user"]) {
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
   return dialog;
 }
+
+const LATE = "No answer yet. The save may still arrive.";
+
+/** Time passes for the page; the answer that is held does not come. */
+const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+const savesOf = (server: ReturnType<typeof setup>["server"]) =>
+  server.calls.filter((call) => call.method === "PUT" && call.path === PATH).length;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const newerNotice = () => screen.queryByText(/There is a newer saved version/);
 
@@ -162,6 +175,64 @@ describe("a save on its way", () => {
     expect(stored.versions).toHaveLength(2);
   });
 
+  it("says that it is saving, for screen readers too", async () => {
+    const { server } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    await user.click(screen.getByRole("button", { name: "Save dashboard" }));
+    const dialog = screen.getByRole("dialog", { name: "Save dashboard" });
+    const status = within(dialog).getByRole("status");
+    expect(status.textContent).toBe("");
+    const release = server.holdNext(PATH);
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(status.textContent).toBe("Saving…");
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("lets go of the dialog when no answer comes, and sends nothing again", async () => {
+    const { server } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    server.holdNext(PATH);
+    const dialog = await submitSave(user);
+    await pass(10_000);
+    expect(within(dialog).queryByText(LATE)).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveProperty("disabled", true);
+    await pass(6_000);
+    expect(within(dialog).getByRole("status").textContent).toBe(LATE);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("article", { name: "Stock" })).toBeNull();
+    await pass(60_000);
+    expect(savesOf(server)).toBe(1);
+  });
+
+  it("keeps what was changed since when the late answer comes after all", async () => {
+    const { server, stored } = setup();
+    const { user } = await openEditing();
+    await deleteStock(user);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const release = server.holdNext(PATH);
+    const dialog = await submitSave(user);
+    await pass(16_000);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    within(screen.getByRole("article", { name: "Orders" }))
+      .getByRole("button", { name: "Panel menu of “Orders”" })
+      .focus();
+    await user.keyboard("{Delete}");
+    await waitFor(() => expect(screen.queryByRole("article", { name: "Orders" })).toBeNull());
+    release();
+    await waitFor(() => expect(stored.versions).toHaveLength(2));
+    await waitFor(() => expect(newerNotice()).not.toBeNull());
+    expect(screen.queryByRole("article", { name: "Orders" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+  });
+
   it("fails at once without a connection, and nothing is sent after Cancel", async () => {
     const { server, stored } = setup();
     const { user } = await openEditing();
@@ -207,6 +278,33 @@ describe("a read that fails after the first", () => {
     expect(screen.getByRole("button", { name: "Save dashboard" })).toHaveProperty("disabled", true);
   });
 
+  it("does not bring back a dashboard that was closed to the person", async () => {
+    const { server } = setup();
+    const { app } = renderApp("/dashboards/d-main");
+    await screen.findByRole("article", { name: "Orders" });
+    server.failNext(PATH, 403, "forbidden", "GET");
+    await readAgain(app);
+    await screen.findByText("The dashboard could not be loaded");
+    server.failNext(PATH, 500, "internal", "GET");
+    await readAgain(app);
+    expect(screen.queryByRole("article", { name: "Orders" })).toBeNull();
+    expect(screen.getByText("The dashboard could not be loaded")).toBeTruthy();
+  });
+
+  it("brings unsaved work back when the dashboard opens to the person again", async () => {
+    const { server, stored } = setup();
+    const { app, user } = await openEditing();
+    await deleteStock(user);
+    server.failNext(PATH, 403, "forbidden", "GET");
+    await readAgain(app);
+    await screen.findByText("The dashboard could not be loaded");
+    saveElsewhere(stored);
+    await readAgain(app);
+    expect(await screen.findByRole("article", { name: "Orders" })).toBeTruthy();
+    await waitFor(() => expect(newerNotice()).not.toBeNull());
+    expect(screen.queryByRole("article", { name: "Stock" })).toBeNull();
+  });
+
   it("offers to try again when the first read fails", async () => {
     const { server } = setup();
     server.failNext(PATH, 500, "internal", "GET");
@@ -223,6 +321,46 @@ describe("a read that fails after the first", () => {
     server.state.offline = true;
     await readAgain(app);
     expect(screen.getByText("First one")).toBeTruthy();
+  });
+});
+
+describe("a draft kept from before a reload", () => {
+  const LOST = /Your unsaved changes could not be brought back/;
+
+  it("goes when its save arrived meanwhile", async () => {
+    const { stored } = setup();
+    const base = latest(stored).model;
+    const mine = { ...base, panels: base.panels.slice(0, 1) };
+    writeDraft(OWNER, "d-main", { version: 1, model: mine, base });
+    stored.versions.push({ ...latest(stored), version: 2, model: mine });
+    renderApp("/dashboards/d-main");
+    await screen.findByRole("article", { name: "Orders" });
+    await waitFor(() => expect(readDraft(OWNER, "d-main")).toBeNull());
+    expect(newerNotice()).toBeNull();
+    expect(screen.queryByText(LOST)).toBeNull();
+  });
+
+  it("says once that it cannot come back without what it was made on", async () => {
+    const { stored } = setup();
+    const base = latest(stored).model;
+    writeDraft(OWNER, "d-main", { version: 1, model: { ...base, panels: [] } });
+    saveElsewhere(stored);
+    const { app } = renderApp("/dashboards/d-main");
+    expect(await screen.findByText(LOST)).toBeTruthy();
+    await waitFor(() => expect(readDraft(OWNER, "d-main")).toBeNull());
+    act(() => dismissToast());
+    await readAgain(app);
+    expect(screen.queryByText(LOST)).toBeNull();
+  });
+
+  it("says nothing about edit mode without a change", async () => {
+    const { stored } = setup();
+    writeDraft(OWNER, "d-main", { version: 1, model: latest(stored).model, unchanged: true });
+    saveElsewhere(stored);
+    renderApp("/dashboards/d-main");
+    await screen.findByRole("article", { name: "Orders" });
+    await waitFor(() => expect(readDraft(OWNER, "d-main")).toBeNull());
+    expect(screen.queryByText(LOST)).toBeNull();
   });
 });
 

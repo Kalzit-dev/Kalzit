@@ -13,6 +13,8 @@ export interface KeptDraft {
   model: DashboardModel;
   /** The saved dashboard the draft was made on, of `version`; absent while nothing changed. */
   base?: DashboardModel | undefined;
+  /** Edit mode was open with nothing changed: there is no work to miss. */
+  unchanged?: boolean | undefined;
   /** The open editor: the panel's id, or `new` for one being added, and the panel as edited. */
   editor?: { key: string; panel: PanelModel } | undefined;
   /**
@@ -96,6 +98,9 @@ export function readDraft(
     const made = { version: kept.version, model: kept.model, editor };
     if (kept.fromView === true && editor !== undefined) {
       return { ...made, fromView: true };
+    }
+    if (kept.unchanged === true) {
+      return { ...made, unchanged: true };
     }
     return isModel(kept.base) ? { ...made, base: kept.base } : made;
   } catch {

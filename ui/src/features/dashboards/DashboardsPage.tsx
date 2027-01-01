@@ -34,7 +34,7 @@ import { TextField } from "../../components/TextField";
 import { ToolbarMenu, type ToolbarMenuEntry } from "../../components/ToolbarMenu";
 import { useI18n } from "../../i18n/i18n";
 import { awaitsFirstAnswer } from "../../lib/firstAnswer";
-import { pageFailure } from "../../lib/loadFailure";
+import { usePageFailure } from "../../lib/loadFailure";
 import { stillOnRoute } from "../../lib/stillOnRoute";
 import { readPreference, writePreference } from "../../lib/storage";
 import { showToast } from "../../lib/toasts";
@@ -680,8 +680,9 @@ function DashboardList({
   const teamContext = useTeamContext();
   const chooseTeam = useChooseTeam();
   const tiles = display === "tiles";
+  const listKey = [DASHBOARDS_KEY, orgId, "list", { ...filter, team: team ?? null, tiles }];
   const list = useInfiniteQuery({
-    queryKey: [DASHBOARDS_KEY, orgId, "list", { ...filter, team: team ?? null, tiles }],
+    queryKey: listKey,
     queryFn: ({ pageParam, signal }) =>
       fetchDashboards(orgId, { ...filter, team, layout: tiles, cursor: pageParam }, signal),
     enabled,
@@ -690,6 +691,7 @@ function DashboardList({
     // A new search keeps showing the previous results until its own arrive, without "Loading".
     placeholderData: keepPreviousData,
   });
+  const failure = usePageFailure(list, listKey);
   const star = useMutation({
     mutationFn: async (item: DashboardSummary) => {
       const starred = item.starred !== true;
@@ -756,7 +758,6 @@ function DashboardList({
   const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto", style: "short" });
   const now = Date.now();
 
-  const failure = pageFailure(list);
   if (failure !== null && failure.error !== null) {
     return <FormAlert>{errorMessage(t, failure.error)}</FormAlert>;
   }
