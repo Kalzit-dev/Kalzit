@@ -6,6 +6,7 @@ import { Dialog } from "../../../components/Dialog";
 import { useI18n } from "../../../i18n/i18n";
 import { rangeLabel } from "../../dashboards/rangeLabel";
 import type { TextRange } from "../../dashboards/timeRange";
+import { sourceToUndo } from "../../settings/api";
 import { isLockedSetting, isSetting, type Setting } from "../api";
 import { settingName } from "../catalog";
 import { errorText } from "../errors";
@@ -140,13 +141,7 @@ export function useSettingChanges({
         key: job.key,
         value: job.value,
         previous: setting.value,
-        // Without a value of its own a setting can show another than a reset leads to (who may
-        // comment, where the server's default changed): undo then writes what was there.
-        previousSource:
-          setting.source === "default" &&
-          JSON.stringify(setting.value) !== JSON.stringify(setting.default)
-            ? "database"
-            : setting.source,
+        previousSource: sourceToUndo(setting.source, setting.value, setting.default),
         version: setting.version,
         ...(job.reset === undefined ? {} : { reset: job.reset }),
       };

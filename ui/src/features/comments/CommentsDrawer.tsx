@@ -205,7 +205,7 @@ export default function CommentsDrawer({
     >
       <div ref={bodyRef} className="comments-drawer__body" tabIndex={-1}>
         <div className="comments-drawer__filters">
-          <div>
+          <div className="comments-drawer__states">
             <SegmentedControl
               size="small"
               label={t("comments.filter.state")}

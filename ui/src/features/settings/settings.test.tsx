@@ -1006,6 +1006,49 @@ describe("export and import", () => {
     });
   });
 
+  it.each([
+    { was: "view", serverDefault: "edit", change: { value: "view" } },
+    { was: "edit", serverDefault: "edit", change: { reset: true } },
+  ])(
+    "undoes an import of who may comment to $was where the server's default is $serverDefault",
+    async ({ was, serverDefault, change }) => {
+      const key = "collaboration.comments_from";
+      const { user, admin, server } = await openAdmin("/admin/server/transfer", {
+        isServerAdmin: true,
+        setup: (state) => {
+          const [other] = state.orgSettings;
+          if (other !== undefined) {
+            state.orgSettings.push({ ...other, key, value: was, default: serverDefault });
+          }
+        },
+      });
+      await screen.findByRole("heading", { level: 1, name: "Export and import" });
+      const imported = was === "view" ? "edit" : "view";
+      await user.upload(
+        document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement,
+        new File(
+          [
+            JSON.stringify({
+              format: "kalzit.settings",
+              formatVersion: 1,
+              scope: "org",
+              settings: { [key]: imported },
+            }),
+          ],
+          "settings.json",
+          { type: "application/json" },
+        ),
+      );
+      await user.click(await screen.findByRole("button", { name: "Apply 1 changes" }));
+      const stored = admin.orgSettings.find((s) => s.key === key);
+      await waitFor(() => expect(stored?.value).toBe(imported));
+      await user.click(await screen.findByRole("button", { name: "Undo" }));
+      await waitFor(() => expect(stored?.value).toBe(was));
+      const batches = server.calls.filter((call) => call.path.endsWith("/settings/batch"));
+      expect(batches.at(-1)?.body).toEqual({ changes: [{ key, ...change, version: 1 }] });
+    },
+  );
+
   it("undoes a logo upload and a removal", async () => {
     const { user, server } = await openAdmin("/admin/server/appearance", { isServerAdmin: true });
     const input = await waitFor(() => {
