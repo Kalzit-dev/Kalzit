@@ -47,7 +47,10 @@ async function openField(
     await user.click(await screen.findByRole("button", { name: "Comments, 0 open" }));
   }
   const side = await screen.findByRole(role, { name: "Comments" });
-  const field = within(side).getByRole("textbox", { name: "Comment on the whole dashboard" });
+  // The field comes once it is known that the person may write.
+  const field = await within(side).findByRole("textbox", {
+    name: "Comment on the whole dashboard",
+  });
   return { user, comments, side, field: field as HTMLTextAreaElement };
 }
 
