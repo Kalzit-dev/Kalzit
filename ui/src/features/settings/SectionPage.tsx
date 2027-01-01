@@ -21,7 +21,6 @@ import { LanguageRegionCard } from "../../preferences/PreferencesSection";
 import { PREFERENCES_KEY } from "../../preferences/preferences";
 import { ShortcutsList } from "../../shell/ShortcutsHelp";
 import { AccountSections, ProfileCard } from "../admin/account/AccountPage";
-import { PresenceCard } from "../dashboards/presence/PresenceCard";
 import {
   adminKeys,
   listOrgSettings,
@@ -37,6 +36,7 @@ import { ConflictDialog, useSettingChanges } from "../admin/components/Settings"
 import { SignInSection } from "../admin/sso/SignInSection";
 import { AiOrgSection } from "../ai/admin/AiOrgSection";
 import { AiServerSection } from "../ai/admin/AiServerSection";
+import { PresenceCard } from "../dashboards/presence/PresenceCard";
 import { errorReason } from "../datasources/reasons";
 import { OrgPluginsSection } from "../plugins/OrgPluginsSection";
 import { PluginsSection } from "../plugins/PluginsSection";

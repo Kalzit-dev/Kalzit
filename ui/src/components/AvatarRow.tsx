@@ -75,7 +75,11 @@ export function AvatarRow({
     return () => clearTimeout(timer);
   }, [leaving]);
   const more = total - visible.length;
-  const opens = { "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": controls } as const;
+  const opens = {
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    "aria-controls": controls,
+  } as const;
   return (
     <fieldset
       ref={ref}
@@ -84,13 +88,19 @@ export function AvatarRow({
     >
       {current.map(({ item, phase }) =>
         phase === "gone" ? (
-          <span key={item.key} className="avatar-row__item avatar-row__item--gone" aria-hidden="true">
+          <span
+            key={item.key}
+            className="avatar-row__item avatar-row__item--gone"
+            aria-hidden="true"
+          >
             <Face person={item} />
           </span>
         ) : (
           <span
             key={item.key}
-            className={phase === "new" ? "avatar-row__item avatar-row__item--new" : "avatar-row__item"}
+            className={
+              phase === "new" ? "avatar-row__item avatar-row__item--new" : "avatar-row__item"
+            }
           >
             <WithTooltip label={item.name} detail={item.detail}>
               <button

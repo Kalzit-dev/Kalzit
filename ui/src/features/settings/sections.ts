@@ -670,10 +670,7 @@ export const ALL_SECTIONS: readonly SectionDef[] = [
     keywords: "settings.section.orgCollaboration.keywords",
     cards: ORG_COLLABORATION_CARDS,
     keys: keysOf(ORG_COLLABORATION_CARDS),
-    laterKeys: [
-      "collaboration.org_comments_enabled",
-      "collaboration.comments_from",
-    ],
+    laterKeys: ["collaboration.org_comments_enabled", "collaboration.comments_from"],
     visible: (access) => access.orgId !== undefined && access.permissions.has("settings:read"),
   },
   {

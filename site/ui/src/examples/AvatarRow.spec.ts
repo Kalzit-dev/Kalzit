@@ -2,7 +2,11 @@ import type { ExampleSpec } from "./types";
 
 export const AVATAR_ROW_TEXT = {
   en: { label: "6 people are here", edits: "editing since 14:02", watches: "watching since 13:40" },
-  de: { label: "6 Personen sind hier", edits: "bearbeitet seit 14:02", watches: "sieht zu seit 13:40" },
+  de: {
+    label: "6 Personen sind hier",
+    edits: "bearbeitet seit 14:02",
+    watches: "sieht zu seit 13:40",
+  },
 };
 
 export const spec: ExampleSpec = {
