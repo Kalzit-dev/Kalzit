@@ -18,7 +18,6 @@ import { useI18n } from "../../../i18n/i18n";
 import { showToast } from "../../../lib/toasts";
 import { useTeamContext } from "../../../org/teamContext";
 import { useCurrentOrg, useOrgPermissions } from "../../../org/useOrg";
-import { useTogether } from "../../../org/useTogether";
 import { personQuery } from "../../../people/people";
 import { PreferencesSection } from "../../../preferences/PreferencesSection";
 import { errorReason } from "../../datasources/reasons";
@@ -38,7 +37,7 @@ import {
   updateMe,
 } from "../api";
 import {
-  isShownPermission,
+  HIDDEN_PERMISSIONS,
   membershipRoleLabel,
   PERMISSION_GROUPS,
   PERMISSION_TEXT,
@@ -632,12 +631,11 @@ function PermissionsSection() {
   const { t } = useI18n();
   const org = useCurrentOrg();
   const permissions = useOrgPermissions();
-  const together = useTogether();
   if (org === undefined) {
     return null;
   }
   const all = PERMISSION_GROUPS.flatMap((group) => group.permissions).filter(
-    (permission) => isShownPermission(permission, together),
+    (permission) => !HIDDEN_PERMISSIONS.has(permission),
   );
   const held = all.filter((permission) => permissions.has(permission));
   const missing = all.filter((permission) => !permissions.has(permission));

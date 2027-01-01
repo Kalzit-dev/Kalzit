@@ -125,12 +125,10 @@ export const PERMISSION_GROUPS: readonly PermissionGroup[] = [
 ];
 
 /**
- * Whether people are asked about a permission: `comments:write` only where dashboards have
- * comments (`useTogether`). A role keeps it either way.
+ * Permissions of something that is not there yet: a role keeps them, nobody is asked about them.
+ * They leave this list with the pages they are for.
  */
-export function isShownPermission(permission: Permission, { comments }: { comments: boolean }) {
-  return comments || permission !== "comments:write";
-}
+export const HIDDEN_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission>();
 
 /** A custom role that reads dashboards and may not comment on them, as all from before 0.9.2. */
 export function lacksComments(role: Role): boolean {
@@ -139,6 +137,12 @@ export function lacksComments(role: Role): boolean {
     role.permissions.includes("dashboards:read") &&
     !role.permissions.includes("comments:write")
   );
+}
+
+/** How many permissions of a role there are to see: without the hidden ones. */
+export function shownPermissionCount(permissions: readonly string[]): number {
+  return permissions.filter((permission) => !HIDDEN_PERMISSIONS.has(permission as Permission))
+    .length;
 }
 
 export function isKnownPermission(value: string): value is Permission {

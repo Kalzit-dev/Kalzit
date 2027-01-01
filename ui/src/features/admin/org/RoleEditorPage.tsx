@@ -23,10 +23,10 @@ import {
   updateRole,
 } from "../api";
 import {
+  HIDDEN_PERMISSIONS,
   holdsAll,
   isBuiltInRole,
   isKnownPermission,
-  isShownPermission,
   lacksComments,
   OWNER_ONLY,
   PERMISSION_GROUPS,
@@ -510,14 +510,13 @@ function PermissionPicker({
   pending?: boolean;
 }) {
   const { t } = useI18n();
-  const together = useTogether();
   const unknown = selected.filter((permission) => !isKnownPermission(permission));
   return (
     <div className="admin-permissions">
       {PERMISSION_GROUPS.map((group) => (
         <PermissionGroupView key={group.title} title={t(group.title)}>
           {group.permissions
-            .filter((p) => isShownPermission(p, together))
+            .filter((p) => !HIDDEN_PERMISSIONS.has(p))
             .map((permission) => {
               const checked = selected.includes(permission);
               const blocked = !checked && !isAllowed(permission);
