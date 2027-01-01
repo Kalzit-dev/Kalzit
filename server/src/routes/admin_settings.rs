@@ -66,13 +66,27 @@ pub struct SettingView {
     updated_by: Option<String>,
 }
 
-fn view(def: &'static SettingDef, e: Effective) -> SettingView {
+/// What a setting goes back to when it is reset. Who may comment in an organization goes back to
+/// what the server gives a new one, not to the registry's own value.
+async fn default_of(state: &AppState, def: &SettingDef) -> ApiResult<Value> {
+    if def.key == crate::comments::ORG_FROM {
+        return settings::get(state, crate::comments::FROM_DEFAULT).await;
+    }
+    Ok((def.default)())
+}
+
+/// A setting as the API answers it, `default` being what a reset leads to.
+async fn view(state: &AppState, def: &'static SettingDef, e: Effective) -> ApiResult<SettingView> {
+    Ok(view_with(def, e, default_of(state, def).await?))
+}
+
+fn view_with(def: &'static SettingDef, e: Effective, default: Value) -> SettingView {
     SettingView {
         key: def.key,
         scope: def.scope,
         editable: settings::editable(def, &e),
         integer: settings::integer(def),
-        default: (def.default)(),
+        default,
         value: e.value,
         source: e.source,
         version: e.version,
@@ -87,7 +101,10 @@ fn scope_of(org_id: Option<&str>) -> Scope {
 }
 
 async fn list(state: &AppState, org_id: Option<&str>) -> ApiResult<Json<Page<SettingView>>> {
-    let items = settings::list(state, org_id).await?.into_iter().map(|(def, e)| view(def, e)).collect();
+    let mut items = Vec::new();
+    for (def, e) in settings::list(state, org_id).await? {
+        items.push(view(state, def, e).await?);
+    }
     // The registry is short; one page holds every setting.
     Ok(Json(Page { items, next_cursor: None }))
 }
@@ -181,7 +198,9 @@ async fn patch(
         .await
         .map_err(|e| e.with_field("value"))?;
     crate::ai::service::check_switch(state, org_id, key, &body.value).await?;
-    let conflict = |e: Effective| ApiError::version_conflict(json!(view(def, e)));
+    // Read before the change: once it is committed nothing may fail any more.
+    let default = default_of(state, def).await?;
+    let conflict = |e: Effective| ApiError::version_conflict(json!(view_with(def, e, default.clone())));
     if body.version != before.version {
         return Err(conflict(before));
     }
@@ -199,7 +218,7 @@ async fn patch(
     // Built from what was just stored, without another read: once the change is committed,
     // nothing may fail as "busy, nothing changed". The value comes from the database now, since
     // the environment and the file were ruled out above.
-    Ok(Json(view(def, stored_view(body.value, version, user, now))))
+    Ok(Json(view_with(def, stored_view(body.value, version, user, now), default)))
 }
 
 /// Refuses an organization sign-in rule that would lock people or the saving session out of the
@@ -486,10 +505,10 @@ async fn batch(
         return Err(ApiError::validation(format!("a batch changes 1 to {MAX_BATCH} settings")).with_field("changes"));
     }
     // Everything is checked before anything is written: one bad entry and nothing changes.
-    let mut checked: Vec<(&'static SettingDef, &BatchChange)> = Vec::new();
+    let mut checked: Vec<(&'static SettingDef, &BatchChange, Value)> = Vec::new();
     let mut stale = false;
     for change in &body.changes {
-        if checked.iter().any(|(def, _)| def.key == change.key) {
+        if checked.iter().any(|(def, ..)| def.key == change.key) {
             return Err(ApiError::validation(format!("{} is in the batch twice", change.key)).with_field("changes"));
         }
         let def = settings::find(&change.key, scope).ok_or_else(|| {
@@ -518,12 +537,12 @@ async fn batch(
             }
         }
         stale |= before.version != change.version;
-        checked.push((def, change));
+        checked.push((def, change, default_of(state, def).await?));
     }
     let conflict = async |state: &AppState| -> ApiResult<ApiError> {
         let mut items = Vec::new();
-        for (def, _) in &checked {
-            items.push(view(def, current(state, org_id, def.key).await?));
+        for (def, ..) in &checked {
+            items.push(view(state, def, current(state, org_id, def.key).await?).await?);
         }
         Ok(ApiError::version_conflict(json!({ "items": items, "nextCursor": null })))
     };
@@ -534,8 +553,10 @@ async fn batch(
     let now = state.clock.now_ms();
     let mut tx = crate::db::begin(&state.db).await?;
     let mut saved = Vec::new();
-    for (def, change) in &checked {
-        let done = match &change.value {
+    for (def, change, default) in &checked {
+        // A default that is not the registry's own (`default_of`) has to be stored to hold.
+        let value = change.value.as_ref().or((*default != (def.default)()).then_some(default));
+        let done = match value {
             Some(value) => settings::store(&mut tx, org_id, def.key, value, change.version, &user.id, now)
                 .await?
                 .map(|version| (version, stored_view(value.clone(), version, user, now))),
@@ -556,11 +577,11 @@ async fn batch(
             return Err(conflict(state).await?);
         };
         record_update(&mut tx, user, info, org_id, def.key, version, now, true).await?;
-        saved.push(view(def, effective));
+        saved.push(view_with(def, effective, default.clone()));
     }
     crate::db::commit(tx).await?;
     settings::cache(state).invalidate(org_id);
-    checked.iter().for_each(|(def, _)| crate::live::setting_changed(state, org_id, def.key));
+    checked.iter().for_each(|(def, ..)| crate::live::setting_changed(state, org_id, def.key));
     Ok(Json(Page { items: saved, next_cursor: None }))
 }
 
